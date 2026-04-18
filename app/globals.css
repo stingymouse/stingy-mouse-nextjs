@@ -1,0 +1,139 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+:root {
+  --background: #edf8f8;
+  --foreground: #0f172a;
+  --font-sans: "Avenir Next", "Segoe UI", sans-serif;
+  --font-mono: "SFMono-Regular", "SF Mono", Menlo, Monaco, Consolas, monospace;
+}
+
+@layer base {
+  * {
+    box-sizing: border-box;
+  }
+
+  [class*="rounded"] {
+    border-radius: 0 !important;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background:
+      radial-gradient(circle at top left, rgba(0, 179, 179, 0.12), transparent 28%),
+      radial-gradient(circle at bottom right, rgba(0, 124, 131, 0.08), transparent 30%),
+      var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans), sans-serif;
+  }
+
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  img {
+    display: block;
+  }
+
+  button,
+  input,
+  textarea,
+  select {
+    font: inherit;
+  }
+
+  ::selection {
+    background: rgba(0, 179, 179, 0.2);
+  }
+}
+
+@layer components {
+  .policy-prose h1,
+  .policy-prose h2,
+  .policy-prose h3 {
+    color: #0f172a;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+
+  .policy-prose h1 {
+    margin: 0 0 1.5rem;
+    font-size: 2rem;
+  }
+
+  .policy-prose h2 {
+    margin: 2.5rem 0 1rem;
+    padding-top: 1rem;
+    border-top: 1px solid #e2e8f0;
+    font-size: 1.4rem;
+  }
+
+  .policy-prose h3 {
+    margin: 1.75rem 0 0.75rem;
+    font-size: 1.1rem;
+  }
+
+  .policy-prose p,
+  .policy-prose li {
+    color: #475569;
+    line-height: 1.9;
+    font-size: 0.98rem;
+  }
+
+  .policy-prose p {
+    margin: 0.9rem 0;
+  }
+
+  .policy-prose ul,
+  .policy-prose ol {
+    margin: 1rem 0;
+    padding-left: 1.4rem;
+  }
+
+  .policy-prose li + li {
+    margin-top: 0.55rem;
+  }
+
+  .policy-prose a {
+    color: #007c83;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .policy-prose strong {
+    color: #0f172a;
+    font-weight: 600;
+  }
+
+  .policy-prose code {
+    background: #eff8f8;
+    color: #0f172a;
+    padding: 0.1rem 0.35rem;
+  }
+
+  .policy-grid {
+    display: grid;
+    gap: 1.25rem;
+    margin-top: 1.5rem;
+  }
+
+  .policy-card {
+    border: 1px solid #dbe7ea;
+    background: linear-gradient(180deg, #ffffff, #fbffff);
+    padding: 1.25rem;
+  }
+
+  .policy-kicker {
+    color: #007c83;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+  }
+}
