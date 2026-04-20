@@ -12,6 +12,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 
+import { useAuth } from "@/components/providers/auth-provider";
+import { startGlobalLoading } from "@/lib/global-loading-events";
 import { buildLegacySearchPath } from "@/lib/legacy-route";
 import { cn } from "@/lib/utils";
 import { primaryNav } from "@/lib/navigation";
@@ -19,6 +21,7 @@ import { primaryNav } from "@/lib/navigation";
 export default function GlobalHeader() {
   const pathname = usePathname();
   const router = useRouter();
+  const auth = useAuth();
   const [query, setQuery] = React.useState("");
 
   const onSubmit = (event: React.FormEvent<HTMLFormElement>) => {
@@ -29,11 +32,15 @@ export default function GlobalHeader() {
       return;
     }
 
+    startGlobalLoading();
     router.push(buildLegacySearchPath(cleaned));
   };
 
   return (
-    <header className="sticky top-0 z-50 border-b border-white/10 bg-[#00b3b3]/95 text-white shadow-[0_14px_40px_rgba(0,96,107,0.2)] backdrop-blur">
+    <header
+      id="app-global-header"
+      className="sticky top-0 z-50 border-b border-white/10 bg-[#00b3b3]/95 text-white shadow-[0_14px_40px_rgba(0,96,107,0.2)] backdrop-blur"
+    >
       <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-4 sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:px-8">
         <div className="flex min-w-0 flex-1 items-center gap-4 lg:gap-6">
           <Link href="/home" className="shrink-0">
@@ -55,22 +62,24 @@ export default function GlobalHeader() {
                 <Link
                   key={item.name}
                   href={item.href}
-                  className="group relative shrink-0 px-2 py-1"
+                  className="group shrink-0 px-2 py-2"
                 >
                   <span
                     className={cn(
-                      "relative text-sm font-semibold uppercase tracking-[0.18em] transition",
+                      "relative inline-block pb-1 text-sm font-semibold uppercase tracking-[0.18em] transition-colors duration-300",
                       active ? "text-white" : "text-white group-hover:text-white/85",
                     )}
                   >
                     {item.name}
+                    <span
+                      aria-hidden="true"
+                      style={{ height: "3px" }}
+                      className={cn(
+                        "absolute bottom-0 left-0 w-full bg-[#b9efec]/60 transition-transform duration-300 ease-out",
+                        active ? "origin-left scale-x-100" : "origin-right scale-x-0 group-hover:origin-left group-hover:scale-x-100",
+                      )}
+                    />
                   </span>
-                  <span
-                    className={cn(
-                      "absolute left-0 right-0 -bottom-2 h-[2px] origin-right bg-white/80 transition-transform duration-300",
-                      active ? "scale-x-100" : "scale-x-0 group-hover:origin-left group-hover:scale-x-100",
-                    )}
-                  />
                 </Link>
               );
             })}
@@ -114,7 +123,7 @@ export default function GlobalHeader() {
               Create
             </Button>
             <Button
-              href="/login"
+              href={auth.profile ? "/logout" : "/login"}
               size="large"
               icon={<FontAwesomeIcon icon={faUser} className="text-[13px]" />}
               style={{
@@ -124,7 +133,7 @@ export default function GlobalHeader() {
                 boxShadow: "none",
               }}
             >
-              Login
+              {auth.loading ? "..." : auth.profile ? "Logout" : "Login"}
             </Button>
           </div>
         </div>

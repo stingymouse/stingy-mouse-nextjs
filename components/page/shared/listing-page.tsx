@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 
+import { FilterSortPopover } from "@/components/page/shared/filter-sort-popover";
 import { PageIntro } from "@/components/page/shared/page-intro";
 import { buildLegacyListPath } from "@/lib/legacy-route";
 import {
@@ -62,6 +63,11 @@ export function ListingPage({
   const nextHref = shouldShowNext
     ? buildLegacyListPath(config.basePath, page + 1, sort)
     : null;
+  const sortOptions = config.sortOptions.map((option) => ({
+    label: option.label,
+    href: buildLegacyListPath(config.basePath, 1, option.value),
+    active: option.value === sort,
+  }));
 
   return (
     <section className="space-y-8">
@@ -69,53 +75,18 @@ export function ListingPage({
         eyebrow={`Legacy Route Compatibility • ${config.basePath}`}
         title={config.title}
         description={`This page keeps the old URL shape while moving the ${config.plural} experience into the Next.js App Router.`}
+        aside={<FilterSortPopover options={sortOptions} />}
       />
 
       <div className="rounded-[2rem] border border-[#d9eeee] bg-white p-6 shadow-[0_20px_50px_rgba(15,23,42,0.07)]">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-          <div>
-            <p className="text-sm font-medium text-slate-500">
-              {totalCount !== null
-                ? `${totalCount.toLocaleString()} ${config.plural} total`
-                : `${items.length.toLocaleString()} ${config.plural} loaded`}
-            </p>
-            {!hasBackend ? (
-              <p className="mt-2 text-sm text-[#007c83]">
-                Add `NEXT_PUBLIC_BACKEND_ORIGIN` to reconnect the real backend
-                data in this Next.js app.
-              </p>
-            ) : null}
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {config.sortOptions.map((option) => {
-              const active = option.value === sort;
-
-              return (
-                <Link
-                  key={option.label}
-                  href={buildLegacyListPath(config.basePath, 1, option.value)}
-                  className={[
-                    "rounded-full border px-4 py-2 text-sm font-medium transition",
-                    active
-                      ? "border-[#00b3b3] bg-[#00b3b3] text-white"
-                      : "border-slate-200 text-slate-600 hover:border-[#9adede] hover:text-slate-900",
-                  ].join(" ")}
-                >
-                  {option.label}
-                </Link>
-              );
-            })}
-          </div>
-        </div>
-
         {items.length === 0 ? (
-          <div className="mt-8 rounded-[1.5rem] border border-dashed border-[#b8dddd] bg-[#f6fbfb] px-6 py-12 text-center text-sm leading-7 text-slate-600">
+          <div className="rounded-[1.5rem] border border-dashed border-[#b8dddd] bg-[#f6fbfb] px-6 py-12 text-center text-sm leading-7 text-slate-600">
             {hasBackend
               ? `No ${config.plural} came back from the backend for this view yet.`
               : `The route is migrated, but the backend origin is not configured in this project yet.`}
           </div>
         ) : (
-          <div className="mt-8 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             {items.map((entity, index) => {
               const entityId = resolveEntityId(entity, `${kind}-${index + 1}`);
               const title = resolveEntityTitle(
@@ -127,6 +98,7 @@ export function ListingPage({
                 `This ${config.singular} is now rendering through the new Next.js page shell.`;
               const image = resolveEntityImage(entity);
               const summary = buildSummary(entity);
+              const shouldContainImage = kind === "site";
 
               return (
                 <Link
@@ -134,12 +106,22 @@ export function ListingPage({
                   href={`${config.detailBasePath}/${encodeURIComponent(entityId)}`}
                   className="group overflow-hidden rounded-[1.5rem] border border-slate-200 bg-[linear-gradient(180deg,#ffffff,#fbffff)] transition hover:-translate-y-1 hover:border-[#b1e7e7] hover:shadow-[0_18px_45px_rgba(0,179,179,0.12)]"
                 >
-                  <div className="relative h-48 bg-[linear-gradient(135deg,#d8f5f5,#f5fbfb)]">
+                  <div
+                    className={[
+                      "relative h-48 bg-[linear-gradient(135deg,#d8f5f5,#f5fbfb)]",
+                      shouldContainImage ? "flex items-center justify-center p-5" : "",
+                    ].join(" ")}
+                  >
                     {image ? (
                       <img
                         src={image}
                         alt={title}
-                        className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                        className={[
+                          "transition duration-500 group-hover:scale-105",
+                          shouldContainImage
+                            ? "max-h-full max-w-full object-contain"
+                            : "h-full w-full object-cover",
+                        ].join(" ")}
                       />
                     ) : (
                       <div className="flex h-full items-center justify-center text-sm font-medium uppercase tracking-[0.25em] text-[#007c83]">
@@ -192,7 +174,7 @@ export function ListingPage({
             {nextHref ? (
               <Link
                 href={nextHref}
-                className="rounded-full bg-[#00b3b3] px-4 py-2 text-sm font-medium text-white transition hover:bg-[#00989b]"
+                className="rounded-full border border-[#00b3b3] bg-[#00b3b3] px-4 py-2 text-sm font-medium text-white transition hover:bg-[#00989b]"
               >
                 Next
               </Link>

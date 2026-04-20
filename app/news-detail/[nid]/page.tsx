@@ -1,13 +1,11 @@
-import { EntityDetailPage } from "@/components/page/shared/entity-detail-page";
-import { getEntityDetail } from "@/lib/stingy-mouse-api";
+import { renderNewsDetailRoute } from "./route-content";
 
 type Props = {
   params: Promise<{ nid: string }>;
 };
 
-export default async function NewsDetailPage({ params }: Props) {
+export default async function NewsDetailRoute({ params }: Props) {
   const { nid } = await params;
-  const entity = await getEntityDetail("news", nid);
 
-  return <EntityDetailPage kind="news" entityId={nid} entity={entity} />;
+  return renderNewsDetailRoute(nid, undefined);
 }

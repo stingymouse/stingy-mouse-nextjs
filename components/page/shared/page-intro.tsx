@@ -1,23 +1,64 @@
+import type { ReactNode } from "react";
+
 type PageIntroProps = {
   eyebrow?: string;
   title: string;
-  description: string;
+  subtitle?: ReactNode;
+  description?: string;
+  aside?: ReactNode;
+  compact?: boolean;
 };
 
-export function PageIntro({ eyebrow, title, description }: PageIntroProps) {
+export function PageIntro({
+  eyebrow,
+  title,
+  subtitle,
+  description,
+  aside,
+  compact = false,
+}: PageIntroProps) {
   return (
-    <div className="relative overflow-hidden rounded-[2rem] border border-[#d7eeee] bg-[radial-gradient(circle_at_top_left,#ebfbfb,transparent_45%),linear-gradient(135deg,#ffffff,#f4fbfb)] px-6 py-8 shadow-[0_24px_60px_rgba(0,179,179,0.08)] sm:px-8">
-      {eyebrow ? (
-        <p className="text-xs font-semibold uppercase tracking-[0.28em] text-[#007c83]">
-          {eyebrow}
-        </p>
-      ) : null}
-      <h1 className="mt-3 max-w-3xl text-3xl font-semibold tracking-tight text-slate-900 sm:text-4xl">
-        {title}
-      </h1>
-      <p className="mt-3 max-w-3xl text-base leading-7 text-slate-600 sm:text-lg">
-        {description}
-      </p>
+    <div
+      className={[
+        "relative overflow-visible border border-[#d7eeee] bg-[radial-gradient(circle_at_top_left,#ebfbfb,transparent_45%),linear-gradient(135deg,#ffffff,#f4fbfb)] shadow-[0_24px_60px_rgba(0,179,179,0.08)]",
+        compact ? "px-5 py-4 sm:px-6" : "px-6 py-8 sm:px-8",
+      ].join(" ")}
+    >
+      <div className={aside ? "flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between" : ""}>
+        <div className="min-w-0">
+          {eyebrow ? (
+            <p
+              className={[
+                "font-semibold uppercase tracking-[0.28em] text-[#007c83]",
+                compact ? "text-[0.65rem]" : "text-xs",
+              ].join(" ")}
+            >
+              {eyebrow}
+            </p>
+          ) : null}
+          <h1
+            className={[
+              "max-w-3xl font-semibold tracking-tight text-slate-900",
+              compact ? "mt-1 text-[1.6rem] leading-tight sm:text-[1.8rem]" : "mt-3 text-3xl sm:text-4xl",
+            ].join(" ")}
+          >
+            {title}
+          </h1>
+          {subtitle ? <div className={compact ? "mt-2" : "mt-3"}>{subtitle}</div> : null}
+          {description ? (
+            <p
+              className={[
+                "max-w-3xl text-slate-600",
+                compact ? "mt-2 text-sm leading-6 sm:text-base" : "mt-3 text-base leading-7 sm:text-lg",
+              ].join(" ")}
+            >
+              {description}
+            </p>
+          ) : null}
+        </div>
+
+        {aside ? <div className="shrink-0">{aside}</div> : null}
+      </div>
     </div>
   );
 }

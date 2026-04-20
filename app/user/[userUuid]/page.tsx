@@ -1,4 +1,5 @@
-import { PlaceholderPage } from "@/components/page/shared/placeholder-page";
+import { UserProfilePage } from "@/components/page/user/user-profile-page";
+import { getUserProfileBundle } from "@/lib/stingy-mouse-api";
 
 type Props = {
   params: Promise<{ userUuid: string }>;
@@ -6,14 +7,7 @@ type Props = {
 
 export default async function UserPage({ params }: Props) {
   const { userUuid } = await params;
+  const { user, stats } = await getUserProfileBundle(userUuid);
 
-  return (
-    <PlaceholderPage
-      title={`User ${userUuid}`}
-      description="Public user profiles still depend on the legacy auth/profile widgets, but the route is now available in the Next.js router."
-      breadcrumbs="Profile"
-      primaryHref="/home"
-      primaryLabel="Back to home"
-    />
-  );
+  return <UserProfilePage userId={userUuid} user={user} stats={stats} />;
 }

@@ -1,0 +1,628 @@
+"use client";
+
+import Link from "next/link";
+import {
+  Button,
+  Checkbox,
+  Empty,
+  Input,
+  Select,
+  Switch,
+  Table,
+  Tabs,
+  message,
+} from "antd";
+import React from "react";
+
+import { useAuth } from "@/components/providers/auth-provider";
+import { PageIntro } from "@/components/page/shared/page-intro";
+import { fetchBackendWithAuth, unwrapBackendData } from "@/lib/auth-backend-client";
+import { resolveEntityId, resolveEntityImage, resolveEntityTitle } from "@/lib/stingy-mouse-api";
+
+type AdminPageClientProps = {
+  initialTab: string;
+};
+
+type PermissionRecord = {
+  pkey: string;
+  name?: string;
+  type?: string;
+};
+
+type AdminRequestRecord = {
+  pkey: string;
+  type?: string;
+  title?: string;
+  description?: string;
+  completed?: boolean;
+  reviewer_comment?: string | null;
+  User?: Record<string, unknown> | null;
+  Reviewer?: Record<string, unknown> | null;
+};
+
+function asRecord(value: unknown) {
+  return typeof value === "object" && value ? (value as Record<string, unknown>) : null;
+}
+
+function readString(record: Record<string, unknown> | null, key: string) {
+  const value = record?.[key];
+  return typeof value === "string" && value.trim() ? value.trim() : null;
+}
+
+function formatDate(value: unknown) {
+  if (typeof value !== "string") {
+    return null;
+  }
+
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) {
+    return null;
+  }
+
+  return new Intl.DateTimeFormat("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  }).format(date);
+}
+
+export function AdminPageClient({ initialTab }: AdminPageClientProps) {
+  const auth = useAuth();
+  const profile = asRecord(auth.profile);
+  const permissionType = readString(asRecord(profile?.Permission), "type");
+  const canModerate = permissionType === "admin" || permissionType === "moderator";
+  const isAdmin = permissionType === "admin";
+
+  const [activeTab, setActiveTab] = React.useState(initialTab || "news");
+  const [includeArchived, setIncludeArchived] = React.useState(false);
+  const [requestFilter, setRequestFilter] = React.useState("incomplete");
+  const [news, setNews] = React.useState<Record<string, unknown>[]>([]);
+  const [items, setItems] = React.useState<Record<string, unknown>[]>([]);
+  const [events, setEvents] = React.useState<Record<string, unknown>[]>([]);
+  const [requests, setRequests] = React.useState<AdminRequestRecord[]>([]);
+  const [users, setUsers] = React.useState<Record<string, unknown>[]>([]);
+  const [permissions, setPermissions] = React.useState<PermissionRecord[]>([]);
+  const [loading, setLoading] = React.useState<Record<string, boolean>>({});
+  const [requestComments, setRequestComments] = React.useState<Record<string, string>>({});
+
+  const setTabLoading = React.useCallback((key: string, next: boolean) => {
+    setLoading((current) => ({ ...current, [key]: next }));
+  }, []);
+
+  const loadPermissions = React.useCallback(async () => {
+    if (!isAdmin) {
+      return;
+    }
+
+    try {
+      const response = await fetchBackendWithAuth<{ data?: PermissionRecord[] }>(
+        "/permission",
+      );
+      setPermissions(unwrapBackendData(response) ?? []);
+    } catch (error) {
+      console.error(error);
+      message.error("We couldn't load permission options.");
+    }
+  }, [isAdmin]);
+
+  const loadNews = React.useCallback(async () => {
+    setTabLoading("news", true);
+    try {
+      const response = await fetchBackendWithAuth<{ data?: Record<string, unknown>[] }>(
+        "/news/list-unpublished",
+        {
+          method: "POST",
+          body: JSON.stringify({
+            offset: 0,
+            num: 30,
+            orderField: "created_at",
+            orderBy: "desc",
+            getTotalCount: true,
+            archived: includeArchived,
+          }),
+        },
+      );
+      setNews(unwrapBackendData(response) ?? []);
+    } catch (error) {
+      console.error(error);
+      message.error("We couldn't load unpublished news.");
+    } finally {
+      setTabLoading("news", false);
+    }
+  }, [includeArchived, setTabLoading]);
+
+  const loadItems = React.useCallback(async () => {
+    setTabLoading("item", true);
+    try {
+      const response = await fetchBackendWithAuth<{ data?: Record<string, unknown>[] }>(
+        "/item/list-unpublished",
+        {
+          method: "POST",
+          body: JSON.stringify({
+            offset: 0,
+            num: 30,
+            orderField: "created_at",
+            orderBy: "desc",
+            getTotalCount: true,
+            archived: includeArchived,
+          }),
+        },
+      );
+      setItems(unwrapBackendData(response) ?? []);
+    } catch (error) {
+      console.error(error);
+      message.error("We couldn't load unpublished items.");
+    } finally {
+      setTabLoading("item", false);
+    }
+  }, [includeArchived, setTabLoading]);
+
+  const loadEvents = React.useCallback(async () => {
+    setTabLoading("event", true);
+    try {
+      const response = await fetchBackendWithAuth<{ data?: Record<string, unknown>[] }>(
+        "/event/unpublished",
+      );
+      setEvents(unwrapBackendData(response) ?? []);
+    } catch (error) {
+      console.error(error);
+      message.error("We couldn't load unpublished events.");
+    } finally {
+      setTabLoading("event", false);
+    }
+  }, [setTabLoading]);
+
+  const loadRequests = React.useCallback(async () => {
+    setTabLoading("request", true);
+    try {
+      const path =
+        requestFilter && requestFilter !== "all"
+          ? `/admin/requests/${requestFilter}`
+          : "/admin/requests";
+      const response = await fetchBackendWithAuth<{ data?: AdminRequestRecord[] }>(path);
+      const nextRequests = unwrapBackendData(response) ?? [];
+      setRequests(nextRequests);
+      setRequestComments(
+        nextRequests.reduce<Record<string, string>>((result, item) => {
+          result[item.pkey] = item.reviewer_comment ?? "";
+          return result;
+        }, {}),
+      );
+    } catch (error) {
+      console.error(error);
+      message.error("We couldn't load requests.");
+    } finally {
+      setTabLoading("request", false);
+    }
+  }, [requestFilter, setTabLoading]);
+
+  const loadUsers = React.useCallback(async () => {
+    setTabLoading("user", true);
+    try {
+      const response = await fetchBackendWithAuth<{ data?: Record<string, unknown>[] }>(
+        "/user/list",
+        {
+          method: "POST",
+          body: JSON.stringify({
+            offset: 0,
+            num: 50,
+            orderField: "created_at",
+            orderBy: "desc",
+            getTotalCount: true,
+          }),
+        },
+      );
+      setUsers(unwrapBackendData(response) ?? []);
+    } catch (error) {
+      console.error(error);
+      message.error("We couldn't load users.");
+    } finally {
+      setTabLoading("user", false);
+    }
+  }, [setTabLoading]);
+
+  React.useEffect(() => {
+    if (!canModerate) {
+      return;
+    }
+
+    if (activeTab === "news") void loadNews();
+    if (activeTab === "item") void loadItems();
+    if (activeTab === "event") void loadEvents();
+    if (activeTab === "request") void loadRequests();
+    if (activeTab === "user") {
+      void loadUsers();
+      void loadPermissions();
+    }
+  }, [
+    activeTab,
+    canModerate,
+    loadEvents,
+    loadItems,
+    loadNews,
+    loadPermissions,
+    loadRequests,
+    loadUsers,
+  ]);
+
+  const reloadCurrentTab = React.useCallback(() => {
+    if (activeTab === "news") void loadNews();
+    if (activeTab === "item") void loadItems();
+    if (activeTab === "event") void loadEvents();
+    if (activeTab === "request") void loadRequests();
+    if (activeTab === "user") void loadUsers();
+  }, [activeTab, loadEvents, loadItems, loadNews, loadRequests, loadUsers]);
+
+  const runAdminAction = React.useCallback(
+    async (path: string, successMessage: string) => {
+      try {
+        await fetchBackendWithAuth(path);
+        message.success(successMessage);
+        reloadCurrentTab();
+      } catch (error) {
+        console.error(error);
+        message.error("The action could not be completed.");
+      }
+    },
+    [reloadCurrentTab],
+  );
+
+  const completeRequest = React.useCallback(
+    async (requestId: string) => {
+      try {
+        await fetchBackendWithAuth("/admin/complete-request", {
+          method: "POST",
+          body: JSON.stringify({
+            pkey: requestId,
+            comment: requestComments[requestId] ?? "",
+          }),
+        });
+        message.success("Request marked complete.");
+        void loadRequests();
+      } catch (error) {
+        console.error(error);
+        message.error("We couldn't update that request.");
+      }
+    },
+    [loadRequests, requestComments],
+  );
+
+  const updateUserPermission = React.useCallback(
+    async (userId: string, permissionId: string) => {
+      try {
+        await fetchBackendWithAuth(`/user/permission/${userId}/${permissionId}`);
+        message.success("Permission updated.");
+        void loadUsers();
+      } catch (error) {
+        console.error(error);
+        message.error("We couldn't update that permission.");
+      }
+    },
+    [loadUsers],
+  );
+
+  const updateUserStatus = React.useCallback(
+    async (userId: string, active: boolean) => {
+      try {
+        await fetchBackendWithAuth(active ? `/user/activate/${userId}` : `/user/deactivate/${userId}`);
+        message.success("User status updated.");
+        void loadUsers();
+      } catch (error) {
+        console.error(error);
+        message.error("We couldn't update that user.");
+      }
+    },
+    [loadUsers],
+  );
+
+  const content = !auth.profile && !auth.loading ? (
+    <div className="rounded-[1.5rem] border border-dashed border-[#b8dddd] bg-[#f6fbfb] px-6 py-10 text-sm leading-7 text-slate-600">
+      Sign in with an admin or moderator account to access this page.
+      {" "}
+      <Link href="/login" className="font-medium text-[#007c83] underline">
+        Open login
+      </Link>
+    </div>
+  ) : auth.loading ? (
+    <div className="rounded-[1.5rem] border border-[#d9eeee] bg-white px-6 py-10 text-sm text-slate-600 shadow-[0_20px_50px_rgba(15,23,42,0.07)]">
+      Loading moderation tools…
+    </div>
+  ) : !canModerate ? (
+    <div className="rounded-[1.5rem] border border-dashed border-[#b8dddd] bg-[#f6fbfb] px-6 py-10 text-sm leading-7 text-slate-600">
+      Your current account does not have moderator access for the admin console.
+    </div>
+  ) : (
+    <div className="rounded-[1.5rem] border border-[#d9eeee] bg-white p-6 shadow-[0_20px_50px_rgba(15,23,42,0.07)]">
+      <Tabs
+        activeKey={activeTab}
+        onChange={setActiveTab}
+        tabBarExtraContent={
+          activeTab === "news" || activeTab === "item" ? (
+            <Checkbox
+              checked={includeArchived}
+              onChange={(event) => setIncludeArchived(event.target.checked)}
+            >
+              Include archived
+            </Checkbox>
+          ) : null
+        }
+        items={[
+          {
+            key: "news",
+            label: "Reviewing News",
+            children: (
+              <Table<Record<string, unknown>>
+                rowKey={(record) => readString(record, "pkey") ?? Math.random().toString()}
+                loading={loading.news}
+                dataSource={news}
+                locale={{ emptyText: <Empty description="No unpublished news." /> }}
+                columns={[
+                  {
+                    title: "News",
+                    render: (_, record) => {
+                      const id = readString(record, "pkey") ?? "";
+                      return (
+                        <Link href={`/news-detail/${encodeURIComponent(id)}`} className="font-medium text-slate-900">
+                          {resolveEntityTitle(record, "Unpublished News")}
+                        </Link>
+                      );
+                    },
+                  },
+                  {
+                    title: "Created",
+                    render: (_, record) => formatDate(record.created_at) ?? "N/A",
+                  },
+                  {
+                    title: "Actions",
+                    render: (_, record) => {
+                      const id = readString(record, "pkey") ?? "";
+                      return (
+                        <div className="flex gap-2">
+                          <Button size="small" type="primary" onClick={() => void runAdminAction(`/admin/publish-news/${id}`, "News published.")}>
+                            Publish
+                          </Button>
+                          <Button size="small" danger onClick={() => void runAdminAction(`/admin/archive-news/${id}`, "News archived.")}>
+                            Archive
+                          </Button>
+                        </div>
+                      );
+                    },
+                  },
+                ]}
+              />
+            ),
+          },
+          {
+            key: "item",
+            label: "Reviewing Items",
+            children: (
+              <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                {items.length > 0 ? (
+                  items.map((item, index) => {
+                    const id = resolveEntityId(item, `item-${index + 1}`);
+                    const image = resolveEntityImage(item);
+                    return (
+                      <div key={id} className="rounded-[1.25rem] border border-slate-100 bg-[linear-gradient(180deg,#ffffff,#fbffff)] p-4">
+                        <div className="flex gap-4">
+                          <div className="flex h-20 w-20 items-center justify-center overflow-hidden rounded-2xl bg-[#eef7f7]">
+                            {image ? (
+                              // eslint-disable-next-line @next/next/no-img-element
+                              <img src={image} alt="" className="h-full w-full object-cover" />
+                            ) : (
+                              <span className="text-xs uppercase tracking-[0.18em] text-slate-400">No image</span>
+                            )}
+                          </div>
+                          <div className="min-w-0">
+                            <Link href={`/item-detail/${encodeURIComponent(id)}`} className="text-base font-semibold text-slate-900">
+                              {resolveEntityTitle(item, `Item ${index + 1}`)}
+                            </Link>
+                            <p className="mt-2 text-sm text-slate-500">
+                              {formatDate(item.created_at) ?? "No timestamp"}
+                            </p>
+                          </div>
+                        </div>
+                        <div className="mt-4 flex gap-2">
+                          <Button size="small" type="primary" onClick={() => void runAdminAction(`/admin/publish-item/${id}`, "Item published.")}>
+                            Publish
+                          </Button>
+                          <Button size="small" danger onClick={() => void runAdminAction(`/admin/archive-item/${id}`, "Item archived.")}>
+                            Archive
+                          </Button>
+                        </div>
+                      </div>
+                    );
+                  })
+                ) : (
+                  <Empty className="col-span-full" description="No unpublished items." />
+                )}
+              </div>
+            ),
+          },
+          {
+            key: "request",
+            label: "Requests",
+            children: (
+              <div className="space-y-4">
+                <Select
+                  value={requestFilter}
+                  onChange={setRequestFilter}
+                  options={[
+                    { value: "all", label: "All" },
+                    { value: "incomplete", label: "Incomplete" },
+                    { value: "complete", label: "Complete" },
+                  ]}
+                  style={{ width: 200 }}
+                />
+                <Table<AdminRequestRecord>
+                  rowKey="pkey"
+                  loading={loading.request}
+                  dataSource={requests}
+                  pagination={false}
+                  columns={[
+                    { title: "Type", dataIndex: "type", key: "type" },
+                    { title: "Title", dataIndex: "title", key: "title" },
+                    {
+                      title: "User",
+                      render: (_, record) => {
+                        const user = asRecord(record.User);
+                        const userId = readString(user, "pkey");
+                        const name = readString(user, "name") ?? readString(user, "email") ?? "Unknown";
+                        return userId ? <Link href={`/user/${encodeURIComponent(userId)}`}>{name}</Link> : name;
+                      },
+                    },
+                    {
+                      title: "Status",
+                      render: (_, record) => (record.completed ? "Completed" : "In review"),
+                    },
+                  ]}
+                  expandable={{
+                    expandedRowRender: (record) => (
+                      <div className="space-y-4">
+                        <p className="m-0 text-sm leading-7 text-slate-600">
+                          {record.description ?? "No request description."}
+                        </p>
+                        <Input.TextArea
+                          rows={4}
+                          value={requestComments[record.pkey] ?? ""}
+                          disabled={record.completed}
+                          onChange={(event) =>
+                            setRequestComments((current) => ({
+                              ...current,
+                              [record.pkey]: event.target.value,
+                            }))
+                          }
+                          placeholder="Reviewer comment"
+                        />
+                        <Button disabled={record.completed} onClick={() => void completeRequest(record.pkey)}>
+                          Mark as complete
+                        </Button>
+                      </div>
+                    ),
+                  }}
+                />
+              </div>
+            ),
+          },
+          {
+            key: "event",
+            label: "Events",
+            children: (
+              <Table<Record<string, unknown>>
+                rowKey={(record) => readString(record, "pkey") ?? Math.random().toString()}
+                loading={loading.event}
+                dataSource={events}
+                pagination={false}
+                columns={[
+                  {
+                    title: "Event",
+                    render: (_, record) => {
+                      const id = readString(record, "pkey") ?? "";
+                      return (
+                        <Link href={`/event-list/view/${encodeURIComponent(id)}`}>
+                          {readString(record, "name") ?? "Event"}
+                        </Link>
+                      );
+                    },
+                  },
+                  {
+                    title: "User",
+                    render: (_, record) => {
+                      const user = asRecord(record.User);
+                      const userId = readString(user, "pkey");
+                      const name = readString(user, "name") ?? "Unknown";
+                      return userId ? <Link href={`/user/${encodeURIComponent(userId)}`}>{name}</Link> : name;
+                    },
+                  },
+                  {
+                    title: "Start",
+                    render: (_, record) => formatDate(record.start_time) ?? "N/A",
+                  },
+                  {
+                    title: "Actions",
+                    render: (_, record) => {
+                      const id = readString(record, "pkey") ?? "";
+                      return (
+                        <div className="flex gap-2">
+                          <Button size="small" type="primary" onClick={() => void runAdminAction(`/admin/publish-event/${id}`, "Event published.")}>
+                            Publish
+                          </Button>
+                          <Button size="small" danger onClick={() => void runAdminAction(`/admin/archive-event/${id}`, "Event archived.")}>
+                            Archive
+                          </Button>
+                        </div>
+                      );
+                    },
+                  },
+                ]}
+              />
+            ),
+          },
+          {
+            key: "user",
+            label: "Users",
+            children: (
+              <Table<Record<string, unknown>>
+                rowKey={(record) => readString(record, "pkey") ?? Math.random().toString()}
+                loading={loading.user}
+                dataSource={users}
+                columns={[
+                  { title: "Name", render: (_, record) => readString(record, "name") ?? "Unknown" },
+                  { title: "Email", render: (_, record) => readString(record, "email") ?? "Unknown" },
+                  { title: "Last signed in", render: (_, record) => formatDate(record.last_signed_in_time) ?? "N/A" },
+                  {
+                    title: "Permission",
+                    render: (_, record) => {
+                      const id = readString(record, "pkey") ?? "";
+                      const permission = asRecord(record.Permission);
+                      const currentPermissionName = readString(permission, "name");
+                      const currentPermissionId =
+                        permissions.find((entry) => entry.name === currentPermissionName)?.pkey ??
+                        undefined;
+
+                      return isAdmin ? (
+                        <Select
+                          style={{ minWidth: 160 }}
+                          value={currentPermissionId}
+                          onChange={(value) => void updateUserPermission(id, value)}
+                          options={permissions.map((entry) => ({
+                            value: entry.pkey,
+                            label: entry.name ?? entry.type ?? entry.pkey,
+                          }))}
+                        />
+                      ) : (
+                        currentPermissionName ?? "Unknown"
+                      );
+                    },
+                  },
+                  {
+                    title: "Active",
+                    render: (_, record) => (
+                      <Switch
+                        checked={Boolean(record.active)}
+                        disabled={!isAdmin}
+                        onChange={(value) => void updateUserStatus(readString(record, "pkey") ?? "", value)}
+                      />
+                    ),
+                  },
+                ]}
+              />
+            ),
+          },
+        ]}
+      />
+    </div>
+  );
+
+  return (
+    <section className="space-y-8">
+      <PageIntro
+        eyebrow="Admin"
+        title="Moderation and publishing"
+        description="This route now restores the old admin console with real unpublished news, items, event moderation, request review, and user management data."
+      />
+      {content}
+    </section>
+  );
+}

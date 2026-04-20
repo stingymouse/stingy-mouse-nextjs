@@ -1,0 +1,213 @@
+"use client";
+
+import { message } from "antd";
+import {
+  GoogleAuthProvider,
+  User,
+  createUserWithEmailAndPassword,
+  onAuthStateChanged,
+  sendEmailVerification,
+  sendPasswordResetEmail,
+  signInWithEmailAndPassword,
+  signInWithPopup,
+  signOut,
+} from "firebase/auth";
+import React from "react";
+
+import { fetchBackendWithAuth } from "@/lib/auth-backend-client";
+import { getFirebaseAuth, isFirebaseConfigured } from "@/lib/firebase-client";
+
+type AuthProfile = Record<string, unknown> | null;
+type AuthUser = {
+  uid: string;
+  email: string | null;
+  emailVerified: boolean;
+};
+
+type AuthContextValue = {
+  user: AuthUser | null;
+  profile: AuthProfile;
+  loading: boolean;
+  configured: boolean;
+  signin: (email: string, password: string) => Promise<void>;
+  signup: (email: string, password: string) => Promise<void>;
+  signinWithGoogle: () => Promise<void>;
+  signout: () => Promise<void>;
+  sendPasswordReset: (email: string) => Promise<void>;
+  resendVerification: () => Promise<void>;
+};
+
+const AuthContext = React.createContext<AuthContextValue | null>(null);
+
+function formatUser(user: User): AuthUser {
+  return {
+    uid: user.uid,
+    email: user.email,
+    emailVerified: user.emailVerified,
+  };
+}
+
+async function ensureProfile() {
+  const profileResponse = await fetchBackendWithAuth<{
+    data?: Record<string, unknown>;
+    message?: string;
+  }>("/user/profile");
+
+  if (profileResponse?.data) {
+    return profileResponse.data;
+  }
+
+  const signupResponse = await fetchBackendWithAuth<{ data?: Record<string, unknown> }>(
+    "/user/signup",
+  );
+
+  return signupResponse?.data ?? null;
+}
+
+export function AuthProvider({ children }: { children: React.ReactNode }) {
+  const configured = isFirebaseConfigured();
+  const [user, setUser] = React.useState<AuthUser | null>(null);
+  const [profile, setProfile] = React.useState<AuthProfile>(null);
+  const [loading, setLoading] = React.useState(configured);
+
+  React.useEffect(() => {
+    const auth = getFirebaseAuth();
+    if (!auth || !configured) {
+      return;
+    }
+
+    const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
+      if (!firebaseUser) {
+        setUser(null);
+        setProfile(null);
+        setLoading(false);
+        return;
+      }
+
+      try {
+        if (
+          firebaseUser.providerData.some(
+            (provider) => provider.providerId === "password",
+          ) &&
+          !firebaseUser.emailVerified
+        ) {
+          await sendEmailVerification(firebaseUser);
+          await signOut(auth);
+          setUser(null);
+          setProfile(null);
+          setLoading(false);
+          return;
+        }
+
+        const nextProfile = await ensureProfile();
+        setUser(formatUser(firebaseUser));
+        setProfile(nextProfile);
+      } catch (error) {
+        console.error(error);
+        message.error("We couldn't restore your StingyMouse profile.");
+        await signOut(auth);
+        setUser(null);
+        setProfile(null);
+      } finally {
+        setLoading(false);
+      }
+    });
+
+    return () => unsubscribe();
+  }, [configured]);
+
+  const signin = React.useCallback(async (email: string, password: string) => {
+    const auth = getFirebaseAuth();
+    if (!auth) {
+      throw new Error("Firebase is not configured.");
+    }
+
+    await signInWithEmailAndPassword(auth, email, password);
+  }, []);
+
+  const signup = React.useCallback(async (email: string, password: string) => {
+    const auth = getFirebaseAuth();
+    if (!auth) {
+      throw new Error("Firebase is not configured.");
+    }
+
+    const credential = await createUserWithEmailAndPassword(auth, email, password);
+    await sendEmailVerification(credential.user);
+    await signOut(auth);
+  }, []);
+
+  const signinWithGoogle = React.useCallback(async () => {
+    const auth = getFirebaseAuth();
+    if (!auth) {
+      throw new Error("Firebase is not configured.");
+    }
+
+    const provider = new GoogleAuthProvider();
+    await signInWithPopup(auth, provider);
+  }, []);
+
+  const signoutUser = React.useCallback(async () => {
+    const auth = getFirebaseAuth();
+    if (!auth) {
+      return;
+    }
+
+    await signOut(auth);
+  }, []);
+
+  const sendPasswordReset = React.useCallback(async (email: string) => {
+    const auth = getFirebaseAuth();
+    if (!auth) {
+      throw new Error("Firebase is not configured.");
+    }
+
+    await sendPasswordResetEmail(auth, email);
+  }, []);
+
+  const resendVerification = React.useCallback(async () => {
+    const auth = getFirebaseAuth();
+    if (!auth?.currentUser) {
+      throw new Error("No current user is available.");
+    }
+
+    await sendEmailVerification(auth.currentUser);
+  }, []);
+
+  const value = React.useMemo<AuthContextValue>(
+    () => ({
+      user,
+      profile,
+      loading,
+      configured,
+      signin,
+      signup,
+      signinWithGoogle,
+      signout: signoutUser,
+      sendPasswordReset,
+      resendVerification,
+    }),
+    [
+      configured,
+      loading,
+      profile,
+      sendPasswordReset,
+      resendVerification,
+      signoutUser,
+      signin,
+      signinWithGoogle,
+      signup,
+      user,
+    ],
+  );
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}
+
+export function useAuth() {
+  const context = React.useContext(AuthContext);
+  if (!context) {
+    throw new Error("useAuth must be used within AuthProvider.");
+  }
+
+  return context;
+}

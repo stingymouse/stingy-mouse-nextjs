@@ -1,13 +1,13 @@
-import { EntityDetailPage } from "@/components/page/shared/entity-detail-page";
-import { getEntityDetail } from "@/lib/stingy-mouse-api";
+import { renderSiteDetailRoute } from "./route-content";
 
 type Props = {
   params: Promise<{ sid: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
 
-export default async function SiteDetailPage({ params }: Props) {
+export default async function SiteDetailRoute({ params, searchParams }: Props) {
   const { sid } = await params;
-  const entity = await getEntityDetail("site", sid);
+  const resolvedSearchParams = await searchParams;
 
-  return <EntityDetailPage kind="site" entityId={sid} entity={entity} />;
+  return renderSiteDetailRoute(sid, undefined, resolvedSearchParams);
 }

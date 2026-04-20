@@ -43,10 +43,17 @@ export default function GlobalFooter() {
                   <li key={link.href}>
                     <Link
                       href={link.href}
-                      className="inline-block border-b border-transparent pb-1 transition hover:border-white"
+                      className="group inline-block"
                       style={{ color: "#ffffff", opacity: 1 }}
                     >
-                      {link.label}
+                      <span className="relative inline-block pb-1 transition-colors duration-300 group-hover:text-white/85">
+                        {link.label}
+                        <span
+                          aria-hidden="true"
+                          style={{ height: "3px" }}
+                          className="absolute bottom-0 left-0 w-full bg-[#d8fbf8]/70 transition-transform duration-300 ease-out origin-right scale-x-0 group-hover:origin-left group-hover:scale-x-100"
+                        />
+                      </span>
                     </Link>
                   </li>
                 ))}

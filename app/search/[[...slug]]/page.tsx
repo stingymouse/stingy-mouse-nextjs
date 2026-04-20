@@ -1,36 +1,76 @@
-import Link from "next/link";
-
-import { PageIntro } from "@/components/page/shared/page-intro";
+import { SearchPage } from "@/components/page/search/search-page";
 import { parseLegacySearchSegments } from "@/lib/legacy-route";
+import {
+  getSearchBrandResults,
+  getSearchCounts,
+  getSearchItemResults,
+  getSearchNewsResults,
+  getSearchSiteResults,
+} from "@/lib/stingy-mouse-api";
 
 type Props = {
   params: Promise<{ slug?: string[] }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
 
-export default async function SearchPage({ params }: Props) {
+function readString(value: string | string[] | undefined) {
+  return Array.isArray(value) ? value[0] : value;
+}
+
+function parsePositiveInt(value: string | undefined, fallback = 1) {
+  const parsed = value ? Number.parseInt(value, 10) : NaN;
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
+}
+
+export default async function SearchRoute({ params, searchParams }: Props) {
   const { slug } = await params;
+  const resolvedSearchParams = await searchParams;
   const { keyword, tab } = parseLegacySearchSegments(slug);
+  const activeTab =
+    tab === "items" || tab === "sites" || tab === "brands" ? tab : "news";
+  const page = parsePositiveInt(readString(resolvedSearchParams.page), 1);
+  const sort = readString(resolvedSearchParams.sort) === "created_at" ? "created_at" : "";
+  const includeCrawled = readString(resolvedSearchParams.includeCrawled) === "1";
+  const minimumLength = 3;
+
+  const normalizedKeyword = decodeURIComponent(keyword || "");
+
+  const [counts, newsResults, itemResults, siteResults, brandResults] = normalizedKeyword.length >= minimumLength
+    ? await Promise.all([
+        getSearchCounts(normalizedKeyword, includeCrawled),
+        activeTab === "news"
+          ? getSearchNewsResults(normalizedKeyword, page, sort, includeCrawled)
+          : Promise.resolve(null),
+        activeTab === "items"
+          ? getSearchItemResults(normalizedKeyword, page)
+          : Promise.resolve(null),
+        activeTab === "sites"
+          ? getSearchSiteResults(normalizedKeyword, page)
+          : Promise.resolve(null),
+        activeTab === "brands"
+          ? getSearchBrandResults(normalizedKeyword, page)
+          : Promise.resolve(null),
+      ])
+    : [
+        { news: 0, items: 0, sites: 0, brands: 0 },
+        null,
+        null,
+        null,
+        null,
+      ];
 
   return (
-    <section className="space-y-8">
-      <PageIntro
-        eyebrow="Search"
-        title={keyword ? `Results for "${keyword}"` : "Search StingyMouse"}
-        description="The search route shape from the legacy app is preserved. The page shell is ready for the tabbed search results UI to move over next."
-      />
-      <div className="rounded-[2rem] border border-[#d9eeee] bg-white p-6 shadow-[0_20px_50px_rgba(15,23,42,0.07)]">
-        <p className="text-sm leading-7 text-slate-600">
-          {keyword
-            ? `Captured legacy route params: keyword="${keyword}"${tab ? `, tab="${tab}"` : ""}.`
-            : "Use the search field in the header to generate the same legacy route shape the old React app expected."}
-        </p>
-        <Link
-          href="/news-list"
-          className="mt-6 inline-flex rounded-full bg-[#00b3b3] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#00989b]"
-        >
-          Browse migrated content
-        </Link>
-      </div>
-    </section>
+    <SearchPage
+      keyword={normalizedKeyword}
+      activeTab={activeTab}
+      newsResults={newsResults}
+      itemResults={itemResults}
+      siteResults={siteResults}
+      brandResults={brandResults}
+      counts={counts}
+      newsSort={sort}
+      includeCrawled={includeCrawled}
+      minimumLength={minimumLength}
+    />
   );
 }

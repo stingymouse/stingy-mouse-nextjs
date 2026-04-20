@@ -1,7 +1,5 @@
 /* eslint-disable @next/next/no-img-element */
 
-import Link from "next/link";
-
 import { PageIntro } from "@/components/page/shared/page-intro";
 import {
   entityListConfig,
@@ -95,12 +93,6 @@ export function EntityDetailPage({
                 : "The route is registered and ready, but there is no backend response available yet for this record in the Next.js app."}
             </p>
             <div className="mt-6 flex gap-3">
-              <Link
-                href={config.basePath}
-                className="rounded-full border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 transition hover:border-[#9adede] hover:text-slate-900"
-              >
-                Back to {config.title}
-              </Link>
               {entity ? (
                 <span className="rounded-full bg-[#eaf9f8] px-4 py-2 text-sm font-medium text-[#007c83]">
                   Record ID: {resolveEntityId(entity, entityId)}

@@ -1,23 +1,26 @@
-import { ListingPage } from "@/components/page/shared/listing-page";
+import { NewsListPage } from "@/components/page/news/news-list-page";
 import { parseLegacyListSegments } from "@/lib/legacy-route";
-import { getEntityList } from "@/lib/stingy-mouse-api";
+import { getNewsList } from "@/lib/stingy-mouse-api";
 
 type Props = {
   params: Promise<{ slug?: string[] }>;
+  searchParams: Promise<{ includeCrawled?: string }>;
 };
 
-export default async function NewsListPage({ params }: Props) {
+export default async function NewsListRoute({ params, searchParams }: Props) {
   const { slug } = await params;
+  const query = await searchParams;
   const { page, sort } = parseLegacyListSegments(slug);
-  const data = await getEntityList("news", page, sort);
+  const includeCrawled = query.includeCrawled === "1";
+  const data = await getNewsList(page, sort || "created_at", includeCrawled);
 
   return (
-    <ListingPage
-      kind="news"
+    <NewsListPage
       items={data.items}
       page={page}
       sort={data.sort}
       totalCount={data.totalCount}
+      includeCrawled={data.includeCrawled}
     />
   );
 }

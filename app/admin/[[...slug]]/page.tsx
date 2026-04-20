@@ -1,18 +1,12 @@
-import { PlaceholderPage } from "@/components/page/shared/placeholder-page";
+import { AdminPageClient } from "@/components/page/admin/admin-page-client";
 
-export default function AdminPage() {
-  return (
-    <PlaceholderPage
-      title="Admin"
-      description="Admin moderation and publishing flows still depend on the old auth and table components, but the route now exists in the Next app."
-      breadcrumbs="Protected Route"
-      primaryHref="/home"
-      primaryLabel="Back to home"
-      notes={[
-        "Bring over admin auth guards and permission checks.",
-        "Port request, item, news, event, and user moderation tables.",
-        "Reconnect publish, archive, and unpublish mutations.",
-      ]}
-    />
-  );
+type Props = {
+  params: Promise<{ slug?: string[] }>;
+};
+
+export default async function AdminPage({ params }: Props) {
+  const { slug } = await params;
+  const initialTab = slug?.[0] ?? "news";
+
+  return <AdminPageClient initialTab={initialTab} />;
 }
