@@ -1,3 +1,5 @@
+"use client";
+
 import { Button } from "antd";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
@@ -8,11 +10,17 @@ import {
 import Image from "next/image";
 import Link from "next/link";
 
-import { footerSections } from "@/lib/navigation";
+import { useLocale } from "@/components/providers/locale-provider";
+import { getCommonMessages } from "@/i18n/get-common-messages";
+import { getFooterSections } from "@/lib/navigation";
 
 const socialIcons = [faFacebookSquare, faInstagram, faTwitter];
 
 export default function GlobalFooter() {
+  const { locale } = useLocale();
+  const messages = getCommonMessages(locale);
+  const footerSections = getFooterSections(locale);
+
   return (
     <footer className="relative overflow-hidden border-t border-[#d8eeee] bg-[linear-gradient(90deg,#00b3b3_45%,#16c4c4_100%)] text-white">
       <div className="pointer-events-none absolute inset-0 overflow-hidden">
@@ -75,7 +83,7 @@ export default function GlobalFooter() {
             ))}
           </div>
           <p className="text-sm" style={{ color: "rgba(255,255,255,0.9)" }}>
-            Copyright © 2022 StingyMouse. All rights reserved.
+            {messages.footer.copyright}
           </p>
         </div>
       </div>

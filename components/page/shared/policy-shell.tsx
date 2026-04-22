@@ -1,5 +1,8 @@
 import Link from "next/link";
 
+import { getAppMessages } from "@/i18n/get-app-messages";
+import { getRequestLocale } from "@/i18n/get-request-locale";
+
 type PolicyShellProps = {
   eyebrow: string;
   title: string;
@@ -8,21 +11,23 @@ type PolicyShellProps = {
   children: React.ReactNode;
 };
 
-const policyLinks = [
-  { label: "Privacy Policy", href: "/privacy" },
-  { label: "Terms of Use", href: "/terms" },
-  { label: "Cookies Policy", href: "/cookies" },
-];
-
-export function PolicyShell({
+export async function PolicyShell({
   eyebrow,
   title,
   description,
   updatedAt,
   children,
 }: PolicyShellProps) {
+  const locale = await getRequestLocale();
+  const messages = getAppMessages(locale).policyShell;
+  const policyLinks = [
+    { label: messages.links.privacy, href: "/privacy" },
+    { label: messages.links.terms, href: "/terms" },
+    { label: messages.links.cookies, href: "/cookies" },
+  ];
+
   return (
-    <section className="space-y-8">
+    <section data-component="PolicyShell" className="space-y-8">
       <div className="grid gap-6 lg:grid-cols-[1.15fr_0.85fr]">
         <div className="border border-[#cfe8e8] bg-[linear-gradient(135deg,#ffffff,#f4fbfb)] px-6 py-8 shadow-[0_20px_50px_rgba(15,23,42,0.06)] sm:px-8">
           <p className="text-xs font-semibold uppercase tracking-[0.28em] text-[#007c83]">
@@ -38,10 +43,10 @@ export function PolicyShell({
 
         <aside className="border border-[#cfe8e8] bg-white px-6 py-8 shadow-[0_20px_50px_rgba(15,23,42,0.06)]">
           <p className="text-xs font-semibold uppercase tracking-[0.22em] text-slate-400">
-            Policy Center
+            {messages.centerTitle}
           </p>
           <p className="mt-3 text-sm leading-7 text-slate-600">
-            Last updated: {updatedAt}
+            {messages.lastUpdated} {updatedAt}
           </p>
           <div className="mt-6 flex flex-col gap-3">
             {policyLinks.map((link) => (

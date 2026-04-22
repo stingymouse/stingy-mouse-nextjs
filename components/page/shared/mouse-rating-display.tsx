@@ -55,7 +55,10 @@ export function MouseRatingDisplay({
 
   if (simple) {
     return (
-      <div className={["inline-flex items-center gap-2 text-sm text-slate-700", className].filter(Boolean).join(" ")}>
+      <div
+        data-component="MouseRatingDisplay"
+        className={["inline-flex items-center gap-2 text-sm text-slate-700", className].filter(Boolean).join(" ")}
+      >
         <img
           src={getSimpleMouseIconPath(normalizedValue)}
           alt=""
@@ -70,7 +73,10 @@ export function MouseRatingDisplay({
   }
 
   return (
-    <div className={["inline-flex items-center gap-2", className].filter(Boolean).join(" ")}>
+    <div
+      data-component="MouseRatingDisplay"
+      className={["inline-flex items-center gap-2", className].filter(Boolean).join(" ")}
+    >
       <div className="flex items-center gap-0.5" aria-label={`${normalizedValue.toFixed(2)} out of 5`}>
         {Array.from({ length: 5 }).map((_, index) => (
           <img

@@ -7,6 +7,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { useAuth } from "@/components/providers/auth-provider";
+import { useLocale } from "@/components/providers/locale-provider";
+import { getCommonMessages } from "@/i18n/get-common-messages";
 
 type Mode = "signin" | "signup" | "reset";
 
@@ -14,6 +16,8 @@ export function LoginPageClient() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const auth = useAuth();
+  const { locale } = useLocale();
+  const messages = getCommonMessages(locale).auth.login;
   const [mode, setMode] = useState<Mode>("signin");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -30,10 +34,10 @@ export function LoginPageClient() {
   useEffect(() => {
     if (searchParams.get("cprofile")) {
       auth.signout().finally(() => {
-        setError("Please log in again.");
+        setError(messages.cprofileReset);
       });
     }
-  }, [auth, searchParams]);
+  }, [auth, messages.cprofileReset, searchParams]);
 
   async function onEmailSignin() {
     try {
@@ -73,7 +77,7 @@ export function LoginPageClient() {
       setLoading(true);
       setError("");
       await auth.sendPasswordReset(values.email);
-      message.success("Password reset email sent.");
+      message.success(messages.passwordResetSent);
       setMode("signin");
     } catch (error) {
       if (error instanceof Error) {
@@ -103,26 +107,25 @@ export function LoginPageClient() {
     <section className="grid gap-6 xl:grid-cols-[0.95fr_0.65fr]">
       <div className="border border-[#d9eeee] bg-white p-8 shadow-[0_20px_50px_rgba(15,23,42,0.07)]">
         <p className="text-xs font-semibold uppercase tracking-[0.24em] text-[#007c83]">
-          Account Access
+          {messages.eyebrow}
         </p>
         <h1 className="mt-3 text-3xl font-semibold text-slate-900">
           {mode === "signin"
-            ? "Sign in to StingyMouse"
+            ? messages.signinTitle
             : mode === "signup"
-              ? "Create your account"
-              : "Reset your password"}
+              ? messages.signupTitle
+              : messages.resetTitle}
         </h1>
         <p className="mt-3 max-w-2xl text-sm leading-7 text-slate-600">
-          This page now uses the same Firebase-based authentication model as the
-          legacy React app, then restores or creates your StingyMouse backend profile.
+          {messages.description}
         </p>
 
         {!auth.configured ? (
           <Alert
             className="mt-6"
             type="warning"
-            message="Firebase is not configured in this Next app yet."
-            description="Add NEXT_PUBLIC_FIREBASE_* environment variables before using login."
+            message={messages.firebaseNotConfigured}
+            description={messages.firebaseEnvHint}
             showIcon
           />
         ) : null}
@@ -135,33 +138,33 @@ export function LoginPageClient() {
           <Form form={loginForm} layout="vertical">
             <Form.Item
               name="email"
-              label="Your Account / Email:"
+              label={messages.emailLabel}
               rules={[
-                { required: true, message: "Please input your email" },
-                { type: "email", message: "Invalid email address" },
+                { required: true, message: messages.emailRequired },
+                { type: "email", message: messages.invalidEmail },
               ]}
             >
-              <Input size="large" placeholder="Your Account / Email" />
+              <Input size="large" placeholder={messages.emailPlaceholder} />
             </Form.Item>
             <Form.Item
               name="password"
-              label="Password:"
+              label={messages.passwordLabel}
               rules={[
-                { required: true, message: "Please input your password" },
-                { min: 6, message: "Password is 6 or more characters" },
+                { required: true, message: messages.passwordRequired },
+                { min: 6, message: messages.passwordMin },
               ]}
             >
-              <Input.Password size="large" placeholder="Password" />
+              <Input.Password size="large" placeholder={messages.passwordPlaceholder} />
             </Form.Item>
             <div className="flex flex-wrap gap-3">
               <Button type="primary" size="large" loading={loading} onClick={onEmailSignin}>
-                Sign In
+                {messages.signIn}
               </Button>
               <Button size="large" onClick={() => setMode("signup")}>
-                Sign Up
+                {messages.signUp}
               </Button>
               <Button size="large" onClick={() => setMode("reset")}>
-                Forgot Password
+                {messages.forgotPassword}
               </Button>
             </div>
           </Form>
@@ -171,29 +174,29 @@ export function LoginPageClient() {
           <Form form={signupForm} layout="vertical">
             <Form.Item
               name="email"
-              label="Your Account / Email:"
+              label={messages.emailLabel}
               rules={[
-                { required: true, message: "Please input your email" },
-                { type: "email", message: "Invalid email address" },
+                { required: true, message: messages.emailRequired },
+                { type: "email", message: messages.invalidEmail },
               ]}
             >
-              <Input size="large" placeholder="Your Account / Email" />
+              <Input size="large" placeholder={messages.emailPlaceholder} />
             </Form.Item>
             <Form.Item
               name="password"
-              label="Password:"
+              label={messages.passwordLabel}
               rules={[
-                { required: true, message: "Please input your password" },
-                { min: 6, message: "Password is 6 or more characters" },
+                { required: true, message: messages.passwordRequired },
+                { min: 6, message: messages.passwordMin },
               ]}
             >
-              <Input.Password size="large" placeholder="Password" />
+              <Input.Password size="large" placeholder={messages.passwordPlaceholder} />
             </Form.Item>
             <Form.Item
               name="confirm"
               dependencies={["password"]}
               rules={[
-                { required: true, message: "Please confirm your password" },
+                { required: true, message: messages.confirmRequired },
                 ({ getFieldValue }) => ({
                   validator(_, value) {
                     if (!value || getFieldValue("password") === value) {
@@ -201,20 +204,20 @@ export function LoginPageClient() {
                     }
 
                     return Promise.reject(
-                      new Error("The two passwords that you entered do not match."),
+                      new Error(messages.passwordMismatch),
                     );
                   },
                 }),
               ]}
             >
-              <Input.Password size="large" placeholder="Confirm password" />
+              <Input.Password size="large" placeholder={messages.confirmPlaceholder} />
             </Form.Item>
             <div className="flex flex-wrap gap-3">
               <Button type="primary" size="large" loading={loading} onClick={onEmailSignup}>
-                Sign Up
+                {messages.signUp}
               </Button>
               <Button size="large" onClick={() => setMode("signin")}>
-                Back to Sign In
+                {messages.backToSignIn}
               </Button>
             </div>
           </Form>
@@ -224,20 +227,20 @@ export function LoginPageClient() {
           <Form form={resetForm} layout="vertical">
             <Form.Item
               name="email"
-              label="Your Account / Email:"
+              label={messages.emailLabel}
               rules={[
-                { required: true, message: "Please input your email" },
-                { type: "email", message: "Invalid email address" },
+                { required: true, message: messages.emailRequired },
+                { type: "email", message: messages.invalidEmail },
               ]}
             >
-              <Input size="large" placeholder="Your Account / Email" />
+              <Input size="large" placeholder={messages.emailPlaceholder} />
             </Form.Item>
             <div className="flex flex-wrap gap-3">
               <Button type="primary" size="large" loading={loading} onClick={onResetPassword}>
-                Reset Password
+                {messages.resetPassword}
               </Button>
               <Button size="large" onClick={() => setMode("signin")}>
-                Back to Sign In
+                {messages.backToSignIn}
               </Button>
             </div>
           </Form>
@@ -246,10 +249,9 @@ export function LoginPageClient() {
       </div>
 
       <div className="border border-[#d9eeee] bg-white p-8 shadow-[0_20px_50px_rgba(15,23,42,0.07)]">
-        <h2 className="text-xl font-semibold text-slate-900">Social Sign-in</h2>
+        <h2 className="text-xl font-semibold text-slate-900">{messages.socialTitle}</h2>
         <p className="mt-3 text-sm leading-7 text-slate-600">
-          Google sign-in is wired first here because it maps cleanly to the Firebase
-          provider flow already used in the legacy app.
+          {messages.socialDescription}
         </p>
         <div className="mt-6">
           <Button
@@ -258,7 +260,7 @@ export function LoginPageClient() {
             onClick={onGoogleSignin}
             icon={<FontAwesomeIcon icon={faGoogle} />}
           >
-            Google Login
+            {messages.googleSignIn}
           </Button>
         </div>
       </div>

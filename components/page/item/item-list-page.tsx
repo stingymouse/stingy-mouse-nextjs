@@ -5,6 +5,8 @@ import Link from "next/link";
 import { FilterSortPopover } from "@/components/page/shared/filter-sort-popover";
 import { MouseRatingDisplay } from "@/components/page/shared/mouse-rating-display";
 import { PageIntro } from "@/components/page/shared/page-intro";
+import { getAppMessages } from "@/i18n/get-app-messages";
+import type { SupportedLocale } from "@/i18n/locale";
 import { buildLegacyListPath } from "@/lib/legacy-route";
 import {
   entityListConfig,
@@ -23,6 +25,7 @@ type ItemListPageProps = {
   page: number;
   sort: string;
   totalCount: number | null;
+  locale: SupportedLocale;
 };
 
 function readRatingCount(entity: LegacyEntity) {
@@ -59,8 +62,12 @@ export function ItemListPage({
   page,
   sort,
   totalCount,
+  locale,
 }: ItemListPageProps) {
   const config = entityListConfig.item;
+  const appMessages = getAppMessages(locale);
+  const listingMessages = appMessages.listing;
+  const messages = appMessages.itemList;
   const hasBackend = hasBackendOrigin();
   const totalPages =
     totalCount && totalCount > 0
@@ -82,9 +89,15 @@ export function ItemListPage({
   return (
     <section className="space-y-8">
       <PageIntro
-        eyebrow="Items"
-        title="Browse the item catalog"
-        aside={<FilterSortPopover options={sortOptions} />}
+        eyebrow={messages.eyebrow}
+        title={messages.title}
+        aside={
+          <FilterSortPopover
+            options={sortOptions}
+            buttonLabel={listingMessages.filterSortButton}
+            groupLabel={appMessages.filterSort.sort}
+          />
+        }
         compact
       />
 
@@ -92,8 +105,8 @@ export function ItemListPage({
         {items.length === 0 ? (
           <div className="border border-dashed border-[#b8dddd] bg-[#f6fbfb] px-6 py-12 text-center text-sm leading-7 text-slate-600">
             {hasBackend
-              ? "No items came back from the backend for this view yet."
-              : "The item route is migrated, but the backend origin is not configured in this project yet."}
+              ? messages.noData
+              : messages.backendMissing}
           </div>
         ) : (
           <div className="grid gap-3 grid-cols-2 lg:grid-cols-4 xl:grid-cols-5">
@@ -121,7 +134,7 @@ export function ItemListPage({
                       />
                     ) : (
                       <div className="flex h-full items-center justify-center text-sm font-medium uppercase tracking-[0.2em] text-[#007c83]">
-                        StingyMouse
+                        {listingMessages.noImageLabel}
                       </div>
                     )}
                   </div>
@@ -132,15 +145,14 @@ export function ItemListPage({
                         {title}
                       </h2>
                       <p className="mt-1.5 text-[0.8125rem] leading-5 text-slate-600">
-                        Open this item to view pricing analytics, latest deal news,
-                        and related brand context from the Nest backend.
+                        {messages.openDescription}
                       </p>
                     </div>
 
                     <div className="grid gap-2">
                       <div className="border border-slate-100 bg-slate-50 px-3 py-3">
                         <p className="text-[11px] uppercase tracking-[0.16em] text-slate-400">
-                          Rating
+                          {messages.rating}
                         </p>
                         <div className="mt-1.5">
                           <MouseRatingDisplay
@@ -153,7 +165,7 @@ export function ItemListPage({
 
                       <div className="border border-slate-100 bg-slate-50 px-3 py-3">
                         <p className="text-[11px] uppercase tracking-[0.16em] text-slate-400">
-                          Activity
+                          {messages.activity}
                         </p>
                         <p className="mt-1.5 text-sm font-semibold text-slate-900">
                           {viewCount !== null ? viewCount.toLocaleString() : "N/A"}
@@ -172,8 +184,8 @@ export function ItemListPage({
 
         <div className="mt-8 flex flex-col gap-4 border-t border-slate-100 pt-6 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-sm text-slate-500">
-            Page {page}
-            {totalPages !== null ? ` of ${totalPages}` : ""}
+            {listingMessages.page} {page}
+            {totalPages !== null ? ` ${listingMessages.of} ${totalPages}` : ""}
           </p>
           <div className="flex gap-3">
             {previousHref ? (
@@ -181,7 +193,7 @@ export function ItemListPage({
                 href={previousHref}
                 className="border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 transition hover:border-[#9adede] hover:text-slate-900"
               >
-                Previous
+                {listingMessages.previous}
               </Link>
             ) : null}
             {nextHref ? (
@@ -189,7 +201,7 @@ export function ItemListPage({
                 href={nextHref}
                 className="border border-[#00b3b3] bg-[#00b3b3] px-4 py-2 text-sm font-medium text-white transition hover:bg-[#00989b]"
               >
-                Next
+                {listingMessages.next}
               </Link>
             ) : null}
           </div>

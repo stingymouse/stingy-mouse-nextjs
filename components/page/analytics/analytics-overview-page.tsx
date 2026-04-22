@@ -1,21 +1,30 @@
 import Link from "next/link";
 
 import { PageIntro } from "@/components/page/shared/page-intro";
+import { getAppMessages } from "@/i18n/get-app-messages";
+import type { SupportedLocale } from "@/i18n/locale";
 import { LegacyEntity, resolveEntityCount, resolveEntityId, resolveEntityImage, resolveEntityTitle } from "@/lib/stingy-mouse-api";
 
 type AnalyticsOverviewPageProps = {
   sites: LegacyEntity[];
   brands: LegacyEntity[];
+  locale: SupportedLocale;
 };
 
 function EntityPanel({
   title,
   hrefBase,
   items,
+  recentViewsLabel,
+  description,
+  noImageLabel,
 }: {
   title: string;
   hrefBase: string;
   items: LegacyEntity[];
+  recentViewsLabel: string;
+  description: string;
+  noImageLabel: string;
 }) {
   return (
     <div className="rounded-[1.5rem] border border-[#d9eeee] bg-white p-6 shadow-[0_20px_50px_rgba(15,23,42,0.07)]">
@@ -38,7 +47,7 @@ function EntityPanel({
                     <img src={image} alt="" className="h-full w-full object-cover" />
                   ) : (
                     <span className="text-xs uppercase tracking-[0.18em] text-slate-400">
-                      N/A
+                      {noImageLabel}
                     </span>
                   )}
                 </div>
@@ -48,11 +57,11 @@ function EntityPanel({
                   </h3>
                   {count !== null ? (
                     <p className="mt-2 text-sm font-medium text-[#007c83]">
-                      {count.toLocaleString()} recent views
+                      {count.toLocaleString()} {recentViewsLabel}
                     </p>
                   ) : null}
                   <p className="mt-2 text-sm leading-6 text-slate-500">
-                    Open the full analytics view for detailed activity, sentiment, and related records.
+                    {description}
                   </p>
                 </div>
               </div>
@@ -67,18 +76,35 @@ function EntityPanel({
 export function AnalyticsOverviewPage({
   sites,
   brands,
+  locale,
 }: AnalyticsOverviewPageProps) {
+  const messages = getAppMessages(locale).analyticsOverview;
+
   return (
     <section className="space-y-8">
       <PageIntro
-        eyebrow="Analytics"
-        title="Brand and site analytics"
-        description="This footer route now lands on a real analytics index built from the restored StingyMouse dataset, with direct entry into the migrated site and brand analytics pages."
+        eyebrow={messages.eyebrow}
+        title={messages.title}
+        description={messages.description}
       />
 
       <div className="grid gap-6 xl:grid-cols-2">
-        <EntityPanel title="Popular Sites" hrefBase="/site-detail" items={sites} />
-        <EntityPanel title="Popular Brands" hrefBase="/brand-detail" items={brands} />
+        <EntityPanel
+          title={messages.popularSites}
+          hrefBase="/site-detail"
+          items={sites}
+          recentViewsLabel={messages.recentViews}
+          description={messages.panelDescription}
+          noImageLabel={messages.noImage}
+        />
+        <EntityPanel
+          title={messages.popularBrands}
+          hrefBase="/brand-detail"
+          items={brands}
+          recentViewsLabel={messages.recentViews}
+          description={messages.panelDescription}
+          noImageLabel={messages.noImage}
+        />
       </div>
     </section>
   );

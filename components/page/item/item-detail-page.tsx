@@ -3,6 +3,7 @@
 import Link from "next/link";
 
 import { ItemAnalyticsSection } from "@/components/page/item/item-analytics-section";
+import { DetailHeroStats } from "@/components/page/shared/detail-hero-stats";
 import { EntityImageCarousel } from "@/components/page/shared/entity-image-carousel";
 import { PageIntro } from "@/components/page/shared/page-intro";
 import {
@@ -698,9 +699,41 @@ export function ItemDetailPage({
   ]
     .filter(Boolean)
     .join(" • ");
+  const heroStats = [
+    {
+      label: "watching",
+      value: (readNumber(social?.watchings) ?? 0).toLocaleString(),
+      kind: "watching",
+    },
+    {
+      label: "rating",
+      value: rating !== null ? (rating / 2).toFixed(2) : "N/A",
+      kind: "rating",
+    },
+    {
+      label: "likes",
+      value: (readNumber(social?.likecount) ?? 0).toLocaleString(),
+      kind: "likes",
+    },
+    {
+      label: "comments",
+      value: (readNumber(social?.commentcount) ?? 0).toLocaleString(),
+      kind: "comments",
+    },
+    {
+      label: "views",
+      value: (views ?? 0).toLocaleString(),
+      kind: "views",
+    },
+  ];
   return (
     <section className="space-y-8">
-      <PageIntro eyebrow="Item Detail" title={title} compact />
+      <PageIntro
+        eyebrow="Item Detail"
+        title={title}
+        subtitle={<DetailHeroStats stats={heroStats} />}
+        compact
+      />
 
       <div className="grid gap-6 xl:grid-cols-[1.1fr_0.9fr]">
         <div className="overflow-hidden rounded-[2rem] border border-[#d9eeee] bg-white shadow-[0_20px_50px_rgba(15,23,42,0.07)]">

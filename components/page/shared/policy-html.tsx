@@ -3,5 +3,5 @@ type PolicyHtmlProps = {
 };
 
 export function PolicyHtml({ html }: PolicyHtmlProps) {
-  return <div dangerouslySetInnerHTML={{ __html: html }} />;
+  return <div data-component="PolicyHtml" dangerouslySetInnerHTML={{ __html: html }} />;
 }

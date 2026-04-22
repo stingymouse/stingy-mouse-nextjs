@@ -39,7 +39,7 @@ export async function renderSiteDetailRoute(
 
   const [entity, stats, recentNews, newsList, experiences, countData, ratingRecords, categories] =
     await Promise.all([
-      getEntityDetail("site", sid),
+      getEntityDetail("site", sid, currentView === "news"),
       getSiteRatingStats(sid),
       getSiteRecentNews(sid),
       currentView === "news"

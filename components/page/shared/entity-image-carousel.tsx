@@ -48,6 +48,7 @@ export function EntityImageCarousel({
   if (!normalizedImages.length) {
     return (
       <div
+        data-component="EntityImageCarousel"
         className={joinClasses(
           "flex items-center justify-center text-sm uppercase tracking-[0.16em] text-slate-400",
           emptyClassName,
@@ -60,7 +61,7 @@ export function EntityImageCarousel({
 
   if (normalizedImages.length === 1) {
     return (
-      <div className={className}>
+      <div data-component="EntityImageCarousel" className={className}>
         <div className={frameClassName}>
           <img
             src={normalizedImages[0]}
@@ -89,7 +90,10 @@ export function EntityImageCarousel({
   };
 
   return (
-    <div className={joinClasses("relative", className)}>
+    <div
+      data-component="EntityImageCarousel"
+      className={joinClasses("relative", className)}
+    >
       <div className="overflow-hidden">
         <div
           className="flex h-full transition-transform duration-300 ease-out"

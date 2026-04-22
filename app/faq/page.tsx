@@ -1,15 +1,20 @@
 import { LegacyStaticPageFrame } from "@/components/page/shared/legacy-static-page-frame";
 import { PageIntro } from "@/components/page/shared/page-intro";
+import { getAppMessages } from "@/i18n/get-app-messages";
+import { getRequestLocale } from "@/i18n/get-request-locale";
 
-export default function FaqPage() {
+export default async function FaqPage() {
+  const locale = await getRequestLocale();
+  const messages = getAppMessages(locale).staticPages.faq;
+
   return (
     <section className="space-y-8">
       <PageIntro
-        eyebrow="Support"
-        title="Frequently Asked Questions"
-        description="The FAQ is now available under Next.js while we continue replacing the remaining legacy routes."
+        eyebrow={messages.eyebrow}
+        title={messages.title}
+        description={messages.description}
       />
-      <LegacyStaticPageFrame src="/static-pages/faq.html" title="FAQ" />
+      <LegacyStaticPageFrame src="/static-pages/faq.html" title={messages.frameTitle} />
     </section>
   );
 }

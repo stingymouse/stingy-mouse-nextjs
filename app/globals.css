@@ -13,10 +13,6 @@
     box-sizing: border-box;
   }
 
-  [class*="rounded"] {
-    border-radius: 0 !important;
-  }
-
   html {
     scroll-behavior: smooth;
   }
@@ -32,9 +28,18 @@
     font-family: var(--font-sans), sans-serif;
   }
 
-  a {
+  body a {
     color: inherit;
-    text-decoration: none;
+    text-decoration: underline !important;
+    text-underline-offset: 3px;
+  }
+
+  body a[data-button-link="true"] {
+    text-decoration: none !important;
+  }
+
+  body a[data-nav-link="true"] {
+    text-decoration: none !important;
   }
 
   img {

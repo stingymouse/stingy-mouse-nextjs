@@ -2,23 +2,28 @@
 
 import Link from "next/link";
 import {
+  App as AntdApp,
   Avatar,
   Button,
   Checkbox,
   Empty,
   Input,
-  List,
   Select,
   Statistic,
   Switch,
   Table,
   Tabs,
-  message,
 } from "antd";
 import React from "react";
 
 import { useAuth } from "@/components/providers/auth-provider";
+import { useLocale } from "@/components/providers/locale-provider";
 import { PageIntro } from "@/components/page/shared/page-intro";
+import { getCommonMessages } from "@/i18n/get-common-messages";
+import {
+  SUPPORTED_LOCALES,
+  type SupportedLocale,
+} from "@/i18n/locale";
 import { fetchBackendWithAuth, unwrapBackendData } from "@/lib/auth-backend-client";
 import {
   LegacyEntity,
@@ -90,7 +95,11 @@ function getPermissionType(profile: ProfileRecord) {
   return readString(permission, "type");
 }
 
-function formatDate(value: unknown, options?: Intl.DateTimeFormatOptions) {
+function formatDate(
+  value: unknown,
+  locale: SupportedLocale,
+  options?: Intl.DateTimeFormatOptions,
+) {
   if (typeof value !== "string") {
     return null;
   }
@@ -100,7 +109,7 @@ function formatDate(value: unknown, options?: Intl.DateTimeFormatOptions) {
     return null;
   }
 
-  return new Intl.DateTimeFormat("en-US", options ?? {
+  return new Intl.DateTimeFormat(locale === "zh-Hant" ? "zh-TW" : "en-US", options ?? {
     month: "short",
     day: "numeric",
     year: "numeric",
@@ -109,7 +118,10 @@ function formatDate(value: unknown, options?: Intl.DateTimeFormatOptions) {
   }).format(date);
 }
 
-function describeActivity(activity: ActivityRecord) {
+function describeActivity(
+  activity: ActivityRecord,
+  messages: ReturnType<typeof getCommonMessages>["settings"]["activities"],
+) {
   const entityType = readString(activity, "entity_type");
 
   if (entityType === "w") {
@@ -120,30 +132,38 @@ function describeActivity(activity: ActivityRecord) {
       asRecord(entity?.Item) ??
       asRecord(entity?.Brand) ??
       asRecord(entity?.Site);
-    return item ? `Started watching ${resolveEntityTitle(item, "entity")}` : "Started watching an entity";
+    return item
+      ? messages.startedWatching.replace("{entity}", resolveEntityTitle(item, "entity"))
+      : messages.startedWatchingEntity;
   }
 
   if (entityType === "p") {
     const notification = asRecord(activity.User_price_notification);
     const item = asRecord(notification?.Item);
     return item
-      ? `Updated a price alert for ${resolveEntityTitle(item, "item")}`
-      : "Updated a price alert";
+      ? messages.updatedPriceAlert.replace("{item}", resolveEntityTitle(item, "item"))
+      : messages.updatedPriceAlertGeneric;
   }
 
   if (entityType === "m") {
     const userMessage = asRecord(activity.User_message);
     const receiver = asRecord(userMessage?.User_UserToUser_message_receiver_id);
     return receiver
-      ? `Messaged ${readString(receiver, "name") ?? "another user"}`
-      : "Sent a message";
+      ? messages.messaged.replace(
+          "{user}",
+          readString(receiver, "name") ?? messages.anotherUser,
+        )
+      : messages.sentMessage;
   }
 
   if (entityType === "q") {
     const request = asRecord(activity.User_request);
     return request
-      ? `Submitted a ${readString(request, "type") ?? "catalog"} request`
-      : "Submitted a request";
+      ? messages.submittedRequest.replace(
+          "{type}",
+          readString(request, "type") ?? messages.catalog,
+        )
+      : messages.submittedRequestGeneric;
   }
 
   if (entityType === "r") {
@@ -154,32 +174,41 @@ function describeActivity(activity: ActivityRecord) {
       asRecord(entity?.Item) ??
       asRecord(entity?.Brand) ??
       asRecord(entity?.Site);
-    return item ? `Rated ${resolveEntityTitle(item, "entity")}` : "Posted a rating";
+    return item
+      ? messages.rated.replace("{entity}", resolveEntityTitle(item, "entity"))
+      : messages.postedRating;
   }
 
   if (entityType === "c") {
-    return "Left a comment";
+    return messages.leftComment;
   }
 
   if (entityType === "e") {
     const experience = asRecord(activity.User_entity_experience);
     const exp = asRecord(experience?.Experience);
-    return exp ? `Added experience tag: ${readString(exp, "name") ?? "experience"}` : "Updated experience tags";
+    return exp
+      ? messages.addedExperienceTag.replace(
+          "{name}",
+          readString(exp, "name") ?? messages.experience,
+        )
+      : messages.updatedExperienceTags;
   }
 
   if (entityType === "v") {
-    return "Voted on an expired deal";
+    return messages.votedExpired;
   }
 
-  return "Activity recorded";
+  return messages.activityRecorded;
 }
 
 function renderEntityList(
   kind: "news" | "item" | "brand" | "site",
   items: LegacyEntity[],
+  locale: SupportedLocale,
+  messages: ReturnType<typeof getCommonMessages>["settings"],
 ) {
   if (items.length === 0) {
-    return <Empty description="No items found." />;
+    return <Empty description={messages.watchList.empty} />;
   }
 
   const detailBase =
@@ -197,7 +226,7 @@ function renderEntityList(
         const id = resolveEntityId(item, `${kind}-${index + 1}`);
         const image = resolveEntityImage(item);
         const title = resolveEntityTitle(item, `${kind} ${index + 1}`);
-        const date = formatDate(resolveEntityDate(item));
+        const date = formatDate(resolveEntityDate(item), locale);
 
         return (
           <Link
@@ -212,7 +241,7 @@ function renderEntityList(
                   <img src={image} alt={title} className="h-full w-full object-cover" />
                 ) : (
                   <span className="text-xs uppercase tracking-[0.18em] text-slate-400">
-                    No image
+                    {messages.watchList.noImage}
                   </span>
                 )}
               </div>
@@ -239,7 +268,11 @@ export function SettingsPageClient({
   initialTab,
   watchOnly = false,
 }: SettingsPageClientProps) {
+  const { message } = AntdApp.useApp();
   const auth = useAuth();
+  const { locale, setLocale } = useLocale();
+  const commonMessages = getCommonMessages(locale);
+  const settingsMessages = commonMessages.settings;
   const profile = asRecord(auth.profile);
   const profileId = getProfileId(profile);
   const [activeTab, setActiveTab] = React.useState(initialTab);
@@ -294,11 +327,11 @@ export function SettingsPageClient({
       setActivities(unwrapBackendData(activityResponse) ?? []);
     } catch (error) {
       console.error(error);
-      message.error("We couldn't load your statistics.");
+      message.error(settingsMessages.statsLoadError);
     } finally {
       setLoading("stats", false);
     }
-  }, [profileId, setLoading]);
+  }, [message, profileId, setLoading, settingsMessages.statsLoadError]);
 
   const loadWatchList = React.useCallback(
     async (key: "news" | "item" | "brand" | "site") => {
@@ -332,12 +365,12 @@ export function SettingsPageClient({
         if (key === "site") setWatchSites(items);
       } catch (error) {
         console.error(error);
-        message.error(`We couldn't load your watched ${key}.`);
+        message.error(`${settingsMessages.watchList.loadErrorPrefix} ${key}.`);
       } finally {
         setLoading(key, false);
       }
     },
-    [setLoading],
+    [message, setLoading, settingsMessages.watchList.loadErrorPrefix],
   );
 
   const loadMessages = React.useCallback(async () => {
@@ -353,11 +386,11 @@ export function SettingsPageClient({
       }
     } catch (error) {
       console.error(error);
-      message.error("We couldn't load your message threads.");
+      message.error(settingsMessages.messages.loadThreadsError);
     } finally {
       setLoading("message", false);
     }
-  }, [selectedThreadId, setLoading]);
+  }, [message, selectedThreadId, setLoading, settingsMessages.messages.loadThreadsError]);
 
   const loadThreadDetail = React.useCallback(
     async (threadId: string) => {
@@ -381,12 +414,12 @@ export function SettingsPageClient({
         setThreadMessages(unwrapBackendData(response) ?? []);
       } catch (error) {
         console.error(error);
-        message.error("We couldn't load that conversation.");
+        message.error(settingsMessages.messages.loadConversationError);
       } finally {
         setLoading("messageDetail", false);
       }
     },
-    [setLoading],
+    [message, setLoading, settingsMessages.messages.loadConversationError],
   );
 
   const loadPostedNews = React.useCallback(async () => {
@@ -408,11 +441,11 @@ export function SettingsPageClient({
       setPostedNews(unwrapBackendData(response) ?? []);
     } catch (error) {
       console.error(error);
-      message.error("We couldn't load your posted news.");
+      message.error(settingsMessages.postedNewsLoadError);
     } finally {
       setLoading("posted", false);
     }
-  }, [setLoading]);
+  }, [message, setLoading, settingsMessages.postedNewsLoadError]);
 
   const loadRequests = React.useCallback(async () => {
     setLoading("request", true);
@@ -423,11 +456,11 @@ export function SettingsPageClient({
       setRequests(unwrapBackendData(response) ?? []);
     } catch (error) {
       console.error(error);
-      message.error("We couldn't load your requests.");
+      message.error(settingsMessages.requests.loadError);
     } finally {
       setLoading("request", false);
     }
-  }, [setLoading]);
+  }, [message, setLoading, settingsMessages.requests.loadError]);
 
   React.useEffect(() => {
     if (!profileId) {
@@ -469,14 +502,22 @@ export function SettingsPageClient({
             notification: checked ? 1 : 0,
           }),
         });
-        message.success("Notification preference updated.");
+        message.success(settingsMessages.notificationsUpdated);
       } catch (error) {
         console.error(error);
         setNotificationEnabled(!checked);
-        message.error("We couldn't update your notification preference.");
+        message.error(settingsMessages.notificationsUpdateError);
       }
     },
-    [],
+    [message, settingsMessages.notificationsUpdateError, settingsMessages.notificationsUpdated],
+  );
+
+  const saveLocale = React.useCallback(
+    (nextLocale: SupportedLocale) => {
+      setLocale(nextLocale);
+      message.success(getCommonMessages(nextLocale).settings.languageUpdated);
+    },
+    [message, setLocale],
   );
 
   const sendMessage = React.useCallback(async () => {
@@ -494,23 +535,30 @@ export function SettingsPageClient({
       });
       setThreadText("");
       void loadThreadDetail(selectedThreadId);
-      message.success("Message sent.");
+      message.success(settingsMessages.messages.sendSuccess);
     } catch (error) {
       console.error(error);
-      message.error("We couldn't send that message.");
+      message.error(settingsMessages.messages.sendError);
     }
-  }, [loadThreadDetail, selectedThreadId, threadText]);
+  }, [
+    loadThreadDetail,
+    message,
+    selectedThreadId,
+    settingsMessages.messages.sendError,
+    settingsMessages.messages.sendSuccess,
+    threadText,
+  ]);
 
   const statsGrid = (
     <div className="space-y-6">
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {[
-          { key: "watch", label: "Watching" },
-          { key: "message", label: "Messages" },
-          { key: "pricewatch", label: "Price Watch" },
-          { key: "rating", label: "Ratings" },
-          { key: "review", label: "Reviews" },
-          { key: "news", label: "Posted News" },
+          { key: "watch", label: settingsMessages.stats.watch },
+          { key: "message", label: settingsMessages.stats.message },
+          { key: "pricewatch", label: settingsMessages.stats.pricewatch },
+          { key: "rating", label: settingsMessages.stats.rating },
+          { key: "review", label: settingsMessages.stats.review },
+          { key: "news", label: settingsMessages.stats.news },
         ].map((entry) => (
           <div
             key={entry.key}
@@ -522,27 +570,32 @@ export function SettingsPageClient({
       </div>
 
       <div className="rounded-[1.25rem] border border-slate-100 bg-[#fbfefe] p-5">
-        <h3 className="text-lg font-semibold text-slate-900">Recent Activity</h3>
-        <List
-          className="mt-4"
-          loading={tabLoading.stats}
-          locale={{ emptyText: "No recent activity was found." }}
-          dataSource={activities}
-          renderItem={(item) => (
-            <List.Item>
-              <div>
-                <p className="m-0 text-sm font-medium text-slate-900">
-                  {describeActivity(item)}
-                </p>
-                {item.timestamp ? (
-                  <p className="mt-1 text-xs uppercase tracking-[0.16em] text-slate-400">
-                    {formatDate(item.timestamp)}
+        <h3 className="text-lg font-semibold text-slate-900">{settingsMessages.stats.recentActivity}</h3>
+        <div className="mt-4">
+          {tabLoading.stats ? (
+            <p className="text-sm text-slate-500">{settingsMessages.stats.loading}</p>
+          ) : activities.length > 0 ? (
+            <div className="divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-100 bg-white">
+              {activities.map((item, index) => (
+                <div
+                  key={typeof item.pkey === "string" ? item.pkey : `activity-${index + 1}`}
+                  className="px-4 py-3"
+                >
+                  <p className="m-0 text-sm font-medium text-slate-900">
+                    {describeActivity(item, settingsMessages.activities)}
                   </p>
-                ) : null}
-              </div>
-            </List.Item>
+                  {item.timestamp ? (
+                    <p className="mt-1 text-xs uppercase tracking-[0.16em] text-slate-400">
+                      {formatDate(item.timestamp, locale)}
+                    </p>
+                  ) : null}
+                </div>
+              ))}
+            </div>
+          ) : (
+            <Empty description={settingsMessages.stats.empty} />
           )}
-        />
+        </div>
       </div>
     </div>
   );
@@ -550,32 +603,44 @@ export function SettingsPageClient({
   const messageTab = (
     <div className="grid gap-4 lg:grid-cols-[18rem_minmax(0,1fr)]">
       <div className="rounded-[1.25rem] border border-slate-100 bg-[#fbfefe] p-4">
-        <h3 className="text-lg font-semibold text-slate-900">Threads</h3>
-        <List
-          className="mt-4"
-          loading={tabLoading.message}
-          locale={{ emptyText: "No messages yet." }}
-          dataSource={threads}
-          renderItem={(item) => (
-            <List.Item
-              className={[
-                "!cursor-pointer rounded-xl px-3 py-3 transition",
-                selectedThreadId === item.pkey ? "bg-[#e9f8f7]" : "hover:bg-[#f4fbfb]",
-              ].join(" ")}
-              onClick={() => setSelectedThreadId(item.pkey)}
-            >
-              <List.Item.Meta
-                avatar={<Avatar src={item.icon}>{item.name?.charAt(0)}</Avatar>}
-                title={item.name ?? item.email ?? "Conversation"}
-                description={item.email ?? ""}
-              />
-            </List.Item>
+        <h3 className="text-lg font-semibold text-slate-900">{settingsMessages.messages.threads}</h3>
+        <div className="mt-4">
+          {tabLoading.message ? (
+            <p className="text-sm text-slate-500">{settingsMessages.messages.loadingThreads}</p>
+          ) : threads.length > 0 ? (
+            <div className="space-y-2">
+              {threads.map((item) => (
+                <button
+                  key={item.pkey}
+                  type="button"
+                  className={[
+                    "flex w-full cursor-pointer items-center gap-3 rounded-xl border border-transparent px-3 py-3 text-left transition",
+                    selectedThreadId === item.pkey
+                      ? "bg-[#e9f8f7]"
+                      : "hover:bg-[#f4fbfb]",
+                  ].join(" ")}
+                  onClick={() => setSelectedThreadId(item.pkey)}
+                >
+                  <Avatar src={item.icon}>{item.name?.charAt(0)}</Avatar>
+                  <span className="min-w-0">
+                    <span className="block truncate text-sm font-medium text-slate-900">
+                      {item.name ?? item.email ?? settingsMessages.messages.conversationFallback}
+                    </span>
+                    <span className="block truncate text-sm text-slate-500">
+                      {item.email ?? ""}
+                    </span>
+                  </span>
+                </button>
+              ))}
+            </div>
+          ) : (
+            <Empty description={settingsMessages.messages.noMessages} />
           )}
-        />
+        </div>
       </div>
 
       <div className="rounded-[1.25rem] border border-slate-100 bg-[#fbfefe] p-4">
-        <h3 className="text-lg font-semibold text-slate-900">Conversation</h3>
+        <h3 className="text-lg font-semibold text-slate-900">{settingsMessages.messages.conversation}</h3>
         <div className="mt-4 max-h-[28rem] space-y-4 overflow-y-auto rounded-2xl border border-slate-100 bg-white p-4">
           {threadMessages.length > 0 ? (
             threadMessages.map((entry) => {
@@ -594,14 +659,14 @@ export function SettingsPageClient({
                   <p className="m-0">{entry.content ?? ""}</p>
                   {entry.timestamp ? (
                     <p className="mt-2 text-xs uppercase tracking-[0.16em] text-slate-400">
-                      {formatDate(entry.timestamp)}
+                      {formatDate(entry.timestamp, locale)}
                     </p>
                   ) : null}
                 </div>
               );
             })
           ) : (
-            <Empty description="Select a thread to view messages." />
+            <Empty description={settingsMessages.messages.selectThread} />
           )}
         </div>
 
@@ -610,11 +675,11 @@ export function SettingsPageClient({
             rows={4}
             value={threadText}
             onChange={(event) => setThreadText(event.target.value)}
-            placeholder="Write a reply"
+            placeholder={settingsMessages.messages.replyPlaceholder}
             disabled={!selectedThreadId}
           />
           <Button type="primary" onClick={() => void sendMessage()} disabled={!selectedThreadId}>
-            Send
+            {settingsMessages.messages.send}
           </Button>
         </div>
       </div>
@@ -623,57 +688,62 @@ export function SettingsPageClient({
 
   const tabItems = watchOnly
     ? [
-        { key: "news", label: "Watching News", children: renderEntityList("news", watchNews) },
-        { key: "item", label: "Watching Items", children: renderEntityList("item", watchItems) },
-        { key: "brand", label: "Watching Brands", children: renderEntityList("brand", watchBrands) },
-        { key: "site", label: "Watching Sites", children: renderEntityList("site", watchSites) },
+        { key: "news", label: settingsMessages.watchTabs.news, children: renderEntityList("news", watchNews, locale, settingsMessages) },
+        { key: "item", label: settingsMessages.watchTabs.item, children: renderEntityList("item", watchItems, locale, settingsMessages) },
+        { key: "brand", label: settingsMessages.watchTabs.brand, children: renderEntityList("brand", watchBrands, locale, settingsMessages) },
+        { key: "site", label: settingsMessages.watchTabs.site, children: renderEntityList("site", watchSites, locale, settingsMessages) },
       ]
     : [
-        { key: "stats", label: "Statistics", children: statsGrid },
-        { key: "news", label: "Watching News", children: renderEntityList("news", watchNews) },
-        { key: "item", label: "Watching Items", children: renderEntityList("item", watchItems) },
-        { key: "brand", label: "Watching Brands", children: renderEntityList("brand", watchBrands) },
-        { key: "site", label: "Watching Sites", children: renderEntityList("site", watchSites) },
-        { key: "message", label: "Messages", children: messageTab },
+        { key: "stats", label: settingsMessages.fullTabs.stats, children: statsGrid },
+        { key: "news", label: settingsMessages.fullTabs.news, children: renderEntityList("news", watchNews, locale, settingsMessages) },
+        { key: "item", label: settingsMessages.fullTabs.item, children: renderEntityList("item", watchItems, locale, settingsMessages) },
+        { key: "brand", label: settingsMessages.fullTabs.brand, children: renderEntityList("brand", watchBrands, locale, settingsMessages) },
+        { key: "site", label: settingsMessages.fullTabs.site, children: renderEntityList("site", watchSites, locale, settingsMessages) },
+        { key: "message", label: settingsMessages.fullTabs.message, children: messageTab },
         {
           key: "posted",
-          label: "Posted News",
-          children: renderEntityList("news", postedNews),
+          label: settingsMessages.fullTabs.posted,
+          children: renderEntityList("news", postedNews, locale, settingsMessages),
         },
         {
           key: "request",
-          label: "Requests",
+          label: settingsMessages.fullTabs.request,
           children: (
             <Table<RequestRecord>
               rowKey="pkey"
               loading={tabLoading.request}
               pagination={false}
               dataSource={requests}
-              locale={{ emptyText: "No requests yet." }}
+              locale={{ emptyText: settingsMessages.requests.empty }}
               columns={[
-                { title: "Type", dataIndex: "type", key: "type" },
+                { title: settingsMessages.requests.type, dataIndex: "type", key: "type" },
                 {
-                  title: "Status",
+                  title: settingsMessages.requests.status,
                   dataIndex: "completed",
                   key: "completed",
-                  render: (value: boolean | undefined) => (value ? "Completed" : "In review"),
+                  render: (value: boolean | undefined) =>
+                    value
+                      ? settingsMessages.requests.completed
+                      : settingsMessages.requests.inReview,
                 },
                 {
-                  title: "Description",
+                  title: settingsMessages.requests.description,
                   dataIndex: "description",
                   key: "description",
                   render: (value: string | undefined) => (
                     <p className="m-0 line-clamp-3 max-w-xl text-sm leading-6 text-slate-600">
-                      {value ?? "No description provided."}
+                      {value ?? settingsMessages.requests.noDescription}
                     </p>
                   ),
                 },
                 {
-                  title: "Reviewer",
+                  title: settingsMessages.requests.reviewer,
                   dataIndex: "reviewer_comment",
                   key: "reviewer_comment",
                   render: (value: string | null | undefined) =>
-                    value && value.trim() ? value : "No reviewer comment yet.",
+                    value && value.trim()
+                      ? value
+                      : settingsMessages.requests.noReviewerComment,
                 },
               ]}
             />
@@ -684,26 +754,27 @@ export function SettingsPageClient({
   return (
     <section className="space-y-8">
       <PageIntro
-        eyebrow={watchOnly ? "Watch" : "Settings"}
-        title={watchOnly ? "Price Watch" : "User Settings"}
-        description={
-          watchOnly
-            ? "This footer route now restores the old personal watchlists for news, items, brands, and sites."
-            : "This route now restores the old StingyMouse settings surface with profile state, statistics, watchlists, messages, posted news, and requests."
+        eyebrow={watchOnly ? settingsMessages.watchEyebrow : settingsMessages.introEyebrow}
+        title={watchOnly ? settingsMessages.watchTitle : settingsMessages.introTitle}
+        description={watchOnly ? settingsMessages.watchDescription : undefined}
+        aside={
+          !watchOnly && auth.profile ? (
+            <Button href="/logout">{settingsMessages.logout}</Button>
+          ) : undefined
         }
       />
 
       {!auth.profile && !auth.loading ? (
         <div className="rounded-[1.5rem] border border-dashed border-[#b8dddd] bg-[#f6fbfb] px-6 py-10 text-sm leading-7 text-slate-600">
-          Sign in to access this page.
+          {settingsMessages.signinRequired}
           {" "}
           <Link href="/login" className="font-medium text-[#007c83] underline">
-            Open login
+            {settingsMessages.openLogin}
           </Link>
         </div>
       ) : auth.loading ? (
         <div className="rounded-[1.5rem] border border-[#d9eeee] bg-white px-6 py-10 text-sm text-slate-600 shadow-[0_20px_50px_rgba(15,23,42,0.07)]">
-          Loading your StingyMouse account…
+          {settingsMessages.loading}
         </div>
       ) : (
         <div className={watchOnly ? "" : "grid gap-6 xl:grid-cols-[21rem_minmax(0,1fr)]"}>
@@ -720,7 +791,7 @@ export function SettingsPageClient({
                 </Avatar>
                 <div>
                   <h2 className="text-xl font-semibold text-slate-900">
-                    {readString(profile, "name") ?? "StingyMouse User"}
+                    {readString(profile, "name") ?? settingsMessages.defaultUserName}
                   </h2>
                   <p className="mt-1 text-sm text-slate-500">
                     {readString(profile, "email") ?? ""}
@@ -730,32 +801,48 @@ export function SettingsPageClient({
 
               <div className="mt-6 space-y-4 text-sm text-slate-600">
                 <div>
-                  <p className="m-0 font-medium text-slate-900">Provider</p>
+                  <p className="m-0 font-medium text-slate-900">{settingsMessages.provider}</p>
                   <p className="mt-1">
-                    {readString(profile, "provider") ?? "Unknown"}
+                    {readString(profile, "provider") ?? settingsMessages.providerUnknown}
                   </p>
                 </div>
                 <div>
-                  <p className="m-0 font-medium text-slate-900">Permission</p>
+                  <p className="m-0 font-medium text-slate-900">{settingsMessages.permission}</p>
                   <p className="mt-1">
-                    {readString(asRecord(profile?.Permission), "name") ?? "User"}
+                    {readString(asRecord(profile?.Permission), "name") ?? settingsMessages.permissionUser}
                   </p>
                 </div>
                 <div>
-                  <p className="m-0 font-medium text-slate-900">Notifications</p>
+                  <p className="m-0 font-medium text-slate-900">{settingsMessages.notifications}</p>
                   <div className="mt-2 flex items-center gap-3">
                     <Switch
                       checked={notificationEnabled}
                       onChange={(checked) => void saveNotification(checked)}
                     />
-                    <span>{notificationEnabled ? "Enabled" : "Disabled"}</span>
+                    <span>
+                      {notificationEnabled
+                        ? settingsMessages.notificationEnabled
+                        : settingsMessages.notificationDisabled}
+                    </span>
+                  </div>
+                </div>
+                <div>
+                  <p className="m-0 font-medium text-slate-900">{commonMessages.settings.language}</p>
+                  <div className="mt-2">
+                    <Select<SupportedLocale>
+                      value={locale}
+                      onChange={saveLocale}
+                      className="w-full"
+                      options={SUPPORTED_LOCALES.map((entry) => ({
+                        value: entry.value,
+                        label: entry.label,
+                      }))}
+                    />
                   </div>
                 </div>
                 <div className="rounded-[1rem] bg-[#f6fbfb] p-4">
                   <p className="m-0 text-sm leading-6 text-slate-600">
-                    This Next page now uses the same protected backend routes the old
-                    React settings page used, but with lighter UI while we finish the
-                    form-heavy profile editor.
+                    {settingsMessages.pageNote}
                   </p>
                 </div>
               </div>

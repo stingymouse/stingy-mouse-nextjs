@@ -70,7 +70,7 @@ export function ListingPage({
   }));
 
   return (
-    <section className="space-y-8">
+    <section data-component="ListingPage" className="space-y-8">
       <PageIntro
         eyebrow={`Legacy Route Compatibility • ${config.basePath}`}
         title={config.title}

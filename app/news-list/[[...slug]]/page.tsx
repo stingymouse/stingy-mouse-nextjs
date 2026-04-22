@@ -1,4 +1,5 @@
 import { NewsListPage } from "@/components/page/news/news-list-page";
+import { getRequestLocale } from "@/i18n/get-request-locale";
 import { parseLegacyListSegments } from "@/lib/legacy-route";
 import { getNewsList } from "@/lib/stingy-mouse-api";
 
@@ -8,6 +9,7 @@ type Props = {
 };
 
 export default async function NewsListRoute({ params, searchParams }: Props) {
+  const locale = await getRequestLocale();
   const { slug } = await params;
   const query = await searchParams;
   const { page, sort } = parseLegacyListSegments(slug);
@@ -21,6 +23,7 @@ export default async function NewsListRoute({ params, searchParams }: Props) {
       sort={data.sort}
       totalCount={data.totalCount}
       includeCrawled={data.includeCrawled}
+      locale={locale}
     />
   );
 }

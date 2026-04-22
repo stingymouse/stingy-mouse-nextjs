@@ -24,7 +24,7 @@ export async function renderBrandDetailRoute(bid: string, rest?: string[]) {
           : "info";
 
   const [entity, families] = await Promise.all([
-    getEntityDetail("brand", bid),
+    getEntityDetail("brand", bid, currentView === "info"),
     getBrandFamilies(bid),
   ]);
 

@@ -3,6 +3,8 @@
 import Link from "next/link";
 
 import { PageIntro } from "@/components/page/shared/page-intro";
+import { getAppMessages } from "@/i18n/get-app-messages";
+import type { SupportedLocale } from "@/i18n/locale";
 import { buildLegacySearchPath } from "@/lib/legacy-route";
 import {
   LegacyEntity,
@@ -25,14 +27,15 @@ type SearchPageProps = {
   newsSort: "" | "created_at";
   includeCrawled: boolean;
   minimumLength: number;
+  locale: SupportedLocale;
 };
 
-function formatPrice(value: unknown) {
+function formatPrice(value: unknown, locale: SupportedLocale) {
   if (typeof value !== "number") {
     return null;
   }
 
-  return new Intl.NumberFormat("en-US", {
+  return new Intl.NumberFormat(locale === "zh-Hant" ? "zh-TW" : "en-US", {
     style: "currency",
     currency: "USD",
     maximumFractionDigits: value % 1 === 0 ? 0 : 2,
@@ -75,6 +78,7 @@ function Pagination({
   pageSize,
   sort,
   includeCrawled,
+  locale,
 }: {
   keyword: string;
   tab: string;
@@ -82,7 +86,9 @@ function Pagination({
   pageSize: number;
   sort?: string;
   includeCrawled?: boolean;
+  locale: SupportedLocale;
 }) {
+  const messages = getAppMessages(locale).search;
   if (!bundle) {
     return null;
   }
@@ -107,8 +113,8 @@ function Pagination({
   return (
     <div className="mt-8 flex flex-col gap-4 border-t border-slate-100 pt-6 sm:flex-row sm:items-center sm:justify-between">
       <p className="text-sm text-slate-500">
-        Page {bundle.page}
-        {totalPages !== null ? ` of ${totalPages}` : ""}
+        {messages.page} {bundle.page}
+        {totalPages !== null ? ` ${messages.of} ${totalPages}` : ""}
       </p>
       <div className="flex gap-3">
         {previousHref ? (
@@ -116,7 +122,7 @@ function Pagination({
             href={previousHref}
             className="border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 transition hover:border-[#9adede] hover:text-slate-900"
           >
-            Previous
+            {messages.previous}
           </Link>
         ) : null}
         {nextHref ? (
@@ -124,7 +130,7 @@ function Pagination({
             href={nextHref}
             className="border border-[#00b3b3] bg-[#00b3b3] px-4 py-2 text-sm font-medium text-white transition hover:bg-[#00989b]"
           >
-            Next
+            {messages.next}
           </Link>
         ) : null}
       </div>
@@ -132,7 +138,14 @@ function Pagination({
   );
 }
 
-function renderNewsResults(keyword: string, bundle: SearchResultsBundle | null, sort: "" | "created_at", includeCrawled: boolean) {
+function renderNewsResults(
+  keyword: string,
+  bundle: SearchResultsBundle | null,
+  sort: "" | "created_at",
+  includeCrawled: boolean,
+  locale: SupportedLocale,
+) {
+  const messages = getAppMessages(locale).search;
   const items = bundle?.items ?? [];
 
   return (
@@ -140,8 +153,8 @@ function renderNewsResults(keyword: string, bundle: SearchResultsBundle | null, 
       <div className="flex flex-col gap-4 border-b border-slate-100 pb-6 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex flex-wrap gap-3">
           {[
-            { label: "Best Match", value: "" },
-            { label: "Recency", value: "created_at" },
+            { label: messages.bestMatch, value: "" },
+            { label: messages.recency, value: "created_at" },
           ].map((option) => (
             <Link
               key={option.label}
@@ -156,7 +169,7 @@ function renderNewsResults(keyword: string, bundle: SearchResultsBundle | null, 
                   : "border-slate-200 text-slate-700 hover:border-[#9adede] hover:text-slate-900",
               ].join(" ")}
             >
-              Sort by: {option.label}
+              {messages.sortBy} {option.label}
             </Link>
           ))}
 
@@ -172,11 +185,11 @@ function renderNewsResults(keyword: string, bundle: SearchResultsBundle | null, 
                 : "border-slate-200 text-slate-700 hover:border-[#9adede] hover:text-slate-900",
             ].join(" ")}
           >
-            Updates: {includeCrawled ? "On" : "Off"}
+            {messages.updates} {includeCrawled ? messages.on : messages.off}
           </Link>
         </div>
         <p className="text-sm text-slate-500">
-          {bundle?.totalCount?.toLocaleString() ?? items.length.toLocaleString()} results
+          {bundle?.totalCount?.toLocaleString() ?? items.length.toLocaleString()} {messages.results}
         </p>
       </div>
 
@@ -191,8 +204,8 @@ function renderNewsResults(keyword: string, bundle: SearchResultsBundle | null, 
             const itemName =
               typeof item.Item === "object" && item.Item ? resolveEntityTitle(item.Item as LegacyEntity, "Item") : null;
             const created = formatDateLabel(typeof item.created_at === "string" ? item.created_at : null);
-            const price = formatPrice(item.price);
-            const shipping = formatPrice(item.shipping);
+            const price = formatPrice(item.price, locale);
+            const shipping = formatPrice(item.shipping, locale);
 
             return (
               <Link
@@ -204,8 +217,8 @@ function renderNewsResults(keyword: string, bundle: SearchResultsBundle | null, 
                   {image ? (
                     <img src={image} alt={title} className="h-full w-full object-cover" />
                   ) : (
-                    <div className="flex h-full items-center justify-center text-xs uppercase tracking-[0.18em] text-slate-400">
-                      No image
+                      <div className="flex h-full items-center justify-center text-xs uppercase tracking-[0.18em] text-slate-400">
+                      {messages.noImage}
                     </div>
                   )}
                 </div>
@@ -221,7 +234,7 @@ function renderNewsResults(keyword: string, bundle: SearchResultsBundle | null, 
 
                 <div className="flex flex-col items-start gap-2 text-sm lg:items-end">
                   {price ? <span className="font-semibold text-slate-900">{price}</span> : null}
-                  {shipping ? <span className="text-slate-500">Shipping {shipping}</span> : null}
+                  {shipping ? <span className="text-slate-500">{messages.shipping} {shipping}</span> : null}
                 </div>
               </Link>
             );
@@ -229,7 +242,7 @@ function renderNewsResults(keyword: string, bundle: SearchResultsBundle | null, 
         </div>
       ) : (
         <div className="py-12 text-center text-sm leading-7 text-slate-600">
-          No matching news records were found.
+          {messages.noMatchingNews}
         </div>
       )}
 
@@ -240,6 +253,7 @@ function renderNewsResults(keyword: string, bundle: SearchResultsBundle | null, 
         pageSize={10}
         sort={sort}
         includeCrawled={includeCrawled}
+        locale={locale}
       />
     </div>
   );
@@ -251,7 +265,9 @@ function renderGridResults(
   bundle: SearchResultsBundle | null,
   emptyText: string,
   detailBase: string,
+  locale: SupportedLocale,
 ) {
+  const messages = getAppMessages(locale).search;
   const items = bundle?.items ?? [];
 
   return (
@@ -279,7 +295,7 @@ function renderGridResults(
                   ) : (
                     <div className="text-center">
                       <p className="text-xs font-semibold uppercase tracking-[0.25em] text-[#007c83]">
-                        StingyMouse
+                        {messages.stingyMouse}
                       </p>
                       <p className="mt-3 text-lg font-semibold text-slate-900">{title}</p>
                     </div>
@@ -301,6 +317,7 @@ function renderGridResults(
         tab={tab}
         bundle={bundle}
         pageSize={36}
+        locale={locale}
       />
     </div>
   );
@@ -317,21 +334,22 @@ export function SearchPage({
   newsSort,
   includeCrawled,
   minimumLength,
+  locale,
 }: SearchPageProps) {
+  const messages = getAppMessages(locale).search;
   const decodedKeyword = decodeURIComponent(keyword || "");
 
   if (!decodedKeyword || decodedKeyword.length < minimumLength) {
     return (
       <section className="space-y-8">
         <PageIntro
-          eyebrow="Search"
-          title="Search StingyMouse"
-          description={`Enter at least ${minimumLength} characters to search across news, items, sites, and brands.`}
+          eyebrow={messages.eyebrow}
+          title={messages.title}
+          description={messages.description.replace("{minimum}", String(minimumLength))}
         />
         <div className="rounded-[2rem] border border-[#d9eeee] bg-white p-6 shadow-[0_20px_50px_rgba(15,23,42,0.07)]">
           <p className="text-sm leading-7 text-slate-600">
-            The legacy search route is live again. Once you enter a longer keyword,
-            this page will query all four result groups directly from the existing backend.
+            {messages.intro}
           </p>
         </div>
       </section>
@@ -341,18 +359,18 @@ export function SearchPage({
   return (
     <section className="space-y-8">
       <PageIntro
-        eyebrow="Search"
-        title={`Results for "${decodedKeyword}"`}
-        description="The old tabbed search experience is back in Next.js, using the existing StingyMouse search endpoints."
+        eyebrow={messages.eyebrow}
+        title={messages.resultsTitle.replace("{keyword}", decodedKeyword)}
+        description={messages.resultsDescription}
       />
 
       <div className="rounded-[2rem] border border-[#d9eeee] bg-white p-6 shadow-[0_20px_50px_rgba(15,23,42,0.07)]">
         <div className="flex flex-wrap gap-3">
           {[
-            { label: "News", value: "news", count: counts.news },
-            { label: "Items", value: "items", count: counts.items },
-            { label: "Sites", value: "sites", count: counts.sites },
-            { label: "Brands", value: "brands", count: counts.brands },
+            { label: messages.tabs.news, value: "news", count: counts.news },
+            { label: messages.tabs.items, value: "items", count: counts.items },
+            { label: messages.tabs.sites, value: "sites", count: counts.sites },
+            { label: messages.tabs.brands, value: "brands", count: counts.brands },
           ].map((tab) => (
             <Link
               key={tab.value}
@@ -374,12 +392,12 @@ export function SearchPage({
       </div>
 
       {activeTab === "news"
-        ? renderNewsResults(decodedKeyword, newsResults, newsSort, includeCrawled)
+        ? renderNewsResults(decodedKeyword, newsResults, newsSort, includeCrawled, locale)
         : activeTab === "items"
-          ? renderGridResults(decodedKeyword, "items", itemResults, "No matching items were found.", "/item-detail")
+          ? renderGridResults(decodedKeyword, "items", itemResults, messages.noMatchingItems, "/item-detail", locale)
           : activeTab === "sites"
-            ? renderGridResults(decodedKeyword, "sites", siteResults, "No matching sites were found.", "/site-detail")
-            : renderGridResults(decodedKeyword, "brands", brandResults, "No matching brands were found.", "/brand-detail")}
+            ? renderGridResults(decodedKeyword, "sites", siteResults, messages.noMatchingSites, "/site-detail", locale)
+            : renderGridResults(decodedKeyword, "brands", brandResults, messages.noMatchingBrands, "/brand-detail", locale)}
     </section>
   );
 }

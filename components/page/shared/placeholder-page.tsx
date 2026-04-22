@@ -20,7 +20,7 @@ export function PlaceholderPage({
   notes = [],
 }: PlaceholderPageProps) {
   return (
-    <section className="space-y-8">
+    <section data-component="PlaceholderPage" className="space-y-8">
       <PageIntro eyebrow={breadcrumbs} title={title} description={description} />
       <div className="grid gap-6 lg:grid-cols-[1.2fr_0.8fr]">
         <div className="rounded-[2rem] border border-[#d9eeee] bg-white p-6 shadow-[0_20px_50px_rgba(15,23,42,0.07)]">

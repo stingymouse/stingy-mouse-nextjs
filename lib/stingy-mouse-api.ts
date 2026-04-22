@@ -413,9 +413,9 @@ export async function getNewsList(
   };
 }
 
-export async function getNewsDetail(id: string) {
+export async function getNewsDetail(id: string, trackView = true) {
   const response = await fetchFromBackend<LegacyEnvelope<LegacyEntity>>(
-    `/news/detail/${id}`,
+    `/news/detail/${id}${trackView ? "" : "?trackView=false"}`,
   );
 
   return unwrapData(response);
@@ -845,9 +845,9 @@ export async function getPopularEntities(kind: EntityKind) {
   return items;
 }
 
-export async function getEntityDetail(kind: EntityKind, id: string) {
+export async function getEntityDetail(kind: EntityKind, id: string, trackView = true) {
   const response = await fetchFromBackend<LegacyEntity | LegacyEnvelope<LegacyEntity>>(
-    `/${kind}/detail/${id}`,
+    `/${kind}/detail/${id}${trackView ? "" : "?trackView=false"}`,
   );
 
   return unwrapData(response);

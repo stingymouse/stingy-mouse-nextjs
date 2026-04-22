@@ -1,3 +1,5 @@
+import { headers } from "next/headers";
+
 import { NewsDetailPage } from "@/components/page/news/news-detail-page";
 import {
   EntityExperienceBundle,
@@ -14,11 +16,27 @@ const emptyAnalytics: NewsAnalyticsBundle = {
   recentSiteNews: [],
 };
 
+function isSameNewsDetailReferer(referer: string | null, nid: string) {
+  if (!referer) {
+    return false;
+  }
+
+  try {
+    const pathname = new URL(referer).pathname;
+    const basePath = `/news-detail/${encodeURIComponent(nid)}`;
+    return pathname === basePath || pathname.startsWith(`${basePath}/`);
+  } catch {
+    return false;
+  }
+}
+
 export async function renderNewsDetailRoute(nid: string, rawView: string | undefined) {
   const currentView =
     rawView === "discussion" || rawView === "analytics" ? rawView : "overview";
+  const headerStore = await headers();
+  const shouldTrackView = !isSameNewsDetailReferer(headerStore.get("referer"), nid);
 
-  const entity = await getNewsDetail(nid);
+  const entity = await getNewsDetail(nid, shouldTrackView);
 
   const [analytics, experiences] = await Promise.all([
     currentView === "analytics"

@@ -4,6 +4,7 @@ import Link from "next/link";
 
 import { SiteAnalyticsSection } from "@/components/page/site/site-analytics-section";
 import { SiteCategorySection } from "@/components/page/site/site-category-section";
+import { DetailHeroStats } from "@/components/page/shared/detail-hero-stats";
 import { EntityImageCarousel } from "@/components/page/shared/entity-image-carousel";
 import { PageIntro } from "@/components/page/shared/page-intro";
 import {
@@ -522,12 +523,45 @@ export function SiteDetailPage({
   const wikiTitle = readString(entity, ["wiki_query_title"]);
   const description = buildDescription(entity);
   const statCards = buildStatCards(entity, stats, recentNews);
+  const social = readObject(entity, "social");
+  const views = readObject(social, "views");
+  const heroStats = [
+    {
+      label: "watching",
+      value: (readNumber(social?.watchings) ?? 0).toLocaleString(),
+      kind: "watching",
+    },
+    {
+      label: "rating",
+      value: (() => {
+        const rating = readAverageRating(social, "ratings");
+        return rating !== null ? rating.toFixed(2) : "N/A";
+      })(),
+      kind: "rating",
+    },
+    {
+      label: "likes",
+      value: (readNumber(social?.likecount) ?? 0).toLocaleString(),
+      kind: "likes",
+    },
+    {
+      label: "comments",
+      value: (readNumber(social?.commentcount) ?? 0).toLocaleString(),
+      kind: "comments",
+    },
+    {
+      label: "views",
+      value: (readNumber(views?.count) ?? 0).toLocaleString(),
+      kind: "views",
+    },
+  ];
 
   return (
     <section className="space-y-8">
       <PageIntro
         eyebrow="Site Detail"
         title={title}
+        subtitle={<DetailHeroStats stats={heroStats} />}
         compact
       />
 

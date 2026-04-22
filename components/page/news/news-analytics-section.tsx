@@ -7,6 +7,7 @@ import { useState } from "react";
 import regression from "regression";
 
 import { EChartsSurface } from "@/components/charts/echarts-surface";
+import { newsDetailEn } from "@/i18n/en/news-detail";
 import {
   LegacyEntity,
   NewsAnalyticsBundle,
@@ -134,7 +135,9 @@ function buildRecentNewsOption(records: LegacyEntity[]) {
           ? readAverageRating(record.rating as Record<string, unknown>)
           : null;
       return {
-        label: date ? new Date(date).toLocaleDateString("en-US") : "Unknown",
+        label: date
+          ? new Date(date).toLocaleDateString("en-US")
+          : newsDetailEn.analytics.unknownDate,
         value: ratingValue ?? 0,
         entity: record,
       };
@@ -260,8 +263,8 @@ function buildPricingOption(
                 silent: true,
                 symbol: "none",
                 lineStyle: { color: "#f97316", type: "dashed" },
-                label: { color: "#c2410c", formatter: "Average" },
-                data: [{ type: "average", name: "Average" }],
+                label: { color: "#c2410c", formatter: newsDetailEn.analytics.averageLabel },
+                data: [{ type: "average", name: newsDetailEn.analytics.averageLabel }],
               },
             }
           : {}),
@@ -288,8 +291,8 @@ export function NewsAnalyticsSection({
   const router = useRouter();
   const item = getNestedEntity(entity, "Item");
   const site = getNestedEntity(entity, "Site");
-  const itemName = item ? resolveEntityTitle(item, "Item") : "Item";
-  const siteName = site ? resolveEntityTitle(site, "Site") : "Site";
+  const itemName = item ? resolveEntityTitle(item, newsDetailEn.analytics.itemFallback) : newsDetailEn.analytics.itemFallback;
+  const siteName = site ? resolveEntityTitle(site, newsDetailEn.analytics.siteFallback) : newsDetailEn.analytics.siteFallback;
   const itemId = item ? resolveEntityId(item, "") : "";
   const siteId = site ? resolveEntityId(site, "") : "";
   const [showAverage, setShowAverage] = useState(true);
@@ -307,50 +310,49 @@ export function NewsAnalyticsSection({
     <section className="space-y-6">
       <div className="flex items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.24em] text-[#007c83]">
-            Analytics
+          <p className="text-xs font-semibold uppercase tracking-[0.24em] text-[#00a3a8]">
+            {newsDetailEn.analytics.eyebrow}
           </p>
-          <h2 className="mt-2 text-2xl font-semibold text-slate-900">
-            Legacy charts are back on the news detail page.
+          <h2 className="mt-2 text-2xl font-semibold text-[#0a3940]">
+            {newsDetailEn.analytics.title}
           </h2>
         </div>
-        <div className="flex flex-wrap gap-2 text-sm text-slate-600">
-          {itemId ? <Link href={`/item-detail/${itemId}`}>{itemName}</Link> : null}
-          {siteId ? <Link href={`/site-detail/${siteId}`}>{siteName}</Link> : null}
+        <div className="flex flex-wrap gap-2 text-sm text-[#4b7379]">
+          {itemId ? <Link className="transition hover:text-[#00a3a8]" href={`/item-detail/${itemId}`}>{itemName}</Link> : null}
+          {siteId ? <Link className="transition hover:text-[#00a3a8]" href={`/site-detail/${siteId}`}>{siteName}</Link> : null}
         </div>
       </div>
 
       <div className="grid gap-6 xl:grid-cols-[0.95fr_1.05fr]">
         <div className="space-y-6">
-          <div className="border border-[#d9eeee] bg-white p-6 shadow-[0_20px_50px_rgba(15,23,42,0.07)]">
-            <h3 className="text-lg font-semibold text-slate-900">
-              Item vs Site Rating Comparison
+          <div className="border border-[#c8eeee] bg-[linear-gradient(180deg,#ffffff,#f6fdfd)] p-6 shadow-[0_24px_60px_rgba(0,179,179,0.08)]">
+            <h3 className="text-lg font-semibold text-[#0a3940]">
+              {newsDetailEn.analytics.comparisonTitle}
             </h3>
-            <p className="mt-2 text-sm leading-6 text-slate-600">
-              This mirrors the old React analytics card by comparing the item and
-              site objective ratings side by side.
+            <p className="mt-2 text-sm leading-6 text-[#40686f]">
+              {newsDetailEn.analytics.comparisonDescription}
             </p>
             <div className="mt-5">
               <EChartsSurface
                 option={comparisonOption}
                 height={240}
-                emptyMessage="Rating comparison is not available for this record yet."
+                emptyMessage={newsDetailEn.analytics.comparisonEmpty}
               />
             </div>
           </div>
 
-          <div className="border border-[#d9eeee] bg-white p-6 shadow-[0_20px_50px_rgba(15,23,42,0.07)]">
-            <h3 className="text-lg font-semibold text-slate-900">
-              Recent Site News Updates
+          <div className="border border-[#c8eeee] bg-[linear-gradient(180deg,#ffffff,#f6fdfd)] p-6 shadow-[0_24px_60px_rgba(0,179,179,0.08)]">
+            <h3 className="text-lg font-semibold text-[#0a3940]">
+              {newsDetailEn.analytics.recentTitle}
             </h3>
-            <p className="mt-2 text-sm leading-6 text-slate-600">
-              Click a bar to jump straight into the related news detail page.
+            <p className="mt-2 text-sm leading-6 text-[#40686f]">
+              {newsDetailEn.analytics.recentDescription}
             </p>
             <div className="mt-5">
               <EChartsSurface
                 option={recentNewsOption}
                 height={280}
-                emptyMessage="Recent site news has not been returned by the backend yet."
+                emptyMessage={newsDetailEn.analytics.recentEmpty}
                 onPointClick={(params) => {
                   const target =
                     typeof params === "object" &&
@@ -371,24 +373,23 @@ export function NewsAnalyticsSection({
           </div>
         </div>
 
-        <div className="border border-[#d9eeee] bg-white p-6 shadow-[0_20px_50px_rgba(15,23,42,0.07)]">
+        <div className="border border-[#c8eeee] bg-[linear-gradient(180deg,#ffffff,#f6fdfd)] p-6 shadow-[0_24px_60px_rgba(0,179,179,0.08)]">
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
             <div>
-              <h3 className="text-lg font-semibold text-slate-900">Item Pricing</h3>
-              <p className="mt-2 text-sm leading-6 text-slate-600">
-                Historical deal pricing with the legacy average line and trend
-                prediction toggles.
+              <h3 className="text-lg font-semibold text-[#0a3940]">{newsDetailEn.analytics.pricingTitle}</h3>
+              <p className="mt-2 text-sm leading-6 text-[#40686f]">
+                {newsDetailEn.analytics.pricingDescription}
               </p>
             </div>
-            <div className="flex flex-wrap gap-4 text-sm text-slate-700">
+            <div className="flex flex-wrap gap-4 text-sm text-[#426970]">
               <Checkbox checked={showAverage} onChange={(event) => setShowAverage(event.target.checked)}>
-                Show average pricing
+                {newsDetailEn.analytics.showAveragePricing}
               </Checkbox>
               <Checkbox
                 checked={showPrediction}
                 onChange={(event) => setShowPrediction(event.target.checked)}
               >
-                Show price prediction
+                {newsDetailEn.analytics.showPricePrediction}
               </Checkbox>
             </div>
           </div>
@@ -396,7 +397,7 @@ export function NewsAnalyticsSection({
             <EChartsSurface
               option={pricingOption}
               height={620}
-              emptyMessage="Pricing analytics are not available for this item yet."
+              emptyMessage={newsDetailEn.analytics.pricingEmpty}
               onPointClick={(params) => {
                 const target =
                   typeof params === "object" &&

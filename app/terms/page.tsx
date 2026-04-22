@@ -1,84 +1,60 @@
 import { PolicyShell } from "@/components/page/shared/policy-shell";
+import { getAppMessages } from "@/i18n/get-app-messages";
+import { getRequestLocale } from "@/i18n/get-request-locale";
 
-export default function TermsPage() {
+export default async function TermsPage() {
+  const locale = await getRequestLocale();
+  const messages = getAppMessages(locale).terms;
+
   return (
     <PolicyShell
-      eyebrow="Policy"
-      title="Terms of Use"
-      description="The basic rules for using StingyMouse, contributing content, and interacting with features across the site."
-      updatedAt="April 18, 2026"
+      eyebrow={messages.eyebrow}
+      title={messages.title}
+      description={messages.description}
+      updatedAt={messages.updatedAt}
     >
-      <h2>Acceptance of These Terms</h2>
-      <p>
-        By accessing or using StingyMouse, you agree to use the site in a lawful
-        and respectful way. If you do not agree with these terms, you should not
-        use the service.
-      </p>
+      <h2>{messages.acceptanceTitle}</h2>
+      <p>{messages.acceptanceBody}</p>
 
-      <h2>Using the Service</h2>
+      <h2>{messages.usingServiceTitle}</h2>
       <div className="policy-grid md:grid-cols-2">
         <div className="policy-card">
-          <p className="policy-kicker">Accounts</p>
-          <p>
-            You are responsible for keeping your login information secure and for
-            activity that happens under your account.
-          </p>
+          <p className="policy-kicker">{messages.accountTitle}</p>
+          <p>{messages.accountBody}</p>
         </div>
         <div className="policy-card">
-          <p className="policy-kicker">Eligibility</p>
-          <p>
-            You should only use the service if you can legally enter into these
-            terms and comply with applicable laws.
-          </p>
+          <p className="policy-kicker">{messages.eligibilityTitle}</p>
+          <p>{messages.eligibilityBody}</p>
         </div>
       </div>
 
-      <h2>User Content</h2>
-      <p>
-        If you submit comments, ratings, requests, reviews, or other content,
-        you keep ownership of your material, but you give StingyMouse permission
-        to display, host, and distribute that content as needed to operate the
-        service.
-      </p>
+      <h2>{messages.userContentTitle}</h2>
+      <p>{messages.userContentBody}</p>
       <ul>
-        <li>Do not post unlawful, defamatory, abusive, or misleading content.</li>
-        <li>Do not impersonate another person or misrepresent affiliations.</li>
-        <li>Do not upload content that violates another party&apos;s rights.</li>
+        {messages.userContentList.map((entry) => (
+          <li key={entry}>{entry}</li>
+        ))}
       </ul>
 
-      <h2>Prohibited Conduct</h2>
-      <p>You agree not to misuse the site or interfere with other users.</p>
+      <h2>{messages.prohibitedTitle}</h2>
+      <p>{messages.prohibitedBody}</p>
       <ul>
-        <li>Attempting unauthorized access to accounts, systems, or data.</li>
-        <li>Automating scraping or excessive requests that degrade the service.</li>
-        <li>Posting spam, malware, fraudulent offers, or harmful links.</li>
+        {messages.prohibitedList.map((entry) => (
+          <li key={entry}>{entry}</li>
+        ))}
       </ul>
 
-      <h2>Availability and Changes</h2>
-      <p>
-        StingyMouse may update, suspend, or remove parts of the site at any
-        time. We may also revise these terms as the product evolves.
-      </p>
+      <h2>{messages.availabilityTitle}</h2>
+      <p>{messages.availabilityBody}</p>
 
-      <h2>Disclaimer</h2>
-      <p>
-        The service is provided on an &quot;as is&quot; and &quot;as available&quot;
-        basis. We do not guarantee uninterrupted access, complete accuracy, or
-        fitness for any specific purpose.
-      </p>
+      <h2>{messages.disclaimerTitle}</h2>
+      <p>{messages.disclaimerBody}</p>
 
-      <h2>Limitation of Liability</h2>
-      <p>
-        To the fullest extent permitted by law, StingyMouse is not liable for
-        indirect, incidental, consequential, or special damages arising from
-        your use of the service.
-      </p>
+      <h2>{messages.limitationTitle}</h2>
+      <p>{messages.limitationBody}</p>
 
-      <h2>Contact</h2>
-      <p>
-        Questions about these terms can be directed through the contact options
-        available on the site.
-      </p>
+      <h2>{messages.contactTitle}</h2>
+      <p>{messages.contactBody}</p>
     </PolicyShell>
   );
 }

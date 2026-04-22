@@ -68,7 +68,7 @@ export function EntityDetailPage({
     : [];
 
   return (
-    <section className="space-y-8">
+    <section data-component="EntityDetailPage" className="space-y-8">
       <PageIntro
         eyebrow={`Detail Route • ${config.detailBasePath}/${entityId}`}
         title={title}

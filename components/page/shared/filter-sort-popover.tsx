@@ -10,16 +10,18 @@ type FilterSortOption = {
 type FilterSortPopoverProps = {
   options: FilterSortOption[];
   buttonLabel?: string;
+  groupLabel?: string;
   extra?: ReactNode;
 };
 
 export function FilterSortPopover({
   options,
   buttonLabel = "Filter / Sort",
+  groupLabel = "Sort",
   extra,
 }: FilterSortPopoverProps) {
   return (
-    <details className="group relative">
+    <details data-component="FilterSortPopover" className="group relative">
       <summary className="flex h-10 cursor-pointer list-none items-center justify-between gap-3 border border-slate-200 bg-[#f7fbfb] px-4 text-sm font-medium text-slate-700 transition hover:border-[#9adede] hover:text-slate-900">
         <span>{buttonLabel}</span>
         <span className="text-xs transition group-open:rotate-180">▼</span>
@@ -28,7 +30,7 @@ export function FilterSortPopover({
       <div className="absolute right-0 z-20 mt-2 w-64 border border-slate-200 bg-white p-4 shadow-[0_16px_40px_rgba(15,23,42,0.12)]">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-400">
-            Sort
+            {groupLabel}
           </p>
           <div className="mt-3 space-y-2">
             {options.map((option) => (

@@ -1,4 +1,5 @@
 import { SearchPage } from "@/components/page/search/search-page";
+import { getRequestLocale } from "@/i18n/get-request-locale";
 import { parseLegacySearchSegments } from "@/lib/legacy-route";
 import {
   getSearchBrandResults,
@@ -23,6 +24,7 @@ function parsePositiveInt(value: string | undefined, fallback = 1) {
 }
 
 export default async function SearchRoute({ params, searchParams }: Props) {
+  const locale = await getRequestLocale();
   const { slug } = await params;
   const resolvedSearchParams = await searchParams;
   const { keyword, tab } = parseLegacySearchSegments(slug);
@@ -71,6 +73,7 @@ export default async function SearchRoute({ params, searchParams }: Props) {
       newsSort={sort}
       includeCrawled={includeCrawled}
       minimumLength={minimumLength}
+      locale={locale}
     />
   );
 }

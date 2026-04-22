@@ -38,7 +38,7 @@ export async function renderItemDetailRoute(
   const currentNewsPage = parsePositiveInt(readString(searchParams.page), 1);
   const sort = readString(searchParams.sort) === "popular" ? "popular" : "created_at";
 
-  const entity = await getEntityDetail("item", iid);
+  const entity = await getEntityDetail("item", iid, currentView === "overview");
 
   const [analytics, recommendations, experiences, newsList] = await Promise.all([
     currentView === "analytics"

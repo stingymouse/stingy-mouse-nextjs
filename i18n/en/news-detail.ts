@@ -1,0 +1,116 @@
+export const newsDetailEn = {
+  page: {
+    eyebrow: "News Detail",
+    titleFallback: "News detail",
+    descriptionFallbackHtml: "<p>No description is available for this news item yet.</p>",
+    noPrice: "N/A",
+    noMetricValue: "N/A",
+    noImage: "No image",
+    freeShipping: "Free shipping",
+    shippingLabel(shipping: string) {
+      return `+ ${shipping} shipping`;
+    },
+    saveLabel(savings: string) {
+      return `Save ${savings}`;
+    },
+    meta: {
+      brand: "Brand",
+      item: "Item",
+      soldBy: "Sold By",
+      condition: "Condition",
+      lastUpdated: "Last Updated",
+      buyingConditions: "Buying Conditions",
+      event: "Event",
+      description: "Description",
+      postedBy: "Posted By",
+      unknown: "Unknown",
+      postedOn(created: string) {
+        return `Posted ${created}`;
+      },
+      postedSince(created: string) {
+        return ` • posted ${created}`;
+      },
+    },
+    tabs: {
+      discussion: "Discussion",
+      analytics: "Analytics",
+    },
+    cta: {
+      goToDeal: "Go To Deal",
+      noOutboundLink: "No outbound merchant link is attached to this post.",
+    },
+  },
+  conditions: {
+    noExplicitLabel: "No explicit condition label is attached to this post.",
+    factoryNew: "Factory-new inventory with no prior ownership noted on the post.",
+    refurbished: "Refurbished or restored inventory rather than factory-fresh stock.",
+    openBox: "Open-box inventory, usually with packaging already opened.",
+    used: "Previously owned inventory rather than new retail stock.",
+    labeledAs(condition: string | null) {
+      return `${condition ?? "Unknown"} inventory as labeled on the original post.`;
+    },
+    ymmv: {
+      label: "YMMV",
+      description:
+        "Your mileage may vary. Availability, pricing, or eligibility may differ by store, account, or location.",
+    },
+    expired: {
+      label: "Expired",
+      description:
+        "The original deal window has likely ended, so pricing or availability may no longer match the post.",
+    },
+  },
+  discussion: {
+    fallbackUser: "StingyMouse User",
+    communityTags: "Community tags",
+    noTags: "No experience tags have been recorded for this deal yet.",
+    experienceFallback(index: number) {
+      return `Experience ${index + 1}`;
+    },
+    loading: "Loading discussion…",
+    noFeed: "No comments or written reviews have been posted for this deal yet.",
+    noWrittenReview: "Rating submitted without written review.",
+    signInCard:
+      "Sign in to post comments, save a review, and manage your personal tags on this deal.",
+    goToLogin: "Go to Login",
+    composer: {
+      title: "Your rating and experience",
+      description:
+        "Each account keeps one saved rating and one set of experience selections for this deal. You can still post new comments whenever you want.",
+      placeholder: "Add a comment, or include stars to update your saved review",
+      helperUpdate:
+        "This will update your saved rating, review, and experience selections.",
+      helperComment:
+        "Without stars, this will post a new comment. Experience selections are still saved to your profile.",
+    },
+    messages: {
+      needInput:
+        "Add a note, select a rating, or choose an experience tag before submitting.",
+      reviewSaved: "Review saved.",
+      commentPosted: "Comment posted.",
+      submitFailed: "We couldn't submit your note.",
+      signInToReact: "Sign in to react to comments and reviews.",
+      reactionFailed: "We couldn't save your reaction.",
+    },
+  },
+  analytics: {
+    eyebrow: "Analytics",
+    title: "Deal performance and related activity.",
+    itemFallback: "Item",
+    siteFallback: "Site",
+    comparisonTitle: "Item vs Site Rating Comparison",
+    comparisonDescription: "Compare objective item and site ratings side by side for this deal.",
+    comparisonEmpty: "Rating comparison is not available for this record yet.",
+    recentTitle: "Recent Site News Updates",
+    recentDescription: "Click a bar to jump straight into the related news detail page.",
+    recentEmpty: "Recent site news has not been returned by the backend yet.",
+    pricingTitle: "Item Pricing",
+    pricingDescription:
+      "Historical deal pricing with the legacy average line and trend prediction toggles.",
+    pricingEmpty: "Pricing analytics are not available for this item yet.",
+    showAveragePricing: "Show average pricing",
+    showPricePrediction: "Show price prediction",
+    averageLabel: "Average",
+    unknownDate: "Unknown",
+  },
+} as const;

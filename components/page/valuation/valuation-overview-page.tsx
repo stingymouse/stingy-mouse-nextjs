@@ -1,17 +1,20 @@
 import { PageIntro } from "@/components/page/shared/page-intro";
+import { getAppMessages } from "@/i18n/get-app-messages";
+import type { SupportedLocale } from "@/i18n/locale";
 import { LegacyEntity, resolveEntityTitle } from "@/lib/stingy-mouse-api";
 
 type ValuationOverviewPageProps = {
   news: LegacyEntity[];
   inflationSeries: LegacyEntity[];
+  locale: SupportedLocale;
 };
 
-function formatCurrency(value: unknown) {
+function formatCurrency(value: unknown, locale: SupportedLocale) {
   if (typeof value !== "number") {
     return null;
   }
 
-  return new Intl.NumberFormat("en-US", {
+  return new Intl.NumberFormat(locale === "zh-Hant" ? "zh-TW" : "en-US", {
     style: "currency",
     currency: "USD",
     maximumFractionDigits: value % 1 === 0 ? 0 : 2,
@@ -55,7 +58,9 @@ function readLatestCpiRows(inflationSeries: LegacyEntity[]) {
 export function ValuationOverviewPage({
   news,
   inflationSeries,
+  locale,
 }: ValuationOverviewPageProps) {
+  const messages = getAppMessages(locale).valuationOverview;
   const cpiRows = readLatestCpiRows(inflationSeries).slice(0, 4);
   const pricedNews = news
     .filter(
@@ -67,14 +72,14 @@ export function ValuationOverviewPage({
   return (
     <section className="space-y-8">
       <PageIntro
-        eyebrow="Valuation"
-        title="Commodity and deal valuation"
-        description="This legacy footer route now shows live inflation context alongside real restored deal pricing from the StingyMouse backend."
+        eyebrow={messages.eyebrow}
+        title={messages.title}
+        description={messages.description}
       />
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
         <div className="rounded-[1.5rem] border border-[#d9eeee] bg-white p-6 shadow-[0_20px_50px_rgba(15,23,42,0.07)]">
-          <h2 className="text-xl font-semibold text-slate-900">Latest CPI Snapshot</h2>
+          <h2 className="text-xl font-semibold text-slate-900">{messages.latestCpiSnapshot}</h2>
           <div className="mt-6 grid gap-4">
             {cpiRows.length > 0 ? (
               cpiRows.map((row) => (
@@ -90,20 +95,20 @@ export function ValuationOverviewPage({
               ))
             ) : (
               <div className="rounded-[1.25rem] border border-dashed border-[#b8dddd] bg-[#f6fbfb] px-5 py-10 text-sm leading-7 text-slate-600">
-                CPI data is not available right now.
+                {messages.cpiUnavailable}
               </div>
             )}
           </div>
         </div>
 
         <div className="rounded-[1.5rem] border border-[#d9eeee] bg-white p-6 shadow-[0_20px_50px_rgba(15,23,42,0.07)]">
-          <h2 className="text-xl font-semibold text-slate-900">Deal Price Board</h2>
+          <h2 className="text-xl font-semibold text-slate-900">{messages.dealPriceBoard}</h2>
           <div className="mt-6 space-y-4">
             {pricedNews.length > 0 ? (
               pricedNews.map((entry, index) => {
                 const title = resolveEntityTitle(entry, `Deal ${index + 1}`);
-                const currentPrice = formatCurrency(entry.price);
-                const formerPrice = formatCurrency(entry.formal_price);
+                const currentPrice = formatCurrency(entry.price, locale);
+                const formerPrice = formatCurrency(entry.formal_price, locale);
                 return (
                   <div
                     key={`${title}-${index}`}
@@ -113,12 +118,12 @@ export function ValuationOverviewPage({
                     <div className="mt-3 flex flex-wrap gap-3 text-sm">
                       {currentPrice ? (
                         <span className="rounded-full bg-[#eaf9f8] px-3 py-1 font-medium text-[#007c83]">
-                          Now {currentPrice}
+                          {messages.now} {currentPrice}
                         </span>
                       ) : null}
                       {formerPrice ? (
                         <span className="rounded-full bg-[#f5f7f8] px-3 py-1 text-slate-500">
-                          Before {formerPrice}
+                          {messages.before} {formerPrice}
                         </span>
                       ) : null}
                     </div>
@@ -127,7 +132,7 @@ export function ValuationOverviewPage({
               })
             ) : (
               <div className="rounded-[1.25rem] border border-dashed border-[#b8dddd] bg-[#f6fbfb] px-5 py-10 text-sm leading-7 text-slate-600">
-                No priced news items are available for valuation right now.
+                {messages.noPricedNews}
               </div>
             )}
           </div>

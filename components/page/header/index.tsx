@@ -13,15 +13,20 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 
 import { useAuth } from "@/components/providers/auth-provider";
+import { useLocale } from "@/components/providers/locale-provider";
+import { getCommonMessages } from "@/i18n/get-common-messages";
 import { startGlobalLoading } from "@/lib/global-loading-events";
 import { buildLegacySearchPath } from "@/lib/legacy-route";
+import { getPrimaryNav } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
-import { primaryNav } from "@/lib/navigation";
 
 export default function GlobalHeader() {
   const pathname = usePathname();
   const router = useRouter();
   const auth = useAuth();
+  const { locale } = useLocale();
+  const messages = getCommonMessages(locale);
+  const primaryNav = getPrimaryNav(locale);
   const [query, setQuery] = React.useState("");
 
   const onSubmit = (event: React.FormEvent<HTMLFormElement>) => {
@@ -91,7 +96,7 @@ export default function GlobalHeader() {
             <Input
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search StingyMouse"
+              placeholder={messages.header.searchPlaceholder}
               size="large"
               prefix={
                 <FontAwesomeIcon
@@ -120,10 +125,10 @@ export default function GlobalHeader() {
                 boxShadow: "none",
               }}
             >
-              Create
+              {messages.header.create}
             </Button>
             <Button
-              href={auth.profile ? "/logout" : "/login"}
+              href={auth.profile ? "/settings" : "/login"}
               size="large"
               icon={<FontAwesomeIcon icon={faUser} className="text-[13px]" />}
               style={{
@@ -132,8 +137,13 @@ export default function GlobalHeader() {
                 color: "#fff",
                 boxShadow: "none",
               }}
+              aria-label={
+                auth.profile
+                  ? messages.header.openUserSettings
+                  : messages.header.openLogin
+              }
             >
-              {auth.loading ? "..." : auth.profile ? "Logout" : "Login"}
+              {auth.loading ? "..." : auth.profile ? null : messages.header.login}
             </Button>
           </div>
         </div>

@@ -3,6 +3,7 @@
 import Link from "next/link";
 
 import { BrandAnalyticsSection } from "@/components/page/brand/brand-analytics-section";
+import { DetailHeroStats } from "@/components/page/shared/detail-hero-stats";
 import { EntityImageCarousel } from "@/components/page/shared/entity-image-carousel";
 import { PageIntro } from "@/components/page/shared/page-intro";
 import {
@@ -570,10 +571,26 @@ export function BrandDetailPage({
   const comments = readNumber(social?.commentcount) ?? 0;
   const reviews = readNumber(social?.reviewcount) ?? 0;
   const viewCount = readNumber(views?.count) ?? 0;
+  const heroStats = [
+    { label: "watching", value: watchers.toLocaleString(), kind: "watching" },
+    {
+      label: "rating",
+      value: siteRating !== null ? siteRating.toFixed(2) : "N/A",
+      kind: "rating",
+    },
+    { label: "likes", value: likes.toLocaleString(), kind: "likes" },
+    { label: "comments", value: comments.toLocaleString(), kind: "comments" },
+    { label: "views", value: viewCount.toLocaleString(), kind: "views" },
+  ];
 
   return (
     <section className="space-y-8">
-      <PageIntro eyebrow="Brand Detail" title={title} compact />
+      <PageIntro
+        eyebrow="Brand Detail"
+        title={title}
+        subtitle={<DetailHeroStats stats={heroStats} />}
+        compact
+      />
 
       <div className="grid gap-6 xl:grid-cols-[1.15fr_0.85fr]">
         <div className="overflow-hidden rounded-[2rem] border border-[#d9eeee] bg-white shadow-[0_20px_50px_rgba(15,23,42,0.07)]">

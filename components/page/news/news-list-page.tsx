@@ -5,6 +5,8 @@ import Link from "next/link";
 import { FilterSortPopover } from "@/components/page/shared/filter-sort-popover";
 import { MouseRatingDisplay } from "@/components/page/shared/mouse-rating-display";
 import { PageIntro } from "@/components/page/shared/page-intro";
+import { getAppMessages } from "@/i18n/get-app-messages";
+import type { SupportedLocale } from "@/i18n/locale";
 import { buildLegacyListPath } from "@/lib/legacy-route";
 import {
   entityListConfig,
@@ -19,21 +21,22 @@ type NewsListPageProps = {
   sort: string;
   totalCount: number | null;
   includeCrawled: boolean;
+  locale: SupportedLocale;
 };
 
-function formatPrice(value: unknown) {
+function formatPrice(value: unknown, locale: SupportedLocale) {
   if (typeof value !== "number") {
     return null;
   }
 
-  return new Intl.NumberFormat("en-US", {
+  return new Intl.NumberFormat(locale === "zh-Hant" ? "zh-TW" : "en-US", {
     style: "currency",
     currency: "USD",
     maximumFractionDigits: value % 1 === 0 ? 0 : 2,
   }).format(value);
 }
 
-function formatRelativeDate(value: string | null) {
+function formatRelativeDate(value: string | null, locale: SupportedLocale) {
   if (!value) {
     return null;
   }
@@ -46,7 +49,7 @@ function formatRelativeDate(value: string | null) {
   const diffMs = date.getTime() - Date.now();
   const diffDays = Math.round(diffMs / (1000 * 60 * 60 * 24));
   const absDays = Math.abs(diffDays);
-  const formatter = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
+  const formatter = new Intl.RelativeTimeFormat(locale === "zh-Hant" ? "zh-TW" : "en", { numeric: "auto" });
 
   if (absDays >= 365) {
     return formatter.format(Math.round(diffDays / 365), "year");
@@ -100,8 +103,12 @@ export function NewsListPage({
   sort,
   totalCount,
   includeCrawled,
+  locale,
 }: NewsListPageProps) {
   const config = entityListConfig.news;
+  const appMessages = getAppMessages(locale);
+  const listingMessages = appMessages.listing;
+  const searchMessages = appMessages.search;
   const activeSort =
     config.sortOptions.find((option) => option.value === sort) ?? config.sortOptions[0];
   const totalPages =
@@ -127,16 +134,24 @@ export function NewsListPage({
   return (
     <section className="space-y-8">
       <PageIntro
-        eyebrow="News"
-        title="Latest deals, drops, and price updates"
-        subtitle={!hasBackendOrigin() ? <p className="text-sm text-slate-500">backend not configured</p> : undefined}
+        eyebrow={searchMessages.tabs.news}
+        title={locale === "zh-Hant" ? "最新優惠、降價與價格更新" : "Latest deals, drops, and price updates"}
+        subtitle={
+          !hasBackendOrigin() ? (
+            <p className="text-sm text-slate-500">
+              {locale === "zh-Hant" ? "後端尚未設定" : "backend not configured"}
+            </p>
+          ) : undefined
+        }
         aside={
           <FilterSortPopover
             options={sortOptions}
+            buttonLabel={listingMessages.filterSortButton}
+            groupLabel={appMessages.filterSort.sort}
             extra={
               <>
                 <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-400">
-                  Updates
+                  {searchMessages.updates}
                 </p>
                 <Link
                   href={buildHref(
@@ -159,7 +174,7 @@ export function NewsListPage({
                       ].join(" ")}
                     />
                   </span>
-                  <span>{includeCrawled ? "On" : "Off"}</span>
+                  <span>{includeCrawled ? searchMessages.on : searchMessages.off}</span>
                 </Link>
               </>
             }
@@ -171,7 +186,7 @@ export function NewsListPage({
       <div className="border border-[#d9eeee] bg-white p-6 shadow-[0_20px_50px_rgba(15,23,42,0.07)]">
         {items.length === 0 ? (
           <div className="py-12 text-center text-sm leading-7 text-slate-600">
-            No news items came back from the backend for this view.
+            {searchMessages.noMatchingNews}
           </div>
         ) : (
           <div className="divide-y divide-slate-100">
@@ -204,17 +219,18 @@ export function NewsListPage({
                 typeof item.Item.name === "string"
                   ? item.Item.name
                   : null;
-              const price = formatPrice(item.price);
-              const shipping = formatPrice(item.shipping);
+              const price = formatPrice(item.price, locale);
+              const shipping = formatPrice(item.shipping, locale);
               const averageRating = readAverageRating(item);
               const ratingCount = readRatingCount(item);
               const created = formatRelativeDate(
                 typeof item.created_at === "string" ? item.created_at : null,
+                locale,
               );
               const popularity =
                 ratingCount === null &&
                 (typeof item.count === "string" || typeof item.count === "number")
-                  ? `${item.count} views`
+                  ? `${item.count} ${locale === "zh-Hant" ? "次瀏覽" : "views"}`
                   : null;
 
               return (
@@ -237,7 +253,7 @@ export function NewsListPage({
                       />
                     ) : (
                       <div className="flex h-full items-center justify-center text-xs uppercase tracking-[0.18em] text-slate-400">
-                        No image
+                        {searchMessages.noImage}
                       </div>
                     )}
                   </div>
@@ -292,7 +308,7 @@ export function NewsListPage({
                       <span className="font-semibold text-slate-900">{price}</span>
                     ) : null}
                     {shipping ? (
-                      <span className="text-slate-500">Shipping {shipping}</span>
+                      <span className="text-slate-500">{searchMessages.shipping} {shipping}</span>
                     ) : null}
                   </div>
                 </article>
@@ -303,8 +319,8 @@ export function NewsListPage({
 
         <div className="mt-8 flex flex-col gap-4 border-t border-slate-100 pt-6 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-sm text-slate-500">
-            Page {page}
-            {totalPages !== null ? ` of ${totalPages}` : ""}
+            {listingMessages.page} {page}
+            {totalPages !== null ? ` ${listingMessages.of} ${totalPages}` : ""}
           </p>
           <div className="flex gap-3">
             {previousPath ? (
@@ -312,7 +328,7 @@ export function NewsListPage({
                 href={buildHref(previousPath, includeCrawled)}
                 className="border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 transition hover:border-[#9adede] hover:text-slate-900"
               >
-                Previous
+                {listingMessages.previous}
               </Link>
             ) : null}
             {nextPath ? (
@@ -320,7 +336,7 @@ export function NewsListPage({
                 href={buildHref(nextPath, includeCrawled)}
                 className="border border-[#00b3b3] bg-[#00b3b3] px-4 py-2 text-sm font-medium text-white transition hover:bg-[#00989b]"
               >
-                Next
+                {listingMessages.next}
               </Link>
             ) : null}
           </div>
