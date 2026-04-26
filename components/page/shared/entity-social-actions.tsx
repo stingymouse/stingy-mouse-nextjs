@@ -1,9 +1,9 @@
 "use client";
 
-import Link from "next/link";
 import React from "react";
 import { App as AntdApp, Button, Tooltip } from "antd";
 
+import { AppButtonLink } from "@/components/page/shared/app-button-link";
 import { useAuth } from "@/components/providers/auth-provider";
 import { fetchBackendWithAuth } from "@/lib/auth-backend-client";
 import { entityDetailEn } from "@/i18n/en/entity-detail";
@@ -13,6 +13,13 @@ type EntitySocialActionsProps = {
   entityId: string;
   entityType: EntityKind;
   className?: string;
+};
+
+type SocialCountChangeDetail = {
+  entityId: string;
+  entityType: EntityKind;
+  watchDelta?: number;
+  likeDelta?: number;
 };
 
 function HeartIcon({ active = false }: { active?: boolean }) {
@@ -48,6 +55,12 @@ function readEntityIds(value: unknown) {
   );
 }
 
+function dispatchSocialCountChange(detail: SocialCountChangeDetail) {
+  window.dispatchEvent(
+    new CustomEvent<SocialCountChangeDetail>("entity-social-count-change", { detail }),
+  );
+}
+
 export function EntitySocialActions({
   entityId,
   entityType,
@@ -55,19 +68,23 @@ export function EntitySocialActions({
 }: EntitySocialActionsProps) {
   const { message } = AntdApp.useApp();
   const auth = useAuth();
-  const [watching, setWatching] = React.useState(false);
-  const [liking, setLiking] = React.useState(false);
+  const [watchingOverride, setWatchingOverride] = React.useState<boolean | null>(null);
+  const [likingOverride, setLikingOverride] = React.useState<boolean | null>(null);
   const [savingWatch, setSavingWatch] = React.useState(false);
   const [savingLike, setSavingLike] = React.useState(false);
 
-  React.useEffect(() => {
+  const { profileWatching, profileLiking } = React.useMemo(() => {
     const profile = asRecord(auth.profile);
     const watchedIds = readEntityIds(profile?.User_watch);
     const likedIds = readEntityIds(profile?.User_mood_foreign_entity);
 
-    setWatching(watchedIds.has(entityId));
-    setLiking(likedIds.has(entityId));
+    return {
+      profileWatching: watchedIds.has(entityId),
+      profileLiking: likedIds.has(entityId),
+    };
   }, [auth.profile, entityId]);
+  const watching = watchingOverride ?? profileWatching;
+  const liking = likingOverride ?? profileLiking;
 
   const toggleWatch = React.useCallback(async () => {
     if (!auth.user) {
@@ -75,9 +92,11 @@ export function EntitySocialActions({
     }
 
     const nextWatching = !watching;
+    const watchDelta = nextWatching ? 1 : -1;
 
-    setWatching(nextWatching);
+    setWatchingOverride(nextWatching);
     setSavingWatch(true);
+    dispatchSocialCountChange({ entityId, entityType, watchDelta });
 
     try {
       await fetchBackendWithAuth("/user-watch/watch", {
@@ -90,7 +109,8 @@ export function EntitySocialActions({
       });
     } catch (error) {
       console.error(error);
-      setWatching(!nextWatching);
+      setWatchingOverride(watching);
+      dispatchSocialCountChange({ entityId, entityType, watchDelta: -watchDelta });
       message.error(entityDetailEn.socialActions.errors.watch);
     } finally {
       setSavingWatch(false);
@@ -103,9 +123,11 @@ export function EntitySocialActions({
     }
 
     const nextLiking = !liking;
+    const likeDelta = nextLiking ? 1 : -1;
 
-    setLiking(nextLiking);
+    setLikingOverride(nextLiking);
     setSavingLike(true);
+    dispatchSocialCountChange({ entityId, entityType, likeDelta });
 
     try {
       await fetchBackendWithAuth("/user-mood-entity/like", {
@@ -118,7 +140,8 @@ export function EntitySocialActions({
       });
     } catch (error) {
       console.error(error);
-      setLiking(!nextLiking);
+      setLikingOverride(liking);
+      dispatchSocialCountChange({ entityId, entityType, likeDelta: -likeDelta });
       message.error(entityDetailEn.socialActions.errors.like);
     } finally {
       setSavingLike(false);
@@ -162,15 +185,17 @@ export function EntitySocialActions({
                 : entityDetailEn.socialActions.watchLabel}
             </Button>
           ) : (
-            <Link
+            <AppButtonLink
               href="/login"
-              className="flex h-11 items-center justify-center rounded-none border border-[#d6f0f0] bg-white px-4 text-sm font-medium text-[#41686f] transition hover:border-[#00b3b3] hover:text-[#0a3940]"
+              block
+              size="large"
+              className="!flex !h-11 !items-center !justify-center !rounded-none !border-[#d6f0f0] !bg-white !px-4 !text-sm !font-medium !text-[#41686f] !shadow-none hover:!border-[#00b3b3] hover:!text-[#0a3940]"
             >
               <span className="inline-flex items-center gap-2">
                 <span aria-hidden="true">👀</span>
                 {entityDetailEn.socialActions.watchLabel}
               </span>
-            </Link>
+            </AppButtonLink>
           )}
         </Tooltip>
 
@@ -200,15 +225,17 @@ export function EntitySocialActions({
                 : entityDetailEn.socialActions.likeLabel}
             </Button>
           ) : (
-            <Link
+            <AppButtonLink
               href="/login"
-              className="flex h-11 items-center justify-center rounded-none border border-[#d6f0f0] bg-white px-4 text-sm font-medium text-[#41686f] transition hover:border-[#00b3b3] hover:text-[#0a3940]"
+              block
+              size="large"
+              className="!flex !h-11 !items-center !justify-center !rounded-none !border-[#d6f0f0] !bg-white !px-4 !text-sm !font-medium !text-[#41686f] !shadow-none hover:!border-[#00b3b3] hover:!text-[#0a3940]"
             >
               <span className="inline-flex items-center gap-2">
                 <HeartIcon />
                 {entityDetailEn.socialActions.likeLabel}
               </span>
-            </Link>
+            </AppButtonLink>
           )}
         </Tooltip>
       </div>

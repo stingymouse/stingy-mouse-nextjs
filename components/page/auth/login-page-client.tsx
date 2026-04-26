@@ -124,14 +124,14 @@ export function LoginPageClient() {
           <Alert
             className="mt-6"
             type="warning"
-            message={messages.firebaseNotConfigured}
+            title={messages.firebaseNotConfigured}
             description={messages.firebaseEnvHint}
             showIcon
           />
         ) : null}
 
         {error ? (
-          <Alert className="mt-6" type="error" message={error} showIcon />
+          <Alert className="mt-6" type="error" title={error} showIcon />
         ) : null}
 
         <div className="mt-8" style={{ display: mode === "signin" ? "block" : "none" }}>

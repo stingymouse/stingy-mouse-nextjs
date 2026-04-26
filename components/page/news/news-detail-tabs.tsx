@@ -1,0 +1,86 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import React from "react";
+import { Tabs } from "antd";
+
+import { newsDetailEn } from "@/i18n/en/news-detail";
+
+type NewsDetailTabsProps = {
+  entityId: string;
+  activeTab: "discussion" | "analytics";
+  initialDiscussionCount: number;
+};
+
+type DiscussionCountEventDetail = {
+  entityId: string;
+  discussionCount: number;
+};
+
+function buildNewsPath(
+  entityId: string,
+  view: "overview" | "discussion" | "analytics",
+) {
+  return view === "overview"
+    ? `/news-detail/${encodeURIComponent(entityId)}`
+    : `/news-detail/${encodeURIComponent(entityId)}/${view}`;
+}
+
+export function NewsDetailTabs({
+  entityId,
+  activeTab,
+  initialDiscussionCount,
+}: NewsDetailTabsProps) {
+  const router = useRouter();
+  const [discussionCount, setDiscussionCount] = React.useState(initialDiscussionCount);
+
+  React.useEffect(() => {
+    const handleDiscussionCount = (event: Event) => {
+      const detail = (event as CustomEvent<DiscussionCountEventDetail>).detail;
+
+      if (!detail || detail.entityId !== entityId) {
+        return;
+      }
+
+      setDiscussionCount(detail.discussionCount);
+    };
+
+    window.addEventListener("news-discussion-count", handleDiscussionCount);
+    return () => window.removeEventListener("news-discussion-count", handleDiscussionCount);
+  }, [entityId]);
+
+  return (
+    <Tabs
+      activeKey={activeTab}
+      onChange={(nextTab) => {
+        const view = nextTab === "analytics" ? "analytics" : "overview";
+        router.push(buildNewsPath(entityId, view), { scroll: false });
+      }}
+      items={[
+        {
+          key: "discussion",
+          label: (
+            <span title={newsDetailEn.page.tabs.discussion} aria-label={newsDetailEn.page.tabs.discussion}>
+              {newsDetailEn.page.tabs.discussion}
+              <span aria-hidden="true"> ({discussionCount})</span>
+            </span>
+          ),
+        },
+        {
+          key: "analytics",
+          label: newsDetailEn.page.tabs.analytics,
+        },
+      ]}
+      className={[
+        "[&_.ant-tabs-content-holder]:hidden",
+        "[&_.ant-tabs-nav]:mb-0",
+        "[&_.ant-tabs-nav::before]:border-[#d8f2f2]",
+        "[&_.ant-tabs-tab]:px-0 [&_.ant-tabs-tab]:pb-4 [&_.ant-tabs-tab]:pt-0",
+        "[&_.ant-tabs-tab]:text-base [&_.ant-tabs-tab]:font-medium [&_.ant-tabs-tab]:text-[#4a6d73]",
+        "[&_.ant-tabs-tab+.ant-tabs-tab]:ml-6",
+        "[&_.ant-tabs-tab-active_.ant-tabs-tab-btn]:text-[#00a3a8]",
+        "[&_.ant-tabs-ink-bar]:bg-[#00a3a8]",
+      ].join(" ")}
+    />
+  );
+}

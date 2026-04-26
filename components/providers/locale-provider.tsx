@@ -3,7 +3,6 @@
 import React from "react";
 
 import {
-  DEFAULT_LOCALE,
   detectBrowserLocale,
   persistLocale,
   readDocumentLocale,
@@ -25,15 +24,13 @@ export function LocaleProvider({
   children: React.ReactNode;
   initialLocale: SupportedLocale;
 }) {
-  const [locale, setLocaleState] = React.useState<SupportedLocale>(initialLocale);
+  const [locale, setLocaleState] = React.useState<SupportedLocale>(
+    () => readStoredLocale() ?? readDocumentLocale() ?? initialLocale ?? detectBrowserLocale(),
+  );
 
   React.useEffect(() => {
-    const nextLocale =
-      readStoredLocale() ?? readDocumentLocale() ?? initialLocale ?? detectBrowserLocale();
-
-    setLocaleState(nextLocale);
-    persistLocale(nextLocale);
-  }, [initialLocale]);
+    persistLocale(locale);
+  }, [locale]);
 
   React.useEffect(() => {
     const onStorage = () => {

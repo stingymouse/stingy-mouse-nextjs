@@ -2,7 +2,7 @@
 
 /* eslint-disable @next/next/no-img-element */
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 type EntityImageCarouselProps = {
   images: string[];
@@ -33,17 +33,8 @@ export function EntityImageCarousel({
     images.map((image) => image.trim()).filter((image) => image.length > 0),
   )];
   const [currentIndex, setCurrentIndex] = useState(0);
-
-  useEffect(() => {
-    if (!normalizedImages.length) {
-      setCurrentIndex(0);
-      return;
-    }
-
-    if (currentIndex >= normalizedImages.length) {
-      setCurrentIndex(0);
-    }
-  }, [currentIndex, normalizedImages.length]);
+  const safeIndex =
+    normalizedImages.length > 0 && currentIndex < normalizedImages.length ? currentIndex : 0;
 
   if (!normalizedImages.length) {
     return (
@@ -97,7 +88,7 @@ export function EntityImageCarousel({
       <div className="overflow-hidden">
         <div
           className="flex h-full transition-transform duration-300 ease-out"
-          style={{ transform: `translateX(-${currentIndex * 100}%)` }}
+          style={{ transform: `translateX(-${safeIndex * 100}%)` }}
         >
           {normalizedImages.map((image, index) => (
             <div key={`${image}-${index}`} className="min-w-full">
@@ -136,7 +127,7 @@ export function EntityImageCarousel({
       </button>
 
       <div className="pointer-events-none absolute right-4 top-4 z-10 rounded-full bg-slate-900/70 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-white/90">
-        {currentIndex + 1} / {normalizedImages.length}
+        {safeIndex + 1} / {normalizedImages.length}
       </div>
 
       <div className="absolute bottom-4 left-1/2 z-10 flex -translate-x-1/2 gap-2">
@@ -148,7 +139,7 @@ export function EntityImageCarousel({
             onClick={() => setCurrentIndex(index)}
             className={joinClasses(
               "h-[3px] w-8 transition",
-              index === currentIndex ? "bg-white" : "bg-white/45 hover:bg-white/70",
+              index === safeIndex ? "bg-white" : "bg-white/45 hover:bg-white/70",
             )}
           />
         ))}

@@ -1,8 +1,12 @@
 import { SiteDetailPage } from "@/components/page/site/site-detail-page";
 import {
+  buildEntityKeywordCandidates,
   getEntityDetail,
   getEntityExperiences,
   getItemsByIds,
+  getKeywordNewsByCandidates,
+  getKeywordTrendByCandidates,
+  getRatingScoreGroup,
   getSiteCategories,
   getSiteCount,
   getSiteNewsList,
@@ -36,24 +40,44 @@ export async function renderSiteDetailRoute(
   const sort = readString(searchParams.sort) === "popular" ? "popular" : "created_at";
   const includeCrawled = readString(searchParams.includeCrawled) === "1";
   const selectedCategoryId = readString(searchParams.cid) ?? null;
+  const entity = await getEntityDetail("site", sid, currentView === "news");
+  const keywordCandidates = buildEntityKeywordCandidates(entity);
 
-  const [entity, stats, recentNews, newsList, experiences, countData, ratingRecords, categories] =
-    await Promise.all([
-      getEntityDetail("site", sid, currentView === "news"),
-      getSiteRatingStats(sid),
-      getSiteRecentNews(sid),
-      currentView === "news"
-        ? getSiteNewsList(sid, currentNewsPage, sort, includeCrawled)
-        : Promise.resolve(null),
-      currentView === "discussion"
-        ? getEntityExperiences(sid)
-        : Promise.resolve(null),
-      currentView === "analytics" ? getSiteCount(sid) : Promise.resolve(null),
-      currentView === "analytics"
-        ? getSiteRatingRecords(sid)
-        : Promise.resolve([]),
-      currentView === "categories" ? getSiteCategories(sid) : Promise.resolve([]),
-    ]);
+  const [
+    stats,
+    recentNews,
+    newsList,
+    experiences,
+    countData,
+    ratingRecords,
+    categories,
+    scoreGroup,
+    analyticsExperiences,
+    trendData,
+    keywordNews,
+  ] = await Promise.all([
+    getSiteRatingStats(sid),
+    getSiteRecentNews(sid),
+    currentView === "news"
+      ? getSiteNewsList(sid, currentNewsPage, sort, includeCrawled)
+      : Promise.resolve(null),
+    currentView === "discussion"
+      ? getEntityExperiences(sid)
+      : Promise.resolve(null),
+    currentView === "analytics" ? getSiteCount(sid) : Promise.resolve(null),
+    currentView === "analytics"
+      ? getSiteRatingRecords(sid)
+      : Promise.resolve([]),
+    currentView === "categories" ? getSiteCategories(sid) : Promise.resolve([]),
+    currentView === "analytics" ? getRatingScoreGroup(sid) : Promise.resolve(null),
+    currentView === "analytics" ? getEntityExperiences(sid) : Promise.resolve(null),
+    keywordCandidates.length
+      ? getKeywordTrendByCandidates(keywordCandidates)
+      : Promise.resolve(null),
+    keywordCandidates.length
+      ? getKeywordNewsByCandidates(keywordCandidates)
+      : Promise.resolve(null),
+  ]);
 
   const selectedCategory =
     currentView === "categories" && selectedCategoryId
@@ -82,6 +106,10 @@ export async function renderSiteDetailRoute(
       experiences={experiences}
       countData={countData}
       ratingRecords={ratingRecords}
+      scoreGroup={scoreGroup}
+      analyticsExperiences={analyticsExperiences}
+      trendData={trendData}
+      keywordNews={keywordNews}
       categories={categories}
       selectedCategory={selectedCategory}
       selectedCategoryItems={selectedItems}

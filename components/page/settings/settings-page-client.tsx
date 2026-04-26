@@ -5,7 +5,6 @@ import {
   App as AntdApp,
   Avatar,
   Button,
-  Checkbox,
   Empty,
   Input,
   Select,
@@ -16,6 +15,7 @@ import {
 } from "antd";
 import React from "react";
 
+import { AppButtonLink } from "@/components/page/shared/app-button-link";
 import { useAuth } from "@/components/providers/auth-provider";
 import { useLocale } from "@/components/providers/locale-provider";
 import { PageIntro } from "@/components/page/shared/page-intro";
@@ -26,7 +26,7 @@ import {
 } from "@/i18n/locale";
 import { fetchBackendWithAuth, unwrapBackendData } from "@/lib/auth-backend-client";
 import {
-  LegacyEntity,
+  EntityRecord,
   resolveEntityDate,
   resolveEntityId,
   resolveEntityImage,
@@ -64,6 +64,7 @@ type RequestRecord = {
 type StatsRecord = Record<string, unknown> | null;
 type ActivityRecord = Record<string, unknown>;
 type ProfileRecord = Record<string, unknown> | null;
+type LoadingSetter = (key: string, next: boolean) => void;
 
 function asRecord(value: unknown): Record<string, unknown> | null {
   return typeof value === "object" && value ? (value as Record<string, unknown>) : null;
@@ -88,11 +89,6 @@ function readNumber(record: Record<string, unknown> | null, key: string) {
 
 function getProfileId(profile: ProfileRecord) {
   return readString(profile, "pkey");
-}
-
-function getPermissionType(profile: ProfileRecord) {
-  const permission = asRecord(profile?.Permission);
-  return readString(permission, "type");
 }
 
 function formatDate(
@@ -201,9 +197,48 @@ function describeActivity(
   return messages.activityRecorded;
 }
 
+async function fetchThreadDetail({
+  threadId,
+  setLoading,
+  setThreadMessages,
+  message,
+  loadConversationErrorMessage,
+}: {
+  threadId: string;
+  setLoading: LoadingSetter;
+  setThreadMessages: React.Dispatch<React.SetStateAction<MessageRecord[]>>;
+  message: ReturnType<typeof AntdApp.useApp>["message"];
+  loadConversationErrorMessage: string;
+}) {
+  setLoading("messageDetail", true);
+  try {
+    const response = await fetchBackendWithAuth<{ data?: MessageRecord[] }>(
+      "/user-message/detail",
+      {
+        method: "POST",
+        body: JSON.stringify({
+          id: threadId,
+          offset: 0,
+          num: 50,
+          orderField: "timestamp",
+          orderBy: "asc",
+          getTotalCount: true,
+        }),
+      },
+    );
+
+    setThreadMessages(unwrapBackendData(response) ?? []);
+  } catch (error) {
+    console.error(error);
+    message.error(loadConversationErrorMessage);
+  } finally {
+    setLoading("messageDetail", false);
+  }
+}
+
 function renderEntityList(
   kind: "news" | "item" | "brand" | "site",
-  items: LegacyEntity[],
+  items: EntityRecord[],
   locale: SupportedLocale,
   messages: ReturnType<typeof getCommonMessages>["settings"],
 ) {
@@ -273,35 +308,43 @@ export function SettingsPageClient({
   const { locale, setLocale } = useLocale();
   const commonMessages = getCommonMessages(locale);
   const settingsMessages = commonMessages.settings;
+  const statsLoadErrorMessage = settingsMessages.statsLoadError;
+  const watchListLoadErrorPrefix = settingsMessages.watchList.loadErrorPrefix;
+  const loadThreadsErrorMessage = settingsMessages.messages.loadThreadsError;
+  const loadConversationErrorMessage = settingsMessages.messages.loadConversationError;
+  const sendSuccessMessage = settingsMessages.messages.sendSuccess;
+  const sendErrorMessage = settingsMessages.messages.sendError;
+  const postedNewsLoadErrorMessage = settingsMessages.postedNewsLoadError;
+  const requestsLoadErrorMessage = settingsMessages.requests.loadError;
+  const notificationsUpdatedMessage = settingsMessages.notificationsUpdated;
+  const notificationsUpdateErrorMessage = settingsMessages.notificationsUpdateError;
   const profile = asRecord(auth.profile);
   const profileId = getProfileId(profile);
   const [activeTab, setActiveTab] = React.useState(initialTab);
 
   const [stats, setStats] = React.useState<StatsRecord>(null);
   const [activities, setActivities] = React.useState<ActivityRecord[]>([]);
-  const [watchNews, setWatchNews] = React.useState<LegacyEntity[]>([]);
-  const [watchItems, setWatchItems] = React.useState<LegacyEntity[]>([]);
-  const [watchBrands, setWatchBrands] = React.useState<LegacyEntity[]>([]);
-  const [watchSites, setWatchSites] = React.useState<LegacyEntity[]>([]);
+  const [watchNews, setWatchNews] = React.useState<EntityRecord[]>([]);
+  const [watchItems, setWatchItems] = React.useState<EntityRecord[]>([]);
+  const [watchBrands, setWatchBrands] = React.useState<EntityRecord[]>([]);
+  const [watchSites, setWatchSites] = React.useState<EntityRecord[]>([]);
   const [threads, setThreads] = React.useState<MessageThread[]>([]);
   const [threadMessages, setThreadMessages] = React.useState<MessageRecord[]>([]);
   const [selectedThreadId, setSelectedThreadId] = React.useState<string | null>(null);
-  const [postedNews, setPostedNews] = React.useState<LegacyEntity[]>([]);
+  const [postedNews, setPostedNews] = React.useState<EntityRecord[]>([]);
   const [requests, setRequests] = React.useState<RequestRecord[]>([]);
   const [threadText, setThreadText] = React.useState("");
-  const [notificationEnabled, setNotificationEnabled] = React.useState(false);
+  const [notificationOverride, setNotificationOverride] = React.useState<boolean | null>(null);
   const [tabLoading, setTabLoading] = React.useState<Record<string, boolean>>({});
+  const profileNotificationEnabled =
+    profile?.notification === 1 || profile?.notification === "1" || profile?.notification === true;
+  const notificationEnabled = notificationOverride ?? profileNotificationEnabled;
 
   const setLoading = React.useCallback((key: string, next: boolean) => {
     setTabLoading((current) => ({ ...current, [key]: next }));
   }, []);
 
-  React.useEffect(() => {
-    const rawValue = profile?.notification;
-    setNotificationEnabled(rawValue === 1 || rawValue === "1" || rawValue === true);
-  }, [profile]);
-
-  const loadStats = React.useCallback(async () => {
+  const loadStats = React.useEffectEvent(async () => {
     if (!profileId) {
       return;
     }
@@ -327,53 +370,50 @@ export function SettingsPageClient({
       setActivities(unwrapBackendData(activityResponse) ?? []);
     } catch (error) {
       console.error(error);
-      message.error(settingsMessages.statsLoadError);
+      message.error(statsLoadErrorMessage);
     } finally {
       setLoading("stats", false);
     }
-  }, [message, profileId, setLoading, settingsMessages.statsLoadError]);
+  });
 
-  const loadWatchList = React.useCallback(
-    async (key: "news" | "item" | "brand" | "site") => {
-      const endpointMap = {
-        news: "/user-watch/watch-news",
-        item: "/user-watch/watch-item",
-        brand: "/user-watch/watch-brand",
-        site: "/user-watch/watch-site",
-      } as const;
+  const loadWatchList = React.useEffectEvent(async (key: "news" | "item" | "brand" | "site") => {
+    const endpointMap = {
+      news: "/user-watch/watch-news",
+      item: "/user-watch/watch-item",
+      brand: "/user-watch/watch-brand",
+      site: "/user-watch/watch-site",
+    } as const;
 
-      setLoading(key, true);
-      try {
-        const response = await fetchBackendWithAuth<{ data?: LegacyEntity[] }>(
-          endpointMap[key],
-          {
-            method: "POST",
-            body: JSON.stringify({
-              offset: 0,
-              num: key === "news" ? 12 : 24,
-              orderField: key === "news" ? "created_at" : "updated_at",
-              orderBy: "desc",
-              getTotalCount: true,
-            }),
-          },
-        );
+    setLoading(key, true);
+    try {
+      const response = await fetchBackendWithAuth<{ data?: EntityRecord[] }>(
+        endpointMap[key],
+        {
+          method: "POST",
+          body: JSON.stringify({
+            offset: 0,
+            num: key === "news" ? 12 : 24,
+            orderField: key === "news" ? "created_at" : "updated_at",
+            orderBy: "desc",
+            getTotalCount: true,
+          }),
+        },
+      );
 
-        const items = unwrapBackendData(response) ?? [];
-        if (key === "news") setWatchNews(items);
-        if (key === "item") setWatchItems(items);
-        if (key === "brand") setWatchBrands(items);
-        if (key === "site") setWatchSites(items);
-      } catch (error) {
-        console.error(error);
-        message.error(`${settingsMessages.watchList.loadErrorPrefix} ${key}.`);
-      } finally {
-        setLoading(key, false);
-      }
-    },
-    [message, setLoading, settingsMessages.watchList.loadErrorPrefix],
-  );
+      const items = unwrapBackendData(response) ?? [];
+      if (key === "news") setWatchNews(items);
+      if (key === "item") setWatchItems(items);
+      if (key === "brand") setWatchBrands(items);
+      if (key === "site") setWatchSites(items);
+    } catch (error) {
+      console.error(error);
+      message.error(`${watchListLoadErrorPrefix} ${key}.`);
+    } finally {
+      setLoading(key, false);
+    }
+  });
 
-  const loadMessages = React.useCallback(async () => {
+  const loadMessages = React.useEffectEvent(async () => {
     setLoading("message", true);
     try {
       const response = await fetchBackendWithAuth<{ data?: MessageThread[] }>(
@@ -386,46 +426,16 @@ export function SettingsPageClient({
       }
     } catch (error) {
       console.error(error);
-      message.error(settingsMessages.messages.loadThreadsError);
+      message.error(loadThreadsErrorMessage);
     } finally {
       setLoading("message", false);
     }
-  }, [message, selectedThreadId, setLoading, settingsMessages.messages.loadThreadsError]);
+  });
 
-  const loadThreadDetail = React.useCallback(
-    async (threadId: string) => {
-      setLoading("messageDetail", true);
-      try {
-        const response = await fetchBackendWithAuth<{ data?: MessageRecord[] }>(
-          "/user-message/detail",
-          {
-            method: "POST",
-            body: JSON.stringify({
-              id: threadId,
-              offset: 0,
-              num: 50,
-              orderField: "timestamp",
-              orderBy: "asc",
-              getTotalCount: true,
-            }),
-          },
-        );
-
-        setThreadMessages(unwrapBackendData(response) ?? []);
-      } catch (error) {
-        console.error(error);
-        message.error(settingsMessages.messages.loadConversationError);
-      } finally {
-        setLoading("messageDetail", false);
-      }
-    },
-    [message, setLoading, settingsMessages.messages.loadConversationError],
-  );
-
-  const loadPostedNews = React.useCallback(async () => {
+  const loadPostedNews = React.useEffectEvent(async () => {
     setLoading("posted", true);
     try {
-      const response = await fetchBackendWithAuth<{ data?: LegacyEntity[] }>(
+      const response = await fetchBackendWithAuth<{ data?: EntityRecord[] }>(
         "/user/posted-news",
         {
           method: "POST",
@@ -441,13 +451,13 @@ export function SettingsPageClient({
       setPostedNews(unwrapBackendData(response) ?? []);
     } catch (error) {
       console.error(error);
-      message.error(settingsMessages.postedNewsLoadError);
+      message.error(postedNewsLoadErrorMessage);
     } finally {
       setLoading("posted", false);
     }
-  }, [message, setLoading, settingsMessages.postedNewsLoadError]);
+  });
 
-  const loadRequests = React.useCallback(async () => {
+  const loadRequests = React.useEffectEvent(async () => {
     setLoading("request", true);
     try {
       const response = await fetchBackendWithAuth<{ data?: RequestRecord[] }>(
@@ -456,61 +466,64 @@ export function SettingsPageClient({
       setRequests(unwrapBackendData(response) ?? []);
     } catch (error) {
       console.error(error);
-      message.error(settingsMessages.requests.loadError);
+      message.error(requestsLoadErrorMessage);
     } finally {
       setLoading("request", false);
     }
-  }, [message, setLoading, settingsMessages.requests.loadError]);
+  });
 
   React.useEffect(() => {
     if (!profileId) {
       return;
     }
 
-    if (activeTab === "stats") void loadStats();
-    if (activeTab === "news") void loadWatchList("news");
-    if (activeTab === "item") void loadWatchList("item");
-    if (activeTab === "brand") void loadWatchList("brand");
-    if (activeTab === "site") void loadWatchList("site");
-    if (activeTab === "message") void loadMessages();
-    if (activeTab === "posted") void loadPostedNews();
-    if (activeTab === "request") void loadRequests();
-  }, [
-    activeTab,
-    loadMessages,
-    loadPostedNews,
-    loadRequests,
-    loadStats,
-    loadWatchList,
-    profileId,
-  ]);
+    const timeoutId = window.setTimeout(() => {
+      if (activeTab === "stats") void loadStats();
+      if (activeTab === "news") void loadWatchList("news");
+      if (activeTab === "item") void loadWatchList("item");
+      if (activeTab === "brand") void loadWatchList("brand");
+      if (activeTab === "site") void loadWatchList("site");
+      if (activeTab === "message") void loadMessages();
+      if (activeTab === "posted") void loadPostedNews();
+      if (activeTab === "request") void loadRequests();
+    }, 0);
+
+    return () => window.clearTimeout(timeoutId);
+  }, [activeTab, profileId]);
 
   React.useEffect(() => {
     if (selectedThreadId) {
-      void loadThreadDetail(selectedThreadId);
-    }
-  }, [loadThreadDetail, selectedThreadId]);
-
-  const saveNotification = React.useCallback(
-    async (checked: boolean) => {
-      setNotificationEnabled(checked);
-
-      try {
-        await fetchBackendWithAuth("/user/notification", {
-          method: "PUT",
-          body: JSON.stringify({
-            notification: checked ? 1 : 0,
-          }),
+      const timeoutId = window.setTimeout(() => {
+        void fetchThreadDetail({
+          threadId: selectedThreadId,
+          setLoading,
+          setThreadMessages,
+          message,
+          loadConversationErrorMessage,
         });
-        message.success(settingsMessages.notificationsUpdated);
-      } catch (error) {
-        console.error(error);
-        setNotificationEnabled(!checked);
-        message.error(settingsMessages.notificationsUpdateError);
-      }
-    },
-    [message, settingsMessages.notificationsUpdateError, settingsMessages.notificationsUpdated],
-  );
+      }, 0);
+
+      return () => window.clearTimeout(timeoutId);
+    }
+  }, [loadConversationErrorMessage, message, selectedThreadId, setLoading]);
+
+  async function saveNotification(checked: boolean) {
+    setNotificationOverride(checked);
+
+    try {
+      await fetchBackendWithAuth("/user/notification", {
+        method: "PUT",
+        body: JSON.stringify({
+          notification: checked ? 1 : 0,
+        }),
+      });
+      message.success(notificationsUpdatedMessage);
+    } catch (error) {
+      console.error(error);
+      setNotificationOverride(null);
+      message.error(notificationsUpdateErrorMessage);
+    }
+  }
 
   const saveLocale = React.useCallback(
     (nextLocale: SupportedLocale) => {
@@ -520,7 +533,7 @@ export function SettingsPageClient({
     [message, setLocale],
   );
 
-  const sendMessage = React.useCallback(async () => {
+  async function sendMessage() {
     if (!selectedThreadId || !threadText.trim()) {
       return;
     }
@@ -534,20 +547,19 @@ export function SettingsPageClient({
         }),
       });
       setThreadText("");
-      void loadThreadDetail(selectedThreadId);
-      message.success(settingsMessages.messages.sendSuccess);
+      void fetchThreadDetail({
+        threadId: selectedThreadId,
+        setLoading,
+        setThreadMessages,
+        message,
+        loadConversationErrorMessage,
+      });
+      message.success(sendSuccessMessage);
     } catch (error) {
       console.error(error);
-      message.error(settingsMessages.messages.sendError);
+      message.error(sendErrorMessage);
     }
-  }, [
-    loadThreadDetail,
-    message,
-    selectedThreadId,
-    settingsMessages.messages.sendError,
-    settingsMessages.messages.sendSuccess,
-    threadText,
-  ]);
+  }
 
   const statsGrid = (
     <div className="space-y-6">
@@ -759,7 +771,7 @@ export function SettingsPageClient({
         description={watchOnly ? settingsMessages.watchDescription : undefined}
         aside={
           !watchOnly && auth.profile ? (
-            <Button href="/logout">{settingsMessages.logout}</Button>
+            <AppButtonLink href="/logout">{settingsMessages.logout}</AppButtonLink>
           ) : undefined
         }
       />

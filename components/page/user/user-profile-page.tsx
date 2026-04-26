@@ -2,12 +2,12 @@ import { Statistic } from "antd";
 
 import { UserDirectMessagePanel } from "@/components/page/user/user-direct-message-panel";
 import { PageIntro } from "@/components/page/shared/page-intro";
-import { LegacyStats } from "@/lib/stingy-mouse-api";
+import { StatsRecord } from "@/lib/stingy-mouse-api";
 
 type UserProfilePageProps = {
   userId: string;
   user: Record<string, unknown> | null;
-  stats: LegacyStats | null;
+  stats: StatsRecord | null;
 };
 
 function readString(obj: Record<string, unknown> | null, key: string) {

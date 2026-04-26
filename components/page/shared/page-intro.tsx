@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 
 type PageIntroProps = {
   eyebrow?: string;
-  title: string;
+  title: ReactNode;
   subtitle?: ReactNode;
   description?: string;
   aside?: ReactNode;

@@ -30,11 +30,35 @@ function isSameNewsDetailReferer(referer: string | null, nid: string) {
   }
 }
 
+function shouldSuppressTrackedViewForNewsTabSwitch(
+  referer: string | null,
+  nid: string,
+  isRscRequest: boolean,
+  fetchDestination: string | null,
+  fetchMode: string | null,
+) {
+  if (!isSameNewsDetailReferer(referer, nid)) {
+    return false;
+  }
+
+  if (fetchDestination === "document" || fetchMode === "navigate") {
+    return false;
+  }
+
+  return isRscRequest || fetchDestination === "empty";
+}
+
 export async function renderNewsDetailRoute(nid: string, rawView: string | undefined) {
   const currentView =
     rawView === "discussion" || rawView === "analytics" ? rawView : "overview";
   const headerStore = await headers();
-  const shouldTrackView = !isSameNewsDetailReferer(headerStore.get("referer"), nid);
+  const shouldTrackView = !shouldSuppressTrackedViewForNewsTabSwitch(
+    headerStore.get("referer"),
+    nid,
+    headerStore.get("rsc") === "1",
+    headerStore.get("sec-fetch-dest"),
+    headerStore.get("sec-fetch-mode"),
+  );
 
   const entity = await getNewsDetail(nid, shouldTrackView);
 

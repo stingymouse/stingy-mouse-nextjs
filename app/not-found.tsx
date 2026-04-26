@@ -1,5 +1,4 @@
-import Link from "next/link";
-
+import { AppButtonLink } from "@/components/page/shared/app-button-link";
 import { getAppMessages } from "@/i18n/get-app-messages";
 import { getRequestLocale } from "@/i18n/get-request-locale";
 
@@ -20,18 +19,21 @@ export default async function NotFound() {
           {messages.description}
         </p>
         <div className="mt-6 flex flex-wrap gap-3">
-          <Link
+          <AppButtonLink
             href="/home"
-            className="rounded-full bg-[#00b3b3] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#00989b]"
+            type="primary"
+            size="large"
+            className="!rounded-full !border-[#00b3b3] !bg-[#00b3b3] !px-5 !text-sm !font-semibold !text-white !shadow-none hover:!border-[#00989b] hover:!bg-[#00989b]"
           >
             {messages.homeCta}
-          </Link>
-          <Link
+          </AppButtonLink>
+          <AppButtonLink
             href="/news-list"
-            className="rounded-full border border-slate-200 px-5 py-3 text-sm font-semibold text-slate-700 transition hover:border-[#9adede] hover:text-slate-900"
+            size="large"
+            className="!rounded-full !border-slate-200 !px-5 !text-sm !font-semibold !text-slate-700 !shadow-none hover:!border-[#9adede] hover:!text-slate-900"
           >
             {messages.browseCta}
-          </Link>
+          </AppButtonLink>
         </div>
       </div>
     </section>

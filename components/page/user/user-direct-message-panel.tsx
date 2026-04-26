@@ -81,7 +81,11 @@ export function UserDirectMessagePanel({
   }, [auth.profile, userId]);
 
   React.useEffect(() => {
-    void loadMessages();
+    const timeoutId = window.setTimeout(() => {
+      void loadMessages();
+    }, 0);
+
+    return () => window.clearTimeout(timeoutId);
   }, [loadMessages]);
 
   const onSend = React.useCallback(async () => {

@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 
-import { FilterSortPopover } from "@/components/page/shared/filter-sort-popover";
+import { NewsListControls } from "@/components/page/news/news-list-controls";
+import { AppButtonLink } from "@/components/page/shared/app-button-link";
 import { MouseRatingDisplay } from "@/components/page/shared/mouse-rating-display";
 import { PageIntro } from "@/components/page/shared/page-intro";
 import { getAppMessages } from "@/i18n/get-app-messages";
@@ -11,12 +12,12 @@ import { buildLegacyListPath } from "@/lib/legacy-route";
 import {
   entityListConfig,
   hasBackendOrigin,
-  LegacyEntity,
+  EntityRecord,
   resolveEntityId,
 } from "@/lib/stingy-mouse-api";
 
 type NewsListPageProps = {
-  items: LegacyEntity[];
+  items: EntityRecord[];
   page: number;
   sort: string;
   totalCount: number | null;
@@ -68,7 +69,7 @@ function buildHref(path: string, includeCrawled: boolean) {
   return includeCrawled ? `${path}?includeCrawled=1` : path;
 }
 
-function readAverageRating(entity: LegacyEntity) {
+function readAverageRating(entity: EntityRecord) {
   if (
     typeof entity.rating === "object" &&
     entity.rating &&
@@ -84,7 +85,7 @@ function readAverageRating(entity: LegacyEntity) {
   return null;
 }
 
-function readRatingCount(entity: LegacyEntity) {
+function readRatingCount(entity: EntityRecord) {
   if (
     typeof entity.rating === "object" &&
     entity.rating &&
@@ -144,40 +145,17 @@ export function NewsListPage({
           ) : undefined
         }
         aside={
-          <FilterSortPopover
-            options={sortOptions}
-            buttonLabel={listingMessages.filterSortButton}
+          <NewsListControls
+            sortOptions={sortOptions}
             groupLabel={appMessages.filterSort.sort}
-            extra={
-              <>
-                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-400">
-                  {searchMessages.updates}
-                </p>
-                <Link
-                  href={buildHref(
-                    buildLegacyListPath(config.basePath, 1, sort),
-                    !includeCrawled,
-                  )}
-                  className="mt-3 inline-flex h-10 items-center gap-3 text-sm text-slate-700 transition hover:text-slate-900"
-                >
-                  <span
-                    aria-hidden="true"
-                    className={[
-                      "relative inline-flex h-7 w-12 items-center rounded-full transition",
-                      includeCrawled ? "bg-[#0f3f47]" : "bg-slate-300",
-                    ].join(" ")}
-                  >
-                    <span
-                      className={[
-                        "absolute left-1 h-5 w-5 rounded-full bg-white transition-transform",
-                        includeCrawled ? "translate-x-5" : "translate-x-0",
-                      ].join(" ")}
-                    />
-                  </span>
-                  <span>{includeCrawled ? searchMessages.on : searchMessages.off}</span>
-                </Link>
-              </>
-            }
+            updatesLabel={searchMessages.updates}
+            onLabel={searchMessages.on}
+            offLabel={searchMessages.off}
+            includeCrawled={includeCrawled}
+            toggleHref={buildHref(
+              buildLegacyListPath(config.basePath, 1, sort),
+              !includeCrawled,
+            )}
           />
         }
         compact
@@ -194,11 +172,11 @@ export function NewsListPage({
               const id = resolveEntityId(item);
               const siteId =
                 typeof item.Site === "object" && item.Site
-                  ? resolveEntityId(item.Site as LegacyEntity, "")
+                  ? resolveEntityId(item.Site as EntityRecord, "")
                   : "";
               const itemId =
                 typeof item.Item === "object" && item.Item
-                  ? resolveEntityId(item.Item as LegacyEntity, "")
+                  ? resolveEntityId(item.Item as EntityRecord, "")
                   : "";
               const image =
                 Array.isArray(item.media) && typeof item.media[0] === "string"
@@ -241,6 +219,7 @@ export function NewsListPage({
                   <Link
                     href={`/news-detail/${encodeURIComponent(id)}`}
                     aria-label={`Open ${title}`}
+                    title={title}
                     className="absolute inset-0 z-10"
                   />
 
@@ -260,7 +239,16 @@ export function NewsListPage({
 
                   <div className="relative min-w-0">
                     <h2 className="text-base font-semibold leading-6 text-slate-900">
-                      {title}
+                      <span
+                        className="block break-words overflow-hidden"
+                        style={{
+                          display: "-webkit-box",
+                          WebkitBoxOrient: "vertical",
+                          WebkitLineClamp: 2,
+                        }}
+                      >
+                        {title}
+                      </span>
                     </h2>
                     <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-[0.8125rem] text-slate-600">
                       {created ? <span>{created}</span> : null}
@@ -324,20 +312,21 @@ export function NewsListPage({
           </p>
           <div className="flex gap-3">
             {previousPath ? (
-              <Link
+              <AppButtonLink
                 href={buildHref(previousPath, includeCrawled)}
-                className="border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 transition hover:border-[#9adede] hover:text-slate-900"
+                className="!border-slate-200 !px-4 !text-sm !font-medium !text-slate-700 !shadow-none hover:!border-[#9adede] hover:!text-slate-900"
               >
                 {listingMessages.previous}
-              </Link>
+              </AppButtonLink>
             ) : null}
             {nextPath ? (
-              <Link
+              <AppButtonLink
                 href={buildHref(nextPath, includeCrawled)}
-                className="border border-[#00b3b3] bg-[#00b3b3] px-4 py-2 text-sm font-medium text-white transition hover:bg-[#00989b]"
+                type="primary"
+                className="!border-[#00b3b3] !bg-[#00b3b3] !px-4 !text-sm !font-medium !text-white !shadow-none hover:!border-[#00989b] hover:!bg-[#00989b]"
               >
                 {listingMessages.next}
-              </Link>
+              </AppButtonLink>
             ) : null}
           </div>
         </div>

@@ -2,12 +2,12 @@ import Link from "next/link";
 
 import { EventCreatePanel } from "@/components/page/event/event-create-panel";
 import { PageIntro } from "@/components/page/shared/page-intro";
-import { LegacyEntity, resolveEntityDescription, resolveEntityId, resolveEntityTitle } from "@/lib/stingy-mouse-api";
+import { EntityRecord, resolveEntityDescription, resolveEntityId, resolveEntityTitle } from "@/lib/stingy-mouse-api";
 
 type EventListPageProps = {
   monthDate: Date;
-  events: LegacyEntity[];
-  selectedEvent: LegacyEntity | null;
+  events: EntityRecord[];
+  selectedEvent: EntityRecord | null;
   createMode: boolean;
 };
 
@@ -65,8 +65,8 @@ function formatEventDate(value: unknown, options?: Intl.DateTimeFormatOptions) {
   }).format(date);
 }
 
-function buildDayEvents(events: LegacyEntity[]) {
-  return events.reduce<Record<string, LegacyEntity[]>>((result, event) => {
+function buildDayEvents(events: EntityRecord[]) {
+  return events.reduce<Record<string, EntityRecord[]>>((result, event) => {
     const start = typeof event.start_time === "string" ? new Date(event.start_time) : null;
     if (!start || Number.isNaN(start.getTime())) {
       return result;

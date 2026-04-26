@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Carousel, Switch, Tabs } from "antd";
@@ -7,15 +8,19 @@ import { useState } from "react";
 
 import { EChartsSurface } from "@/components/charts/echarts-surface";
 import {
-  formatDateLabel,
   HomeDashboardData,
-  LegacyEntity,
+  EntityRecord,
   resolveEntityDate,
   resolveEntityDescription,
   resolveEntityId,
   resolveEntityImage,
   resolveEntityTitle,
 } from "@/lib/stingy-mouse-api";
+
+const NEARING_EVENTS_RANGE = {
+  start_time: new Date(Date.now() - 14 * 24 * 60 * 60 * 1000).toISOString(),
+  end_time: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString(),
+} as EntityRecord;
 
 type HomeAnalyticsSectionProps = {
   data: HomeDashboardData;
@@ -123,7 +128,7 @@ function computePercentChange(current: number, previous: number) {
   return ((current - previous) / previous) * 100;
 }
 
-function buildPopularPieOption(title: string, items: LegacyEntity[]) {
+function buildPopularPieOption(title: string, items: EntityRecord[]) {
   const ranked = [...items]
     .sort((left, right) => toNumber(right.count) - toNumber(left.count))
     .slice(0, 10);
@@ -168,7 +173,7 @@ function buildPopularPieOption(title: string, items: LegacyEntity[]) {
   };
 }
 
-function buildPopularBarOption(title: string, items: LegacyEntity[]) {
+function buildPopularBarOption(title: string, items: EntityRecord[]) {
   const ranked = [...items]
     .sort((left, right) => toNumber(right.count) - toNumber(left.count))
     .slice(0, 10);
@@ -181,7 +186,7 @@ function buildPopularBarOption(title: string, items: LegacyEntity[]) {
     tooltip: {
       trigger: "axis",
       axisPointer: { type: "shadow" },
-      formatter: (params: Array<{ data: { value: number; entity: LegacyEntity } }>) => {
+      formatter: (params: Array<{ data: { value: number; entity: EntityRecord } }>) => {
         const first = params[0];
         const entity = first?.data.entity;
         if (!entity) {
@@ -230,7 +235,7 @@ function buildPopularBarOption(title: string, items: LegacyEntity[]) {
           distance: 48,
           fontSize: 14,
           color: "#dce4ff",
-          formatter: (params: { data?: { entity?: LegacyEntity; name?: string } }) =>
+          formatter: (params: { data?: { entity?: EntityRecord; name?: string } }) =>
             resolveEntityTitle(params.data?.entity ?? null ?? {}, params.data?.name ?? "Entity"),
         },
         itemStyle: { color: "#6275bf" },
@@ -239,7 +244,7 @@ function buildPopularBarOption(title: string, items: LegacyEntity[]) {
   };
 }
 
-function buildInflationLineOption(series: LegacyEntity[], percentMode: boolean) {
+function buildInflationLineOption(series: EntityRecord[], percentMode: boolean) {
   const lines = series
     .map((entry) => {
       const result =
@@ -362,7 +367,7 @@ function buildInflationLineOption(series: LegacyEntity[], percentMode: boolean) 
   };
 }
 
-function buildEventDateRange(event: LegacyEntity) {
+function buildEventDateRange(event: EntityRecord) {
   const formatShortDate = (value: unknown) => {
     if (typeof value !== "string") {
       return null;
@@ -462,7 +467,7 @@ export function HomeAnalyticsSection({ data }: HomeAnalyticsSectionProps) {
               <EChartsSurface
                 option={inflationOption}
                 height={300}
-                emptyMessage="CPI data has not been returned by the backend yet."
+                emptyMessage="Inflation data is not available right now."
               />
             </div>
           </div>
@@ -480,7 +485,7 @@ export function HomeAnalyticsSection({ data }: HomeAnalyticsSectionProps) {
                   typeof params.data === "object" &&
                   params.data &&
                   "entity" in params.data
-                    ? ((params.data as { entity?: LegacyEntity }).entity ?? null)
+                    ? ((params.data as { entity?: EntityRecord }).entity ?? null)
                     : null;
 
                 if (target) {
@@ -496,11 +501,7 @@ export function HomeAnalyticsSection({ data }: HomeAnalyticsSectionProps) {
                 Nearing Events
                 {data.events.length > 0 ? null : (
                   <span className="font-semibold">
-                    {" "}
-                    ({buildEventDateRange({
-                      start_time: new Date(Date.now() - 14 * 24 * 60 * 60 * 1000).toISOString(),
-                      end_time: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString(),
-                    } as LegacyEntity)})
+                    {" "}({buildEventDateRange(NEARING_EVENTS_RANGE)})
                   </span>
                 )}
               </h2>
@@ -513,7 +514,7 @@ export function HomeAnalyticsSection({ data }: HomeAnalyticsSectionProps) {
                     const title = resolveEntityTitle(event, `Event ${index + 1}`);
                     const summary =
                       resolveEntityDescription(event) ??
-                      "Calendar event from the restored StingyMouse dataset.";
+                      "An upcoming event worth keeping an eye on.";
                     const dateRange = buildEventDateRange(event);
 
                     return (
@@ -600,9 +601,12 @@ export function HomeAnalyticsSection({ data }: HomeAnalyticsSectionProps) {
                     >
                       <div className="flex h-10 w-10 items-center justify-center overflow-hidden border border-slate-100 bg-slate-50">
                         {image ? (
-                          <img
+                          <Image
                             src={image}
                             alt={title}
+                            width={40}
+                            height={40}
+                            unoptimized
                             className="h-full w-full object-cover"
                           />
                         ) : (
@@ -670,7 +674,7 @@ export function HomeAnalyticsSection({ data }: HomeAnalyticsSectionProps) {
                           typeof params.data === "object" &&
                           params.data &&
                           "entity" in params.data
-                            ? ((params.data as { entity?: LegacyEntity }).entity ?? null)
+                            ? ((params.data as { entity?: EntityRecord }).entity ?? null)
                             : null;
 
                         if (target) {
@@ -696,7 +700,7 @@ export function HomeAnalyticsSection({ data }: HomeAnalyticsSectionProps) {
                           typeof params.data === "object" &&
                           params.data &&
                           "entity" in params.data
-                            ? ((params.data as { entity?: LegacyEntity }).entity ?? null)
+                            ? ((params.data as { entity?: EntityRecord }).entity ?? null)
                             : null;
 
                         if (target) {

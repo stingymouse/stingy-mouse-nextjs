@@ -1,23 +1,24 @@
 export type EntityKind = "news" | "item" | "site" | "brand";
-export type LegacyEntity = Record<string, unknown>;
-export type LegacyStats = Record<string, unknown>;
+export type EntityRecord = Record<string, unknown>;
+export type StatsRecord = Record<string, unknown>;
 export type EntityExperienceBundle = {
-  all: LegacyEntity[];
-  self: LegacyEntity[] | null;
+  all: EntityRecord[];
+  self: EntityRecord[] | null;
 };
 export type SiteNewsListBundle = {
-  items: LegacyEntity[];
+  items: EntityRecord[];
   totalCount: number | null;
   sort: string;
   includeCrawled: boolean;
 };
 export type ItemNewsListBundle = {
-  items: LegacyEntity[];
+  items: EntityRecord[];
   totalCount: number | null;
   sort: string;
+  includeCrawled: boolean;
 };
 export type BrandItemsListBundle = {
-  items: LegacyEntity[];
+  items: EntityRecord[];
   totalCount: number | null;
   sort: string;
 };
@@ -28,45 +29,45 @@ export type SearchCountsBundle = {
   brands: number;
 };
 export type SearchResultsBundle = {
-  items: LegacyEntity[];
+  items: EntityRecord[];
   totalCount: number | null;
   page: number;
 };
 export type SiteCategoriesBundle = {
-  categories: LegacyEntity[];
-  selectedCategory: LegacyEntity | null;
-  selectedItems: LegacyEntity[];
+  categories: EntityRecord[];
+  selectedCategory: EntityRecord | null;
+  selectedItems: EntityRecord[];
 };
 
 export type UserProfileBundle = {
-  user: LegacyEntity | null;
-  stats: LegacyStats | null;
+  user: EntityRecord | null;
+  stats: StatsRecord | null;
 };
 
 export type NewsAnalyticsBundle = {
-  itemStats: LegacyStats | null;
-  siteStats: LegacyStats | null;
-  pricingRecords: LegacyEntity[];
-  recentSiteNews: LegacyEntity[];
+  itemStats: StatsRecord | null;
+  siteStats: StatsRecord | null;
+  pricingRecords: EntityRecord[];
+  recentSiteNews: EntityRecord[];
 };
 
 export type ItemAnalyticsBundle = {
-  itemStats: LegacyStats | null;
-  brandStats: LegacyStats | null;
-  pricingRecords: LegacyEntity[];
-  recentBrandNews: LegacyEntity[];
+  itemStats: StatsRecord | null;
+  brandStats: StatsRecord | null;
+  pricingRecords: EntityRecord[];
+  recentBrandNews: EntityRecord[];
 };
 
 export type HomeDashboardData = {
-  news: LegacyEntity[];
-  items: LegacyEntity[];
-  sites: LegacyEntity[];
-  brands: LegacyEntity[];
-  events: LegacyEntity[];
+  news: EntityRecord[];
+  items: EntityRecord[];
+  sites: EntityRecord[];
+  brands: EntityRecord[];
+  events: EntityRecord[];
   newsUpdatedCount: unknown;
   itemUpdatedCount: unknown;
   ratingUpdatedCount: unknown;
-  inflationSeries: LegacyEntity[];
+  inflationSeries: EntityRecord[];
 };
 
 type SortOption = {
@@ -85,12 +86,12 @@ type EntityListConfig = {
   sortOptions: SortOption[];
 };
 
-type LegacyListResponse<T> = {
+type ListResponse<T> = {
   data: T;
   totalCount?: number;
 };
 
-type LegacyEnvelope<T> = {
+type ApiEnvelope<T> = {
   data: T;
 };
 
@@ -187,7 +188,7 @@ async function fetchFromBackend<T>(path: string, init?: RequestInit) {
   }
 }
 
-function unwrapData<T>(payload: T | LegacyEnvelope<T> | null) {
+function unwrapData<T>(payload: T | ApiEnvelope<T> | null) {
   if (!payload) {
     return null;
   }
@@ -199,7 +200,7 @@ function unwrapData<T>(payload: T | LegacyEnvelope<T> | null) {
   return payload;
 }
 
-function readString(entity: LegacyEntity, keys: string[]) {
+function readString(entity: EntityRecord, keys: string[]) {
   for (const key of keys) {
     const value = entity[key];
 
@@ -211,7 +212,7 @@ function readString(entity: LegacyEntity, keys: string[]) {
   return null;
 }
 
-function readNumber(entity: LegacyEntity, keys: string[]) {
+function readNumber(entity: EntityRecord, keys: string[]) {
   for (const key of keys) {
     const value = entity[key];
 
@@ -235,18 +236,72 @@ export function hasBackendOrigin() {
   return Boolean(backendOrigin);
 }
 
-export function resolveEntityId(entity: LegacyEntity, fallback = "unknown") {
+export function resolveEntityId(entity: EntityRecord, fallback = "unknown") {
   return (
     readString(entity, ["pkey", "uuid", "id", "slug"]) ??
     fallback
   );
 }
 
-export function resolveEntityTitle(entity: LegacyEntity, fallback: string) {
+export function resolveEntityTitle(entity: EntityRecord, fallback: string) {
   return readString(entity, ["title", "name", "label"]) ?? fallback;
 }
 
-export function resolveEntityDescription(entity: LegacyEntity) {
+function normalizeKeywordCandidate(value: string | null) {
+  if (!value) {
+    return null;
+  }
+
+  const normalized = value
+    .trim()
+    .replace(/^https?:\/\//i, "")
+    .replace(/^www\./i, "")
+    .replace(/[_-]+/g, " ")
+    .replace(/\.[a-z]{2,}(?:\.[a-z]{2,})?$/i, "")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  return normalized || null;
+}
+
+export function buildEntityKeywordCandidates(entity: EntityRecord | null) {
+  if (!entity) {
+    return [];
+  }
+
+  const urlValue = readString(entity, ["url", "website", "domain"]);
+  const candidates = [
+    normalizeKeywordCandidate(resolveEntityTitle(entity, "")),
+    normalizeKeywordCandidate(readString(entity, ["wiki_query_title"])),
+    normalizeKeywordCandidate(readString(entity, ["crunchbase_query_title"])),
+    normalizeKeywordCandidate(urlValue),
+  ].filter((value): value is string => Boolean(value));
+
+  return [...new Set(candidates)];
+}
+
+function hasTrendTimeline(payload: EntityRecord | null) {
+  return Boolean(
+    payload &&
+      "default" in payload &&
+      typeof payload.default === "object" &&
+      payload.default &&
+      "timelineData" in payload.default &&
+      Array.isArray(payload.default.timelineData) &&
+      payload.default.timelineData.length > 0,
+  );
+}
+
+function hasKeywordArticles(payload: EntityRecord | null) {
+  return Boolean(
+    payload &&
+      "articles" in payload &&
+      Array.isArray(payload.articles) &&
+      payload.articles.length > 0,
+  );
+}
+
+export function resolveEntityDescription(entity: EntityRecord) {
   return readString(entity, [
     "summary",
     "description",
@@ -257,7 +312,7 @@ export function resolveEntityDescription(entity: LegacyEntity) {
   ]);
 }
 
-export function resolveEntityImages(entity: LegacyEntity | null) {
+export function resolveEntityImages(entity: EntityRecord | null) {
   if (!entity) {
     return [];
   }
@@ -295,25 +350,35 @@ export function resolveEntityImages(entity: LegacyEntity | null) {
   return [...new Set([...directImages, ...mediaImages])];
 }
 
-export function resolveEntityImage(entity: LegacyEntity) {
+export function resolveEntityImage(entity: EntityRecord) {
   return resolveEntityImages(entity)[0] ?? null;
 }
 
-export function resolveEntityDate(entity: LegacyEntity) {
+export function resolveEntityDate(entity: EntityRecord) {
   return readString(entity, ["created_at", "updated_at", "published_at", "date"]);
 }
 
-export function resolveEntityCount(entity: LegacyEntity) {
+export function resolveEntityCount(entity: EntityRecord) {
   return readNumber(entity, ["count", "ratingCount", "newsCount", "itemCount"]);
 }
 
-export function resolveNestedEntity(entity: LegacyEntity | null, key: string) {
+export function resolveNestedEntity(entity: EntityRecord | null, key: string) {
   if (!entity) {
     return null;
   }
 
   const value = entity[key];
-  return typeof value === "object" && value ? (value as LegacyEntity) : null;
+  return typeof value === "object" && value ? (value as EntityRecord) : null;
+}
+
+function resolveItemBrandEntity(entity: EntityRecord | null) {
+  const directBrand = resolveNestedEntity(entity, "Brand");
+  if (directBrand) {
+    return directBrand;
+  }
+
+  const family = resolveNestedEntity(entity, "Item_family");
+  return resolveNestedEntity(family, "Brand");
 }
 
 export function formatDateLabel(value: string | null) {
@@ -340,7 +405,7 @@ export async function getEntityList(kind: EntityKind, page = 1, sortValue?: stri
   const sort = sortValue ?? config.defaultSort;
 
   if (kind === "news") {
-    const response = await fetchFromBackend<LegacyListResponse<LegacyEntity[]>>(
+    const response = await fetchFromBackend<ListResponse<EntityRecord[]>>(
       "/news/list",
       {
         method: "POST",
@@ -362,7 +427,7 @@ export async function getEntityList(kind: EntityKind, page = 1, sortValue?: stri
     };
   }
 
-  const response = await fetchFromBackend<LegacyListResponse<LegacyEntity[]>>(
+  const response = await fetchFromBackend<ListResponse<EntityRecord[]>>(
     `/${kind}/list`,
     {
       method: "POST",
@@ -390,7 +455,7 @@ export async function getNewsList(
 ) {
   const config = entityListConfig.news;
   const pageIndex = Math.max(page - 1, 0);
-  const response = await fetchFromBackend<LegacyListResponse<LegacyEntity[]>>(
+  const response = await fetchFromBackend<ListResponse<EntityRecord[]>>(
     "/news/list",
     {
       method: "POST",
@@ -413,8 +478,37 @@ export async function getNewsList(
   };
 }
 
+export async function getItemList(
+  page = 1,
+  sortValue = entityListConfig.item.defaultSort,
+  brandId?: string,
+) {
+  const config = entityListConfig.item;
+  const pageIndex = Math.max(page - 1, 0);
+  const response = await fetchFromBackend<ListResponse<EntityRecord[]>>(
+    "/item/list",
+    {
+      method: "POST",
+      body: JSON.stringify({
+        offset: pageIndex * config.pageSize,
+        num: config.pageSize,
+        orderField: "name",
+        orderBy: sortValue || config.defaultSort,
+        getTotalCount: true,
+        ...(brandId ? { brand_id: brandId } : {}),
+      }),
+    },
+  );
+
+  return {
+    items: response?.data ?? [],
+    totalCount: response?.totalCount ?? null,
+    sort: sortValue,
+  };
+}
+
 export async function getNewsDetail(id: string, trackView = true) {
-  const response = await fetchFromBackend<LegacyEnvelope<LegacyEntity>>(
+  const response = await fetchFromBackend<ApiEnvelope<EntityRecord>>(
     `/news/detail/${id}${trackView ? "" : "?trackView=false"}`,
   );
 
@@ -422,7 +516,7 @@ export async function getNewsDetail(id: string, trackView = true) {
 }
 
 export async function getItemRatingStats(itemId: string) {
-  const response = await fetchFromBackend<LegacyEnvelope<LegacyStats> | LegacyStats>(
+  const response = await fetchFromBackend<ApiEnvelope<StatsRecord> | StatsRecord>(
     `/item/stats/${itemId}`,
   );
 
@@ -430,7 +524,7 @@ export async function getItemRatingStats(itemId: string) {
 }
 
 export async function getSiteRatingStats(siteId: string) {
-  const response = await fetchFromBackend<LegacyEnvelope<LegacyStats> | LegacyStats>(
+  const response = await fetchFromBackend<ApiEnvelope<StatsRecord> | StatsRecord>(
     `/site/compare/${siteId}`,
   );
 
@@ -438,7 +532,7 @@ export async function getSiteRatingStats(siteId: string) {
 }
 
 export async function getItemAnalytics(itemId: string) {
-  const response = await fetchFromBackend<LegacyEnvelope<LegacyEntity[]> | LegacyEntity[]>(
+  const response = await fetchFromBackend<ApiEnvelope<EntityRecord[]> | EntityRecord[]>(
     `/item/analysis/${itemId}`,
   );
 
@@ -446,7 +540,7 @@ export async function getItemAnalytics(itemId: string) {
 }
 
 export async function getSiteRecentNews(siteId: string) {
-  const response = await fetchFromBackend<LegacyEnvelope<LegacyEntity[]> | LegacyEntity[]>(
+  const response = await fetchFromBackend<ApiEnvelope<EntityRecord[]> | EntityRecord[]>(
     `/site/recent-news/${siteId}`,
   );
 
@@ -461,7 +555,7 @@ export async function getSiteNewsList(
 ) {
   const pageIndex = Math.max(page - 1, 0);
   const sort = sortValue || entityListConfig.news.defaultSort;
-  const response = await fetchFromBackend<LegacyListResponse<LegacyEntity[]>>(
+  const response = await fetchFromBackend<ListResponse<EntityRecord[]>>(
     "/site/news",
     {
       method: "POST",
@@ -486,7 +580,7 @@ export async function getSiteNewsList(
 }
 
 export async function getSiteCount(siteId: string) {
-  const response = await fetchFromBackend<LegacyEnvelope<LegacyEntity> | LegacyEntity>(
+  const response = await fetchFromBackend<ApiEnvelope<EntityRecord> | EntityRecord>(
     `/site/count/${siteId}`,
   );
 
@@ -494,16 +588,24 @@ export async function getSiteCount(siteId: string) {
 }
 
 export async function getSiteRatingRecords(siteId: string) {
-  const response = await fetchFromBackend<LegacyEnvelope<LegacyEntity[]> | LegacyEntity[]>(
+  const response = await fetchFromBackend<ApiEnvelope<EntityRecord[]> | EntityRecord[]>(
     `/site/news-rating-records/${siteId}`,
   );
 
   return unwrapData(response) ?? [];
 }
 
+export async function getRatingScoreGroup(entityId: string) {
+  const response = await fetchFromBackend<ApiEnvelope<StatsRecord> | StatsRecord>(
+    `/rating/scoregroup/${entityId}`,
+  );
+
+  return unwrapData(response);
+}
+
 export async function getEntityExperiences(entityId: string) {
   const response = await fetchFromBackend<
-    LegacyEnvelope<EntityExperienceBundle> | EntityExperienceBundle
+    ApiEnvelope<EntityExperienceBundle> | EntityExperienceBundle
   >(`/experience/eid/${entityId}`);
   const data = unwrapData(response);
 
@@ -518,7 +620,7 @@ export async function getEntityExperiences(entityId: string) {
 }
 
 export async function getBrandRatingStats(brandId: string) {
-  const response = await fetchFromBackend<LegacyEnvelope<LegacyStats> | LegacyStats>(
+  const response = await fetchFromBackend<ApiEnvelope<StatsRecord> | StatsRecord>(
     `/brand/compare/${brandId}`,
   );
 
@@ -526,7 +628,7 @@ export async function getBrandRatingStats(brandId: string) {
 }
 
 export async function getBrandCount(brandId: string) {
-  const response = await fetchFromBackend<LegacyEnvelope<LegacyEntity> | LegacyEntity>(
+  const response = await fetchFromBackend<ApiEnvelope<EntityRecord> | EntityRecord>(
     `/brand/count/${brandId}`,
   );
 
@@ -534,7 +636,7 @@ export async function getBrandCount(brandId: string) {
 }
 
 export async function getBrandFamilies(brandId: string) {
-  const response = await fetchFromBackend<LegacyEnvelope<LegacyEntity[]> | LegacyEntity[]>(
+  const response = await fetchFromBackend<ApiEnvelope<EntityRecord[]> | EntityRecord[]>(
     `/brand/families/${brandId}`,
   );
 
@@ -542,7 +644,7 @@ export async function getBrandFamilies(brandId: string) {
 }
 
 export async function getBrandLatestItems(brandId: string) {
-  const response = await fetchFromBackend<LegacyEnvelope<LegacyEntity[]> | LegacyEntity[]>(
+  const response = await fetchFromBackend<ApiEnvelope<EntityRecord[]> | EntityRecord[]>(
     `/brand/latest-items/${brandId}`,
   );
 
@@ -550,7 +652,7 @@ export async function getBrandLatestItems(brandId: string) {
 }
 
 export async function getBrandPopularItems(brandId: string) {
-  const response = await fetchFromBackend<LegacyEnvelope<LegacyEntity[]> | LegacyEntity[]>(
+  const response = await fetchFromBackend<ApiEnvelope<EntityRecord[]> | EntityRecord[]>(
     `/brand/popular-items/${brandId}`,
   );
 
@@ -558,7 +660,7 @@ export async function getBrandPopularItems(brandId: string) {
 }
 
 export async function getBrandLatestRatedItems(brandId: string) {
-  const response = await fetchFromBackend<LegacyEnvelope<LegacyEntity[]> | LegacyEntity[]>(
+  const response = await fetchFromBackend<ApiEnvelope<EntityRecord[]> | EntityRecord[]>(
     `/brand/item-rating-records/${brandId}`,
   );
 
@@ -572,7 +674,7 @@ export async function getBrandItems(
 ) {
   const pageIndex = Math.max(page - 1, 0);
   const sort = sortValue || "year";
-  const response = await fetchFromBackend<LegacyListResponse<LegacyEntity[]>>(
+  const response = await fetchFromBackend<ListResponse<EntityRecord[]>>(
     "/brand/items",
     {
       method: "POST",
@@ -595,7 +697,7 @@ export async function getBrandItems(
 }
 
 export async function getFamilyItems(familyId: string) {
-  const response = await fetchFromBackend<LegacyEnvelope<LegacyEntity[]> | LegacyEntity[]>(
+  const response = await fetchFromBackend<ApiEnvelope<EntityRecord[]> | EntityRecord[]>(
     `/family/items/${familyId}`,
   );
 
@@ -603,21 +705,58 @@ export async function getFamilyItems(familyId: string) {
 }
 
 export async function getBrandRecentNews(brandId: string) {
-  const response = await fetchFromBackend<LegacyEnvelope<LegacyEntity[]> | LegacyEntity[]>(
+  const response = await fetchFromBackend<ApiEnvelope<EntityRecord[]> | EntityRecord[]>(
     `/brand/recent-items/${brandId}`,
   );
 
   return unwrapData(response) ?? [];
 }
 
+export async function getKeywordTrend(keyword: string) {
+  return fetchFromBackend<EntityRecord>(
+    `/trend?keyword=${encodeURIComponent(keyword)}`,
+  );
+}
+
+export async function getKeywordTrendByCandidates(keywords: string[]) {
+  for (const keyword of keywords) {
+    const payload = await getKeywordTrend(keyword);
+
+    if (hasTrendTimeline(payload)) {
+      return payload;
+    }
+  }
+
+  return null;
+}
+
+export async function getKeywordNews(keyword: string) {
+  return fetchFromBackend<EntityRecord>(
+    `/news?keyword=${encodeURIComponent(keyword)}`,
+  );
+}
+
+export async function getKeywordNewsByCandidates(keywords: string[]) {
+  for (const keyword of keywords) {
+    const payload = await getKeywordNews(keyword);
+
+    if (hasKeywordArticles(payload)) {
+      return payload;
+    }
+  }
+
+  return null;
+}
+
 export async function getItemNewsList(
   itemId: string,
   page = 1,
   sortValue = "created_at",
+  includeCrawled = false,
 ) {
   const pageIndex = Math.max(page - 1, 0);
   const sort = sortValue === "popular" ? "popular" : "created_at";
-  const response = await fetchFromBackend<LegacyListResponse<LegacyEntity[]>>(
+  const response = await fetchFromBackend<ListResponse<EntityRecord[]>>(
     `/item/news/${itemId}`,
     {
       method: "POST",
@@ -627,6 +766,7 @@ export async function getItemNewsList(
         orderField: sort,
         orderBy: "desc",
         getTotalCount: true,
+        includeCrawled,
       }),
     },
   );
@@ -635,11 +775,12 @@ export async function getItemNewsList(
     items: response?.data ?? [],
     totalCount: response?.totalCount ?? null,
     sort,
+    includeCrawled,
   } satisfies ItemNewsListBundle;
 }
 
 export async function getItemRecommend(search: string) {
-  const response = await fetchFromBackend<LegacyEnvelope<LegacyEntity[]> | LegacyEntity[] | Record<string, unknown>>(
+  const response = await fetchFromBackend<ApiEnvelope<EntityRecord[]> | EntityRecord[] | Record<string, unknown>>(
     `/item/recommend/${encodeURIComponent(search)}`,
   );
   const data = unwrapData(response);
@@ -654,7 +795,7 @@ export async function getItemRecommend(search: string) {
     "itemSummaries" in data &&
     Array.isArray(data.itemSummaries)
   ) {
-    return data.itemSummaries as LegacyEntity[];
+    return data.itemSummaries as EntityRecord[];
   }
 
   return [];
@@ -665,7 +806,7 @@ export async function getItemsByIds(ids: string[]) {
     return [];
   }
 
-  const response = await fetchFromBackend<LegacyEnvelope<LegacyEntity[]> | LegacyEntity[]>(
+  const response = await fetchFromBackend<ApiEnvelope<EntityRecord[]> | EntityRecord[]>(
     "/item/ids",
     {
       method: "POST",
@@ -677,7 +818,7 @@ export async function getItemsByIds(ids: string[]) {
 }
 
 export async function getSiteCategories(siteId: string) {
-  const response = await fetchFromBackend<LegacyEnvelope<LegacyEntity[]> | LegacyEntity[]>(
+  const response = await fetchFromBackend<ApiEnvelope<EntityRecord[]> | EntityRecord[]>(
     `/site/categories/${siteId}`,
   );
 
@@ -694,7 +835,7 @@ export async function getSearchCounts(keyword: string, includeCrawled = false) {
     } satisfies SearchCountsBundle;
   }
 
-  const response = await fetchFromBackend<LegacyEnvelope<LegacyEntity[]> | LegacyEntity[]>(
+  const response = await fetchFromBackend<ApiEnvelope<EntityRecord[]> | EntityRecord[]>(
     "/search/count",
     {
       method: "POST",
@@ -719,7 +860,7 @@ export async function getSearchCounts(keyword: string, includeCrawled = false) {
     return typeof target._count === "number"
       ? target._count
       : typeof target._count === "object" && target._count && "entity_type" in target._count
-        ? readNumber(target._count as LegacyEntity, ["entity_type"]) ?? 0
+        ? readNumber(target._count as EntityRecord, ["entity_type"]) ?? 0
         : 0;
   };
 
@@ -739,7 +880,7 @@ async function fetchSearchResults(
   extraBody?: Record<string, unknown>,
 ) {
   const pageIndex = Math.max(page - 1, 0);
-  const response = await fetchFromBackend<LegacyListResponse<LegacyEntity[]>>(
+  const response = await fetchFromBackend<ListResponse<EntityRecord[]>>(
     path,
     {
       method: "POST",
@@ -785,7 +926,7 @@ export async function getSearchBrandResults(keyword: string, page = 1) {
 }
 
 export async function getEventsByRange(start: string, end: string) {
-  const response = await fetchFromBackend<LegacyEnvelope<LegacyEntity[]> | LegacyEntity[]>(
+  const response = await fetchFromBackend<ApiEnvelope<EntityRecord[]> | EntityRecord[]>(
     "/event/list/range",
     {
       method: "POST",
@@ -797,7 +938,7 @@ export async function getEventsByRange(start: string, end: string) {
 }
 
 export async function getEventDetail(id: string) {
-  const response = await fetchFromBackend<LegacyEnvelope<LegacyEntity> | LegacyEntity>(
+  const response = await fetchFromBackend<ApiEnvelope<EntityRecord> | EntityRecord>(
     `/event/detail/${id}`,
   );
 
@@ -805,7 +946,7 @@ export async function getEventDetail(id: string) {
 }
 
 export async function getUserDetail(id: string) {
-  const response = await fetchFromBackend<LegacyEnvelope<LegacyEntity> | LegacyEntity>(
+  const response = await fetchFromBackend<ApiEnvelope<EntityRecord> | EntityRecord>(
     `/user/detail/${id}`,
   );
 
@@ -813,7 +954,7 @@ export async function getUserDetail(id: string) {
 }
 
 export async function getUserStats(id: string) {
-  const response = await fetchFromBackend<LegacyEnvelope<LegacyStats> | LegacyStats>(
+  const response = await fetchFromBackend<ApiEnvelope<StatsRecord> | StatsRecord>(
     `/user/stats/${id}`,
   );
 
@@ -830,7 +971,7 @@ export async function getUserProfileBundle(id: string): Promise<UserProfileBundl
 }
 
 export async function getPopularEntities(kind: EntityKind) {
-  const response = await fetchFromBackend<LegacyEntity[] | LegacyEnvelope<LegacyEntity[]>>(
+  const response = await fetchFromBackend<EntityRecord[] | ApiEnvelope<EntityRecord[]>>(
     `/${kind}/popular`,
   );
   const items = unwrapData(response) ?? [];
@@ -846,7 +987,7 @@ export async function getPopularEntities(kind: EntityKind) {
 }
 
 export async function getEntityDetail(kind: EntityKind, id: string, trackView = true) {
-  const response = await fetchFromBackend<LegacyEntity | LegacyEnvelope<LegacyEntity>>(
+  const response = await fetchFromBackend<EntityRecord | ApiEnvelope<EntityRecord>>(
     `/${kind}/detail/${id}${trackView ? "" : "?trackView=false"}`,
   );
 
@@ -865,7 +1006,7 @@ export async function getHomeCollections() {
 }
 
 export async function getUpdatedCount(kind: "news" | "item" | "rating") {
-  const response = await fetchFromBackend<LegacyEnvelope<unknown> | unknown>(
+  const response = await fetchFromBackend<ApiEnvelope<unknown> | unknown>(
     `/${kind}/updated-count`,
   );
 
@@ -873,7 +1014,7 @@ export async function getUpdatedCount(kind: "news" | "item" | "rating") {
 }
 
 export async function getInflationSeries() {
-  const response = await fetchFromBackend<LegacyEnvelope<LegacyEntity[]> | LegacyEntity[]>(
+  const response = await fetchFromBackend<ApiEnvelope<EntityRecord[]> | EntityRecord[]>(
     "/foreign-info/get-cpi/every",
   );
 
@@ -908,7 +1049,7 @@ export async function getHomeDashboardData(): Promise<HomeDashboardData> {
 }
 
 export async function getNewsAnalyticsBundle(
-  entity: LegacyEntity | null,
+  entity: EntityRecord | null,
 ): Promise<NewsAnalyticsBundle> {
   const item = resolveNestedEntity(entity, "Item");
   const site = resolveNestedEntity(entity, "Site");
@@ -931,18 +1072,26 @@ export async function getNewsAnalyticsBundle(
 }
 
 export async function getItemAnalyticsBundle(
-  entity: LegacyEntity | null,
+  entity: EntityRecord | null,
+  itemIdFallback = "",
 ): Promise<ItemAnalyticsBundle> {
-  const brand = resolveNestedEntity(entity, "Brand");
-  const itemId = entity ? resolveEntityId(entity, "") : "";
+  const brand = resolveItemBrandEntity(entity);
+  const itemId = entity ? resolveEntityId(entity, itemIdFallback) : itemIdFallback;
   const brandId = brand ? resolveEntityId(brand, "") : "";
 
-  const [itemStats, brandStats, pricingRecords, recentBrandNews] = await Promise.all([
+  const [itemStats, brandStats, initialPricingRecords, recentBrandNews] = await Promise.all([
     itemId ? getItemRatingStats(itemId) : Promise.resolve(null),
     brandId ? getBrandRatingStats(brandId) : Promise.resolve(null),
     itemId ? getItemAnalytics(itemId) : Promise.resolve([]),
     brandId ? getBrandRecentNews(brandId) : Promise.resolve([]),
   ]);
+
+  const pricingRecords =
+    initialPricingRecords.length === 0 &&
+    itemIdFallback &&
+    itemIdFallback !== itemId
+      ? await getItemAnalytics(itemIdFallback)
+      : initialPricingRecords;
 
   return {
     itemStats,

@@ -81,7 +81,7 @@ export function VerifyEmailPageClient() {
           </div>
         ) : (
           <div className="space-y-6">
-            <Alert type="error" message={error} showIcon />
+            <Alert type="error" title={error} showIcon />
             <Button type="primary" size="large" onClick={() => router.push("/login")}>
               {messages.loginScreen}
             </Button>

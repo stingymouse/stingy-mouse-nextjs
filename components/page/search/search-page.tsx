@@ -7,7 +7,7 @@ import { getAppMessages } from "@/i18n/get-app-messages";
 import type { SupportedLocale } from "@/i18n/locale";
 import { buildLegacySearchPath } from "@/lib/legacy-route";
 import {
-  LegacyEntity,
+  EntityRecord,
   SearchCountsBundle,
   SearchResultsBundle,
   formatDateLabel,
@@ -200,9 +200,9 @@ function renderNewsResults(
             const image = resolveEntityImage(item);
             const title = resolveEntityTitle(item, "News");
             const siteName =
-              typeof item.Site === "object" && item.Site ? resolveEntityTitle(item.Site as LegacyEntity, "Site") : null;
+              typeof item.Site === "object" && item.Site ? resolveEntityTitle(item.Site as EntityRecord, "Site") : null;
             const itemName =
-              typeof item.Item === "object" && item.Item ? resolveEntityTitle(item.Item as LegacyEntity, "Item") : null;
+              typeof item.Item === "object" && item.Item ? resolveEntityTitle(item.Item as EntityRecord, "Item") : null;
             const created = formatDateLabel(typeof item.created_at === "string" ? item.created_at : null);
             const price = formatPrice(item.price, locale);
             const shipping = formatPrice(item.shipping, locale);

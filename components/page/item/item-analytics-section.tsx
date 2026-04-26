@@ -9,13 +9,13 @@ import regression from "regression";
 import { EChartsSurface } from "@/components/charts/echarts-surface";
 import {
   ItemAnalyticsBundle,
-  LegacyEntity,
+  EntityRecord,
   resolveEntityId,
   resolveEntityTitle,
 } from "@/lib/stingy-mouse-api";
 
 type ItemAnalyticsSectionProps = {
-  entity: LegacyEntity | null;
+  entity: EntityRecord | null;
   analytics: ItemAnalyticsBundle;
 };
 
@@ -37,16 +37,44 @@ function readAverageRating(stats: Record<string, unknown> | null) {
     : null;
 }
 
-function getNestedEntity(entity: LegacyEntity | null, key: string) {
+function readRatingCount(stats: Record<string, unknown> | null) {
+  const root =
+    stats && typeof stats.brand_avg_rating === "object" && stats.brand_avg_rating
+      ? (stats.brand_avg_rating as Record<string, unknown>)
+      : stats;
+
+  if (!root) {
+    return 0;
+  }
+
+  const count = root._count;
+  return typeof count === "number" && Number.isFinite(count) ? count : 0;
+}
+
+function getRatingIconPath(value: number) {
+  if (value === 0) return "/assets/theme-mouse/score/a1.svg";
+  if (value <= 0.8) return "/assets/theme-mouse/score/b1.svg";
+  if (value <= 1.2) return "/assets/theme-mouse/score/c1.svg";
+  if (value <= 1.8) return "/assets/theme-mouse/score/b2.svg";
+  if (value <= 2.2) return "/assets/theme-mouse/score/c2.svg";
+  if (value <= 2.8) return "/assets/theme-mouse/score/b3.svg";
+  if (value <= 3.2) return "/assets/theme-mouse/score/c3.svg";
+  if (value <= 3.8) return "/assets/theme-mouse/score/b4.svg";
+  if (value <= 4.2) return "/assets/theme-mouse/score/c4.svg";
+  if (value <= 4.8) return "/assets/theme-mouse/score/b5.svg";
+  return "/assets/theme-mouse/score/c5.svg";
+}
+
+function getNestedEntity(entity: EntityRecord | null, key: string) {
   if (!entity) {
     return null;
   }
 
   const value = entity[key];
-  return typeof value === "object" && value ? (value as LegacyEntity) : null;
+  return typeof value === "object" && value ? (value as EntityRecord) : null;
 }
 
-function readNumberValue(entity: LegacyEntity, key: string) {
+function readNumberValue(entity: EntityRecord, key: string) {
   const value = entity[key];
   if (typeof value === "number") {
     return value;
@@ -58,13 +86,39 @@ function readNumberValue(entity: LegacyEntity, key: string) {
   return 0;
 }
 
-function readDateValue(entity: LegacyEntity, ...keys: string[]) {
+function readDateValue(entity: EntityRecord, ...keys: string[]) {
   for (const key of keys) {
     const value = entity[key];
     if (typeof value === "string" && !Number.isNaN(new Date(value).getTime())) {
       return value;
     }
   }
+  return null;
+}
+
+function normalizeChartDateValue(value: string | null) {
+  if (!value) {
+    return null;
+  }
+
+  const directDate = new Date(value);
+  if (!Number.isNaN(directDate.getTime())) {
+    return directDate.toISOString();
+  }
+
+  const mysqlLikeValue = value.replace(" ", "T");
+  const mysqlLikeDate = new Date(mysqlLikeValue);
+  if (!Number.isNaN(mysqlLikeDate.getTime())) {
+    return mysqlLikeDate.toISOString();
+  }
+
+  const utcLikeValue =
+    /[zZ]|[+-]\d{2}:?\d{2}$/.test(mysqlLikeValue) ? mysqlLikeValue : `${mysqlLikeValue}Z`;
+  const utcLikeDate = new Date(utcLikeValue);
+  if (!Number.isNaN(utcLikeDate.getTime())) {
+    return utcLikeDate.toISOString();
+  }
+
   return null;
 }
 
@@ -75,51 +129,101 @@ function buildRatingComparisonOption(
 ) {
   const itemRating = readAverageRating(analytics.itemStats);
   const brandRating = readAverageRating(analytics.brandStats);
-  const values = [
-    { name: itemName, value: itemRating ?? 0 },
-    { name: brandName, value: brandRating ?? 0 },
-  ];
+  const itemCount = readRatingCount(analytics.itemStats);
+  const brandCount = readRatingCount(analytics.brandStats);
 
   if (!itemRating && !brandRating) {
     return null;
   }
 
   return {
-    grid: { top: 18, right: 18, bottom: 18, left: 90 },
-    xAxis: {
-      type: "value",
-      max: 5,
-      axisLabel: { color: "#6b7280" },
-      splitLine: { lineStyle: { color: "#e5f2f1" } },
-    },
-    yAxis: {
-      type: "category",
-      data: values.map((entry) => entry.name),
-      axisLabel: { color: "#0f172a" },
-      axisTick: { show: false },
-    },
-    tooltip: { trigger: "axis", axisPointer: { type: "shadow" } },
+    color: ["#5c78d6", "#84c65a"],
+    tooltip: { show: false },
     series: [
       {
-        type: "bar",
-        data: values.map((entry) => entry.value),
-        barWidth: 28,
-        itemStyle: {
-          color: (params: { dataIndex: number }) =>
-            params.dataIndex === 0 ? "#00989b" : "#94a3b8",
-        },
-        label: {
+        type: "gauge",
+        min: 0,
+        max: 5,
+        startAngle: 90,
+        endAngle: -270,
+        center: ["50%", "54%"],
+        radius: "88%",
+        pointer: { show: false },
+        axisTick: { show: false },
+        splitLine: { show: false },
+        axisLabel: { show: false },
+        progress: {
           show: true,
-          position: "right",
-          color: "#0f172a",
-          formatter: (params: { value: number }) => params.value.toFixed(2),
+          overlap: false,
+          roundCap: true,
+          clip: false,
+          width: 18,
+          itemStyle: {
+            borderWidth: 1,
+            borderColor: "#4a5568",
+          },
         },
+        axisLine: {
+          lineStyle: {
+            width: 42,
+            color: [[1, "#dfe5f4"]],
+          },
+        },
+        detail: {
+          show: true,
+          color: "#0f172a",
+          fontSize: 13,
+          formatter: (value: number) => value.toFixed(2),
+          rich: {
+            ratingIcon: {
+              width: 30,
+              height: 30,
+              align: "center",
+              backgroundColor: {
+                image: getRatingIconPath(Math.max(itemRating ?? 0, brandRating ?? 0)),
+              },
+            },
+          },
+        },
+        title: {
+          fontSize: 13,
+          color: "#5b6470",
+          width: 124,
+          overflow: "truncate",
+          backgroundColor: "#e8edf7",
+          borderRadius: 4,
+          padding: [4, 8],
+        },
+        data: [
+          {
+            value: itemRating ?? 0,
+            name: itemName,
+            title: {
+              offsetCenter: ["0%", "-24%"],
+            },
+            detail: {
+              offsetCenter: ["0%", "-6%"],
+              formatter: `{ratingIcon|} ${(itemRating ?? 0).toFixed(2)} (${itemCount})`,
+            },
+          },
+          {
+            value: brandRating ?? 0,
+            name: brandName,
+            title: {
+              offsetCenter: ["0%", "16%"],
+            },
+            detail: {
+              offsetCenter: ["0%", "34%"],
+              formatter: `{ratingIcon|} ${(brandRating ?? 0).toFixed(2)} (${brandCount})`,
+            },
+          },
+        ],
       },
     ],
   };
 }
 
-function buildRecentBrandNewsOption(records: LegacyEntity[]) {
+function buildRecentBrandNewsOption(records: EntityRecord[]) {
   const points = records
     .map((record) => {
       const date = readDateValue(record, "created_at", "updated_at");
@@ -169,13 +273,13 @@ function buildRecentBrandNewsOption(records: LegacyEntity[]) {
 }
 
 function buildPricingOption(
-  records: LegacyEntity[],
+  records: EntityRecord[],
   showAverage: boolean,
   showPrediction: boolean,
 ) {
   const sorted = [...records]
     .map((record) => {
-      const date = readDateValue(record, "start_time", "created_at");
+      const date = normalizeChartDateValue(readDateValue(record, "start_time", "created_at"));
       return {
         record,
         date,
@@ -211,13 +315,13 @@ function buildPricingOption(
       const result = regression.logarithmic(points);
       const spanDays = Math.max(points[points.length - 1][0], 1);
       prediction = Array.from({ length: 8 }, (_, index) => {
-        const day = (spanDays / 7) * index;
+        const day = (spanDays / 8) * (index + 1);
         const predictedValue = result.predict(day)[1];
         return [
           new Date(firstDate + day * 86400000).toISOString(),
           Number(Math.max(predictedValue, 0).toFixed(2)),
-        ];
-      });
+        ] as [string, number];
+      }).filter((entry): entry is [string, number] => Number.isFinite(entry[1]));
     }
   }
 
@@ -322,7 +426,7 @@ export function ItemAnalyticsSection({
               Item vs Brand Rating Comparison
             </h3>
             <p className="mt-2 text-sm leading-6 text-slate-600">
-              Pulled from the Nest `item/stats` and `brand/compare` endpoints.
+              Compare objective item and brand ratings side by side for this item.
             </p>
             <div className="mt-5">
               <EChartsSurface
@@ -353,7 +457,7 @@ export function ItemAnalyticsSection({
                     typeof params.data === "object" &&
                     params.data &&
                     "entity" in params.data
-                      ? ((params.data as { entity?: LegacyEntity }).entity ?? null)
+                      ? ((params.data as { entity?: EntityRecord }).entity ?? null)
                       : null;
 
                   if (target) {
@@ -395,7 +499,7 @@ export function ItemAnalyticsSection({
                   typeof params.data === "object" &&
                   params.data &&
                   "entity" in params.data
-                    ? ((params.data as { entity?: LegacyEntity }).entity ?? null)
+                    ? ((params.data as { entity?: EntityRecord }).entity ?? null)
                     : null;
 
                 if (target) {

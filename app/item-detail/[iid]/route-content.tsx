@@ -32,26 +32,25 @@ export async function renderItemDetailRoute(
   searchParams: SearchParamsShape,
 ) {
   const currentView =
-    rawView === "discussion" || rawView === "analytics" || rawView === "news"
+    rawView === "discussion" || rawView === "analytics" || rawView === "news" || rawView === "resources"
       ? rawView
       : "overview";
   const currentNewsPage = parsePositiveInt(readString(searchParams.page), 1);
   const sort = readString(searchParams.sort) === "popular" ? "popular" : "created_at";
+  const includeCrawled = readString(searchParams.includeCrawled) === "1";
 
   const entity = await getEntityDetail("item", iid, currentView === "overview");
 
   const [analytics, recommendations, experiences, newsList] = await Promise.all([
     currentView === "analytics"
-      ? getItemAnalyticsBundle(entity)
+      ? getItemAnalyticsBundle(entity, iid)
       : Promise.resolve(emptyAnalytics),
-    currentView === "overview"
-      ? buildItemRecommendations(entity)
-      : Promise.resolve([]),
-    currentView === "discussion"
+    buildItemRecommendations(entity),
+    currentView === "overview" || currentView === "discussion"
       ? getEntityExperiences(iid)
       : Promise.resolve(null as EntityExperienceBundle | null),
     currentView === "news"
-      ? getItemNewsList(iid, currentNewsPage, sort)
+      ? getItemNewsList(iid, currentNewsPage, sort, includeCrawled)
       : Promise.resolve(null),
   ]);
 

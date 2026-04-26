@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Button, Input } from "antd";
+import { Input } from "antd";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
   faMagnifyingGlass,
@@ -12,6 +12,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 
+import { AppButtonLink } from "@/components/page/shared/app-button-link";
 import { useAuth } from "@/components/providers/auth-provider";
 import { useLocale } from "@/components/providers/locale-provider";
 import { getCommonMessages } from "@/i18n/get-common-messages";
@@ -113,7 +114,7 @@ export default function GlobalHeader() {
             />
           </form>
           <div className="flex items-center gap-2">
-            <Button
+            <AppButtonLink
               href="/request"
               type="primary"
               size="large"
@@ -126,8 +127,8 @@ export default function GlobalHeader() {
               }}
             >
               {messages.header.create}
-            </Button>
-            <Button
+            </AppButtonLink>
+            <AppButtonLink
               href={auth.profile ? "/settings" : "/login"}
               size="large"
               icon={<FontAwesomeIcon icon={faUser} className="text-[13px]" />}
@@ -144,7 +145,7 @@ export default function GlobalHeader() {
               }
             >
               {auth.loading ? "..." : auth.profile ? null : messages.header.login}
-            </Button>
+            </AppButtonLink>
           </div>
         </div>
       </div>

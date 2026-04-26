@@ -38,8 +38,38 @@
     text-decoration: none !important;
   }
 
+  body a.ant-btn {
+    text-decoration: none !important;
+  }
+
   body a[data-nav-link="true"] {
     text-decoration: none !important;
+  }
+
+  body [class*="rounded"] {
+    border-radius: 0 !important;
+  }
+
+  body [class^="ant-"],
+  body [class*=" ant-"] {
+    border-radius: 0 !important;
+  }
+
+  body .ant-tooltip,
+  body .ant-tooltip *,
+  body .ant-popover,
+  body .ant-popover * {
+    border-radius: 8px !important;
+  }
+
+  body [data-rounded="true"] {
+    border-radius: 9999px !important;
+  }
+
+  body .auto-posted-switch,
+  body .auto-posted-switch .ant-switch-handle,
+  body .auto-posted-switch .ant-switch-handle::before {
+    border-radius: 9999px !important;
   }
 
   img {

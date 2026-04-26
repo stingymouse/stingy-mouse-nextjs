@@ -4,7 +4,7 @@ import { PageIntro } from "@/components/page/shared/page-intro";
 import {
   entityListConfig,
   EntityKind,
-  LegacyEntity,
+  EntityRecord,
   resolveEntityDescription,
   resolveEntityId,
   resolveEntityImage,
@@ -14,7 +14,7 @@ import {
 type EntityDetailPageProps = {
   kind: EntityKind;
   entityId: string;
-  entity: LegacyEntity | null;
+  entity: EntityRecord | null;
 };
 
 function formatFieldValue(value: unknown) {
@@ -54,7 +54,7 @@ export function EntityDetailPage({
     : `${config.title} detail`;
   const description =
     (entity && resolveEntityDescription(entity)) ??
-    `This route is now live in Next.js. The rest of the detailed widgets can be migrated incrementally on top of this detail shell.`;
+    `Explore key details and related information for this record.`;
   const image = entity ? resolveEntityImage(entity) : null;
   const visibleFields = entity
     ? Object.entries(entity)
@@ -89,8 +89,8 @@ export function EntityDetailPage({
           <div className="p-6">
             <p className="text-sm leading-7 text-slate-600">
               {entity
-                ? "This is a lightweight detail rendering against the existing backend response. We can keep layering back the old analytics, tabs, ratings, and comments here."
-                : "The route is registered and ready, but there is no backend response available yet for this record in the Next.js app."}
+                ? "This page highlights the core details available for this record."
+                : "Details for this record are not available right now."}
             </p>
             <div className="mt-6 flex gap-3">
               {entity ? (
@@ -119,9 +119,7 @@ export function EntityDetailPage({
             </div>
           ) : (
             <p className="mt-5 text-sm leading-7 text-slate-600">
-              No structured fields are available yet for this response. The route
-              shell is in place and ready for the old tabs and widgets to be
-              migrated next.
+              More details will appear here as soon as they are available.
             </p>
           )}
         </div>

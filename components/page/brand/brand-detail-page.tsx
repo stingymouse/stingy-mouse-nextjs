@@ -1,36 +1,39 @@
-/* eslint-disable @next/next/no-img-element */
-
+import Image from "next/image";
 import Link from "next/link";
+import { Button, Collapse } from "antd";
 
+import { EChartsSurface } from "@/components/charts/echarts-surface";
 import { BrandAnalyticsSection } from "@/components/page/brand/brand-analytics-section";
+import { BrandFamilyTree } from "@/components/page/brand/brand-family-tree";
+import { BrandDiscussionPanel } from "@/components/page/brand/brand-discussion-panel";
+import { BrandDetailTabs } from "@/components/page/brand/brand-detail-tabs";
 import { DetailHeroStats } from "@/components/page/shared/detail-hero-stats";
+import { EntitySocialActions } from "@/components/page/shared/entity-social-actions";
 import { EntityImageCarousel } from "@/components/page/shared/entity-image-carousel";
-import { PageIntro } from "@/components/page/shared/page-intro";
 import {
   EntityExperienceBundle,
-  LegacyEntity,
-  LegacyStats,
-  formatDateLabel,
-  resolveEntityDescription,
+  EntityRecord,
+  StatsRecord,
   resolveEntityId,
-  resolveEntityImage,
   resolveEntityImages,
   resolveEntityTitle,
 } from "@/lib/stingy-mouse-api";
 
 type BrandDetailPageProps = {
   entityId: string;
-  entity: LegacyEntity | null;
-  families: LegacyEntity[];
-  popularItems: LegacyEntity[];
-  latestItems: LegacyEntity[];
+  entity: EntityRecord | null;
+  families: EntityRecord[];
+  popularItems: EntityRecord[];
+  latestItems: EntityRecord[];
   selectedFamilyId: string | null;
   selectedYear: string | null;
-  familyItems: LegacyEntity[];
+  familyItems: EntityRecord[];
   experiences: EntityExperienceBundle | null;
-  countData: LegacyEntity | null;
-  stats: LegacyStats | null;
-  latestRatedItems: LegacyEntity[];
+  countData: EntityRecord | null;
+  stats: StatsRecord | null;
+  latestRatedItems: EntityRecord[];
+  trendData: EntityRecord | null;
+  keywordNews: EntityRecord | null;
   currentView: "info" | "family" | "discussion" | "analytics";
 };
 
@@ -47,7 +50,7 @@ function readNumber(value: unknown) {
   return null;
 }
 
-function readString(entity: LegacyEntity | null, keys: string[]) {
+function readString(entity: EntityRecord | null, keys: string[]) {
   if (!entity) {
     return null;
   }
@@ -62,35 +65,20 @@ function readString(entity: LegacyEntity | null, keys: string[]) {
   return null;
 }
 
-function readObject(entity: LegacyEntity | null, key: string) {
+function readObject(entity: EntityRecord | null, key: string) {
   if (!entity) {
     return null;
   }
 
   const value = entity[key];
-  return typeof value === "object" && value ? (value as LegacyEntity) : null;
+  return typeof value === "object" && value ? (value as EntityRecord) : null;
 }
 
-function readAverageRating(source: LegacyEntity | null, key?: string) {
+function readAverageRating(source: EntityRecord | null, key?: string) {
   const root = key ? readObject(source, key) : source;
   const avg = root ? readObject(root, "_avg") : null;
   const rating = avg ? readNumber(avg.rating) : null;
   return rating !== null ? rating / 2 : null;
-}
-
-function readExperienceCount(entry: LegacyEntity) {
-  const countValue = entry._count;
-  if (typeof countValue === "number") {
-    return countValue;
-  }
-
-  if (typeof countValue === "object" && countValue) {
-    if ("experience_id" in countValue) {
-      return readNumber((countValue as { experience_id?: unknown }).experience_id) ?? 0;
-    }
-  }
-
-  return 0;
 }
 
 function getHref(url: string | null) {
@@ -101,31 +89,107 @@ function getHref(url: string | null) {
   return /^https?:\/\//i.test(url) ? url : `https://${url}`;
 }
 
-function getHostnameLabel(url: string | null) {
-  const href = getHref(url);
-  if (!href) {
+function readTrendPoints(payload: EntityRecord | null) {
+  if (
+    payload &&
+    "default" in payload &&
+    typeof payload.default === "object" &&
+    payload.default &&
+    "timelineData" in payload.default &&
+    Array.isArray(payload.default.timelineData)
+  ) {
+    return payload.default.timelineData as EntityRecord[];
+  }
+
+  return [];
+}
+
+function buildTrendOption(payload: EntityRecord | null) {
+  const points = readTrendPoints(payload);
+  if (!points.length) {
     return null;
   }
 
-  try {
-    return new URL(href).hostname.replace(/^www\./, "");
-  } catch {
-    return url;
+  const labels: string[] = [];
+  const values: number[] = [];
+
+  for (const point of points) {
+    const label =
+      "formattedTime" in point && typeof point.formattedTime === "string"
+        ? point.formattedTime
+        : null;
+    const rawValue =
+      "value" in point && Array.isArray(point.value)
+        ? point.value[0]
+        : "formattedValue" in point && Array.isArray(point.formattedValue)
+          ? point.formattedValue[0]
+          : null;
+    const numericValue =
+      typeof rawValue === "number"
+        ? rawValue
+        : typeof rawValue === "string"
+          ? Number(rawValue.replace(/[^\d.-]/g, ""))
+          : null;
+
+    if (label && numericValue !== null && Number.isFinite(numericValue)) {
+      labels.push(label);
+      values.push(numericValue);
+    }
   }
+
+  if (!labels.length) {
+    return null;
+  }
+
+  return {
+    grid: {
+      top: 16,
+      left: 24,
+      right: 12,
+      bottom: 24,
+      containLabel: true,
+    },
+    tooltip: {
+      trigger: "axis",
+    },
+    xAxis: {
+      type: "category",
+      boundaryGap: false,
+      data: labels,
+      axisLabel: {
+        color: "#5f99a0",
+      },
+    },
+    yAxis: {
+      type: "value",
+      axisLabel: {
+        color: "#5f99a0",
+      },
+      splitLine: {
+        lineStyle: {
+          color: "#d9f0f0",
+        },
+      },
+    },
+    series: [
+      {
+        data: values,
+        type: "bar",
+        barMaxWidth: 28,
+        itemStyle: {
+          color: "#4dbfc5",
+        },
+      },
+    ],
+  } satisfies Record<string, unknown>;
 }
 
-function buildDescription(entity: LegacyEntity | null) {
-  const description = entity ? resolveEntityDescription(entity) : null;
-  if (description) {
-    return description;
+function readKeywordArticles(payload: EntityRecord | null) {
+  if (payload && "articles" in payload && Array.isArray(payload.articles)) {
+    return payload.articles as EntityRecord[];
   }
 
-  const url = readString(entity, ["url"]);
-  if (url) {
-    return `Explore product families, related items, and community signals connected to ${getHostnameLabel(url) ?? url}.`;
-  }
-
-  return "This brand profile is now migrated into Next.js and backed by the existing StingyMouse backend.";
+  return [];
 }
 
 function buildBrandPath(
@@ -153,7 +217,59 @@ function buildBrandPath(
   return `/brand-detail/${encodeURIComponent(entityId)}/${routeView}`;
 }
 
-function renderItemCards(items: LegacyEntity[], emptyMessage: string) {
+type BrandFamilyNode = {
+  id: string;
+  title: string;
+  children: BrandFamilyNode[];
+};
+
+function buildBrandFamilyTree(families: EntityRecord[]) {
+  const sorted = [...families].sort((left, right) =>
+    resolveEntityTitle(left, "").localeCompare(resolveEntityTitle(right, "")),
+  );
+  const nodes = new Map<string, BrandFamilyNode>();
+  const parentIds = new Map<string, string | null>();
+
+  for (const family of sorted) {
+    const id = resolveEntityId(family, "family");
+    nodes.set(id, {
+      id,
+      title: resolveEntityTitle(family, "Family"),
+      children: [],
+    });
+    parentIds.set(
+      id,
+      "parent_pkey" in family &&
+        typeof family.parent_pkey === "string" &&
+        family.parent_pkey.trim()
+        ? family.parent_pkey
+        : null,
+    );
+  }
+
+  const roots: BrandFamilyNode[] = [];
+
+  for (const [id, node] of nodes.entries()) {
+    const parentId = parentIds.get(id);
+    const parentNode = parentId ? nodes.get(parentId) : null;
+
+    if (parentNode) {
+      parentNode.children.push(node);
+    } else {
+      roots.push(node);
+    }
+  }
+
+  return roots;
+}
+
+function renderItemCards(
+  items: EntityRecord[],
+  emptyMessage: string,
+  options?: { compact?: boolean },
+) {
+  const compact = options?.compact ?? false;
+
   if (!items.length) {
     return (
       <div className="rounded-[1.25rem] border border-dashed border-[#cfeaea] bg-[#f7fcfc] px-5 py-8 text-sm leading-7 text-slate-600">
@@ -163,7 +279,7 @@ function renderItemCards(items: LegacyEntity[], emptyMessage: string) {
   }
 
   return (
-    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+    <div className={compact ? "grid gap-3 sm:grid-cols-2 xl:grid-cols-3" : "grid gap-4 sm:grid-cols-2 xl:grid-cols-3"}>
       {items.map((item, index) => {
         const id = resolveEntityId(item, `item-${index + 1}`);
         const title = resolveEntityTitle(item, `Item ${index + 1}`);
@@ -181,26 +297,49 @@ function renderItemCards(items: LegacyEntity[], emptyMessage: string) {
           <Link
             key={id}
             href={`/item-detail/${encodeURIComponent(id)}`}
-            className="group overflow-hidden border border-slate-200 bg-[linear-gradient(180deg,#ffffff,#fbffff)] transition hover:-translate-y-1 hover:border-[#b1e7e7] hover:shadow-[0_18px_45px_rgba(0,179,179,0.12)]"
+            className={[
+              "group overflow-hidden border border-slate-200 bg-[linear-gradient(180deg,#ffffff,#fbffff)] transition hover:-translate-y-1 hover:border-[#b1e7e7] hover:shadow-[0_18px_45px_rgba(0,179,179,0.12)]",
+              compact ? "shadow-[0_12px_28px_rgba(0,179,179,0.08)]" : "",
+            ].join(" ")}
           >
-            <div className="aspect-[1.15/1] overflow-hidden bg-[linear-gradient(135deg,#d8f5f5,#f5fbfb)]">
+            <div
+              className={[
+                "overflow-hidden bg-[linear-gradient(135deg,#d8f5f5,#f5fbfb)]",
+                compact ? "aspect-[1.2/0.9]" : "aspect-[1.15/1]",
+              ].join(" ")}
+            >
               {image ? (
-                <img
+                <Image
                   src={image}
                   alt={title}
-                  className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                  width={420}
+                  height={365}
+                  unoptimized
+                  className={[
+                    "h-full w-full transition duration-500 group-hover:scale-105",
+                    compact ? "object-contain p-4" : "object-cover",
+                  ].join(" ")}
                 />
               ) : (
-                <div className="flex h-full items-center justify-center text-sm font-medium uppercase tracking-[0.2em] text-[#007c83]">
+                <div
+                  className={[
+                    "flex h-full items-center justify-center font-medium uppercase tracking-[0.2em] text-[#007c83]",
+                    compact ? "text-xs" : "text-sm",
+                  ].join(" ")}
+                >
                   StingyMouse
                 </div>
               )}
             </div>
-            <div className="space-y-3 p-5">
+            <div className={compact ? "space-y-2 p-4" : "space-y-3 p-5"}>
               <div>
-                <h3 className="text-lg font-semibold text-slate-900">{title}</h3>
+                <h3 className={compact ? "text-base font-semibold text-slate-900" : "text-lg font-semibold text-slate-900"}>
+                  {title}
+                </h3>
                 {year ? (
-                  <p className="mt-2 text-sm leading-6 text-slate-600">Year {year}</p>
+                  <p className={compact ? "mt-1 text-xs leading-5 text-slate-600" : "mt-2 text-sm leading-6 text-slate-600"}>
+                    Year {year}
+                  </p>
                 ) : null}
               </div>
             </div>
@@ -213,102 +352,59 @@ function renderItemCards(items: LegacyEntity[], emptyMessage: string) {
 
 function renderInfoPanel(
   entityId: string,
-  entity: LegacyEntity | null,
-  families: LegacyEntity[],
-  popularItems: LegacyEntity[],
-  latestItems: LegacyEntity[],
+  entity: EntityRecord | null,
+  families: EntityRecord[],
+  popularItems: EntityRecord[],
+  latestItems: EntityRecord[],
 ) {
-  const url = readString(entity, ["url"]);
-  const wikiTitle = readString(entity, ["wiki_query_title"]);
-  const crunchbaseTitle = readString(entity, ["crunchbase_query_title"]);
-  const websiteHref = getHref(url);
-  const wikiHref = wikiTitle
-    ? `https://en.wikipedia.org/wiki/${encodeURIComponent(wikiTitle)}`
-    : null;
-  const crunchbaseHref = crunchbaseTitle
-    ? `https://www.crunchbase.com/organization/${encodeURIComponent(crunchbaseTitle)}`
-    : null;
+  const familyTree = buildBrandFamilyTree(families);
 
   return (
     <div className="space-y-8">
-      <div className="flex flex-wrap gap-3">
-        {websiteHref ? (
-          <a
-            href={websiteHref}
-            target="_blank"
-            rel="noreferrer"
-            className="rounded-full bg-[#00b3b3] px-4 py-2 text-sm font-medium text-white transition hover:bg-[#00989b]"
-          >
-            Website
-          </a>
-        ) : null}
-        {crunchbaseHref ? (
-          <a
-            href={crunchbaseHref}
-            target="_blank"
-            rel="noreferrer"
-            className="rounded-full border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 transition hover:border-[#9adede] hover:text-slate-900"
-          >
-            Company Status
-          </a>
-        ) : null}
-        {wikiHref ? (
-          <a
-            href={wikiHref}
-            target="_blank"
-            rel="noreferrer"
-            className="rounded-full border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 transition hover:border-[#9adede] hover:text-slate-900"
-          >
-            Wikipedia
-          </a>
-        ) : null}
-      </div>
-
-      <div>
-        <h3 className="text-lg font-semibold text-slate-900">Product families</h3>
-        <p className="mt-2 text-sm leading-6 text-slate-600">
-          Jump straight into a family route the same way the old React app did.
-        </p>
-        {families.length > 0 ? (
-          <div className="mt-5 flex flex-wrap gap-3">
-            {families.map((family, index) => {
-              const familyId = resolveEntityId(family, `family-${index + 1}`);
-              const familyTitle = resolveEntityTitle(family, `Family ${index + 1}`);
-              return (
-                <Link
-                  key={familyId}
-                  href={buildBrandPath(entityId, "family", familyId)}
-                  className="rounded-full border border-[#cfeaea] bg-[#f7fcfc] px-4 py-2 text-sm font-medium text-slate-700 transition hover:border-[#9adede] hover:text-slate-900"
-                >
-                  {familyTitle}
-                </Link>
-              );
-            })}
-          </div>
-        ) : (
-          <div className="mt-5 rounded-[1.25rem] border border-dashed border-[#cfeaea] bg-[#f7fcfc] px-5 py-8 text-sm leading-7 text-slate-600">
-            No product families are available for this brand yet.
-          </div>
-        )}
-      </div>
-
-      <div>
-        <h3 className="text-lg font-semibold text-slate-900">Popular items</h3>
-        <p className="mt-2 text-sm leading-6 text-slate-600">
-          These come from the restored `brand/popular-items` backend endpoint when data exists.
-        </p>
-        <div className="mt-5">
-          {renderItemCards(popularItems, "No popular brand items are available yet.")}
+      <div className="grid gap-6 xl:grid-cols-[17rem_minmax(0,1fr)]">
+        <div>
+          <h3 className="text-lg font-semibold text-slate-900">Product families</h3>
+          <p className="mt-2 text-sm leading-6 text-slate-600">
+            Browse this brand&apos;s product families and explore related items.
+          </p>
+          {families.length > 0 ? (
+            <div className="mt-5">
+              <BrandFamilyTree
+                entityId={entityId}
+                families={familyTree}
+              />
+            </div>
+          ) : (
+            <div className="mt-5 rounded-[1.25rem] border border-dashed border-[#cfeaea] bg-[#f7fcfc] px-5 py-8 text-sm leading-7 text-slate-600">
+              No product families are available for this brand yet.
+            </div>
+          )}
         </div>
-      </div>
 
-      <div>
-        <h3 className="text-lg font-semibold text-slate-900">Latest items</h3>
-        <p className="mt-2 text-sm leading-6 text-slate-600">
-          The latest published items under this brand.
-        </p>
-        <div className="mt-5">
-          {renderItemCards(latestItems, "No latest brand items are available yet.")}
+        <div className="space-y-8">
+          <div>
+            <h3 className="text-lg font-semibold text-slate-900">Popular items</h3>
+            <p className="mt-2 text-sm leading-6 text-slate-600">
+              Popular products people are paying attention to across this brand.
+            </p>
+            <div className="mt-5">
+              {renderItemCards(popularItems, "No popular brand items are available yet.", {
+                compact: true,
+              })}
+            </div>
+          </div>
+
+          <div>
+            <h3 className="text-lg font-semibold text-slate-900">Latest items</h3>
+            <p className="mt-2 text-sm leading-6 text-slate-600">
+              The latest published items under this brand.
+            </p>
+            <div className="mt-5">
+              {renderItemCards(latestItems, "No latest brand items are available yet.", {
+                compact: true,
+              })}
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -317,226 +413,110 @@ function renderInfoPanel(
 
 function renderFamilyPanel(
   entityId: string,
-  families: LegacyEntity[],
+  families: EntityRecord[],
   selectedFamilyId: string | null,
   selectedYear: string | null,
-  familyItems: LegacyEntity[],
+  familyItems: EntityRecord[],
 ) {
+  const familyTree = buildBrandFamilyTree(families);
   const activeFamilyId =
     selectedFamilyId ?? (families[0] ? resolveEntityId(families[0], "family") : null);
-  const groupedByYear = familyItems.reduce<Record<string, LegacyEntity[]>>((acc, item) => {
+  const visibleItems = [...familyItems].sort((left, right) => {
+    const leftYear =
+      "year" in left && (typeof left.year === "number" || typeof left.year === "string")
+        ? Number(left.year)
+        : Number.NEGATIVE_INFINITY;
+    const rightYear =
+      "year" in right && (typeof right.year === "number" || typeof right.year === "string")
+        ? Number(right.year)
+        : Number.NEGATIVE_INFINITY;
+
+    if (leftYear !== rightYear) {
+      return rightYear - leftYear;
+    }
+
+    return resolveEntityTitle(left, "").localeCompare(resolveEntityTitle(right, ""));
+  });
+  const itemsByYear = visibleItems.reduce<Record<string, EntityRecord[]>>((acc, item) => {
     const year =
-      "year" in item &&
-      (typeof item.year === "number" || typeof item.year === "string")
+      "year" in item && (typeof item.year === "number" || typeof item.year === "string")
         ? String(item.year)
         : "Unknown";
     acc[year] = acc[year] ? [...acc[year], item] : [item];
     return acc;
   }, {});
-  const years = Object.keys(groupedByYear).sort((left, right) => right.localeCompare(left));
-  const visibleYears = selectedYear ? years.filter((year) => year === selectedYear) : years;
+  const years = Object.keys(itemsByYear).sort((left, right) => {
+    if (left === "Unknown") {
+      return 1;
+    }
+
+    if (right === "Unknown") {
+      return -1;
+    }
+
+    return Number(right) - Number(left);
+  });
+  const initialYear = selectedYear && itemsByYear[selectedYear] ? selectedYear : (years[0] ?? null);
 
   return (
     <div className="space-y-8">
-      <div>
-        <h3 className="text-lg font-semibold text-slate-900">Choose a family</h3>
-        {families.length > 0 ? (
-          <div className="mt-5 flex flex-wrap gap-3">
-            {families.map((family, index) => {
-              const familyId = resolveEntityId(family, `family-${index + 1}`);
-              const familyTitle = resolveEntityTitle(family, `Family ${index + 1}`);
-              const active = familyId === activeFamilyId;
-
-              return (
-                <Link
-                  key={familyId}
-                  href={buildBrandPath(entityId, "family", familyId)}
-                  className={[
-                    "rounded-full border px-4 py-2 text-sm font-medium transition",
-                    active
-                      ? "border-[#00b3b3] bg-[#00b3b3] text-white"
-                      : "border-[#cfeaea] bg-[#f7fcfc] text-slate-700 hover:border-[#9adede] hover:text-slate-900",
-                  ].join(" ")}
-                >
-                  {familyTitle}
-                </Link>
-              );
-            })}
-          </div>
-        ) : (
-          <div className="mt-5 rounded-[1.25rem] border border-dashed border-[#cfeaea] bg-[#f7fcfc] px-5 py-8 text-sm leading-7 text-slate-600">
-            No families are available for this brand yet.
-          </div>
-        )}
-      </div>
-
-      {activeFamilyId ? (
-        <>
-          {years.length > 0 ? (
-            <div>
-              <h3 className="text-lg font-semibold text-slate-900">Years</h3>
-              <div className="mt-4 flex flex-wrap gap-3">
-                <Link
-                  href={buildBrandPath(entityId, "family", activeFamilyId)}
-                  className={[
-                    "rounded-full border px-4 py-2 text-sm font-medium transition",
-                    !selectedYear
-                      ? "border-[#00b3b3] bg-[#00b3b3] text-white"
-                      : "border-[#cfeaea] bg-[#f7fcfc] text-slate-700 hover:border-[#9adede] hover:text-slate-900",
-                  ].join(" ")}
-                >
-                  All years
-                </Link>
-                {years.map((year) => (
-                  <Link
-                    key={year}
-                    href={buildBrandPath(entityId, "family", activeFamilyId, year)}
-                    className={[
-                      "rounded-full border px-4 py-2 text-sm font-medium transition",
-                      selectedYear === year
-                        ? "border-[#00b3b3] bg-[#00b3b3] text-white"
-                        : "border-[#cfeaea] bg-[#f7fcfc] text-slate-700 hover:border-[#9adede] hover:text-slate-900",
-                    ].join(" ")}
-                  >
-                    {year}
-                  </Link>
-                ))}
-              </div>
-            </div>
-          ) : null}
-
-          {visibleYears.length > 0 ? (
-            <div className="space-y-8">
-              {visibleYears.map((year) => (
-                <div key={year}>
-                  <h3 className="text-lg font-semibold text-slate-900">
-                    {year === "Unknown" ? "Items" : `Year ${year}`}
-                  </h3>
-                  <div className="mt-5">
-                    {renderItemCards(
-                      groupedByYear[year] ?? [],
-                      "No items are available for this family yet.",
-                    )}
-                  </div>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <div className="rounded-[1.25rem] border border-dashed border-[#cfeaea] bg-[#f7fcfc] px-5 py-8 text-sm leading-7 text-slate-600">
-              No items are available for the selected family yet.
-            </div>
-          )}
-        </>
-      ) : null}
-    </div>
-  );
-}
-
-function renderDiscussionPanel(entity: LegacyEntity | null, experiences: EntityExperienceBundle | null) {
-  const social = readObject(entity, "social");
-  const watchers = readNumber(social?.watchings) ?? 0;
-  const likes = readNumber(social?.likecount) ?? 0;
-  const comments = readNumber(social?.commentcount) ?? 0;
-  const reviews = readNumber(social?.reviewcount) ?? 0;
-  const topExperiences = experiences?.all ?? [];
-  const selfExperiences = experiences ? experiences.self : null;
-
-  return (
-    <div className="space-y-6">
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-        {[
-          { label: "Watchers", value: watchers.toLocaleString(), hint: "Users following this brand" },
-          { label: "Likes", value: likes.toLocaleString(), hint: "Positive reactions" },
-          { label: "Comments", value: comments.toLocaleString(), hint: "Discussion entries" },
-          { label: "Reviews", value: reviews.toLocaleString(), hint: "Structured rating reviews" },
-        ].map((card) => (
-          <div
-            key={card.label}
-            className="rounded-[1.25rem] border border-[#d8eeee] bg-[linear-gradient(180deg,#ffffff,#f9fdfd)] px-4 py-4"
-          >
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-400">
-              {card.label}
-            </p>
-            <p className="mt-3 text-3xl font-semibold text-slate-900">{card.value}</p>
-            <p className="mt-2 text-sm leading-6 text-slate-600">{card.hint}</p>
-          </div>
-        ))}
-      </div>
-
-      <div className="grid gap-6 xl:grid-cols-[1.05fr_0.95fr]">
-        <div className="rounded-[1.5rem] border border-[#d9eeee] bg-white p-6 shadow-[0_16px_40px_rgba(15,23,42,0.06)]">
-          <h3 className="text-lg font-semibold text-slate-900">Community tags</h3>
-          <p className="mt-2 text-sm leading-6 text-slate-600">
-            These are the most common experience signals users have attached to this brand.
-          </p>
-
-          {topExperiences.length > 0 ? (
-            <div className="mt-5 flex flex-wrap gap-3">
-              {topExperiences.map((entry, index) => {
-                const label =
-                  typeof entry.name === "string" ? entry.name : `Experience ${index + 1}`;
-                const count = readExperienceCount(entry);
-
-                return (
-                  <span
-                    key={`${label}-${index}`}
-                    className="rounded-full border border-[#cfeaea] bg-[#f7fcfc] px-4 py-2 text-sm font-medium text-slate-700"
-                  >
-                    {label} {count ? `(${count})` : ""}
-                  </span>
-                );
-              })}
+      <div className="grid gap-6 xl:grid-cols-[17rem_minmax(0,1fr)]">
+        <div>
+          <h3 className="text-lg font-semibold text-slate-900">Choose a family</h3>
+          {families.length > 0 ? (
+            <div className="mt-5">
+              <BrandFamilyTree
+                entityId={entityId}
+                families={familyTree}
+                selectedFamilyId={activeFamilyId}
+              />
             </div>
           ) : (
             <div className="mt-5 rounded-[1.25rem] border border-dashed border-[#cfeaea] bg-[#f7fcfc] px-5 py-8 text-sm leading-7 text-slate-600">
-              No experience tags have been recorded for this brand yet.
+              No families are available for this brand yet.
             </div>
           )}
         </div>
 
-        <div className="rounded-[1.5rem] border border-[#d9eeee] bg-white p-6 shadow-[0_16px_40px_rgba(15,23,42,0.06)]">
-          <h3 className="text-lg font-semibold text-slate-900">Your perspective</h3>
-          <p className="mt-2 text-sm leading-6 text-slate-600">
-            The old app let signed-in users attach experience tags, reviews, and comments here.
-          </p>
-
-          {selfExperiences === null ? (
-            <div className="mt-5 rounded-[1.25rem] border border-dashed border-[#cfeaea] bg-[#f7fcfc] px-5 py-8 text-sm leading-7 text-slate-600">
-              Sign in to bring back your personal interaction state on this brand.
-              <div className="mt-4">
-                <Link
-                  href="/login"
-                  className="inline-flex border border-[#00b3b3] bg-[#00b3b3] px-4 py-2 text-sm font-medium text-white transition hover:bg-[#00989b]"
-                >
-                  Go to Login
-                </Link>
+        <div className="min-w-0">
+          {activeFamilyId ? (
+            visibleItems.length > 0 ? (
+              <div>
+                <h3 className="text-lg font-semibold text-slate-900">Items</h3>
+                <div className="mt-5">
+                  <Collapse
+                    accordion
+                    defaultActiveKey={initialYear ? [initialYear] : undefined}
+                    items={years.map((year) => ({
+                      key: year,
+                      label: year === "Unknown" ? "Unknown year" : `Year ${year}`,
+                      children: renderItemCards(
+                        itemsByYear[year] ?? [],
+                        "No items are available for this family yet.",
+                        { compact: true },
+                      ),
+                    }))}
+                    className={[
+                      "overflow-hidden border border-[#d4f1f1] bg-[linear-gradient(180deg,#fdffff,#f2fbfb)]",
+                      "[&_.ant-collapse-content-box]:p-5",
+                      "[&_.ant-collapse-header]:!items-center",
+                      "[&_.ant-collapse-header]:!px-5",
+                      "[&_.ant-collapse-header]:!py-4",
+                      "[&_.ant-collapse-header-text]:text-sm",
+                      "[&_.ant-collapse-header-text]:font-semibold",
+                      "[&_.ant-collapse-header-text]:text-[#274f56]",
+                      "[&_.ant-collapse-item]:border-[#d4f1f1]",
+                      "[&_.ant-collapse-item:last-child]:border-b-0",
+                    ].join(" ")}
+                  />
+                </div>
               </div>
-            </div>
-          ) : selfExperiences.length > 0 ? (
-            <div className="mt-5 flex flex-wrap gap-3">
-              {selfExperiences.map((entry, index) => {
-                const label =
-                  typeof entry.Experience === "object" &&
-                  entry.Experience &&
-                  "name" in entry.Experience &&
-                  typeof entry.Experience.name === "string"
-                    ? entry.Experience.name
-                    : `Tag ${index + 1}`;
-                return (
-                  <span
-                    key={`${label}-${index}`}
-                    className="rounded-full border border-[#cfeaea] bg-[#f7fcfc] px-4 py-2 text-sm font-medium text-slate-700"
-                  >
-                    {label}
-                  </span>
-                );
-              })}
-            </div>
-          ) : (
-            <div className="mt-5 rounded-[1.25rem] border border-dashed border-[#cfeaea] bg-[#f7fcfc] px-5 py-8 text-sm leading-7 text-slate-600">
-              You do not have any saved experience tags on this brand yet.
-            </div>
-          )}
+            ) : (
+              <div className="rounded-[1.25rem] border border-dashed border-[#cfeaea] bg-[#f7fcfc] px-5 py-8 text-sm leading-7 text-slate-600">
+                No items are available for the selected family yet.
+              </div>
+            )
+          ) : null}
         </div>
       </div>
     </div>
@@ -556,13 +536,26 @@ export function BrandDetailPage({
   countData,
   stats,
   latestRatedItems,
+  trendData,
+  keywordNews,
   currentView,
 }: BrandDetailPageProps) {
   const title = entity ? resolveEntityTitle(entity, "Brand detail") : "Brand detail";
   const images = resolveEntityImages(entity);
   const url = readString(entity, ["url"]);
-  const hostname = getHostnameLabel(url);
-  const description = buildDescription(entity);
+  const href = getHref(url);
+  const wikiTitle = readString(entity, ["wiki_query_title"]);
+  const crunchbaseTitle = readString(entity, ["crunchbase_query_title"]);
+  const wikiHref = wikiTitle
+    ? `https://en.wikipedia.org/wiki/${encodeURIComponent(wikiTitle)}`
+    : null;
+  const crunchbaseHref = crunchbaseTitle
+    ? `https://www.crunchbase.com/organization/${encodeURIComponent(crunchbaseTitle)}`
+    : title
+      ? `https://www.crunchbase.com/organization/${encodeURIComponent(title.toLowerCase())}`
+      : null;
+  const trendOption = buildTrendOption(trendData);
+  const recentArticles = readKeywordArticles(keywordNews).slice(0, 8);
   const social = readObject(entity, "social");
   const siteRating = readAverageRating(social, "ratings");
   const views = readObject(social, "views");
@@ -571,6 +564,7 @@ export function BrandDetailPage({
   const comments = readNumber(social?.commentcount) ?? 0;
   const reviews = readNumber(social?.reviewcount) ?? 0;
   const viewCount = readNumber(views?.count) ?? 0;
+  const discussionCount = comments + reviews;
   const heroStats = [
     { label: "watching", value: watchers.toLocaleString(), kind: "watching" },
     {
@@ -582,161 +576,223 @@ export function BrandDetailPage({
     { label: "comments", value: comments.toLocaleString(), kind: "comments" },
     { label: "views", value: viewCount.toLocaleString(), kind: "views" },
   ];
+  const activeTab =
+    currentView === "discussion"
+      ? "discussion"
+      : currentView === "analytics"
+        ? "analytics"
+        : "family";
+  const familyHref = buildBrandPath(
+    entityId,
+    "family",
+    selectedFamilyId ?? (families[0] ? resolveEntityId(families[0], "family") : null),
+    selectedYear,
+  );
 
   return (
-    <section className="space-y-8">
-      <PageIntro
-        eyebrow="Brand Detail"
-        title={title}
-        subtitle={<DetailHeroStats stats={heroStats} />}
-        compact
+    <section className="relative">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[44rem] bg-[radial-gradient(circle_at_top_left,rgba(0,179,179,0.18),transparent_34%),radial-gradient(circle_at_top_right,rgba(0,179,179,0.10),transparent_28%),linear-gradient(180deg,#f7ffff_0%,#eefcfc_42%,#f8fefe_100%)]"
       />
 
-      <div className="grid gap-6 xl:grid-cols-[1.15fr_0.85fr]">
-        <div className="overflow-hidden rounded-[2rem] border border-[#d9eeee] bg-white shadow-[0_20px_50px_rgba(15,23,42,0.07)]">
-          <div className="grid gap-0 lg:grid-cols-[0.85fr_1.15fr]">
-            <EntityImageCarousel
-              images={images}
-              alt={title}
-              fit="contain"
-              className="h-full"
-              frameClassName="flex min-h-72 items-center justify-center bg-[linear-gradient(135deg,#d8f5f5,#f5fbfb)] p-8"
-              imageClassName="max-h-52"
-              emptyClassName="min-h-72 bg-[linear-gradient(135deg,#d8f5f5,#f5fbfb)]"
-              emptyLabel="Brand"
-            />
-
-            <div className="space-y-6 p-8">
-              <div className="space-y-3">
-                <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[#007c83]">
-                  Brand Snapshot
-                </p>
-                <h2 className="text-3xl font-semibold text-slate-900">{title}</h2>
-                <p className="text-sm leading-7 text-slate-600">{description}</p>
-              </div>
-
-              <div className="flex flex-wrap gap-3">
-                {hostname ? (
-                  <span className="rounded-full bg-[#eaf9f8] px-4 py-2 text-sm font-medium text-[#007c83]">
-                    {hostname}
-                  </span>
-                ) : null}
-              </div>
-
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div className="rounded-[1.25rem] border border-[#d8eeee] bg-[#f8fcfc] px-4 py-4">
-                  <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-400">
-                    Rating
-                  </p>
-                  <p className="mt-2 text-sm text-slate-700">
-                    {siteRating !== null ? siteRating.toFixed(2) : "N/A"}
-                  </p>
+      <div className="space-y-6">
+        <div className="min-w-0">
+          <div className="flex h-full flex-col overflow-hidden border border-[#bfecec] bg-[linear-gradient(180deg,#ffffff,#f6fdfd)] shadow-[0_24px_60px_rgba(0,179,179,0.10)]">
+            <div className="flex flex-1 flex-col gap-6 p-6">
+              <div className="grid gap-6 xl:grid-cols-[24rem_minmax(0,1fr)]">
+                <div className="min-w-0">
+                  <div className="space-y-4">
+                    <EntityImageCarousel
+                      images={images}
+                      alt={title}
+                      fit="contain"
+                      className="h-full"
+                      frameClassName="flex min-h-[25rem] items-center justify-center border border-[#d4f1f1] bg-white p-5"
+                      imageClassName="max-h-[23rem]"
+                      emptyClassName="min-h-[25rem] border border-dashed border-[#d4f1f1] bg-[#f7fcfc]"
+                      emptyLabel="Brand"
+                    />
+                    <div className="space-y-3">
+                      {crunchbaseHref ? (
+                        <Button
+                          block
+                          href={crunchbaseHref}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="!h-11 !rounded-none !border-slate-200 !bg-white !text-sm !font-medium !text-slate-700 !shadow-none hover:!border-[#9adede] hover:!text-slate-900"
+                        >
+                          Company Status
+                        </Button>
+                      ) : null}
+                      {wikiHref ? (
+                        <Button
+                          block
+                          href={wikiHref}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="!h-11 !rounded-none !border-slate-200 !bg-white !text-sm !font-medium !text-slate-700 !shadow-none hover:!border-[#9adede] hover:!text-slate-900"
+                        >
+                          Wikipedia
+                        </Button>
+                      ) : null}
+                    </div>
+                    <EntitySocialActions
+                      entityId={entityId}
+                      entityType="brand"
+                      className="border border-[#d4f1f1] bg-[linear-gradient(180deg,#fbffff,#f1fbfb)] p-0 shadow-none"
+                    />
+                  </div>
                 </div>
-                <div className="rounded-[1.25rem] border border-[#d8eeee] bg-[#f8fcfc] px-4 py-4">
-                  <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-400">
-                    Views
-                  </p>
-                  <p className="mt-2 text-sm text-slate-700">
-                    {viewCount.toLocaleString()}
-                  </p>
-                </div>
-                <div className="rounded-[1.25rem] border border-[#d8eeee] bg-[#f8fcfc] px-4 py-4">
-                  <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-400">
-                    Families
-                  </p>
-                  <p className="mt-2 text-sm text-slate-700">
-                    {families.length.toLocaleString()}
-                  </p>
-                </div>
-                <div className="rounded-[1.25rem] border border-[#d8eeee] bg-[#f8fcfc] px-4 py-4">
-                  <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-400">
-                    Community
-                  </p>
-                  <p className="mt-2 text-sm text-slate-700">
-                    {watchers.toLocaleString()} watchers • {likes.toLocaleString()} likes • {comments.toLocaleString()} comments • {reviews.toLocaleString()} reviews
-                  </p>
+
+                <div className="min-w-0 space-y-6">
+                  <div>
+                    <h1 className="text-3xl font-semibold tracking-[-0.03em] text-slate-900 sm:text-[2.35rem]">
+                      {href ? (
+                        <a
+                          href={href}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="transition hover:text-[#00a3a8]"
+                        >
+                          {title}
+                        </a>
+                      ) : (
+                        title
+                      )}
+                    </h1>
+
+                    <div className="mt-3">
+                      <DetailHeroStats
+                        stats={heroStats}
+                        entityId={entityId}
+                        entityType="brand"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
+                    <div className="border border-[#d4f1f1] bg-[linear-gradient(180deg,#fdffff,#f2fbfb)] p-5">
+                      <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#5f99a0]">
+                        Trends
+                      </p>
+                      <h3 className="mt-2 text-base font-semibold text-slate-900">
+                        Google Search
+                      </h3>
+                      <div className="mt-4">
+                        <EChartsSurface
+                          option={trendOption}
+                          height={320}
+                          emptyMessage="Trend data is not available yet for this brand."
+                        />
+                      </div>
+                    </div>
+
+                    <div className="border border-[#d4f1f1] bg-[linear-gradient(180deg,#fdffff,#f2fbfb)] p-5">
+                      <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#5f99a0]">
+                        Recent News
+                      </p>
+                      <div className="mt-4">
+                        {recentArticles.length > 0 ? (
+                          <Collapse
+                            accordion
+                            items={recentArticles.map((article, index) => {
+                              const articleTitle =
+                                "title" in article && typeof article.title === "string"
+                                  ? article.title
+                                  : `Article ${index + 1}`;
+                              const articleUrl =
+                                "url" in article && typeof article.url === "string"
+                                  ? article.url
+                                  : null;
+                              const articleDescription =
+                                "description" in article && typeof article.description === "string"
+                                  ? article.description
+                                  : null;
+
+                              return {
+                                key: String(index + 1),
+                                label: articleTitle,
+                                children: articleUrl ? (
+                                  <a
+                                    href={articleUrl}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="text-sm leading-7 text-[#275158] transition hover:text-[#007f88]"
+                                  >
+                                    {articleDescription ?? articleUrl}
+                                  </a>
+                                ) : (
+                                  <p className="text-sm leading-7 text-[#275158]">
+                                    {articleDescription ?? "No article link is available."}
+                                  </p>
+                                ),
+                              };
+                            })}
+                            className={[
+                              "overflow-hidden border border-[#d4f1f1]",
+                              "[&_.ant-collapse-content-box]:p-4",
+                              "[&_.ant-collapse-header]:!items-start",
+                              "[&_.ant-collapse-header]:!px-4",
+                              "[&_.ant-collapse-header]:!py-3",
+                              "[&_.ant-collapse-header-text]:text-sm",
+                              "[&_.ant-collapse-header-text]:font-medium",
+                              "[&_.ant-collapse-header-text]:text-[#274f56]",
+                              "[&_.ant-collapse-item]:border-[#d4f1f1]",
+                            ].join(" ")}
+                          />
+                        ) : (
+                          <div className="flex min-h-28 items-center justify-center border border-dashed border-[#cde8e6] bg-[#f7fcfc] px-6 text-center text-sm leading-6 text-slate-500">
+                            No recent news is available for this brand yet.
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
           </div>
         </div>
 
-        <div className="rounded-[2rem] border border-[#d9eeee] bg-white p-6 shadow-[0_20px_50px_rgba(15,23,42,0.07)]">
-          <h2 className="text-xl font-semibold text-slate-900">Tabs</h2>
-          <div className="mt-5 flex flex-wrap gap-3">
-            <Link
-              href={buildBrandPath(entityId, "info")}
-              className={[
-                "border px-4 py-2 text-sm font-medium transition",
-                currentView === "info"
-                  ? "border-[#00b3b3] bg-[#00b3b3] text-white"
-                  : "border-slate-200 text-slate-700 hover:border-[#9adede] hover:text-slate-900",
-              ].join(" ")}
-            >
-              Brand Info
-            </Link>
-            <Link
-              href={buildBrandPath(
-                entityId,
-                "family",
-                selectedFamilyId ?? (families[0] ? resolveEntityId(families[0], "family") : null),
-                selectedYear,
-              )}
-              className={[
-                "border px-4 py-2 text-sm font-medium transition",
-                currentView === "family"
-                  ? "border-[#00b3b3] bg-[#00b3b3] text-white"
-                  : "border-slate-200 text-slate-700 hover:border-[#9adede] hover:text-slate-900",
-              ].join(" ")}
-            >
-              Product Family
-            </Link>
-            <Link
-              href={buildBrandPath(entityId, "discussion")}
-              className={[
-                "border px-4 py-2 text-sm font-medium transition",
-                currentView === "discussion"
-                  ? "border-[#00b3b3] bg-[#00b3b3] text-white"
-                  : "border-slate-200 text-slate-700 hover:border-[#9adede] hover:text-slate-900",
-              ].join(" ")}
-            >
-              Discussion
-            </Link>
-            <Link
-              href={buildBrandPath(entityId, "analytics")}
-              className={[
-                "border px-4 py-2 text-sm font-medium transition",
-                currentView === "analytics"
-                  ? "border-[#00b3b3] bg-[#00b3b3] text-white"
-                  : "border-slate-200 text-slate-700 hover:border-[#9adede] hover:text-slate-900",
-              ].join(" ")}
-            >
-              Analytics
-            </Link>
-          </div>
+        <div>
+          <div className="border border-[#bfecec] bg-[linear-gradient(180deg,#ffffff,#f6fdfd)] p-6 shadow-[0_24px_60px_rgba(0,179,179,0.10)]">
+            <BrandDetailTabs
+              entityId={entityId}
+              activeTab={activeTab}
+              familyHref={familyHref}
+              initialDiscussionCount={discussionCount}
+            />
 
-          <div className="mt-6 rounded-[1.25rem] border border-[#d8eeee] bg-[#f8fcfc] px-4 py-4 text-sm leading-7 text-slate-600">
-            Old route compatibility is preserved here, including
-            `/brand-detail/:bid/family/:fid/:year?` and `/brand-detail/:bid/analystics`.
+            <div className="mt-6">
+              {currentView === "analytics"
+                ? (
+                  <BrandAnalyticsSection
+                    title={title}
+                    stats={stats}
+                    countData={countData}
+                    latestRatedItems={latestRatedItems}
+                  />
+                )
+                : currentView === "discussion"
+                  ? (
+                    <BrandDiscussionPanel
+                      entityId={entityId}
+                      initialExperiences={experiences}
+                    />
+                  )
+                  : currentView === "family"
+                    ? renderFamilyPanel(
+                        entityId,
+                        families,
+                        selectedFamilyId,
+                        selectedYear,
+                        familyItems,
+                      )
+                    : renderInfoPanel(entityId, entity, families, popularItems, latestItems)}
+            </div>
           </div>
         </div>
-      </div>
-
-      <div className="rounded-[2rem] border border-[#d9eeee] bg-white p-6 shadow-[0_20px_50px_rgba(15,23,42,0.07)]">
-        {currentView === "info"
-          ? renderInfoPanel(entityId, entity, families, popularItems, latestItems)
-          : currentView === "family"
-            ? renderFamilyPanel(entityId, families, selectedFamilyId, selectedYear, familyItems)
-            : currentView === "discussion"
-              ? renderDiscussionPanel(entity, experiences)
-              : (
-                <BrandAnalyticsSection
-                  title={title}
-                  stats={stats}
-                  countData={countData}
-                  latestRatedItems={latestRatedItems}
-                />
-              )}
       </div>
     </section>
   );

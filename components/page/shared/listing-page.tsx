@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 
+import { AppButtonLink } from "@/components/page/shared/app-button-link";
 import { FilterSortPopover } from "@/components/page/shared/filter-sort-popover";
 import { PageIntro } from "@/components/page/shared/page-intro";
 import { buildLegacyListPath } from "@/lib/legacy-route";
@@ -10,7 +11,7 @@ import {
   EntityKind,
   formatDateLabel,
   hasBackendOrigin,
-  LegacyEntity,
+  EntityRecord,
   resolveEntityCount,
   resolveEntityDate,
   resolveEntityDescription,
@@ -21,13 +22,13 @@ import {
 
 type ListingPageProps = {
   kind: EntityKind;
-  items: LegacyEntity[];
+  items: EntityRecord[];
   page: number;
   sort: string;
   totalCount: number | null;
 };
 
-function buildSummary(entity: LegacyEntity) {
+function buildSummary(entity: EntityRecord) {
   const bits: string[] = [];
   const count = resolveEntityCount(entity);
   const dateLabel = formatDateLabel(resolveEntityDate(entity));
@@ -74,7 +75,7 @@ export function ListingPage({
       <PageIntro
         eyebrow={`Legacy Route Compatibility • ${config.basePath}`}
         title={config.title}
-        description={`This page keeps the old URL shape while moving the ${config.plural} experience into the Next.js App Router.`}
+        description={`Browse the latest ${config.plural} in one place.`}
         aside={<FilterSortPopover options={sortOptions} />}
       />
 
@@ -82,8 +83,8 @@ export function ListingPage({
         {items.length === 0 ? (
           <div className="rounded-[1.5rem] border border-dashed border-[#b8dddd] bg-[#f6fbfb] px-6 py-12 text-center text-sm leading-7 text-slate-600">
             {hasBackend
-              ? `No ${config.plural} came back from the backend for this view yet.`
-              : `The route is migrated, but the backend origin is not configured in this project yet.`}
+              ? `No ${config.plural} are available for this view yet.`
+              : `This page is temporarily unavailable right now.`}
           </div>
         ) : (
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -95,7 +96,7 @@ export function ListingPage({
               );
               const description =
                 resolveEntityDescription(entity) ??
-                `This ${config.singular} is now rendering through the new Next.js page shell.`;
+                `Explore details and recent activity for this ${config.singular}.`;
               const image = resolveEntityImage(entity);
               const summary = buildSummary(entity);
               const shouldContainImage = kind === "site";
@@ -164,20 +165,21 @@ export function ListingPage({
           </p>
           <div className="flex gap-3">
             {previousHref ? (
-              <Link
+              <AppButtonLink
                 href={previousHref}
-                className="rounded-full border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 transition hover:border-[#9adede] hover:text-slate-900"
+                className="!rounded-full !border-slate-200 !px-4 !text-sm !font-medium !text-slate-700 !shadow-none hover:!border-[#9adede] hover:!text-slate-900"
               >
                 Previous
-              </Link>
+              </AppButtonLink>
             ) : null}
             {nextHref ? (
-              <Link
+              <AppButtonLink
                 href={nextHref}
-                className="rounded-full border border-[#00b3b3] bg-[#00b3b3] px-4 py-2 text-sm font-medium text-white transition hover:bg-[#00989b]"
+                type="primary"
+                className="!rounded-full !border-[#00b3b3] !bg-[#00b3b3] !px-4 !text-sm !font-medium !text-white !shadow-none hover:!border-[#00989b] hover:!bg-[#00989b]"
               >
                 Next
-              </Link>
+              </AppButtonLink>
             ) : null}
           </div>
         </div>

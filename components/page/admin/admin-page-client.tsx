@@ -228,14 +228,18 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
       return;
     }
 
-    if (activeTab === "news") void loadNews();
-    if (activeTab === "item") void loadItems();
-    if (activeTab === "event") void loadEvents();
-    if (activeTab === "request") void loadRequests();
-    if (activeTab === "user") {
-      void loadUsers();
-      void loadPermissions();
-    }
+    const timeoutId = window.setTimeout(() => {
+      if (activeTab === "news") void loadNews();
+      if (activeTab === "item") void loadItems();
+      if (activeTab === "event") void loadEvents();
+      if (activeTab === "request") void loadRequests();
+      if (activeTab === "user") {
+        void loadUsers();
+        void loadPermissions();
+      }
+    }, 0);
+
+    return () => window.clearTimeout(timeoutId);
   }, [
     activeTab,
     canModerate,

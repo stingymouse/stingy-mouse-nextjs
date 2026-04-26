@@ -13,7 +13,16 @@ type DetailHeroStat = {
 
 type DetailHeroStatsProps = {
   stats: DetailHeroStat[];
+  className?: string;
+  badgeClassName?: string;
+  valueClassName?: string;
+  entityId?: string;
+  entityType?: string;
 };
+
+function joinClasses(...classes: Array<string | null | undefined | false>) {
+  return classes.filter(Boolean).join(" ");
+}
 
 const statDisplayOrder = new Map<string, number>([
   ["views", 0],
@@ -80,24 +89,85 @@ function isLikeStat(stat: DetailHeroStat) {
   return token.includes("like");
 }
 
-export function DetailHeroStats({ stats }: DetailHeroStatsProps) {
-  const [mounted, setMounted] = React.useState(false);
+function isWatchingStat(stat: DetailHeroStat) {
+  const token = (stat.kind ?? stat.label).trim().toLowerCase();
+  return token.includes("watch");
+}
+
+function parseCountValue(value: string) {
+  const parsed = Number(value.replace(/[^\d-]/g, ""));
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+export function DetailHeroStats({
+  stats,
+  className,
+  badgeClassName,
+  valueClassName,
+  entityId,
+  entityType,
+}: DetailHeroStatsProps) {
+  const [countOffsets, setCountOffsets] = React.useState({ watch: 0, like: 0 });
+
+  React.useEffect(() => {
+    if (!entityId || !entityType) {
+      return;
+    }
+
+    const handleSocialCountChange = (event: Event) => {
+      const detail = (
+        event as CustomEvent<{
+          entityId?: string;
+          entityType?: string;
+          watchDelta?: number;
+          likeDelta?: number;
+        }>
+      ).detail;
+
+      if (!detail || detail.entityId !== entityId || detail.entityType !== entityType) {
+        return;
+      }
+
+      setCountOffsets((current) => ({
+        watch: current.watch + (detail.watchDelta ?? 0),
+        like: current.like + (detail.likeDelta ?? 0),
+      }));
+    };
+
+    window.addEventListener("entity-social-count-change", handleSocialCountChange);
+    return () => window.removeEventListener("entity-social-count-change", handleSocialCountChange);
+  }, [entityId, entityType]);
+
   const orderedStats = React.useMemo(
     () =>
-      [...stats].sort((left, right) => {
+      [...stats]
+        .map((stat) => {
+          if (isWatchingStat(stat)) {
+            const baseValue = parseCountValue(stat.value);
+            return baseValue === null
+              ? stat
+              : { ...stat, value: Math.max(0, baseValue + countOffsets.watch).toLocaleString() };
+          }
+
+          if (isLikeStat(stat)) {
+            const baseValue = parseCountValue(stat.value);
+            return baseValue === null
+              ? stat
+              : { ...stat, value: Math.max(0, baseValue + countOffsets.like).toLocaleString() };
+          }
+
+          return stat;
+        })
+        .sort((left, right) => {
         const leftToken = (left.kind ?? left.label).trim().toLowerCase();
         const rightToken = (right.kind ?? right.label).trim().toLowerCase();
         const leftRank = statDisplayOrder.get(leftToken) ?? Number.MAX_SAFE_INTEGER;
         const rightRank = statDisplayOrder.get(rightToken) ?? Number.MAX_SAFE_INTEGER;
 
         return leftRank - rightRank;
-      }),
-    [stats],
+        }),
+    [countOffsets.like, countOffsets.watch, stats],
   );
-
-  React.useEffect(() => {
-    setMounted(true);
-  }, []);
 
   if (!stats.length) {
     return null;
@@ -106,12 +176,18 @@ export function DetailHeroStats({ stats }: DetailHeroStatsProps) {
   return (
     <div
       data-component="DetailHeroStats"
-      className="flex flex-wrap gap-2.5 text-sm leading-6 text-[#4a6d73]"
+      className={joinClasses(
+        "flex flex-wrap gap-2.5 text-sm leading-6 text-[#4a6d73]",
+        className,
+      )}
     >
       {orderedStats.map((stat) => {
         const badge = (
           <span
-            className="inline-flex cursor-default items-center gap-2 rounded-full border border-[#d2f0f0] bg-[linear-gradient(180deg,rgba(255,255,255,0.95),rgba(242,251,251,0.95))] px-3 py-1.5 shadow-[0_12px_24px_rgba(0,179,179,0.08)]"
+            className={joinClasses(
+              "inline-flex cursor-default items-center gap-2 rounded-md border border-[#d2f0f0] bg-[linear-gradient(180deg,rgba(255,255,255,0.95),rgba(242,251,251,0.95))] px-3 py-1.5 shadow-[0_12px_24px_rgba(0,179,179,0.08)]",
+              badgeClassName,
+            )}
             aria-label={entityDetailEn.heroStats.tooltip(stat)}
           >
             {getStatImagePath(stat) ? (
@@ -130,21 +206,19 @@ export function DetailHeroStats({ stats }: DetailHeroStatsProps) {
                 {getStatEmoji(stat)}
               </span>
             )}
-            <span className="font-semibold text-[#0a3940]">{stat.value}</span>
+            <span className={joinClasses("font-semibold text-[#0a3940]", valueClassName)}>
+              {stat.value}
+            </span>
           </span>
         );
 
-        return mounted ? (
+        return (
           <Tooltip
             key={`${stat.kind ?? stat.label}-${stat.value}`}
             title={entityDetailEn.heroStats.tooltip(stat)}
           >
             {badge}
           </Tooltip>
-        ) : (
-          <React.Fragment key={`${stat.kind ?? stat.label}-${stat.value}`}>
-            {badge}
-          </React.Fragment>
         );
       })}
     </div>

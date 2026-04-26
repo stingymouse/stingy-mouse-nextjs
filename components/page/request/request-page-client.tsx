@@ -68,7 +68,11 @@ export function RequestPageClient({ initialType }: RequestPageClientProps) {
   }, [form, selectedType]);
 
   React.useEffect(() => {
-    void loadRequests();
+    const timeoutId = window.setTimeout(() => {
+      void loadRequests();
+    }, 0);
+
+    return () => window.clearTimeout(timeoutId);
   }, [loadRequests]);
 
   const onSubmit = React.useCallback(async () => {

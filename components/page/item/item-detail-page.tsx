@@ -3,14 +3,19 @@
 import Link from "next/link";
 
 import { ItemAnalyticsSection } from "@/components/page/item/item-analytics-section";
+import { ItemDetailTabs } from "@/components/page/item/item-detail-tabs";
+import { ItemDiscussionPanel } from "@/components/page/item/item-discussion-panel";
+import { NewsListControls } from "@/components/page/news/news-list-controls";
+import { AppButtonLink } from "@/components/page/shared/app-button-link";
 import { DetailHeroStats } from "@/components/page/shared/detail-hero-stats";
+import { EntitySocialActions } from "@/components/page/shared/entity-social-actions";
 import { EntityImageCarousel } from "@/components/page/shared/entity-image-carousel";
-import { PageIntro } from "@/components/page/shared/page-intro";
+import { MouseRatingDisplay } from "@/components/page/shared/mouse-rating-display";
 import {
   EntityExperienceBundle,
   ItemAnalyticsBundle,
   ItemNewsListBundle,
-  LegacyEntity,
+  EntityRecord,
   formatDateLabel,
   getItemRecommend,
   resolveEntityId,
@@ -21,26 +26,22 @@ import {
 
 type ItemDetailPageProps = {
   entityId: string;
-  entity: LegacyEntity | null;
+  entity: EntityRecord | null;
   analytics: ItemAnalyticsBundle;
-  recommendations: LegacyEntity[];
+  recommendations: EntityRecord[];
   experiences: EntityExperienceBundle | null;
   newsList: ItemNewsListBundle | null;
-  currentView: "overview" | "discussion" | "analytics" | "news";
+  currentView: "overview" | "discussion" | "analytics" | "news" | "resources";
   currentNewsPage: number;
 };
 
-function readNestedEntity(entity: LegacyEntity | null, key: string) {
+function readNestedEntity(entity: EntityRecord | null, key: string) {
   if (!entity) {
     return null;
   }
 
   const value = entity[key];
-  return typeof value === "object" && value ? (value as LegacyEntity) : null;
-}
-
-function readObject(entity: LegacyEntity | null, key: string) {
-  return readNestedEntity(entity, key);
+  return typeof value === "object" && value ? (value as EntityRecord) : null;
 }
 
 function readNumber(value: unknown) {
@@ -51,21 +52,6 @@ function readNumber(value: unknown) {
   if (typeof value === "string") {
     const parsed = Number(value);
     return Number.isFinite(parsed) ? parsed : null;
-  }
-
-  return null;
-}
-
-function readStringValue(entity: LegacyEntity | null, keys: string[]) {
-  if (!entity) {
-    return null;
-  }
-
-  for (const key of keys) {
-    const value = entity[key];
-    if (typeof value === "string" && value.trim()) {
-      return value.trim();
-    }
   }
 
   return null;
@@ -108,47 +94,133 @@ function formatPrice(value: unknown) {
   }).format(value);
 }
 
-function readSocialCount(entity: LegacyEntity | null, key: string) {
-  if (!entity) {
-    return "0";
+function formatRelativeDate(value: string | null) {
+  if (!value) {
+    return null;
   }
 
-  const value = entity[key];
-  if (typeof value === "number" || typeof value === "string") {
-    return String(value);
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) {
+    return null;
   }
 
-  return "0";
+  const diffMs = date.getTime() - Date.now();
+  const diffDays = Math.round(diffMs / (1000 * 60 * 60 * 24));
+  const absDays = Math.abs(diffDays);
+  const formatter = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
+
+  if (absDays >= 365) {
+    return formatter.format(Math.round(diffDays / 365), "year");
+  }
+  if (absDays >= 30) {
+    return formatter.format(Math.round(diffDays / 30), "month");
+  }
+  if (absDays >= 7) {
+    return formatter.format(Math.round(diffDays / 7), "week");
+  }
+
+  return formatter.format(diffDays, "day");
 }
 
-function readExperienceCount(entry: LegacyEntity) {
-  const countValue = entry._count;
-
-  if (typeof countValue === "number") {
-    return countValue;
+function readAverageRating(entity: EntityRecord) {
+  if (
+    typeof entity.rating === "object" &&
+    entity.rating &&
+    "_avg" in entity.rating &&
+    typeof entity.rating._avg === "object" &&
+    entity.rating._avg &&
+    "rating" in entity.rating._avg &&
+    typeof entity.rating._avg.rating === "number"
+  ) {
+    return entity.rating._avg.rating / 2;
   }
 
-  if (typeof countValue === "object" && countValue) {
-    if ("experience_id" in countValue) {
-      return readNumber((countValue as { experience_id?: unknown }).experience_id) ?? 0;
-    }
+  return null;
+}
+
+function readRatingCount(entity: EntityRecord) {
+  if (
+    typeof entity.rating === "object" &&
+    entity.rating &&
+    "_count" in entity.rating &&
+    typeof entity.rating._count === "number"
+  ) {
+    return entity.rating._count;
   }
 
-  return 0;
+  return null;
+}
+
+function readRecommendationImage(item: EntityRecord) {
+  if (
+    typeof item.image === "object" &&
+    item.image &&
+    "imageUrl" in item.image &&
+    typeof item.image.imageUrl === "string" &&
+    item.image.imageUrl.trim()
+  ) {
+    return item.image.imageUrl.trim();
+  }
+
+  return resolveEntityImage(item);
+}
+
+function readRecommendationPriceLabel(item: EntityRecord) {
+  const price =
+    typeof item.price === "object" &&
+    item.price &&
+    "value" in item.price &&
+    (typeof item.price.value === "string" || typeof item.price.value === "number")
+      ? String(item.price.value)
+      : typeof item.price === "string" || typeof item.price === "number"
+        ? String(item.price)
+        : null;
+
+  const shippingCost =
+    Array.isArray(item.shippingOptions) &&
+    item.shippingOptions[0] &&
+    typeof item.shippingOptions[0] === "object" &&
+    item.shippingOptions[0] &&
+    "shippingCost" in item.shippingOptions[0] &&
+    typeof item.shippingOptions[0].shippingCost === "object" &&
+    item.shippingOptions[0].shippingCost &&
+    "value" in item.shippingOptions[0].shippingCost &&
+    (typeof item.shippingOptions[0].shippingCost.value === "string" ||
+      typeof item.shippingOptions[0].shippingCost.value === "number")
+      ? String(item.shippingOptions[0].shippingCost.value)
+      : null;
+
+  if (!price) {
+    return null;
+  }
+
+  if (!shippingCost) {
+    return price;
+  }
+
+  const shippingValue = Number(shippingCost);
+  const shippingLabel =
+    Number.isFinite(shippingValue) && shippingValue === 0
+      ? "Free Shipping"
+      : shippingCost;
+
+  return `${price} + ${shippingLabel}`;
 }
 
 function buildItemPath(
   entityId: string,
-  view: "overview" | "discussion" | "analytics" | "news",
+  view: "overview" | "discussion" | "analytics" | "news" | "resources",
   page = 1,
   sort = "created_at",
+  includeCrawled = false,
 ) {
+  const normalizedView = view === "discussion" ? "overview" : view;
   const pathname =
-    view === "overview"
+    normalizedView === "overview"
       ? `/item-detail/${encodeURIComponent(entityId)}`
-      : `/item-detail/${encodeURIComponent(entityId)}/${view}`;
+      : `/item-detail/${encodeURIComponent(entityId)}/${normalizedView}`;
 
-  if (view !== "news") {
+  if (normalizedView !== "news") {
     return pathname;
   }
 
@@ -159,109 +231,110 @@ function buildItemPath(
   if (sort !== "created_at") {
     params.set("sort", sort);
   }
+  if (includeCrawled) {
+    params.set("includeCrawled", "1");
+  }
 
   const query = params.toString();
   return query ? `${pathname}?${query}` : pathname;
 }
 
-function renderOverviewPanel(
+function renderResourcesPanel(
   entityId: string,
-  entity: LegacyEntity | null,
-  recommendations: LegacyEntity[],
+  latestNews: EntityRecord | null,
+  latestNewsId: string,
+  latestNewsPrice: string | null,
+  latestNewsUpdated: string | null,
+  resources: Array<{ title: string; link: string }>,
+  ebayCards: EntityRecord[],
 ) {
-  const resources = parseResourceLinks(entity?.resources);
-  const relatedNews =
-    entity && Array.isArray(entity.News)
-      ? entity.News.filter((entry): entry is LegacyEntity => typeof entry === "object" && entry !== null)
-      : [];
-  const latestNews = relatedNews[0] ?? null;
-  const latestNewsId = latestNews ? resolveEntityId(latestNews, "") : "";
-  const latestNewsPrice =
-    latestNews &&
-    typeof latestNews.price === "number" &&
-    typeof latestNews.shipping === "number"
-      ? formatPrice(
-          latestNews.price +
-            latestNews.shipping -
-            (typeof latestNews.incentive_amount === "number"
-              ? latestNews.incentive_amount
-              : 0),
-        )
-      : null;
-  const latestNewsUpdated =
-    latestNews && typeof latestNews.updated_at === "string"
-      ? formatDateLabel(latestNews.updated_at)
-      : null;
-  const ebayCards = recommendations.slice(0, 6);
-
   return (
-    <div className="grid gap-6 xl:grid-cols-[0.9fr_1.1fr]">
-      <div className="space-y-6">
-        {latestNews && latestNewsId ? (
-          <div className="rounded-[1.5rem] border border-[#d9eeee] bg-white p-6 shadow-[0_16px_40px_rgba(15,23,42,0.06)]">
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#007c83]">
-              Latest News
-            </p>
-            <h3 className="mt-3 text-xl font-semibold text-slate-900">
+    <div className="space-y-6">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
+        <div className="space-y-6">
+          {latestNews && latestNewsId ? (
+            <div className="border border-[#d4f1f1] bg-[linear-gradient(180deg,#fbffff,#f1fbfb)] p-5">
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#5f99a0]">
+                Latest News
+              </p>
               <Link
-                href={`/news-detail/${latestNewsId}`}
-                className="transition hover:text-[#007c83]"
+                href={`/news-detail/${encodeURIComponent(latestNewsId)}`}
+                className="mt-3 block text-base font-semibold leading-6 text-slate-900 transition hover:text-[#007c83]"
               >
                 {resolveEntityTitle(latestNews, "Latest news")}
               </Link>
-            </h3>
-            <div className="mt-3 flex flex-wrap gap-3 text-sm text-slate-600">
-              {latestNewsUpdated ? <span>{latestNewsUpdated}</span> : null}
-              {latestNewsPrice ? <span>{latestNewsPrice}</span> : null}
+              <div className="mt-3 space-y-1 text-sm leading-6 text-[#3d7177]">
+                {latestNewsUpdated ? <p>{latestNewsUpdated}</p> : null}
+                {latestNewsPrice ? <p>{latestNewsPrice}</p> : null}
+              </div>
+              <AppButtonLink
+                href={buildItemPath(entityId, "news")}
+                type="primary"
+                className="!mt-4 !border-[#00b3b3] !bg-[#00b3b3] !px-4 !py-3 !text-sm !font-semibold !text-white !shadow-none hover:!border-[#00989b] hover:!bg-[#00989b]"
+              >
+                More Related News...
+              </AppButtonLink>
             </div>
-          </div>
-        ) : null}
+          ) : null}
 
-        <div className="rounded-[1.5rem] border border-[#d9eeee] bg-white p-6 shadow-[0_16px_40px_rgba(15,23,42,0.06)]">
-          <div className="flex items-start justify-between gap-4">
-            <div>
-              <h3 className="text-lg font-semibold text-slate-900">Related News</h3>
-              <p className="mt-2 text-sm leading-6 text-slate-600">
-                The old item page opened these inside a modal. This migrated version makes
-                them a first-class view.
+          {resources.length > 0 ? (
+            <div className="border border-[#d4f1f1] bg-[linear-gradient(180deg,#fbffff,#f1fbfb)] p-5">
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#5f99a0]">
+                Useful Links
               </p>
+              <div className="mt-3 space-y-3 text-sm leading-6">
+                {resources.map((resource) => (
+                  <a
+                    key={resource.link}
+                    href={resource.link}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="block text-[#007f88] underline decoration-[#7cd7d5] underline-offset-4 transition hover:text-[#00a3a8]"
+                  >
+                    {resource.title}
+                  </a>
+                ))}
+              </div>
             </div>
-            <Link
-              href={buildItemPath(entityId, "news")}
-              className="border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 transition hover:border-[#9adede] hover:text-slate-900"
-            >
-              View all
-            </Link>
-          </div>
+          ) : null}
 
-          {relatedNews.length > 0 ? (
-            <div className="mt-5 divide-y divide-slate-100">
-              {relatedNews.slice(0, 3).map((item, index) => {
-                const id = resolveEntityId(item, `news-${index + 1}`);
-                const title = resolveEntityTitle(item, `News ${index + 1}`);
-                const image =
-                  Array.isArray(item.media) && typeof item.media[0] === "string"
-                    ? item.media[0]
-                    : null;
-                const created = formatDateLabel(
-                  typeof item.updated_at === "string"
-                    ? item.updated_at
-                    : typeof item.created_at === "string"
-                      ? item.created_at
-                      : null,
-                );
+          {!latestNews && resources.length === 0 ? (
+            <div className="border border-dashed border-[#cde8e6] bg-[#f7fcfc] px-5 py-10 text-sm leading-6 text-slate-500">
+              No additional resources are attached to this item yet.
+            </div>
+          ) : null}
+        </div>
+
+        <div className="border border-[#d4f1f1] bg-[linear-gradient(180deg,#fdffff,#f2fbfb)] p-5">
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#5f99a0]">
+            Real-time eBay Listing
+          </p>
+          {ebayCards.length > 0 ? (
+            <div className="mt-4 grid grid-cols-2 gap-4 xl:grid-cols-3">
+              {ebayCards.map((item, index) => {
+                const image = readRecommendationImage(item);
+                const titleText =
+                  typeof item.title === "string"
+                    ? item.title
+                    : resolveEntityTitle(item, `Listing ${index + 1}`);
+                const href =
+                  typeof item.itemWebUrl === "string" ? item.itemWebUrl : null;
+                const priceLabel = readRecommendationPriceLabel(item);
 
                 return (
-                  <Link
-                    key={id}
-                    href={`/news-detail/${encodeURIComponent(id)}`}
-                    className="grid gap-4 py-4 transition hover:bg-[#fbffff] sm:grid-cols-[6.5rem_1fr]"
+                  <a
+                    key={href ?? `${titleText}-${index}`}
+                    href={href ?? "#"}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="border border-[#d7e8e8] bg-white text-center transition hover:border-[#b1e7e7] hover:bg-[#fbffff]"
+                    title={titleText}
                   >
-                    <div className="h-24 overflow-hidden border border-slate-100 bg-slate-50">
+                    <div className="aspect-square overflow-hidden border-b border-[#d7e8e8] bg-slate-50">
                       {image ? (
                         <img
                           src={image}
-                          alt={title}
+                          alt={titleText}
                           className="h-full w-full object-cover"
                         />
                       ) : (
@@ -270,213 +343,18 @@ function renderOverviewPanel(
                         </div>
                       )}
                     </div>
-                    <div className="min-w-0">
-                      <h4 className="text-base font-semibold text-slate-900">{title}</h4>
-                      {created ? (
-                        <p className="mt-2 text-sm leading-6 text-slate-600">{created}</p>
-                      ) : null}
-                    </div>
-                  </Link>
-                );
-              })}
-            </div>
-          ) : (
-            <div className="mt-5 rounded-[1.25rem] border border-dashed border-[#cde8e6] bg-[#f7fcfc] px-5 py-8 text-sm leading-6 text-slate-500">
-              No related news records are attached to this item yet.
-            </div>
-          )}
-        </div>
-
-        {resources.length > 0 ? (
-          <div className="rounded-[1.5rem] border border-[#d9eeee] bg-white p-6 shadow-[0_16px_40px_rgba(15,23,42,0.06)]">
-            <h3 className="text-lg font-semibold text-slate-900">Useful Links</h3>
-            <div className="mt-4 space-y-3 text-sm leading-6">
-              {resources.map((resource) => (
-                <a
-                  key={resource.link}
-                  href={resource.link}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="block text-slate-700 underline decoration-[#7cd7d5] underline-offset-4 transition hover:text-[#007c83]"
-                >
-                  {resource.title}
-                </a>
-              ))}
-            </div>
-          </div>
-        ) : null}
-      </div>
-
-      <div className="rounded-[1.5rem] border border-[#d9eeee] bg-white p-6 shadow-[0_16px_40px_rgba(15,23,42,0.06)]">
-        <h3 className="text-lg font-semibold text-slate-900">Real-time eBay Listings</h3>
-        <p className="mt-2 text-sm leading-6 text-slate-600">
-          This mirrors the legacy recommendation panel from the old item page.
-        </p>
-        {ebayCards.length > 0 ? (
-          <div className="mt-5 grid gap-4">
-            {ebayCards.map((item, index) => {
-              const image = resolveEntityImage(item);
-              const titleText =
-                typeof item.title === "string"
-                  ? item.title
-                  : resolveEntityTitle(item, `Listing ${index + 1}`);
-              const href =
-                typeof item.itemWebUrl === "string" ? item.itemWebUrl : null;
-              const price =
-                item.price &&
-                typeof item.price === "object" &&
-                "value" in item.price &&
-                typeof item.price.value === "string"
-                  ? item.price.value
-                  : null;
-
-              return (
-                <a
-                  key={href ?? `${titleText}-${index}`}
-                  href={href ?? "#"}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="grid gap-4 border border-slate-100 p-4 transition hover:border-[#b1e7e7] hover:bg-[#fbffff] sm:grid-cols-[84px_1fr]"
-                >
-                  <div className="h-20 overflow-hidden bg-slate-50">
-                    {image ? (
-                      <img
-                        src={image}
-                        alt={titleText}
-                        className="h-full w-full object-cover"
-                      />
-                    ) : (
-                      <div className="flex h-full items-center justify-center text-xs uppercase tracking-[0.18em] text-slate-400">
-                        No image
-                      </div>
-                    )}
-                  </div>
-                  <div>
-                    <p className="text-sm font-semibold text-slate-900">{titleText}</p>
-                    {price ? (
-                      <p className="mt-2 text-sm text-slate-600">${price}</p>
+                    {priceLabel ? (
+                      <p className="px-3 py-2 text-[0.95rem] font-medium text-slate-900">
+                        {priceLabel}
+                      </p>
                     ) : null}
-                  </div>
-                </a>
-              );
-            })}
-          </div>
-        ) : (
-          <div className="mt-5 rounded-[1.25rem] border border-dashed border-[#cde8e6] bg-[#f7fcfc] px-5 py-8 text-sm leading-6 text-slate-500">
-            Recommendation data is not available from the backend right now.
-          </div>
-        )}
-      </div>
-    </div>
-  );
-}
-
-function renderDiscussionPanel(
-  entity: LegacyEntity | null,
-  experiences: EntityExperienceBundle | null,
-) {
-  const social = readObject(entity, "social");
-  const watchers = readNumber(social?.watchings) ?? 0;
-  const likes = readNumber(social?.likecount) ?? 0;
-  const comments = readNumber(social?.commentcount) ?? 0;
-  const reviews = readNumber(social?.reviewcount) ?? 0;
-  const topExperiences = experiences?.all ?? [];
-  const selfExperiences = experiences ? experiences.self : null;
-
-  return (
-    <div className="space-y-6">
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-        {[
-          { label: "Watchers", value: watchers.toLocaleString(), hint: "Users following this item" },
-          { label: "Likes", value: likes.toLocaleString(), hint: "Positive reactions" },
-          { label: "Comments", value: comments.toLocaleString(), hint: "Discussion entries" },
-          { label: "Reviews", value: reviews.toLocaleString(), hint: "Structured rating reviews" },
-        ].map((card) => (
-          <div
-            key={card.label}
-            className="rounded-[1.25rem] border border-[#d8eeee] bg-[linear-gradient(180deg,#ffffff,#f9fdfd)] px-4 py-4"
-          >
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-400">
-              {card.label}
-            </p>
-            <p className="mt-3 text-3xl font-semibold text-slate-900">{card.value}</p>
-            <p className="mt-2 text-sm leading-6 text-slate-600">{card.hint}</p>
-          </div>
-        ))}
-      </div>
-
-      <div className="grid gap-6 xl:grid-cols-[1.05fr_0.95fr]">
-        <div className="rounded-[1.5rem] border border-[#d9eeee] bg-white p-6 shadow-[0_16px_40px_rgba(15,23,42,0.06)]">
-          <h3 className="text-lg font-semibold text-slate-900">Community tags</h3>
-          <p className="mt-2 text-sm leading-6 text-slate-600">
-            These are the most common experience signals users have attached to this item.
-          </p>
-
-          {topExperiences.length > 0 ? (
-            <div className="mt-5 flex flex-wrap gap-3">
-              {topExperiences.map((entry, index) => {
-                const label =
-                  typeof entry.name === "string" ? entry.name : `Experience ${index + 1}`;
-                const count = readExperienceCount(entry);
-
-                return (
-                  <span
-                    key={`${label}-${index}`}
-                    className="rounded-full border border-[#cfeaea] bg-[#f7fcfc] px-4 py-2 text-sm font-medium text-slate-700"
-                  >
-                    {label} {count ? `(${count})` : ""}
-                  </span>
+                  </a>
                 );
               })}
             </div>
           ) : (
-            <div className="mt-5 rounded-[1.25rem] border border-dashed border-[#cfeaea] bg-[#f7fcfc] px-5 py-8 text-sm leading-7 text-slate-600">
-              No experience tags have been recorded for this item yet.
-            </div>
-          )}
-        </div>
-
-        <div className="rounded-[1.5rem] border border-[#d9eeee] bg-white p-6 shadow-[0_16px_40px_rgba(15,23,42,0.06)]">
-          <h3 className="text-lg font-semibold text-slate-900">Your perspective</h3>
-          <p className="mt-2 text-sm leading-6 text-slate-600">
-            The old app let signed-in users add tags, reviews, and comments directly here.
-          </p>
-
-          {selfExperiences === null ? (
-            <div className="mt-5 rounded-[1.25rem] border border-dashed border-[#cfeaea] bg-[#f7fcfc] px-5 py-8 text-sm leading-7 text-slate-600">
-              Sign in to restore your personal item interactions and saved experience tags.
-              <div className="mt-4">
-                <Link
-                  href="/login"
-                  className="inline-flex border border-[#00b3b3] bg-[#00b3b3] px-4 py-2 text-sm font-medium text-white transition hover:bg-[#00989b]"
-                >
-                  Go to Login
-                </Link>
-              </div>
-            </div>
-          ) : selfExperiences.length > 0 ? (
-            <div className="mt-5 flex flex-wrap gap-3">
-              {selfExperiences.map((entry, index) => {
-                const label =
-                  typeof entry.Experience === "object" &&
-                  entry.Experience &&
-                  "name" in entry.Experience &&
-                  typeof entry.Experience.name === "string"
-                    ? entry.Experience.name
-                    : `Tag ${index + 1}`;
-                return (
-                  <span
-                    key={`${label}-${index}`}
-                    className="rounded-full border border-[#cfeaea] bg-[#f7fcfc] px-4 py-2 text-sm font-medium text-slate-700"
-                  >
-                    {label}
-                  </span>
-                );
-              })}
-            </div>
-          ) : (
-            <div className="mt-5 rounded-[1.25rem] border border-dashed border-[#cfeaea] bg-[#f7fcfc] px-5 py-8 text-sm leading-7 text-slate-600">
-              You do not have any saved experience tags on this item yet.
+            <div className="mt-4 border border-dashed border-[#cde8e6] bg-[#f7fcfc] px-4 py-8 text-sm leading-6 text-slate-500">
+              Similar listings are not available right now.
             </div>
           )}
         </div>
@@ -492,89 +370,86 @@ function renderNewsPanel(
 ) {
   const items = newsList?.items ?? [];
   const sort = newsList?.sort ?? "created_at";
+  const includeCrawled = newsList?.includeCrawled ?? false;
   const totalCount = newsList?.totalCount ?? null;
+  const sortOptions = [
+    { label: "Newest First", value: "created_at" },
+    { label: "Most Popular", value: "popular" },
+  ].map((option) => ({
+    label: option.label,
+    href: buildItemPath(entityId, "news", 1, option.value, includeCrawled),
+    active: option.value === sort,
+  }));
   const pageSize = 10;
   const totalPages =
     totalCount && totalCount > 0 ? Math.max(Math.ceil(totalCount / pageSize), 1) : null;
   const previousHref =
     currentNewsPage > 1
-      ? buildItemPath(entityId, "news", currentNewsPage - 1, sort)
+      ? buildItemPath(entityId, "news", currentNewsPage - 1, sort, includeCrawled)
       : null;
   const nextHref =
     totalPages !== null
       ? currentNewsPage < totalPages
-        ? buildItemPath(entityId, "news", currentNewsPage + 1, sort)
+        ? buildItemPath(entityId, "news", currentNewsPage + 1, sort, includeCrawled)
         : null
       : items.length === pageSize
-        ? buildItemPath(entityId, "news", currentNewsPage + 1, sort)
+        ? buildItemPath(entityId, "news", currentNewsPage + 1, sort, includeCrawled)
         : null;
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-4 border-b border-slate-100 pb-6 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex flex-wrap gap-3">
-          {[
-            { label: "Recency", value: "created_at" },
-            { label: "Popularity", value: "popular" },
-          ].map((option) => {
-            const active = option.value === sort;
-
-            return (
-              <Link
-                key={option.value}
-                href={buildItemPath(entityId, "news", 1, option.value)}
-                className={[
-                  "border px-4 py-2 text-sm font-medium transition",
-                  active
-                    ? "border-[#00b3b3] bg-[#00b3b3] text-white"
-                    : "border-slate-200 text-slate-700 hover:border-[#9adede] hover:text-slate-900",
-                ].join(" ")}
-              >
-                Sort by: {option.label}
-              </Link>
-            );
-          })}
-        </div>
-
-        <div className="text-sm text-slate-500">
-          {totalCount !== null
-            ? `${totalCount.toLocaleString()} related news items`
-            : `${items.length.toLocaleString()} loaded`}
-        </div>
-      </div>
+      <NewsListControls
+        sortOptions={sortOptions}
+        groupLabel="Sort"
+        updatesLabel="Auto posted"
+        onLabel="Shown"
+        offLabel="Hidden"
+        toggleHref={buildItemPath(entityId, "news", 1, sort, !includeCrawled)}
+        includeCrawled={includeCrawled}
+      />
 
       {items.length === 0 ? (
         <div className="rounded-[1.5rem] border border-dashed border-[#b8dddd] bg-[#f6fbfb] px-6 py-12 text-center text-sm leading-7 text-slate-600">
-          No item-specific news came back from the backend for this view yet.
+          No related news is available for this item right now.
         </div>
       ) : (
         <div className="divide-y divide-slate-100">
           {items.map((item, index) => {
             const id = resolveEntityId(item, `news-${index + 1}`);
+            const site = readNestedEntity(item, "Site");
+            const siteId = site ? resolveEntityId(site, "") : "";
             const image =
               Array.isArray(item.media) && typeof item.media[0] === "string"
                 ? item.media[0]
                 : null;
             const title = typeof item.title === "string" ? item.title : "News";
-            const site = readNestedEntity(item, "Site");
             const siteName = site ? resolveEntityTitle(site, "Site") : null;
-            const created = formatDateLabel(
+            const created = formatRelativeDate(
               typeof item.created_at === "string" ? item.created_at : null,
             );
+            const averageRating = readAverageRating(item);
+            const ratingCount = readRatingCount(item);
             const popularity =
-              typeof item.count === "string" || typeof item.count === "number"
+              ratingCount === null &&
+              (typeof item.count === "string" || typeof item.count === "number")
                 ? `${item.count} views`
                 : null;
             const price = formatPrice(item.price);
             const shipping = formatPrice(item.shipping);
 
             return (
-              <Link
+              <article
                 key={id}
-                href={`/news-detail/${encodeURIComponent(id)}`}
-                className="grid gap-5 py-5 transition hover:bg-[#fbffff] lg:grid-cols-[9rem_1fr_auto]"
+                className="group relative grid gap-4 py-3 transition hover:bg-[#fbffff] lg:grid-cols-[7.5rem_1fr_auto]"
               >
-                <div className="h-28 overflow-hidden border border-slate-100 bg-slate-50">
+                <Link
+                  href={`/news-detail/${encodeURIComponent(id)}`}
+                  aria-label={`Open ${title}`}
+                  title={title}
+                  className="absolute inset-0 z-10"
+                />
+
+                <div className="relative h-20 overflow-hidden border border-slate-100 bg-slate-50">
                   {image ? (
                     <img
                       src={image}
@@ -585,21 +460,52 @@ function renderNewsPanel(
                     <div className="flex h-full items-center justify-center text-xs uppercase tracking-[0.18em] text-slate-400">
                       No image
                     </div>
-                  )}
+                    )}
                 </div>
 
-                <div className="min-w-0">
-                  <h3 className="text-lg font-semibold leading-7 text-slate-900">
-                    {title}
+                <div className="relative min-w-0">
+                  <h3 className="text-base font-semibold leading-6 text-slate-900">
+                    <span
+                      className="block break-words overflow-hidden"
+                      style={{
+                        display: "-webkit-box",
+                        WebkitBoxOrient: "vertical",
+                        WebkitLineClamp: 2,
+                      }}
+                    >
+                      {title}
+                    </span>
                   </h3>
-                  <div className="mt-2 flex flex-wrap gap-x-4 gap-y-2 text-sm text-slate-600">
-                    {siteName ? <span>{siteName}</span> : null}
+                  <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-[0.8125rem] text-slate-600">
                     {created ? <span>{created}</span> : null}
-                    {popularity ? <span>{popularity}</span> : null}
+                    {siteName ? (
+                      siteId ? (
+                        <Link
+                          href={`/site-detail/${encodeURIComponent(siteId)}`}
+                          className="relative z-20 transition hover:text-[#007c83]"
+                          style={{ cursor: "alias" }}
+                        >
+                          {siteName}
+                        </Link>
+                      ) : (
+                        <span>{siteName}</span>
+                      )
+                    ) : null}
+                    {ratingCount !== null ? (
+                      <MouseRatingDisplay
+                        value={averageRating}
+                        count={ratingCount}
+                        simple
+                        className="text-[0.8125rem]"
+                      />
+                    ) : null}
+                    {popularity ? (
+                      <span>{popularity}</span>
+                    ) : null}
                   </div>
                 </div>
 
-                <div className="flex flex-col items-start gap-2 text-sm lg:items-end">
+                <div className="relative flex flex-col items-start gap-1 text-sm lg:items-end">
                   {price ? (
                     <span className="font-semibold text-slate-900">{price}</span>
                   ) : null}
@@ -607,7 +513,7 @@ function renderNewsPanel(
                     <span className="text-slate-500">Shipping {shipping}</span>
                   ) : null}
                 </div>
-              </Link>
+              </article>
             );
           })}
         </div>
@@ -618,24 +524,25 @@ function renderNewsPanel(
           Page {currentNewsPage}
           {totalPages !== null ? ` of ${totalPages}` : ""}
         </p>
-        <div className="flex gap-3">
-          {previousHref ? (
-            <Link
-              href={previousHref}
-              className="border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 transition hover:border-[#9adede] hover:text-slate-900"
-            >
-              Previous
-            </Link>
-          ) : null}
-          {nextHref ? (
-            <Link
-              href={nextHref}
-              className="border border-[#00b3b3] bg-[#00b3b3] px-4 py-2 text-sm font-medium text-white transition hover:bg-[#00989b]"
-            >
-              Next
-            </Link>
-          ) : null}
-        </div>
+          <div className="flex gap-3">
+            {previousHref ? (
+              <AppButtonLink
+                href={previousHref}
+                className="!border-slate-200 !px-4 !text-sm !font-medium !text-slate-700 !shadow-none hover:!border-[#9adede] hover:!text-slate-900"
+              >
+                Previous
+              </AppButtonLink>
+            ) : null}
+            {nextHref ? (
+              <AppButtonLink
+                href={nextHref}
+                type="primary"
+                className="!border-[#00b3b3] !bg-[#00b3b3] !px-4 !text-sm !font-medium !text-white !shadow-none hover:!border-[#00989b] hover:!bg-[#00989b]"
+              >
+                Next
+              </AppButtonLink>
+            ) : null}
+          </div>
       </div>
     </div>
   );
@@ -659,10 +566,9 @@ export function ItemDetailPage({
       ? entity.description
       : "<p>No item description is available yet.</p>";
   const media = resolveEntityImages(entity);
-  const resources = parseResourceLinks(entity?.resources);
   const social =
     entity && typeof entity.social === "object" && entity.social
-      ? (entity.social as LegacyEntity)
+      ? (entity.social as EntityRecord)
       : null;
   const year =
     entity &&
@@ -692,13 +598,8 @@ export function ItemDetailPage({
     "rating" in social.ratings._avg
       ? readNumber((social.ratings._avg as { rating?: unknown }).rating)
       : null;
-  const subtitle = [
-    brand ? resolveEntityTitle(brand, "Brand") : null,
-    family ? resolveEntityTitle(family, "Family") : null,
-    year,
-  ]
-    .filter(Boolean)
-    .join(" • ");
+  const discussionCount =
+    (readNumber(social?.commentcount) ?? 0) + (readNumber(social?.reviewcount) ?? 0);
   const heroStats = [
     {
       label: "watching",
@@ -726,158 +627,199 @@ export function ItemDetailPage({
       kind: "views",
     },
   ];
+  const activeTab =
+    currentView === "analytics"
+      ? "analytics"
+      : currentView === "news"
+        ? "news"
+        : currentView === "resources"
+          ? "resources"
+        : "discussion";
+  const resources = parseResourceLinks(entity?.resources);
+  const relatedNews =
+    entity && Array.isArray(entity.News)
+      ? entity.News.filter(
+          (entry): entry is EntityRecord => typeof entry === "object" && entry !== null,
+        )
+      : [];
+  const latestNews = relatedNews[0] ?? null;
+  const latestNewsId = latestNews ? resolveEntityId(latestNews, "") : "";
+  const latestNewsPrice =
+    latestNews &&
+    typeof latestNews.price === "number" &&
+    typeof latestNews.shipping === "number"
+      ? formatPrice(
+          latestNews.price +
+            latestNews.shipping -
+            (typeof latestNews.incentive_amount === "number"
+              ? latestNews.incentive_amount
+              : 0),
+        )
+      : null;
+  const latestNewsUpdated =
+    latestNews && typeof latestNews.updated_at === "string"
+      ? formatDateLabel(latestNews.updated_at)
+      : null;
+  const ebayCards = recommendations.slice(0, 6);
+  const descriptionBlockClasses = [
+    "policy-prose max-w-none overflow-auto text-[15px] leading-7 text-[#24484e]",
+    "[&_table]:w-full [&_table]:border-separate [&_table]:border-spacing-y-1",
+    "[&_td]:px-4 [&_td]:py-2 [&_td]:align-top",
+    "[&_td:nth-child(odd)]:font-semibold [&_td:nth-child(odd)]:text-slate-900",
+    "[&_tr:nth-child(odd)]:bg-[#ececec]",
+    "[&_a]:text-[#0aa8ae] [&_a]:no-underline hover:[&_a]:underline",
+    "[&_p]:my-0 [&_ul]:my-0 [&_ol]:my-0",
+  ].join(" ");
+
   return (
-    <section className="space-y-8">
-      <PageIntro
-        eyebrow="Item Detail"
-        title={title}
-        subtitle={<DetailHeroStats stats={heroStats} />}
-        compact
+    <section className="relative pt-8 lg:pt-10">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[44rem] bg-[radial-gradient(circle_at_top_left,rgba(0,179,179,0.18),transparent_34%),radial-gradient(circle_at_top_right,rgba(0,179,179,0.10),transparent_28%),linear-gradient(180deg,#f7ffff_0%,#eefcfc_42%,#f8fefe_100%)]"
       />
 
-      <div className="grid gap-6 xl:grid-cols-[1.1fr_0.9fr]">
-        <div className="overflow-hidden rounded-[2rem] border border-[#d9eeee] bg-white shadow-[0_20px_50px_rgba(15,23,42,0.07)]">
-          <div className="grid gap-0 lg:grid-cols-[0.9fr_1.1fr]">
-            <div className="bg-[linear-gradient(135deg,#d8f5f5,#f5fbfb)] p-6">
-              <EntityImageCarousel
-                images={media}
-                alt={title}
-                fit="contain"
-                className="h-full"
-                frameClassName="flex min-h-[22rem] items-center justify-center overflow-hidden border border-white/70 bg-white/60 p-4"
-                imageClassName="max-h-[20rem]"
-                emptyClassName="min-h-[22rem] border border-dashed border-[#cde8e6] bg-[#f7fcfc]"
-              />
-            </div>
+      <div className="space-y-6">
+        <div className="min-w-0">
+          <div className="flex h-full flex-col overflow-hidden border border-[#bfecec] bg-[linear-gradient(180deg,#ffffff,#f6fdfd)] shadow-[0_24px_60px_rgba(0,179,179,0.10)]">
+            <div className="flex flex-1 flex-col gap-6 p-6">
+              <div className="grid gap-6 xl:grid-cols-[24rem_minmax(0,1fr)]">
+                <div className="min-w-0">
+                  <div className="space-y-4">
+                    <EntityImageCarousel
+                      images={media}
+                      alt={title}
+                      fit="contain"
+                      className="h-full"
+                      frameClassName="flex min-h-[25rem] items-center justify-center border border-[#d4f1f1] bg-white p-5"
+                      imageClassName="max-h-[23rem]"
+                      emptyClassName="min-h-[25rem] border border-dashed border-[#d4f1f1] bg-[#f7fcfc]"
+                    />
+                    <EntitySocialActions
+                      entityId={entityId}
+                      entityType="item"
+                      className="border border-[#d4f1f1] bg-[linear-gradient(180deg,#fbffff,#f1fbfb)] p-0 shadow-none"
+                    />
+                  </div>
+                </div>
 
-            <div className="space-y-6 p-8">
-              {subtitle ? (
-                <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[#007c83]">
-                  {subtitle}
-                </p>
-              ) : null}
+                <div className="min-w-0">
+                  <h1 className="text-3xl font-semibold tracking-[-0.03em] text-slate-900 sm:text-[2.35rem]">
+                    {title}
+                  </h1>
 
-              <div className="space-y-3">
-                <h2 className="text-3xl font-semibold text-slate-900">{title}</h2>
-                <div className="flex flex-wrap gap-3">
-                  {brand && brandId ? (
-                    <Link
-                      href={`/brand-detail/${brandId}`}
-                      className="rounded-full bg-[#eaf9f8] px-4 py-2 text-sm font-medium text-[#007c83]"
-                    >
-                      {resolveEntityTitle(brand, "Brand")}
-                    </Link>
-                  ) : null}
-                  {family && brandId && familyId ? (
-                    <Link
-                      href={`/brand-detail/${brandId}/family/${familyId}${year ? `/${encodeURIComponent(year)}` : ""}`}
-                      className="rounded-full border border-[#cfeaea] bg-[#f7fcfc] px-4 py-2 text-sm font-medium text-slate-700 transition hover:border-[#9adede] hover:text-slate-900"
-                    >
-                      {resolveEntityTitle(family, "Family")}
-                    </Link>
-                  ) : null}
+                  <div className="mt-3">
+                    <DetailHeroStats stats={heroStats} entityId={entityId} entityType="item" />
+                  </div>
+
+                  <div className="mt-5 grid gap-px overflow-hidden border border-[#cceff0] bg-[#cceff0] sm:grid-cols-2">
+                    <div className="bg-[linear-gradient(180deg,#f8ffff,#eefbfb)] px-5 py-4 text-sm leading-7 text-[#2a5960]">
+                      <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#5f99a0]">
+                        Brand
+                      </p>
+                      {brand && brandId ? (
+                        <Link
+                          href={`/brand-detail/${brandId}`}
+                          className="mt-2 inline-block font-semibold text-[#007f88] transition hover:text-[#00a3a8]"
+                        >
+                          {resolveEntityTitle(brand, "Brand")}
+                        </Link>
+                      ) : (
+                        <p className="mt-2">Unknown</p>
+                      )}
+                    </div>
+                    <div className="bg-[linear-gradient(180deg,#f8ffff,#eefbfb)] px-5 py-4 text-sm leading-7 text-[#2a5960]">
+                      <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#5f99a0]">
+                        Family
+                      </p>
+                      {family && brandId && familyId ? (
+                        <Link
+                          href={`/brand-detail/${brandId}/family/${familyId}`}
+                          className="mt-2 inline-block font-semibold text-[#007f88] transition hover:text-[#00a3a8]"
+                        >
+                          {resolveEntityTitle(family, "Family")}
+                        </Link>
+                      ) : (
+                        <p className="mt-2">Unknown</p>
+                      )}
+                    </div>
+                    {(year || model) ? (
+                      <div className="bg-[linear-gradient(180deg,#f8ffff,#eefbfb)] px-5 py-4 text-sm leading-7 text-[#2a5960]">
+                        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#5f99a0]">
+                          Year / Model
+                        </p>
+                        <div className="mt-2 flex flex-wrap gap-x-3">
+                          {year && brandId && familyId ? (
+                            <Link
+                              href={`/brand-detail/${brandId}/family/${familyId}/${encodeURIComponent(year)}`}
+                              className="font-semibold text-[#007f88] transition hover:text-[#00a3a8]"
+                            >
+                              {year}
+                            </Link>
+                          ) : year ? (
+                            <span className="font-semibold text-[#007f88]">{year}</span>
+                          ) : null}
+                          {model ? <span>{model}</span> : null}
+                        </div>
+                      </div>
+                    ) : null}
+                    {barcodeType && barcode ? (
+                      <div className="bg-[linear-gradient(180deg,#f8ffff,#eefbfb)] px-5 py-4 text-sm leading-7 text-[#2a5960]">
+                        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#5f99a0]">
+                          {barcodeType}
+                        </p>
+                        <p className="mt-2 font-semibold text-[#007f88]">{barcode}</p>
+                      </div>
+                    ) : null}
+                  </div>
+
+                  <div className="flex-1 border border-[#d4f1f1] bg-[linear-gradient(180deg,#fdffff,#f2fbfb)] p-6">
+                    <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#5f99a0]">
+                      Description
+                    </p>
+                    <div
+                      className={`${descriptionBlockClasses} mt-4`}
+                      dangerouslySetInnerHTML={{ __html: description }}
+                    />
+                  </div>
                 </div>
               </div>
-
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div className="rounded-[1.25rem] border border-[#d8eeee] bg-[#f8fcfc] px-4 py-4">
-                  <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-400">
-                    Rating
-                  </p>
-                  <p className="mt-2 text-sm text-slate-700">
-                    {rating !== null ? (rating / 2).toFixed(2) : "N/A"}
-                  </p>
-                </div>
-                <div className="rounded-[1.25rem] border border-[#d8eeee] bg-[#f8fcfc] px-4 py-4">
-                  <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-400">
-                    Views
-                  </p>
-                  <p className="mt-2 text-sm text-slate-700">
-                    {(views ?? 0).toLocaleString()}
-                  </p>
-                </div>
-                <div className="rounded-[1.25rem] border border-[#d8eeee] bg-[#f8fcfc] px-4 py-4">
-                  <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-400">
-                    Watchings
-                  </p>
-                  <p className="mt-2 text-sm text-slate-700">
-                    {readSocialCount(social, "watchings")}
-                  </p>
-                </div>
-                <div className="rounded-[1.25rem] border border-[#d8eeee] bg-[#f8fcfc] px-4 py-4">
-                  <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-400">
-                    Likes
-                  </p>
-                  <p className="mt-2 text-sm text-slate-700">
-                    {readSocialCount(social, "likecount")}
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex flex-wrap gap-4 text-sm leading-7 text-slate-600">
-                {model ? <span>Model: {model}</span> : null}
-                {barcodeType && barcode ? <span>{barcodeType}: {barcode}</span> : null}
-                {social && "commentcount" in social ? (
-                  <span>Comments: {readSocialCount(social, "commentcount")}</span>
-                ) : null}
-                {social && "reviewcount" in social ? (
-                  <span>Reviews: {readSocialCount(social, "reviewcount")}</span>
-                ) : null}
-              </div>
-
-              <div
-                className="policy-prose max-w-none"
-                dangerouslySetInnerHTML={{ __html: description }}
-              />
             </div>
           </div>
         </div>
 
-        <div className="rounded-[2rem] border border-[#d9eeee] bg-white p-6 shadow-[0_20px_50px_rgba(15,23,42,0.07)]">
-          <h2 className="text-xl font-semibold text-slate-900">Views</h2>
-          <div className="mt-5 flex flex-wrap gap-3">
-            {[
-              { label: "Overview", view: "overview" as const },
-              { label: "Discussion", view: "discussion" as const },
-              { label: "Analytics", view: "analytics" as const },
-              { label: "Related News", view: "news" as const },
-            ].map((tab) => (
-              <Link
-                key={tab.view}
-                href={buildItemPath(entityId, tab.view)}
-                className={[
-                  "border px-4 py-2 text-sm font-medium transition",
-                  currentView === tab.view
-                    ? "border-[#00b3b3] bg-[#00b3b3] text-white"
-                    : "border-slate-200 text-slate-700 hover:border-[#9adede] hover:text-slate-900",
-                ].join(" ")}
-              >
-                {tab.label}
-              </Link>
-            ))}
-          </div>
+        <div>
+          <div className="border border-[#bfecec] bg-[linear-gradient(180deg,#ffffff,#f6fdfd)] p-6 shadow-[0_24px_60px_rgba(0,179,179,0.10)]">
+            <ItemDetailTabs
+              entityId={entityId}
+              activeTab={activeTab}
+              initialDiscussionCount={discussionCount}
+            />
 
-          <div className="mt-6 rounded-[1.25rem] border border-[#d8eeee] bg-[#f8fcfc] px-4 py-4 text-sm leading-7 text-slate-600">
-            The old item page used in-page tabs. This migration keeps the same content
-            areas, but gives them shareable App Router URLs.
+            <div className="mt-6">
+              {currentView === "analytics"
+                ? <ItemAnalyticsSection entity={entity} analytics={analytics} />
+                : currentView === "news"
+                  ? renderNewsPanel(entityId, newsList, currentNewsPage)
+                  : currentView === "resources"
+                    ? renderResourcesPanel(
+                        entityId,
+                        latestNews,
+                        latestNewsId,
+                        latestNewsPrice,
+                        latestNewsUpdated,
+                        resources,
+                        ebayCards,
+                      )
+                  : <ItemDiscussionPanel entityId={entityId} initialExperiences={experiences} />}
+            </div>
           </div>
         </div>
-      </div>
-
-      <div className="rounded-[2rem] border border-[#d9eeee] bg-white p-6 shadow-[0_20px_50px_rgba(15,23,42,0.07)]">
-        {currentView === "overview"
-          ? renderOverviewPanel(entityId, entity, recommendations)
-          : currentView === "discussion"
-            ? renderDiscussionPanel(entity, experiences)
-            : currentView === "analytics"
-              ? <ItemAnalyticsSection entity={entity} analytics={analytics} />
-              : renderNewsPanel(entityId, newsList, currentNewsPage)}
       </div>
     </section>
   );
 }
 
-export async function buildItemRecommendations(entity: LegacyEntity | null) {
+export async function buildItemRecommendations(entity: EntityRecord | null) {
   const name = entity && typeof entity.name === "string" ? entity.name : null;
   if (!name) {
     return [];

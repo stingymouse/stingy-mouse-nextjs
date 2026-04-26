@@ -1,9 +1,10 @@
-/* eslint-disable @next/next/no-img-element */
-
 import Link from "next/link";
 
+import { ClampedTextTooltip } from "@/components/page/shared/clamped-text-tooltip";
 import { NewsAnalyticsSection } from "@/components/page/news/news-analytics-section";
 import { NewsDiscussionPanel } from "@/components/page/news/news-discussion-panel";
+import { NewsDetailTabs } from "@/components/page/news/news-detail-tabs";
+import { CommodityCondition } from "@/components/page/shared/commodity-condition";
 import { DetailHeroStats } from "@/components/page/shared/detail-hero-stats";
 import { EntitySocialActions } from "@/components/page/shared/entity-social-actions";
 import { EntityImageCarousel } from "@/components/page/shared/entity-image-carousel";
@@ -12,17 +13,16 @@ import { StatusChip } from "@/components/page/shared/status-chip";
 import { newsDetailEn } from "@/i18n/en/news-detail";
 import {
   EntityExperienceBundle,
-  LegacyEntity,
+  EntityRecord,
   NewsAnalyticsBundle,
   formatDateLabel,
   resolveEntityId,
   resolveEntityImages,
-  resolveEntityTitle,
 } from "@/lib/stingy-mouse-api";
 
 type NewsDetailPageProps = {
   entityId: string;
-  entity: LegacyEntity | null;
+  entity: EntityRecord | null;
   analytics: NewsAnalyticsBundle;
   experiences: EntityExperienceBundle | null;
   currentView: "overview" | "discussion" | "analytics";
@@ -62,11 +62,7 @@ function readNumber(value: unknown) {
   return null;
 }
 
-function readObject(value: unknown) {
-  return typeof value === "object" && value ? (value as LegacyEntity) : null;
-}
-
-function readBuyingConditions(entity: LegacyEntity | null) {
+function readBuyingConditions(entity: EntityRecord | null) {
   if (!entity || !Array.isArray(entity.buying_condition)) {
     return [];
   }
@@ -74,69 +70,6 @@ function readBuyingConditions(entity: LegacyEntity | null) {
   return entity.buying_condition.filter(
     (entry): entry is string => typeof entry === "string" && entry.trim().length > 0,
   );
-}
-
-function getConditionTone(condition: string) {
-  const normalized = condition.trim().toLowerCase();
-
-  if (normalized.includes("new") || normalized.includes("like new")) {
-    return "border-[#bfe8d4] bg-[#f1fbf5] text-[#1f7a4d]";
-  }
-  if (normalized.includes("refurb") || normalized.includes("renewed")) {
-    return "border-[#cfe3fb] bg-[#f4f9ff] text-[#245f9d]";
-  }
-  if (normalized.includes("open")) {
-    return "border-[#f4dfb3] bg-[#fff9ed] text-[#996515]";
-  }
-  if (normalized.includes("used") || normalized.includes("pre-owned")) {
-    return "border-[#d8dbe6] bg-[#f7f8fb] text-[#4b5563]";
-  }
-
-  return "border-[#cfeaea] bg-white text-slate-700";
-}
-
-function getConditionEmoji(condition: string | null) {
-  const normalized = condition?.trim().toLowerCase() ?? "";
-
-  if (!normalized) {
-    return "📦";
-  }
-  if (normalized.includes("new") || normalized.includes("like new")) {
-    return "🆕";
-  }
-  if (normalized.includes("refurb") || normalized.includes("renewed")) {
-    return "♻️";
-  }
-  if (normalized.includes("open")) {
-    return "📦";
-  }
-  if (normalized.includes("used") || normalized.includes("pre-owned")) {
-    return "🔁";
-  }
-
-  return "🏷️";
-}
-
-function getConditionDescription(condition: string | null) {
-  const normalized = condition?.trim().toLowerCase() ?? "";
-
-  if (!normalized) {
-    return newsDetailEn.conditions.noExplicitLabel;
-  }
-  if (normalized.includes("new") || normalized.includes("like new")) {
-    return newsDetailEn.conditions.factoryNew;
-  }
-  if (normalized.includes("refurb") || normalized.includes("renewed")) {
-    return newsDetailEn.conditions.refurbished;
-  }
-  if (normalized.includes("open")) {
-    return newsDetailEn.conditions.openBox;
-  }
-  if (normalized.includes("used") || normalized.includes("pre-owned")) {
-    return newsDetailEn.conditions.used;
-  }
-
-  return newsDetailEn.conditions.labeledAs(condition);
 }
 
 function formatRelativeTimeLabel(value: string | null) {
@@ -165,15 +98,6 @@ function formatRelativeTimeLabel(value: string | null) {
   }
 
   return formatter.format(diffDays, "day");
-}
-
-function buildNewsPath(
-  entityId: string,
-  view: "overview" | "discussion" | "analytics",
-) {
-  return view === "overview"
-    ? `/news-detail/${encodeURIComponent(entityId)}`
-    : `/news-detail/${encodeURIComponent(entityId)}/${view}`;
 }
 
 export function NewsDetailPage({
@@ -244,6 +168,11 @@ export function NewsDetailPage({
     typeof social.ratings._avg.rating === "number"
       ? social.ratings._avg.rating / 2
       : null;
+  const reviewCount =
+    social && "reviewcount" in social
+      ? readNumber((social as { reviewcount?: unknown }).reviewcount) ?? 0
+      : 0;
+  const discussionCount = commentCount + reviewCount;
   const updated =
     entity && typeof entity.updated_at === "string"
       ? formatDateLabel(entity.updated_at)
@@ -255,11 +184,11 @@ export function NewsDetailPage({
   const eventName = entity ? readNestedName(entity.Event) : null;
   const itemId =
     entity && typeof entity.Item === "object" && entity.Item
-      ? resolveEntityId(entity.Item as LegacyEntity, "")
+      ? resolveEntityId(entity.Item as EntityRecord, "")
       : "";
   const siteId =
     entity && typeof entity.Site === "object" && entity.Site
-      ? resolveEntityId(entity.Site as LegacyEntity, "")
+      ? resolveEntityId(entity.Site as EntityRecord, "")
       : "";
   const brandId =
     entity &&
@@ -268,7 +197,7 @@ export function NewsDetailPage({
     "Brand" in entity.Item &&
     typeof entity.Item.Brand === "object" &&
     entity.Item.Brand
-      ? resolveEntityId(entity.Item.Brand as LegacyEntity, "")
+      ? resolveEntityId(entity.Item.Brand as EntityRecord, "")
       : "";
   const buyingConditions = readBuyingConditions(entity);
   const expired = entity && "expired" in entity ? Boolean(entity.expired) : false;
@@ -279,7 +208,7 @@ export function NewsDetailPage({
       : null;
   const authorId =
     entity && typeof entity.User === "object" && entity.User
-      ? resolveEntityId(entity.User as LegacyEntity, "")
+      ? resolveEntityId(entity.User as EntityRecord, "")
       : "";
   const activeTab = currentView === "analytics" ? "analytics" : "discussion";
   const heroStats = [
@@ -302,8 +231,8 @@ export function NewsDetailPage({
       />
       <PageIntro
         eyebrow={newsDetailEn.page.eyebrow}
-        title={title}
-        subtitle={<DetailHeroStats stats={heroStats} />}
+        title={<ClampedTextTooltip text={title} />}
+        subtitle={<DetailHeroStats stats={heroStats} entityId={entityId} entityType="news" />}
         aside={
           <div className="text-left lg:min-w-[15rem] lg:text-right">
             {formalPrice ? (
@@ -382,12 +311,7 @@ export function NewsDetailPage({
                     {newsDetailEn.page.meta.condition}
                   </p>
                   <div className="mt-3 flex flex-wrap gap-2">
-                    <StatusChip
-                      label={conditionName ?? newsDetailEn.page.meta.unknown}
-                      emoji={getConditionEmoji(conditionName)}
-                      description={getConditionDescription(conditionName)}
-                      className={getConditionTone(conditionName ?? newsDetailEn.page.meta.unknown)}
-                    />
+                    <CommodityCondition condition={conditionName} />
                     {ymmv ? (
                       <StatusChip
                         label={newsDetailEn.conditions.ymmv.label}
@@ -531,41 +455,15 @@ export function NewsDetailPage({
       </div>
 
       <div className="border border-[#bfecec] bg-[linear-gradient(180deg,#ffffff,#f6fdfd)] p-6 shadow-[0_24px_60px_rgba(0,179,179,0.10)]">
-        <div className="flex flex-wrap gap-6 border-b border-[#d8f2f2] pb-4">
-          {[
-            { label: newsDetailEn.page.tabs.discussion, view: "discussion" as const },
-            { label: newsDetailEn.page.tabs.analytics, view: "analytics" as const },
-          ].map((tab) => (
-            <Link
-              key={tab.view}
-              href={tab.view === "discussion" ? buildNewsPath(entityId, "overview") : buildNewsPath(entityId, tab.view)}
-              data-nav-link="true"
-              className={[
-                "relative pb-2 text-base font-medium transition",
-                activeTab === tab.view
-                  ? "text-[#00a3a8]"
-                  : "text-[#4a6d73] hover:text-[#06363d]",
-              ].join(" ")}
-            >
-              {tab.label}
-              <span
-                aria-hidden="true"
-                className={[
-                  "absolute bottom-0 left-0 h-[1.5px] w-full bg-[#00a3a8] transition-transform duration-300 ease-out",
-                  activeTab === tab.view ? "origin-left scale-x-100" : "origin-right scale-x-0",
-                ].join(" ")}
-              />
-            </Link>
-          ))}
-        </div>
+        <NewsDetailTabs
+          entityId={entityId}
+          activeTab={activeTab}
+          initialDiscussionCount={discussionCount}
+        />
 
         <div className="mt-6">
           {activeTab === "discussion" ? (
-            <NewsDiscussionPanel
-              entityId={entityId}
-              entity={entity}
-              initialExperiences={experiences}
-            />
+            <NewsDiscussionPanel entityId={entityId} initialExperiences={experiences} />
           ) : (
             <NewsAnalyticsSection entity={entity} analytics={analytics} />
           )}

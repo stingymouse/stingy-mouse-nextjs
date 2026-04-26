@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 
-import { FilterSortPopover } from "@/components/page/shared/filter-sort-popover";
-import { MouseRatingDisplay } from "@/components/page/shared/mouse-rating-display";
+import { BrandListControls } from "@/components/page/brand/brand-list-controls";
+import { AppButtonLink } from "@/components/page/shared/app-button-link";
 import { PageIntro } from "@/components/page/shared/page-intro";
 import { getAppMessages } from "@/i18n/get-app-messages";
 import type { SupportedLocale } from "@/i18n/locale";
@@ -11,21 +11,21 @@ import { buildLegacyListPath } from "@/lib/legacy-route";
 import {
   entityListConfig,
   hasBackendOrigin,
-  LegacyEntity,
+  EntityRecord,
   resolveEntityId,
   resolveEntityImage,
   resolveEntityTitle,
 } from "@/lib/stingy-mouse-api";
 
 type BrandListPageProps = {
-  items: LegacyEntity[];
+  items: EntityRecord[];
   page: number;
   sort: string;
   totalCount: number | null;
   locale: SupportedLocale;
 };
 
-function readAverageRating(entity: LegacyEntity) {
+function readAverageRating(entity: EntityRecord) {
   if (
     typeof entity.rating === "object" &&
     entity.rating &&
@@ -41,7 +41,52 @@ function readAverageRating(entity: LegacyEntity) {
   return null;
 }
 
-function readRatingCount(entity: LegacyEntity) {
+function readLikeCount(entity: EntityRecord) {
+  if (typeof entity.likecount === "number" && Number.isFinite(entity.likecount)) {
+    return entity.likecount;
+  }
+
+  if (typeof entity.likecount === "string") {
+    const parsed = Number(entity.likecount);
+    return Number.isFinite(parsed) ? parsed : 0;
+  }
+
+  if (
+    typeof entity.social === "object" &&
+    entity.social &&
+    "likecount" in entity.social &&
+    typeof entity.social.likecount === "number" &&
+    Number.isFinite(entity.social.likecount)
+  ) {
+    return entity.social.likecount;
+  }
+
+  if (
+    typeof entity.social === "object" &&
+    entity.social &&
+    "likecount" in entity.social &&
+    typeof entity.social.likecount === "string"
+  ) {
+    const parsed = Number(entity.social.likecount);
+    return Number.isFinite(parsed) ? parsed : 0;
+  }
+
+  return 0;
+}
+
+function formatCompactRating(rating: number | null, ratingCount: number | null) {
+  if (rating === null) {
+    return "N/A";
+  }
+
+  if (typeof ratingCount === "number" && Number.isFinite(ratingCount)) {
+    return `${rating.toFixed(1)} (${ratingCount})`;
+  }
+
+  return rating.toFixed(1);
+}
+
+function readRatingCount(entity: EntityRecord) {
   if (
     typeof entity.rating === "object" &&
     entity.rating &&
@@ -89,9 +134,8 @@ export function BrandListPage({
         eyebrow={messages.eyebrow}
         title={messages.title}
         aside={
-          <FilterSortPopover
-            options={sortOptions}
-            buttonLabel={listingMessages.filterSortButton}
+          <BrandListControls
+            sortOptions={sortOptions}
             groupLabel={appMessages.filterSort.sort}
           />
         }
@@ -113,41 +157,66 @@ export function BrandListPage({
               const image = resolveEntityImage(brand);
               const rating = readAverageRating(brand);
               const ratingCount = readRatingCount(brand);
+              const likeCount = readLikeCount(brand);
 
               return (
                 <Link
                   key={id}
                   href={`/brand-detail/${encodeURIComponent(id)}`}
-                  className="group overflow-hidden border border-slate-200 bg-[linear-gradient(180deg,#ffffff,#fbffff)] transition hover:-translate-y-1 hover:border-[#b1e7e7] hover:shadow-[0_18px_45px_rgba(0,179,179,0.12)]"
+                  data-nav-link="true"
+                  className="group flex h-full flex-col border border-slate-200 bg-[linear-gradient(180deg,#ffffff,#fbffff)] no-underline transition hover:border-[#b1e7e7] hover:shadow-[0_18px_45px_rgba(0,179,179,0.12)]"
                 >
-                  <div className="flex aspect-[1.15/1] items-center justify-center bg-[linear-gradient(135deg,#d8f5f5,#f5fbfb)] p-4">
+                  <div className="aspect-[1.15/1] overflow-hidden bg-[linear-gradient(135deg,#d8f5f5,#f5fbfb)]">
                     {image ? (
-                      <img
-                        src={image}
-                        alt={title}
-                        className="max-h-full max-w-full object-contain transition duration-500 group-hover:scale-105"
-                      />
+                      <div className="flex h-full w-full items-center justify-center p-4">
+                        <img
+                          src={image}
+                          alt={title}
+                          className="max-h-full max-w-full object-contain transition duration-500 group-hover:scale-105"
+                        />
+                      </div>
                     ) : (
-                      <div className="text-center">
-                        <p className="text-xs font-semibold uppercase tracking-[0.25em] text-[#007c83]">
-                          {messages.brand}
-                        </p>
-                        <p className="mt-3 text-lg font-semibold text-slate-900">
-                          {title}
-                        </p>
+                      <div className="flex h-full items-center justify-center text-sm font-medium uppercase tracking-[0.2em] text-[#007c83]">
+                        {messages.brand}
                       </div>
                     )}
                   </div>
 
-                  <div className="space-y-2.5 p-4">
+                  <div className="flex flex-1 flex-col gap-3 p-4">
                     <div>
-                      <h2 className="text-base font-semibold leading-6 text-slate-900">{title}</h2>
-                      <p className="mt-1.5 text-[0.8125rem] leading-5 text-slate-600">
-                        {messages.openDescription}
-                      </p>
+                      <h2 className="text-base font-semibold leading-6 text-slate-900">
+                        {title}
+                      </h2>
                     </div>
 
-                    <MouseRatingDisplay value={rating} count={ratingCount} />
+                    <div className="mt-auto border border-slate-100 bg-slate-50 px-2.5 py-2">
+                      <div className="flex min-w-0 items-center justify-between gap-2 text-[12px] leading-4 text-[#4a6d73]">
+                        <div className="flex min-w-0 items-center gap-1.5">
+                          <img
+                            src="/assets/theme-mouse/score/c3.svg"
+                            alt=""
+                            aria-hidden="true"
+                            className="h-[18px] w-auto shrink-0"
+                          />
+                          <span className="truncate font-semibold text-[#0a3940]">
+                            {formatCompactRating(rating, ratingCount)}
+                          </span>
+                        </div>
+                        <div className="flex shrink-0 items-center gap-1.5">
+                          <svg
+                            viewBox="0 0 24 24"
+                            aria-hidden="true"
+                            className="h-[14px] w-[14px] text-[#74a4aa]"
+                            fill="currentColor"
+                          >
+                            <path d="M12 21.35 10.55 20C5.4 15.24 2 12.09 2 8.25 2 5.1 4.42 2.75 7.5 2.75c1.74 0 3.41.81 4.5 2.09 1.09-1.28 2.76-2.09 4.5-2.09 3.08 0 5.5 2.35 5.5 5.5 0 3.84-3.4 6.99-8.55 11.76L12 21.35Z" />
+                          </svg>
+                          <span className="font-semibold text-[#0a3940]">
+                            {likeCount.toLocaleString()}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
                   </div>
                 </Link>
               );
@@ -162,20 +231,21 @@ export function BrandListPage({
           </p>
           <div className="flex gap-3">
             {previousHref ? (
-              <Link
+              <AppButtonLink
                 href={previousHref}
-                className="border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 transition hover:border-[#9adede] hover:text-slate-900"
+                className="!border-slate-200 !px-4 !text-sm !font-medium !text-slate-700 !shadow-none hover:!border-[#9adede] hover:!text-slate-900"
               >
                 {listingMessages.previous}
-              </Link>
+              </AppButtonLink>
             ) : null}
             {nextHref ? (
-              <Link
+              <AppButtonLink
                 href={nextHref}
-                className="border border-[#00b3b3] bg-[#00b3b3] px-4 py-2 text-sm font-medium text-white transition hover:bg-[#00989b]"
+                type="primary"
+                className="!border-[#00b3b3] !bg-[#00b3b3] !px-4 !text-sm !font-medium !text-white !shadow-none hover:!border-[#00989b] hover:!bg-[#00989b]"
               >
                 {listingMessages.next}
-              </Link>
+              </AppButtonLink>
             ) : null}
           </div>
         </div>

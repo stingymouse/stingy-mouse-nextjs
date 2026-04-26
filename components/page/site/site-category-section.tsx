@@ -2,17 +2,17 @@
 
 import Link from "next/link";
 
-import { LegacyEntity, resolveEntityId, resolveEntityImage, resolveEntityTitle } from "@/lib/stingy-mouse-api";
+import { EntityRecord, resolveEntityId, resolveEntityImage, resolveEntityTitle } from "@/lib/stingy-mouse-api";
 
 type SiteCategorySectionProps = {
   entityId: string;
-  categories: LegacyEntity[];
-  selectedCategory: LegacyEntity | null;
-  selectedItems: LegacyEntity[];
+  categories: EntityRecord[];
+  selectedCategory: EntityRecord | null;
+  selectedItems: EntityRecord[];
 };
 
-function buildCategoryTree(categories: LegacyEntity[]) {
-  const byId = new Map<string, LegacyEntity & { children: Array<LegacyEntity & { children: LegacyEntity[] }> }>();
+function buildCategoryTree(categories: EntityRecord[]) {
+  const byId = new Map<string, EntityRecord & { children: Array<EntityRecord & { children: EntityRecord[] }> }>();
 
   categories.forEach((category) => {
     byId.set(resolveEntityId(category), {
@@ -21,7 +21,7 @@ function buildCategoryTree(categories: LegacyEntity[]) {
     });
   });
 
-  const roots: Array<LegacyEntity & { children: LegacyEntity[] }> = [];
+  const roots: Array<EntityRecord & { children: EntityRecord[] }> = [];
 
   byId.forEach((category) => {
     const parent =
@@ -43,7 +43,7 @@ function buildCategoryTree(categories: LegacyEntity[]) {
 
 function renderCategoryLinks(
   entityId: string,
-  nodes: Array<LegacyEntity & { children: LegacyEntity[] }>,
+  nodes: Array<EntityRecord & { children: EntityRecord[] }>,
   selectedId: string | null,
   depth = 0,
 ) {
@@ -65,7 +65,7 @@ function renderCategoryLinks(
         >
           {resolveEntityTitle(node, "Category")}
         </Link>
-        {node.children.length ? renderCategoryLinks(entityId, node.children as Array<LegacyEntity & { children: LegacyEntity[] }>, selectedId, depth + 1) : null}
+        {node.children.length ? renderCategoryLinks(entityId, node.children as Array<EntityRecord & { children: EntityRecord[] }>, selectedId, depth + 1) : null}
       </div>
     );
   });

@@ -1,11 +1,11 @@
 import { PageIntro } from "@/components/page/shared/page-intro";
 import { getAppMessages } from "@/i18n/get-app-messages";
 import type { SupportedLocale } from "@/i18n/locale";
-import { LegacyEntity, resolveEntityTitle } from "@/lib/stingy-mouse-api";
+import { EntityRecord, resolveEntityTitle } from "@/lib/stingy-mouse-api";
 
 type ValuationOverviewPageProps = {
-  news: LegacyEntity[];
-  inflationSeries: LegacyEntity[];
+  news: EntityRecord[];
+  inflationSeries: EntityRecord[];
   locale: SupportedLocale;
 };
 
@@ -21,7 +21,7 @@ function formatCurrency(value: unknown, locale: SupportedLocale) {
   }).format(value);
 }
 
-function readLatestCpiRows(inflationSeries: LegacyEntity[]) {
+function readLatestCpiRows(inflationSeries: EntityRecord[]) {
   return inflationSeries
     .map((entry) => {
       const results =

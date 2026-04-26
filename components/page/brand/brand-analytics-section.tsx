@@ -3,13 +3,13 @@
 import Link from "next/link";
 
 import { EChartsSurface } from "@/components/charts/echarts-surface";
-import { LegacyEntity, LegacyStats, formatDateLabel, resolveEntityId } from "@/lib/stingy-mouse-api";
+import { EntityRecord, StatsRecord, formatDateLabel, resolveEntityId } from "@/lib/stingy-mouse-api";
 
 type BrandAnalyticsSectionProps = {
   title: string;
-  stats: LegacyStats | null;
-  countData: LegacyEntity | null;
-  latestRatedItems: LegacyEntity[];
+  stats: StatsRecord | null;
+  countData: EntityRecord | null;
+  latestRatedItems: EntityRecord[];
 };
 
 function readNumber(value: unknown) {
@@ -41,7 +41,7 @@ function readAverageRating(source: Record<string, unknown> | null, key: string) 
   return rating !== null ? rating / 2 : null;
 }
 
-function readExperienceCount(entry: LegacyEntity) {
+function readExperienceCount(entry: EntityRecord) {
   const countValue = entry._count;
   if (typeof countValue === "number") {
     return countValue;
@@ -56,7 +56,7 @@ function readExperienceCount(entry: LegacyEntity) {
   return 0;
 }
 
-function buildComparisonOption(title: string, stats: LegacyStats | null) {
+function buildComparisonOption(title: string, stats: StatsRecord | null) {
   const brandRating = readAverageRating(stats, "brand_avg_rating");
   const itemRating = readAverageRating(stats, "brand_item_aggr_avg_rating");
 
@@ -105,7 +105,7 @@ function buildComparisonOption(title: string, stats: LegacyStats | null) {
   };
 }
 
-function buildExperienceOption(stats: LegacyStats | null) {
+function buildExperienceOption(stats: StatsRecord | null) {
   const brandExperiences = Array.isArray(stats?.brand_top_exps) ? stats.brand_top_exps : [];
   const itemExperiences = Array.isArray(stats?.brand_item_top_exps)
     ? stats.brand_item_top_exps
@@ -227,7 +227,7 @@ export function BrandAnalyticsSection({
             Brand vs. related item rating
           </h3>
           <p className="mt-2 text-sm leading-6 text-slate-600">
-            Pulled from the Nest `brand/compare` endpoint when available.
+            Compare the brand&apos;s rating with ratings across related items.
           </p>
           <div className="mt-5">
             <EChartsSurface
@@ -258,7 +258,7 @@ export function BrandAnalyticsSection({
       <div className="rounded-[1.5rem] border border-[#d9eeee] bg-white p-5 shadow-[0_16px_40px_rgba(15,23,42,0.06)]">
         <h3 className="text-lg font-semibold text-slate-900">Recently rated items</h3>
         <p className="mt-2 text-sm leading-6 text-slate-600">
-          The old brand analytics page highlighted recently rated items under the brand.
+          See which items under this brand were rated most recently.
         </p>
 
         {latestRatedItems.length > 0 ? (
@@ -276,7 +276,7 @@ export function BrandAnalyticsSection({
                 {latestRatedItems.map((entry, index) => {
                   const itemNode =
                     typeof entry.Entity === "object" && entry.Entity && "Item" in entry.Entity
-                      ? (entry.Entity as { Item?: LegacyEntity }).Item ?? null
+                      ? (entry.Entity as { Item?: EntityRecord }).Item ?? null
                       : null;
                   const itemId = itemNode ? resolveEntityId(itemNode, `item-${index + 1}`) : null;
                   const itemName = itemNode ? readNestedName(itemNode) : null;

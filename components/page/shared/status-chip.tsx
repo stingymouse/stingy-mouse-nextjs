@@ -16,15 +16,10 @@ export function StatusChip({
   emoji,
   className,
 }: StatusChipProps) {
-  const [mounted, setMounted] = React.useState(false);
-
-  React.useEffect(() => {
-    setMounted(true);
-  }, []);
-
   const chip = (
     <span
       data-component="StatusChip"
+      data-rounded="true"
       className={[
         "inline-flex items-center gap-2 whitespace-nowrap rounded-xl border px-4 py-2 text-sm font-medium leading-none",
         className,
@@ -46,5 +41,5 @@ export function StatusChip({
     return chip;
   }
 
-  return mounted ? <Tooltip title={description}>{chip}</Tooltip> : chip;
+  return <Tooltip title={description}>{chip}</Tooltip>;
 }

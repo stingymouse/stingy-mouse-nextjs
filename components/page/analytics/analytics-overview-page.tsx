@@ -3,11 +3,11 @@ import Link from "next/link";
 import { PageIntro } from "@/components/page/shared/page-intro";
 import { getAppMessages } from "@/i18n/get-app-messages";
 import type { SupportedLocale } from "@/i18n/locale";
-import { LegacyEntity, resolveEntityCount, resolveEntityId, resolveEntityImage, resolveEntityTitle } from "@/lib/stingy-mouse-api";
+import { EntityRecord, resolveEntityCount, resolveEntityId, resolveEntityImage, resolveEntityTitle } from "@/lib/stingy-mouse-api";
 
 type AnalyticsOverviewPageProps = {
-  sites: LegacyEntity[];
-  brands: LegacyEntity[];
+  sites: EntityRecord[];
+  brands: EntityRecord[];
   locale: SupportedLocale;
 };
 
@@ -21,7 +21,7 @@ function EntityPanel({
 }: {
   title: string;
   hrefBase: string;
-  items: LegacyEntity[];
+  items: EntityRecord[];
   recentViewsLabel: string;
   description: string;
   noImageLabel: string;
