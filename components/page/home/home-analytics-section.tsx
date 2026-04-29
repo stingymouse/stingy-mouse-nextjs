@@ -236,7 +236,7 @@ function buildPopularBarOption(title: string, items: EntityRecord[]) {
           fontSize: 14,
           color: "#dce4ff",
           formatter: (params: { data?: { entity?: EntityRecord; name?: string } }) =>
-            resolveEntityTitle(params.data?.entity ?? null ?? {}, params.data?.name ?? "Entity"),
+            resolveEntityTitle(params.data?.entity ?? {}, params.data?.name ?? "Entity"),
         },
         itemStyle: { color: "#6275bf" },
       },

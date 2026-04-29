@@ -24,6 +24,7 @@ export function LoginPageClient() {
   const [loginForm] = Form.useForm();
   const [signupForm] = Form.useForm();
   const [resetForm] = Form.useForm();
+  const shouldResetCprofile = Boolean(searchParams?.get("cprofile"));
 
   useEffect(() => {
     if (!auth.loading && auth.profile) {
@@ -32,12 +33,12 @@ export function LoginPageClient() {
   }, [auth.loading, auth.profile, router]);
 
   useEffect(() => {
-    if (searchParams.get("cprofile")) {
+    if (shouldResetCprofile) {
       auth.signout().finally(() => {
         setError(messages.cprofileReset);
       });
     }
-  }, [auth, messages.cprofileReset, searchParams]);
+  }, [auth, messages.cprofileReset, shouldResetCprofile]);
 
   async function onEmailSignin() {
     try {

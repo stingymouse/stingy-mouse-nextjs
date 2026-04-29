@@ -22,7 +22,7 @@ import { getPrimaryNav } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
 
 export default function GlobalHeader() {
-  const pathname = usePathname();
+  const pathname = usePathname() ?? "";
   const router = useRouter();
   const auth = useAuth();
   const { locale } = useLocale();

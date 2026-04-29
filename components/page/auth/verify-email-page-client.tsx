@@ -15,7 +15,7 @@ export function VerifyEmailPageClient() {
   const { locale } = useLocale();
   const messages = getCommonMessages(locale).auth.verify;
   const auth = getFirebaseAuth();
-  const oobCode = searchParams.get("oobCode");
+  const oobCode = searchParams?.get("oobCode") ?? null;
   const [loading, setLoading] = useState(true);
   const [verified, setVerified] = useState(false);
   const [error, setError] = useState("");
