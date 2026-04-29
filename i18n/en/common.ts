@@ -201,10 +201,13 @@ export const commonEn = {
       forgotPassword: "Forgot Password",
       backToSignIn: "Back to Sign In",
       resetPassword: "Reset Password",
-      socialTitle: "Social Sign-in",
+      socialTitle: "Sign in with Social Accounts",
       socialDescription:
-        "Google sign-in is wired first here because it maps cleanly to the Firebase provider flow already used in the legacy app.",
+        "Sign in with Google, Facebook, Twitter, or GitHub and we'll reconnect your StingyMouse profile automatically.",
       googleSignIn: "Continue with Google",
+      facebookSignIn: "Continue with Facebook",
+      twitterSignIn: "Continue with Twitter",
+      githubSignIn: "Continue with GitHub",
     },
     logout: {
       title: "Signing you out",

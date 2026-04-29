@@ -201,10 +201,13 @@ export const commonZhHant = {
       forgotPassword: "忘記密碼",
       backToSignIn: "返回登入",
       resetPassword: "重設密碼",
-      socialTitle: "社群登入",
+      socialTitle: "使用社群帳號登入",
       socialDescription:
-        "這裡先接上 Google 登入，因為它能直接對應舊版 app 已使用的 Firebase provider 流程。",
+        "你可以使用 Google、Facebook、Twitter 或 GitHub 登入，我們會自動連回你的 StingyMouse 個人資料。",
       googleSignIn: "使用 Google 繼續",
+      facebookSignIn: "使用 Facebook 繼續",
+      twitterSignIn: "使用 Twitter 繼續",
+      githubSignIn: "使用 GitHub 繼續",
     },
     logout: {
       title: "正在為你登出",

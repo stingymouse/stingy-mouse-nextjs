@@ -2,7 +2,12 @@
 
 import { Alert, Button, Form, Input, message } from "antd";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faGoogle } from "@fortawesome/free-brands-svg-icons";
+import {
+  faFacebookF,
+  faGithub,
+  faGoogle,
+  faTwitter,
+} from "@fortawesome/free-brands-svg-icons";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 
@@ -11,6 +16,7 @@ import { useLocale } from "@/components/providers/locale-provider";
 import { getCommonMessages } from "@/i18n/get-common-messages";
 
 type Mode = "signin" | "signup" | "reset";
+type SocialProviderName = "google" | "facebook" | "twitter" | "github";
 
 export function LoginPageClient() {
   const router = useRouter();
@@ -89,11 +95,11 @@ export function LoginPageClient() {
     }
   }
 
-  async function onGoogleSignin() {
+  async function onSocialSignin(providerName: SocialProviderName) {
     try {
       setLoading(true);
       setError("");
-      await auth.signinWithGoogle();
+      await auth.signinWithProvider(providerName);
       router.replace("/home");
     } catch (error) {
       if (error instanceof Error) {
@@ -103,6 +109,29 @@ export function LoginPageClient() {
       setLoading(false);
     }
   }
+
+  const socialProviders = [
+    {
+      key: "google" as const,
+      icon: faGoogle,
+      label: messages.googleSignIn,
+    },
+    {
+      key: "facebook" as const,
+      icon: faFacebookF,
+      label: messages.facebookSignIn,
+    },
+    {
+      key: "twitter" as const,
+      icon: faTwitter,
+      label: messages.twitterSignIn,
+    },
+    {
+      key: "github" as const,
+      icon: faGithub,
+      label: messages.githubSignIn,
+    },
+  ];
 
   return (
     <section className="grid gap-6 xl:grid-cols-[0.95fr_0.65fr]">
@@ -254,15 +283,18 @@ export function LoginPageClient() {
         <p className="mt-3 text-sm leading-7 text-slate-600">
           {messages.socialDescription}
         </p>
-        <div className="mt-6">
-          <Button
-            size="large"
-            loading={loading}
-            onClick={onGoogleSignin}
-            icon={<FontAwesomeIcon icon={faGoogle} />}
-          >
-            {messages.googleSignIn}
-          </Button>
+        <div className="mt-6 flex flex-col gap-3">
+          {socialProviders.map((provider) => (
+            <Button
+              key={provider.key}
+              size="large"
+              loading={loading}
+              onClick={() => onSocialSignin(provider.key)}
+              icon={<FontAwesomeIcon icon={provider.icon} />}
+            >
+              {provider.label}
+            </Button>
+          ))}
         </div>
       </div>
     </section>

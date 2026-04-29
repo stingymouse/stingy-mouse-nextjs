@@ -2,7 +2,10 @@
 
 import { message } from "antd";
 import {
+  FacebookAuthProvider,
+  GithubAuthProvider,
   GoogleAuthProvider,
+  TwitterAuthProvider,
   User,
   createUserWithEmailAndPassword,
   onAuthStateChanged,
@@ -23,6 +26,7 @@ type AuthUser = {
   email: string | null;
   emailVerified: boolean;
 };
+type SocialProviderName = "google" | "facebook" | "twitter" | "github";
 
 type AuthContextValue = {
   user: AuthUser | null;
@@ -31,7 +35,7 @@ type AuthContextValue = {
   configured: boolean;
   signin: (email: string, password: string) => Promise<void>;
   signup: (email: string, password: string) => Promise<void>;
-  signinWithGoogle: () => Promise<void>;
+  signinWithProvider: (providerName: SocialProviderName) => Promise<void>;
   signout: () => Promise<void>;
   sendPasswordReset: (email: string) => Promise<void>;
   resendVerification: () => Promise<void>;
@@ -136,15 +140,43 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     await signOut(auth);
   }, []);
 
-  const signinWithGoogle = React.useCallback(async () => {
-    const auth = getFirebaseAuth();
-    if (!auth) {
-      throw new Error("Firebase is not configured.");
-    }
+  const signinWithProvider = React.useCallback(
+    async (providerName: SocialProviderName) => {
+      const auth = getFirebaseAuth();
+      if (!auth) {
+        throw new Error("Firebase is not configured.");
+      }
 
-    const provider = new GoogleAuthProvider();
-    await signInWithPopup(auth, provider);
-  }, []);
+      let provider:
+        | GoogleAuthProvider
+        | FacebookAuthProvider
+        | TwitterAuthProvider
+        | GithubAuthProvider;
+
+      switch (providerName) {
+        case "google":
+          provider = new GoogleAuthProvider();
+          break;
+        case "facebook": {
+          const facebookProvider = new FacebookAuthProvider();
+          facebookProvider.setCustomParameters({ display: "popup" });
+          provider = facebookProvider;
+          break;
+        }
+        case "twitter":
+          provider = new TwitterAuthProvider();
+          break;
+        case "github":
+          provider = new GithubAuthProvider();
+          break;
+        default:
+          throw new Error(`Unsupported sign-in provider: ${providerName}`);
+      }
+
+      await signInWithPopup(auth, provider);
+    },
+    [],
+  );
 
   const signoutUser = React.useCallback(async () => {
     const auth = getFirebaseAuth();
@@ -181,7 +213,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       configured,
       signin,
       signup,
-      signinWithGoogle,
+      signinWithProvider,
       signout: signoutUser,
       sendPasswordReset,
       resendVerification,
@@ -194,7 +226,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       resendVerification,
       signoutUser,
       signin,
-      signinWithGoogle,
+      signinWithProvider,
       signup,
       user,
     ],
