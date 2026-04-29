@@ -68,7 +68,10 @@
 
   body .auto-posted-switch,
   body .auto-posted-switch .ant-switch-handle,
-  body .auto-posted-switch .ant-switch-handle::before {
+  body .auto-posted-switch .ant-switch-handle::before,
+  body .settings-switch,
+  body .settings-switch .ant-switch-handle,
+  body .settings-switch .ant-switch-handle::before {
     border-radius: 9999px !important;
   }
 

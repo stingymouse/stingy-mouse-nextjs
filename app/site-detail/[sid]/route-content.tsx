@@ -40,7 +40,8 @@ export async function renderSiteDetailRoute(
   const sort = readString(searchParams.sort) === "popular" ? "popular" : "created_at";
   const includeCrawled = readString(searchParams.includeCrawled) === "1";
   const selectedCategoryId = readString(searchParams.cid) ?? null;
-  const entity = await getEntityDetail("site", sid, currentView === "news");
+  // Always track view regardless of which tab is being viewed
+  const entity = await getEntityDetail("site", sid, true);
   const keywordCandidates = buildEntityKeywordCandidates(entity);
 
   const [
@@ -78,6 +79,10 @@ export async function renderSiteDetailRoute(
       ? getKeywordNewsByCandidates(keywordCandidates)
       : Promise.resolve(null),
   ]);
+
+  // NOTE: The previous implementation attempted to fetch a fresh page count
+  // via `getSiteNewsCount`.  That helper does not exist in the current API,
+  // so we simply use the `totalCount` that comes back from `getSiteNewsList`.
 
   const selectedCategory =
     currentView === "categories" && selectedCategoryId

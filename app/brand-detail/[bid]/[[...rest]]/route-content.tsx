@@ -75,7 +75,8 @@ export async function renderBrandDetailRoute(bid: string, rest?: string[]) {
           : "info";
 
   const [entity, families] = await Promise.all([
-    getEntityDetail("brand", bid, currentView === "info"),
+    // Always track view regardless of which tab is being viewed
+    getEntityDetail("brand", bid, true),
     getBrandFamilies(bid),
   ]);
 
@@ -107,10 +108,10 @@ export async function renderBrandDetailRoute(bid: string, rest?: string[]) {
       currentView === "analytics" ? getBrandCount(bid) : Promise.resolve(null),
       currentView === "analytics" ? getBrandRatingStats(bid) : Promise.resolve(null),
       currentView === "analytics" ? getBrandLatestRatedItems(bid) : Promise.resolve([]),
-      currentView === "info" && keywordCandidates.length
+      keywordCandidates.length
         ? getKeywordTrendByCandidates(keywordCandidates)
         : Promise.resolve(null),
-      currentView === "info" && keywordCandidates.length
+      keywordCandidates.length
         ? getKeywordNewsByCandidates(keywordCandidates)
         : Promise.resolve(null),
     ]);

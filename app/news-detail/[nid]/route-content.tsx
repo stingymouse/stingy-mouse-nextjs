@@ -51,16 +51,8 @@ function shouldSuppressTrackedViewForNewsTabSwitch(
 export async function renderNewsDetailRoute(nid: string, rawView: string | undefined) {
   const currentView =
     rawView === "discussion" || rawView === "analytics" ? rawView : "overview";
-  const headerStore = await headers();
-  const shouldTrackView = !shouldSuppressTrackedViewForNewsTabSwitch(
-    headerStore.get("referer"),
-    nid,
-    headerStore.get("rsc") === "1",
-    headerStore.get("sec-fetch-dest"),
-    headerStore.get("sec-fetch-mode"),
-  );
-
-  const entity = await getNewsDetail(nid, shouldTrackView);
+  // Always track view regardless of which tab is being viewed
+  const entity = await getNewsDetail(nid, true);
 
   const [analytics, experiences] = await Promise.all([
     currentView === "analytics"

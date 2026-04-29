@@ -19,9 +19,7 @@ function buildSitePath(
   entityId: string,
   view: "news" | "discussion" | "analytics",
 ) {
-  return view === "news"
-    ? `/site-detail/${encodeURIComponent(entityId)}`
-    : `/site-detail/${encodeURIComponent(entityId)}/${view}`;
+  return `/site-detail/${encodeURIComponent(entityId)}/${view}`;
 }
 
 export function SiteDetailTabs({

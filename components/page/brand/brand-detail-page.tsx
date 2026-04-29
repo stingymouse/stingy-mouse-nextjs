@@ -98,10 +98,42 @@ function readTrendPoints(payload: EntityRecord | null) {
     "timelineData" in payload.default &&
     Array.isArray(payload.default.timelineData)
   ) {
-    return payload.default.timelineData as EntityRecord[];
+    const timelineData = payload.default.timelineData as EntityRecord[];
+    // Filter to only show last 2 years of trend data
+    return filterTrendDataToTwoYears(timelineData);
   }
 
   return [];
+}
+
+function filterTrendDataToTwoYears(timelineData: EntityRecord[]) {
+  if (!timelineData.length) {
+    return timelineData;
+  }
+
+  const now = new Date();
+  const twoYearsAgo = new Date();
+  twoYearsAgo.setFullYear(now.getFullYear() - 2);
+
+  return timelineData.filter((point) => {
+    const formattedTime =
+      "formattedTime" in point && typeof point.formattedTime === "string"
+        ? point.formattedTime
+        : null;
+
+    if (!formattedTime) {
+      return false;
+    }
+
+    // Parse "Jan 2020" or "Jan 1, 2020" format
+    try {
+      // Try parsing as "Mon Year" or "Mon D, Year"
+      const date = new Date(formattedTime);
+      return !Number.isNaN(date.getTime()) && date >= twoYearsAgo;
+    } catch {
+      return false;
+    }
+  });
 }
 
 function buildTrendOption(payload: EntityRecord | null) {
@@ -671,84 +703,81 @@ export function BrandDetailPage({
                     </div>
                   </div>
 
-                  <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
-                    <div className="border border-[#d4f1f1] bg-[linear-gradient(180deg,#fdffff,#f2fbfb)] p-5">
-                      <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#5f99a0]">
-                        Trends
-                      </p>
-                      <h3 className="mt-2 text-base font-semibold text-slate-900">
-                        Google Search
-                      </h3>
-                      <div className="mt-4">
-                        <EChartsSurface
-                          option={trendOption}
-                          height={320}
-                          emptyMessage="Trend data is not available yet for this brand."
-                        />
+                    <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
+                      <div className="border border-[#d4f1f1] bg-[linear-gradient(180deg,#fdffff,#f2fbfb)] p-5">
+                        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#5f99a0]">
+                          Recent News
+                        </p>
+                        <div className="mt-4">
+                          {recentArticles.length > 0 ? (
+                            <ul className="space-y-4">
+                              {recentArticles.map((article, index) => {
+                                const articleTitle =
+                                  "title" in article && typeof article.title === "string"
+                                    ? article.title
+                                    : `Article ${index + 1}`;
+                                const articleUrl =
+                                  "url" in article && typeof article.url === "string"
+                                    ? article.url
+                                    : null;
+                                const isExternal = articleUrl && /^https?:\/\//i.test(articleUrl);
+                                const articleId = resolveEntityId(article);
+                                const articleHref = articleId
+                                  ? `/news-detail/${encodeURIComponent(articleId)}`
+                                  : null;
+                                return (
+                                  <li key={index} className="flex gap-3">
+                                    <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#007f88]" />
+                                    <div className="min-w-0">
+                                      {isExternal ? (
+                                        <a
+                                          href={articleUrl!}
+                                          target="_blank"
+                                          rel="noreferrer"
+                                          className="text-sm font-medium text-slate-900 transition hover:text-[#007f88]"
+                                        >
+                                          {articleTitle}
+                                        </a>
+                                      ) : articleHref ? (
+                                        <Link
+                                          href={articleHref}
+                                          className="text-sm font-medium text-slate-900 transition hover:text-[#007f88]"
+                                        >
+                                          {articleTitle}
+                                        </Link>
+                                      ) : (
+                                        <span className="text-sm font-medium text-slate-900">
+                                          {articleTitle}
+                                        </span>
+                                      )}
+                                    </div>
+                                  </li>
+                                );
+                              })}
+                            </ul>
+                          ) : (
+                            <div className="flex min-h-28 items-center justify-center border border-dashed border-[#cde8e6] bg-[#f7fcfc] px-6 text-center text-sm leading-6 text-slate-500">
+                              No recent news is available for this brand yet.
+                            </div>
+                          )}
+                        </div>
                       </div>
-                    </div>
-
-                    <div className="border border-[#d4f1f1] bg-[linear-gradient(180deg,#fdffff,#f2fbfb)] p-5">
-                      <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#5f99a0]">
-                        Recent News
-                      </p>
-                      <div className="mt-4">
-                        {recentArticles.length > 0 ? (
-                          <Collapse
-                            accordion
-                            items={recentArticles.map((article, index) => {
-                              const articleTitle =
-                                "title" in article && typeof article.title === "string"
-                                  ? article.title
-                                  : `Article ${index + 1}`;
-                              const articleUrl =
-                                "url" in article && typeof article.url === "string"
-                                  ? article.url
-                                  : null;
-                              const articleDescription =
-                                "description" in article && typeof article.description === "string"
-                                  ? article.description
-                                  : null;
-
-                              return {
-                                key: String(index + 1),
-                                label: articleTitle,
-                                children: articleUrl ? (
-                                  <a
-                                    href={articleUrl}
-                                    target="_blank"
-                                    rel="noreferrer"
-                                    className="text-sm leading-7 text-[#275158] transition hover:text-[#007f88]"
-                                  >
-                                    {articleDescription ?? articleUrl}
-                                  </a>
-                                ) : (
-                                  <p className="text-sm leading-7 text-[#275158]">
-                                    {articleDescription ?? "No article link is available."}
-                                  </p>
-                                ),
-                              };
-                            })}
-                            className={[
-                              "overflow-hidden border border-[#d4f1f1]",
-                              "[&_.ant-collapse-content-box]:p-4",
-                              "[&_.ant-collapse-header]:!items-start",
-                              "[&_.ant-collapse-header]:!px-4",
-                              "[&_.ant-collapse-header]:!py-3",
-                              "[&_.ant-collapse-header-text]:text-sm",
-                              "[&_.ant-collapse-header-text]:font-medium",
-                              "[&_.ant-collapse-header-text]:text-[#274f56]",
-                              "[&_.ant-collapse-item]:border-[#d4f1f1]",
-                            ].join(" ")}
+                      <div className="border border-[#d4f1f1] bg-[linear-gradient(180deg,#fdffff,#f2fbfb)] p-5">
+                        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#5f99a0]">
+                          Trends
+                        </p>
+                        <h3 className="mt-2 text-base font-semibold text-slate-900">
+                          Google Search
+                        </h3>
+                        <div className="mt-4">
+                          <EChartsSurface
+                            option={trendOption}
+                            height={320}
+                            emptyMessage="Trend data is not available yet for this brand."
                           />
-                        ) : (
-                          <div className="flex min-h-28 items-center justify-center border border-dashed border-[#cde8e6] bg-[#f7fcfc] px-6 text-center text-sm leading-6 text-slate-500">
-                            No recent news is available for this brand yet.
-                          </div>
-                        )}
+                        </div>
                       </div>
                     </div>
-                  </div>
                 </div>
               </div>
             </div>

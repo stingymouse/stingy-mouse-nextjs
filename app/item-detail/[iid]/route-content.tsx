@@ -39,7 +39,8 @@ export async function renderItemDetailRoute(
   const sort = readString(searchParams.sort) === "popular" ? "popular" : "created_at";
   const includeCrawled = readString(searchParams.includeCrawled) === "1";
 
-  const entity = await getEntityDetail("item", iid, currentView === "overview");
+  // Always track view regardless of which tab is being viewed
+  const entity = await getEntityDetail("item", iid, true);
 
   const [analytics, recommendations, experiences, newsList] = await Promise.all([
     currentView === "analytics"
