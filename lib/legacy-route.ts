@@ -62,6 +62,34 @@ export function buildLegacySearchPath(keyword: string, tab = "") {
   return parts.join("/");
 }
 
+export function buildLegacySearchResultsPath(
+  keyword: string,
+  tab = "",
+  options?: {
+    page?: number;
+    sort?: string;
+    includeCrawled?: boolean;
+  },
+) {
+  const params = new URLSearchParams();
+
+  if (options?.page && options.page > 1) {
+    params.set(PAGE_SEGMENT, String(options.page));
+  }
+
+  if (options?.sort) {
+    params.set(SORT_SEGMENT, options.sort);
+  }
+
+  if (options?.includeCrawled) {
+    params.set("includeCrawled", "1");
+  }
+
+  const query = params.toString();
+  const base = buildLegacySearchPath(keyword, tab);
+  return query ? `${base}?${query}` : base;
+}
+
 export function parseLegacySearchSegments(segments?: string[]) {
   const values = parseLegacyKeyValueSegments(segments);
 

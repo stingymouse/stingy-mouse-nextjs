@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 
+import { SearchPreferenceSync, SearchUpdateToggle } from "@/components/page/search/search-client";
 import { PageIntro } from "@/components/page/shared/page-intro";
 import { getAppMessages } from "@/i18n/get-app-messages";
 import type { SupportedLocale } from "@/i18n/locale";
-import { buildLegacySearchPath } from "@/lib/legacy-route";
+import { buildLegacySearchPath, buildLegacySearchResultsPath } from "@/lib/legacy-route";
 import {
   EntityRecord,
   SearchCountsBundle,
@@ -49,28 +50,6 @@ function buildTabHref(keyword: string, tab: string, extras?: Record<string, stri
   return query ? `${base}?${query}` : base;
 }
 
-function buildPagedHref(
-  keyword: string,
-  tab: string,
-  page: number,
-  options?: { sort?: string; includeCrawled?: boolean },
-) {
-  const params = new URLSearchParams();
-  if (page > 1) {
-    params.set("page", String(page));
-  }
-  if (options?.sort) {
-    params.set("sort", options.sort);
-  }
-  if (options?.includeCrawled) {
-    params.set("includeCrawled", "1");
-  }
-
-  const query = params.toString();
-  const base = buildLegacySearchPath(keyword, tab);
-  return query ? `${base}?${query}` : base;
-}
-
 function Pagination({
   keyword,
   tab,
@@ -99,15 +78,27 @@ function Pagination({
       : null;
   const previousHref =
     bundle.page > 1
-      ? buildPagedHref(keyword, tab, bundle.page - 1, { sort, includeCrawled })
+      ? buildLegacySearchResultsPath(keyword, tab, {
+          page: bundle.page - 1,
+          sort,
+          includeCrawled,
+        })
       : null;
   const nextHref =
     totalPages !== null
       ? bundle.page < totalPages
-        ? buildPagedHref(keyword, tab, bundle.page + 1, { sort, includeCrawled })
+        ? buildLegacySearchResultsPath(keyword, tab, {
+            page: bundle.page + 1,
+            sort,
+            includeCrawled,
+          })
         : null
       : bundle.items.length === pageSize
-        ? buildPagedHref(keyword, tab, bundle.page + 1, { sort, includeCrawled })
+        ? buildLegacySearchResultsPath(keyword, tab, {
+            page: bundle.page + 1,
+            sort,
+            includeCrawled,
+          })
         : null;
 
   return (
@@ -147,6 +138,7 @@ function renderNewsResults(
 ) {
   const messages = getAppMessages(locale).search;
   const items = bundle?.items ?? [];
+  const currentPage = bundle?.page ?? 1;
 
   return (
     <div className="rounded-[2rem] border border-[#d9eeee] bg-white p-6 shadow-[0_20px_50px_rgba(15,23,42,0.07)]">
@@ -158,7 +150,8 @@ function renderNewsResults(
           ].map((option) => (
             <Link
               key={option.label}
-              href={buildPagedHref(keyword, "news", 1, {
+              href={buildLegacySearchResultsPath(keyword, "news", {
+                page: currentPage,
                 sort: option.value,
                 includeCrawled,
               })}
@@ -173,20 +166,15 @@ function renderNewsResults(
             </Link>
           ))}
 
-          <Link
-            href={buildPagedHref(keyword, "news", 1, {
-              sort,
-              includeCrawled: !includeCrawled,
-            })}
-            className={[
-              "border px-4 py-2 text-sm font-medium transition",
-              includeCrawled
-                ? "border-[#0f3f47] bg-[#0f3f47] text-white"
-                : "border-slate-200 text-slate-700 hover:border-[#9adede] hover:text-slate-900",
-            ].join(" ")}
-          >
-            {messages.updates} {includeCrawled ? messages.on : messages.off}
-          </Link>
+          <SearchUpdateToggle
+            keyword={keyword}
+            currentPage={currentPage}
+            sort={sort}
+            includeCrawled={includeCrawled}
+            label={messages.updates}
+            onLabel={messages.on}
+            offLabel={messages.off}
+          />
         </div>
         <p className="text-sm text-slate-500">
           {bundle?.totalCount?.toLocaleString() ?? items.length.toLocaleString()} {messages.results}
@@ -358,6 +346,7 @@ export function SearchPage({
 
   return (
     <section className="space-y-8">
+      <SearchPreferenceSync includeCrawled={includeCrawled} />
       <PageIntro
         eyebrow={messages.eyebrow}
         title={messages.resultsTitle.replace("{keyword}", decodedKeyword)}

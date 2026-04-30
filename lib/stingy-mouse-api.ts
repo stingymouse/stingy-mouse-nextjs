@@ -33,6 +33,16 @@ export type SearchResultsBundle = {
   totalCount: number | null;
   page: number;
 };
+export type SearchAutocompleteGroup = {
+  items: EntityRecord[];
+  totalCount: number;
+};
+export type SearchAutocompleteBundle = {
+  brands: SearchAutocompleteGroup;
+  news: SearchAutocompleteGroup;
+  items: SearchAutocompleteGroup;
+  sites: SearchAutocompleteGroup;
+};
 export type SiteCategoriesBundle = {
   categories: EntityRecord[];
   selectedCategory: EntityRecord | null;
@@ -870,6 +880,68 @@ export async function getSearchCounts(keyword: string, includeCrawled = false) {
     sites: readCount("s"),
     brands: readCount("b"),
   } satisfies SearchCountsBundle;
+}
+
+function readAutocompleteGroup(
+  payload: Record<string, unknown> | null,
+  keys: string[],
+) {
+  const fallback = {
+    items: [],
+    totalCount: 0,
+  } satisfies SearchAutocompleteGroup;
+
+  if (!payload) {
+    return fallback;
+  }
+
+  const rawGroup = keys
+    .map((key) => payload[key])
+    .find((value) => typeof value === "object" && value) as Record<string, unknown> | undefined;
+
+  if (!rawGroup) {
+    return fallback;
+  }
+
+  const rawItems = rawGroup.data;
+  const items = Array.isArray(rawItems)
+    ? rawItems.filter((value): value is EntityRecord => typeof value === "object" && value !== null)
+    : [];
+
+  return {
+    items,
+    totalCount: readNumber(rawGroup, ["totalCount"]) ?? items.length,
+  } satisfies SearchAutocompleteGroup;
+}
+
+export async function getSearchAutocomplete(keyword: string, includeCrawled = false) {
+  if (!keyword.trim()) {
+    return {
+      brands: { items: [], totalCount: 0 },
+      news: { items: [], totalCount: 0 },
+      items: { items: [], totalCount: 0 },
+      sites: { items: [], totalCount: 0 },
+    } satisfies SearchAutocompleteBundle;
+  }
+
+  const response = await fetchFromBackend<ApiEnvelope<Record<string, unknown>> | Record<string, unknown>>(
+    "/search/name",
+    {
+      method: "POST",
+      body: JSON.stringify({ name: keyword, includeCrawled }),
+    },
+  );
+
+  const data = unwrapData(response);
+  const payload =
+    data && typeof data === "object" ? (data as Record<string, unknown>) : null;
+
+  return {
+    brands: readAutocompleteGroup(payload, ["brand", "brands"]),
+    news: readAutocompleteGroup(payload, ["news"]),
+    items: readAutocompleteGroup(payload, ["item", "items"]),
+    sites: readAutocompleteGroup(payload, ["site", "sites"]),
+  } satisfies SearchAutocompleteBundle;
 }
 
 async function fetchSearchResults(

@@ -1,9 +1,10 @@
 "use client";
 
 import * as React from "react";
-import { Input, Tooltip } from "antd";
+import { AutoComplete, Input, Tooltip } from "antd";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
+  faChartColumn,
   faMagnifyingGlass,
   faPlus,
   faUser,
@@ -19,7 +20,109 @@ import { getCommonMessages } from "@/i18n/get-common-messages";
 import { startGlobalLoading } from "@/lib/global-loading-events";
 import { buildLegacySearchPath } from "@/lib/legacy-route";
 import { getPrimaryNav } from "@/lib/navigation";
+import {
+  getSearchAutocomplete,
+  resolveEntityId,
+  resolveEntityTitle,
+  type SearchAutocompleteBundle,
+} from "@/lib/stingy-mouse-api";
 import { cn } from "@/lib/utils";
+
+const LEGACY_MOUSE_UPDATE_KEY = "StingyMouse-Get-Mouse-Update";
+const MIN_SEARCH_LENGTH = 3;
+
+type HeaderSearchOption = {
+  value: string;
+  label: React.ReactNode;
+  href: string;
+};
+
+function readLegacyMouseUpdatePreference() {
+  const storedValue = window.localStorage.getItem(LEGACY_MOUSE_UPDATE_KEY);
+
+  if (!storedValue) {
+    return false;
+  }
+
+  try {
+    return JSON.parse(storedValue) === true;
+  } catch {
+    return false;
+  }
+}
+
+function readKeywordFromPathname(pathname: string) {
+  const segments = pathname.split("/").filter(Boolean);
+
+  if (segments[0] !== "search") {
+    return "";
+  }
+
+  const keywordIndex = segments.indexOf("keyword");
+  if (keywordIndex === -1 || keywordIndex + 1 >= segments.length) {
+    return "";
+  }
+
+  try {
+    return decodeURIComponent(segments[keywordIndex + 1] ?? "");
+  } catch {
+    return segments[keywordIndex + 1] ?? "";
+  }
+}
+
+function renderSearchGroupLabel(title: string, count: number) {
+  return (
+    <div className="flex items-center justify-between gap-4 px-1 text-[0.72rem] font-semibold uppercase tracking-[0.14em] text-slate-500">
+      <span>{title}</span>
+      <span className="flex items-center gap-1 text-[0.72rem] text-[#007c83]">
+        <FontAwesomeIcon icon={faChartColumn} className="text-[10px]" />
+        {count}
+      </span>
+    </div>
+  );
+}
+
+function createSearchOptions(
+  groups: SearchAutocompleteBundle,
+  labels: {
+    brands: string;
+    news: string;
+    items: string;
+    sites: string;
+  },
+) {
+  const groupedOptions: Array<{ label: React.ReactNode; options: HeaderSearchOption[] }> = [];
+
+  const appendGroup = (
+    title: string,
+    hrefBase: string,
+    items: SearchAutocompleteBundle[keyof SearchAutocompleteBundle]["items"],
+    totalCount: number,
+  ) => {
+    if (!totalCount) {
+      return;
+    }
+
+    groupedOptions.push({
+      label: renderSearchGroupLabel(title, totalCount),
+      options: items.map((entity, index) => {
+        const text = resolveEntityTitle(entity, `${title} ${index + 1}`);
+        return {
+          value: text,
+          href: `${hrefBase}/${encodeURIComponent(resolveEntityId(entity, `${index + 1}`))}`,
+          label: <div className="block w-full truncate">{text}</div>,
+        };
+      }),
+    });
+  };
+
+  appendGroup(labels.brands, "/brand-detail", groups.brands.items, groups.brands.totalCount);
+  appendGroup(labels.news, "/news-detail", groups.news.items, groups.news.totalCount);
+  appendGroup(labels.items, "/item-detail", groups.items.items, groups.items.totalCount);
+  appendGroup(labels.sites, "/site-detail", groups.sites.items, groups.sites.totalCount);
+
+  return groupedOptions;
+}
 
 export default function GlobalHeader() {
   const pathname = usePathname() ?? "";
@@ -29,18 +132,67 @@ export default function GlobalHeader() {
   const messages = getCommonMessages(locale);
   const primaryNav = getPrimaryNav(locale);
   const [query, setQuery] = React.useState("");
+  const [options, setOptions] = React.useState<
+    Array<{ label: React.ReactNode; options: HeaderSearchOption[] }>
+  >([]);
+  const deferredQuery = React.useDeferredValue(query);
 
-  const onSubmit = (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
+  React.useEffect(() => {
+    window.setTimeout(() => {
+      setQuery(readKeywordFromPathname(pathname));
+    }, 0);
+  }, [pathname]);
 
-    const cleaned = query.trim();
+  const submitSearch = React.useCallback((rawValue?: string) => {
+    const cleaned = (rawValue ?? query).trim();
     if (!cleaned) {
       return;
     }
 
     startGlobalLoading();
     router.push(buildLegacySearchPath(cleaned));
-  };
+  }, [query, router]);
+
+  React.useEffect(() => {
+    const keyword = deferredQuery.trim();
+
+    if (keyword.length < MIN_SEARCH_LENGTH) {
+      const timeoutId = window.setTimeout(() => {
+        setOptions([]);
+      }, 0);
+
+      return () => window.clearTimeout(timeoutId);
+    }
+
+    let cancelled = false;
+    const timeoutId = window.setTimeout(() => {
+      void getSearchAutocomplete(keyword, readLegacyMouseUpdatePreference())
+        .then((result) => {
+          if (cancelled) {
+            return;
+          }
+
+          setOptions(
+            createSearchOptions(result, {
+              brands: messages.header.searchGroups.brands,
+              news: messages.header.searchGroups.news,
+              items: messages.header.searchGroups.items,
+              sites: messages.header.searchGroups.sites,
+            }),
+          );
+        })
+        .catch(() => {
+          if (!cancelled) {
+            setOptions([]);
+          }
+        });
+    }, 250);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timeoutId);
+    };
+  }, [deferredQuery, messages.header.searchGroups]);
 
   return (
     <header
@@ -93,25 +245,57 @@ export default function GlobalHeader() {
         </div>
 
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-          <form onSubmit={onSubmit} className="sm:w-64">
-            <Input
+          <form
+            onSubmit={(event) => {
+              event.preventDefault();
+              submitSearch();
+            }}
+            className="sm:w-64"
+          >
+            <AutoComplete
               value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder={messages.header.searchPlaceholder}
-              size="large"
-              prefix={
-                <FontAwesomeIcon
-                  icon={faMagnifyingGlass}
-                  className="text-[13px] text-[#00606b]/70"
-                />
-              }
-              className="w-full"
+              onChange={setQuery}
+              onSearch={setQuery}
+              onSelect={(_value, option) => {
+                if (!("href" in option) || typeof option.href !== "string") {
+                  return;
+                }
+
+                startGlobalLoading();
+                router.push(option.href);
+              }}
+              options={options}
+              filterOption={false}
+              popupMatchSelectWidth={500}
+              className="w-full [&_.ant-select-selector]:!border-0 [&_.ant-select-selector]:!bg-transparent [&_.ant-select-selector]:!shadow-none [&_.ant-select-selection-search-input]:!h-full"
               styles={{
-                input: {
-                  background: "transparent",
+                popup: {
+                  root: {
+                    paddingBlock: 8,
+                  },
                 },
               }}
-            />
+            >
+              <Input.Search
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                onSearch={submitSearch}
+                placeholder={messages.header.searchPlaceholder}
+                size="large"
+                prefix={
+                  <FontAwesomeIcon
+                    icon={faMagnifyingGlass}
+                    className="text-[13px] text-[#00606b]/70"
+                  />
+                }
+                className="w-full [&_.ant-input-group-addon]:hidden"
+                styles={{
+                  input: {
+                    background: "transparent",
+                  },
+                }}
+              />
+            </AutoComplete>
           </form>
           <div className="flex items-center gap-2">
             <Tooltip title={messages.header.create}>

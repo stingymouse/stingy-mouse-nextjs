@@ -1,6 +1,12 @@
 export const commonEn = {
   header: {
     searchPlaceholder: "Search StingyMouse",
+    searchGroups: {
+      brands: "Brands",
+      news: "News",
+      items: "Items",
+      sites: "Sites",
+    },
     create: "Create",
     createNews: "Create News",
     createItem: "Create Item",

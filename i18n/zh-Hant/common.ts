@@ -1,6 +1,12 @@
 export const commonZhHant = {
   header: {
     searchPlaceholder: "搜尋 StingyMouse",
+    searchGroups: {
+      brands: "品牌",
+      news: "新聞",
+      items: "商品",
+      sites: "商家",
+    },
     create: "建立",
     createNews: "建立新聞",
     createItem: "建立商品",
