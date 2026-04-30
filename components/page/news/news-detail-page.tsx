@@ -8,6 +8,7 @@ import { CommodityCondition } from "@/components/page/shared/commodity-condition
 import { DetailHeroStats } from "@/components/page/shared/detail-hero-stats";
 import { EntitySocialActions } from "@/components/page/shared/entity-social-actions";
 import { EntityImageCarousel } from "@/components/page/shared/entity-image-carousel";
+import { MarkdownContent } from "@/components/page/shared/markdown-content";
 import { PageIntro } from "@/components/page/shared/page-intro";
 import { StatusChip } from "@/components/page/shared/status-chip";
 import { newsDetailEn } from "@/i18n/en/news-detail";
@@ -113,7 +114,7 @@ export function NewsDetailPage({
   const description =
     entity && typeof entity.description === "string"
       ? entity.description
-      : newsDetailEn.page.descriptionFallbackHtml;
+      : newsDetailEn.page.descriptionFallback;
   const itemName = entity ? readNestedName(entity.Item) : null;
   const siteName = entity ? readNestedName(entity.Site) : null;
   const conditionName = entity ? readNestedName(entity.Condition) : null;
@@ -371,9 +372,9 @@ export function NewsDetailPage({
                 <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#5f99a0]">
                   {newsDetailEn.page.meta.description}
                 </p>
-                <div
-                  className="policy-prose mt-4 max-w-none text-[#24484e]"
-                  dangerouslySetInnerHTML={{ __html: description }}
+                <MarkdownContent
+                  content={description}
+                  className="mt-4 max-w-none text-[#24484e]"
                 />
               </div>
             </div>

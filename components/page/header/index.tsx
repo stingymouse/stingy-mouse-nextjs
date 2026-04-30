@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Input } from "antd";
+import { Input, Tooltip } from "antd";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
   faMagnifyingGlass,
@@ -114,20 +114,22 @@ export default function GlobalHeader() {
             />
           </form>
           <div className="flex items-center gap-2">
-            <AppButtonLink
-              href="/request"
-              type="primary"
-              size="large"
-              icon={<FontAwesomeIcon icon={faPlus} className="text-[13px]" />}
-              style={{
-                background: "#cff1f1",
-                borderColor: "#cff1f1",
-                color: "#00606b",
-                boxShadow: "none",
-              }}
-            >
-              {messages.header.create}
-            </AppButtonLink>
+            <Tooltip title={messages.header.create}>
+              <AppButtonLink
+                href="/entity-create"
+                type="primary"
+                size="large"
+                aria-label={messages.header.create}
+                icon={<FontAwesomeIcon icon={faPlus} className="text-[13px]" />}
+                style={{
+                  background: "#cff1f1",
+                  borderColor: "#cff1f1",
+                  color: "#00606b",
+                  boxShadow: "none",
+                }}
+                className="!flex !h-10 !w-10 !items-center !justify-center !px-0"
+              />
+            </Tooltip>
             <AppButtonLink
               href={auth.profile ? "/settings" : "/login"}
               size="large"

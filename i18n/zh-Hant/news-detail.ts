@@ -2,7 +2,7 @@ export const newsDetailZhHant = {
   page: {
     eyebrow: "新聞詳情",
     titleFallback: "新聞詳情",
-    descriptionFallbackHtml: "<p>這則新聞目前尚無描述內容。</p>",
+    descriptionFallback: "這則新聞目前尚無描述內容。",
     noPrice: "N/A",
     noMetricValue: "N/A",
     noImage: "沒有圖片",

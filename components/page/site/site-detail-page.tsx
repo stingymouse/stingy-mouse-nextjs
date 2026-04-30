@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { Button, Collapse } from "antd";
+import { Button } from "antd";
 
 import { EChartsSurface } from "@/components/charts/echarts-surface";
 import { NewsListControls } from "@/components/page/news/news-list-controls";

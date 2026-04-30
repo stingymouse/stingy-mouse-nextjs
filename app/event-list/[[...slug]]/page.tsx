@@ -1,5 +1,6 @@
 import { EventListPage } from "@/components/page/event/event-list-page";
 import { getEventDetail, getEventsByRange } from "@/lib/stingy-mouse-api";
+import { redirect } from "next/navigation";
 
 type Props = {
   params: Promise<{ slug?: string[] }>;
@@ -25,6 +26,10 @@ export default async function EventPage({ params }: Props) {
   let selectedEvent = null;
 
   const createMode = slug?.[0] === "create";
+
+  if (createMode) {
+    redirect("/entity-create/event");
+  }
 
   if (slug?.[0] === "view" && slug[1]) {
     selectedEvent = await getEventDetail(slug[1]);
@@ -53,7 +58,6 @@ export default async function EventPage({ params }: Props) {
       monthDate={monthDate}
       events={events}
       selectedEvent={selectedEvent}
-      createMode={createMode}
     />
   );
 }

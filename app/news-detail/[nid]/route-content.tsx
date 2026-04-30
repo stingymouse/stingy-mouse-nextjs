@@ -1,5 +1,3 @@
-import { headers } from "next/headers";
-
 import { NewsDetailPage } from "@/components/page/news/news-detail-page";
 import {
   EntityExperienceBundle,
@@ -15,38 +13,6 @@ const emptyAnalytics: NewsAnalyticsBundle = {
   pricingRecords: [],
   recentSiteNews: [],
 };
-
-function isSameNewsDetailReferer(referer: string | null, nid: string) {
-  if (!referer) {
-    return false;
-  }
-
-  try {
-    const pathname = new URL(referer).pathname;
-    const basePath = `/news-detail/${encodeURIComponent(nid)}`;
-    return pathname === basePath || pathname.startsWith(`${basePath}/`);
-  } catch {
-    return false;
-  }
-}
-
-function shouldSuppressTrackedViewForNewsTabSwitch(
-  referer: string | null,
-  nid: string,
-  isRscRequest: boolean,
-  fetchDestination: string | null,
-  fetchMode: string | null,
-) {
-  if (!isSameNewsDetailReferer(referer, nid)) {
-    return false;
-  }
-
-  if (fetchDestination === "document" || fetchMode === "navigate") {
-    return false;
-  }
-
-  return isRscRequest || fetchDestination === "empty";
-}
 
 export async function renderNewsDetailRoute(nid: string, rawView: string | undefined) {
   const currentView =

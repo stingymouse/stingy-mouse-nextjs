@@ -10,6 +10,7 @@ import { AppButtonLink } from "@/components/page/shared/app-button-link";
 import { DetailHeroStats } from "@/components/page/shared/detail-hero-stats";
 import { EntitySocialActions } from "@/components/page/shared/entity-social-actions";
 import { EntityImageCarousel } from "@/components/page/shared/entity-image-carousel";
+import { MarkdownContent } from "@/components/page/shared/markdown-content";
 import { MouseRatingDisplay } from "@/components/page/shared/mouse-rating-display";
 import {
   EntityExperienceBundle,
@@ -120,6 +121,10 @@ function formatRelativeDate(value: string | null) {
   }
 
   return formatter.format(diffDays, "day");
+}
+
+function looksLikeHtml(value: string) {
+  return /<\/?[a-z][\s\S]*>/i.test(value);
 }
 
 function readAverageRating(entity: EntityRecord) {
@@ -564,7 +569,7 @@ export function ItemDetailPage({
   const description =
     entity && typeof entity.description === "string"
       ? entity.description
-      : "<p>No item description is available yet.</p>";
+      : "No item description is available yet.";
   const media = resolveEntityImages(entity);
   const social =
     entity && typeof entity.social === "object" && entity.social
@@ -776,10 +781,17 @@ export function ItemDetailPage({
                     <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#5f99a0]">
                       Description
                     </p>
-                    <div
-                      className={`${descriptionBlockClasses} mt-4`}
-                      dangerouslySetInnerHTML={{ __html: description }}
-                    />
+                    {looksLikeHtml(description) ? (
+                      <div
+                        className={`${descriptionBlockClasses} mt-4`}
+                        dangerouslySetInnerHTML={{ __html: description }}
+                      />
+                    ) : (
+                      <MarkdownContent
+                        content={description}
+                        className="mt-4 text-[15px] leading-7 text-[#24484e]"
+                      />
+                    )}
                   </div>
                 </div>
               </div>

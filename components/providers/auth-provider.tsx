@@ -33,6 +33,7 @@ type AuthContextValue = {
   profile: AuthProfile;
   loading: boolean;
   configured: boolean;
+  refreshProfile: () => Promise<void>;
   signin: (email: string, password: string) => Promise<void>;
   signup: (email: string, password: string) => Promise<void>;
   signinWithProvider: (providerName: SocialProviderName) => Promise<void>;
@@ -73,6 +74,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = React.useState<AuthUser | null>(null);
   const [profile, setProfile] = React.useState<AuthProfile>(null);
   const [loading, setLoading] = React.useState(configured);
+
+  const refreshProfile = React.useCallback(async () => {
+    const nextProfile = await ensureProfile();
+    setProfile(nextProfile);
+  }, []);
 
   React.useEffect(() => {
     const auth = getFirebaseAuth();
@@ -211,6 +217,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       profile,
       loading,
       configured,
+      refreshProfile,
       signin,
       signup,
       signinWithProvider,
@@ -222,6 +229,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       configured,
       loading,
       profile,
+      refreshProfile,
       sendPasswordReset,
       resendVerification,
       signoutUser,

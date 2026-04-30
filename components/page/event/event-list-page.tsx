@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { EventCreatePanel } from "@/components/page/event/event-create-panel";
+import { MarkdownContent } from "@/components/page/shared/markdown-content";
 import { PageIntro } from "@/components/page/shared/page-intro";
 import { EntityRecord, resolveEntityDescription, resolveEntityId, resolveEntityTitle } from "@/lib/stingy-mouse-api";
 
@@ -8,7 +8,6 @@ type EventListPageProps = {
   monthDate: Date;
   events: EntityRecord[];
   selectedEvent: EntityRecord | null;
-  createMode: boolean;
 };
 
 function startOfMonth(date: Date) {
@@ -91,7 +90,6 @@ export function EventListPage({
   monthDate,
   events,
   selectedEvent,
-  createMode,
 }: EventListPageProps) {
   const dayEvents = buildDayEvents(events);
   const calendarDays = buildCalendarDays(monthDate);
@@ -125,8 +123,6 @@ export function EventListPage({
         title="Calendar and event listings"
         description="This route now restores the old event surface with a month view, direct event drill-in, and the existing backend event feed."
       />
-
-      {createMode ? <EventCreatePanel /> : null}
 
       <div className="rounded-[1.5rem] border border-[#d9eeee] bg-white p-6 shadow-[0_20px_50px_rgba(15,23,42,0.07)]">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
@@ -162,7 +158,7 @@ export function EventListPage({
               Next month
             </Link>
             <Link
-              href="/event-list/create"
+              href="/entity-create/event"
               className="rounded-full border border-[#00989b] px-4 py-2 text-sm font-medium text-[#007c83] transition hover:bg-[#f0fbfb]"
             >
               Create event
@@ -269,9 +265,10 @@ export function EventListPage({
               <h3 className="text-2xl font-semibold text-slate-900">
                 {resolveEntityTitle(selectedEvent, "Event")}
               </h3>
-              <p className="mt-3 text-sm leading-7 text-slate-600">
-                {resolveEntityDescription(selectedEvent) ?? "No description available for this event."}
-              </p>
+              <MarkdownContent
+                content={resolveEntityDescription(selectedEvent) ?? "No description available for this event."}
+                className="mt-3 text-sm leading-7 text-slate-600"
+              />
               <div className="mt-5 space-y-3 text-sm text-slate-600">
                 <p>
                   <span className="font-semibold text-slate-900">Starts:</span>{" "}

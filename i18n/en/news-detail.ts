@@ -2,7 +2,7 @@ export const newsDetailEn = {
   page: {
     eyebrow: "News Detail",
     titleFallback: "News detail",
-    descriptionFallbackHtml: "<p>No description is available for this news item yet.</p>",
+    descriptionFallback: "No description is available for this news item yet.",
     noPrice: "N/A",
     noMetricValue: "N/A",
     noImage: "No image",

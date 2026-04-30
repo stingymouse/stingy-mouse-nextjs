@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Button, Form, Input, Select, Switch, message } from "antd";
 import React from "react";
 
+import { MarkdownContent } from "@/components/page/shared/markdown-content";
 import { useAuth } from "@/components/providers/auth-provider";
 import { fetchBackendWithAuth } from "@/lib/auth-backend-client";
 
@@ -26,10 +27,15 @@ type EventCreateValues = {
   tz: string;
 };
 
-export function EventCreatePanel() {
+type EventCreatePanelProps = {
+  embedded?: boolean;
+};
+
+export function EventCreatePanel({ embedded = false }: EventCreatePanelProps) {
   const auth = useAuth();
   const [form] = Form.useForm<EventCreateValues>();
   const [submitting, setSubmitting] = React.useState(false);
+  const descriptionPreview = Form.useWatch("description", form);
 
   React.useEffect(() => {
     form.setFieldsValue({
@@ -49,11 +55,11 @@ export function EventCreatePanel() {
         method: "POST",
         body: JSON.stringify(values),
       });
-      message.success("Event submitted for review.");
+      message.success("Event shared for review.");
       form.resetFields();
     } catch (error) {
       console.error(error);
-      message.error("We couldn't create that event.");
+      message.error("We couldn't share that event.");
     } finally {
       setSubmitting(false);
     }
@@ -63,10 +69,11 @@ export function EventCreatePanel() {
     <div className="rounded-[1.5rem] border border-[#d9eeee] bg-white p-6 shadow-[0_20px_50px_rgba(15,23,42,0.07)]">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h2 className="text-xl font-semibold text-slate-900">Create Event</h2>
+          <h2 className="text-xl font-semibold text-slate-900">Share Event</h2>
           <p className="mt-2 text-sm leading-7 text-slate-600">
-            The old event-create flow is back on this route. New events are sent
-            to the existing moderation pipeline.
+            {embedded
+              ? "Share a dated event that can be linked from news posts and listings."
+              : "The old event-create flow is back on this route. New events are sent to the existing moderation pipeline."}
           </p>
         </div>
         {!auth.profile && !auth.loading ? (
@@ -121,8 +128,17 @@ export function EventCreatePanel() {
           className="md:col-span-2"
           rules={[{ required: true, message: "Description is required." }]}
         >
-          <Input.TextArea rows={6} />
+          <Input.TextArea
+            rows={6}
+            placeholder="Write the event details in Markdown."
+          />
         </Form.Item>
+
+        {descriptionPreview?.trim() ? (
+          <div className="md:col-span-2 rounded-[1.25rem] border border-[#d9eeee] bg-[#fbffff] p-5">
+            <MarkdownContent content={descriptionPreview} />
+          </div>
+        ) : null}
 
         <Form.Item name="allday" label="All day" valuePropName="checked">
           <Switch />
@@ -145,7 +161,7 @@ export function EventCreatePanel() {
         loading={submitting}
         onClick={() => void onSubmit()}
       >
-        Create Event
+        Share Event
       </Button>
     </div>
   );

@@ -55,17 +55,64 @@
     border-radius: 0 !important;
   }
 
-  body .ant-tooltip,
-  body .ant-tooltip *,
-  body .ant-popover,
-  body .ant-popover * {
+  body .ant-tooltip .ant-tooltip-container,
+  body .ant-popover .ant-popover-inner,
+  body .ant-popover .ant-popover-title,
+  body .ant-popover .ant-popover-inner-content {
     border-radius: 8px !important;
+  }
+
+  body .ant-tooltip {
+    --ant-tooltip-surface: #27343d;
+    --ant-tooltip-arrow-background-color: var(--ant-tooltip-surface);
+  }
+
+  body .ant-tooltip .ant-tooltip-content {
+    filter: drop-shadow(0 14px 24px rgba(15, 23, 42, 0.22));
+  }
+
+  body .ant-tooltip .ant-tooltip-container {
+    max-width: min(22rem, calc(100vw - 2rem));
+    padding: 0.95rem 1.1rem !important;
+    background-color: var(--ant-tooltip-surface) !important;
+    color: rgba(248, 250, 252, 0.96) !important;
+    font-size: 0.95rem;
+    line-height: 1.6;
+    letter-spacing: 0;
+    box-shadow: 0 14px 28px rgba(15, 23, 42, 0.2) !important;
+  }
+
+  body .ant-tooltip .ant-tooltip-arrow {
+    width: 14px;
+    height: 14px;
+    border-radius: 0 !important;
+  }
+
+  body .ant-tooltip .ant-tooltip-arrow::before,
+  body .ant-popover .ant-popover-arrow::before {
+    background-color: var(--ant-tooltip-arrow-background-color) !important;
+    background-image: none !important;
+    border: none !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+  }
+
+  body .ant-tooltip .ant-tooltip-arrow::after,
+  body .ant-popover .ant-popover-arrow::after {
+    border-radius: 0 !important;
+  }
+
+  body .ant-popover {
+    --ant-tooltip-arrow-background-color: var(--ant-color-bg-elevated);
   }
 
   body [data-rounded="true"] {
     border-radius: 9999px !important;
   }
 
+  body .ant-switch,
+  body .ant-switch .ant-switch-handle,
+  body .ant-switch .ant-switch-handle::before,
   body .auto-posted-switch,
   body .auto-posted-switch .ant-switch-handle,
   body .auto-posted-switch .ant-switch-handle::before,
@@ -73,6 +120,22 @@
   body .settings-switch .ant-switch-handle,
   body .settings-switch .ant-switch-handle::before {
     border-radius: 9999px !important;
+  }
+
+  body .ant-radio,
+  body .ant-radio-inner,
+  body .ant-radio-inner::after {
+    border-radius: 9999px !important;
+  }
+
+  body .ant-radio-button-wrapper:first-child {
+    border-start-start-radius: 9999px !important;
+    border-end-start-radius: 9999px !important;
+  }
+
+  body .ant-radio-button-wrapper:last-child {
+    border-start-end-radius: 9999px !important;
+    border-end-end-radius: 9999px !important;
   }
 
   img {
