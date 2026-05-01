@@ -724,7 +724,7 @@ export function HomeAnalyticsSection({ data }: HomeAnalyticsSectionProps) {
                     type="button"
                     onClick={() => setEntityTab(option.key as "sites" | "brands")}
                     className={[
-                      "rounded-full px-4 py-2 text-sm font-semibold transition",
+                      "cursor-pointer rounded-full px-4 py-2 text-sm font-semibold transition",
                       entityTab === option.key
                         ? "bg-[#007c83] text-white shadow-[0_10px_24px_rgba(0,124,131,0.22)]"
                         : "text-slate-600 hover:text-slate-900",
