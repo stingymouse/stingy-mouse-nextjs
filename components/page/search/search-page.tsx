@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 
-import { SearchPreferenceSync, SearchUpdateToggle } from "@/components/page/search/search-client";
+import { NewsListControls } from "@/components/page/news/news-list-controls";
+import { SearchPreferenceSync } from "@/components/page/search/search-client";
 import { PageIntro } from "@/components/page/shared/page-intro";
 import { getAppMessages } from "@/i18n/get-app-messages";
 import type { SupportedLocale } from "@/i18n/locale";
@@ -137,43 +138,38 @@ function renderNewsResults(
   locale: SupportedLocale,
 ) {
   const messages = getAppMessages(locale).search;
+  const appMessages = getAppMessages(locale);
   const items = bundle?.items ?? [];
   const currentPage = bundle?.page ?? 1;
+  const sortOptions = [
+    { label: messages.bestMatch, value: "" },
+    { label: messages.recency, value: "created_at" },
+  ].map((option) => ({
+    label: option.label,
+    href: buildLegacySearchResultsPath(keyword, "news", {
+      page: 1,
+      sort: option.value,
+      includeCrawled,
+    }),
+    active: option.value === sort,
+  }));
 
   return (
     <div className="rounded-[2rem] border border-[#d9eeee] bg-white p-6 shadow-[0_20px_50px_rgba(15,23,42,0.07)]">
       <div className="flex flex-col gap-4 border-b border-slate-100 pb-6 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex flex-wrap gap-3">
-          {[
-            { label: messages.bestMatch, value: "" },
-            { label: messages.recency, value: "created_at" },
-          ].map((option) => (
-            <Link
-              key={option.label}
-              href={buildLegacySearchResultsPath(keyword, "news", {
-                page: currentPage,
-                sort: option.value,
-                includeCrawled,
-              })}
-              className={[
-                "border px-4 py-2 text-sm font-medium transition",
-                option.value === sort
-                  ? "border-[#00b3b3] bg-[#00b3b3] text-white"
-                  : "border-slate-200 text-slate-700 hover:border-[#9adede] hover:text-slate-900",
-              ].join(" ")}
-            >
-              {messages.sortBy} {option.label}
-            </Link>
-          ))}
-
-          <SearchUpdateToggle
-            keyword={keyword}
-            currentPage={currentPage}
-            sort={sort}
-            includeCrawled={includeCrawled}
-            label={messages.updates}
+        <div className="w-full max-w-2xl">
+          <NewsListControls
+            sortOptions={sortOptions}
+            groupLabel={appMessages.filterSort.sort}
+            updatesLabel={messages.updates}
             onLabel={messages.on}
             offLabel={messages.off}
+            includeCrawled={includeCrawled}
+            toggleHref={buildLegacySearchResultsPath(keyword, "news", {
+              page: currentPage,
+              sort,
+              includeCrawled: !includeCrawled,
+            })}
           />
         </div>
         <p className="text-sm text-slate-500">

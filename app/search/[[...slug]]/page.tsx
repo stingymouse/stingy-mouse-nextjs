@@ -28,38 +28,48 @@ export default async function SearchRoute({ params, searchParams }: Props) {
   const { slug } = await params;
   const resolvedSearchParams = await searchParams;
   const { keyword, tab } = parseLegacySearchSegments(slug);
-  const activeTab =
-    tab === "items" || tab === "sites" || tab === "brands" ? tab : "news";
+  const requestedTab =
+    tab === "news" || tab === "items" || tab === "sites" || tab === "brands" ? tab : "";
   const page = parsePositiveInt(readString(resolvedSearchParams.page), 1);
   const sort = readString(resolvedSearchParams.sort) === "created_at" ? "created_at" : "";
   const includeCrawled = readString(resolvedSearchParams.includeCrawled) === "1";
   const minimumLength = 3;
 
   const normalizedKeyword = decodeURIComponent(keyword || "");
+  const counts =
+    normalizedKeyword.length >= minimumLength
+      ? await getSearchCounts(normalizedKeyword, includeCrawled)
+      : { news: 0, items: 0, sites: 0, brands: 0 };
 
-  const [counts, newsResults, itemResults, siteResults, brandResults] = normalizedKeyword.length >= minimumLength
-    ? await Promise.all([
-        getSearchCounts(normalizedKeyword, includeCrawled),
-        activeTab === "news"
-          ? getSearchNewsResults(normalizedKeyword, page, sort, includeCrawled)
-          : Promise.resolve(null),
-        activeTab === "items"
-          ? getSearchItemResults(normalizedKeyword, page)
-          : Promise.resolve(null),
-        activeTab === "sites"
-          ? getSearchSiteResults(normalizedKeyword, page)
-          : Promise.resolve(null),
-        activeTab === "brands"
-          ? getSearchBrandResults(normalizedKeyword, page)
-          : Promise.resolve(null),
-      ])
-    : [
-        { news: 0, items: 0, sites: 0, brands: 0 },
-        null,
-        null,
-        null,
-        null,
-      ];
+  const activeTab =
+    requestedTab ||
+    (counts.news > 0
+      ? "news"
+      : counts.items > 0
+        ? "items"
+        : counts.sites > 0
+          ? "sites"
+          : counts.brands > 0
+            ? "brands"
+            : "news");
+
+  const [newsResults, itemResults, siteResults, brandResults] =
+    normalizedKeyword.length >= minimumLength
+      ? await Promise.all([
+          activeTab === "news"
+            ? getSearchNewsResults(normalizedKeyword, page, sort, includeCrawled)
+            : Promise.resolve(null),
+          activeTab === "items"
+            ? getSearchItemResults(normalizedKeyword, page)
+            : Promise.resolve(null),
+          activeTab === "sites"
+            ? getSearchSiteResults(normalizedKeyword, page)
+            : Promise.resolve(null),
+          activeTab === "brands"
+            ? getSearchBrandResults(normalizedKeyword, page)
+            : Promise.resolve(null),
+        ])
+      : [null, null, null, null];
 
   return (
     <SearchPage

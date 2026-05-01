@@ -433,10 +433,16 @@ export function HomeAnalyticsSection({ data }: HomeAnalyticsSectionProps) {
             <div className="grid gap-4">
               <div className={`${panelClass} ${panelInsetClass} min-h-[8rem]`}>
                 <p className="text-[0.95rem] font-medium text-[#8c8c8c]">
-                  News / Item Updates <span className="font-semibold">(Last 30 days)</span>
+                  News + Item Updates <span className="font-semibold">(Last 30 days)</span>
                 </p>
                 <p className="mt-5 text-[2.1rem] font-medium text-[#4c8d24]">
-                  {combinedPercent >= 0 ? "↑" : "↓"} {newsUpdates.current} / {itemUpdates.current} ({formatSignedPercent(combinedPercent)})
+                  {combinedCurrent}
+                </p>
+                <p className="mt-2 text-sm font-medium text-[#4c8d24]">
+                  {combinedPercent >= 0 ? "↑" : "↓"} {formatSignedPercent(combinedPercent)} vs previous 30 days
+                </p>
+                <p className="mt-1 text-sm text-[#8c8c8c]">
+                  News {newsUpdates.current} • Items {itemUpdates.current}
                 </p>
               </div>
             </div>
