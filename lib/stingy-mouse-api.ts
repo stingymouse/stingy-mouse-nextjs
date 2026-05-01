@@ -1067,12 +1067,17 @@ export async function getEntityDetail(kind: EntityKind, id: string, trackView = 
 }
 
 export async function getHomeCollections() {
-  const [news, items, sites, brands] = await Promise.all([
+  const [popularNews, items, sites, brands] = await Promise.all([
     getPopularEntities("news"),
     getPopularEntities("item"),
     getPopularEntities("site"),
     getPopularEntities("brand"),
   ]);
+
+  const news =
+    popularNews.length > 0
+      ? popularNews
+      : (await getNewsList(1, "created_at", false)).items;
 
   return { news, items, sites, brands };
 }

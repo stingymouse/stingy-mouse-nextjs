@@ -19,6 +19,7 @@ export function EChartsSurface({
 
   useEffect(() => {
     let disposed = false;
+    let echartsModule: typeof import("echarts") | null = null;
     let chart: {
       dispose: () => void;
       resize: () => void;
@@ -28,32 +29,74 @@ export function EChartsSurface({
     } | null = null;
 
     async function setup() {
-      if (!containerRef.current || !option) {
+      const container = containerRef.current;
+      if (!container || !option) {
         return;
       }
 
-      const echarts = await import("echarts");
-      if (disposed || !containerRef.current) {
-        return;
-      }
+      async function ensureChart() {
+        const currentContainer = containerRef.current;
+        if (!currentContainer || !option) {
+          return;
+        }
 
-      chart =
-        echarts.getInstanceByDom(containerRef.current) ??
-        echarts.init(containerRef.current);
-      chart.setOption(option, true);
-      chart.off("click");
+        if (currentContainer.clientWidth === 0 || currentContainer.clientHeight === 0) {
+          return;
+        }
 
-      if (onPointClick) {
-        chart.on("click", onPointClick);
+        echartsModule ??= await import("echarts");
+        if (disposed || !containerRef.current) {
+          return;
+        }
+
+        chart =
+          echartsModule.getInstanceByDom(currentContainer) ??
+          echartsModule.init(currentContainer);
+        chart.setOption(option, true);
+        chart.off("click");
+
+        if (onPointClick) {
+          chart.on("click", onPointClick);
+        }
+
+        chart.resize();
       }
 
       const handleResize = () => {
-        chart?.resize();
+        if (chart) {
+          chart.resize();
+          return;
+        }
+
+        void ensureChart();
       };
+      const resizeObserver =
+        typeof ResizeObserver === "undefined"
+          ? null
+          : new ResizeObserver(() => {
+              if (chart) {
+                chart.resize();
+                return;
+              }
+
+              void ensureChart();
+            });
+
+      resizeObserver?.observe(container);
+      void ensureChart();
+      window.requestAnimationFrame(() => {
+        if (chart) {
+          chart.resize();
+          return;
+        }
+
+        void ensureChart();
+      });
 
       window.addEventListener("resize", handleResize);
 
       return () => {
+        resizeObserver?.disconnect();
         window.removeEventListener("resize", handleResize);
       };
     }

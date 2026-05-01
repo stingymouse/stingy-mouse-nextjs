@@ -3,13 +3,15 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Carousel, Switch, Tabs } from "antd";
+import { Carousel, Switch } from "antd";
 import { useState } from "react";
 
 import { EChartsSurface } from "@/components/charts/echarts-surface";
+import { PageIntro } from "@/components/page/shared/page-intro";
 import {
-  HomeDashboardData,
-  EntityRecord,
+  type EntityRecord,
+  type HomeDashboardData,
+  resolveEntityCount,
   resolveEntityDate,
   resolveEntityDescription,
   resolveEntityId,
@@ -24,6 +26,21 @@ const NEARING_EVENTS_RANGE = {
 
 type HomeAnalyticsSectionProps = {
   data: HomeDashboardData;
+};
+
+type SectionCardProps = {
+  eyebrow: string;
+  title: string;
+  description?: string;
+  action?: React.ReactNode;
+  children: React.ReactNode;
+};
+
+type MetricCardProps = {
+  label: string;
+  value: string;
+  detail: string;
+  accent?: "teal" | "lime" | "blue";
 };
 
 function toNumber(value: unknown) {
@@ -128,43 +145,88 @@ function computePercentChange(current: number, previous: number) {
   return ((current - previous) / previous) * 100;
 }
 
-function buildPopularPieOption(title: string, items: EntityRecord[]) {
-  const ranked = [...items]
-    .sort((left, right) => toNumber(right.count) - toNumber(left.count))
-    .slice(0, 10);
+function sortByCount(items: EntityRecord[]) {
+  return [...items].sort((left, right) => toNumber(right.count) - toNumber(left.count));
+}
+
+function buildCompactPieLabel(title: string) {
+  const withoutTrailingParens = title.replace(/\s*\([^)]*\)\s*$/, "").trim();
+  const compact =
+    withoutTrailingParens.length > 0 ? withoutTrailingParens : title.trim();
+
+  return compact
+    .replace(/\s*\/\s*/g, "/")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function buildPopularPieOption(items: EntityRecord[]) {
+  const ranked = sortByCount(items).slice(0, 10);
 
   if (!ranked.length) {
     return null;
   }
 
   return {
-    color: ["#6275bf", "#9bc77b", "#f4cd67", "#eb7672", "#7ecad5", "#a48ad4"],
-    title: {
-      text: title,
-      left: "left",
-      textStyle: { color: "#8c8c8c", fontSize: 16, fontWeight: 600 },
-      subtext: "Base on views in last 30 days",
-      subtextStyle: { color: "#888888", fontSize: 12 },
-    },
+    color: ["#00a7a7", "#5d74d8", "#f3c259", "#eb7672", "#7ecad5", "#a48ad4"],
     tooltip: {
       trigger: "item",
-      valueFormatter: (value: number) => `${value.toLocaleString()} views`,
+      formatter: (params: {
+        data?: { fullName?: string; value?: number };
+        name?: string;
+        value?: number;
+      }) => {
+        const label = params.data?.fullName ?? params.name ?? "Item";
+        const value =
+          typeof params.data?.value === "number"
+            ? params.data.value
+            : typeof params.value === "number"
+              ? params.value
+              : 0;
+
+        return `<strong>${label}</strong><br/>${value.toLocaleString()} views`;
+      },
     },
     series: [
       {
         type: "pie",
-        radius: "80%",
-        top: 36,
+        left: 0,
+        right: 0,
+        top: 0,
+        bottom: 0,
+        radius: "50%",
+        center: ["50%", "50%"],
+        avoidLabelOverlap: true,
+        minShowLabelAngle: 0,
         itemStyle: {
           borderColor: "#ffffff",
           borderWidth: 2,
         },
         label: {
-          formatter: "{b}",
+          position: "outer",
+          alignTo: "edge",
+          edgeDistance: 0,
+          bleedMargin: 6,
+          distanceToLabelLine: 6,
+          width: 120,
+          overflow: "break",
+          lineHeight: 16,
+          fontSize: 10,
           color: "#334155",
         },
+        labelLine: {
+          length: 48,
+          length2: 48,
+          maxSurfaceAngle: 80,
+          smooth: 0.10,
+        },
+        labelLayout: {
+          hideOverlap: true,
+          moveOverlap: "shiftY",
+        },
         data: ranked.map((item) => ({
-          name: resolveEntityTitle(item, "Item"),
+          name: buildCompactPieLabel(resolveEntityTitle(item, "Item")),
+          fullName: resolveEntityTitle(item, "Item"),
           value: toNumber(item.count),
           entity: item,
         })),
@@ -174,9 +236,7 @@ function buildPopularPieOption(title: string, items: EntityRecord[]) {
 }
 
 function buildPopularBarOption(title: string, items: EntityRecord[]) {
-  const ranked = [...items]
-    .sort((left, right) => toNumber(right.count) - toNumber(left.count))
-    .slice(0, 10);
+  const ranked = sortByCount(items).slice(0, 10);
 
   if (!ranked.length) {
     return null;
@@ -202,7 +262,7 @@ function buildPopularBarOption(title: string, items: EntityRecord[]) {
           .join("<br/>");
       },
     },
-    grid: { top: 0, right: 0, bottom: 20, left: 0 },
+    grid: { top: 12, right: 0, bottom: 18, left: 0 },
     xAxis: {
       type: "category",
       data: ranked.map((item) => resolveEntityTitle(item, "Entity")),
@@ -217,6 +277,7 @@ function buildPopularBarOption(title: string, items: EntityRecord[]) {
     series: [
       {
         type: "bar",
+        barMaxWidth: 42,
         data: ranked.map((item) => ({
           value: toNumber(item.count),
           entity: item,
@@ -224,7 +285,7 @@ function buildPopularBarOption(title: string, items: EntityRecord[]) {
         })),
         showBackground: true,
         backgroundStyle: {
-          color: "rgba(180, 180, 180, 0.2)",
+          color: "rgba(180, 180, 180, 0.16)",
         },
         label: {
           show: true,
@@ -233,12 +294,12 @@ function buildPopularBarOption(title: string, items: EntityRecord[]) {
           align: "center",
           verticalAlign: "middle",
           distance: 48,
-          fontSize: 14,
-          color: "#dce4ff",
+          fontSize: 13,
+          color: "#e9f4ff",
           formatter: (params: { data?: { entity?: EntityRecord; name?: string } }) =>
             resolveEntityTitle(params.data?.entity ?? {}, params.data?.name ?? "Entity"),
         },
-        itemStyle: { color: "#6275bf" },
+        itemStyle: { color: "#5d74d8" },
       },
     ],
   };
@@ -337,7 +398,7 @@ function buildInflationLineOption(series: EntityRecord[], percentMode: boolean) 
   }
 
   return {
-    color: ["#6275bf", "#9bc77b", "#f4cd67", "#eb7672"],
+    color: ["#00a7a7", "#5d74d8", "#f3c259", "#eb7672"],
     tooltip: {
       trigger: "axis",
       valueFormatter: (value: number) =>
@@ -348,7 +409,7 @@ function buildInflationLineOption(series: EntityRecord[], percentMode: boolean) 
       data: lines.map((line) => line.name),
       textStyle: { color: "#6b7280" },
     },
-    grid: { top: "25%", right: 12, bottom: 24, left: 36 },
+    grid: { top: "24%", right: 12, bottom: 24, left: 36 },
     xAxis: {
       type: "time",
       axisLabel: { color: "#64748b" },
@@ -394,10 +455,77 @@ function buildEventDateRange(event: EntityRecord) {
   return start ?? end;
 }
 
+function SectionCard({
+  eyebrow,
+  title,
+  description,
+  action,
+  children,
+}: SectionCardProps) {
+  return (
+    <div className="overflow-visible rounded-[2rem] border border-[#d5eded] bg-[linear-gradient(180deg,#ffffff,#f8fcfc)] shadow-[0_24px_60px_rgba(0,96,107,0.08)]">
+      <div className="border-b border-[#e6f4f4] px-6 py-5">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+          <div>
+            <p className="text-[0.68rem] font-semibold uppercase tracking-[0.2em] text-[#007c83]">
+              {eyebrow}
+            </p>
+            <h2 className="mt-2 text-[1.35rem] font-semibold text-slate-900">
+              {title}
+            </h2>
+            {description ? (
+              <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">
+                {description}
+              </p>
+            ) : null}
+          </div>
+          {action ? <div className="shrink-0">{action}</div> : null}
+        </div>
+      </div>
+      <div className="px-6 py-6">{children}</div>
+    </div>
+  );
+}
+
+function MetricCard({
+  label,
+  value,
+  detail,
+  accent = "teal",
+}: MetricCardProps) {
+  const accentClasses =
+    accent === "lime"
+      ? "from-[#ebf9d7] to-[#f7fff0] text-[#4f7b18]"
+      : accent === "blue"
+        ? "from-[#e6eeff] to-[#f7f9ff] text-[#3652a4]"
+        : "from-[#dbf8f6] to-[#f8ffff] text-[#007c83]";
+
+  return (
+    <div className={`rounded-[1.5rem] border border-[#d8eeee] bg-[linear-gradient(180deg,#ffffff,#fbffff)] p-5 shadow-[0_18px_44px_rgba(15,23,42,0.05)]`}>
+      <p className="text-[0.68rem] font-semibold uppercase tracking-[0.18em] text-slate-500">
+        {label}
+      </p>
+      <div className={`mt-4 inline-flex rounded-full bg-[linear-gradient(135deg,var(--tw-gradient-stops))] px-4 py-2 text-[1.8rem] font-semibold leading-none ${accentClasses}`}>
+        {value}
+      </div>
+      <p className="mt-4 text-sm leading-6 text-slate-600">{detail}</p>
+    </div>
+  );
+}
+
+function EmptyState({ message }: { message: string }) {
+  return (
+    <div className="rounded-[1.5rem] border border-dashed border-[#b8dddd] bg-[#f6fbfb] px-5 py-10 text-sm leading-7 text-slate-600">
+      {message}
+    </div>
+  );
+}
+
 export function HomeAnalyticsSection({ data }: HomeAnalyticsSectionProps) {
   const router = useRouter();
   const [percentMode, setPercentMode] = useState(false);
-  const [entityTab, setEntityTab] = useState<"sites" | "brands">("sites");
+  const [entityTab, setEntityTab] = useState<"sites" | "brands">("brands");
+
   const newsUpdates = readUpdateCounts(data.newsUpdatedCount);
   const itemUpdates = readUpdateCounts(data.itemUpdatedCount);
   const ratingUpdates = readUpdateCounts(data.ratingUpdatedCount);
@@ -409,70 +537,244 @@ export function HomeAnalyticsSection({ data }: HomeAnalyticsSectionProps) {
   const combinedPrevious = newsUpdates.previous + itemUpdates.previous;
   const combinedPercent = computePercentChange(combinedCurrent, combinedPrevious);
 
-  const itemOption = buildPopularPieOption("Popular Items (Top 10)", data.items);
+  const rankedBrands = sortByCount(data.brands);
+  const rankedSites = sortByCount(data.sites);
+  const rankedNews = sortByCount(data.news);
+  const usingRecentNewsFallback =
+    rankedNews.length > 0 &&
+    rankedNews.every((item) => resolveEntityCount(item) === null);
+  const topBrand = rankedBrands[0] ?? null;
+  const topSite = rankedSites[0] ?? null;
+
+  const itemOption = buildPopularPieOption(data.items);
   const siteOption = buildPopularBarOption("Popular Sites", data.sites);
   const brandOption = buildPopularBarOption("Popular Brands", data.brands);
   const inflationOption = buildInflationLineOption(data.inflationSeries, percentMode);
-  const panelClass =
-    "rounded-[3px] border border-[#c9f2ef] bg-white shadow-[0_0_10px_rgba(201,242,239,0.9)]";
-  const panelInsetClass = "px-6 py-5";
 
   return (
-    <section className="space-y-6">
-      <div className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_52rem]">
+    <section className="space-y-8">
+      <PageIntro
+        eyebrow="Home"
+        title="Market pulse across deals, brands, and stores"
+        description="The StingyMouse home page now works as a daily snapshot: what shoppers are opening, which brands are getting attention, and how pricing signals are moving."
+        aside={
+          <div className="w-full max-w-sm rounded-[1.5rem] border border-[#d3ecea] bg-[linear-gradient(160deg,rgba(255,255,255,0.92),rgba(233,250,249,0.96))] p-5 shadow-[0_18px_45px_rgba(0,96,107,0.09)]">
+            <p className="text-[0.68rem] font-semibold uppercase tracking-[0.22em] text-[#007c83]">
+              Live Leaders
+            </p>
+            <div className="mt-4 space-y-4">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-400">
+                  Top Brand
+                </p>
+                {topBrand ? (
+                  <Link
+                    href={`/brand-detail/${resolveEntityId(topBrand)}`}
+                    className="mt-1 block text-lg font-semibold text-slate-900 transition hover:text-[#007c83]"
+                  >
+                    {resolveEntityTitle(topBrand, "Brand")}
+                  </Link>
+                ) : (
+                  <p className="mt-1 text-sm text-slate-500">No brand activity yet.</p>
+                )}
+              </div>
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-400">
+                  Top Store
+                </p>
+                {topSite ? (
+                  <Link
+                    href={`/site-detail/${resolveEntityId(topSite)}`}
+                    className="mt-1 block text-lg font-semibold text-slate-900 transition hover:text-[#007c83]"
+                  >
+                    {resolveEntityTitle(topSite, "Site")}
+                  </Link>
+                ) : (
+                  <p className="mt-1 text-sm text-slate-500">No site activity yet.</p>
+                )}
+              </div>
+            </div>
+          </div>
+        }
+      />
+
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <MetricCard
+          label="Ratings Activity"
+          value={`${ratingPercent >= 0 ? "↑" : "↓"} ${formatSignedPercent(ratingPercent)}`}
+          detail="Change in rating activity compared with the prior 30-day window."
+          accent="lime"
+        />
+        <MetricCard
+          label="News Updates"
+          value={newsUpdates.current.toLocaleString()}
+          detail={`Current 30-day volume, ${combinedPercent >= 0 ? "up" : "down"} ${formatSignedPercent(Math.abs(combinedPercent))} across news and items.`}
+          accent="teal"
+        />
+        <MetricCard
+          label="Item Updates"
+          value={itemUpdates.current.toLocaleString()}
+          detail="Catalog and pricing-related item changes captured in the latest 30-day view."
+          accent="blue"
+        />
+        <MetricCard
+          label="Most Viewed Brand"
+          value={topBrand ? resolveEntityTitle(topBrand, "Brand") : "N/A"}
+          detail={
+            topBrand
+              ? `${toNumber(topBrand.count).toLocaleString()} recent views leading the current brand board.`
+              : "Brand activity will appear here once page-view data is available."
+          }
+          accent="teal"
+        />
+      </div>
+
+      <div className="grid gap-8 xl:grid-cols-[minmax(0,1.15fr)_minmax(21rem,0.85fr)]">
         <div className="space-y-8">
-          <div className="grid gap-4 lg:grid-cols-2">
-            <div className={`${panelClass} ${panelInsetClass} min-h-[8rem]`}>
-              <p className="text-[0.95rem] font-medium text-[#8c8c8c]">
-                Updates <span className="font-semibold">(Last 30 days)</span>
-              </p>
-              <p className="mt-5 text-[2.2rem] font-medium text-[#4c8d24]">
-                {ratingPercent >= 0 ? "↑" : "↓"} {formatSignedPercent(ratingPercent)}
-              </p>
-            </div>
-            <div className="grid gap-4">
-              <div className={`${panelClass} ${panelInsetClass} min-h-[8rem]`}>
-                <p className="text-[0.95rem] font-medium text-[#8c8c8c]">
-                  News / Item Updates <span className="font-semibold">(Last 30 days)</span>
-                </p>
-                <p className="mt-5 text-[2.1rem] font-medium text-[#4c8d24]">
-                  {combinedPercent >= 0 ? "↑" : "↓"} {newsUpdates.current} / {itemUpdates.current} ({formatSignedPercent(combinedPercent)})
-                </p>
-              </div>
-            </div>
-          </div>
+          <SectionCard
+            eyebrow="Attention Board"
+            title={
+              usingRecentNewsFallback
+                ? "Latest news added recently"
+                : "Popular news people are opening right now"
+            }
+            description={
+              usingRecentNewsFallback
+                ? "Recent news is shown here because there has not been any fresh news-click activity in the current popularity window yet."
+                : "The top stories combine page attention, recency, and any deal pricing we have captured."
+            }
+          >
+            {rankedNews.length > 0 ? (
+              <div className="divide-y divide-slate-100">
+                {rankedNews.slice(0, 4).map((item, index) => {
+                  const id = resolveEntityId(item, `news-${index + 1}`);
+                  const title = resolveEntityTitle(item, `News ${index + 1}`);
+                  const date = formatRelativeDate(resolveEntityDate(item));
+                  const image = resolveEntityImage(item);
+                  const price = formatPrice(item.price);
+                  const shipping = formatPrice(item.shipping);
+                  const rating = toRating(item.rating);
 
-          <div className={`${panelClass} p-6`}>
-            <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-                <h2 className="text-[0.95rem] font-medium text-[#8c8c8c]">
-                  Consumer Price Index <br className="hidden sm:block" />
-                  <span>(Inflation)</span>
-                </h2>
-                <div className="flex items-center gap-2 text-sm text-[#b0b0b0]">
-                  <Switch checked={percentMode} onChange={setPercentMode} />
-                  <span>{percentMode ? "percent" : "value"}</span>
-                </div>
-                <a
-                  href="https://www.bls.gov/"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="text-sm font-medium text-[#5eb7c0] underline"
-                >
-                  Source: U.S. BUREAU OF LABOR STATISTICS
-                </a>
+                  return (
+                    <Link
+                      key={id}
+                      href={`/news-detail/${encodeURIComponent(id)}`}
+                      className="grid gap-4 py-4 transition hover:bg-[#fbffff] md:grid-cols-[3.5rem_minmax(0,1fr)_auto]"
+                    >
+                      <div className="flex h-14 w-14 items-center justify-center overflow-hidden rounded-2xl border border-slate-100 bg-slate-50">
+                        {image ? (
+                          <Image
+                            src={image}
+                            alt={title}
+                            width={56}
+                            height={56}
+                            unoptimized
+                            className="h-full w-full object-cover"
+                          />
+                        ) : (
+                          <span className="text-[0.65rem] uppercase tracking-[0.1em] text-slate-400">
+                            N/A
+                          </span>
+                        )}
+                      </div>
+                      <div className="min-w-0">
+                        <h3 className="text-[1.02rem] font-semibold text-slate-800">
+                          {title}
+                        </h3>
+                        <div className="mt-1 flex flex-wrap items-center gap-3 text-sm text-slate-500">
+                          {date ? <span>Posted {date}</span> : null}
+                          {rating !== null ? (
+                            <span className="text-[#77c7cd]">
+                              {"◔".repeat(Math.max(1, Math.min(5, Math.round(rating))))}
+                            </span>
+                          ) : null}
+                        </div>
+                      </div>
+                      <div className="text-right text-[1rem] font-medium text-slate-700">
+                        {price ? (
+                          <span>
+                            {price}
+                            {shipping ? ` + ${shipping}` : ""}
+                          </span>
+                        ) : (
+                          <span className="text-sm text-slate-400">No price</span>
+                        )}
+                      </div>
+                    </Link>
+                  );
+                })}
               </div>
-            </div>
-            <div className="mt-3">
-              <EChartsSurface
-                option={inflationOption}
-                height={300}
-                emptyMessage="Inflation data is not available right now."
-              />
-            </div>
-          </div>
+            ) : (
+              <EmptyState message="No popular news data is available yet." />
+            )}
+          </SectionCard>
 
-          <div className={`${panelClass} p-6`}>
+          <SectionCard
+            eyebrow="Traffic Split"
+            title={entityTab === "brands" ? "Which brands are pulling attention" : "Which stores are getting visits"}
+            description="Switch between brand and site traffic without leaving the home page."
+            action={
+              <div className="inline-flex rounded-full border border-[#d5ece9] bg-[#f5fbfb] p-1">
+                {[
+                  { key: "brands", label: "Brands" },
+                  { key: "sites", label: "Sites" },
+                ].map((option) => (
+                  <button
+                    key={option.key}
+                    type="button"
+                    onClick={() => setEntityTab(option.key as "sites" | "brands")}
+                    className={[
+                      "rounded-full px-4 py-2 text-sm font-semibold transition",
+                      entityTab === option.key
+                        ? "bg-[#007c83] text-white shadow-[0_10px_24px_rgba(0,124,131,0.22)]"
+                        : "text-slate-600 hover:text-slate-900",
+                    ].join(" ")}
+                  >
+                    {option.label}
+                  </button>
+                ))}
+              </div>
+            }
+          >
+            <EChartsSurface
+              option={entityTab === "brands" ? brandOption : siteOption}
+              height={320}
+              emptyMessage={
+                entityTab === "brands"
+                  ? "Popular brand data is not available yet."
+                  : "Popular site data is not available yet."
+              }
+              onPointClick={(params) => {
+                const target =
+                  typeof params === "object" &&
+                  params &&
+                  "data" in params &&
+                  typeof params.data === "object" &&
+                  params.data &&
+                  "entity" in params.data
+                    ? ((params.data as { entity?: EntityRecord }).entity ?? null)
+                    : null;
+
+                if (!target) {
+                  return;
+                }
+
+                router.push(
+                  entityTab === "brands"
+                    ? `/brand-detail/${resolveEntityId(target)}`
+                    : `/site-detail/${resolveEntityId(target)}`,
+                );
+              }}
+            />
+          </SectionCard>
+        </div>
+
+        <div className="space-y-8">
+          <SectionCard
+            eyebrow="Item Pulse"
+            title="Popular items people are viewing"
+            description="A 30-day view of the individual items drawing the most attention across the site."
+          >
             <EChartsSurface
               option={itemOption}
               height={360}
@@ -493,228 +795,86 @@ export function HomeAnalyticsSection({ data }: HomeAnalyticsSectionProps) {
                 }
               }}
             />
-          </div>
+          </SectionCard>
 
-          <div className={`${panelClass} overflow-hidden`}>
-            <div className="px-6 pt-6">
-              <h2 className="text-[0.95rem] font-medium text-[#8c8c8c]">
-                Nearing Events
-                {data.events.length > 0 ? null : (
-                  <span className="font-semibold">
-                    {" "}({buildEventDateRange(NEARING_EVENTS_RANGE)})
-                  </span>
-                )}
-              </h2>
-            </div>
-            {data.events.length > 0 ? (
-              <div className="relative h-64">
-                <Carousel autoplay autoplaySpeed={10000} dots={false}>
-                  {data.events.map((event, index) => {
-                    const id = resolveEntityId(event, `event-${index + 1}`);
-                    const title = resolveEntityTitle(event, `Event ${index + 1}`);
-                    const summary =
-                      resolveEntityDescription(event) ??
-                      "An upcoming event worth keeping an eye on.";
-                    const dateRange = buildEventDateRange(event);
-
-                    return (
-                      <Link
-                        key={id}
-                        href="/event-list"
-                        className="flex h-64 flex-col justify-center bg-white px-8 text-center transition hover:bg-[#f7fbfb]"
-                      >
-                        <h3 className="text-2xl font-medium text-slate-700 underline decoration-[#b6e7e4] decoration-[1.5px] underline-offset-4">
-                          {title}
-                        </h3>
-                        <p className="mx-auto mt-4 max-w-2xl text-sm leading-7 text-slate-600">
-                          {summary}
-                        </p>
-                        {dateRange ? (
-                          <p className="mt-5 text-xs font-semibold uppercase tracking-[0.18em] text-[#007c83]">
-                            {dateRange}
-                          </p>
-                        ) : null}
-                      </Link>
-                    );
-                  })}
-                </Carousel>
+          <SectionCard
+            eyebrow="Macro Context"
+            title="Inflation trendline"
+            description="Consumer Price Index context from the Bureau of Labor Statistics, useful for reading deals against broader cost movement."
+            action={
+              <div className="flex items-center gap-3 text-sm text-slate-500">
+                <div className="flex items-center gap-2 rounded-full border border-[#d8eded] bg-[#f6fbfb] px-3 py-2">
+                  <Switch checked={percentMode} onChange={setPercentMode} />
+                  <span>{percentMode ? "Percent" : "Value"}</span>
+                </div>
+                <a
+                  href="https://www.bls.gov/"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="font-medium text-[#007c83] underline"
+                >
+                  BLS source
+                </a>
               </div>
-            ) : (
-              <div className="flex h-64 flex-col items-center justify-center px-6 py-10 text-center">
-                <div className="text-6xl text-slate-300">Zz</div>
-                <div className="mt-3 text-[1.05rem] text-slate-700">No Event Available</div>
-              </div>
-            )}
-          </div>
-
-          <div className={`${panelClass} p-9`}>
-            <div className="flex flex-wrap justify-center gap-12">
-              <Link
-                href="/analytics"
-                className="min-w-[8.75rem] border border-[#d8d8d8] bg-[#fafafa] px-5 py-3 text-center text-[1.05rem] font-medium text-[#b1b1b1] transition hover:border-[#c7c7c7] hover:text-[#8d8d8d]"
-              >
-                Analytics
-              </Link>
-              <Link
-                href="/event-list"
-                className="min-w-[8.75rem] border border-[#d8d8d8] bg-[#fafafa] px-5 py-3 text-center text-[1.05rem] font-medium text-[#b1b1b1] transition hover:border-[#c7c7c7] hover:text-[#8d8d8d]"
-              >
-                Calendar
-              </Link>
-              <Link
-                href="/settings"
-                className="min-w-[8.75rem] border border-[#d8d8d8] bg-[#fafafa] px-5 py-3 text-center text-[1.05rem] font-medium text-[#b1b1b1] transition hover:border-[#c7c7c7] hover:text-[#8d8d8d]"
-              >
-                Settings
-              </Link>
-            </div>
-          </div>
-        </div>
-
-        <div className="space-y-8">
-          <div className={`${panelClass} p-6`}>
-            <div className="flex items-start justify-between gap-4">
-              <div>
-                <h2 className="text-[0.95rem] font-medium text-[#8c8c8c]">
-                  Popular News <span className="font-semibold">(Top 10 news user visited in last 3 days)</span>
-                </h2>
-              </div>
-            </div>
-
-            {data.news.length > 0 ? (
-              <div className="mt-4 divide-y divide-slate-100">
-                {data.news.slice(0, 3).map((item, index) => {
-                  const id = resolveEntityId(item, `news-${index + 1}`);
-                  const title = resolveEntityTitle(item, `News ${index + 1}`);
-                  const count = toNumber(item.count);
-                  const date = formatRelativeDate(resolveEntityDate(item));
-                  const image = resolveEntityImage(item);
-                  const price = formatPrice(item.price);
-                  const shipping = formatPrice(item.shipping);
-                  const rating = toRating(item.rating);
-
-                  return (
-                    <Link
-                      key={id}
-                      href={`/news-detail/${encodeURIComponent(id)}`}
-                      className="grid grid-cols-[2.75rem_minmax(0,1fr)_auto_auto] items-center gap-4 py-4 transition hover:bg-[#fbffff]"
-                    >
-                      <div className="flex h-10 w-10 items-center justify-center overflow-hidden border border-slate-100 bg-slate-50">
-                        {image ? (
-                          <Image
-                            src={image}
-                            alt={title}
-                            width={40}
-                            height={40}
-                            unoptimized
-                            className="h-full w-full object-cover"
-                          />
-                        ) : (
-                          <span className="text-[0.65rem] uppercase tracking-[0.1em] text-slate-400">
-                            N/A
-                          </span>
-                        )}
-                      </div>
-                      <div className="min-w-0">
-                        <h3 className="truncate text-[1rem] font-medium text-slate-700">
-                          {title}
-                        </h3>
-                        <div className="mt-1 flex flex-wrap items-center gap-3 text-sm text-slate-500">
-                          {date ? <span>Posted {date}</span> : null}
-                          {rating !== null ? (
-                            <span className="text-[#77c7cd]">
-                              {"◔".repeat(Math.max(1, Math.min(5, Math.round(rating))))}
-                            </span>
-                          ) : null}
-                        </div>
-                      </div>
-                      <div className="text-right text-[1rem] font-medium text-slate-700">
-                        {price ? (
-                          <span>
-                            {price}
-                            {shipping ? ` + ${shipping}` : ""}
-                          </span>
-                        ) : null}
-                      </div>
-                      <div className="flex items-center gap-1 text-[#4f9ea3]">
-                        <span className="text-sm">◕</span>
-                        <span className="text-sm font-medium text-slate-600">
-                          {count}
-                        </span>
-                      </div>
-                    </Link>
-                  );
-                })}
-              </div>
-            ) : (
-              <div className="mt-6 rounded-[1.5rem] border border-dashed border-[#b8dddd] bg-[#f6fbfb] px-5 py-10 text-sm leading-7 text-slate-600">
-                No popular news data is available yet.
-              </div>
-            )}
-          </div>
-
-          <div className={`${panelClass} p-6`}>
-            <Tabs
-              activeKey={entityTab}
-              onChange={(value) => setEntityTab(value as "sites" | "brands")}
-              items={[
-                {
-                  key: "sites",
-                  label: "Popular Sites (Last 30 days)",
-                  children: (
-                    <EChartsSurface
-                      option={siteOption}
-                      height={300}
-                      emptyMessage="Popular site data is not available yet."
-                      onPointClick={(params) => {
-                        const target =
-                          typeof params === "object" &&
-                          params &&
-                          "data" in params &&
-                          typeof params.data === "object" &&
-                          params.data &&
-                          "entity" in params.data
-                            ? ((params.data as { entity?: EntityRecord }).entity ?? null)
-                            : null;
-
-                        if (target) {
-                          router.push(`/site-detail/${resolveEntityId(target)}`);
-                        }
-                      }}
-                    />
-                  ),
-                },
-                {
-                  key: "brands",
-                  label: "Popular Brands (Last 30 days)",
-                  children: (
-                    <EChartsSurface
-                      option={brandOption}
-                      height={300}
-                      emptyMessage="Popular brand data is not available yet."
-                      onPointClick={(params) => {
-                        const target =
-                          typeof params === "object" &&
-                          params &&
-                          "data" in params &&
-                          typeof params.data === "object" &&
-                          params.data &&
-                          "entity" in params.data
-                            ? ((params.data as { entity?: EntityRecord }).entity ?? null)
-                            : null;
-
-                        if (target) {
-                          router.push(`/brand-detail/${resolveEntityId(target)}`);
-                        }
-                      }}
-                    />
-                  ),
-                },
-              ]}
+            }
+          >
+            <EChartsSurface
+              option={inflationOption}
+              height={300}
+              emptyMessage="Inflation data is not available right now."
             />
-          </div>
+          </SectionCard>
         </div>
       </div>
+
+      <SectionCard
+        eyebrow="Calendar Watch"
+        title="Upcoming events worth keeping an eye on"
+        description="Recent and upcoming events pulled into one space so the home page stays useful even when charts are quiet."
+      >
+        {data.events.length > 0 ? (
+          <div className="relative overflow-hidden rounded-[1.5rem] border border-[#e3f2f1] bg-white">
+            <Carousel autoplay autoplaySpeed={10000} dots={false}>
+              {data.events.map((event, index) => {
+                const id = resolveEntityId(event, `event-${index + 1}`);
+                const title = resolveEntityTitle(event, `Event ${index + 1}`);
+                const summary =
+                  resolveEntityDescription(event) ??
+                  "An upcoming event worth keeping an eye on.";
+                const dateRange = buildEventDateRange(event);
+
+                return (
+                  <Link
+                    key={id}
+                    href="/event-list"
+                    className="flex min-h-72 flex-col justify-center bg-[radial-gradient(circle_at_top,rgba(232,250,249,0.9),transparent_46%),linear-gradient(180deg,#ffffff,#f8fcfc)] px-8 py-10 text-center transition hover:bg-[#f7fbfb]"
+                  >
+                    <p className="text-[0.68rem] font-semibold uppercase tracking-[0.22em] text-[#007c83]">
+                      Upcoming Event
+                    </p>
+                    <h3 className="mt-3 text-3xl font-semibold text-slate-800">
+                      {title}
+                    </h3>
+                    <p className="mx-auto mt-4 max-w-3xl text-sm leading-7 text-slate-600">
+                      {summary}
+                    </p>
+                    {dateRange ? (
+                      <p className="mt-6 text-xs font-semibold uppercase tracking-[0.18em] text-[#007c83]">
+                        {dateRange}
+                      </p>
+                    ) : null}
+                  </Link>
+                );
+              })}
+            </Carousel>
+          </div>
+        ) : (
+          <EmptyState
+            message={`No events are active right now (${buildEventDateRange(NEARING_EVENTS_RANGE)}).`}
+          />
+        )}
+      </SectionCard>
+
     </section>
   );
 }
