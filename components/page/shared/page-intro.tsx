@@ -7,6 +7,7 @@ type PageIntroProps = {
   description?: string;
   aside?: ReactNode;
   compact?: boolean;
+  className?: string;
 };
 
 export function PageIntro({
@@ -16,12 +17,14 @@ export function PageIntro({
   description,
   aside,
   compact = false,
+  className,
 }: PageIntroProps) {
   return (
     <div
       data-component="PageIntro"
       className={[
         "relative overflow-visible border border-[#d7eeee] bg-[radial-gradient(circle_at_top_left,#ebfbfb,transparent_45%),linear-gradient(135deg,#ffffff,#f4fbfb)] shadow-[0_24px_60px_rgba(0,179,179,0.08)]",
+        className,
         compact ? "px-5 py-4 sm:px-6" : "px-6 py-8 sm:px-8",
       ].join(" ")}
     >

@@ -5,11 +5,11 @@ import { Button, Input, message } from "antd";
 import React from "react";
 
 import { useAuth } from "@/components/providers/auth-provider";
+import { MarkdownContent } from "@/components/page/shared/markdown-content";
 import { fetchBackendWithAuth, unwrapBackendData } from "@/lib/auth-backend-client";
 
 type UserDirectMessagePanelProps = {
   userId: string;
-  userEmail: string | null;
   userName: string;
 };
 
@@ -40,7 +40,6 @@ function formatTimestamp(value: string | undefined) {
 
 export function UserDirectMessagePanel({
   userId,
-  userEmail,
   userName,
 }: UserDirectMessagePanelProps) {
   const auth = useAuth();
@@ -119,15 +118,7 @@ export function UserDirectMessagePanel({
       <div className="flex items-start justify-between gap-4">
         <div>
           <h2 className="text-xl font-semibold text-slate-900">Direct Message</h2>
-          <p className="mt-2 text-sm leading-7 text-slate-600">
-            This restores the old public user-message panel on the profile page.
-          </p>
         </div>
-        {userEmail ? (
-          <a href={`mailto:${userEmail}`} className="text-sm font-medium text-[#007c83] underline">
-            Email
-          </a>
-        ) : null}
       </div>
 
       {!auth.profile && !auth.loading ? (
@@ -164,7 +155,10 @@ export function UserDirectMessagePanel({
                         : "bg-white text-slate-700 shadow-sm",
                     ].join(" ")}
                   >
-                    <p className="m-0">{entry.content ?? ""}</p>
+                    <MarkdownContent
+                      content={entry.content ?? ""}
+                      className="text-sm leading-6 text-inherit [&_p]:leading-6 [&_p+p]:mt-2"
+                    />
                     {entry.timestamp ? (
                       <p className="mt-2 text-xs uppercase tracking-[0.16em] text-slate-400">
                         {formatTimestamp(entry.timestamp)}
@@ -180,16 +174,29 @@ export function UserDirectMessagePanel({
             )}
           </div>
 
-          <div className="mt-4 space-y-3">
+          <div className="mt-4">
             <Input.TextArea
               rows={5}
               value={text}
               onChange={(event) => setText(event.target.value)}
-              placeholder={`Send a message to ${userName}`}
+              placeholder={`Send a message to ${userName} (Markdown supported)`}
             />
-            <Button type="primary" loading={sending} onClick={() => void onSend()}>
-              Send
-            </Button>
+            {text.trim() ? (
+              <div className="mt-2 rounded-[1.25rem] border border-[#d9eeee] bg-[#fbffff] p-4">
+                <p className="mb-3 text-xs font-semibold uppercase tracking-[0.16em] text-slate-400">
+                  Preview
+                </p>
+                <MarkdownContent
+                  content={text}
+                  className="text-sm leading-7 text-slate-600"
+                />
+              </div>
+            ) : null}
+            <div className="mt-2 flex justify-end">
+              <Button type="primary" loading={sending} onClick={() => void onSend()}>
+                Send
+              </Button>
+            </div>
           </div>
         </>
       )}

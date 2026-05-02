@@ -70,16 +70,16 @@ export const commonEn = {
       matchers: ["/site-list", "/site-detail"],
     },
     {
-      name: "Events",
-      href: "/event-list",
-      icon: "/assets/theme-mouse/nav/event.svg",
-      matchers: ["/event-list"],
-    },
-    {
       name: "Brands",
       href: "/brand-list",
       icon: "/assets/theme-mouse/nav/brand.svg",
       matchers: ["/brand-list", "/brand-detail"],
+    },
+    {
+      name: "Events",
+      href: "/event-list",
+      icon: "/assets/theme-mouse/nav/event.svg",
+      matchers: ["/event-list"],
     },
   ],
   settings: {

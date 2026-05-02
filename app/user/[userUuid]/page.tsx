@@ -1,5 +1,5 @@
 import { UserProfilePage } from "@/components/page/user/user-profile-page";
-import { getUserProfileBundle } from "@/lib/stingy-mouse-api";
+import { getUserDetail } from "@/lib/stingy-mouse-api";
 
 type Props = {
   params: Promise<{ userUuid: string }>;
@@ -7,7 +7,7 @@ type Props = {
 
 export default async function UserPage({ params }: Props) {
   const { userUuid } = await params;
-  const { user, stats } = await getUserProfileBundle(userUuid);
+  const user = await getUserDetail(userUuid);
 
-  return <UserProfilePage userId={userUuid} user={user} stats={stats} />;
+  return <UserProfilePage userId={userUuid} user={user} />;
 }

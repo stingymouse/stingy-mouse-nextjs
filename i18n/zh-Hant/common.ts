@@ -70,16 +70,16 @@ export const commonZhHant = {
       matchers: ["/site-list", "/site-detail"],
     },
     {
-      name: "活動",
-      href: "/event-list",
-      icon: "/assets/theme-mouse/nav/event.svg",
-      matchers: ["/event-list"],
-    },
-    {
       name: "品牌",
       href: "/brand-list",
       icon: "/assets/theme-mouse/nav/brand.svg",
       matchers: ["/brand-list", "/brand-detail"],
+    },
+    {
+      name: "活動",
+      href: "/event-list",
+      icon: "/assets/theme-mouse/nav/event.svg",
+      matchers: ["/event-list"],
     },
   ],
   settings: {

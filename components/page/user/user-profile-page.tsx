@@ -1,13 +1,20 @@
-import { Statistic } from "antd";
+"use client";
+
+import React from "react";
+import { Statistic, Tooltip } from "antd";
 
 import { UserDirectMessagePanel } from "@/components/page/user/user-direct-message-panel";
+import { useAuth } from "@/components/providers/auth-provider";
+import { useLocale } from "@/components/providers/locale-provider";
 import { PageIntro } from "@/components/page/shared/page-intro";
+import { getAppMessages } from "@/i18n/get-app-messages";
+import { getCommonMessages } from "@/i18n/get-common-messages";
+import { fetchBackendWithAuth, unwrapBackendData } from "@/lib/auth-backend-client";
 import { StatsRecord } from "@/lib/stingy-mouse-api";
 
 type UserProfilePageProps = {
   userId: string;
   user: Record<string, unknown> | null;
-  stats: StatsRecord | null;
 };
 
 function readString(obj: Record<string, unknown> | null, key: string) {
@@ -42,68 +49,86 @@ const statConfig = [
   { key: "news", label: "Posted News" },
 ];
 
-export function UserProfilePage({ userId, user, stats }: UserProfilePageProps) {
-  const name = readString(user, "name") ?? readString(user, "email") ?? "User";
-  const email = readString(user, "email");
-  const provider = readString(user, "provider");
+export function UserProfilePage({ userId, user }: UserProfilePageProps) {
+  const auth = useAuth();
+  const { locale } = useLocale();
+  const appMessages = getAppMessages(locale).userProfile;
+  const commonMessages = getCommonMessages(locale);
+  const name = readString(user, "name") ?? appMessages.defaultName;
   const icon = readString(user, "icon");
-  const permission =
-    user &&
-    typeof user.Permission === "object" &&
-    user.Permission &&
-    "name" in user.Permission &&
-    typeof user.Permission.name === "string"
-      ? user.Permission.name
-      : null;
+  const [stats, setStats] = React.useState<StatsRecord | null>(null);
+  const [loadedStatsUserId, setLoadedStatsUserId] = React.useState<string | null>(null);
+  const canSeeStats = Boolean(auth.profile);
+  const statsTooltip = auth.loading
+    ? appMessages.checkingSignin
+    : appMessages.loginRequiredStats;
+  const statLabels = commonMessages.settings.stats;
+
+  React.useEffect(() => {
+    if (!auth.profile) {
+      return;
+    }
+
+    let cancelled = false;
+
+    void fetchBackendWithAuth<{ data?: StatsRecord }>(`/user/stats/${userId}`)
+      .then((response) => {
+        if (!cancelled) {
+          setStats(unwrapBackendData(response) ?? null);
+          setLoadedStatsUserId(userId);
+        }
+      })
+      .catch((error) => {
+        console.error(error);
+        if (!cancelled) {
+          setStats(null);
+          setLoadedStatsUserId(null);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [auth.profile, userId]);
+  const statsReady = canSeeStats && loadedStatsUserId === userId && stats !== null;
 
   return (
     <section className="space-y-8">
       <PageIntro
-        eyebrow="User"
-        title={name}
-        description="This route now restores the old public user profile layout with live profile data, user stats, and the direct-message panel."
+        title={<span className="block -mt-1 text-[1.6rem] sm:text-[1.85rem]">{appMessages.title}</span>}
       />
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
-        <div className="space-y-6">
-          <div className="rounded-[1.5rem] border border-[#d9eeee] bg-white p-6 shadow-[0_20px_50px_rgba(15,23,42,0.07)]">
-            <div className="flex items-start gap-5">
-              <div className="flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#edf9f8] text-3xl font-semibold text-[#007c83]">
-                {icon ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={icon} alt={name} className="h-full w-full object-cover" />
-                ) : (
-                  name.charAt(0).toUpperCase()
-                )}
-              </div>
-              <div>
-                <h2 className="text-2xl font-semibold text-slate-900">{name}</h2>
-                <div className="mt-3 space-y-2 text-sm text-slate-600">
-                  {email ? <p className="m-0">{email}</p> : null}
-                  {provider ? <p className="m-0">Provider: {provider}</p> : null}
-                  {permission ? <p className="m-0">Permission: {permission}</p> : null}
-                  <p className="m-0 text-slate-400">User ID: {userId}</p>
-                </div>
-              </div>
+        <div className="rounded-[1.5rem] border border-[#d9eeee] bg-white p-6 shadow-[0_20px_50px_rgba(15,23,42,0.07)]">
+          <div className="flex items-center gap-5">
+            <div className="flex h-32 w-32 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#edf9f8] text-4xl font-semibold text-[#007c83]">
+              {icon ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={icon} alt={name} className="h-full w-full object-cover" />
+              ) : (
+                name.charAt(0).toUpperCase()
+              )}
+            </div>
+            <div>
+              <h2 className="text-2xl font-semibold text-slate-900">{name}</h2>
             </div>
           </div>
 
-          <div className="rounded-[1.5rem] border border-[#d9eeee] bg-white p-6 shadow-[0_20px_50px_rgba(15,23,42,0.07)]">
-            <h2 className="text-xl font-semibold text-slate-900">User Statistics</h2>
-            <div className="mt-6 grid gap-4 sm:grid-cols-2">
-              {statConfig.map((entry) => (
-                <div
-                  key={entry.key}
-                  className="rounded-[1.25rem] border border-slate-100 bg-[linear-gradient(180deg,#ffffff,#fbffff)] p-5"
-                >
-                  <Statistic title={entry.label} value={readNumber(stats, entry.key)} />
+          <div className="mt-6 grid gap-4 sm:grid-cols-2">
+            {statConfig.map((entry) => (
+              <Tooltip key={entry.key} title={canSeeStats ? undefined : statsTooltip}>
+                <div className="rounded-[1.25rem] border border-slate-100 bg-[linear-gradient(180deg,#ffffff,#fbffff)] p-5">
+                  <Statistic
+                    title={statLabels[entry.key as keyof typeof statLabels] ?? entry.label}
+                    value={statsReady ? readNumber(stats, entry.key) : "-"}
+                  />
                 </div>
-              ))}
-            </div>
+              </Tooltip>
+            ))}
           </div>
         </div>
 
-        <UserDirectMessagePanel userId={userId} userEmail={email} userName={name} />
+        <UserDirectMessagePanel userId={userId} userName={name} />
       </div>
     </section>
   );

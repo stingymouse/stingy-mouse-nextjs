@@ -1315,13 +1315,39 @@ export function SettingsPageClient({
     });
   }
 
-  function handleNewsletterToggle(e: CheckboxChangeEvent) {
-    // Update newsletter preference
-    fetchBackendWithAuth("/user/newsletter", {
-      method: "PUT",
-      body: JSON.stringify({ newsletter: e.target.checked ? 1 : 0 }),
-    }).catch(console.error);
+function handleNewsletterToggle(e: CheckboxChangeEvent) {
+  // Update newsletter preference
+  fetchBackendWithAuth("/user/newsletter", {
+    method: "PUT",
+    body: JSON.stringify({ newsletter: e.target.checked ? 1 : 0 }),
+  }).catch(console.error);
+}
+
+function getActivityRowKey(record: ActivityRecord) {
+  const directKey =
+    (typeof record.pkey === "string" && record.pkey) ||
+    (typeof record.id === "string" && record.id) ||
+    (typeof record.uuid === "string" && record.uuid);
+
+  if (directKey) {
+    return directKey;
   }
+
+  const timestamp =
+    (typeof record.timestamp === "string" && record.timestamp) ||
+    (typeof record.created_at === "string" && record.created_at) ||
+    "unknown-time";
+  const type =
+    (typeof record.type === "string" && record.type) ||
+    (typeof record.activity_type === "string" && record.activity_type) ||
+    "activity";
+  const target =
+    (typeof record.entity_id === "string" && record.entity_id) ||
+    (typeof record.target_id === "string" && record.target_id) ||
+    "unknown-target";
+
+  return `${type}-${target}-${timestamp}`;
+}
 
   const statsGrid = (
     <div className="space-y-6">
@@ -1329,7 +1355,7 @@ export function SettingsPageClient({
         <h3 className="text-lg font-semibold text-slate-900">{settingsMessages.stats.recentActivities}</h3>
         <div className="mt-4">
           <Table<ActivityRecord>
-            rowKey={(record, index) => String(record.pkey ?? `activity-${index ?? 0}`)}
+            rowKey={getActivityRowKey}
             loading={tabLoading.stats}
             pagination={{ pageSize: 10, hideOnSinglePage: true }}
             dataSource={activities}

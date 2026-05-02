@@ -55,7 +55,7 @@ export default async function EventPage({ params }: Props) {
 
   return (
     <EventListPage
-      monthDate={monthDate}
+      monthDateIso={monthDate.toISOString()}
       events={events}
       selectedEvent={selectedEvent}
     />

@@ -24,6 +24,13 @@ const NEARING_EVENTS_RANGE = {
   end_time: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString(),
 } as EntityRecord;
 
+const HOME_HERO_BACKGROUNDS = [
+  "border-[#cfe9df] bg-[radial-gradient(circle_at_top_left,rgba(255,255,255,0.96),transparent_32%),radial-gradient(circle_at_82%_18%,rgba(255,214,165,0.34),transparent_26%),linear-gradient(135deg,#e8fff4,#eefcf5_42%,#fff6df)] shadow-[0_24px_60px_rgba(62,120,84,0.14)]",
+  "border-[#d9e1f6] bg-[radial-gradient(circle_at_top_left,rgba(255,255,255,0.96),transparent_34%),radial-gradient(circle_at_78%_14%,rgba(255,199,153,0.3),transparent_24%),linear-gradient(135deg,#eef4ff,#edf8ff_44%,#fff2e4)] shadow-[0_24px_60px_rgba(72,102,156,0.14)]",
+  "border-[#d6ece9] bg-[radial-gradient(circle_at_top_left,rgba(255,255,255,0.95),transparent_34%),radial-gradient(circle_at_84%_22%,rgba(255,231,176,0.32),transparent_22%),linear-gradient(135deg,#f2fffd,#e8fbfb_46%,#ecf5ff)] shadow-[0_24px_60px_rgba(0,114,128,0.14)]",
+  "border-[#e6dbef] bg-[radial-gradient(circle_at_top_left,rgba(255,255,255,0.96),transparent_35%),radial-gradient(circle_at_80%_16%,rgba(255,207,128,0.28),transparent_22%),linear-gradient(135deg,#f8f1ff,#eef7ff_44%,#fff7eb)] shadow-[0_24px_60px_rgba(114,88,154,0.14)]",
+];
+
 type HomeAnalyticsSectionProps = {
   data: HomeDashboardData;
 };
@@ -39,7 +46,7 @@ type SectionCardProps = {
 type MetricCardProps = {
   label: string;
   value: string;
-  detail: string;
+  detail?: string;
   accent?: "teal" | "lime" | "blue";
 };
 
@@ -501,14 +508,18 @@ function MetricCard({
         : "from-[#dbf8f6] to-[#f8ffff] text-[#007c83]";
 
   return (
-    <div className={`rounded-[1.5rem] border border-[#d8eeee] bg-[linear-gradient(180deg,#ffffff,#fbffff)] p-5 shadow-[0_18px_44px_rgba(15,23,42,0.05)]`}>
+    <div className="rounded-[1.5rem] border border-[#d8eeee] bg-[linear-gradient(180deg,#ffffff,#fbffff)] p-5 shadow-[0_18px_44px_rgba(15,23,42,0.05)]">
       <p className="text-[0.68rem] font-semibold uppercase tracking-[0.18em] text-slate-500">
         {label}
       </p>
       <div className={`mt-4 inline-flex rounded-full bg-[linear-gradient(135deg,var(--tw-gradient-stops))] px-4 py-2 text-[1.8rem] font-semibold leading-none ${accentClasses}`}>
         {value}
       </div>
-      <p className="mt-4 text-sm leading-6 text-slate-600">{detail}</p>
+      {detail ? (
+        <p className="mt-4 text-[0.72rem] font-semibold uppercase tracking-[0.16em] text-slate-400">
+          {detail}
+        </p>
+      ) : null}
     </div>
   );
 }
@@ -525,6 +536,12 @@ export function HomeAnalyticsSection({ data }: HomeAnalyticsSectionProps) {
   const router = useRouter();
   const [percentMode, setPercentMode] = useState(false);
   const [entityTab, setEntityTab] = useState<"sites" | "brands">("brands");
+  const [heroBackgroundClass] = useState(
+    () =>
+      HOME_HERO_BACKGROUNDS[
+        Math.floor(Math.random() * HOME_HERO_BACKGROUNDS.length)
+      ] ?? HOME_HERO_BACKGROUNDS[0],
+  );
 
   const newsUpdates = readUpdateCounts(data.newsUpdatedCount);
   const itemUpdates = readUpdateCounts(data.itemUpdatedCount);
@@ -545,6 +562,7 @@ export function HomeAnalyticsSection({ data }: HomeAnalyticsSectionProps) {
     rankedNews.every((item) => resolveEntityCount(item) === null);
   const topBrand = rankedBrands[0] ?? null;
   const topSite = rankedSites[0] ?? null;
+  const featuredEvent = data.events[0] ?? null;
 
   const itemOption = buildPopularPieOption(data.items);
   const siteOption = buildPopularBarOption("Popular Sites", data.sites);
@@ -554,16 +572,15 @@ export function HomeAnalyticsSection({ data }: HomeAnalyticsSectionProps) {
   return (
     <section className="space-y-8">
       <PageIntro
-        eyebrow="Home"
-        title="Market pulse across deals, brands, and stores"
-        description="The StingyMouse home page now works as a daily snapshot: what shoppers are opening, which brands are getting attention, and how pricing signals are moving."
+        title="StingyMouse"
+        className={heroBackgroundClass}
         aside={
-          <div className="w-full max-w-sm rounded-[1.5rem] border border-[#d3ecea] bg-[linear-gradient(160deg,rgba(255,255,255,0.92),rgba(233,250,249,0.96))] p-5 shadow-[0_18px_45px_rgba(0,96,107,0.09)]">
+          <div className="w-full max-w-sm rounded-[1.5rem] border border-[#cceceb] bg-[radial-gradient(circle_at_top_left,rgba(255,255,255,0.98),rgba(220,248,245,0.98)_45%,rgba(214,239,255,0.98))] p-5 shadow-[0_22px_50px_rgba(0,96,107,0.12)]">
             <p className="text-[0.68rem] font-semibold uppercase tracking-[0.22em] text-[#007c83]">
               Live Leaders
             </p>
-            <div className="mt-4 space-y-4">
-              <div>
+            <div className="mt-4 grid gap-4 sm:grid-cols-2">
+              <div className="rounded-[1.25rem] border border-white/80 bg-white/70 px-4 py-3 shadow-[0_10px_24px_rgba(15,23,42,0.05)]">
                 <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-400">
                   Top Brand
                 </p>
@@ -578,7 +595,27 @@ export function HomeAnalyticsSection({ data }: HomeAnalyticsSectionProps) {
                   <p className="mt-1 text-sm text-slate-500">No brand activity yet.</p>
                 )}
               </div>
-              <div>
+              <div className="rounded-[1.25rem] border border-white/80 bg-white/70 px-4 py-3 shadow-[0_10px_24px_rgba(15,23,42,0.05)]">
+                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-400">
+                  Upcoming Event
+                </p>
+                {featuredEvent ? (
+                  <Link
+                    href="/event-list"
+                    className="mt-1 block text-lg font-semibold text-slate-900 transition hover:text-[#007c83]"
+                  >
+                    {resolveEntityTitle(featuredEvent, "Event")}
+                  </Link>
+                ) : (
+                  <p className="mt-1 text-sm text-slate-500">No event scheduled yet.</p>
+                )}
+                {featuredEvent && buildEventDateRange(featuredEvent) ? (
+                  <p className="mt-1 text-xs font-semibold uppercase tracking-[0.16em] text-[#007c83]">
+                    {buildEventDateRange(featuredEvent)}
+                  </p>
+                ) : null}
+              </div>
+              <div className="rounded-[1.25rem] border border-white/80 bg-white/70 px-4 py-3 shadow-[0_10px_24px_rgba(15,23,42,0.05)] sm:col-span-2">
                 <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-400">
                   Top Store
                 </p>
@@ -602,19 +639,19 @@ export function HomeAnalyticsSection({ data }: HomeAnalyticsSectionProps) {
         <MetricCard
           label="Ratings Activity"
           value={`${ratingPercent >= 0 ? "↑" : "↓"} ${formatSignedPercent(ratingPercent)}`}
-          detail="Change in rating activity compared with the prior 30-day window."
+          detail="30D vs prior 30D"
           accent="lime"
         />
         <MetricCard
           label="News Updates"
           value={newsUpdates.current.toLocaleString()}
-          detail={`Current 30-day volume, ${combinedPercent >= 0 ? "up" : "down"} ${formatSignedPercent(Math.abs(combinedPercent))} across news and items.`}
+          detail={`${combinedPercent >= 0 ? "Up" : "Down"} ${formatSignedPercent(Math.abs(combinedPercent))}`}
           accent="teal"
         />
         <MetricCard
           label="Item Updates"
           value={itemUpdates.current.toLocaleString()}
-          detail="Catalog and pricing-related item changes captured in the latest 30-day view."
+          detail="Last 30D"
           accent="blue"
         />
         <MetricCard
@@ -622,8 +659,8 @@ export function HomeAnalyticsSection({ data }: HomeAnalyticsSectionProps) {
           value={topBrand ? resolveEntityTitle(topBrand, "Brand") : "N/A"}
           detail={
             topBrand
-              ? `${toNumber(topBrand.count).toLocaleString()} recent views leading the current brand board.`
-              : "Brand activity will appear here once page-view data is available."
+              ? `${toNumber(topBrand.count).toLocaleString()} Views`
+              : "No Activity"
           }
           accent="teal"
         />
