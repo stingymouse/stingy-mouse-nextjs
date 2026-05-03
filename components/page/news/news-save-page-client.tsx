@@ -871,7 +871,7 @@ export function NewsSavePageClient({
   const selectedEventLabel =
     eventOptions.find((option) => option.value === currentValues.event)?.label ?? "—";
   const selectedBuyingConditions = (currentValues.buying_condition ?? [])
-    .map((value) => userTypeOptions.find((option) => option.value === value)?.label ?? value)
+    .map((value: string) => userTypeOptions.find((option) => option.value === value)?.label ?? value)
     .filter(Boolean);
   const previewDescription = currentValues.description ?? "";
   const formDisabled = !auth.profile || submitting || loading;

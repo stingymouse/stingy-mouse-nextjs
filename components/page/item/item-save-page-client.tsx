@@ -258,7 +258,9 @@ function buildFamilyTree(families: FamilyRecord[]) {
   return roots;
 }
 
-function findFamilyLabel(nodes: FamilyTreeNode[], target: string | undefined) {
+// Returns the label (title) for a family node matching the target value.
+// Explicit return type helps TypeScript infer the recursive calls correctly.
+function findFamilyLabel(nodes: FamilyTreeNode[], target: string | undefined): string | null {
   if (!target) {
     return null;
   }
@@ -1119,11 +1121,11 @@ export function ItemSavePageClient({
                   <h3 className="text-lg font-semibold text-slate-900">
                     {messages.sections.resources}
                   </h3>
-                  {currentValues.resources?.filter((resource) => resource?.title || resource?.link).length ? (
+                  {currentValues.resources?.filter((resource: { title?: string; link?: string }) => resource?.title || resource?.link).length ? (
                     <div className="mt-4 space-y-3">
                       {currentValues.resources
-                        ?.filter((resource) => resource?.title || resource?.link)
-                        .map((resource, index) => (
+                         ?.filter((resource: { title?: string; link?: string }) => resource?.title || resource?.link)
+                         .map((resource: { title?: string; link?: string }, index: number) => (
                           <div key={`${resource?.link ?? "resource"}-${index}`} className="border border-[#d9eeee] p-4">
                             <p className="m-0 font-medium text-slate-900">
                               {resource?.title || messages.preview.untitledResource}

@@ -536,12 +536,6 @@ export function HomeAnalyticsSection({ data }: HomeAnalyticsSectionProps) {
   const router = useRouter();
   const [percentMode, setPercentMode] = useState(false);
   const [entityTab, setEntityTab] = useState<"sites" | "brands">("brands");
-  const [heroBackgroundClass] = useState(
-    () =>
-      HOME_HERO_BACKGROUNDS[
-        Math.floor(Math.random() * HOME_HERO_BACKGROUNDS.length)
-      ] ?? HOME_HERO_BACKGROUNDS[0],
-  );
 
   const newsUpdates = readUpdateCounts(data.newsUpdatedCount);
   const itemUpdates = readUpdateCounts(data.itemUpdatedCount);
@@ -563,6 +557,17 @@ export function HomeAnalyticsSection({ data }: HomeAnalyticsSectionProps) {
   const topBrand = rankedBrands[0] ?? null;
   const topSite = rankedSites[0] ?? null;
   const featuredEvent = data.events[0] ?? null;
+  const heroBackgroundClass =
+    HOME_HERO_BACKGROUNDS[
+      (
+        combinedCurrent +
+        combinedPrevious +
+        rankedBrands.length +
+        rankedSites.length +
+        rankedNews.length +
+        data.events.length
+      ) % HOME_HERO_BACKGROUNDS.length
+    ] ?? HOME_HERO_BACKGROUNDS[0];
 
   const itemOption = buildPopularPieOption(data.items);
   const siteOption = buildPopularBarOption("Popular Sites", data.sites);
