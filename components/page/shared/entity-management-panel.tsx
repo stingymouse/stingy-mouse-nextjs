@@ -1,0 +1,322 @@
+"use client";
+
+import { App as AntdApp, Button, Form, Input, Modal, Popconfirm } from "antd";
+import { useRouter } from "next/navigation";
+import React from "react";
+
+import { BrandSavePageClient } from "@/components/page/brand/brand-save-page-client";
+import { EventCreatePanel } from "@/components/page/event/event-create-panel";
+import { ItemSavePageClient } from "@/components/page/item/item-save-page-client";
+import { NewsSavePageClient } from "@/components/page/news/news-save-page-client";
+import { SiteSavePageClient } from "@/components/page/site/site-save-page-client";
+import { useAuth } from "@/components/providers/auth-provider";
+import { fetchBackendWithAuth } from "@/lib/auth-backend-client";
+import {
+  canDeleteEntity,
+  canEditEntity,
+  entityManagementListPath,
+  getRequestTypeForEntityChange,
+  ManagedEntityKind,
+} from "@/lib/entity-management";
+import { EntityRecord } from "@/lib/stingy-mouse-api";
+
+type EntityManagementPanelProps = {
+  kind: ManagedEntityKind;
+  entityId: string;
+  entityTitle: string;
+  entity: EntityRecord | null;
+  onDeleted?: () => void;
+  variant?: "card" | "inline";
+  editorClassName?: string;
+  dimTargetId?: string;
+};
+
+type RequestFormValues = {
+  details: string;
+};
+
+async function tryDeleteEntity(kind: ManagedEntityKind, entityId: string) {
+  const deletePathByKind: Record<ManagedEntityKind, string> = {
+    news: `/admin/archive-news/${encodeURIComponent(entityId)}`,
+    item: `/admin/archive-item/${encodeURIComponent(entityId)}`,
+    event: `/admin/archive-event/${encodeURIComponent(entityId)}`,
+    brand: `/admin/delete-brand/${encodeURIComponent(entityId)}`,
+    site: `/admin/delete-site/${encodeURIComponent(entityId)}`,
+  };
+
+  try {
+    await fetchBackendWithAuth(deletePathByKind[kind]);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function renderEditor(
+  kind: ManagedEntityKind,
+  entityId: string,
+  footerAction: React.ReactNode,
+  onSubmitted?: () => void,
+) {
+  if (kind === "news") {
+    return <NewsSavePageClient initialType="news" initialId={entityId} showIntro={false} footerAction={footerAction} />;
+  }
+
+  if (kind === "item") {
+    return <ItemSavePageClient initialType="item" initialId={entityId} showIntro={false} footerAction={footerAction} />;
+  }
+
+  if (kind === "brand") {
+    return (
+      <BrandSavePageClient
+        initialId={entityId}
+        showIntro={false}
+        footerAction={footerAction}
+        onSubmitted={onSubmitted ? () => onSubmitted() : undefined}
+      />
+    );
+  }
+
+  if (kind === "site") {
+    return (
+      <SiteSavePageClient
+        initialId={entityId}
+        showIntro={false}
+        footerAction={footerAction}
+        onSubmitted={onSubmitted ? () => onSubmitted() : undefined}
+      />
+    );
+  }
+
+  return (
+    <EventCreatePanel
+      embedded
+      initialId={entityId}
+      showIntro={false}
+      footerAction={footerAction}
+      onSubmitted={onSubmitted ? () => onSubmitted() : undefined}
+    />
+  );
+}
+
+export function EntityManagementPanel({
+  kind,
+  entityId,
+  entityTitle,
+  entity,
+  onDeleted,
+  variant = "card",
+  editorClassName,
+  dimTargetId,
+}: EntityManagementPanelProps) {
+  const auth = useAuth();
+  const router = useRouter();
+  const { message } = AntdApp.useApp();
+  const [editorOpen, setEditorOpen] = React.useState(false);
+  const [requestOpen, setRequestOpen] = React.useState(false);
+  const [submittingRequest, setSubmittingRequest] = React.useState(false);
+  const [deleting, setDeleting] = React.useState(false);
+  const [requestForm] = Form.useForm<RequestFormValues>();
+
+  const canEdit = canEditEntity(kind, auth.profile, entity);
+  const canDelete = canDeleteEntity(kind, auth.profile, entity);
+  const canRequestChange = !canEdit;
+  const removeLabel = `Remove ${kind}`;
+  const requestModalTitle = auth.profile
+    ? `Request an update for ${entityTitle}`
+    : `Sign in to request an update for ${entityTitle}`;
+
+  React.useEffect(() => {
+    if (!dimTargetId) {
+      return;
+    }
+
+    const targets = Array.from(
+      document.querySelectorAll<HTMLElement>(`[data-edit-dim="${dimTargetId}"]`),
+    );
+
+    for (const target of targets) {
+      target.classList.toggle("pointer-events-none", editorOpen);
+      target.classList.toggle("select-none", editorOpen);
+      target.classList.toggle("opacity-35", editorOpen);
+      target.classList.toggle("grayscale-[0.2]", editorOpen);
+      target.classList.toggle("transition-opacity", true);
+      target.classList.toggle("duration-200", true);
+    }
+
+    return () => {
+      for (const target of targets) {
+        target.classList.remove("pointer-events-none", "select-none", "opacity-35", "grayscale-[0.2]");
+      }
+    };
+  }, [dimTargetId, editorOpen]);
+
+  const actionButtons = (
+    <div className="flex flex-wrap gap-3">
+      {canEdit ? (
+        <Button type="primary" onClick={() => setEditorOpen((current) => !current)}>
+          {editorOpen ? "Close edit mode" : "Edit mode"}
+        </Button>
+      ) : null}
+
+      {canRequestChange ? (
+        <Button onClick={() => setRequestOpen(true)}>Request change</Button>
+      ) : null}
+    </div>
+  );
+
+  const handleDelete = React.useCallback(async () => {
+    setDeleting(true);
+
+    try {
+      const deleted = await tryDeleteEntity(kind, entityId);
+
+      if (!deleted) {
+        throw new Error("Entity delete failed.");
+      }
+
+      message.success(`${entityTitle} was removed.`);
+      if (onDeleted) {
+        onDeleted();
+        return;
+      }
+
+      router.push(entityManagementListPath[kind]);
+      router.refresh();
+    } catch (error) {
+      console.error(error);
+      message.error(`We couldn't remove ${entityTitle}.`);
+    } finally {
+      setDeleting(false);
+    }
+  }, [entityId, entityTitle, kind, message, onDeleted, router]);
+
+  const submitRequest = React.useCallback(async () => {
+    if (!auth.profile) {
+      router.push("/login");
+      return;
+    }
+
+    const values = await requestForm.validateFields();
+    setSubmittingRequest(true);
+
+    try {
+      await fetchBackendWithAuth("/request/create", {
+        method: "POST",
+        body: JSON.stringify({
+          type: getRequestTypeForEntityChange(kind),
+          title: `Change request: ${entityTitle}`,
+          description: [
+            `Entity type: ${kind}`,
+            `Entity id: ${entityId}`,
+            "",
+            values.details.trim(),
+          ].join("\n"),
+        }),
+      });
+
+      message.success("Change request submitted.");
+      requestForm.resetFields();
+      setRequestOpen(false);
+    } catch (error) {
+      console.error(error);
+      message.error("We couldn't submit that change request.");
+    } finally {
+      setSubmittingRequest(false);
+    }
+  }, [auth.profile, entityId, entityTitle, kind, message, requestForm, router]);
+
+  const editorContent = editorOpen ? (
+    <div className={editorClassName ?? (variant === "inline" ? "basis-full" : "mt-6 border-t border-slate-100 pt-6")}>
+      {renderEditor(
+        kind,
+        entityId,
+        canDelete ? (
+          <Popconfirm
+            title={`Remove ${entityTitle}?`}
+            description="This action will try the existing backend removal workflow for this record."
+            okText={removeLabel}
+            okButtonProps={{ danger: true, loading: deleting }}
+            onConfirm={() => void handleDelete()}
+          >
+            <Button danger loading={deleting}>
+              {removeLabel}
+            </Button>
+          </Popconfirm>
+        ) : null,
+        () => router.refresh(),
+      )}
+    </div>
+  ) : null;
+
+  return (
+    <>
+      {variant === "inline" ? (
+        <>
+          <div className="shrink-0">{actionButtons}</div>
+          {editorContent}
+        </>
+      ) : (
+        <div className="rounded-[1.5rem] border border-[#d9eeee] bg-white p-5 shadow-[0_20px_50px_rgba(15,23,42,0.07)]">
+          <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#007c83]">
+                Record workflow
+              </p>
+              <p className="mt-2 text-sm leading-7 text-slate-600">
+                {canEdit
+                  ? `Your role can edit this ${kind} directly from here.`
+                  : `Need a correction on this ${kind}? Send a change request for moderator review.`}
+              </p>
+            </div>
+
+            {actionButtons}
+          </div>
+
+          {editorContent}
+        </div>
+      )}
+
+      <Modal
+        open={requestOpen}
+        title={requestModalTitle}
+        okText={auth.profile ? "Send request" : "Go to login"}
+        cancelText={auth.profile ? "Cancel" : "Not now"}
+        confirmLoading={submittingRequest}
+        onOk={() => void submitRequest()}
+        onCancel={() => setRequestOpen(false)}
+      >
+        {!auth.profile && !auth.loading ? (
+          <div className="space-y-4 rounded-[1.25rem] border border-dashed border-[#b8dddd] bg-[#f6fbfb] p-5 text-sm leading-7 text-slate-600">
+            <p>
+              You need to sign in before you can request a change to this {kind}.
+            </p>
+            <p>
+              After you sign in, describe what looks wrong or outdated and the moderators can review it.
+            </p>
+          </div>
+        ) : auth.loading ? (
+          <div className="rounded-[1.25rem] border border-dashed border-[#b8dddd] bg-[#f6fbfb] p-5 text-sm leading-7 text-slate-600">
+            Checking your account…
+          </div>
+        ) : (
+          <Form form={requestForm} layout="vertical" initialValues={{ details: `` }}>
+            <div className="mb-4 rounded-[1.25rem] border border-[#d9eeee] bg-[#f8fdfd] p-4 text-sm leading-7 text-slate-600">
+              Tell us what should change and include the correct value, URL, or wording if you have it.
+            </div>
+            <Form.Item
+              name="details"
+              label="What should change?"
+              rules={[{ required: true, message: "Add the requested changes." }]}
+            >
+              <Input.TextArea
+                rows={8}
+                placeholder={`Example: The ${kind} name is outdated. Please update it to ..., and replace the current link with ...`}
+              />
+            </Form.Item>
+          </Form>
+        )}
+      </Modal>
+    </>
+  );
+}

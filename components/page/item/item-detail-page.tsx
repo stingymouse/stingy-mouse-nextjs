@@ -10,6 +10,7 @@ import { AppButtonLink } from "@/components/page/shared/app-button-link";
 import { DetailHeroStats } from "@/components/page/shared/detail-hero-stats";
 import { EntitySocialActions } from "@/components/page/shared/entity-social-actions";
 import { EntityImageCarousel } from "@/components/page/shared/entity-image-carousel";
+import { EntityManagementPanel } from "@/components/page/shared/entity-management-panel";
 import { MarkdownContent } from "@/components/page/shared/markdown-content";
 import { MouseRatingDisplay } from "@/components/page/shared/mouse-rating-display";
 import {
@@ -641,6 +642,7 @@ export function ItemDetailPage({
           ? "resources"
         : "discussion";
   const resources = parseResourceLinks(entity?.resources);
+  const dimTargetId = `item-detail-content-${entityId}`;
   const relatedNews =
     entity && Array.isArray(entity.News)
       ? entity.News.filter(
@@ -688,7 +690,7 @@ export function ItemDetailPage({
           <div className="flex h-full flex-col overflow-hidden border border-[#bfecec] bg-[linear-gradient(180deg,#ffffff,#f6fdfd)] shadow-[0_24px_60px_rgba(0,179,179,0.10)]">
             <div className="flex flex-1 flex-col gap-6 p-6">
               <div className="grid gap-6 xl:grid-cols-[24rem_minmax(0,1fr)]">
-                <div className="min-w-0">
+                <div data-edit-dim={dimTargetId} className="min-w-0">
                   <div className="space-y-4">
                     <EntityImageCarousel
                       images={media}
@@ -708,65 +710,77 @@ export function ItemDetailPage({
                 </div>
 
                 <div className="min-w-0">
-                  <h1 className="text-3xl font-semibold tracking-[-0.03em] text-slate-900 sm:text-[2.35rem]">
-                    {title}
-                  </h1>
-
-                  <div className="mt-3">
-                    <DetailHeroStats stats={heroStats} entityId={entityId} entityType="item" />
+                  <div className="flex flex-wrap items-start justify-between gap-4">
+                    <h1 className="min-w-0 flex-1 text-3xl font-semibold tracking-[-0.03em] text-slate-900 sm:text-[2.35rem]">
+                      {title}
+                    </h1>
+                    <EntityManagementPanel
+                      kind="item"
+                      entityId={entityId}
+                      entityTitle={title}
+                      entity={entity}
+                      variant="inline"
+                      editorClassName="basis-full"
+                      dimTargetId={dimTargetId}
+                    />
                   </div>
 
-                  <div className="mt-5 grid gap-px overflow-hidden border border-[#cceff0] bg-[#cceff0] sm:grid-cols-2">
-                    <div className="bg-[linear-gradient(180deg,#f8ffff,#eefbfb)] px-5 py-4 text-sm leading-7 text-[#2a5960]">
-                      <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#5f99a0]">
-                        Brand
-                      </p>
-                      {brand && brandId ? (
-                        <Link
-                          href={`/brand-detail/${brandId}`}
-                          className="mt-2 inline-block font-semibold text-[#007f88] transition hover:text-[#00a3a8]"
-                        >
-                          {resolveEntityTitle(brand, "Brand")}
-                        </Link>
-                      ) : (
-                        <p className="mt-2">Unknown</p>
-                      )}
+                  <div data-edit-dim={dimTargetId}>
+                    <div className="mt-3">
+                      <DetailHeroStats stats={heroStats} entityId={entityId} entityType="item" />
                     </div>
-                    <div className="bg-[linear-gradient(180deg,#f8ffff,#eefbfb)] px-5 py-4 text-sm leading-7 text-[#2a5960]">
-                      <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#5f99a0]">
-                        Family
-                      </p>
-                      {family && brandId && familyId ? (
-                        <Link
-                          href={`/brand-detail/${brandId}/family/${familyId}`}
-                          className="mt-2 inline-block font-semibold text-[#007f88] transition hover:text-[#00a3a8]"
-                        >
-                          {resolveEntityTitle(family, "Family")}
-                        </Link>
-                      ) : (
-                        <p className="mt-2">Unknown</p>
-                      )}
-                    </div>
-                    {(year || model) ? (
+
+                    <div className="mt-5 grid gap-px overflow-hidden border border-[#cceff0] bg-[#cceff0] sm:grid-cols-2">
                       <div className="bg-[linear-gradient(180deg,#f8ffff,#eefbfb)] px-5 py-4 text-sm leading-7 text-[#2a5960]">
                         <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#5f99a0]">
-                          Year / Model
+                          Brand
                         </p>
-                        <div className="mt-2 flex flex-wrap gap-x-3">
-                          {year && brandId && familyId ? (
-                            <Link
-                              href={`/brand-detail/${brandId}/family/${familyId}/${encodeURIComponent(year)}`}
-                              className="font-semibold text-[#007f88] transition hover:text-[#00a3a8]"
-                            >
-                              {year}
-                            </Link>
-                          ) : year ? (
-                            <span className="font-semibold text-[#007f88]">{year}</span>
-                          ) : null}
-                          {model ? <span>{model}</span> : null}
-                        </div>
+                        {brand && brandId ? (
+                          <Link
+                            href={`/brand-detail/${brandId}`}
+                            className="mt-2 inline-block font-semibold text-[#007f88] transition hover:text-[#00a3a8]"
+                          >
+                            {resolveEntityTitle(brand, "Brand")}
+                          </Link>
+                        ) : (
+                          <p className="mt-2">Unknown</p>
+                        )}
                       </div>
-                    ) : null}
+                      <div className="bg-[linear-gradient(180deg,#f8ffff,#eefbfb)] px-5 py-4 text-sm leading-7 text-[#2a5960]">
+                        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#5f99a0]">
+                          Family
+                        </p>
+                        {family && brandId && familyId ? (
+                          <Link
+                            href={`/brand-detail/${brandId}/family/${familyId}`}
+                            className="mt-2 inline-block font-semibold text-[#007f88] transition hover:text-[#00a3a8]"
+                          >
+                            {resolveEntityTitle(family, "Family")}
+                          </Link>
+                        ) : (
+                          <p className="mt-2">Unknown</p>
+                        )}
+                      </div>
+                      {(year || model) ? (
+                        <div className="bg-[linear-gradient(180deg,#f8ffff,#eefbfb)] px-5 py-4 text-sm leading-7 text-[#2a5960]">
+                          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#5f99a0]">
+                            Year / Model
+                          </p>
+                          <div className="mt-2 flex flex-wrap gap-x-3">
+                            {year && brandId && familyId ? (
+                              <Link
+                                href={`/brand-detail/${brandId}/family/${familyId}/${encodeURIComponent(year)}`}
+                                className="font-semibold text-[#007f88] transition hover:text-[#00a3a8]"
+                              >
+                                {year}
+                              </Link>
+                            ) : year ? (
+                              <span className="font-semibold text-[#007f88]">{year}</span>
+                            ) : null}
+                            {model ? <span>{model}</span> : null}
+                          </div>
+                        </div>
+                      ) : null}
                     {barcodeType && barcode ? (
                       <div className="bg-[linear-gradient(180deg,#f8ffff,#eefbfb)] px-5 py-4 text-sm leading-7 text-[#2a5960]">
                         <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#5f99a0]">
@@ -776,8 +790,12 @@ export function ItemDetailPage({
                       </div>
                     ) : null}
                   </div>
+                </div>
 
-                  <div className="flex-1 border border-[#d4f1f1] bg-[linear-gradient(180deg,#fdffff,#f2fbfb)] p-6">
+                  <div
+                    data-edit-dim={dimTargetId}
+                    className="flex-1 border border-[#d4f1f1] bg-[linear-gradient(180deg,#fdffff,#f2fbfb)] p-6"
+                  >
                     <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#5f99a0]">
                       Description
                     </p>
@@ -800,7 +818,10 @@ export function ItemDetailPage({
         </div>
 
         <div>
-          <div className="border border-[#bfecec] bg-[linear-gradient(180deg,#ffffff,#f6fdfd)] p-6 shadow-[0_24px_60px_rgba(0,179,179,0.10)]">
+          <div
+            data-edit-dim={dimTargetId}
+            className="border border-[#bfecec] bg-[linear-gradient(180deg,#ffffff,#f6fdfd)] p-6 shadow-[0_24px_60px_rgba(0,179,179,0.10)]"
+          >
             <ItemDetailTabs
               entityId={entityId}
               activeTab={activeTab}

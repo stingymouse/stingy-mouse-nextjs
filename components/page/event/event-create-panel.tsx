@@ -1,12 +1,19 @@
 "use client";
 
 import Link from "next/link";
-import { Button, Form, Input, Select, Switch, message } from "antd";
+import { App as AntdApp, Button, Form, Input, Select, Spin, Switch, type UploadFile } from "antd";
 import React from "react";
 
+import { EntityImageAssociationField } from "@/components/page/shared/entity-image-association-field";
 import { MarkdownContent } from "@/components/page/shared/markdown-content";
+import { PageIntro } from "@/components/page/shared/page-intro";
 import { useAuth } from "@/components/providers/auth-provider";
-import { fetchBackendWithAuth } from "@/lib/auth-backend-client";
+import { unwrapBackendData, fetchBackendWithAuth } from "@/lib/auth-backend-client";
+import {
+  toRemoteUploadFile,
+  uploadManagedImages,
+} from "@/lib/entity-image-files";
+import { asRecord, canModerateEntities, readString } from "@/lib/entity-management";
 
 const eventTypeOptions = [
   { label: "Sale", value: "sale" },
@@ -16,7 +23,22 @@ const eventTypeOptions = [
   { label: "Other", value: "other" },
 ];
 
+function toDateTimeLocalValue(value: string | null) {
+  if (!value) {
+    return undefined;
+  }
+
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) {
+    return value;
+  }
+
+  const offsetMs = date.getTimezoneOffset() * 60 * 1000;
+  return new Date(date.getTime() - offsetMs).toISOString().slice(0, 16);
+}
+
 type EventCreateValues = {
+  pkey?: string;
   name: string;
   description: string;
   event_type: string;
@@ -29,13 +51,38 @@ type EventCreateValues = {
 
 type EventCreatePanelProps = {
   embedded?: boolean;
+  initialId?: string | null;
+  showIntro?: boolean;
+  onSubmitted?: (eventId: string) => void;
+  footerAction?: React.ReactNode;
 };
 
-export function EventCreatePanel({ embedded = false }: EventCreatePanelProps) {
+function extractSubmittedId(payload: unknown) {
+  const record = asRecord(payload);
+  if (!record) {
+    return null;
+  }
+
+  return readString(record, ["pkey", "id"]) ?? readString(asRecord(record.data), ["pkey", "id"]);
+}
+
+export function EventCreatePanel({
+  embedded = false,
+  initialId = null,
+  showIntro = false,
+  onSubmitted,
+  footerAction,
+}: EventCreatePanelProps) {
   const auth = useAuth();
+  const { message } = AntdApp.useApp();
   const [form] = Form.useForm<EventCreateValues>();
+  const [loading, setLoading] = React.useState(Boolean(initialId));
   const [submitting, setSubmitting] = React.useState(false);
+  const [submittedId, setSubmittedId] = React.useState<string | null>(null);
+  const [mediaFiles, setMediaFiles] = React.useState<UploadFile[]>([]);
   const descriptionPreview = Form.useWatch("description", form);
+  const isEditing = Boolean(initialId);
+  const canManage = canModerateEntities(auth.profile);
 
   React.useEffect(() => {
     form.setFieldsValue({
@@ -46,123 +93,257 @@ export function EventCreatePanel({ embedded = false }: EventCreatePanelProps) {
     });
   }, [form]);
 
+  React.useEffect(() => {
+    if (!initialId) {
+      return;
+    }
+
+    let cancelled = false;
+
+    const load = async () => {
+      setLoading(true);
+
+      try {
+        const response = await fetchBackendWithAuth<{ data?: Record<string, unknown> }>(
+          `/event/detail/${encodeURIComponent(initialId)}?trackView=false`,
+        );
+        const detail = unwrapBackendData(response);
+
+        if (!detail || cancelled) {
+          return;
+        }
+
+        form.setFieldsValue({
+          pkey: readString(detail, "pkey") ?? undefined,
+          name: readString(detail, "name") ?? "",
+          description: readString(detail, ["description", "summary"]) ?? "",
+          event_type: readString(detail, ["event_type", "type"]) ?? "sale",
+          start_time: toDateTimeLocalValue(readString(detail, "start_time")) ?? "",
+          end_time: toDateTimeLocalValue(readString(detail, "end_time")) ?? "",
+          allday: Boolean(detail.allday),
+          ignore_timezone: Boolean(detail.ignore_timezone),
+          tz: readString(detail, "tz") ?? "America/Los_Angeles",
+        });
+        const images = Array.isArray(detail.media)
+          ? detail.media.filter((entry): entry is string => typeof entry === "string" && entry.trim().length > 0)
+          : [];
+        setMediaFiles(images.map(toRemoteUploadFile));
+      } catch (error) {
+        console.error(error);
+        if (!cancelled) {
+          message.error("We couldn't load that event.");
+        }
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      }
+    };
+
+    void load();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [form, initialId, message]);
+
   const onSubmit = React.useCallback(async () => {
     const values = await form.validateFields();
     setSubmitting(true);
 
     try {
-      await fetchBackendWithAuth("/event", {
-        method: "POST",
-        body: JSON.stringify(values),
+      const images = await uploadManagedImages({
+        endpoint: "/event/image-upload-url",
+        files: mediaFiles,
+        uploadUrlError: "We couldn't prepare the event image upload.",
       });
-      message.success("Event shared for review.");
-      form.resetFields();
+
+      const payload: Record<string, unknown> = {
+        name: values.name.trim(),
+        description: values.description.trim(),
+        event_type: values.event_type,
+        start_time: values.start_time,
+        end_time: values.end_time,
+        allday: values.allday,
+        ignore_timezone: values.ignore_timezone,
+        tz: values.tz.trim(),
+        images,
+      };
+
+      if (values.pkey) {
+        payload.pkey = values.pkey;
+      }
+
+      const response = await fetchBackendWithAuth("/event", {
+        method: values.pkey ? "PUT" : "POST",
+        body: JSON.stringify(payload),
+      });
+
+      const nextId = values.pkey ?? extractSubmittedId(response);
+      setSubmittedId(nextId ?? null);
+      if (nextId && onSubmitted) {
+        onSubmitted(nextId);
+      }
+      message.success(values.pkey ? "Event updated." : "Event created.");
+      if (!values.pkey) {
+        form.resetFields();
+        setMediaFiles([]);
+        form.setFieldsValue({
+          event_type: "sale",
+          allday: true,
+          ignore_timezone: false,
+          tz: "America/Los_Angeles",
+        });
+      }
     } catch (error) {
       console.error(error);
-      message.error("We couldn't share that event.");
+      message.error("We couldn't save that event.");
     } finally {
       setSubmitting(false);
     }
-  }, [form]);
+  }, [form, mediaFiles, message, onSubmitted]);
+
+  const formDisabled = !canManage || auth.loading || submitting;
+  const title = isEditing ? "Update event" : "Create event";
+  const description = embedded
+    ? "Maintain dated events that can be linked from listings and news posts."
+    : "Moderator and admin accounts can create and update event records here.";
 
   return (
-    <div className="rounded-[1.5rem] border border-[#d9eeee] bg-white p-6 shadow-[0_20px_50px_rgba(15,23,42,0.07)]">
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <h2 className="text-xl font-semibold text-slate-900">Share Event</h2>
-          <p className="mt-2 text-sm leading-7 text-slate-600">
-            {embedded
-              ? "Share a dated event that can be linked from news posts and listings."
-              : "The old event-create flow is back on this route. New events are sent to the existing moderation pipeline."}
-          </p>
+    <section className="space-y-6">
+      {showIntro ? (
+        <PageIntro eyebrow="Event Editor" title={title} description={description} />
+      ) : null}
+
+      <div className="rounded-[1.5rem] border border-[#d9eeee] bg-white p-6 shadow-[0_20px_50px_rgba(15,23,42,0.07)]">
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <h2 className="text-xl font-semibold text-slate-900">{title}</h2>
+            <p className="mt-2 text-sm leading-7 text-slate-600">{description}</p>
+          </div>
+          {!auth.profile && !auth.loading ? (
+            <Link href="/login" className="text-sm font-medium text-[#007c83] underline">
+              Sign in
+            </Link>
+          ) : null}
         </div>
-        {!auth.profile && !auth.loading ? (
-          <Link href="/login" className="text-sm font-medium text-[#007c83] underline">
-            Sign in
-          </Link>
-        ) : null}
-      </div>
 
-      <Form
-        form={form}
-        layout="vertical"
-        disabled={!auth.profile}
-        className="mt-6 grid gap-4 md:grid-cols-2"
-      >
-        <Form.Item
-          name="name"
-          label="Event name"
-          className="md:col-span-2"
-          rules={[{ required: true, message: "Event name is required." }]}
-        >
-          <Input size="large" />
-        </Form.Item>
-
-        <Form.Item name="event_type" label="Event type">
-          <Select size="large" options={eventTypeOptions} />
-        </Form.Item>
-
-        <Form.Item name="tz" label="Timezone">
-          <Input size="large" />
-        </Form.Item>
-
-        <Form.Item
-          name="start_time"
-          label="Start"
-          rules={[{ required: true, message: "Start time is required." }]}
-        >
-          <Input size="large" type="datetime-local" />
-        </Form.Item>
-
-        <Form.Item
-          name="end_time"
-          label="End"
-          rules={[{ required: true, message: "End time is required." }]}
-        >
-          <Input size="large" type="datetime-local" />
-        </Form.Item>
-
-        <Form.Item
-          name="description"
-          label="Description"
-          className="md:col-span-2"
-          rules={[{ required: true, message: "Description is required." }]}
-        >
-          <Input.TextArea
-            rows={6}
-            placeholder="Write the event details in Markdown."
-          />
-        </Form.Item>
-
-        {descriptionPreview?.trim() ? (
-          <div className="md:col-span-2 rounded-[1.25rem] border border-[#d9eeee] bg-[#fbffff] p-5">
-            <MarkdownContent content={descriptionPreview} />
+        {auth.profile && !auth.loading && !canManage ? (
+          <div className="mt-6 rounded-[1.25rem] border border-dashed border-[#b8dddd] bg-[#f6fbfb] p-5 text-sm leading-7 text-slate-600">
+            Your current role cannot create or update events.
           </div>
         ) : null}
 
-        <Form.Item name="allday" label="All day" valuePropName="checked">
-          <Switch />
-        </Form.Item>
+        {loading ? (
+          <div className="flex min-h-[220px] items-center justify-center">
+            <Spin size="large" />
+          </div>
+        ) : (
+          <>
+            <Form
+              form={form}
+              layout="vertical"
+              disabled={formDisabled}
+              className="mt-6 grid gap-4 md:grid-cols-2"
+            >
+              <Form.Item
+                name="name"
+                label="Event name"
+                className="md:col-span-2"
+                rules={[{ required: true, message: "Event name is required." }]}
+              >
+                <Input size="large" />
+              </Form.Item>
 
-        <Form.Item
-          name="ignore_timezone"
-          label="Ignore timezone"
-          valuePropName="checked"
-        >
-          <Switch />
-        </Form.Item>
-      </Form>
+              <Form.Item name="event_type" label="Event type">
+                <Select size="large" options={eventTypeOptions} />
+              </Form.Item>
 
-      <Button
-        className="mt-2"
-        type="primary"
-        size="large"
-        disabled={!auth.profile}
-        loading={submitting}
-        onClick={() => void onSubmit()}
-      >
-        Share Event
-      </Button>
-    </div>
+              <Form.Item name="tz" label="Timezone">
+                <Input size="large" />
+              </Form.Item>
+
+              <Form.Item
+                name="start_time"
+                label="Start"
+                rules={[{ required: true, message: "Start time is required." }]}
+              >
+                <Input size="large" type="datetime-local" />
+              </Form.Item>
+
+              <Form.Item
+                name="end_time"
+                label="End"
+                rules={[{ required: true, message: "End time is required." }]}
+              >
+                <Input size="large" type="datetime-local" />
+              </Form.Item>
+
+              <Form.Item
+                name="description"
+                label="Description"
+                className="md:col-span-2"
+                rules={[{ required: true, message: "Description is required." }]}
+              >
+                <Input.TextArea
+                  rows={6}
+                  placeholder="Write the event details in Markdown."
+                />
+              </Form.Item>
+
+              <div className="md:col-span-2">
+                <EntityImageAssociationField
+                  label="Event images"
+                  hint="Use either direct uploads or external image URLs for event banners, flyers, or reference images."
+                  fileList={mediaFiles}
+                  onChange={setMediaFiles}
+                  uploadButtonLabel="Upload event image"
+                  invalidUrlMessage="Enter a valid event image URL."
+                  uploadTypeError="Only image files are allowed."
+                  uploadSizeError="Images must be 5MB or smaller."
+                  externalUrlPlaceholder="https://cdn.example.com/event-banner.jpg"
+                />
+              </div>
+
+              {descriptionPreview?.trim() ? (
+                <div className="md:col-span-2 rounded-[1.25rem] border border-[#d9eeee] bg-[#fbffff] p-5">
+                  <MarkdownContent content={descriptionPreview} />
+                </div>
+              ) : null}
+
+              <Form.Item name="allday" label="All day" valuePropName="checked">
+                <Switch />
+              </Form.Item>
+
+              <Form.Item
+                name="ignore_timezone"
+                label="Ignore timezone"
+                valuePropName="checked"
+              >
+                <Switch />
+              </Form.Item>
+            </Form>
+
+            <div className="mt-2 flex flex-wrap gap-3">
+              <Button
+                type="primary"
+                size="large"
+                disabled={formDisabled}
+                loading={submitting}
+                onClick={() => void onSubmit()}
+              >
+                {isEditing ? "Update event" : "Create event"}
+              </Button>
+              {submittedId ? (
+                <Link href={`/event-list/view/${encodeURIComponent(submittedId)}`}>
+                  <Button size="large">View event</Button>
+                </Link>
+              ) : null}
+              {footerAction ? <div className="ml-auto">{footerAction}</div> : null}
+            </div>
+          </>
+        )}
+      </div>
+    </section>
   );
 }

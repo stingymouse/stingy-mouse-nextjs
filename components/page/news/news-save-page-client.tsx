@@ -11,12 +11,11 @@ import {
   Select,
   Spin,
   Steps,
-  Upload,
   type UploadFile,
-  type UploadProps,
 } from "antd";
 import React from "react";
 
+import { EntityImageAssociationField } from "@/components/page/shared/entity-image-association-field";
 import { MarkdownContent } from "@/components/page/shared/markdown-content";
 import { useAuth } from "@/components/providers/auth-provider";
 import { useLocale } from "@/components/providers/locale-provider";
@@ -24,12 +23,20 @@ import { PageIntro } from "@/components/page/shared/page-intro";
 import { MouseRatingInput } from "@/components/page/shared/mouse-rating-input";
 import { getAppMessages } from "@/i18n/get-app-messages";
 import { fetchBackendWithAuth, unwrapBackendData } from "@/lib/auth-backend-client";
+import {
+  buildPreviewImageUrls,
+  isHttpUrl,
+  toRemoteUploadFile,
+  uploadManagedImages,
+} from "@/lib/entity-image-files";
+import { canEditEntity } from "@/lib/entity-management";
 import { resolveEntityId } from "@/lib/stingy-mouse-api";
 
 type NewsSavePageClientProps = {
   initialType: string;
   initialId?: string | null;
   showIntro?: boolean;
+  footerAction?: React.ReactNode;
 };
 
 type OptionRecord = Record<string, unknown>;
@@ -70,10 +77,6 @@ type NewsFormValues = {
   incentive_amount?: string;
   incentive_info?: string;
   description: string;
-};
-
-type UploadUrlResponse = {
-  data?: string[];
 };
 
 function formatOptionalMoney(value: string | undefined) {
@@ -238,38 +241,6 @@ function toIsoDateTime(value: string | undefined) {
   return date.toISOString();
 }
 
-function toRemoteUploadFile(url: string, index: number): UploadFile {
-  let fileName = url;
-
-  try {
-    const parsed = new URL(url);
-    fileName = parsed.pathname.split("/").filter(Boolean).pop() ?? url;
-  } catch {
-    fileName = url.split("/").filter(Boolean).pop() ?? url;
-  }
-
-  return {
-    uid: `remote-${index}-${fileName}`,
-    name: fileName,
-    status: "done",
-    url,
-  };
-}
-
-function buildPublicUploadUrl(uploadUrl: string) {
-  const parsed = new URL(uploadUrl);
-  return `${parsed.protocol}//${parsed.host}${parsed.pathname}`;
-}
-
-function isHttpUrl(value: string) {
-  try {
-    const parsed = new URL(value);
-    return parsed.protocol === "http:" || parsed.protocol === "https:";
-  } catch {
-    return false;
-  }
-}
-
 function parseOptionalNumber(value: string | undefined) {
   if (!value?.trim()) {
     return null;
@@ -292,6 +263,7 @@ export function NewsSavePageClient({
   initialType,
   initialId = null,
   showIntro = true,
+  footerAction,
 }: NewsSavePageClientProps) {
   const auth = useAuth();
   const { locale } = useLocale();
@@ -312,6 +284,7 @@ export function NewsSavePageClient({
   const [mediaFiles, setMediaFiles] = React.useState<UploadFile[]>([]);
   const [previewValues, setPreviewValues] = React.useState<NewsFormValues | null>(null);
   const [submittedNewsId, setSubmittedNewsId] = React.useState<string | null>(null);
+  const [loadedEntity, setLoadedEntity] = React.useState<OptionRecord | null>(null);
   const isEditing = initialType === "news" && Boolean(initialId);
   const timed = Form.useWatch("timed", form);
   const incentiveAmount = Form.useWatch("incentive_amount", form);
@@ -325,31 +298,7 @@ export function NewsSavePageClient({
   });
 
   const previewImageUrls = React.useMemo(() => {
-    return mediaFiles.map((file, index) => {
-      if (typeof file.url === "string" && file.url.trim()) {
-        return {
-          key: file.uid || `remote-${index}`,
-          url: file.url,
-        };
-      }
-
-      if (typeof file.thumbUrl === "string" && file.thumbUrl.trim()) {
-        return {
-          key: file.uid || `thumb-${index}`,
-          url: file.thumbUrl,
-        };
-      }
-
-      if (file.originFileObj) {
-        return {
-          key: file.uid || `local-${index}`,
-          url: URL.createObjectURL(file.originFileObj),
-          temporary: true,
-        };
-      }
-
-      return null;
-    }).filter((entry): entry is { key: string; url: string; temporary?: boolean } => Boolean(entry));
+    return buildPreviewImageUrls(mediaFiles);
   }, [mediaFiles]);
 
   React.useEffect(() => {
@@ -455,6 +404,8 @@ export function NewsSavePageClient({
           if (!detail) {
             throw new Error(messages.loadError);
           }
+
+          setLoadedEntity(detail);
 
           const site = asRecord(detail.Site);
           const item = asRecord(detail.Item);
@@ -689,91 +640,12 @@ export function NewsSavePageClient({
     [runEntitySearch],
   );
 
-  const uploadProps = React.useMemo<UploadProps>(
-    () => ({
-      multiple: true,
-      listType: "picture-card",
-      fileList: mediaFiles,
-      beforeUpload: (file) => {
-        if (!file.type.startsWith("image/")) {
-          message.error(messages.uploadTypeError);
-          return Upload.LIST_IGNORE;
-        }
-
-        if (file.size / 1024 / 1024 > 5) {
-          message.error(messages.uploadSizeError);
-          return Upload.LIST_IGNORE;
-        }
-
-        return false;
-      },
-      onChange: ({ fileList }) => {
-        setMediaFiles(fileList);
-      },
-      onRemove: (file) => {
-        setMediaFiles((current) => current.filter((entry) => entry.uid !== file.uid));
-      },
-    }),
-    [mediaFiles, message, messages.uploadSizeError, messages.uploadTypeError],
-  );
-
   const uploadLocalImages = React.useCallback(async () => {
-    const remoteUrls = mediaFiles
-      .map((file) => file.url)
-      .filter((url): url is string => typeof url === "string" && url.trim().length > 0);
-
-    const localFiles = mediaFiles.filter((file) => Boolean(file.originFileObj));
-    if (!localFiles.length) {
-      return remoteUrls;
-    }
-
-    const signedUrlResponse = await fetchBackendWithAuth<UploadUrlResponse>(
-      "/news/image-upload-url",
-      {
-        method: "POST",
-        body: JSON.stringify({
-          images: localFiles.map((file) => {
-            const originFile = file.originFileObj;
-            const extension = file.name.split(".").pop()?.toLowerCase() ?? "";
-
-            return {
-              filetype: originFile?.type ?? file.type ?? "image/jpeg",
-              extension,
-            };
-          }),
-        }),
-      },
-    );
-
-    const signedUrls = unwrapBackendData(signedUrlResponse) ?? [];
-    if (signedUrls.length !== localFiles.length) {
-      throw new Error(messages.uploadUrlError);
-    }
-
-    const uploadedUrls: string[] = [];
-    for (const [index, signedUrl] of signedUrls.entries()) {
-      const originFile = localFiles[index].originFileObj;
-      if (!originFile) {
-        continue;
-      }
-
-      const uploadResponse = await fetch(signedUrl, {
-        method: "PUT",
-        mode: "cors",
-        body: originFile,
-        headers: {
-          "Content-Type": originFile.type,
-        },
-      });
-
-      if (!uploadResponse.ok) {
-        throw new Error(`${uploadResponse.status} ${uploadResponse.statusText}`);
-      }
-
-      uploadedUrls.push(buildPublicUploadUrl(signedUrl));
-    }
-
-    return [...remoteUrls, ...uploadedUrls];
+    return uploadManagedImages({
+      endpoint: "/news/image-upload-url",
+      files: mediaFiles,
+      uploadUrlError: messages.uploadUrlError,
+    });
   }, [mediaFiles, messages.uploadUrlError]);
 
   const handleNext = React.useCallback(async () => {
@@ -874,7 +746,8 @@ export function NewsSavePageClient({
     .map((value: string) => userTypeOptions.find((option) => option.value === value)?.label ?? value)
     .filter(Boolean);
   const previewDescription = currentValues.description ?? "";
-  const formDisabled = !auth.profile || submitting || loading;
+  const canManageCurrentNews = !isEditing || canEditEntity("news", auth.profile, loadedEntity);
+  const formDisabled = !auth.profile || !canManageCurrentNews || submitting || loading;
   const introTitle = isEditing ? messages.updateTitle : messages.createTitle;
   const introDescription = isEditing
     ? messages.updateDescription
@@ -898,6 +771,12 @@ export function NewsSavePageClient({
             <Link href="/login" className="font-medium text-[#007c83] underline">
               {messages.openLogin}
             </Link>
+          </div>
+        ) : null}
+
+        {auth.profile && !auth.loading && !canManageCurrentNews ? (
+          <div className="mb-4 rounded-[1.25rem] border border-dashed border-[#b8dddd] bg-[#f6fbfb] p-4 text-sm leading-7 text-slate-600">
+            You can edit only your own news posts unless you have moderator or admin access.
           </div>
         ) : null}
 
@@ -1200,16 +1079,17 @@ export function NewsSavePageClient({
               ) : null}
 
               <div className="md:col-span-2">
-                <Form.Item label={messages.fields.imagesLabel} className="mb-2">
-                  <Upload {...uploadProps}>
-                    <div className="px-2 text-center text-sm text-slate-600">
-                      {messages.uploadButton}
-                    </div>
-                  </Upload>
-                </Form.Item>
-                <p className="mb-0 text-sm leading-6 text-slate-500">
-                  {messages.uploadHint}
-                </p>
+                <EntityImageAssociationField
+                  label={messages.fields.imagesLabel}
+                  hint={messages.uploadHint}
+                  fileList={mediaFiles}
+                  onChange={setMediaFiles}
+                  uploadButtonLabel={messages.uploadButton}
+                  invalidUrlMessage="Enter a valid news image URL."
+                  uploadTypeError={messages.uploadTypeError}
+                  uploadSizeError={messages.uploadSizeError}
+                  externalUrlPlaceholder="https://cdn.example.com/news-image.jpg"
+                />
               </div>
 
               <div className="mt-2 flex md:col-span-2">
@@ -1411,6 +1291,7 @@ export function NewsSavePageClient({
               >
                 {isEditing ? messages.actions.update : messages.actions.submit}
               </Button>
+              {footerAction ? <div className="ml-auto">{footerAction}</div> : null}
             </div>
           </div>
         )}

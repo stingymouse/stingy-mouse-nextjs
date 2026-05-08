@@ -1,31 +1,90 @@
 "use client";
 
 import * as React from "react";
-import { Tabs } from "antd";
+import { Tabs, type TabsProps } from "antd";
 import { useRouter } from "next/navigation";
 
+import { BrandSavePageClient } from "@/components/page/brand/brand-save-page-client";
 import { EventCreatePanel } from "@/components/page/event/event-create-panel";
 import { ItemSavePageClient } from "@/components/page/item/item-save-page-client";
 import { NewsSavePageClient } from "@/components/page/news/news-save-page-client";
 import { RequestPageClient } from "@/components/page/request/request-page-client";
+import { SiteSavePageClient } from "@/components/page/site/site-save-page-client";
 import { PageIntro } from "@/components/page/shared/page-intro";
+import { useAuth } from "@/components/providers/auth-provider";
 import { useLocale } from "@/components/providers/locale-provider";
 import { getAppMessages } from "@/i18n/get-app-messages";
+import { canModerateEntities } from "@/lib/entity-management";
 import { startGlobalLoading } from "@/lib/global-loading-events";
 
 type EntityCreatePageClientProps = {
   initialTab: string;
 };
 
-const supportedTabs = new Set(["news", "item", "event", "request"]);
+const supportedTabs = new Set(["news", "item", "brand", "site", "event", "request"]);
 
 export function EntityCreatePageClient({
   initialTab,
 }: EntityCreatePageClientProps) {
   const router = useRouter();
+  const auth = useAuth();
   const { locale } = useLocale();
   const messages = getAppMessages(locale).entityCreate;
-  const activeTab = supportedTabs.has(initialTab) ? initialTab : "news";
+  const canManageCatalog = canModerateEntities(auth.profile);
+
+  const tabs = React.useMemo<NonNullable<TabsProps["items"]>>(() => {
+    const nextTabs: NonNullable<TabsProps["items"]> = [
+      {
+        key: "news",
+        label: messages.tabs.news,
+        children: <NewsSavePageClient initialType="news" showIntro={false} />,
+      },
+    ];
+
+    if (canManageCatalog) {
+      nextTabs.push(
+        {
+          key: "item",
+          label: messages.tabs.item,
+          children: <ItemSavePageClient initialType="item" showIntro={false} />,
+        },
+        {
+          key: "brand",
+          label: "Brand",
+          children: <BrandSavePageClient showIntro={false} />,
+        },
+        {
+          key: "site",
+          label: "Site",
+          children: <SiteSavePageClient showIntro={false} />,
+        },
+        {
+          key: "event",
+          label: messages.tabs.event,
+          children: <EventCreatePanel embedded showIntro={false} />,
+        },
+      );
+    }
+
+    nextTabs.push({
+      key: "request",
+      label: messages.tabs.request,
+      children: (
+        <RequestPageClient
+          initialType="brand"
+          showIntro={false}
+          showHistory={false}
+        />
+      ),
+    });
+
+    return nextTabs;
+  }, [canManageCatalog, messages.tabs.event, messages.tabs.item, messages.tabs.news, messages.tabs.request]);
+
+  const tabKeys = new Set(tabs.map((tab) => tab.key));
+  const activeTab = supportedTabs.has(initialTab) && tabKeys.has(initialTab)
+    ? initialTab
+    : tabs[0]?.key ?? "news";
 
   return (
     <section className="space-y-8">
@@ -36,6 +95,11 @@ export function EntityCreatePageClient({
       />
 
       <div className="rounded-[1.5rem] border border-[#d9eeee] bg-white p-4 shadow-[0_20px_50px_rgba(15,23,42,0.07)] sm:p-6">
+        {!canManageCatalog ? (
+          <div className="mb-4 rounded-[1.25rem] border border-dashed border-[#b8dddd] bg-[#f6fbfb] p-4 text-sm leading-7 text-slate-600">
+            Standard and prime users can create news and submit change requests here. Moderator and admin accounts also get direct editors for items, brands, sites, and events.
+          </div>
+        ) : null}
         <Tabs
           activeKey={activeTab}
           onChange={(nextKey) => {
@@ -46,34 +110,7 @@ export function EntityCreatePageClient({
                 : `/entity-create/${encodeURIComponent(nextKey)}`,
             );
           }}
-          items={[
-            {
-              key: "news",
-              label: messages.tabs.news,
-              children: <NewsSavePageClient initialType="news" showIntro={false} />,
-            },
-            {
-              key: "item",
-              label: messages.tabs.item,
-              children: <ItemSavePageClient initialType="item" showIntro={false} />,
-            },
-            {
-              key: "event",
-              label: messages.tabs.event,
-              children: <EventCreatePanel embedded />,
-            },
-            {
-              key: "request",
-              label: messages.tabs.request,
-              children: (
-                <RequestPageClient
-                  initialType="brand"
-                  showIntro={false}
-                  showHistory={false}
-                />
-              ),
-            },
-          ]}
+          items={tabs}
         />
       </div>
     </section>

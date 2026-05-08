@@ -8,6 +8,7 @@ import { CommodityCondition } from "@/components/page/shared/commodity-condition
 import { DetailHeroStats } from "@/components/page/shared/detail-hero-stats";
 import { EntitySocialActions } from "@/components/page/shared/entity-social-actions";
 import { EntityImageCarousel } from "@/components/page/shared/entity-image-carousel";
+import { EntityManagementPanel } from "@/components/page/shared/entity-management-panel";
 import { MarkdownContent } from "@/components/page/shared/markdown-content";
 import { PageIntro } from "@/components/page/shared/page-intro";
 import { StatusChip } from "@/components/page/shared/status-chip";
@@ -211,6 +212,7 @@ export function NewsDetailPage({
     entity && typeof entity.User === "object" && entity.User
       ? resolveEntityId(entity.User as EntityRecord, "")
       : "";
+  const dimTargetId = `news-detail-content-${entityId}`;
   const activeTab = currentView === "analytics" ? "analytics" : "discussion";
   const heroStats = [
     { label: "watching", value: watchings.toLocaleString(), kind: "watching" },
@@ -257,7 +259,18 @@ export function NewsDetailPage({
         compact
       />
 
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1.1fr)_24rem] xl:items-stretch">
+      <EntityManagementPanel
+        kind="news"
+        entityId={entityId}
+        entityTitle={title}
+        entity={entity}
+        dimTargetId={dimTargetId}
+      />
+
+      <div
+        data-edit-dim={dimTargetId}
+        className="grid gap-6 xl:grid-cols-[minmax(0,1.1fr)_24rem] xl:items-stretch"
+      >
         <div className="min-w-0">
           <div className="flex h-full flex-col overflow-hidden border border-[#bfecec] bg-[linear-gradient(180deg,#ffffff,#f6fdfd)] shadow-[0_24px_60px_rgba(0,179,179,0.10)]">
             <div className="flex flex-1 flex-col gap-6 p-6">

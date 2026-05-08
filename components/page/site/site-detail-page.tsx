@@ -12,6 +12,7 @@ import { SiteDetailTabs } from "@/components/page/site/site-detail-tabs";
 import { DetailHeroStats } from "@/components/page/shared/detail-hero-stats";
 import { EntitySocialActions } from "@/components/page/shared/entity-social-actions";
 import { EntityImageCarousel } from "@/components/page/shared/entity-image-carousel";
+import { EntityManagementPanel } from "@/components/page/shared/entity-management-panel";
 import { MouseRatingDisplay } from "@/components/page/shared/mouse-rating-display";
 import {
   EntityExperienceBundle,
@@ -557,6 +558,7 @@ export function SiteDetailPage({
   const views = readObject(social, "views");
   const discussionCount =
     (readNumber(social?.commentcount) ?? 0) + (readNumber(social?.reviewcount) ?? 0);
+  const dimTargetId = `site-detail-content-${entityId}`;
   const heroStats = [
     {
       label: "watching",
@@ -606,7 +608,7 @@ export function SiteDetailPage({
           <div className="flex h-full flex-col overflow-hidden border border-[#bfecec] bg-[linear-gradient(180deg,#ffffff,#f6fdfd)] shadow-[0_24px_60px_rgba(0,179,179,0.10)]">
             <div className="flex flex-1 flex-col gap-6 p-6">
               <div className="grid gap-6 xl:grid-cols-[24rem_minmax(0,1fr)]">
-                <div className="min-w-0">
+                <div data-edit-dim={dimTargetId} className="min-w-0">
                   <div className="space-y-4">
                     <EntityImageCarousel
                       images={images}
@@ -652,31 +654,44 @@ export function SiteDetailPage({
 
                 <div className="min-w-0 space-y-6">
                   <div>
-                    <h1 className="text-3xl font-semibold tracking-[-0.03em] text-slate-900 sm:text-[2.35rem]">
-                      {href ? (
-                        <a
-                          href={href}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="transition hover:text-[#00a3a8]"
-                        >
-                          {title}
-                        </a>
-                      ) : (
-                        title
-                      )}
-                    </h1>
-
-                    <div className="mt-3">
-                      <DetailHeroStats
-                        stats={heroStats}
+                    <div className="flex flex-wrap items-start justify-between gap-4">
+                      <h1 className="min-w-0 flex-1 text-3xl font-semibold tracking-[-0.03em] text-slate-900 sm:text-[2.35rem]">
+                        {href ? (
+                          <a
+                            href={href}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="transition hover:text-[#00a3a8]"
+                          >
+                            {title}
+                          </a>
+                        ) : (
+                          title
+                        )}
+                      </h1>
+                      <EntityManagementPanel
+                        kind="site"
                         entityId={entityId}
-                        entityType="site"
+                        entityTitle={title}
+                        entity={entity}
+                        variant="inline"
+                        editorClassName="basis-full"
+                        dimTargetId={dimTargetId}
                       />
+                    </div>
+
+                    <div data-edit-dim={dimTargetId}>
+                      <div className="mt-3">
+                        <DetailHeroStats
+                          stats={heroStats}
+                          entityId={entityId}
+                          entityType="site"
+                        />
+                      </div>
                     </div>
                   </div>
 
-                    <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
+                    <div data-edit-dim={dimTargetId} className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
                       <div className="border border-[#d4f1f1] bg-[linear-gradient(180deg,#fdffff,#f2fbfb)] p-5">
                         <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#5f99a0]">
                           Recent News
@@ -760,7 +775,10 @@ export function SiteDetailPage({
         </div>
 
         <div>
-          <div className="border border-[#bfecec] bg-[linear-gradient(180deg,#ffffff,#f6fdfd)] p-6 shadow-[0_24px_60px_rgba(0,179,179,0.10)]">
+          <div
+            data-edit-dim={dimTargetId}
+            className="border border-[#bfecec] bg-[linear-gradient(180deg,#ffffff,#f6fdfd)] p-6 shadow-[0_24px_60px_rgba(0,179,179,0.10)]"
+          >
             <SiteDetailTabs
               entityId={entityId}
               activeTab={activeTab}

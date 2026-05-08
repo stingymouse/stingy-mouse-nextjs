@@ -1,0 +1,183 @@
+import type { UploadFile } from "antd";
+
+import { fetchBackendWithAuth, unwrapBackendData } from "@/lib/auth-backend-client";
+
+type UploadUrlResponse = {
+  data?: string[];
+};
+
+type UploadManagedImagesParams = {
+  endpoint: string;
+  files: UploadFile[];
+  uploadUrlError: string;
+};
+
+export function toRemoteUploadFile(url: string, index = 0): UploadFile {
+  let fileName = url;
+
+  try {
+    const parsed = new URL(url);
+    fileName = parsed.pathname.split("/").filter(Boolean).pop() ?? url;
+  } catch {
+    fileName = url.split("/").filter(Boolean).pop() ?? url;
+  }
+
+  return {
+    uid: `remote-${index}-${fileName}`,
+    name: fileName,
+    status: "done",
+    url,
+  };
+}
+
+export function toExternalUrlUploadFile(url: string): UploadFile {
+  const normalized = url.trim();
+  const baseFile = toRemoteUploadFile(normalized, Date.now());
+  return {
+    ...baseFile,
+    uid: `external-${Date.now()}-${baseFile.name}`,
+    url: normalized,
+  };
+}
+
+export function buildPublicUploadUrl(uploadUrl: string) {
+  const parsed = new URL(uploadUrl);
+  return `${parsed.protocol}//${parsed.host}${parsed.pathname}`;
+}
+
+export function isHttpUrl(value: string) {
+  try {
+    const parsed = new URL(value);
+    return parsed.protocol === "http:" || parsed.protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
+function getFileIdentity(file: UploadFile) {
+  if (typeof file.url === "string" && file.url.trim()) {
+    return `url:${file.url.trim()}`;
+  }
+
+  if (typeof file.thumbUrl === "string" && file.thumbUrl.trim()) {
+    return `thumb:${file.thumbUrl.trim()}`;
+  }
+
+  if (file.originFileObj) {
+    return `local:${file.uid}`;
+  }
+
+  return `fallback:${file.uid}:${file.name}`;
+}
+
+export function normalizeUploadFiles(files: UploadFile[], maxCount?: number) {
+  const seen = new Set<string>();
+  const deduped: UploadFile[] = [];
+
+  for (const file of files) {
+    const identity = getFileIdentity(file);
+    if (seen.has(identity)) {
+      continue;
+    }
+
+    seen.add(identity);
+    deduped.push(file);
+  }
+
+  if (typeof maxCount === "number" && maxCount > 0 && deduped.length > maxCount) {
+    return deduped.slice(deduped.length - maxCount);
+  }
+
+  return deduped;
+}
+
+export function buildPreviewImageUrls(files: UploadFile[]) {
+  return files
+    .map((file, index) => {
+      if (typeof file.url === "string" && file.url.trim()) {
+        return {
+          key: file.uid || `remote-${index}`,
+          url: file.url,
+        };
+      }
+
+      if (typeof file.thumbUrl === "string" && file.thumbUrl.trim()) {
+        return {
+          key: file.uid || `thumb-${index}`,
+          url: file.thumbUrl,
+        };
+      }
+
+      if (file.originFileObj) {
+        return {
+          key: file.uid || `local-${index}`,
+          url: URL.createObjectURL(file.originFileObj),
+          temporary: true,
+        };
+      }
+
+      return null;
+    })
+    .filter((entry): entry is { key: string; url: string; temporary?: boolean } => Boolean(entry));
+}
+
+export async function uploadManagedImages({
+  endpoint,
+  files,
+  uploadUrlError,
+}: UploadManagedImagesParams) {
+  const remoteUrls = files
+    .map((file) => file.url)
+    .filter((url): url is string => typeof url === "string" && url.trim().length > 0);
+
+  const localFiles = files.filter((file) => Boolean(file.originFileObj));
+  if (!localFiles.length) {
+    return remoteUrls;
+  }
+
+  const signedUrlResponse = await fetchBackendWithAuth<UploadUrlResponse>(endpoint, {
+    method: "POST",
+    body: JSON.stringify({
+      images: localFiles.map((file) => {
+        const originFile = file.originFileObj;
+        const extension = file.name.split(".").pop()?.toLowerCase() ?? "";
+
+        return {
+          filetype: originFile?.type ?? file.type ?? "image/jpeg",
+          extension,
+        };
+      }),
+    }),
+  });
+
+  const signedUrls = unwrapBackendData(signedUrlResponse) ?? [];
+  if (signedUrls.length !== localFiles.length) {
+    throw new Error(uploadUrlError);
+  }
+
+  const uploadedUrls: string[] = [];
+
+  for (const [index, signedUrl] of signedUrls.entries()) {
+    const originFile = localFiles[index].originFileObj;
+    if (!originFile) {
+      continue;
+    }
+
+    const uploadResponse = await fetch(signedUrl, {
+      method: "PUT",
+      mode: "cors",
+      body: originFile,
+      headers: {
+        "Content-Type": originFile.type,
+      },
+    });
+
+    if (!uploadResponse.ok) {
+      throw new Error(`${uploadResponse.status} ${uploadResponse.statusText}`);
+    }
+
+    uploadedUrls.push(buildPublicUploadUrl(signedUrl));
+  }
+
+  return [...remoteUrls, ...uploadedUrls];
+}

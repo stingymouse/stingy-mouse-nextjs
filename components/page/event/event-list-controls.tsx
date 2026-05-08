@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Tooltip } from "antd";
 
 import { useAuth } from "@/components/providers/auth-provider";
+import { canModerateEntities } from "@/lib/entity-management";
 
 type EventListControlsProps = {
   previousMonthHref: string;
@@ -13,8 +14,9 @@ type EventListControlsProps = {
 
 export function EventCreateAction() {
   const auth = useAuth();
+  const canManageEvents = canModerateEntities(auth.profile);
 
-  if (auth.profile) {
+  if (canManageEvents) {
     return (
       <Link
         href="/entity-create/event"
@@ -26,7 +28,15 @@ export function EventCreateAction() {
   }
 
   return (
-    <Tooltip title={auth.loading ? "Checking sign-in status..." : "Signing in is required to create an event."}>
+    <Tooltip
+      title={
+        auth.loading
+          ? "Checking sign-in status..."
+          : auth.profile
+            ? "Moderator or admin access is required to create events."
+            : "Signing in is required to create an event."
+      }
+    >
       <span>
         <button
           type="button"

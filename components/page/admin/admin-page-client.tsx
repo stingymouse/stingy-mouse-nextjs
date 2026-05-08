@@ -339,6 +339,24 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
     </div>
   ) : (
     <div className="rounded-[1.5rem] border border-[#d9eeee] bg-white p-6 shadow-[0_20px_50px_rgba(15,23,42,0.07)]">
+      <div className="mb-6 flex flex-wrap gap-3 rounded-[1.25rem] border border-[#d9eeee] bg-[#f8ffff] p-4">
+        <Link href="/entity-create/item">
+          <Button>Create item</Button>
+        </Link>
+        <Link href="/entity-create/brand">
+          <Button>Create brand</Button>
+        </Link>
+        <Link href="/entity-create/site">
+          <Button>Create site</Button>
+        </Link>
+        <Link href="/entity-create/event">
+          <Button>Create event</Button>
+        </Link>
+        <Link href="/entity-create">
+          <Button type="primary">Create news</Button>
+        </Link>
+      </div>
+
       <Tabs
         activeKey={activeTab}
         onChange={setActiveTab}

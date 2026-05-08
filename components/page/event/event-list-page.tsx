@@ -7,9 +7,17 @@ import { usePathname, useRouter } from "next/navigation";
 import React from "react";
 
 import { EventCreateAction, EventListControls } from "@/components/page/event/event-list-controls";
+import { EntityImageCarousel } from "@/components/page/shared/entity-image-carousel";
+import { EntityManagementPanel } from "@/components/page/shared/entity-management-panel";
 import { MarkdownContent } from "@/components/page/shared/markdown-content";
 import { PageIntro } from "@/components/page/shared/page-intro";
-import { EntityRecord, resolveEntityDescription, resolveEntityId, resolveEntityTitle } from "@/lib/stingy-mouse-api";
+import {
+  EntityRecord,
+  resolveEntityDescription,
+  resolveEntityId,
+  resolveEntityImages,
+  resolveEntityTitle,
+} from "@/lib/stingy-mouse-api";
 
 type EventListPageProps = {
   monthDateIso: string;
@@ -113,10 +121,12 @@ function EventDetailDrawer({
   onClose: () => void;
 }) {
   const selectedUser = readEventUser(event);
+  const dimTargetId = event ? `event-detail-content-${resolveEntityId(event, "event")}` : null;
   const selectedUserId =
     selectedUser && typeof selectedUser.pkey === "string" ? selectedUser.pkey : null;
   const selectedUserName =
     selectedUser && typeof selectedUser.name === "string" ? selectedUser.name : "Unknown";
+  const images = resolveEntityImages(event);
 
   return (
     <Drawer
@@ -129,11 +139,32 @@ function EventDetailDrawer({
     >
       {event ? (
         <div className="space-y-5">
-          <MarkdownContent
-            content={resolveEntityDescription(event) ?? "No description available for this event."}
-            className="text-sm leading-7 text-slate-600"
+          {images.length ? (
+            <div data-edit-dim={dimTargetId ?? undefined}>
+              <EntityImageCarousel
+                images={images}
+                alt={resolveEntityTitle(event, "Event")}
+                fit="contain"
+                frameClassName="h-[18rem] overflow-hidden rounded-[1.25rem] border border-[#d9eeee] bg-white"
+                imageClassName="bg-white"
+              />
+            </div>
+          ) : null}
+          <div data-edit-dim={dimTargetId ?? undefined}>
+            <MarkdownContent
+              content={resolveEntityDescription(event) ?? "No description available for this event."}
+              className="text-sm leading-7 text-slate-600"
+            />
+          </div>
+          <EntityManagementPanel
+            kind="event"
+            entityId={resolveEntityId(event, "event")}
+            entityTitle={resolveEntityTitle(event, "Event")}
+            entity={event}
+            onDeleted={onClose}
+            dimTargetId={dimTargetId ?? undefined}
           />
-          <div className="space-y-3 text-sm text-slate-600">
+          <div data-edit-dim={dimTargetId ?? undefined} className="space-y-3 text-sm text-slate-600">
             <p>
               <span className="font-semibold text-slate-900">Starts:</span>{" "}
               {formatEventDate(event.start_time) ?? "N/A"}

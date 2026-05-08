@@ -15,13 +15,12 @@ import {
   Steps,
   Switch,
   TreeSelect,
-  Upload,
   type UploadFile,
-  type UploadProps,
 } from "antd";
 import { MinusCircleOutlined, PlusOutlined } from "@ant-design/icons";
 import React from "react";
 
+import { EntityImageAssociationField } from "@/components/page/shared/entity-image-association-field";
 import { MarkdownContent } from "@/components/page/shared/markdown-content";
 import { PageIntro } from "@/components/page/shared/page-intro";
 import { MouseRatingInput } from "@/components/page/shared/mouse-rating-input";
@@ -29,12 +28,20 @@ import { useAuth } from "@/components/providers/auth-provider";
 import { useLocale } from "@/components/providers/locale-provider";
 import { getAppMessages } from "@/i18n/get-app-messages";
 import { fetchBackendWithAuth, unwrapBackendData } from "@/lib/auth-backend-client";
+import {
+  buildPreviewImageUrls,
+  isHttpUrl,
+  toRemoteUploadFile,
+  uploadManagedImages,
+} from "@/lib/entity-image-files";
+import { canModerateEntities } from "@/lib/entity-management";
 import { resolveEntityId } from "@/lib/stingy-mouse-api";
 
 type ItemSavePageClientProps = {
   initialType: string;
   initialId?: string | null;
   showIntro?: boolean;
+  footerAction?: React.ReactNode;
 };
 
 type ItemFormValues = {
@@ -55,10 +62,6 @@ type ItemFormValues = {
 type LookupOption = {
   value: string;
   label: string;
-};
-
-type UploadUrlResponse = {
-  data?: string[];
 };
 
 type OptionRecord = Record<string, unknown>;
@@ -134,38 +137,6 @@ function mergeLookupOptions(current: LookupOption[], incoming: LookupOption[]) {
   }
 
   return Array.from(byValue.values());
-}
-
-function toRemoteUploadFile(url: string, index: number): UploadFile {
-  let fileName = url;
-
-  try {
-    const parsed = new URL(url);
-    fileName = parsed.pathname.split("/").filter(Boolean).pop() ?? url;
-  } catch {
-    fileName = url.split("/").filter(Boolean).pop() ?? url;
-  }
-
-  return {
-    uid: `remote-${index}-${fileName}`,
-    name: fileName,
-    status: "done",
-    url,
-  };
-}
-
-function buildPublicUploadUrl(uploadUrl: string) {
-  const parsed = new URL(uploadUrl);
-  return `${parsed.protocol}//${parsed.host}${parsed.pathname}`;
-}
-
-function isHttpUrl(value: string) {
-  try {
-    const parsed = new URL(value);
-    return parsed.protocol === "http:" || parsed.protocol === "https:";
-  } catch {
-    return false;
-  }
 }
 
 function looksLikeHtml(value: string) {
@@ -294,6 +265,7 @@ export function ItemSavePageClient({
   initialType,
   initialId = null,
   showIntro = true,
+  footerAction,
 }: ItemSavePageClientProps) {
   const auth = useAuth();
   const { locale } = useLocale();
@@ -315,37 +287,14 @@ export function ItemSavePageClient({
   });
   const brandSearchTimerRef = React.useRef<number | null>(null);
   const isEditing = initialType === "item" && Boolean(initialId);
+  const canManageItems = canModerateEntities(auth.profile);
   const currentRating = Form.useWatch("rating", form);
   const descriptionPreview = Form.useWatch("description", form);
 
   const familyTree = React.useMemo(() => buildFamilyTree(familyOptions), [familyOptions]);
 
   const previewImageUrls = React.useMemo(() => {
-    return mediaFiles.map((file, index) => {
-      if (typeof file.url === "string" && file.url.trim()) {
-        return {
-          key: file.uid || `remote-${index}`,
-          url: file.url,
-        };
-      }
-
-      if (typeof file.thumbUrl === "string" && file.thumbUrl.trim()) {
-        return {
-          key: file.uid || `thumb-${index}`,
-          url: file.thumbUrl,
-        };
-      }
-
-      if (file.originFileObj) {
-        return {
-          key: file.uid || `local-${index}`,
-          url: URL.createObjectURL(file.originFileObj),
-          temporary: true,
-        };
-      }
-
-      return null;
-    }).filter((entry): entry is { key: string; url: string; temporary?: boolean } => Boolean(entry));
+    return buildPreviewImageUrls(mediaFiles);
   }, [mediaFiles]);
 
   React.useEffect(() => {
@@ -559,92 +508,12 @@ export function ItemSavePageClient({
     }
   }, [form, loadFamilies]);
 
-  const uploadProps = React.useMemo<UploadProps>(
-    () => ({
-      accept: "image/*",
-      multiple: true,
-      fileList: mediaFiles,
-      beforeUpload: (file) => {
-        if (!file.type.startsWith("image/")) {
-          message.error(messages.uploadTypeError);
-          return Upload.LIST_IGNORE;
-        }
-
-        if (file.size / 1024 / 1024 > 5) {
-          message.error(messages.uploadSizeError);
-          return Upload.LIST_IGNORE;
-        }
-
-        return false;
-      },
-      onChange: ({ fileList }) => {
-        setMediaFiles(fileList);
-      },
-      onRemove: (file) => {
-        setMediaFiles((current) => current.filter((entry) => entry.uid !== file.uid));
-      },
-    }),
-    [mediaFiles, message, messages.uploadSizeError, messages.uploadTypeError],
-  );
-
   const uploadLocalImages = React.useCallback(async () => {
-    const remoteUrls = mediaFiles
-      .map((file) => file.url)
-      .filter((url): url is string => typeof url === "string" && url.trim().length > 0);
-
-    const localFiles = mediaFiles.filter((file) => Boolean(file.originFileObj));
-    if (!localFiles.length) {
-      return remoteUrls;
-    }
-
-    const signedUrlResponse = await fetchBackendWithAuth<UploadUrlResponse>(
-      "/item/image-upload-url",
-      {
-        method: "POST",
-        body: JSON.stringify({
-          images: localFiles.map((file) => {
-            const originFile = file.originFileObj;
-            const extension = file.name.split(".").pop()?.toLowerCase() ?? "";
-
-            return {
-              filetype: originFile?.type ?? file.type ?? "image/jpeg",
-              extension,
-            };
-          }),
-        }),
-      },
-    );
-
-    const signedUrls = unwrapBackendData(signedUrlResponse) ?? [];
-    if (signedUrls.length !== localFiles.length) {
-      throw new Error(messages.uploadUrlError);
-    }
-
-    const uploadedUrls: string[] = [];
-
-    for (const [index, signedUrl] of signedUrls.entries()) {
-      const originFile = localFiles[index].originFileObj;
-      if (!originFile) {
-        continue;
-      }
-
-      const uploadResponse = await fetch(signedUrl, {
-        method: "PUT",
-        mode: "cors",
-        body: originFile,
-        headers: {
-          "Content-Type": originFile.type,
-        },
-      });
-
-      if (!uploadResponse.ok) {
-        throw new Error(`${uploadResponse.status} ${uploadResponse.statusText}`);
-      }
-
-      uploadedUrls.push(buildPublicUploadUrl(signedUrl));
-    }
-
-    return [...remoteUrls, ...uploadedUrls];
+    return uploadManagedImages({
+      endpoint: "/item/image-upload-url",
+      files: mediaFiles,
+      uploadUrlError: messages.uploadUrlError,
+    });
   }, [mediaFiles, messages.uploadUrlError]);
 
   const buildDescriptionForSubmit = React.useCallback((value: string) => {
@@ -739,7 +608,7 @@ export function ItemSavePageClient({
     brandOptions.find((option) => option.value === currentValues.brand)?.label ?? null;
   const selectedFamilyLabel = findFamilyLabel(familyTree, currentValues.family);
   const previewDescription = currentValues.description ?? "";
-  const formDisabled = !auth.profile || submitting || loading;
+  const formDisabled = !auth.profile || !canManageItems || submitting || loading;
   const introTitle = isEditing ? messages.updateTitle : messages.title;
   const introDescription = isEditing ? messages.updateDescription : messages.createDescription;
 
@@ -761,6 +630,12 @@ export function ItemSavePageClient({
             <Link href="/login" className="font-medium text-[#007c83] underline">
               {messages.openLogin}
             </Link>
+          </div>
+        ) : null}
+
+        {auth.profile && !auth.loading && !canManageItems ? (
+          <div className="mb-6 rounded-[1.25rem] border border-dashed border-[#b8dddd] bg-[#f6fbfb] p-5 text-sm leading-7 text-slate-600">
+            Moderator or admin access is required to create or update items.
           </div>
         ) : null}
 
@@ -973,15 +848,17 @@ export function ItemSavePageClient({
                 </div>
 
                 <div className="md:col-span-2 rounded-[1.25rem] border border-dashed border-[#b8dddd] bg-[#f6fbfb] p-5">
-                  <p className="mb-3 text-sm font-medium text-slate-900">
-                    {messages.fields.mediaLabel}
-                  </p>
-                  <Upload {...uploadProps}>
-                    <Button icon={<PlusOutlined />}>{messages.fields.uploadButton}</Button>
-                  </Upload>
-                  <p className="mt-3 text-sm leading-6 text-slate-500">
-                    {messages.fields.mediaHint}
-                  </p>
+                  <EntityImageAssociationField
+                    label={messages.fields.mediaLabel}
+                    hint={messages.fields.mediaHint}
+                    fileList={mediaFiles}
+                    onChange={setMediaFiles}
+                    uploadButtonLabel={messages.fields.uploadButton}
+                    invalidUrlMessage="Enter a valid item image URL."
+                    uploadTypeError={messages.uploadTypeError}
+                    uploadSizeError={messages.uploadSizeError}
+                    externalUrlPlaceholder="https://cdn.example.com/item-photo.jpg"
+                  />
                 </div>
 
                 <div className="mt-2 md:col-span-2">
@@ -1176,6 +1053,7 @@ export function ItemSavePageClient({
                   {isEditing ? messages.actions.update : messages.actions.submit}
                 </Button>
               )}
+              {currentStep === 1 && footerAction ? <div className="ml-auto">{footerAction}</div> : null}
             </div>
           </>
         )}
