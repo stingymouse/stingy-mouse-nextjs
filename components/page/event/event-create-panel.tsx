@@ -13,7 +13,12 @@ import {
   toRemoteUploadFile,
   uploadManagedImages,
 } from "@/lib/entity-image-files";
-import { asRecord, canModerateEntities, readString } from "@/lib/entity-management";
+import {
+  asRecord,
+  canModerateEntities,
+  getRequestTypeForEntityChange,
+  readString,
+} from "@/lib/entity-management";
 
 const eventTypeOptions = [
   { label: "Sale", value: "sale" },
@@ -55,6 +60,7 @@ type EventCreatePanelProps = {
   showIntro?: boolean;
   onSubmitted?: (eventId: string) => void;
   footerAction?: React.ReactNode;
+  submissionMode?: "manage" | "request";
 };
 
 function extractSubmittedId(payload: unknown) {
@@ -72,6 +78,7 @@ export function EventCreatePanel({
   showIntro = false,
   onSubmitted,
   footerAction,
+  submissionMode = "manage",
 }: EventCreatePanelProps) {
   const auth = useAuth();
   const { message } = AntdApp.useApp();
@@ -83,6 +90,7 @@ export function EventCreatePanel({
   const descriptionPreview = Form.useWatch("description", form);
   const isEditing = Boolean(initialId);
   const canManage = canModerateEntities(auth.profile);
+  const requestMode = submissionMode === "request" && !canManage;
 
   React.useEffect(() => {
     form.setFieldsValue({
@@ -170,21 +178,48 @@ export function EventCreatePanel({
         images,
       };
 
-      if (values.pkey) {
-        payload.pkey = values.pkey;
-      }
+      if (requestMode) {
+        await fetchBackendWithAuth("/request/create", {
+          method: "POST",
+          body: JSON.stringify({
+            type: getRequestTypeForEntityChange("event"),
+            title: `${values.pkey ? "Update" : "Create"} event request: ${values.name.trim()}`,
+            description: [
+              `Request kind: ${values.pkey ? "update" : "create"} event`,
+              values.pkey ? `Event id: ${values.pkey}` : null,
+              `Name: ${values.name.trim()}`,
+              `Type: ${values.event_type}`,
+              `Start: ${values.start_time}`,
+              `End: ${values.end_time}`,
+              `All day: ${values.allday ? "yes" : "no"}`,
+              `Ignore timezone: ${values.ignore_timezone ? "yes" : "no"}`,
+              `Timezone: ${values.tz.trim()}`,
+              `Images: ${images.length ? images.join(", ") : "(none)"}`,
+              "",
+              values.description.trim(),
+            ].filter(Boolean).join("\n"),
+          }),
+        });
 
-      const response = await fetchBackendWithAuth("/event", {
-        method: values.pkey ? "PUT" : "POST",
-        body: JSON.stringify(payload),
-      });
+        setSubmittedId(values.pkey ?? "request");
+        message.success("Event request submitted.");
+      } else {
+        if (values.pkey) {
+          payload.pkey = values.pkey;
+        }
 
-      const nextId = values.pkey ?? extractSubmittedId(response);
-      setSubmittedId(nextId ?? null);
-      if (nextId && onSubmitted) {
-        onSubmitted(nextId);
+        const response = await fetchBackendWithAuth("/event", {
+          method: values.pkey ? "PUT" : "POST",
+          body: JSON.stringify(payload),
+        });
+
+        const nextId = values.pkey ?? extractSubmittedId(response);
+        setSubmittedId(nextId ?? null);
+        if (nextId && onSubmitted) {
+          onSubmitted(nextId);
+        }
+        message.success(values.pkey ? "Event updated." : "Event created.");
       }
-      message.success(values.pkey ? "Event updated." : "Event created.");
       if (!values.pkey) {
         form.resetFields();
         setMediaFiles([]);
@@ -201,13 +236,17 @@ export function EventCreatePanel({
     } finally {
       setSubmitting(false);
     }
-  }, [form, mediaFiles, message, onSubmitted]);
+  }, [form, mediaFiles, message, onSubmitted, requestMode]);
 
-  const formDisabled = !canManage || auth.loading || submitting;
-  const title = isEditing ? "Update event" : "Create event";
+  const formDisabled = !auth.profile || auth.loading || submitting;
+  const title = requestMode ? "Submit event request" : isEditing ? "Update event" : "Create event";
   const description = embedded
-    ? "Maintain dated events that can be linked from listings and news posts."
-    : "Moderator and admin accounts can create and update event records here.";
+    ? requestMode
+      ? "Fill out the full event editor here and send the result for moderator review."
+      : "Maintain dated events that can be linked from listings and news posts."
+    : requestMode
+      ? "Standard and prime users can submit event requests here for moderator review."
+      : "Moderator and admin accounts can create and update event records here.";
 
   return (
     <section className="space-y-6">
@@ -228,9 +267,9 @@ export function EventCreatePanel({
           ) : null}
         </div>
 
-        {auth.profile && !auth.loading && !canManage ? (
+        {auth.profile && !auth.loading && requestMode ? (
           <div className="mt-6 rounded-[1.25rem] border border-dashed border-[#b8dddd] bg-[#f6fbfb] p-5 text-sm leading-7 text-slate-600">
-            Your current role cannot create or update events.
+            Your account can use this event editor, but the submission will be sent as a request for moderator review.
           </div>
         ) : null}
 

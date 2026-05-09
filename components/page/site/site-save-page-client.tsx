@@ -13,17 +13,20 @@ import {
   isBackendHttpError,
   unwrapBackendData,
 } from "@/lib/auth-backend-client";
+import { toRemoteUploadFile, uploadManagedImages } from "@/lib/entity-image-files";
 import {
-  toRemoteUploadFile,
-  uploadManagedImages,
-} from "@/lib/entity-image-files";
-import { asRecord, canModerateEntities, readString } from "@/lib/entity-management";
+  asRecord,
+  canModerateEntities,
+  getRequestTypeForEntityChange,
+  readString,
+} from "@/lib/entity-management";
 
 type SiteSavePageClientProps = {
   initialId?: string | null;
   showIntro?: boolean;
   onSubmitted?: (siteId: string) => void;
   footerAction?: React.ReactNode;
+  submissionMode?: "manage" | "request";
 };
 
 type SiteFormValues = {
@@ -47,6 +50,7 @@ export function SiteSavePageClient({
   showIntro = true,
   onSubmitted,
   footerAction,
+  submissionMode = "manage",
 }: SiteSavePageClientProps) {
   const auth = useAuth();
   const { message } = AntdApp.useApp();
@@ -57,6 +61,7 @@ export function SiteSavePageClient({
   const [mediaFiles, setMediaFiles] = React.useState<UploadFile[]>([]);
   const isEditing = Boolean(initialId);
   const canManage = canModerateEntities(auth.profile);
+  const requestMode = submissionMode === "request" && !canManage;
 
   React.useEffect(() => {
     if (!initialId) {
@@ -124,21 +129,42 @@ export function SiteSavePageClient({
         wiki_query_title: values.wiki_query_title?.trim() || "",
       };
 
-      if (effectivePkey) {
-        payload.pkey = effectivePkey;
-      }
+      if (requestMode) {
+        await fetchBackendWithAuth("/request/create", {
+          method: "POST",
+          body: JSON.stringify({
+            type: getRequestTypeForEntityChange("site"),
+            title: `${effectivePkey ? "Update" : "Create"} site request: ${values.name.trim()}`,
+            description: [
+              `Request kind: ${effectivePkey ? "update" : "create"} site`,
+              effectivePkey ? `Site id: ${effectivePkey}` : null,
+              `Name: ${values.name.trim()}`,
+              `URL: ${values.url?.trim() || "(none)"}`,
+              `Image: ${images[0] ?? "(none)"}`,
+              `Wiki query title: ${values.wiki_query_title?.trim() || "(none)"}`,
+            ].filter(Boolean).join("\n"),
+          }),
+        });
 
-      const response = await fetchBackendWithAuth("/site", {
-        method: effectivePkey ? "PUT" : "POST",
-        body: JSON.stringify(payload),
-      });
+        setSubmittedId(effectivePkey ?? "request");
+        message.success("Site request submitted.");
+      } else {
+        if (effectivePkey) {
+          payload.pkey = effectivePkey;
+        }
 
-      const nextId = effectivePkey ?? extractSubmittedId(response);
-      setSubmittedId(nextId ?? null);
-      if (nextId && onSubmitted) {
-        onSubmitted(nextId);
+        const response = await fetchBackendWithAuth("/site", {
+          method: effectivePkey ? "PUT" : "POST",
+          body: JSON.stringify(payload),
+        });
+
+        const nextId = effectivePkey ?? extractSubmittedId(response);
+        setSubmittedId(nextId ?? null);
+        if (nextId && onSubmitted) {
+          onSubmitted(nextId);
+        }
+        message.success(effectivePkey ? "Site updated." : "Site created.");
       }
-      message.success(effectivePkey ? "Site updated." : "Site created.");
     } catch (error) {
       const fallbackMessage = "We couldn't save that site.";
       if (!isBackendHttpError(error) || error.status >= 500) {
@@ -148,7 +174,7 @@ export function SiteSavePageClient({
     } finally {
       setSubmitting(false);
     }
-  }, [form, initialId, mediaFiles, message, onSubmitted]);
+  }, [form, initialId, mediaFiles, message, onSubmitted, requestMode]);
 
   const resetForAnother = React.useCallback(() => {
     setSubmittedId(null);
@@ -156,7 +182,7 @@ export function SiteSavePageClient({
     form.resetFields();
   }, [form]);
 
-  const formDisabled = !canManage || auth.loading || submitting;
+  const formDisabled = !auth.profile || auth.loading || submitting;
 
   return (
     <section className="space-y-6">
@@ -164,7 +190,9 @@ export function SiteSavePageClient({
         <PageIntro
           eyebrow="Site Editor"
           title={isEditing ? "Update site" : "Create site"}
-          description="Moderator and admin accounts can maintain site and store records here."
+          description={requestMode
+            ? "Standard and prime users can submit site requests here for moderator review."
+            : "Moderator and admin accounts can maintain site and store records here."}
         />
       ) : null}
 
@@ -179,9 +207,9 @@ export function SiteSavePageClient({
           </div>
         ) : null}
 
-        {auth.profile && !auth.loading && !canManage ? (
+        {auth.profile && !auth.loading && requestMode ? (
           <div className="mb-6 rounded-[1.25rem] border border-dashed border-[#b8dddd] bg-[#f6fbfb] p-5 text-sm leading-7 text-slate-600">
-            Your current role cannot create or update sites.
+            Your account can use this full site editor, but the submission will be sent as a request for moderator review.
           </div>
         ) : null}
 
@@ -198,11 +226,13 @@ export function SiteSavePageClient({
                 subTitle="The site record has been submitted."
                 extra={[
                   <Button key="again" type="primary" onClick={() => resetForAnother()}>
-                    Create another
+                    {requestMode ? "Submit another request" : "Create another"}
                   </Button>,
-                  <Link key="view" href={`/site-detail/${encodeURIComponent(submittedId)}`}>
-                    <Button>View site</Button>
-                  </Link>,
+                  !requestMode ? (
+                    <Link key="view" href={`/site-detail/${encodeURIComponent(submittedId)}`}>
+                      <Button>View site</Button>
+                    </Link>
+                  ) : null,
                 ]}
               />
             </div>
@@ -240,9 +270,9 @@ export function SiteSavePageClient({
 
             <div className="md:col-span-2 flex flex-wrap gap-3 pt-2">
               <Button type="primary" size="large" loading={submitting} onClick={() => void handleSubmit()}>
-                {isEditing ? "Update site" : "Create site"}
+                {requestMode ? "Submit site request" : isEditing ? "Update site" : "Create site"}
               </Button>
-              {submittedId ? (
+              {submittedId && !requestMode ? (
                 <Link href={`/site-detail/${encodeURIComponent(submittedId)}`}>
                   <Button size="large">View site</Button>
                 </Link>

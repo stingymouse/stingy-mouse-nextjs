@@ -34,7 +34,7 @@ import {
   toRemoteUploadFile,
   uploadManagedImages,
 } from "@/lib/entity-image-files";
-import { canModerateEntities } from "@/lib/entity-management";
+import { canModerateEntities, getRequestTypeForEntityChange } from "@/lib/entity-management";
 import { resolveEntityId } from "@/lib/stingy-mouse-api";
 
 type ItemSavePageClientProps = {
@@ -42,6 +42,7 @@ type ItemSavePageClientProps = {
   initialId?: string | null;
   showIntro?: boolean;
   footerAction?: React.ReactNode;
+  submissionMode?: "manage" | "request";
 };
 
 type ItemFormValues = {
@@ -266,6 +267,7 @@ export function ItemSavePageClient({
   initialId = null,
   showIntro = true,
   footerAction,
+  submissionMode = "manage",
 }: ItemSavePageClientProps) {
   const auth = useAuth();
   const { locale } = useLocale();
@@ -288,6 +290,7 @@ export function ItemSavePageClient({
   const brandSearchTimerRef = React.useRef<number | null>(null);
   const isEditing = initialType === "item" && Boolean(initialId);
   const canManageItems = canModerateEntities(auth.profile);
+  const requestMode = submissionMode === "request" && !canManageItems;
   const currentRating = Form.useWatch("rating", form);
   const descriptionPreview = Form.useWatch("description", form);
 
@@ -557,19 +560,51 @@ export function ItemSavePageClient({
         disable_scraping: !values.scraping,
       };
 
-      if (values.pkey) {
-        payload.pkey = values.pkey;
+      if (requestMode) {
+        await fetchBackendWithAuth("/request/create", {
+          method: "POST",
+          body: JSON.stringify({
+            type: getRequestTypeForEntityChange("item"),
+            title: `${values.pkey ? "Update" : "Create"} item request: ${values.name.trim()}`,
+            description: [
+              `Request kind: ${values.pkey ? "update" : "create"} item`,
+              values.pkey ? `Item id: ${values.pkey}` : null,
+              `Name: ${values.name.trim()}`,
+              `Brand id: ${values.brand}`,
+              `Family id: ${values.family}`,
+              `Model: ${values.model.trim()}`,
+              `Year: ${Number(values.year)}`,
+              `Rating: ${values.rating}`,
+              `Barcode type: ${values.barcode_type?.trim() || "(none)"}`,
+              `Barcode: ${values.barcode?.trim() || "(none)"}`,
+              `Scraping enabled: ${values.scraping ? "yes" : "no"}`,
+              `Images: ${images.length ? images.join(", ") : "(none)"}`,
+              `Resources: ${JSON.stringify((values.resources ?? []).filter((resource) => {
+                return Boolean(resource?.title?.trim() || resource?.link?.trim());
+              }))}`,
+              "",
+              buildDescriptionForSubmit(values.description),
+            ].filter(Boolean).join("\n"),
+          }),
+        });
+
+        setSubmittedItemId("request");
+        message.success("Item request submitted.");
       } else {
-        payload.rating = Math.round((values.rating || 0) * 2);
+        if (values.pkey) {
+          payload.pkey = values.pkey;
+        } else {
+          payload.rating = Math.round((values.rating || 0) * 2);
+        }
+
+        const response = await fetchBackendWithAuth("/item", {
+          method: values.pkey ? "PUT" : "POST",
+          body: JSON.stringify(payload),
+        });
+
+        setSubmittedItemId(values.pkey ?? extractSubmittedItemId(response) ?? null);
+        message.success(values.pkey ? messages.updateSuccess : messages.submitSuccess);
       }
-
-      const response = await fetchBackendWithAuth("/item", {
-        method: values.pkey ? "PUT" : "POST",
-        body: JSON.stringify(payload),
-      });
-
-      setSubmittedItemId(values.pkey ?? extractSubmittedItemId(response) ?? null);
-      message.success(values.pkey ? messages.updateSuccess : messages.submitSuccess);
       setCurrentStep(2);
     } catch (error) {
       console.error(error);
@@ -584,6 +619,7 @@ export function ItemSavePageClient({
     messages.submitError,
     messages.submitSuccess,
     messages.updateSuccess,
+    requestMode,
     uploadLocalImages,
   ]);
 
@@ -608,9 +644,13 @@ export function ItemSavePageClient({
     brandOptions.find((option) => option.value === currentValues.brand)?.label ?? null;
   const selectedFamilyLabel = findFamilyLabel(familyTree, currentValues.family);
   const previewDescription = currentValues.description ?? "";
-  const formDisabled = !auth.profile || !canManageItems || submitting || loading;
+  const formDisabled = !auth.profile || submitting || loading;
   const introTitle = isEditing ? messages.updateTitle : messages.title;
-  const introDescription = isEditing ? messages.updateDescription : messages.createDescription;
+  const introDescription = requestMode
+    ? "Standard and prime users can use the full item editor here and submit the result for moderator review."
+    : isEditing
+      ? messages.updateDescription
+      : messages.createDescription;
 
   return (
     <section className="space-y-8">
@@ -633,9 +673,9 @@ export function ItemSavePageClient({
           </div>
         ) : null}
 
-        {auth.profile && !auth.loading && !canManageItems ? (
+        {auth.profile && !auth.loading && requestMode ? (
           <div className="mb-6 rounded-[1.25rem] border border-dashed border-[#b8dddd] bg-[#f6fbfb] p-5 text-sm leading-7 text-slate-600">
-            Moderator or admin access is required to create or update items.
+            Your account can use this item editor, but the submission will be sent as a request for moderator review.
           </div>
         ) : null}
 
@@ -662,9 +702,9 @@ export function ItemSavePageClient({
             subTitle={messages.completion.description}
             extra={[
               <Button key="again" type="primary" onClick={() => handleAddAnother()}>
-                {messages.actions.addAnother}
+                {requestMode ? "Submit another request" : messages.actions.addAnother}
               </Button>,
-              submittedItemId ? (
+              submittedItemId && !requestMode ? (
                 <Link key="view" href={`/item-detail/${encodeURIComponent(submittedItemId)}`}>
                   <Button>{messages.actions.viewItem}</Button>
                 </Link>
@@ -1050,7 +1090,7 @@ export function ItemSavePageClient({
                   disabled={formDisabled}
                   onClick={() => void handleSubmit()}
                 >
-                  {isEditing ? messages.actions.update : messages.actions.submit}
+                  {requestMode ? "Submit item request" : isEditing ? messages.actions.update : messages.actions.submit}
                 </Button>
               )}
               {currentStep === 1 && footerAction ? <div className="ml-auto">{footerAction}</div> : null}

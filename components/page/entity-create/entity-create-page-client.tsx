@@ -31,6 +31,8 @@ export function EntityCreatePageClient({
   const { locale } = useLocale();
   const messages = getAppMessages(locale).entityCreate;
   const canManageCatalog = canModerateEntities(auth.profile);
+  const canOpenCatalogEditors = Boolean(auth.profile);
+  const submissionMode = canManageCatalog ? "manage" : "request";
 
   const tabs = React.useMemo<NonNullable<TabsProps["items"]>>(() => {
     const nextTabs: NonNullable<TabsProps["items"]> = [
@@ -41,27 +43,33 @@ export function EntityCreatePageClient({
       },
     ];
 
-    if (canManageCatalog) {
+    if (canOpenCatalogEditors) {
       nextTabs.push(
         {
           key: "item",
           label: messages.tabs.item,
-          children: <ItemSavePageClient initialType="item" showIntro={false} />,
+          children: (
+            <ItemSavePageClient
+              initialType="item"
+              showIntro={false}
+              submissionMode={submissionMode}
+            />
+          ),
         },
         {
           key: "brand",
-          label: "Brand",
-          children: <BrandSavePageClient showIntro={false} />,
+          label: "Setup brand",
+          children: <BrandSavePageClient showIntro={false} submissionMode={submissionMode} />,
         },
         {
           key: "site",
-          label: "Site",
-          children: <SiteSavePageClient showIntro={false} />,
+          label: "Create Site",
+          children: <SiteSavePageClient showIntro={false} submissionMode={submissionMode} />,
         },
         {
           key: "event",
           label: messages.tabs.event,
-          children: <EventCreatePanel embedded showIntro={false} />,
+          children: <EventCreatePanel embedded showIntro={false} submissionMode={submissionMode} />,
         },
       );
     }
@@ -79,7 +87,14 @@ export function EntityCreatePageClient({
     });
 
     return nextTabs;
-  }, [canManageCatalog, messages.tabs.event, messages.tabs.item, messages.tabs.news, messages.tabs.request]);
+  }, [
+    canOpenCatalogEditors,
+    messages.tabs.event,
+    messages.tabs.item,
+    messages.tabs.news,
+    messages.tabs.request,
+    submissionMode,
+  ]);
 
   const tabKeys = new Set(tabs.map((tab) => tab.key));
   const activeTab = supportedTabs.has(initialTab) && tabKeys.has(initialTab)
@@ -97,7 +112,7 @@ export function EntityCreatePageClient({
       <div className="rounded-[1.5rem] border border-[#d9eeee] bg-white p-4 shadow-[0_20px_50px_rgba(15,23,42,0.07)] sm:p-6">
         {!canManageCatalog ? (
           <div className="mb-4 rounded-[1.25rem] border border-dashed border-[#b8dddd] bg-[#f6fbfb] p-4 text-sm leading-7 text-slate-600">
-            Standard and prime users can create news and submit change requests here. Moderator and admin accounts also get direct editors for items, brands, sites, and events.
+            Standard and prime users can use the same item, brand, site, and event editors here. Their submissions are sent as requests for moderator review instead of being published directly.
           </div>
         ) : null}
         <Tabs

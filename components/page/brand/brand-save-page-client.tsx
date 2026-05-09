@@ -12,13 +12,19 @@ import {
   toRemoteUploadFile,
   uploadManagedImages,
 } from "@/lib/entity-image-files";
-import { asRecord, canModerateEntities, readString } from "@/lib/entity-management";
+import {
+  asRecord,
+  canModerateEntities,
+  getRequestTypeForEntityChange,
+  readString,
+} from "@/lib/entity-management";
 
 type BrandSavePageClientProps = {
   initialId?: string | null;
   showIntro?: boolean;
   onSubmitted?: (brandId: string) => void;
   footerAction?: React.ReactNode;
+  submissionMode?: "manage" | "request";
 };
 
 type BrandFormValues = {
@@ -43,6 +49,7 @@ export function BrandSavePageClient({
   showIntro = true,
   onSubmitted,
   footerAction,
+  submissionMode = "manage",
 }: BrandSavePageClientProps) {
   const auth = useAuth();
   const { message } = AntdApp.useApp();
@@ -53,6 +60,7 @@ export function BrandSavePageClient({
   const [mediaFiles, setMediaFiles] = React.useState<UploadFile[]>([]);
   const isEditing = Boolean(initialId);
   const canManage = canModerateEntities(auth.profile);
+  const requestMode = submissionMode === "request" && !canManage;
 
   React.useEffect(() => {
     if (!initialId) {
@@ -121,28 +129,50 @@ export function BrandSavePageClient({
         crunchbase_query_title: values.crunchbase_query_title?.trim() || "",
       };
 
-      if (values.pkey) {
-        payload.pkey = values.pkey;
-    }
+      if (requestMode) {
+        await fetchBackendWithAuth("/request/create", {
+          method: "POST",
+          body: JSON.stringify({
+            type: getRequestTypeForEntityChange("brand"),
+            title: `${isEditing ? "Update" : "Create"} brand request: ${values.name.trim()}`,
+            description: [
+              `Request kind: ${isEditing ? "update" : "create"} brand`,
+              values.pkey ? `Brand id: ${values.pkey}` : null,
+              `Name: ${values.name.trim()}`,
+              `URL: ${values.url?.trim() || "(none)"}`,
+              `Image: ${images[0] ?? "(none)"}`,
+              `Wiki query title: ${values.wiki_query_title?.trim() || "(none)"}`,
+              `Crunchbase query title: ${values.crunchbase_query_title?.trim() || "(none)"}`,
+            ].filter(Boolean).join("\n"),
+          }),
+        });
 
-      const response = await fetchBackendWithAuth("/brand", {
-        method: values.pkey ? "PUT" : "POST",
-        body: JSON.stringify(payload),
-      });
+        message.success("Brand request submitted.");
+        setSubmittedId(values.pkey ?? "request");
+      } else {
+        if (values.pkey) {
+          payload.pkey = values.pkey;
+        }
 
-      const nextId = values.pkey ?? extractSubmittedId(response);
-      setSubmittedId(nextId ?? null);
-      if (nextId && onSubmitted) {
-        onSubmitted(nextId);
+        const response = await fetchBackendWithAuth("/brand", {
+          method: values.pkey ? "PUT" : "POST",
+          body: JSON.stringify(payload),
+        });
+
+        const nextId = values.pkey ?? extractSubmittedId(response);
+        setSubmittedId(nextId ?? null);
+        if (nextId && onSubmitted) {
+          onSubmitted(nextId);
+        }
+        message.success(values.pkey ? "Brand updated." : "Brand created.");
       }
-      message.success(values.pkey ? "Brand updated." : "Brand created.");
     } catch (error) {
       console.error(error);
       message.error("We couldn't save that brand.");
     } finally {
       setSubmitting(false);
     }
-  }, [form, mediaFiles, message, onSubmitted]);
+  }, [form, isEditing, mediaFiles, message, onSubmitted, requestMode]);
 
   const resetForAnother = React.useCallback(() => {
     setSubmittedId(null);
@@ -150,7 +180,7 @@ export function BrandSavePageClient({
     form.resetFields();
   }, [form]);
 
-  const formDisabled = !canManage || auth.loading || submitting;
+  const formDisabled = !auth.profile || auth.loading || submitting;
 
   return (
     <section className="space-y-6">
@@ -158,7 +188,9 @@ export function BrandSavePageClient({
         <PageIntro
           eyebrow="Brand Editor"
           title={isEditing ? "Update brand" : "Create brand"}
-          description="Moderator and admin accounts can maintain brand records here."
+          description={requestMode
+            ? "Standard and prime users can submit brand requests here for moderator review."
+            : "Moderator and admin accounts can maintain brand records here."}
         />
       ) : null}
 
@@ -173,9 +205,9 @@ export function BrandSavePageClient({
           </div>
         ) : null}
 
-        {auth.profile && !auth.loading && !canManage ? (
+        {auth.profile && !auth.loading && requestMode ? (
           <div className="mb-6 rounded-[1.25rem] border border-dashed border-[#b8dddd] bg-[#f6fbfb] p-5 text-sm leading-7 text-slate-600">
-            Your current role cannot create or update brands.
+            Your account can fill out the full brand editor here, but submission will be sent as a request for moderator review.
           </div>
         ) : null}
 
@@ -192,11 +224,13 @@ export function BrandSavePageClient({
                 subTitle="The brand record has been submitted."
                 extra={[
                   <Button key="again" type="primary" onClick={() => resetForAnother()}>
-                    Create another
+                    {requestMode ? "Submit another request" : "Create another"}
                   </Button>,
-                  <Link key="view" href={`/brand-detail/${encodeURIComponent(submittedId)}`}>
-                    <Button>View brand</Button>
-                  </Link>,
+                  !requestMode ? (
+                    <Link key="view" href={`/brand-detail/${encodeURIComponent(submittedId)}`}>
+                      <Button>View brand</Button>
+                    </Link>
+                  ) : null,
                 ]}
               />
             </div>
@@ -238,9 +272,9 @@ export function BrandSavePageClient({
 
             <div className="md:col-span-2 flex flex-wrap gap-3 pt-2">
               <Button type="primary" size="large" loading={submitting} onClick={() => void handleSubmit()}>
-                {isEditing ? "Update brand" : "Create brand"}
+                {requestMode ? "Submit brand request" : isEditing ? "Update brand" : "Create brand"}
               </Button>
-              {submittedId ? (
+              {submittedId && !requestMode ? (
                 <Link href={`/brand-detail/${encodeURIComponent(submittedId)}`}>
                   <Button size="large">View brand</Button>
                 </Link>
