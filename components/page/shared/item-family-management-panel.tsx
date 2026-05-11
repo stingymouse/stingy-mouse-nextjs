@@ -1,0 +1,463 @@
+"use client";
+
+import React from "react";
+import { App as AntdApp, Button, Form, Input, Modal, Popconfirm, Select } from "antd";
+import { useRouter } from "next/navigation";
+
+import { useAuth } from "@/components/providers/auth-provider";
+import {
+  fetchBackendWithAuth,
+  getBackendErrorMessage,
+  isBackendHttpError,
+} from "@/lib/auth-backend-client";
+import { canModerateEntities } from "@/lib/entity-management";
+import { EntityRecord, resolveEntityId, resolveEntityTitle } from "@/lib/stingy-mouse-api";
+
+export type DraftItemFamily = {
+  client_id: string;
+  name: string;
+  description?: string;
+  parent_client_id?: string | null;
+};
+
+type ItemFamilyLike = EntityRecord | DraftItemFamily;
+
+type ItemFamilyManagementPanelProps = {
+  mode?: "persisted" | "draft";
+  brandId?: string | null;
+  families: ItemFamilyLike[];
+  selectedFamilyId?: string | null;
+  title?: string;
+  description?: string;
+  emptyMessage?: string;
+  createLabel?: string;
+  onDraftFamiliesChange?: (families: DraftItemFamily[]) => void;
+};
+
+type FamilyFormValues = {
+  name: string;
+  description?: string;
+  parent_pkey?: string;
+};
+
+type FamilySummary = {
+  id: string;
+  name: string;
+  description: string | null;
+  parentId: string | null;
+  depth: number;
+};
+
+function readRecordString(record: EntityRecord | null, key: string) {
+  const value = record?.[key];
+  return typeof value === "string" && value.trim() ? value.trim() : null;
+}
+
+function asEntityRecord(value: ItemFamilyLike) {
+  return typeof value === "object" && value ? (value as EntityRecord) : null;
+}
+
+function resolveFamilyId(family: ItemFamilyLike) {
+  if ("client_id" in family && typeof family.client_id === "string" && family.client_id.trim()) {
+    return family.client_id.trim();
+  }
+
+  return resolveEntityId(asEntityRecord(family) ?? {}, "");
+}
+
+function resolveFamilyName(family: ItemFamilyLike) {
+  if ("name" in family && typeof family.name === "string" && family.name.trim()) {
+    return family.name.trim();
+  }
+
+  return resolveEntityTitle(asEntityRecord(family) ?? {}, "Family");
+}
+
+function resolveFamilyDescription(family: ItemFamilyLike) {
+  if ("description" in family && typeof family.description === "string" && family.description.trim()) {
+    return family.description.trim();
+  }
+
+  return readRecordString(asEntityRecord(family), "description");
+}
+
+function resolveFamilyParentId(family: ItemFamilyLike) {
+  if ("parent_client_id" in family && typeof family.parent_client_id === "string" && family.parent_client_id.trim()) {
+    return family.parent_client_id.trim();
+  }
+
+  if ("parent_client_id" in family && family.parent_client_id === null) {
+    return null;
+  }
+
+  return readRecordString(asEntityRecord(family), "parent_pkey");
+}
+
+function buildFamilySummaries(families: ItemFamilyLike[]) {
+  const byParent = new Map<string | null, ItemFamilyLike[]>();
+  const byId = new Map<string, ItemFamilyLike>();
+
+  for (const family of families) {
+    const id = resolveFamilyId(family);
+    if (!id) {
+      continue;
+    }
+
+    byId.set(id, family);
+    const parentId = resolveFamilyParentId(family);
+    const bucket = byParent.get(parentId) ?? [];
+    bucket.push(family);
+    byParent.set(parentId, bucket);
+  }
+
+  for (const bucket of byParent.values()) {
+    bucket.sort((left, right) => resolveFamilyName(left).localeCompare(resolveFamilyName(right)));
+  }
+
+  const ordered: FamilySummary[] = [];
+
+  const visit = (parentId: string | null, depth: number) => {
+    for (const family of byParent.get(parentId) ?? []) {
+      const id = resolveFamilyId(family);
+      if (!id) {
+        continue;
+      }
+
+      ordered.push({
+        id,
+        name: resolveFamilyName(family),
+        description: resolveFamilyDescription(family),
+        parentId: resolveFamilyParentId(family),
+        depth,
+      });
+
+      visit(id, depth + 1);
+    }
+  };
+
+  visit(null, 0);
+
+  for (const family of families) {
+    const id = resolveFamilyId(family);
+    if (!id || ordered.some((entry) => entry.id === id)) {
+      continue;
+    }
+
+    ordered.push({
+      id,
+      name: resolveFamilyName(family),
+      description: resolveFamilyDescription(family),
+      parentId: resolveFamilyParentId(family),
+      depth: 0,
+    });
+  }
+
+  return { ordered, byId };
+}
+
+function buildDescendantIds(families: ItemFamilyLike[], familyId: string) {
+  const byParent = new Map<string, string[]>();
+
+  for (const family of families) {
+    const id = resolveFamilyId(family);
+    const parentId = resolveFamilyParentId(family);
+
+    if (!id || !parentId) {
+      continue;
+    }
+
+    const bucket = byParent.get(parentId) ?? [];
+    bucket.push(id);
+    byParent.set(parentId, bucket);
+  }
+
+  const descendants = new Set<string>();
+  const stack = [...(byParent.get(familyId) ?? [])];
+
+  while (stack.length > 0) {
+    const current = stack.pop();
+
+    if (!current || descendants.has(current)) {
+      continue;
+    }
+
+    descendants.add(current);
+    stack.push(...(byParent.get(current) ?? []));
+  }
+
+  return descendants;
+}
+
+function buildDraftFamily(values: FamilyFormValues, editingFamilyId: string | null) {
+  return {
+    client_id: editingFamilyId ?? `draft-family-${crypto.randomUUID()}`,
+    name: values.name.trim(),
+    description: values.description?.trim() || "",
+    parent_client_id: values.parent_pkey || null,
+  } satisfies DraftItemFamily;
+}
+
+export function ItemFamilyManagementPanel({
+  mode = "persisted",
+  brandId = null,
+  families,
+  selectedFamilyId = null,
+  title = "Family management",
+  description = "Add, rename, reorganize, or remove product families for this brand.",
+  emptyMessage = "No product families are available for this brand yet.",
+  createLabel = "Add family",
+  onDraftFamiliesChange,
+}: ItemFamilyManagementPanelProps) {
+  const auth = useAuth();
+  const router = useRouter();
+  const { message } = AntdApp.useApp();
+  const [form] = Form.useForm<FamilyFormValues>();
+  const [editorOpen, setEditorOpen] = React.useState(false);
+  const [submitting, setSubmitting] = React.useState(false);
+  const [deletingId, setDeletingId] = React.useState<string | null>(null);
+  const [editingFamilyId, setEditingFamilyId] = React.useState<string | null>(null);
+  const canManage = mode === "draft" ? Boolean(auth.profile) : canModerateEntities(auth.profile);
+
+  const { ordered: familySummaries, byId } = React.useMemo(
+    () => buildFamilySummaries(families),
+    [families],
+  );
+
+  const parentOptions = React.useMemo(() => {
+    const excludedIds = editingFamilyId ? buildDescendantIds(families, editingFamilyId) : new Set<string>();
+    if (editingFamilyId) {
+      excludedIds.add(editingFamilyId);
+    }
+
+    return familySummaries
+      .filter((family) => !excludedIds.has(family.id))
+      .map((family) => ({
+        value: family.id,
+        label: `${"\u00A0\u00A0".repeat(family.depth)}${family.name}`,
+      }));
+  }, [editingFamilyId, families, familySummaries]);
+
+  const openCreate = React.useCallback(() => {
+    setEditingFamilyId(null);
+    form.resetFields();
+    form.setFieldsValue({
+      parent_pkey: selectedFamilyId ?? undefined,
+    });
+    setEditorOpen(true);
+  }, [form, selectedFamilyId]);
+
+  const openEdit = React.useCallback((familyId: string) => {
+    const family = byId.get(familyId);
+    if (!family) {
+      return;
+    }
+
+    setEditingFamilyId(familyId);
+    form.setFieldsValue({
+      name: resolveFamilyName(family),
+      description: resolveFamilyDescription(family) ?? "",
+      parent_pkey: resolveFamilyParentId(family) ?? undefined,
+    });
+    setEditorOpen(true);
+  }, [byId, form]);
+
+  const closeEditor = React.useCallback(() => {
+    setEditorOpen(false);
+    setEditingFamilyId(null);
+    form.resetFields();
+  }, [form]);
+
+  const handleSubmit = React.useCallback(async () => {
+    const values = await form.validateFields();
+    const effectivePkey = editingFamilyId ?? null;
+    setSubmitting(true);
+
+    try {
+      if (mode === "draft") {
+        const nextFamily = buildDraftFamily(values, effectivePkey);
+        const nextFamilies = effectivePkey
+          ? (families as DraftItemFamily[]).map((family) => (
+              family.client_id === effectivePkey ? nextFamily : family
+            ))
+          : [...(families as DraftItemFamily[]), nextFamily];
+
+        onDraftFamiliesChange?.(nextFamilies);
+        message.success(effectivePkey ? "Product family updated." : "Product family added.");
+        closeEditor();
+        return;
+      }
+
+      await fetchBackendWithAuth("/family", {
+        method: effectivePkey ? "PUT" : "POST",
+        body: JSON.stringify({
+          pkey: effectivePkey,
+          brand: brandId,
+          name: values.name.trim(),
+          description: values.description?.trim() || "",
+          parent_pkey: values.parent_pkey || "",
+        }),
+      });
+
+      message.success(effectivePkey ? "Product family updated." : "Product family created.");
+      closeEditor();
+      router.refresh();
+    } catch (error) {
+      if (!isBackendHttpError(error) || error.status >= 500) {
+        console.error(error);
+      }
+      message.error(getBackendErrorMessage(error, "We couldn't save that product family."));
+    } finally {
+      setSubmitting(false);
+    }
+  }, [brandId, closeEditor, editingFamilyId, families, form, message, mode, onDraftFamiliesChange, router]);
+
+  const handleDelete = React.useCallback(async (familyId: string) => {
+    setDeletingId(familyId);
+
+    try {
+      if (mode === "draft") {
+        const draftFamilies = families as DraftItemFamily[];
+        const nextFamilies = draftFamilies
+          .filter((family) => family.client_id !== familyId)
+          .map((family) => (
+            family.parent_client_id === familyId
+              ? { ...family, parent_client_id: null }
+              : family
+          ));
+        onDraftFamiliesChange?.(nextFamilies);
+        message.success("Product family removed.");
+        return;
+      }
+
+      await fetchBackendWithAuth(`/family/${encodeURIComponent(familyId)}`, {
+        method: "DELETE",
+      });
+
+      message.success("Product family removed.");
+      if (selectedFamilyId === familyId && brandId) {
+        router.push(`/brand-detail/${encodeURIComponent(brandId)}/family`, { scroll: false });
+      }
+      router.refresh();
+    } catch (error) {
+      if (!isBackendHttpError(error) || error.status >= 500) {
+        console.error(error);
+      }
+      message.error(getBackendErrorMessage(error, "We couldn't remove that product family."));
+    } finally {
+      setDeletingId(null);
+    }
+  }, [brandId, families, message, mode, onDraftFamiliesChange, router, selectedFamilyId]);
+
+  if (!canManage) {
+    return null;
+  }
+
+  return (
+    <>
+      <div className="border border-[#d4f1f1] bg-[linear-gradient(180deg,#fdffff,#f2fbfb)] p-4">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#5f99a0]">
+              {title}
+            </p>
+            <p className="mt-2 text-sm leading-6 text-slate-600">
+              {description}
+            </p>
+          </div>
+          <Button type="primary" onClick={openCreate}>
+            {createLabel}
+          </Button>
+        </div>
+
+        <div className="mt-4 space-y-3">
+          {familySummaries.length > 0 ? (
+            familySummaries.map((family) => (
+              <div
+                key={family.id}
+                className="flex flex-wrap items-start justify-between gap-3 border border-[#d7eded] bg-white px-4 py-3"
+              >
+                <div className="min-w-0 flex-1">
+                  <div
+                    className="font-medium text-slate-900"
+                    style={{ paddingLeft: `${family.depth * 1.25}rem` }}
+                  >
+                    {family.name}
+                  </div>
+                  {family.description ? (
+                    <p className="mt-1 text-sm leading-6 text-slate-600">
+                      {family.description}
+                    </p>
+                  ) : null}
+                  {family.parentId ? (
+                    <p className="mt-1 text-xs uppercase tracking-[0.14em] text-[#6c98a0]">
+                      Parent: {byId.get(family.parentId)
+                        ? resolveFamilyName(byId.get(family.parentId) as ItemFamilyLike)
+                        : "Unknown"}
+                    </p>
+                  ) : null}
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <Button onClick={() => openEdit(family.id)}>Edit</Button>
+                  <Popconfirm
+                    title={`Remove ${family.name}?`}
+                    description={mode === "draft"
+                      ? "Child families will be moved to the top level."
+                      : "Child families will be moved to the top level. Families with items cannot be deleted."}
+                    okText="Remove family"
+                    okButtonProps={{ danger: true, loading: deletingId === family.id }}
+                    onConfirm={() => void handleDelete(family.id)}
+                  >
+                    <Button danger loading={deletingId === family.id}>
+                      Remove
+                    </Button>
+                  </Popconfirm>
+                </div>
+              </div>
+            ))
+          ) : (
+            <div className="border border-dashed border-[#cfeaea] bg-[#f7fcfc] px-4 py-6 text-sm leading-7 text-slate-600">
+              {emptyMessage}
+            </div>
+          )}
+        </div>
+      </div>
+
+      <Modal
+        open={editorOpen}
+        title={editingFamilyId ? "Edit product family" : "Add product family"}
+        okText={editingFamilyId ? "Save changes" : "Create family"}
+        confirmLoading={submitting}
+        destroyOnHidden
+        onOk={() => void handleSubmit()}
+        onCancel={closeEditor}
+      >
+        <Form form={form} layout="vertical">
+          <Form.Item
+            name="name"
+            label="Family name"
+            rules={[{ required: true, message: "Family name is required." }]}
+          >
+            <Input placeholder="Vacuums" />
+          </Form.Item>
+
+          <Form.Item name="parent_pkey" label="Parent family">
+            <Select
+              allowClear
+              placeholder="Top-level family"
+              options={parentOptions}
+              optionFilterProp="label"
+              showSearch
+            />
+          </Form.Item>
+
+          <Form.Item name="description" label="Description">
+            <Input.TextArea
+              rows={4}
+              placeholder="Optional notes about this product family."
+            />
+          </Form.Item>
+        </Form>
+      </Modal>
+    </>
+  );
+}

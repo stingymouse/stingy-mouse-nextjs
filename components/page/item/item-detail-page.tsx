@@ -35,6 +35,7 @@ type ItemDetailPageProps = {
   newsList: ItemNewsListBundle | null;
   currentView: "overview" | "discussion" | "analytics" | "news" | "resources";
   currentNewsPage: number;
+  isPreview?: boolean;
 };
 
 function readNestedEntity(entity: EntityRecord | null, key: string) {
@@ -54,6 +55,19 @@ function readNumber(value: unknown) {
   if (typeof value === "string") {
     const parsed = Number(value);
     return Number.isFinite(parsed) ? parsed : null;
+  }
+
+  return null;
+}
+
+function readAggregateCount(source: unknown) {
+  if (
+    typeof source === "object" &&
+    source &&
+    "_count" in source &&
+    typeof source._count === "number"
+  ) {
+    return source._count;
   }
 
   return null;
@@ -563,6 +577,7 @@ export function ItemDetailPage({
   newsList,
   currentView,
   currentNewsPage,
+  isPreview = false,
 }: ItemDetailPageProps) {
   const title = entity ? resolveEntityTitle(entity, "Item detail") : "Item detail";
   const brand = readNestedEntity(entity, "Brand");
@@ -604,8 +619,11 @@ export function ItemDetailPage({
     "rating" in social.ratings._avg
       ? readNumber((social.ratings._avg as { rating?: unknown }).rating)
       : null;
-  const discussionCount =
-    (readNumber(social?.commentcount) ?? 0) + (readNumber(social?.reviewcount) ?? 0);
+  const commentCount = readNumber(social?.commentcount) ?? 0;
+  const discussionCount = commentCount;
+  const reviewCount =
+    (social && "ratings" in social ? readAggregateCount(social.ratings) : null) ??
+    (readNumber(social?.reviewcount) ?? 0);
   const heroStats = [
     {
       label: "watching",
@@ -616,6 +634,7 @@ export function ItemDetailPage({
       label: "rating",
       value: rating !== null ? (rating / 2).toFixed(2) : "N/A",
       kind: "rating",
+      count: reviewCount,
     },
     {
       label: "likes",
@@ -624,7 +643,7 @@ export function ItemDetailPage({
     },
     {
       label: "comments",
-      value: (readNumber(social?.commentcount) ?? 0).toLocaleString(),
+      value: commentCount.toLocaleString(),
       kind: "comments",
     },
     {
@@ -641,6 +660,7 @@ export function ItemDetailPage({
         : currentView === "resources"
           ? "resources"
         : "discussion";
+  const showInteractivePanels = !isPreview;
   const resources = parseResourceLinks(entity?.resources);
   const dimTargetId = `item-detail-content-${entityId}`;
   const relatedNews =
@@ -701,11 +721,13 @@ export function ItemDetailPage({
                       imageClassName="max-h-[23rem]"
                       emptyClassName="min-h-[25rem] border border-dashed border-[#d4f1f1] bg-[#f7fcfc]"
                     />
-                    <EntitySocialActions
-                      entityId={entityId}
-                      entityType="item"
-                      className="border border-[#d4f1f1] bg-[linear-gradient(180deg,#fbffff,#f1fbfb)] p-0 shadow-none"
-                    />
+                    {showInteractivePanels ? (
+                      <EntitySocialActions
+                        entityId={entityId}
+                        entityType="item"
+                        className="border border-[#d4f1f1] bg-[linear-gradient(180deg,#fbffff,#f1fbfb)] p-0 shadow-none"
+                      />
+                    ) : null}
                   </div>
                 </div>
 
@@ -714,15 +736,18 @@ export function ItemDetailPage({
                     <h1 className="min-w-0 flex-1 text-3xl font-semibold tracking-[-0.03em] text-slate-900 sm:text-[2.35rem]">
                       {title}
                     </h1>
-                    <EntityManagementPanel
-                      kind="item"
-                      entityId={entityId}
-                      entityTitle={title}
-                      entity={entity}
-                      variant="inline"
-                      editorClassName="basis-full"
-                      dimTargetId={dimTargetId}
-                    />
+                    {showInteractivePanels ? (
+                      <EntityManagementPanel
+                        kind="item"
+                        entityId={entityId}
+                        entityTitle={title}
+                        entity={entity}
+                        variant="inline"
+                        editorMode="modal"
+                        editorClassName="basis-full"
+                        dimTargetId={dimTargetId}
+                      />
+                    ) : null}
                   </div>
 
                   <div data-edit-dim={dimTargetId}>
@@ -822,13 +847,15 @@ export function ItemDetailPage({
             data-edit-dim={dimTargetId}
             className="border border-[#bfecec] bg-[linear-gradient(180deg,#ffffff,#f6fdfd)] p-6 shadow-[0_24px_60px_rgba(0,179,179,0.10)]"
           >
-            <ItemDetailTabs
-              entityId={entityId}
-              activeTab={activeTab}
-              initialDiscussionCount={discussionCount}
-            />
+            {showInteractivePanels ? (
+              <ItemDetailTabs
+                entityId={entityId}
+                activeTab={activeTab}
+                initialDiscussionCount={discussionCount}
+              />
+            ) : null}
 
-            <div className="mt-6">
+            <div className={showInteractivePanels ? "mt-6" : undefined}>
               {currentView === "analytics"
                 ? <ItemAnalyticsSection entity={entity} analytics={analytics} />
                 : currentView === "news"

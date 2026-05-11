@@ -37,6 +37,14 @@ type HeaderSearchOption = {
   href: string;
 };
 
+function readProfileString(
+  profile: Record<string, unknown> | null,
+  key: string,
+) {
+  const value = profile?.[key];
+  return typeof value === "string" && value.trim().length > 0 ? value.trim() : null;
+}
+
 function readLegacyMouseUpdatePreference() {
   const storedValue = window.localStorage.getItem(LEGACY_MOUSE_UPDATE_KEY);
 
@@ -136,6 +144,9 @@ export default function GlobalHeader() {
     Array<{ label: React.ReactNode; options: HeaderSearchOption[] }>
   >([]);
   const deferredQuery = React.useDeferredValue(query);
+  const profileIcon = auth.profile ? readProfileString(auth.profile, "icon") : null;
+  const profileName =
+    auth.profile ? readProfileString(auth.profile, "name") ?? readProfileString(auth.profile, "email") : null;
 
   React.useEffect(() => {
     window.setTimeout(() => {
@@ -317,13 +328,31 @@ export default function GlobalHeader() {
             <AppButtonLink
               href={auth.profile ? "/settings" : "/login"}
               size="large"
-              icon={<FontAwesomeIcon icon={faUser} className="text-[13px]" />}
+              icon={
+                profileIcon ? (
+                  <span className="block h-full w-full overflow-hidden rounded-full">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={profileIcon}
+                      alt={profileName ?? "Profile image"}
+                      className="h-full w-full object-cover"
+                    />
+                  </span>
+                ) : (
+                  <FontAwesomeIcon icon={faUser} className="text-[13px]" />
+                )
+              }
               style={{
-                background: "rgba(255,255,255,0.1)",
-                borderColor: "rgba(255,255,255,0.2)",
+                background: auth.profile ? "rgba(255,255,255,0.06)" : "rgba(255,255,255,0.1)",
+                borderColor: auth.profile ? "rgba(255,255,255,0.18)" : "rgba(255,255,255,0.2)",
                 color: "#fff",
                 boxShadow: "none",
               }}
+              className={
+                auth.profile
+                  ? "!flex !h-10 !w-10 !items-center !justify-center !p-0 [&_.ant-btn-icon]:!m-0 [&_.ant-btn-icon]:!h-full [&_.ant-btn-icon]:!w-full"
+                  : undefined
+              }
               aria-label={
                 auth.profile
                   ? messages.header.openUserSettings

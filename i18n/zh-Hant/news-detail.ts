@@ -36,7 +36,7 @@ export const newsDetailZhHant = {
       analytics: "分析",
     },
     cta: {
-      goToDeal: "前往優惠頁面",
+      goToDeal: "前往來源",
       noOutboundLink: "這則貼文沒有附上外部商家連結。",
     },
   },

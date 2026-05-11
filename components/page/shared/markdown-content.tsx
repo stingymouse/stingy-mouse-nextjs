@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { Form } from "antd";
 import ReactMarkdown from "react-markdown";
 import rehypeSanitize from "rehype-sanitize";
 import remarkGfm from "remark-gfm";
@@ -10,6 +11,14 @@ import { cn } from "@/lib/utils";
 type MarkdownContentProps = {
   content: string;
   className?: string;
+};
+
+type MarkdownEditorPreviewProps = {
+  editor: React.ReactNode;
+  preview: string | null | undefined;
+  previewLabel?: string | null;
+  className?: string;
+  previewClassName?: string;
 };
 
 function isExternalHref(href: string) {
@@ -62,6 +71,56 @@ export function MarkdownContent({
       >
         {content}
       </ReactMarkdown>
+    </div>
+  );
+}
+
+export function MarkdownEditorPreview({
+  editor,
+  preview,
+  previewLabel = "Preview",
+  className,
+  previewClassName,
+}: MarkdownEditorPreviewProps) {
+  const hasPreview = Boolean(preview?.trim());
+
+  return (
+    <div
+      className={cn(
+        "grid gap-4 transition-[grid-template-columns] duration-300 ease-out",
+        hasPreview
+          ? "grid-cols-1 lg:[grid-template-columns:minmax(0,1fr)_minmax(0,1fr)] lg:items-start"
+          : "grid-cols-1 lg:[grid-template-columns:minmax(0,1fr)]",
+        className,
+      )}
+    >
+      {editor}
+      {hasPreview ? (
+        previewLabel ? (
+          <Form.Item
+            label={previewLabel}
+            className="mb-0 animate-in fade-in-0 slide-in-from-right-2 duration-300"
+          >
+            <div
+              className={cn(
+                "border border-[#d8f2f2] bg-[linear-gradient(180deg,#fbffff,#f1fbfb)] p-4",
+                previewClassName,
+              )}
+            >
+              <MarkdownContent content={preview ?? ""} />
+            </div>
+          </Form.Item>
+        ) : (
+          <div
+            className={cn(
+              "animate-in fade-in-0 slide-in-from-right-2 border border-[#d8f2f2] bg-[linear-gradient(180deg,#fbffff,#f1fbfb)] p-4 duration-300",
+              previewClassName,
+            )}
+          >
+            <MarkdownContent content={preview ?? ""} />
+          </div>
+        )
+      ) : null}
     </div>
   );
 }

@@ -13,6 +13,7 @@ import {
   Table,
   Modal,
   Checkbox,
+  Popconfirm,
   Tag,
   type CheckboxChangeEvent,
 } from "antd";
@@ -21,9 +22,14 @@ import { Tooltip } from "antd";
 import { PlusOutlined, InfoCircleOutlined, CheckOutlined, CloseOutlined } from "@ant-design/icons";
 
 import { AppButtonLink } from "@/components/page/shared/app-button-link";
+import { BrandSavePageClient } from "@/components/page/brand/brand-save-page-client";
+import { EventCreatePanel } from "@/components/page/event/event-create-panel";
+import { ItemSavePageClient } from "@/components/page/item/item-save-page-client";
+import { NewsSavePageClient } from "@/components/page/news/news-save-page-client";
 import { MarkdownContent } from "@/components/page/shared/markdown-content";
 import { useAuth } from "@/components/providers/auth-provider";
 import { useLocale } from "@/components/providers/locale-provider";
+import { SiteSavePageClient } from "@/components/page/site/site-save-page-client";
 import { PageIntro } from "@/components/page/shared/page-intro";
 import { getCommonMessages } from "@/i18n/get-common-messages";
 import {
@@ -31,6 +37,7 @@ import {
   type SupportedLocale,
 } from "@/i18n/locale";
 import { fetchBackendWithAuth, unwrapBackendData } from "@/lib/auth-backend-client";
+import { canModerateEntities } from "@/lib/entity-management";
 import {
   EntityKind,
   EntityRecord,
@@ -65,9 +72,37 @@ type RequestRecord = {
   pkey: string;
   title?: string;
   description?: string;
+  raw_description?: string;
   type?: string;
   completed?: boolean;
   reviewer_comment?: string | null;
+  User?: Record<string, unknown> | null;
+  entity_id?: string | null;
+  target_id?: string | null;
+  display_title?: string;
+  display_type?: string;
+  display_action?: "create" | "update" | "change" | null;
+};
+
+type RequestEntityReference = {
+  kind: EntityKind | "event";
+  entityId: string;
+};
+
+type ParsedRequestSummary = {
+  action: "create" | "update" | "change" | null;
+  entityType: string | null;
+  entityName: string | null;
+};
+
+type RequestRelatedIds = {
+  brandId: string | null;
+  familyId: string | null;
+};
+
+type DirectRequestEntityReference = {
+  kind: EntityKind;
+  entityId: string;
 };
 
 type ActivityRecord = Record<string, unknown>;
@@ -77,6 +112,29 @@ type LoadingSetter = (key: string, next: boolean) => void;
 type UserType = {
   pkey: string;
   name: string | null;
+};
+
+type PermissionOption = {
+  pkey: string;
+  name: string | null;
+  type: string | null;
+};
+
+type AdminUserRecord = {
+  pkey: string;
+  email?: string | null;
+  name?: string | null;
+  icon?: string | null;
+  provider?: string | null;
+  uid?: string | null;
+  last_signed_in_time?: string | null;
+  type?: string | null;
+  active?: boolean | number | string | null;
+  Permission?: Record<string, unknown> | null;
+};
+
+type AdminUsersPaginationState = {
+  current: number;
 };
 
 type StateTax = {
@@ -91,7 +149,16 @@ type CountResponse<T> = {
   totalCount?: number | null;
 };
 
-type TabCountKey = "news" | "item" | "brand" | "site" | "message" | "posted" | "request";
+type TabCountKey =
+  | "news"
+  | "item"
+  | "brand"
+  | "site"
+  | "message"
+  | "posted"
+  | "request"
+  | "unpublished"
+  | "users";
 type ActivityTypeKey =
   | "watch"
   | "priceAlert"
@@ -117,6 +184,39 @@ type UploadUrlResponse = {
   data?: string;
 };
 
+type ModeratedEntityKind = "news" | "item" | "brand" | "site" | "event";
+
+type UnpublishedEntityRow = {
+  key: string;
+  kind: ModeratedEntityKind;
+  entity: EntityRecord;
+};
+
+type AdminEntityEditorState = {
+  kind: ModeratedEntityKind;
+  entityId: string;
+  entityTitle: string;
+};
+
+type RequestEditorState =
+  | {
+      kind: "item";
+      request: RequestRecord;
+      draft: ReturnType<typeof buildItemRequestDraft>;
+      initialId: string | null;
+    }
+  | {
+      kind: "site";
+      request: RequestRecord;
+      draft: ReturnType<typeof buildSiteRequestDraft>;
+      initialId: string | null;
+    }
+  | {
+      kind: "news";
+      request: RequestRecord;
+      draft: ReturnType<typeof buildNewsRequestDraft>;
+    };
+
 const FALLBACK_USER_TYPES: UserType[] = [
   { pkey: "student", name: "Student" },
   { pkey: "teacher", name: "Teacher" },
@@ -139,6 +239,35 @@ function asRecord(value: unknown): Record<string, unknown> | null {
 function readString(record: Record<string, unknown> | null, key: string) {
   const value = record?.[key];
   return typeof value === "string" && value.trim() ? value.trim() : null;
+}
+
+function classifyPermissionRecord(record: Record<string, unknown> | null) {
+  const label = [
+    readString(record, "type"),
+    readString(record, "name"),
+    readString(record, "pkey"),
+  ]
+    .filter((value): value is string => Boolean(value))
+    .join(" ")
+    .toLowerCase();
+
+  if (label.includes("admin")) {
+    return "admin" as const;
+  }
+
+  if (label.includes("moderator")) {
+    return "moderator" as const;
+  }
+
+  if (label.includes("prime") && label.includes("user")) {
+    return "prime_user" as const;
+  }
+
+  return "user" as const;
+}
+
+function resolvePermissionDisplayName(record: Record<string, unknown> | null, fallback = "User") {
+  return readString(record, "name") ?? readString(record, "type") ?? fallback;
 }
 
 function normalizeStateValue(rawState: string | null, states: StateTax[]) {
@@ -524,17 +653,697 @@ function getActivityTypeKey(activity: ActivityRecord): ActivityTypeKey {
   return "other";
 }
 
+function parseRequestEntityReference(description: string | undefined): RequestEntityReference | null {
+  if (!description) {
+    return null;
+  }
+
+  const typeMatch = description.match(/^Entity type:\s*(.+)$/m);
+  const idMatch = description.match(/^Entity id:\s*(.+)$/m);
+  const rawKind = typeMatch?.[1]?.trim().toLowerCase();
+  const entityId = idMatch?.[1]?.trim();
+
+  if (!rawKind || !entityId) {
+    return null;
+  }
+
+  if (
+    rawKind !== "news" &&
+    rawKind !== "item" &&
+    rawKind !== "brand" &&
+    rawKind !== "site" &&
+    rawKind !== "event"
+  ) {
+    return null;
+  }
+
+  return {
+    kind: rawKind,
+    entityId,
+  };
+}
+
+function replaceRequestEntityReference(
+  description: string | undefined,
+  entityTitle: string | null,
+) {
+  if (!description || !entityTitle) {
+    return description;
+  }
+
+  return description.replace(
+    /^Entity type:\s*.+$\nEntity id:\s*.+$/m,
+    `Entity: ${entityTitle}`,
+  );
+}
+
+function parseRequestRelatedIds(description: string | undefined): RequestRelatedIds {
+  if (!description) {
+    return { brandId: null, familyId: null };
+  }
+
+  const brandMatch = description.match(/^Brand id:\s*(.+)$/m);
+  const familyMatch = description.match(/^Family id:\s*(.+)$/m);
+
+  return {
+    brandId: brandMatch?.[1]?.trim() || null,
+    familyId: familyMatch?.[1]?.trim() || null,
+  };
+}
+
+function replaceRequestRelatedNames(
+  description: string | undefined,
+  options: {
+    brandName?: string | null;
+    familyName?: string | null;
+  },
+) {
+  if (!description) {
+    return description;
+  }
+
+  let nextDescription = description;
+
+  if (options.brandName) {
+    nextDescription = nextDescription.replace(
+      /^Brand id:\s*.+$/m,
+      `Brand: ${options.brandName}`,
+    );
+  }
+
+  if (options.familyName) {
+    nextDescription = nextDescription.replace(
+      /^Family id:\s*.+$/m,
+      `Family: ${options.familyName}`,
+    );
+  }
+
+  return nextDescription;
+}
+
+function parseDirectRequestEntityReference(
+  description: string | undefined,
+): DirectRequestEntityReference | null {
+  if (!description) {
+    return null;
+  }
+
+  const patterns: Array<{ kind: EntityKind; pattern: RegExp }> = [
+    { kind: "brand", pattern: /^Brand id:\s*(.+)$/m },
+    { kind: "site", pattern: /^Site id:\s*(.+)$/m },
+    { kind: "item", pattern: /^Item id:\s*(.+)$/m },
+    { kind: "news", pattern: /^News id:\s*(.+)$/m },
+  ];
+
+  for (const entry of patterns) {
+    const match = description.match(entry.pattern);
+    const entityId = match?.[1]?.trim();
+    if (entityId) {
+      return {
+        kind: entry.kind,
+        entityId,
+      };
+    }
+  }
+
+  return null;
+}
+
+function replaceDirectRequestEntityReference(
+  description: string | undefined,
+  reference: DirectRequestEntityReference | null,
+  entityTitle: string | null,
+) {
+  if (!description || !reference || !entityTitle) {
+    return description;
+  }
+
+  const label =
+    reference.kind === "brand"
+      ? "Brand"
+      : reference.kind === "site"
+        ? "Site"
+        : reference.kind === "item"
+          ? "Item"
+          : "News";
+
+  return description.replace(
+    new RegExp(`^${label} id:\\s*.+$`, "m"),
+    `${label}: ${entityTitle}`,
+  );
+}
+
+function parseRequestKindLine(description: string | undefined) {
+  if (!description) {
+    return null;
+  }
+
+  const match = description.match(/^Request kind:\s*(create|update)\s+([a-z_ -]+)$/im);
+  if (!match) {
+    return null;
+  }
+
+  return {
+    action: match[1].toLowerCase() as "create" | "update",
+    entityType: match[2].trim().toLowerCase(),
+  };
+}
+
+function extractEntityDisplayName(description: string | undefined) {
+  if (!description) {
+    return null;
+  }
+
+  const entityMatch = description.match(/^Entity:\s*(.+)$/m);
+  if (!entityMatch?.[1]?.trim()) {
+    return null;
+  }
+
+  return entityMatch[1].trim();
+}
+
+function summarizeRequestRecord(request: RequestRecord): ParsedRequestSummary {
+  const kindLine = parseRequestKindLine(request.description);
+  if (kindLine) {
+    return {
+      action: kindLine.action,
+      entityType: kindLine.entityType,
+      entityName: null,
+    };
+  }
+
+  const entityReference = parseRequestEntityReference(request.description);
+  const entityName = extractEntityDisplayName(request.description);
+  if (entityReference) {
+    return {
+      action: "change",
+      entityType: entityReference.kind,
+      entityName,
+    };
+  }
+
+  return {
+    action: null,
+    entityType: request.type?.trim().toLowerCase() ?? null,
+    entityName: null,
+  };
+}
+
+function formatRequestDisplayTitle(
+  request: RequestRecord,
+  settingsMessages: ReturnType<typeof getCommonMessages>["settings"],
+) {
+  const summary = summarizeRequestRecord(request);
+  const entityLabel = summary.entityType ?? request.type ?? settingsMessages.requests.unknown;
+
+  if (summary.action === "change") {
+    return summary.entityName
+      ? `Change ${entityLabel}: ${summary.entityName}`
+      : `Change ${entityLabel}`;
+  }
+
+  if (summary.action === "create") {
+    return request.title?.trim() || `Create ${entityLabel}`;
+  }
+
+  if (summary.action === "update") {
+    return request.title?.trim() || `Update ${entityLabel}`;
+  }
+
+  return request.title?.trim() || settingsMessages.requests.noTitle;
+}
+
+function formatRequestDisplayType(request: RequestRecord) {
+  const summary = summarizeRequestRecord(request);
+  return summary.entityType ?? request.type ?? "unknown";
+}
+
+function readLabeledRequestValue(description: string | undefined, label: string) {
+  if (!description) {
+    return null;
+  }
+
+  const escapedLabel = label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const match = description.match(new RegExp(`^${escapedLabel}:\\s*(.+)$`, "m"));
+  return match?.[1]?.trim() || null;
+}
+
+function isRequestMetadataLine(line: string) {
+  return /^(Request kind|Entity(?: type| id)?|Brand(?: id)?|Family(?: id)?|Item(?: id)?|Site(?: id)?|News(?: id)?|Name|Model|Year|Rating|Barcode(?: type)?|Scraping enabled|Images|Resources|URL|Wiki query title|Crunchbase query title|Title|Link|Price|Shipping|Original price|Original shipping|Condition id|YMMV|Start time|End time|Event id|Incentive amount|Incentive details):\s*/i.test(
+    line.trim(),
+  );
+}
+
+function readRequestBody(description: string | undefined) {
+  if (!description) {
+    return "";
+  }
+
+  const separatorIndex = description.indexOf("\n\n");
+  if (separatorIndex >= 0) {
+    const separatedBody = description.slice(separatorIndex + 2).trim();
+    if (separatedBody) {
+      return separatedBody;
+    }
+  }
+
+  const lines = description.split(/\r?\n/);
+  let firstBodyLineIndex = -1;
+
+  for (let index = 0; index < lines.length; index += 1) {
+    const line = lines[index] ?? "";
+    const trimmed = line.trim();
+
+    if (!trimmed || isRequestMetadataLine(trimmed)) {
+      continue;
+    }
+
+    firstBodyLineIndex = index;
+    break;
+  }
+
+  return firstBodyLineIndex >= 0
+    ? lines.slice(firstBodyLineIndex).join("\n").trim()
+    : "";
+}
+
+function parseRequestImages(value: string | null) {
+  if (!value || value === "(none)") {
+    return [];
+  }
+
+  return value
+    .split(",")
+    .map((entry) => entry.trim())
+    .filter(Boolean);
+}
+
+function parseRequestResources(value: string | null) {
+  if (!value || value === "(none)") {
+    return [];
+  }
+
+  try {
+    const parsed = JSON.parse(value);
+    return Array.isArray(parsed)
+      ? parsed.filter((entry): entry is { title?: string; link?: string } => typeof entry === "object" && Boolean(entry))
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+function parseRequestBoolean(value: string | null, yesValue: string) {
+  return value?.trim().toLowerCase() === yesValue.toLowerCase();
+}
+
+function parseRequestNumber(value: string | null) {
+  if (!value) {
+    return undefined;
+  }
+
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : undefined;
+}
+
+function parseRequestTitleFallback(title: string | undefined, expectedPrefix: string) {
+  if (!title?.trim()) {
+    return "";
+  }
+
+  const prefix = `${expectedPrefix}:`;
+  return title.startsWith(prefix) ? title.slice(prefix.length).trim() : title.trim();
+}
+
+function buildItemRequestDraft(request: RequestRecord) {
+  const description = request.raw_description ?? request.description;
+  const related = parseRequestRelatedIds(description);
+
+  return {
+    name: readLabeledRequestValue(description, "Name") ?? parseRequestTitleFallback(request.title, "Create item request"),
+    rating: parseRequestNumber(readLabeledRequestValue(description, "Rating")) ?? 3,
+    year: parseRequestNumber(readLabeledRequestValue(description, "Year")),
+    model: readLabeledRequestValue(description, "Model") ?? "",
+    scraping: parseRequestBoolean(readLabeledRequestValue(description, "Scraping enabled"), "yes"),
+    barcode_type: (() => {
+      const value = readLabeledRequestValue(description, "Barcode type");
+      return value && value !== "(none)" ? value : undefined;
+    })(),
+    barcode: (() => {
+      const value = readLabeledRequestValue(description, "Barcode");
+      return value && value !== "(none)" ? value : undefined;
+    })(),
+    description: readRequestBody(description),
+    brand: related.brandId ?? undefined,
+    family: related.familyId ?? undefined,
+    resources: parseRequestResources(readLabeledRequestValue(description, "Resources")),
+    images: parseRequestImages(readLabeledRequestValue(description, "Images")),
+  };
+}
+
+function buildSiteRequestDraft(request: RequestRecord) {
+  const description = request.raw_description ?? request.description;
+
+  return {
+    name: readLabeledRequestValue(description, "Name") ?? parseRequestTitleFallback(request.title, "Create site request"),
+    url: (() => {
+      const value = readLabeledRequestValue(description, "URL");
+      return value && value !== "(none)" ? value : "";
+    })(),
+    wiki_query_title: (() => {
+      const value = readLabeledRequestValue(description, "Wiki query title");
+      return value && value !== "(none)" ? value : "";
+    })(),
+    image: (() => {
+      const value = readLabeledRequestValue(description, "Image");
+      return value && value !== "(none)" ? value : null;
+    })(),
+  };
+}
+
+function resolveRequestEditorInitialId(
+  request: RequestRecord,
+  expectedKind: "item" | "site",
+) {
+  const directId =
+    (typeof request.entity_id === "string" && request.entity_id.trim()) ||
+    (typeof request.target_id === "string" && request.target_id.trim()) ||
+    null;
+  if (directId) {
+    return directId;
+  }
+
+  const description = request.raw_description ?? request.description;
+  const directReference = parseDirectRequestEntityReference(description);
+  if (directReference?.kind === expectedKind) {
+    return directReference.entityId;
+  }
+
+  const entityReference = parseRequestEntityReference(description);
+  if (entityReference?.kind === expectedKind) {
+    return entityReference.entityId;
+  }
+
+  return null;
+}
+
+function buildNewsRequestDraft(request: RequestRecord) {
+  const description = request.raw_description ?? request.description;
+
+  return {
+    title: readLabeledRequestValue(description, "Title") ?? parseRequestTitleFallback(request.title, "Create news request"),
+    link: (() => {
+      const link = readLabeledRequestValue(description, "Link") ?? readLabeledRequestValue(description, "URL");
+      return link && link !== "(none)" ? link : "";
+    })(),
+    price: readLabeledRequestValue(description, "Price") ?? "",
+    shipping: readLabeledRequestValue(description, "Shipping") ?? "",
+    formal_price: readLabeledRequestValue(description, "Original price") ?? undefined,
+    formal_shipping: readLabeledRequestValue(description, "Original shipping") ?? undefined,
+    rating: parseRequestNumber(readLabeledRequestValue(description, "Rating")) ?? 4,
+    condition: readLabeledRequestValue(description, "Condition id") ?? undefined,
+    buying_condition: [],
+    YMMV: parseRequestBoolean(readLabeledRequestValue(description, "YMMV"), "yes"),
+    timed: Boolean(readLabeledRequestValue(description, "Start time") || readLabeledRequestValue(description, "End time")),
+    start_time: readLabeledRequestValue(description, "Start time") ?? undefined,
+    end_time: readLabeledRequestValue(description, "End time") ?? undefined,
+    site: readLabeledRequestValue(description, "Site id") ?? undefined,
+    item: readLabeledRequestValue(description, "Item id") ?? undefined,
+    event: readLabeledRequestValue(description, "Event id") ?? undefined,
+    incentive_amount: readLabeledRequestValue(description, "Incentive amount") ?? "0",
+    incentive_info: (() => {
+      const value = readLabeledRequestValue(description, "Incentive details");
+      return value && value !== "(none)" ? value : "";
+    })(),
+    description: readRequestBody(description),
+    images: parseRequestImages(readLabeledRequestValue(description, "Images")),
+  };
+}
+
+function canOpenRequestDraftEditor(request: RequestRecord) {
+  if (request.display_type === "news") {
+    return request.display_action === "create";
+  }
+
+  return (
+    (request.display_type === "item" || request.display_type === "site") &&
+    (request.display_action === "create" ||
+      request.display_action === "update" ||
+      request.display_action === "change")
+  );
+}
+
+function resolveRequestSubmitterRecord(request: RequestRecord) {
+  const directUser = asRecord(request.User);
+  if (directUser) {
+    return directUser;
+  }
+
+  const entries = Object.entries(request as Record<string, unknown>);
+  for (const [key, value] of entries) {
+    if (!key.toLowerCase().includes("user")) {
+      continue;
+    }
+
+    const record = asRecord(value);
+    if (!record) {
+      continue;
+    }
+
+    if (readString(record, "name") || readString(record, "email") || readString(record, "pkey")) {
+      return record;
+    }
+  }
+
+  return null;
+}
+
+function renderRequestSubmitter(request: RequestRecord, fallbackLabel: string) {
+  const user = resolveRequestSubmitterRecord(request);
+  const userId = readString(user, "pkey");
+  const userName = readString(user, "name") ?? readString(user, "email");
+
+  if (!userName) {
+    return fallbackLabel;
+  }
+
+  if (!userId) {
+    return userName;
+  }
+
+  return (
+    <Link href={`/user/${encodeURIComponent(userId)}`} className="text-[#007c83] underline">
+      {userName}
+    </Link>
+  );
+}
+
+function renderEntityCreator(entity: EntityRecord, fallbackLabel: string) {
+  const user = asRecord(asRecord(entity)?.User);
+  const userId = readString(user, "pkey");
+  const userName = readString(user, "name") ?? readString(user, "email");
+
+  if (!userName) {
+    return fallbackLabel;
+  }
+
+  if (!userId) {
+    return userName;
+  }
+
+  return (
+    <Link href={`/user/${encodeURIComponent(userId)}`} className="text-[#007c83] underline">
+      {userName}
+    </Link>
+  );
+}
+
+async function enrichRequestsWithEntityNames(requests: RequestRecord[]) {
+  const requestSummaries = new Map(
+    requests.map((request) => [request.pkey, summarizeRequestRecord(request)] as const),
+  );
+  const entityReferenceEntries = Array.from(
+    new Map(
+      requests
+        .map((request) => parseRequestEntityReference(request.description))
+        .filter((reference): reference is RequestEntityReference => Boolean(reference))
+        .map((reference) => [`${reference.kind}:${reference.entityId}`, reference]),
+    ).entries(),
+  );
+  const directEntityReferenceEntries = Array.from(
+    new Map(
+      requests
+        .map((request) => parseDirectRequestEntityReference(request.description))
+        .filter((reference): reference is DirectRequestEntityReference => Boolean(reference))
+        .map((reference) => [`${reference.kind}:${reference.entityId}`, reference]),
+    ).entries(),
+  );
+
+  const relatedIds = requests.map((request) => parseRequestRelatedIds(request.description));
+  const brandIds = Array.from(
+    new Set(relatedIds.map((entry) => entry.brandId).filter((id): id is string => Boolean(id))),
+  );
+  const familyLookups = Array.from(
+    new Map(
+      relatedIds
+        .filter((entry): entry is { brandId: string; familyId: string } => Boolean(entry.brandId && entry.familyId))
+        .map((entry) => [`${entry.brandId}:${entry.familyId}`, entry]),
+    ).entries(),
+  );
+
+  const [resolvedEntityEntries, resolvedDirectEntityEntries, resolvedBrandEntries, resolvedFamilyEntries] = await Promise.all([
+    Promise.all(
+      entityReferenceEntries.map(async ([key, reference]) => {
+        try {
+          const response = await fetchBackendWithAuth<{ data?: EntityRecord }>(
+            "/search/type-pkey",
+            {
+              method: "POST",
+              body: JSON.stringify({
+                type: reference.kind,
+                pkey: reference.entityId,
+              }),
+            },
+          );
+          const entity = asRecord(unwrapBackendData(response));
+          return [key, entity ? resolveEntityTitle(entity, reference.entityId) : null] as const;
+        } catch {
+          return [key, null] as const;
+        }
+      }),
+    ),
+    Promise.all(
+      directEntityReferenceEntries.map(async ([key, reference]) => {
+        try {
+          const response = await fetchBackendWithAuth<{ data?: EntityRecord }>(
+            "/search/type-pkey",
+            {
+              method: "POST",
+              body: JSON.stringify({
+                type: reference.kind,
+                pkey: reference.entityId,
+              }),
+            },
+          );
+          const entity = asRecord(unwrapBackendData(response));
+          return [key, entity ? resolveEntityTitle(entity, reference.entityId) : null] as const;
+        } catch {
+          return [key, null] as const;
+        }
+      }),
+    ),
+    Promise.all(
+      brandIds.map(async (brandId) => {
+        try {
+          const response = await fetchBackendWithAuth<{ data?: EntityRecord }>(
+            "/search/type-pkey",
+            {
+              method: "POST",
+              body: JSON.stringify({
+                type: "brand",
+                pkey: brandId,
+              }),
+            },
+          );
+          const entity = asRecord(unwrapBackendData(response));
+          return [brandId, entity ? resolveEntityTitle(entity, brandId) : null] as const;
+        } catch {
+          return [brandId, null] as const;
+        }
+      }),
+    ),
+    Promise.all(
+      familyLookups.map(async ([key, entry]) => {
+        try {
+          const response = await fetchBackendWithAuth<{ data?: EntityRecord[] }>(
+            `/brand/families/${encodeURIComponent(entry.brandId)}`,
+          );
+          const families = unwrapBackendData(response) ?? [];
+          const familyRecord =
+            families.find((family) => resolveEntityId(family, "") === entry.familyId) ?? null;
+          return [key, familyRecord ? resolveEntityTitle(familyRecord, entry.familyId) : null] as const;
+        } catch {
+          return [key, null] as const;
+        }
+      }),
+    ),
+  ]);
+
+  const entityNameByReference = new Map<string, string | null>(resolvedEntityEntries);
+  const directEntityNameByReference = new Map<string, string | null>(resolvedDirectEntityEntries);
+  const brandNameById = new Map<string, string | null>(resolvedBrandEntries);
+  const familyNameByKey = new Map<string, string | null>(resolvedFamilyEntries);
+
+  return requests.map((request) => {
+    const summary = requestSummaries.get(request.pkey) ?? summarizeRequestRecord(request);
+    const reference = parseRequestEntityReference(request.description);
+    const directReference = parseDirectRequestEntityReference(request.description);
+    const related = parseRequestRelatedIds(request.description);
+    const entityTitle = reference
+      ? entityNameByReference.get(`${reference.kind}:${reference.entityId}`) ?? null
+      : null;
+    const directEntityTitle = directReference
+      ? directEntityNameByReference.get(`${directReference.kind}:${directReference.entityId}`) ?? null
+      : null;
+    const brandName = related.brandId
+      ? brandNameById.get(related.brandId) ?? null
+      : null;
+    const familyName =
+      related.brandId && related.familyId
+        ? familyNameByKey.get(`${related.brandId}:${related.familyId}`) ?? null
+        : null;
+
+    return {
+      ...request,
+      raw_description: request.description,
+      display_title: (() => {
+        const entityLabel = summary.entityType ?? request.type ?? "unknown";
+
+        if (summary.action === "change") {
+          const resolvedName = entityTitle ?? summary.entityName;
+          return resolvedName
+            ? `Change ${entityLabel}: ${resolvedName}`
+            : `Change ${entityLabel}`;
+        }
+
+        if (summary.action === "create") {
+          return request.title?.trim() || `Create ${entityLabel}`;
+        }
+
+        if (summary.action === "update") {
+          return request.title?.trim() || `Update ${entityLabel}`;
+        }
+
+        return request.title?.trim() || "Untitled request";
+      })(),
+      display_type: summary.entityType ?? request.type ?? "unknown",
+      display_action: summary.action,
+      description: replaceRequestRelatedNames(
+        replaceDirectRequestEntityReference(
+          replaceRequestEntityReference(request.description, entityTitle),
+          directReference,
+          directEntityTitle,
+        ),
+        {
+          brandName,
+          familyName,
+        },
+      ),
+    };
+  });
+}
+
 async function fetchThreadDetail({
   threadId,
   setLoading,
   setThreadMessages,
-  message,
+  antdMessage,
   loadConversationErrorMessage,
 }: {
   threadId: string;
   setLoading: LoadingSetter;
   setThreadMessages: React.Dispatch<React.SetStateAction<MessageRecord[]>>;
-  message: ReturnType<typeof AntdApp.useApp>["message"];
+  antdMessage: ReturnType<typeof AntdApp.useApp>["message"];
   loadConversationErrorMessage: string;
 }) {
   setLoading("messageDetail", true);
@@ -557,7 +1366,7 @@ async function fetchThreadDetail({
     setThreadMessages(unwrapBackendData(response) ?? []);
   } catch (error) {
     console.error(error);
-    message.error(loadConversationErrorMessage);
+    antdMessage.error(loadConversationErrorMessage);
   } finally {
     setLoading("messageDetail", false);
   }
@@ -658,7 +1467,11 @@ export function SettingsPageClient({
   const deleteAccountModalMessages = settingsMessages.deleteAccountModal;
   const profile = asRecord(auth.profile);
   const profileId = getProfileId(profile);
+  const canReviewRequests = canModerateEntities(profile);
   const [activeTab, setActiveTab] = React.useState(initialTab);
+  const [actionScope, setActionScope] = React.useState<"user" | "admin">(
+    initialTab === "request" || initialTab === "unpublished" || initialTab === "users" ? "admin" : "user",
+  );
   const selectedWatchItemId = initialSelectedWatchItemId ?? null;
   const selectedWatchItemSubTab = initialSelectedWatchItemSubTab ?? null;
 
@@ -671,7 +1484,18 @@ export function SettingsPageClient({
   const [threadMessages, setThreadMessages] = React.useState<MessageRecord[]>([]);
   const [selectedThreadId, setSelectedThreadId] = React.useState<string | null>(null);
   const [postedNews, setPostedNews] = React.useState<EntityRecord[]>([]);
+  const [unpublishedEntities, setUnpublishedEntities] = React.useState<UnpublishedEntityRow[]>([]);
   const [requests, setRequests] = React.useState<RequestRecord[]>([]);
+  const [adminUsers, setAdminUsers] = React.useState<AdminUserRecord[]>([]);
+  const [adminUsersPagination, setAdminUsersPagination] = React.useState<AdminUsersPaginationState>({
+    current: 1,
+  });
+  const [adminUsersSearchDraft, setAdminUsersSearchDraft] = React.useState("");
+  const [adminUsersSearchQuery, setAdminUsersSearchQuery] = React.useState("");
+  const [requestEditor, setRequestEditor] = React.useState<RequestEditorState | null>(null);
+  const [adminEntityEditor, setAdminEntityEditor] = React.useState<AdminEntityEditorState | null>(null);
+  const [requestActionId, setRequestActionId] = React.useState<string | null>(null);
+  const [userPermissionActionId, setUserPermissionActionId] = React.useState<string | null>(null);
   const [tabCounts, setTabCounts] = React.useState<Record<TabCountKey, number | null>>({
     news: null,
     item: null,
@@ -680,16 +1504,36 @@ export function SettingsPageClient({
     message: null,
     posted: null,
     request: null,
+    unpublished: null,
+    users: null,
   });
   const [threadText, setThreadText] = React.useState("");
   const [notificationOverride, setNotificationOverride] = React.useState<boolean | null>(null);
   const [tabLoading, setTabLoading] = React.useState<Record<string, boolean>>({});
   const [userTypes, setUserTypes] = React.useState<UserType[]>(FALLBACK_USER_TYPES);
+  const [permissionOptions, setPermissionOptions] = React.useState<PermissionOption[]>([]);
   const [stateTaxes, setStateTaxes] = React.useState<StateTax[]>(FALLBACK_STATE_TAXES);
   const profileNotificationEnabled =
     profile?.notification === 1 || profile?.notification === "1" || profile?.notification === true;
   const emailVerified = readBooleanLike(profile, "email_verified");
   const notificationEnabled = notificationOverride ?? profileNotificationEnabled;
+  const actorPermissionKind = classifyPermissionRecord(asRecord(profile?.Permission));
+  const assignablePermissionOptions = React.useMemo(
+    () =>
+      permissionOptions.filter((option) => {
+        if (actorPermissionKind === "admin") {
+          return true;
+        }
+
+        const permissionKind = classifyPermissionRecord(option as unknown as Record<string, unknown>);
+        return permissionKind === "user" || permissionKind === "prime_user" || permissionKind === "moderator";
+      }),
+    [actorPermissionKind, permissionOptions],
+  );
+  const adminWorkflowNeedsAttention =
+    canReviewRequests &&
+    ((typeof tabCounts.request === "number" && tabCounts.request > 0) ||
+      (typeof tabCounts.unpublished === "number" && tabCounts.unpublished > 0));
 
   const profileName = readString(profile, "name") ?? "";
   const profileEmail = readString(profile, "email") ?? "";
@@ -730,6 +1574,7 @@ export function SettingsPageClient({
   const [profileUploadLoading, setProfileUploadLoading] = React.useState(false);
   const [nameSaveLoading, setNameSaveLoading] = React.useState(false);
   const profileUploadInputRef = React.useRef<HTMLInputElement | null>(null);
+  const initializedActionScopeRef = React.useRef(false);
   
   const selectedWatchItem = selectedWatchItemId
     ? watchItems.find((item) => resolveEntityId(item) === selectedWatchItemId) ?? null
@@ -774,6 +1619,135 @@ export function SettingsPageClient({
         </div>
       </div>
     </div>
+  ) : null;
+
+  const requestEditorModal = requestEditor ? (
+    <Modal
+      open
+      title={requestEditor.request.display_title ?? requestEditor.request.title ?? "Request draft"}
+      footer={null}
+      width={1200}
+      destroyOnHidden
+      onCancel={() => setRequestEditor(null)}
+    >
+      {requestEditor.kind === "item" ? (
+        canReviewRequests ? (
+          <ItemSavePageClient
+            initialType="item"
+            initialId={requestEditor.initialId}
+            initialDraft={requestEditor.draft}
+            showIntro={false}
+            onViewItem={() => setRequestEditor(null)}
+            autoPublishOnCreate={!requestEditor.initialId}
+            autoPublishOnUpdate={Boolean(requestEditor.initialId)}
+          />
+        ) : (
+          <ItemSavePageClient
+            initialType="item"
+            initialDraft={requestEditor.draft}
+            showIntro={false}
+            submissionMode="request"
+          />
+        )
+      ) : requestEditor.kind === "site" ? (
+        canReviewRequests ? (
+          <SiteSavePageClient
+            initialId={requestEditor.initialId}
+            initialDraft={requestEditor.draft}
+            showIntro={false}
+            onViewSite={() => setRequestEditor(null)}
+            autoPublishOnCreate={!requestEditor.initialId}
+            autoPublishOnUpdate={Boolean(requestEditor.initialId)}
+          />
+        ) : (
+          <SiteSavePageClient
+            initialDraft={requestEditor.draft}
+            showIntro={false}
+            submissionMode="request"
+          />
+        )
+      ) : (
+        <NewsSavePageClient
+          initialType="news"
+          initialDraft={requestEditor.draft}
+          showIntro={false}
+        />
+      )}
+    </Modal>
+  ) : null;
+
+  const adminEntityEditorModal = adminEntityEditor ? (
+    <Modal
+      open
+      title={adminEntityEditor.entityTitle}
+      footer={null}
+      width={1200}
+      destroyOnHidden
+      onCancel={() => setAdminEntityEditor(null)}
+    >
+      {adminEntityEditor.kind === "item" ? (
+        <ItemSavePageClient
+          initialType="item"
+          initialId={adminEntityEditor.entityId}
+          showIntro={false}
+          submitActionLabel="Publish"
+          onViewItem={() => {
+            setAdminEntityEditor(null);
+            void loadUnpublishedEntities();
+          }}
+        />
+      ) : adminEntityEditor.kind === "site" ? (
+        <SiteSavePageClient
+          initialId={adminEntityEditor.entityId}
+          showIntro={false}
+          submitActionLabel="Publish"
+          onSubmitted={() => {
+            setAdminEntityEditor(null);
+            void loadUnpublishedEntities();
+          }}
+          onViewSite={() => {
+            setAdminEntityEditor(null);
+            void loadUnpublishedEntities();
+          }}
+        />
+      ) : adminEntityEditor.kind === "brand" ? (
+        <BrandSavePageClient
+          initialId={adminEntityEditor.entityId}
+          showIntro={false}
+          submitActionLabel="Publish"
+          onSubmitted={() => {
+            setAdminEntityEditor(null);
+            void loadUnpublishedEntities();
+          }}
+          onViewBrand={() => {
+            setAdminEntityEditor(null);
+            void loadUnpublishedEntities();
+          }}
+        />
+      ) : adminEntityEditor.kind === "event" ? (
+        <EventCreatePanel
+          embedded
+          initialId={adminEntityEditor.entityId}
+          showIntro={false}
+          submitActionLabel="Publish"
+          onSubmitted={() => {
+            setAdminEntityEditor(null);
+            void loadUnpublishedEntities();
+          }}
+        />
+      ) : (
+        <NewsSavePageClient
+          initialType="news"
+          initialId={adminEntityEditor.entityId}
+          showIntro={false}
+          submitActionLabel="Publish"
+          onViewNews={() => {
+            setAdminEntityEditor(null);
+            void loadUnpublishedEntities();
+          }}
+        />
+      )}
+    </Modal>
   ) : null;
 
   const targetState = stateTaxes.find((r) => r.pkey === selectedState);
@@ -915,10 +1889,12 @@ export function SettingsPageClient({
   const loadRequests = React.useEffectEvent(async () => {
     setLoading("request", true);
     try {
+      const requestPath = canReviewRequests ? "/admin/requests" : "/request/get";
       const response = await fetchBackendWithAuth<CountResponse<RequestRecord[]>>(
-        "/request/get",
+        requestPath,
       );
-      const nextRequests = unwrapBackendData(response) ?? [];
+      const rawRequests = unwrapBackendData(response) ?? [];
+      const nextRequests = await enrichRequestsWithEntityNames(rawRequests);
       setRequests(nextRequests);
       setTabCount("request", readTotalCount(response) ?? nextRequests.length);
     } catch (error) {
@@ -929,16 +1905,166 @@ export function SettingsPageClient({
     }
   });
 
+  const loadAdminUsers = React.useEffectEvent(async () => {
+    if (!canReviewRequests) {
+      setAdminUsers([]);
+      return;
+    }
+
+    setLoading("users", true);
+    try {
+      const response = await fetchBackendWithAuth<CountResponse<AdminUserRecord[]>>("/user/list", {
+        method: "POST",
+        body: JSON.stringify({
+          offset: (adminUsersPagination.current - 1) * 10,
+          num: 10,
+          orderField: "last_signed_in_time",
+          orderBy: "desc",
+          getTotalCount: true,
+          search: adminUsersSearchQuery,
+        }),
+      });
+
+      const nextUsers = unwrapBackendData(response) ?? [];
+      setAdminUsers(nextUsers);
+      setTabCount("users", readTotalCount(response) ?? nextUsers.length);
+    } catch (error) {
+      console.error(error);
+      antdMessage.error("We couldn't load users.");
+    } finally {
+      setLoading("users", false);
+    }
+  });
+
+  const handleUserPermissionChange = React.useCallback(async (
+    user: AdminUserRecord,
+    nextPermissionPkey: string,
+  ) => {
+    setUserPermissionActionId(user.pkey);
+    try {
+      await fetchBackendWithAuth(
+        `/user/permission/${encodeURIComponent(user.pkey)}/${encodeURIComponent(nextPermissionPkey)}`,
+      );
+      antdMessage.success("User permission updated.");
+      await loadAdminUsers();
+    } catch (error) {
+      console.error(error);
+      antdMessage.error("We couldn't update that user permission.");
+    } finally {
+      setUserPermissionActionId(null);
+    }
+  }, [antdMessage, loadAdminUsers]);
+
+  const handleReviewRequestAction = React.useCallback(async (
+    request: RequestRecord,
+    comment: string,
+    successMessage: string,
+  ) => {
+    setRequestActionId(request.pkey);
+    try {
+      await fetchBackendWithAuth("/admin/complete-request", {
+        method: "POST",
+        body: JSON.stringify({
+          pkey: request.pkey,
+          comment,
+        }),
+      });
+      antdMessage.success(successMessage);
+      await loadRequests();
+    } catch (error) {
+      console.error(error);
+      antdMessage.error("We couldn't update that request.");
+    } finally {
+      setRequestActionId(null);
+    }
+  }, [antdMessage, loadRequests]);
+
+  const loadUnpublishedEntities = React.useEffectEvent(async () => {
+    setLoading("unpublished", true);
+    try {
+      const queryBody = {
+        offset: 0,
+        num: 30,
+        orderField: "created_at",
+        orderBy: "desc",
+        getTotalCount: true,
+      };
+
+      const [newsResponse, itemResponse, brandResponse, siteResponse, eventResponse] = await Promise.all([
+        fetchBackendWithAuth<CountResponse<EntityRecord[]>>("/news/list-unpublished", {
+          method: "POST",
+          body: JSON.stringify(queryBody),
+        }),
+        fetchBackendWithAuth<CountResponse<EntityRecord[]>>("/item/list-unpublished", {
+          method: "POST",
+          body: JSON.stringify(queryBody),
+        }),
+        fetchBackendWithAuth<CountResponse<EntityRecord[]>>("/brand/list-unpublished", {
+          method: "POST",
+          body: JSON.stringify(queryBody),
+        }),
+        fetchBackendWithAuth<CountResponse<EntityRecord[]>>("/site/list-unpublished", {
+          method: "POST",
+          body: JSON.stringify(queryBody),
+        }),
+        fetchBackendWithAuth<CountResponse<EntityRecord[]>>("/event/list-unpublished", {
+          method: "POST",
+          body: JSON.stringify(queryBody),
+        }),
+      ]);
+
+      const rows: UnpublishedEntityRow[] = [
+        ...(unwrapBackendData(newsResponse) ?? []).map((entity) => ({
+          key: `news:${resolveEntityId(entity, "")}`,
+          kind: "news" as const,
+          entity,
+        })),
+        ...(unwrapBackendData(itemResponse) ?? []).map((entity) => ({
+          key: `item:${resolveEntityId(entity, "")}`,
+          kind: "item" as const,
+          entity,
+        })),
+        ...(unwrapBackendData(brandResponse) ?? []).map((entity) => ({
+          key: `brand:${resolveEntityId(entity, "")}`,
+          kind: "brand" as const,
+          entity,
+        })),
+        ...(unwrapBackendData(siteResponse) ?? []).map((entity) => ({
+          key: `site:${resolveEntityId(entity, "")}`,
+          kind: "site" as const,
+          entity,
+        })),
+        ...(unwrapBackendData(eventResponse) ?? []).map((entity) => ({
+          key: `event:${resolveEntityId(entity, "")}`,
+          kind: "event" as const,
+          entity,
+        })),
+      ].filter((row) => resolveEntityId(row.entity, ""));
+
+      setUnpublishedEntities(rows);
+      setTabCount("unpublished", rows.length);
+    } catch (error) {
+      console.error(error);
+      antdMessage.error("We couldn't load unpublished entities.");
+    } finally {
+      setLoading("unpublished", false);
+    }
+  });
+
   React.useEffect(() => {
     const timeoutId = window.setTimeout(async () => {
       try {
-        const [userTypeResponse, stateTaxResponse] = await Promise.all([
+        const [userTypeResponse, stateTaxResponse, permissionResponse] = await Promise.all([
           fetchBackendWithAuth<{ data?: UserType[] }>("/user-type/"),
           fetchBackendWithAuth<{ data?: StateTax[] }>("/state-sales-tax/"),
+          canReviewRequests
+            ? fetchBackendWithAuth<{ data?: PermissionOption[] }>("/permission/")
+            : Promise.resolve({ data: [] as PermissionOption[] }),
         ]);
 
         const nextUserTypes = unwrapBackendData(userTypeResponse);
         const nextStateTaxes = unwrapBackendData(stateTaxResponse);
+        const nextPermissions = unwrapBackendData(permissionResponse);
 
         if (nextUserTypes?.length) {
           setUserTypes(nextUserTypes);
@@ -947,13 +2073,17 @@ export function SettingsPageClient({
         if (nextStateTaxes?.length) {
           setStateTaxes(nextStateTaxes);
         }
+
+        if (nextPermissions?.length) {
+          setPermissionOptions(nextPermissions);
+        }
       } catch (error) {
         console.error(error);
       }
     }, 0);
 
     return () => window.clearTimeout(timeoutId);
-  }, []);
+  }, [canReviewRequests]);
 
   React.useEffect(() => {
     if (!profileId) {
@@ -970,6 +2100,12 @@ export function SettingsPageClient({
           postedNewsResponse,
           messageThreadsResponse,
           requestsResponse,
+          usersResponse,
+          unpublishedNewsResponse,
+          unpublishedItemResponse,
+          unpublishedBrandResponse,
+          unpublishedSiteResponse,
+          unpublishedEventResponse,
         ] = await Promise.all([
           fetchBackendWithAuth<CountResponse<EntityRecord[]>>("/user-watch/watch-news", {
             method: "POST",
@@ -1022,7 +2158,81 @@ export function SettingsPageClient({
             }),
           }),
           fetchBackendWithAuth<{ data?: MessageThread[] }>("/user-message/threads"),
-          fetchBackendWithAuth<CountResponse<RequestRecord[]>>("/request/get"),
+          fetchBackendWithAuth<CountResponse<RequestRecord[]>>(
+            canReviewRequests ? "/admin/requests" : "/request/get",
+          ),
+          canReviewRequests
+            ? fetchBackendWithAuth<CountResponse<AdminUserRecord[]>>("/user/list", {
+                method: "POST",
+                body: JSON.stringify({
+                  offset: 0,
+                  num: 1,
+                  orderField: "last_signed_in_time",
+                  orderBy: "desc",
+                  getTotalCount: true,
+                }),
+              })
+            : Promise.resolve({ data: [] as AdminUserRecord[], totalCount: 0 }),
+          canReviewRequests
+            ? fetchBackendWithAuth<CountResponse<EntityRecord[]>>("/news/list-unpublished", {
+                method: "POST",
+                body: JSON.stringify({
+                  offset: 0,
+                  num: 1,
+                  orderField: "created_at",
+                  orderBy: "desc",
+                  getTotalCount: true,
+                }),
+              })
+            : Promise.resolve({ data: [] as EntityRecord[], totalCount: 0 }),
+          canReviewRequests
+            ? fetchBackendWithAuth<CountResponse<EntityRecord[]>>("/item/list-unpublished", {
+                method: "POST",
+                body: JSON.stringify({
+                  offset: 0,
+                  num: 1,
+                  orderField: "created_at",
+                  orderBy: "desc",
+                  getTotalCount: true,
+                }),
+              })
+            : Promise.resolve({ data: [] as EntityRecord[], totalCount: 0 }),
+          canReviewRequests
+            ? fetchBackendWithAuth<CountResponse<EntityRecord[]>>("/brand/list-unpublished", {
+                method: "POST",
+                body: JSON.stringify({
+                  offset: 0,
+                  num: 1,
+                  orderField: "created_at",
+                  orderBy: "desc",
+                  getTotalCount: true,
+                }),
+              })
+            : Promise.resolve({ data: [] as EntityRecord[], totalCount: 0 }),
+          canReviewRequests
+            ? fetchBackendWithAuth<CountResponse<EntityRecord[]>>("/site/list-unpublished", {
+                method: "POST",
+                body: JSON.stringify({
+                  offset: 0,
+                  num: 1,
+                  orderField: "created_at",
+                  orderBy: "desc",
+                  getTotalCount: true,
+                }),
+              })
+            : Promise.resolve({ data: [] as EntityRecord[], totalCount: 0 }),
+          canReviewRequests
+            ? fetchBackendWithAuth<CountResponse<EntityRecord[]>>("/event/list-unpublished", {
+                method: "POST",
+                body: JSON.stringify({
+                  offset: 0,
+                  num: 1,
+                  orderField: "created_at",
+                  orderBy: "desc",
+                  getTotalCount: true,
+                }),
+              })
+            : Promise.resolve({ data: [] as EntityRecord[], totalCount: 0 }),
         ]);
 
         setTabCount(
@@ -1050,13 +2260,25 @@ export function SettingsPageClient({
           "request",
           readTotalCount(requestsResponse) ?? unwrapBackendData(requestsResponse)?.length ?? 0,
         );
+        setTabCount(
+          "users",
+          readTotalCount(usersResponse) ?? unwrapBackendData(usersResponse)?.length ?? 0,
+        );
+        setTabCount(
+          "unpublished",
+          (readTotalCount(unpublishedNewsResponse) ?? unwrapBackendData(unpublishedNewsResponse)?.length ?? 0) +
+            (readTotalCount(unpublishedItemResponse) ?? unwrapBackendData(unpublishedItemResponse)?.length ?? 0) +
+            (readTotalCount(unpublishedBrandResponse) ?? unwrapBackendData(unpublishedBrandResponse)?.length ?? 0) +
+            (readTotalCount(unpublishedSiteResponse) ?? unwrapBackendData(unpublishedSiteResponse)?.length ?? 0) +
+            (readTotalCount(unpublishedEventResponse) ?? unwrapBackendData(unpublishedEventResponse)?.length ?? 0),
+        );
       } catch (error) {
         console.error(error);
       }
     }, 0);
 
     return () => window.clearTimeout(timeoutId);
-  }, [profileId, setTabCount]);
+  }, [canReviewRequests, profileId, setTabCount]);
 
   React.useEffect(() => {
     if (!profileId) {
@@ -1072,6 +2294,7 @@ export function SettingsPageClient({
       if (activeTab === "message") void loadMessages();
       if (activeTab === "posted") void loadPostedNews();
       if (activeTab === "request") void loadRequests();
+      if (activeTab === "unpublished") void loadUnpublishedEntities();
     }, 0);
 
     return () => window.clearTimeout(timeoutId);
@@ -1084,7 +2307,7 @@ export function SettingsPageClient({
           threadId: selectedThreadId,
           setLoading,
           setThreadMessages,
-          message: antdMessage,
+          antdMessage,
           loadConversationErrorMessage,
         });
       }, 0);
@@ -1811,14 +3034,7 @@ function getActivityRowKey(record: ActivityRecord) {
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-3 rounded-xl border border-[#b8dddd] bg-[#e8f6f6] px-3 py-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.7)] lg:min-w-[320px]">
-                  <Button
-                    type="dashed"
-                    onClick={() => setFeedbackModalVisible(true)}
-                    icon={<PlusOutlined />}
-                  >
-                    {settingsMessages.actions.feedback}
-                  </Button>
+                <div className="flex flex-wrap items-center gap-3 rounded-xl border border-[#b8dddd] bg-[#e8f6f6] px-3 py-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.7)]">
                   <Button danger onClick={() => setDeleteAccountModalVisible(true)}>
                     {settingsMessages.actions.deleteAccount}
                   </Button>
@@ -1827,14 +3043,57 @@ function getActivityRowKey(record: ActivityRecord) {
             </div>
           </div>
 
-          <div className="mt-6 flex justify-start lg:mt-auto lg:justify-end">
-            <AppButtonLink
-              href="/logout"
-              size="large"
-              className="!h-12 !rounded-xl px-6 text-base font-semibold"
-            >
-              {settingsMessages.logout}
-            </AppButtonLink>
+          <div className="mt-6 flex flex-col gap-3 lg:mt-auto lg:grid lg:grid-cols-[1fr_auto_1fr] lg:items-center">
+            <div />
+            {!watchOnly && canReviewRequests ? (
+              <div
+                className="justify-self-center inline-flex rounded-[1rem] border border-[#d9eeee] bg-[#f7fbfb] p-1"
+              >
+                <button
+                  type="button"
+                  onClick={() => setActionScope("user")}
+                  className={[
+                    "cursor-pointer rounded-[0.8rem] px-4 py-2 text-sm font-medium transition",
+                    actionScope === "user"
+                      ? "bg-white text-[#007c83] shadow-sm"
+                      : "text-slate-600 hover:text-slate-900",
+                  ].join(" ")}
+                >
+                  Personal panel
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActionScope("admin")}
+                  className={[
+                    "relative cursor-pointer rounded-[0.8rem] px-4 py-2 text-sm font-medium transition",
+                    actionScope === "admin"
+                      ? "bg-white text-[#007c83] shadow-sm"
+                      : adminWorkflowNeedsAttention
+                        ? "bg-[#fff7e6] text-[#9a6700] hover:text-[#7c5200]"
+                        : "text-slate-600 hover:text-slate-900",
+                  ].join(" ")}
+                >
+                  {adminWorkflowNeedsAttention ? (
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0 rounded-[0.8rem] border border-[#f59e0b] animate-pulse"
+                    />
+                  ) : null}
+                  <span className="relative z-10">Admin workflow</span>
+                </button>
+              </div>
+            ) : (
+              <div />
+            )}
+            <div className="flex justify-center lg:justify-end">
+              <AppButtonLink
+                href="/logout"
+                size="large"
+                className="!h-12 !rounded-xl px-6 text-base font-semibold"
+              >
+                {settingsMessages.logout}
+              </AppButtonLink>
+            </div>
           </div>
 
         </div>
@@ -1908,8 +3167,85 @@ function getActivityRowKey(record: ActivityRecord) {
           children: renderEntityList("news", postedNews, locale, settingsMessages),
         },
         {
+          key: "unpublished",
+          label: (
+            <span className="inline-flex items-center gap-2">
+              <span>{formatTabLabel("Pending publish", tabCounts.unpublished)}</span>
+              <Tooltip title="Entities waiting to be published by a moderator or admin.">
+                <InfoCircleOutlined className="text-slate-400" />
+              </Tooltip>
+            </span>
+          ),
+          children: (
+            <Table<UnpublishedEntityRow>
+              rowKey="key"
+              loading={tabLoading.unpublished}
+              pagination={false}
+              dataSource={unpublishedEntities}
+              locale={{ emptyText: <Empty description="No unpublished entities." /> }}
+              onRow={(record) => ({
+                className: "cursor-pointer",
+                onClick: (event) => {
+                  const target = event.target as HTMLElement | null;
+                  if (target?.closest("a, button, input, textarea, .ant-btn, .ant-input, .ant-select")) {
+                    return;
+                  }
+
+                  const entityId = resolveEntityId(record.entity, "");
+                  if (!entityId) {
+                    return;
+                  }
+
+                  setAdminEntityEditor({
+                    kind: record.kind,
+                    entityId,
+                    entityTitle: resolveEntityTitle(record.entity, "Unpublished entity"),
+                  });
+                },
+              })}
+              columns={[
+                {
+                  title: "Type",
+                  key: "kind",
+                  render: (_value, record) => (
+                    <Tag color="blue" className="uppercase">
+                      {record.kind}
+                    </Tag>
+                  ),
+                },
+                {
+                  title: "Title",
+                  key: "entity",
+                  render: (_value, record) => (
+                    <p className="m-0 text-sm font-medium leading-6 text-slate-700">
+                      {resolveEntityTitle(record.entity, "Untitled entity")}
+                    </p>
+                  ),
+                },
+                {
+                  title: "Created at",
+                  key: "created_at",
+                  render: (_value, record) =>
+                    formatDate(resolveEntityDate(record.entity), locale) ?? "N/A",
+                },
+                {
+                  title: "Updated at",
+                  key: "updated_at",
+                  render: (_value, record) =>
+                    formatDate(readString(record.entity, "updated_at"), locale) ?? "N/A",
+                },
+                {
+                  title: "Created by",
+                  key: "created_by",
+                  render: (_value, record) => renderEntityCreator(record.entity, "Unknown"),
+                },
+              ]}
+            />
+          ),
+        },
+        {
           key: "request",
-          label: formatTabLabel(settingsMessages.fullTabs.request, tabCounts.request),
+          label: formatTabLabel("Other requests", tabCounts.request),
           children: (
             <Table<RequestRecord>
               rowKey="pkey"
@@ -1917,18 +3253,80 @@ function getActivityRowKey(record: ActivityRecord) {
               pagination={false}
               dataSource={requests}
               locale={{ emptyText: settingsMessages.requests.empty }}
+              onRow={(record) =>
+                canOpenRequestDraftEditor(record)
+                  ? {
+                      className: "cursor-pointer",
+                      onClick: async (event) => {
+                        const target = event.target as HTMLElement | null;
+                        if (target?.closest("a, button, input, textarea, .ant-btn, .ant-input, .ant-select")) {
+                          return;
+                        }
+
+                        if (record.display_type === "item") {
+                          const initialId = resolveRequestEditorInitialId(record, "item");
+                          if (record.display_action !== "create" && !initialId) {
+                            antdMessage.error(
+                              "This item request is missing the existing item id. Please resubmit it from the item editor.",
+                            );
+                            return;
+                          }
+                          const draft = buildItemRequestDraft(record);
+                          setRequestEditor({
+                            kind: "item",
+                            request: record,
+                            draft,
+                            initialId,
+                          });
+                          return;
+                        }
+
+                        if (record.display_type === "site") {
+                          const initialId = resolveRequestEditorInitialId(record, "site");
+                          if (record.display_action !== "create" && !initialId) {
+                            antdMessage.error(
+                              "This site request is missing the existing site id. Please resubmit it from the site editor.",
+                            );
+                            return;
+                          }
+                          setRequestEditor({
+                            kind: "site",
+                            request: record,
+                            draft: buildSiteRequestDraft(record),
+                            initialId,
+                          });
+                          return;
+                        }
+
+                        if (record.display_type === "news") {
+                          setRequestEditor({
+                            kind: "news",
+                            request: record,
+                            draft: buildNewsRequestDraft(record),
+                          });
+                        }
+                      },
+                    }
+                  : {}
+              }
               columns={[
                 {
                   title: settingsMessages.requests.title,
                   dataIndex: "title",
                   key: "title",
-                  render: (value: string | undefined) => (
+                  render: (_value: string | undefined, record) => (
                     <p className="m-0 line-clamp-2 max-w-xl text-sm leading-6 text-slate-600">
-                      {value ?? settingsMessages.requests.noTitle}
+                      {record.display_title ?? formatRequestDisplayTitle(record, settingsMessages)}
                     </p>
                   ),
                 },
-                { title: settingsMessages.requests.type, dataIndex: "type", key: "type" },
+                {
+                  title: settingsMessages.requests.type,
+                  dataIndex: "type",
+                  key: "type",
+                  render: (_value: string | undefined, record) =>
+                    record.display_type ?? formatRequestDisplayType(record),
+                },
                 {
                   title: settingsMessages.requests.status,
                   dataIndex: "completed",
@@ -1949,14 +3347,65 @@ function getActivityRowKey(record: ActivityRecord) {
                   ),
                 },
                 {
-                  title: settingsMessages.requests.reviewer,
-                  dataIndex: "reviewer_comment",
-                  key: "reviewer_comment",
-                  render: (value: string | null | undefined) =>
-                    value && value.trim()
-                      ? value
-                      : settingsMessages.requests.noReviewerComment,
+                  title: canReviewRequests ? "Submitter" : settingsMessages.requests.reviewer,
+                  dataIndex: canReviewRequests ? "User" : "reviewer_comment",
+                  key: canReviewRequests ? "submitter" : "reviewer_comment",
+                  render: (value: string | null | undefined, record) =>
+                    canReviewRequests
+                      ? renderRequestSubmitter(record, "Unknown")
+                      : value && value.trim()
+                        ? value
+                        : settingsMessages.requests.noReviewerComment,
                 },
+                ...(canReviewRequests
+                  ? [{
+                      title: "Action",
+                      key: "action",
+                      render: (_value: unknown, record: RequestRecord) => (
+                        <div
+                          className="flex items-center gap-2"
+                          onClick={(event) => event.stopPropagation()}
+                        >
+                          <Tooltip title="Complete request">
+                            <Button
+                              type="text"
+                              shape="circle"
+                              icon={<CheckOutlined />}
+                              disabled={Boolean(record.completed)}
+                              loading={requestActionId === record.pkey}
+                              onClick={() => void handleReviewRequestAction(
+                                record,
+                                "Completed",
+                                "Request marked as completed.",
+                              )}
+                            />
+                          </Tooltip>
+                          <Popconfirm
+                            title="Deny this request?"
+                            okText="Deny"
+                            cancelText="Cancel"
+                            disabled={Boolean(record.completed)}
+                            onConfirm={() => handleReviewRequestAction(
+                              record,
+                              "Denied",
+                              "Request denied.",
+                            )}
+                          >
+                            <Tooltip title="Deny request">
+                              <Button
+                                type="text"
+                                danger
+                                shape="circle"
+                                icon={<CloseOutlined />}
+                                disabled={Boolean(record.completed)}
+                                loading={requestActionId === record.pkey}
+                              />
+                            </Tooltip>
+                          </Popconfirm>
+                        </div>
+                      ),
+                    }]
+                  : []),
               ]}
               expandable={{
                 expandedRowRender: (record) => (
@@ -1972,22 +3421,209 @@ function getActivityRowKey(record: ActivityRecord) {
                     </div>
                     <div>
                       <p className="text-sm font-medium text-slate-900 mb-1">
-                        {settingsMessages.requests.reviewer}
+                        {canReviewRequests ? "Submitter" : settingsMessages.requests.reviewer}
                       </p>
                       <p className="m-0">
-                        {record.reviewer_comment?.trim()
-                          ? record.reviewer_comment
-                          : settingsMessages.requests.noReviewerComment}
+                        {canReviewRequests
+                          ? renderRequestSubmitter(record, "Unknown")
+                          : record.reviewer_comment?.trim()
+                            ? record.reviewer_comment
+                            : settingsMessages.requests.noReviewerComment}
                       </p>
                     </div>
                   </div>
                 ),
-                rowExpandable: (record) => Boolean(record.description || record.reviewer_comment),
+                rowExpandable: (record) =>
+                  !canOpenRequestDraftEditor(record) &&
+                  Boolean(record.description || record.reviewer_comment),
               }}
             />
           ),
         },
+        {
+          key: "users",
+          label: formatTabLabel("Users", tabCounts.users),
+          children: (
+            <div className="space-y-4">
+              <Input.Search
+                allowClear
+                placeholder="Search by name or email"
+                value={adminUsersSearchDraft}
+                onChange={(event) => {
+                  setAdminUsersSearchDraft(event.target.value);
+                }}
+                onSearch={(value) => {
+                  setAdminUsersPagination({ current: 1 });
+                  setAdminUsersSearchDraft(value);
+                  setAdminUsersSearchQuery(value.trim());
+                }}
+              />
+              <Table<AdminUserRecord>
+                rowKey="pkey"
+                loading={tabLoading.users}
+                pagination={{
+                  current: adminUsersPagination.current,
+                  pageSize: 10,
+                  total: tabCounts.users ?? adminUsers.length,
+                  showSizeChanger: false,
+                  onChange: (page) => {
+                    setAdminUsersPagination({
+                      current: page,
+                    });
+                  },
+                }}
+                dataSource={adminUsers}
+                locale={{ emptyText: <Empty description="No users found." /> }}
+                columns={[
+                  {
+                    title: "Name",
+                    dataIndex: "name",
+                    key: "name",
+                    render: (value: string | null | undefined, record) => (
+                      <div className="flex items-center gap-3">
+                        <Avatar src={readString(asRecord(record), "icon") ?? undefined}>
+                          {(value?.trim() || record.email?.trim() || "U").slice(0, 1).toUpperCase()}
+                        </Avatar>
+                        <div className="min-w-0">
+                          <p className="m-0 truncate text-sm font-medium leading-6 text-slate-700">
+                            {value?.trim() || "Unknown user"}
+                          </p>
+                          <p className="m-0 truncate text-xs leading-5 text-slate-500">
+                            {record.email?.trim() || "N/A"}
+                          </p>
+                        </div>
+                      </div>
+                    ),
+                  },
+                  {
+                    title: "Permission",
+                    dataIndex: "Permission",
+                    key: "permission",
+                    filters: permissionOptions.map((option) => ({
+                      text: resolvePermissionDisplayName(option as unknown as Record<string, unknown>, "User"),
+                      value: classifyPermissionRecord(option as unknown as Record<string, unknown>),
+                    })),
+                    onFilter: (value, record) =>
+                      classifyPermissionRecord(asRecord(record.Permission)) === value,
+                    render: (value: Record<string, unknown> | null | undefined) => (
+                      <Tag color="blue">{resolvePermissionDisplayName(asRecord(value), "User")}</Tag>
+                    ),
+                  },
+                  {
+                    title: "Last signed in",
+                    dataIndex: "last_signed_in_time",
+                    key: "last_signed_in_time",
+                    render: (value: string | null | undefined) => formatDate(value, locale) ?? "N/A",
+                  },
+                  {
+                    title: "Action",
+                    key: "action",
+                    render: (_value: unknown, record) => {
+                      const currentPermission = asRecord(record.Permission);
+                      const currentPermissionPkey =
+                        readString(currentPermission, "pkey") ??
+                        permissionOptions.find(
+                          (option) =>
+                            readString(option as unknown as Record<string, unknown>, "type") ===
+                            readString(currentPermission, "type"),
+                        )?.pkey;
+                      const targetPermissionKind = classifyPermissionRecord(currentPermission);
+                      const disabled =
+                        userPermissionActionId === record.pkey ||
+                        record.pkey === profileId ||
+                        (actorPermissionKind === "moderator" && targetPermissionKind === "admin");
+
+                      return (
+                        <div onClick={(event) => event.stopPropagation()}>
+                          <Select
+                            value={currentPermissionPkey ?? undefined}
+                            placeholder="Set permission"
+                            style={{ width: 180 }}
+                            loading={userPermissionActionId === record.pkey}
+                            disabled={disabled}
+                            options={assignablePermissionOptions.map((option) => ({
+                              label: option.name ?? option.type ?? option.pkey,
+                              value: option.pkey,
+                            }))}
+                            onChange={(value) => void handleUserPermissionChange(record, value)}
+                          />
+                        </div>
+                      );
+                    },
+                  },
+                ]}
+              />
+            </div>
+          ),
+        },
       ];
+
+  const adminTabKeys = new Set(["request", "unpublished", "users"]);
+  const currentUserTabItems = tabItems.filter((tab) => !adminTabKeys.has(tab.key));
+  const adminTabItems = tabItems.filter((tab) => adminTabKeys.has(tab.key));
+  const visibleTabItems =
+    !watchOnly && canReviewRequests
+      ? actionScope === "admin"
+        ? adminTabItems
+        : currentUserTabItems
+      : tabItems;
+
+  React.useEffect(() => {
+    if (initializedActionScopeRef.current) {
+      return;
+    }
+
+    if (watchOnly) {
+      initializedActionScopeRef.current = true;
+      return;
+    }
+
+    if (!canReviewRequests) {
+      return;
+    }
+
+    initializedActionScopeRef.current = true;
+    setActionScope("admin");
+  }, [canReviewRequests, watchOnly]);
+
+  React.useEffect(() => {
+    if (watchOnly || !canReviewRequests) {
+      return;
+    }
+
+    const nextVisibleTabs = actionScope === "admin" ? adminTabItems : currentUserTabItems;
+    if (!nextVisibleTabs.length) {
+      return;
+    }
+
+    if (!nextVisibleTabs.some((tab) => tab.key === activeTab)) {
+      setActiveTab(nextVisibleTabs[0].key);
+    }
+  }, [actionScope, activeTab, adminTabItems, canReviewRequests, currentUserTabItems, watchOnly]);
+
+  React.useEffect(() => {
+    if (activeTab !== "users") {
+      return;
+    }
+
+    void loadAdminUsers();
+  }, [activeTab, adminUsersPagination.current, adminUsersSearchQuery]);
+
+  React.useEffect(() => {
+    if (activeTab !== "users") {
+      return;
+    }
+
+    const timeoutId = window.setTimeout(() => {
+      const trimmed = adminUsersSearchDraft.trim();
+      setAdminUsersPagination((current) => (
+        current.current === 1 ? current : { current: 1 }
+      ));
+      setAdminUsersSearchQuery((current) => (current === trimmed ? current : trimmed));
+    }, 250);
+
+    return () => window.clearTimeout(timeoutId);
+  }, [activeTab, adminUsersSearchDraft]);
 
   // Feedback modal
   const feedbackModal = (
@@ -2109,7 +3745,7 @@ function getActivityRowKey(record: ActivityRecord) {
           {/* Vertical Tab Navigation */}
           <div className="rounded-[1.25rem] border border-slate-100 bg-[#fbfefe]">
             <nav className="flex flex-col">
-              {tabItems.map((tab) => (
+              {visibleTabItems.map((tab) => (
                 <button
                   key={tab.key}
                   type="button"
@@ -2129,12 +3765,14 @@ function getActivityRowKey(record: ActivityRecord) {
 
           {/* Tab Content */}
           <div className="rounded-[1.5rem] border border-[#d9eeee] bg-white p-6 shadow-[0_20px_50px_rgba(15,23,42,0.07)]">
-            {tabItems.find((tab) => tab.key === activeTab)?.children}
+            {visibleTabItems.find((tab) => tab.key === activeTab)?.children}
           </div>
         </div>
       )}
 
       {/* Modals */}
+      {requestEditorModal}
+      {adminEntityEditorModal}
       {feedbackModal}
       {deleteAccountModal}
     </section>

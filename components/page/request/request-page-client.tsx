@@ -4,7 +4,7 @@ import Link from "next/link";
 import { App as AntdApp, Button, Form, Input, Select, Table } from "antd";
 import React from "react";
 
-import { MarkdownContent } from "@/components/page/shared/markdown-content";
+import { MarkdownEditorPreview } from "@/components/page/shared/markdown-content";
 import { useAuth } from "@/components/providers/auth-provider";
 import { useLocale } from "@/components/providers/locale-provider";
 import { PageIntro } from "@/components/page/shared/page-intro";
@@ -70,6 +70,14 @@ function mergeSelectedLookupOption(
     : incoming;
 }
 
+function buildCurrentPageLink(label: string) {
+  if (typeof window === "undefined") {
+    return label;
+  }
+
+  return `[${label}](${window.location.href})`;
+}
+
 export function RequestPageClient({
   initialType,
   showIntro = true,
@@ -92,7 +100,7 @@ export function RequestPageClient({
   const selectedType = React.useMemo(() => {
     return messages.typeOptions.some((option) => option.value === initialType)
       ? initialType
-      : "brand";
+      : "others";
   }, [initialType, messages.typeOptions]);
 
   const loadRequests = React.useCallback(async () => {
@@ -211,13 +219,26 @@ export function RequestPageClient({
           : null;
       const description =
         values.type === "family" && selectedBrand
-          ? `${messages.brandLinkedPrefix}${selectedBrand.label} (${selectedBrand.value})\n\n${values.description}`
-          : values.description;
+          ? [
+              `${messages.brandLinkedPrefix}${selectedBrand.label} (${selectedBrand.value})`,
+              `Page: ${buildCurrentPageLink(selectedBrand.label)}`,
+              "",
+              values.description,
+            ].join("\n")
+          : [
+              `Page: ${buildCurrentPageLink("Request page")}`,
+              "",
+              values.description,
+            ].join("\n");
 
       await fetchBackendWithAuth("/request/create", {
         method: "POST",
         body: JSON.stringify({
           type: values.type,
+          title:
+            values.type === "family" && selectedBrand
+              ? `Request to change: ${selectedBrand.label}`
+              : `Request: ${values.type}`,
           description,
         }),
       });
@@ -324,22 +345,22 @@ export function RequestPageClient({
               </Form.Item>
             ) : null}
 
-            <Form.Item
-              name="description"
-              label={messages.descriptionLabel}
-              rules={[{ required: true, message: messages.descriptionRequired }]}
-            >
-              <Input.TextArea
-                rows={10}
-                placeholder={messages.descriptionPlaceholder}
-              />
-            </Form.Item>
-
-            {descriptionPreview?.trim() ? (
-              <div className="rounded-[1.25rem] border border-[#d9eeee] bg-[#fbffff] p-5">
-                <MarkdownContent content={descriptionPreview} />
-              </div>
-            ) : null}
+            <MarkdownEditorPreview
+              preview={descriptionPreview}
+              editor={(
+                <Form.Item
+                  name="description"
+                  label={messages.descriptionLabel}
+                  rules={[{ required: true, message: messages.descriptionRequired }]}
+                  className="mb-0"
+                >
+                  <Input.TextArea
+                    rows={10}
+                    placeholder={messages.descriptionPlaceholder}
+                  />
+                </Form.Item>
+              )}
+            />
 
             <Button
               type="primary"

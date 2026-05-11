@@ -10,6 +10,7 @@ import { BrandDetailTabs } from "@/components/page/brand/brand-detail-tabs";
 import { DetailHeroStats } from "@/components/page/shared/detail-hero-stats";
 import { EntitySocialActions } from "@/components/page/shared/entity-social-actions";
 import { EntityImageCarousel } from "@/components/page/shared/entity-image-carousel";
+import { ItemFamilyManagementPanel } from "@/components/page/shared/item-family-management-panel";
 import { EntityManagementPanel } from "@/components/page/shared/entity-management-panel";
 import {
   EntityExperienceBundle,
@@ -36,6 +37,7 @@ type BrandDetailPageProps = {
   trendData: EntityRecord | null;
   keywordNews: EntityRecord | null;
   currentView: "info" | "family" | "discussion" | "analytics";
+  isPreview?: boolean;
 };
 
 function readNumber(value: unknown) {
@@ -80,6 +82,12 @@ function readAverageRating(source: EntityRecord | null, key?: string) {
   const avg = root ? readObject(root, "_avg") : null;
   const rating = avg ? readNumber(avg.rating) : null;
   return rating !== null ? rating / 2 : null;
+}
+
+function readAggregateCount(source: EntityRecord | null, key?: string) {
+  const root = key ? readObject(source, key) : source;
+  const count = root ? readNumber(root._count) : null;
+  return count !== null ? count : null;
 }
 
 function getHref(url: string | null) {
@@ -572,6 +580,7 @@ export function BrandDetailPage({
   trendData,
   keywordNews,
   currentView,
+  isPreview = false,
 }: BrandDetailPageProps) {
   const title = entity ? resolveEntityTitle(entity, "Brand detail") : "Brand detail";
   const images = resolveEntityImages(entity);
@@ -595,9 +604,9 @@ export function BrandDetailPage({
   const watchers = readNumber(social?.watchings) ?? 0;
   const likes = readNumber(social?.likecount) ?? 0;
   const comments = readNumber(social?.commentcount) ?? 0;
-  const reviews = readNumber(social?.reviewcount) ?? 0;
+  const reviews = readAggregateCount(social, "ratings") ?? (readNumber(social?.reviewcount) ?? 0);
   const viewCount = readNumber(views?.count) ?? 0;
-  const discussionCount = comments + reviews;
+  const discussionCount = comments;
   const dimTargetId = `brand-detail-content-${entityId}`;
   const heroStats = [
     { label: "watching", value: watchers.toLocaleString(), kind: "watching" },
@@ -605,6 +614,7 @@ export function BrandDetailPage({
       label: "rating",
       value: siteRating !== null ? siteRating.toFixed(2) : "N/A",
       kind: "rating",
+      count: reviews,
     },
     { label: "likes", value: likes.toLocaleString(), kind: "likes" },
     { label: "comments", value: comments.toLocaleString(), kind: "comments" },
@@ -616,6 +626,7 @@ export function BrandDetailPage({
       : currentView === "analytics"
         ? "analytics"
         : "family";
+  const showInteractivePanels = !isPreview;
   const familyHref = buildBrandPath(
     entityId,
     "family",
@@ -671,11 +682,13 @@ export function BrandDetailPage({
                         </Button>
                       ) : null}
                     </div>
-                    <EntitySocialActions
-                      entityId={entityId}
-                      entityType="brand"
-                      className="border border-[#d4f1f1] bg-[linear-gradient(180deg,#fbffff,#f1fbfb)] p-0 shadow-none"
-                    />
+                    {showInteractivePanels ? (
+                      <EntitySocialActions
+                        entityId={entityId}
+                        entityType="brand"
+                        className="border border-[#d4f1f1] bg-[linear-gradient(180deg,#fbffff,#f1fbfb)] p-0 shadow-none"
+                      />
+                    ) : null}
                   </div>
                 </div>
 
@@ -696,15 +709,25 @@ export function BrandDetailPage({
                           title
                         )}
                       </h1>
-                      <EntityManagementPanel
-                        kind="brand"
-                        entityId={entityId}
-                        entityTitle={title}
-                        entity={entity}
-                        variant="inline"
-                        editorClassName="basis-full"
-                        dimTargetId={dimTargetId}
-                      />
+                      {showInteractivePanels ? (
+                        <EntityManagementPanel
+                          kind="brand"
+                          entityId={entityId}
+                          entityTitle={title}
+                          entity={entity}
+                          variant="inline"
+                          editorMode="modal"
+                          editorClassName="basis-full"
+                          dimTargetId={dimTargetId}
+                          extraEditorContent={(
+                            <ItemFamilyManagementPanel
+                              brandId={entityId}
+                              families={families}
+                              selectedFamilyId={selectedFamilyId}
+                            />
+                          )}
+                        />
+                      ) : null}
                     </div>
 
                     <div data-edit-dim={dimTargetId}>
@@ -804,14 +827,16 @@ export function BrandDetailPage({
             data-edit-dim={dimTargetId}
             className="border border-[#bfecec] bg-[linear-gradient(180deg,#ffffff,#f6fdfd)] p-6 shadow-[0_24px_60px_rgba(0,179,179,0.10)]"
           >
-            <BrandDetailTabs
-              entityId={entityId}
-              activeTab={activeTab}
-              familyHref={familyHref}
-              initialDiscussionCount={discussionCount}
-            />
+            {showInteractivePanels ? (
+              <BrandDetailTabs
+                entityId={entityId}
+                activeTab={activeTab}
+                familyHref={familyHref}
+                initialDiscussionCount={discussionCount}
+              />
+            ) : null}
 
-            <div className="mt-6">
+            <div className={showInteractivePanels ? "mt-6" : undefined}>
               {currentView === "analytics"
                 ? (
                   <BrandAnalyticsSection

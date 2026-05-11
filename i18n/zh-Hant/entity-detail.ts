@@ -18,30 +18,34 @@ export const entityDetailZhHant = {
     },
   },
   heroStats: {
-    tooltip(stat: { kind?: string; label: string; value: string }) {
+    tooltip(stat: { kind?: string; label: string; value: string; count?: number | null }) {
       const token = (stat.kind ?? stat.label).trim().toLowerCase();
       const value = stat.value.trim();
+      const count =
+        typeof stat.count === "number" && Number.isFinite(stat.count)
+          ? stat.count.toLocaleString()
+          : null;
 
       if (token.includes("watch")) {
-        return `${value} 位使用者正在追蹤`;
+        return `目前有 ${value} 位使用者追蹤此項目。`;
       }
       if (token.includes("rating")) {
-        return `平均評分：${value}`;
+        return count ? `平均評分為 ${value}，共 ${count} 筆評分。` : `平均評分為 ${value}。`;
       }
       if (token.includes("comment")) {
-        return `${value} 則留言`;
+        return `目前共有 ${value} 則留言。`;
       }
       if (token.includes("view")) {
-        return `${value} 次瀏覽`;
+        return `目前共有 ${value} 次瀏覽。`;
       }
       if (token.includes("like")) {
-        return `${value} 個喜歡`;
+        return `目前有 ${value} 位使用者表示喜歡。`;
       }
       if (token.includes("review")) {
-        return `${value} 則評論`;
+        return `目前共有 ${value} 則評論。`;
       }
       if (token.includes("news")) {
-        return `${value} 則相關新聞`;
+        return `目前有 ${value} 則相關新聞。`;
       }
 
       return `${stat.label}：${value}`;

@@ -54,6 +54,7 @@ export function ItemDiscussionPanel({
       initialExperiences={initialExperiences}
       copy={itemDiscussionCopy}
       countEventName="item-discussion-count"
+      countMode="comments"
     />
   );
 }

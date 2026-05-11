@@ -159,10 +159,10 @@ export const appZhHant = {
   },
   request: {
     eyebrow: "請求",
-    title: "請求新增商家、品牌或商品家族",
+    title: "請求新增商品家族或送出其他回饋",
     description:
       "這個路由已恢復舊版 StingyMouse 的請求流程。登入使用者可以直接向既有後端提交目錄缺漏或其他回饋。",
-    newRequest: "新增請求",
+    newRequest: "送出其他請求",
     newRequestDescription:
       "告訴我們缺少了什麼，並附上連結、名稱或其他能幫助審核的背景資訊。",
     signInPrompt: "登入後即可提交請求。",
@@ -200,8 +200,6 @@ export const appZhHant = {
     noDescription: "未提供描述。",
     noReviewerComment: "目前尚無審核者留言。",
     typeOptions: [
-      { value: "site", label: "新增商家／商店" },
-      { value: "brand", label: "新增品牌" },
       { value: "family", label: "新增商品家族" },
       { value: "others", label: "其他" },
     ],
@@ -351,7 +349,7 @@ export const appZhHant = {
     uploadTypeError: "這裡只支援上傳圖片。",
     uploadSizeError: "每張圖片都必須小於 5MB。",
     uploadUrlError: "無法取得所選圖片的上傳網址。",
-    submitSuccess: "商品已提交，等待審核。",
+    submitSuccess: "商品已建立。",
     updateSuccess: "商品已更新。",
     submitError: "無法提交這筆商品資料。",
     searching: "搜尋中...",
@@ -376,6 +374,7 @@ export const appZhHant = {
       modelLabel: "型號",
       modelPlaceholder: "型號",
       scrapingLabel: "允許抓取",
+      scrapingTooltip: "允許 StingyMouse 在支援的情況下，透過自動化資料來源更新這筆商品資訊。",
       barcodeTypeLabel: "條碼類型",
       barcodeTypePlaceholder: "選擇條碼類型",
       barcodeLabel: "條碼",
@@ -412,7 +411,7 @@ export const appZhHant = {
     actions: {
       next: "下一步",
       previous: "上一步",
-      submit: "送出審核",
+      submit: "建立商品",
       update: "儲存變更",
       addAnother: "再新增一筆商品",
       browseItems: "瀏覽商品",
@@ -429,9 +428,9 @@ export const appZhHant = {
       noResources: "尚未加入資源。",
     },
     completion: {
-      title: "商品已送出審核",
+      title: "商品已建立",
       description:
-        "這筆商品已進入審核流程。你可以繼續新增商品、瀏覽商品目錄，或在有 ID 時開啟商品頁。",
+        "這筆商品已公開。你可以繼續新增商品、瀏覽商品目錄，或在有 ID 時開啟商品頁。",
     },
   },
   entityCreate: {
@@ -443,7 +442,7 @@ export const appZhHant = {
       news: "建立新聞",
       item: "建立商品",
       event: "建立活動",
-      request: "建立請求",
+      request: "送出其他請求",
     },
     item: {
       title: "建立商品",
@@ -507,10 +506,13 @@ export const appZhHant = {
       buyingConditionLabel: "特殊身分",
       buyingConditionPlaceholder: "選擇一個或多個身分",
       siteLabel: "商家",
+      siteCreateLinkLabel: "找不到？送出建立請求",
       sitePlaceholder: "搜尋商家",
       itemLabel: "商品",
+      itemCreateLinkLabel: "找不到？送出建立請求",
       itemPlaceholder: "搜尋商品",
       eventLabel: "活動",
+      eventCreateLinkLabel: "找不到？建立一個",
       eventPlaceholder: "搜尋活動",
       timedLabel: "這是一個限時內容",
       startLabel: "開始時間",
@@ -542,8 +544,8 @@ export const appZhHant = {
     actions: {
       next: "下一步",
       previous: "上一步",
-      submit: "送出審核",
-      create: "送出審核",
+      submit: "公開發布新聞",
+      create: "公開發布新聞",
       update: "儲存變更",
       addAnother: "再新增一則新聞",
       browseNews: "瀏覽新聞",
@@ -558,17 +560,17 @@ export const appZhHant = {
       noImages: "尚未加入圖片。",
     },
     completion: {
-      title: "新聞已送出審核",
+      title: "新聞已發布",
       description:
-        "這則新聞已進入審核流程。你可以繼續新增新聞、瀏覽新聞列表，或在有 ID 時開啟詳情頁。",
+        "這則新聞已公開發布。你可以繼續新增新聞、瀏覽新聞列表，或在有 ID 時開啟詳情頁。",
     },
   },
   search: {
     eyebrow: "搜尋",
-    title: "搜尋 StingyMouse",
+    title: "搜尋優惠、商品、商家與品牌",
     description: "請至少輸入 {minimum} 個字元，以搜尋新聞、商品、商家與品牌。",
     intro:
-      "舊版搜尋路由已重新啟用。當你輸入較長的關鍵字後，這個頁面會直接從既有後端查詢四種結果群組。",
+      "在同一個頁面搜尋整個 StingyMouse 目錄。當關鍵字長度足夠時，系統會直接從既有後端查詢新聞、商品、商家與品牌。",
     resultsTitle: '「{keyword}」的搜尋結果',
     resultsDescription:
       "舊版分頁搜尋體驗已回到 Next.js，並直接使用既有 StingyMouse 搜尋端點。",

@@ -36,7 +36,7 @@ export const newsDetailEn = {
       analytics: "Analytics",
     },
     cta: {
-      goToDeal: "Go To Deal",
+      goToDeal: "Visit Source",
       noOutboundLink: "No outbound merchant link is attached to this post.",
     },
   },

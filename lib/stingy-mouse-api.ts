@@ -105,6 +105,49 @@ type ApiEnvelope<T> = {
   data: T;
 };
 
+function readRecordNumber(value: unknown) {
+  if (typeof value === "number") {
+    return value;
+  }
+
+  if (typeof value === "string") {
+    const parsed = Number(value);
+    return Number.isFinite(parsed) ? parsed : null;
+  }
+
+  return null;
+}
+
+function normalizeNewsDetailRecord(entity: EntityRecord | null) {
+  if (!entity) {
+    return entity;
+  }
+
+  const social =
+    typeof entity.social === "object" && entity.social
+      ? (entity.social as EntityRecord)
+      : null;
+
+  if (!social) {
+    return entity;
+  }
+
+  const commentCount = readRecordNumber(social.commentcount);
+  const reviewCount = readRecordNumber(social.reviewcount);
+
+  if (commentCount === null || reviewCount === null || commentCount < reviewCount) {
+    return entity;
+  }
+
+  return {
+    ...entity,
+    social: {
+      ...social,
+      commentcount: commentCount - reviewCount,
+    },
+  };
+}
+
 const backendOrigin = (
   process.env.NEXT_PUBLIC_BACKEND_ORIGIN ??
   process.env.BACKEND_ORIGIN ??
@@ -522,7 +565,7 @@ export async function getNewsDetail(id: string, trackView = true) {
     `/news/detail/${id}${trackView ? "" : "?trackView=false"}`,
   );
 
-  return unwrapData(response);
+  return normalizeNewsDetailRecord(unwrapData(response));
 }
 
 export async function getItemRatingStats(itemId: string) {

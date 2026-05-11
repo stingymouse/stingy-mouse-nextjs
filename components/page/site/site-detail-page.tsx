@@ -42,6 +42,7 @@ type SiteDetailPageProps = {
   categories: EntityRecord[];
   selectedCategory: EntityRecord | null;
   selectedCategoryItems: EntityRecord[];
+  isPreview?: boolean;
 };
 
 function readNumber(value: unknown) {
@@ -86,6 +87,12 @@ function readAverageRating(source: EntityRecord | null, key?: string) {
   const avg = root ? readObject(root, "_avg") : null;
   const rating = avg ? readNumber(avg.rating) : null;
   return rating !== null ? rating / 2 : null;
+}
+
+function readAggregateCount(source: EntityRecord | null, key?: string) {
+  const root = key ? readObject(source, key) : source;
+  const count = root ? readNumber(root._count) : null;
+  return count !== null ? count : null;
 }
 
 function readNestedName(value: unknown) {
@@ -543,6 +550,7 @@ export function SiteDetailPage({
   categories,
   selectedCategory,
   selectedCategoryItems,
+  isPreview = false,
 }: SiteDetailPageProps) {
   const title = entity ? resolveEntityTitle(entity, "Site detail") : "Site detail";
   const images = resolveEntityImages(entity);
@@ -556,8 +564,9 @@ export function SiteDetailPage({
   const recentArticles = readKeywordArticles(keywordNews).slice(0, 8);
   const social = readObject(entity, "social");
   const views = readObject(social, "views");
-  const discussionCount =
-    (readNumber(social?.commentcount) ?? 0) + (readNumber(social?.reviewcount) ?? 0);
+  const commentCount = readNumber(social?.commentcount) ?? 0;
+  const discussionCount = commentCount;
+  const reviewCount = readAggregateCount(social, "ratings") ?? (readNumber(social?.reviewcount) ?? 0);
   const dimTargetId = `site-detail-content-${entityId}`;
   const heroStats = [
     {
@@ -572,6 +581,7 @@ export function SiteDetailPage({
         return rating !== null ? rating.toFixed(2) : "N/A";
       })(),
       kind: "rating",
+      count: reviewCount,
     },
     {
       label: "likes",
@@ -580,7 +590,7 @@ export function SiteDetailPage({
     },
     {
       label: "comments",
-      value: (readNumber(social?.commentcount) ?? 0).toLocaleString(),
+      value: commentCount.toLocaleString(),
       kind: "comments",
     },
     {
@@ -595,6 +605,7 @@ export function SiteDetailPage({
       : currentView === "analytics"
         ? "analytics"
         : "news";
+  const showInteractivePanels = !isPreview;
 
   return (
     <section className="relative pt-8 lg:pt-10">
@@ -644,11 +655,13 @@ export function SiteDetailPage({
                         </Button>
                       ) : null}
                     </div>
-                    <EntitySocialActions
-                      entityId={entityId}
-                      entityType="site"
-                      className="border border-[#d4f1f1] bg-[linear-gradient(180deg,#fbffff,#f1fbfb)] p-0 shadow-none"
-                    />
+                    {showInteractivePanels ? (
+                      <EntitySocialActions
+                        entityId={entityId}
+                        entityType="site"
+                        className="border border-[#d4f1f1] bg-[linear-gradient(180deg,#fbffff,#f1fbfb)] p-0 shadow-none"
+                      />
+                    ) : null}
                   </div>
                 </div>
 
@@ -669,15 +682,18 @@ export function SiteDetailPage({
                           title
                         )}
                       </h1>
-                      <EntityManagementPanel
-                        kind="site"
-                        entityId={entityId}
-                        entityTitle={title}
-                        entity={entity}
-                        variant="inline"
-                        editorClassName="basis-full"
-                        dimTargetId={dimTargetId}
-                      />
+                      {showInteractivePanels ? (
+                        <EntityManagementPanel
+                          kind="site"
+                          entityId={entityId}
+                          entityTitle={title}
+                          entity={entity}
+                          variant="inline"
+                          editorMode="modal"
+                          editorClassName="basis-full"
+                          dimTargetId={dimTargetId}
+                        />
+                      ) : null}
                     </div>
 
                     <div data-edit-dim={dimTargetId}>
@@ -779,13 +795,15 @@ export function SiteDetailPage({
             data-edit-dim={dimTargetId}
             className="border border-[#bfecec] bg-[linear-gradient(180deg,#ffffff,#f6fdfd)] p-6 shadow-[0_24px_60px_rgba(0,179,179,0.10)]"
           >
-            <SiteDetailTabs
-              entityId={entityId}
-              activeTab={activeTab}
-              initialDiscussionCount={discussionCount}
-            />
+            {showInteractivePanels ? (
+              <SiteDetailTabs
+                entityId={entityId}
+                activeTab={activeTab}
+                initialDiscussionCount={discussionCount}
+              />
+            ) : null}
 
-            <div className="mt-6">
+            <div className={showInteractivePanels ? "mt-6" : undefined}>
           {currentView === "news"
             ? renderNewsPanel(entityId, newsList, currentNewsPage)
             : currentView === "categories"

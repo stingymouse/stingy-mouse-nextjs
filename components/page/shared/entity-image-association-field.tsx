@@ -117,9 +117,8 @@ export function EntityImageAssociationField({
             }}
           >
             {typeof maxCount === "number" && fileList.length >= maxCount ? null : (
-              <div className="px-2 text-center text-sm text-slate-600">
-                <PlusOutlined className="mb-2 block text-base" />
-                {uploadButtonLabel}
+              <div className="flex h-full min-h-[6.5rem] items-center justify-center px-0 text-center text-sm text-slate-600">
+                <PlusOutlined className="block text-lg" />
               </div>
             )}
           </Upload>

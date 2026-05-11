@@ -21,6 +21,7 @@ export function NewsDiscussionPanel({
       initialExperiences={initialExperiences}
       copy={newsDetailEn.discussion}
       countEventName="news-discussion-count"
+      countMode="comments_excluding_reviews"
     />
   );
 }

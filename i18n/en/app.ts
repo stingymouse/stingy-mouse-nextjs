@@ -159,10 +159,10 @@ export const appEn = {
   },
   request: {
     eyebrow: "Request",
-    title: "Request a new site, brand, or item family",
+    title: "Request a new item family or send other feedback",
     description:
       "This route now restores the legacy StingyMouse request flow. Signed-in users can submit catalog gaps or other feedback directly to the existing backend.",
-    newRequest: "New Request",
+    newRequest: "Send other requests",
     newRequestDescription:
       "Tell us what is missing and include any links, names, or context that would help moderation review it quickly.",
     signInPrompt: "Sign in to submit a request.",
@@ -200,8 +200,6 @@ export const appEn = {
     noDescription: "No description provided.",
     noReviewerComment: "No reviewer comment yet.",
     typeOptions: [
-      { value: "site", label: "Add a Site / Store" },
-      { value: "brand", label: "Add a Brand" },
       { value: "family", label: "Add an Item Family" },
       { value: "others", label: "Others" },
     ],
@@ -355,7 +353,7 @@ export const appEn = {
     uploadTypeError: "Only image uploads are supported here.",
     uploadSizeError: "Each image must be smaller than 5MB.",
     uploadUrlError: "We couldn't get upload URLs for the selected images.",
-    submitSuccess: "Item submitted for review.",
+    submitSuccess: "Item created.",
     updateSuccess: "Item updated.",
     submitError: "We couldn't submit this item.",
     searching: "Searching...",
@@ -380,6 +378,7 @@ export const appEn = {
       modelLabel: "Model number",
       modelPlaceholder: "Model number",
       scrapingLabel: "Allow scraping",
+      scrapingTooltip: "Allow StingyMouse to refresh this item with supported automated data sources when available.",
       barcodeTypeLabel: "Barcode type",
       barcodeTypePlaceholder: "Choose a barcode type",
       barcodeLabel: "Barcode",
@@ -416,7 +415,7 @@ export const appEn = {
     actions: {
       next: "Next",
       previous: "Previous",
-      submit: "Submit for Review",
+      submit: "Create Item",
       update: "Save Changes",
       addAnother: "Add Another Item",
       browseItems: "Browse Items",
@@ -433,9 +432,9 @@ export const appEn = {
       noResources: "No resources added yet.",
     },
     completion: {
-      title: "Item sent for review",
+      title: "Item created",
       description:
-        "Your item submission is now in the moderation queue. You can add another item, browse the catalog, or open the item page when an ID is available.",
+        "Your item is now live. You can add another item, browse the catalog, or open the item page when an ID is available.",
     },
   },
   entityCreate: {
@@ -447,7 +446,7 @@ export const appEn = {
       news: "Post News",
       item: "Add Item",
       event: "Share Event",
-      request: "Send Request",
+      request: "Send other requests",
     },
     item: {
       title: "Add Item",
@@ -511,10 +510,13 @@ export const appEn = {
       buyingConditionLabel: "Special Occupation",
       buyingConditionPlaceholder: "Select one or more occupations",
       siteLabel: "Site",
+      siteCreateLinkLabel: "Can't find it? Create request",
       sitePlaceholder: "Search sites",
       itemLabel: "Item",
+      itemCreateLinkLabel: "Can't find it? Create request",
       itemPlaceholder: "Search items",
       eventLabel: "Event",
+      eventCreateLinkLabel: "Can't find it? Create one",
       eventPlaceholder: "Search events",
       timedLabel: "This is time-limited",
       startLabel: "Start time",
@@ -546,8 +548,8 @@ export const appEn = {
     actions: {
       next: "Next",
       previous: "Previous",
-      submit: "Submit for Review",
-      create: "Submit for Review",
+      submit: "Post News Publicly",
+      create: "Post News Publicly",
       update: "Save Changes",
       addAnother: "Post Another News",
       browseNews: "Browse News",
@@ -562,17 +564,17 @@ export const appEn = {
       noImages: "No images added yet.",
     },
     completion: {
-      title: "News sent for review",
+      title: "News posted",
       description:
-        "Your news post is now in the moderation queue. You can post another one, browse the feed, or open the detail page when an ID is available.",
+        "Your news post is now live. You can post another one, browse the feed, or open the detail page when an ID is available.",
     },
   },
   search: {
     eyebrow: "Search",
-    title: "Search StingyMouse",
-    description: "Enter at least {minimum} characters to search across news, items, sites, and brands.",
+    title: "Search Deals, Items, Stores, and Brands",
+    description: "Enter at least {minimum} characters to search across news, items, stores, and brands.",
     intro:
-      "The legacy search route is live again. Once you enter a longer keyword, this page will query all four result groups directly from the existing backend.",
+      "Search the full StingyMouse catalog from one place. Once your keyword is long enough, we query news, items, stores, and brands directly from the existing backend.",
     resultsTitle: 'Results for "{keyword}"',
     resultsDescription:
       "The old tabbed search experience is back in Next.js, using the existing StingyMouse search endpoints.",

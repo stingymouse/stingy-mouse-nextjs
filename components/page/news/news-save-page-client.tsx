@@ -15,8 +15,11 @@ import {
 } from "antd";
 import React from "react";
 
+import { NewsDetailPage } from "@/components/page/news/news-detail-page";
 import { EntityImageAssociationField } from "@/components/page/shared/entity-image-association-field";
-import { MarkdownContent } from "@/components/page/shared/markdown-content";
+import {
+  MarkdownEditorPreview,
+} from "@/components/page/shared/markdown-content";
 import { useAuth } from "@/components/providers/auth-provider";
 import { useLocale } from "@/components/providers/locale-provider";
 import { PageIntro } from "@/components/page/shared/page-intro";
@@ -30,13 +33,16 @@ import {
   uploadManagedImages,
 } from "@/lib/entity-image-files";
 import { canEditEntity } from "@/lib/entity-management";
-import { resolveEntityId } from "@/lib/stingy-mouse-api";
+import { EntityRecord, resolveEntityId } from "@/lib/stingy-mouse-api";
 
 type NewsSavePageClientProps = {
   initialType: string;
   initialId?: string | null;
   showIntro?: boolean;
   footerAction?: React.ReactNode;
+  onViewNews?: () => void;
+  submitActionLabel?: string;
+  initialDraft?: Partial<NewsFormValues> & { images?: string[] } | null;
 };
 
 type OptionRecord = Record<string, unknown>;
@@ -79,28 +85,8 @@ type NewsFormValues = {
   description: string;
 };
 
-function formatOptionalMoney(value: string | undefined) {
-  if (!value?.trim()) {
-    return "—";
-  }
-
-  return `$${value.trim()}`;
-}
-
-function formatDateTimeLabel(value: string | undefined) {
-  if (!value?.trim()) {
-    return "—";
-  }
-
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) {
-    return value;
-  }
-
-  return new Intl.DateTimeFormat(undefined, {
-    dateStyle: "medium",
-    timeStyle: "short",
-  }).format(date);
+function sanitizeString(value: unknown) {
+  return typeof value === "string" ? value.trim() : "";
 }
 
 function asRecord(value: unknown): Record<string, unknown> | null {
@@ -250,6 +236,82 @@ function parseOptionalNumber(value: string | undefined) {
   return Number.isFinite(parsed) ? parsed : null;
 }
 
+function buildPreviewNewsEntity({
+  values,
+  selectedSiteLabel,
+  selectedItemLabel,
+  selectedConditionLabel,
+  selectedEventLabel,
+  selectedBuyingConditions,
+  previewImageUrls,
+  authorName,
+}: {
+  values: NewsFormValues;
+  selectedSiteLabel: string;
+  selectedItemLabel: string;
+  selectedConditionLabel: string;
+  selectedEventLabel: string;
+  selectedBuyingConditions: string[];
+  previewImageUrls: Array<{ url: string }>;
+  authorName: string | null;
+}): EntityRecord {
+  const now = new Date().toISOString();
+  const previewRating = values.pkey ? null : values.rating;
+
+  return {
+    pkey: values.pkey ?? "preview-news",
+    title: sanitizeString(values.title) || "Untitled news post",
+    description: sanitizeString(values.description) || "No description provided.",
+    price: parseOptionalNumber(values.price),
+    shipping: parseOptionalNumber(values.shipping),
+    formal_price: parseOptionalNumber(values.formal_price),
+    formal_shipping: parseOptionalNumber(values.formal_shipping),
+    link: sanitizeString(values.link) || null,
+    YMMV: Boolean(values.YMMV),
+    expired: false,
+    buying_condition: selectedBuyingConditions,
+    created_at: toIsoDateTime(values.start_time) ?? now,
+    updated_at: now,
+    media: previewImageUrls.map((image) => image.url),
+    Condition:
+      selectedConditionLabel !== "—"
+        ? { pkey: values.condition, name: selectedConditionLabel }
+        : null,
+    Site:
+      selectedSiteLabel !== "—"
+        ? { pkey: values.site, name: selectedSiteLabel }
+        : null,
+    Item:
+      selectedItemLabel !== "—"
+        ? {
+            pkey: values.item,
+            name: selectedItemLabel,
+          }
+        : null,
+    Event:
+      selectedEventLabel !== "—"
+        ? { pkey: values.event, name: selectedEventLabel }
+        : null,
+    User: authorName ? { name: authorName } : null,
+    social: {
+      views: { count: 0 },
+      commentcount: 0,
+      likecount: 0,
+      watchings: 0,
+      reviewcount: previewRating ? 1 : 0,
+      ratings: previewRating
+        ? {
+            _avg: { rating: previewRating * 2 },
+            _count: 1,
+          }
+        : {
+            _avg: { rating: 0 },
+            _count: 0,
+          },
+    },
+  };
+}
+
 function extractSubmittedNewsId(payload: unknown) {
   const record = asRecord(payload);
   if (!record) {
@@ -264,6 +326,9 @@ export function NewsSavePageClient({
   initialId = null,
   showIntro = true,
   footerAction,
+  onViewNews,
+  submitActionLabel,
+  initialDraft = null,
 }: NewsSavePageClientProps) {
   const auth = useAuth();
   const { locale } = useLocale();
@@ -357,6 +422,64 @@ export function NewsSavePageClient({
       buying_condition: [],
     });
   }, [form]);
+
+  React.useEffect(() => {
+    if (isEditing || !initialDraft) {
+      return;
+    }
+
+    let cancelled = false;
+
+    const loadDraft = async () => {
+      try {
+        if (initialDraft.site) {
+          await seedEntitySelection("site", initialDraft.site);
+        }
+        if (initialDraft.item) {
+          await seedEntitySelection("item", initialDraft.item);
+        }
+        if (initialDraft.event) {
+          await seedEntitySelection("event", initialDraft.event);
+        }
+
+        if (cancelled) {
+          return;
+        }
+
+        setMediaFiles((initialDraft.images ?? []).map(toRemoteUploadFile));
+        form.setFieldsValue({
+          title: initialDraft.title ?? "",
+          link: initialDraft.link ?? "",
+          price: initialDraft.price ?? "",
+          shipping: initialDraft.shipping ?? "",
+          formal_price: initialDraft.formal_price,
+          formal_shipping: initialDraft.formal_shipping,
+          rating: initialDraft.rating ?? 4,
+          condition: initialDraft.condition,
+          buying_condition: initialDraft.buying_condition ?? [],
+          YMMV: initialDraft.YMMV ?? false,
+          timed: initialDraft.timed ?? false,
+          start_time: initialDraft.start_time,
+          end_time: initialDraft.end_time,
+          site: initialDraft.site,
+          item: initialDraft.item,
+          event: initialDraft.event,
+          incentive_amount: initialDraft.incentive_amount ?? "0",
+          incentive_info: initialDraft.incentive_info ?? "",
+          description: initialDraft.description ?? "",
+        });
+        setLoading(false);
+      } catch (error) {
+        console.error(error);
+      }
+    };
+
+    void loadDraft();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [form, initialDraft, isEditing, seedEntitySelection]);
 
   React.useEffect(() => {
     let cancelled = false;
@@ -649,19 +772,43 @@ export function NewsSavePageClient({
   }, [mediaFiles, messages.uploadUrlError]);
 
   const handleNext = React.useCallback(async () => {
-    const values = await form.validateFields();
-    setPreviewValues(values);
+    await form.validateFields();
+    setPreviewValues(form.getFieldsValue(true) as NewsFormValues);
     setCurrentStep(1);
   }, [form]);
 
   const handleSubmit = React.useCallback(async () => {
-    const values = await form.validateFields();
+    const values = previewValues ?? ((await form.validateFields(), form.getFieldsValue(true)) as NewsFormValues);
+    const normalizedLink = sanitizeString(values.link);
+    const normalizedTitle = sanitizeString(values.title);
+    const normalizedDescription = sanitizeString(values.description);
+
+    if (!normalizedTitle) {
+      message.error(messages.validation.titleRequired);
+      return;
+    }
+
+    if (!normalizedLink) {
+      message.error(messages.validation.linkRequired);
+      return;
+    }
+
+    if (!isHttpUrl(normalizedLink)) {
+      message.error(messages.validation.linkInvalid);
+      return;
+    }
+
+    if (!normalizedDescription) {
+      message.error(messages.validation.descriptionRequired);
+      return;
+    }
+
     setSubmitting(true);
 
     try {
       const images = await uploadLocalImages();
       const payload: Record<string, unknown> = {
-        title: values.title.trim(),
+        title: normalizedTitle,
         site: values.site,
         item: values.item,
         event: values.event || null,
@@ -671,11 +818,11 @@ export function NewsSavePageClient({
         formal_shipping: parseOptionalNumber(values.formal_shipping),
         condition: values.condition,
         incentiveAmount: parseOptionalNumber(values.incentive_amount) ?? 0,
-        incentiveInfo: values.incentive_info?.trim() ?? "",
+        incentiveInfo: sanitizeString(values.incentive_info),
         YMMV: Boolean(values.YMMV),
-        description: values.description.trim(),
+        description: normalizedDescription,
         buying_condition: values.buying_condition ?? [],
-        link: values.link.trim(),
+        link: normalizedLink,
         images,
         start_time: values.timed ? toIsoDateTime(values.start_time) : null,
         end_time: values.timed ? toIsoDateTime(values.end_time) : null,
@@ -704,9 +851,14 @@ export function NewsSavePageClient({
   }, [
     form,
     message,
+    messages.validation.descriptionRequired,
+    messages.validation.linkInvalid,
+    messages.validation.linkRequired,
     messages.submitError,
     messages.submitSuccess,
     messages.updateSuccess,
+    messages.validation.titleRequired,
+    previewValues,
     uploadLocalImages,
   ]);
 
@@ -745,13 +897,35 @@ export function NewsSavePageClient({
   const selectedBuyingConditions = (currentValues.buying_condition ?? [])
     .map((value: string) => userTypeOptions.find((option) => option.value === value)?.label ?? value)
     .filter(Boolean);
-  const previewDescription = currentValues.description ?? "";
   const canManageCurrentNews = !isEditing || canEditEntity("news", auth.profile, loadedEntity);
   const formDisabled = !auth.profile || !canManageCurrentNews || submitting || loading;
   const introTitle = isEditing ? messages.updateTitle : messages.createTitle;
   const introDescription = isEditing
     ? messages.updateDescription
     : messages.createDescription;
+  const previewEntity = React.useMemo(
+    () =>
+      buildPreviewNewsEntity({
+        values: currentValues,
+        selectedSiteLabel,
+        selectedItemLabel,
+        selectedConditionLabel,
+        selectedEventLabel,
+        selectedBuyingConditions,
+        previewImageUrls,
+        authorName: readString(asRecord(auth.profile), ["name", "username", "display_name"]),
+      }),
+    [
+      auth.profile,
+      currentValues,
+      previewImageUrls,
+      selectedBuyingConditions,
+      selectedConditionLabel,
+      selectedEventLabel,
+      selectedItemLabel,
+      selectedSiteLabel,
+    ],
+  );
 
   return (
     <section className="space-y-8">
@@ -792,6 +966,8 @@ export function NewsSavePageClient({
 
         <div className="h-3" aria-hidden="true" />
 
+        {currentStep !== 0 ? <Form form={form} component={false} /> : null}
+
         {loading ? (
           <div className="flex min-h-[420px] items-center justify-center">
             <Spin size="large" />
@@ -807,7 +983,7 @@ export function NewsSavePageClient({
               </Button>,
               submittedNewsId ? (
                 <Link key="view" href={`/news-detail/${encodeURIComponent(submittedNewsId)}`}>
-                  <Button>{messages.actions.viewNews}</Button>
+                  <Button onClick={onViewNews}>{messages.actions.viewNews}</Button>
                 </Link>
               ) : null,
               <Link key="browse" href="/news-list">
@@ -828,14 +1004,38 @@ export function NewsSavePageClient({
                 </h2>
               </div>
 
-              <Form.Item
-                name="title"
-                label={messages.fields.titleLabel}
-                className="md:col-span-2"
-                rules={[{ required: true, message: messages.validation.titleRequired }]}
-              >
-                <Input size="large" placeholder={messages.fields.titlePlaceholder} />
-              </Form.Item>
+              {isEditing ? (
+                <Form.Item
+                  name="title"
+                  label={messages.fields.titleLabel}
+                  className="md:col-span-2"
+                  rules={[{ required: true, message: messages.validation.titleRequired }]}
+                >
+                  <Input size="large" placeholder={messages.fields.titlePlaceholder} />
+                </Form.Item>
+              ) : (
+                <div className="grid gap-3 md:col-span-2 md:grid-cols-[minmax(0,1fr)_auto] md:items-start">
+                  <Form.Item
+                    name="title"
+                    label={messages.fields.titleLabel}
+                    rules={[{ required: true, message: messages.validation.titleRequired }]}
+                  >
+                    <Input size="large" placeholder={messages.fields.titlePlaceholder} />
+                  </Form.Item>
+
+                  <Form.Item
+                    name="rating"
+                    label={messages.fields.ratingLabel}
+                    className="md:justify-self-end"
+                    rules={[{ required: true, message: messages.validation.ratingRequired }]}
+                  >
+                    <MouseRatingInput
+                      value={currentRating ?? 4}
+                      onChange={(value) => form.setFieldValue("rating", value)}
+                    />
+                  </Form.Item>
+                </div>
+              )}
 
               <Form.Item
                 name="link"
@@ -878,20 +1078,6 @@ export function NewsSavePageClient({
                 <Input size="large" prefix="$" inputMode="decimal" />
               </Form.Item>
 
-              {!isEditing ? (
-                <Form.Item
-                  name="rating"
-                  label={messages.fields.ratingLabel}
-                  className="md:col-span-2"
-                  rules={[{ required: true, message: messages.validation.ratingRequired }]}
-                >
-                  <MouseRatingInput
-                    value={currentRating ?? 4}
-                    onChange={(value) => form.setFieldValue("rating", value)}
-                  />
-                </Form.Item>
-              ) : null}
-
               <div className="md:col-span-2">
                 <h2 className="mb-3 mt-1 text-base font-semibold text-slate-900">
                   {messages.sections.associations}
@@ -927,7 +1113,17 @@ export function NewsSavePageClient({
 
               <Form.Item
                 name="site"
-                label={messages.fields.siteLabel}
+                label={(
+                  <div className="flex w-full flex-wrap items-center justify-between gap-3">
+                    <span>{messages.fields.siteLabel}</span>
+                    <Link
+                      href="/entity-create/site"
+                      className="text-sm font-medium text-[#008f95] transition hover:text-[#00757a]"
+                    >
+                      {messages.fields.siteCreateLinkLabel}
+                    </Link>
+                  </div>
+                )}
                 rules={[{ required: true, message: messages.validation.siteRequired }]}
               >
                 <Select
@@ -947,7 +1143,17 @@ export function NewsSavePageClient({
 
               <Form.Item
                 name="item"
-                label={messages.fields.itemLabel}
+                label={(
+                  <div className="flex w-full flex-wrap items-center justify-between gap-3">
+                    <span>{messages.fields.itemLabel}</span>
+                    <Link
+                      href="/entity-create/item"
+                      className="text-sm font-medium text-[#008f95] transition hover:text-[#00757a]"
+                    >
+                      {messages.fields.itemCreateLinkLabel}
+                    </Link>
+                  </div>
+                )}
                 rules={[{ required: true, message: messages.validation.itemRequired }]}
               >
                 <Select
@@ -965,7 +1171,21 @@ export function NewsSavePageClient({
                 />
               </Form.Item>
 
-              <Form.Item name="event" label={messages.fields.eventLabel} className="md:col-span-2">
+              <Form.Item
+                name="event"
+                label={(
+                  <div className="flex w-full flex-wrap items-center justify-between gap-3">
+                    <span>{messages.fields.eventLabel}</span>
+                    <Link
+                      href="/entity-create/event"
+                      className="text-sm font-medium text-[#008f95] transition hover:text-[#00757a]"
+                    >
+                      {messages.fields.eventCreateLinkLabel}
+                    </Link>
+                  </div>
+                )}
+                className="md:col-span-2"
+              >
                 <Select
                   allowClear
                   showSearch
@@ -987,56 +1207,66 @@ export function NewsSavePageClient({
                 </h2>
               </div>
 
-              <Form.Item
-                name="timed"
-                valuePropName="checked"
-                className="md:col-span-2 mb-0"
-              >
-                <Checkbox>{messages.fields.timedLabel}</Checkbox>
-              </Form.Item>
+              <div className="grid gap-4 md:col-span-2 md:grid-cols-[minmax(0,0.9fr)_minmax(0,1fr)_minmax(0,1fr)] md:items-start">
+                <div>
+                  <div
+                    aria-hidden="true"
+                    className="mb-2 text-sm leading-6 text-transparent select-none"
+                  >
+                    {messages.fields.startLabel}
+                  </div>
+                  <Form.Item
+                    name="timed"
+                    valuePropName="checked"
+                    className="mb-0"
+                  >
+                    <Checkbox>{messages.fields.timedLabel}</Checkbox>
+                  </Form.Item>
+                </div>
 
-              <Form.Item
-                name="start_time"
-                label={messages.fields.startLabel}
-                rules={[
-                  {
-                    validator: (_, value: string | undefined) =>
-                      !timed || value
-                        ? Promise.resolve()
-                        : Promise.reject(new Error(messages.validation.startRequired)),
-                  },
-                ]}
-              >
-                <Input size="large" type="datetime-local" disabled={!timed} />
-              </Form.Item>
-
-              <Form.Item
-                name="end_time"
-                label={messages.fields.endLabel}
-                dependencies={["start_time", "timed"]}
-                rules={[
-                  {
-                    validator: (_, value: string | undefined) => {
-                      if (!timed) {
-                        return Promise.resolve();
-                      }
-
-                      if (!value) {
-                        return Promise.reject(new Error(messages.validation.endRequired));
-                      }
-
-                      const startValue = form.getFieldValue("start_time");
-                      if (startValue && new Date(value) < new Date(startValue)) {
-                        return Promise.reject(new Error(messages.validation.endAfterStart));
-                      }
-
-                      return Promise.resolve();
+                <Form.Item
+                  name="start_time"
+                  label={messages.fields.startLabel}
+                  rules={[
+                    {
+                      validator: (_, value: string | undefined) =>
+                        !timed || value
+                          ? Promise.resolve()
+                          : Promise.reject(new Error(messages.validation.startRequired)),
                     },
-                  },
-                ]}
-              >
-                <Input size="large" type="datetime-local" disabled={!timed} />
-              </Form.Item>
+                  ]}
+                >
+                  <Input size="large" type="datetime-local" disabled={!timed} />
+                </Form.Item>
+
+                <Form.Item
+                  name="end_time"
+                  label={messages.fields.endLabel}
+                  dependencies={["start_time", "timed"]}
+                  rules={[
+                    {
+                      validator: (_, value: string | undefined) => {
+                        if (!timed) {
+                          return Promise.resolve();
+                        }
+
+                        if (!value) {
+                          return Promise.reject(new Error(messages.validation.endRequired));
+                        }
+
+                        const startValue = form.getFieldValue("start_time");
+                        if (startValue && new Date(value) < new Date(startValue)) {
+                          return Promise.reject(new Error(messages.validation.endAfterStart));
+                        }
+
+                        return Promise.resolve();
+                      },
+                    },
+                  ]}
+                >
+                  <Input size="large" type="datetime-local" disabled={!timed} />
+                </Form.Item>
+              </div>
 
               <div className="md:col-span-2">
                 <h2 className="mb-3 mt-1 text-base font-semibold text-slate-900">
@@ -1044,39 +1274,51 @@ export function NewsSavePageClient({
                 </h2>
               </div>
 
-              <Form.Item name="YMMV" valuePropName="checked" className="md:col-span-2 mb-0">
-                <Checkbox>{messages.fields.ymmvLabel}</Checkbox>
-              </Form.Item>
-
-              <Form.Item name="incentive_amount" label={messages.fields.incentiveAmountLabel}>
-                <Input size="large" prefix="$" inputMode="decimal" />
-              </Form.Item>
-
-              <Form.Item name="incentive_info" label={messages.fields.incentiveInfoLabel}>
-                <Input
-                  size="large"
-                  disabled={(parseOptionalNumber(incentiveAmount) ?? 0) <= 0}
-                  placeholder={messages.fields.incentiveInfoPlaceholder}
-                />
-              </Form.Item>
-
-              <Form.Item
-                name="description"
-                label={messages.fields.descriptionLabel}
-                className="md:col-span-2"
-                rules={[{ required: true, message: messages.validation.descriptionRequired }]}
-              >
-                <Input.TextArea
-                  rows={6}
-                  placeholder={messages.fields.descriptionPlaceholder}
-                />
-              </Form.Item>
-
-              {descriptionPreview?.trim() ? (
-                <div className="md:col-span-2 rounded-[1.25rem] border border-[#d9eeee] bg-[#fbffff] p-4">
-                  <MarkdownContent content={descriptionPreview} />
+              <div className="grid gap-4 md:col-span-2 md:grid-cols-[minmax(0,0.9fr)_minmax(0,0.7fr)_minmax(0,1.4fr)] md:items-start">
+                <div>
+                  <div
+                    aria-hidden="true"
+                    className="mb-2 text-sm leading-6 text-transparent select-none"
+                  >
+                    {messages.fields.incentiveAmountLabel}
+                  </div>
+                  <Form.Item name="YMMV" valuePropName="checked" className="mb-0">
+                    <Checkbox>{messages.fields.ymmvLabel}</Checkbox>
+                  </Form.Item>
                 </div>
-              ) : null}
+
+                <Form.Item name="incentive_amount" label={messages.fields.incentiveAmountLabel}>
+                  <Input size="large" prefix="$" inputMode="decimal" />
+                </Form.Item>
+
+                <Form.Item name="incentive_info" label={messages.fields.incentiveInfoLabel}>
+                  <Input
+                    size="large"
+                    disabled={(parseOptionalNumber(incentiveAmount) ?? 0) <= 0}
+                    placeholder={messages.fields.incentiveInfoPlaceholder}
+                  />
+                </Form.Item>
+              </div>
+
+              <div className="md:col-span-2">
+                <MarkdownEditorPreview
+                  preview={descriptionPreview}
+                  previewClassName="p-4"
+                  editor={(
+                    <Form.Item
+                      name="description"
+                      label={messages.fields.descriptionLabel}
+                      rules={[{ required: true, message: messages.validation.descriptionRequired }]}
+                      className="mb-0"
+                    >
+                      <Input.TextArea
+                        rows={6}
+                        placeholder={messages.fields.descriptionPlaceholder}
+                      />
+                    </Form.Item>
+                  )}
+                />
+              </div>
 
               <div className="md:col-span-2">
                 <EntityImageAssociationField
@@ -1092,7 +1334,8 @@ export function NewsSavePageClient({
                 />
               </div>
 
-              <div className="mt-2 flex md:col-span-2">
+              <div className="mt-2 flex flex-wrap items-center justify-between gap-2.5 md:col-span-2">
+                <div>{footerAction}</div>
                 <Button
                   type="primary"
                   size="large"
@@ -1105,180 +1348,21 @@ export function NewsSavePageClient({
           </Form>
         ) : (
           <div className="space-y-4">
-            <div className="rounded-[1.25rem] border border-[#d9eeee] bg-[#fbffff] p-4">
-              <h2 className="text-xl font-semibold text-slate-900">
-                {currentValues.title || messages.preview.untitled}
-              </h2>
-              <div className="mt-4 grid gap-3 text-sm text-slate-600 md:grid-cols-2 xl:grid-cols-4">
-                <div>
-                  <p className="m-0 text-xs font-semibold uppercase tracking-[0.16em] text-[#0b7178]">
-                    {messages.fields.priceLabel}
-                  </p>
-                  <p className="m-0 mt-1">{formatOptionalMoney(currentValues.price)}</p>
-                </div>
-                <div>
-                  <p className="m-0 text-xs font-semibold uppercase tracking-[0.16em] text-[#0b7178]">
-                    {messages.fields.shippingLabel}
-                  </p>
-                  <p className="m-0 mt-1">{formatOptionalMoney(currentValues.shipping)}</p>
-                </div>
-                <div>
-                  <p className="m-0 text-xs font-semibold uppercase tracking-[0.16em] text-[#0b7178]">
-                    {messages.fields.formalPriceLabel}
-                  </p>
-                  <p className="m-0 mt-1">{formatOptionalMoney(currentValues.formal_price)}</p>
-                </div>
-                <div>
-                  <p className="m-0 text-xs font-semibold uppercase tracking-[0.16em] text-[#0b7178]">
-                    {messages.fields.formalShippingLabel}
-                  </p>
-                  <p className="m-0 mt-1">{formatOptionalMoney(currentValues.formal_shipping)}</p>
-                </div>
-              </div>
-            </div>
+            <NewsDetailPage
+              entityId="preview-news"
+              entity={previewEntity}
+              analytics={{
+                itemStats: null,
+                siteStats: null,
+                pricingRecords: [],
+                recentSiteNews: [],
+              }}
+              experiences={null}
+              currentView="overview"
+              isPreview
+            />
 
-            <div className="grid gap-4 lg:grid-cols-[minmax(0,1.3fr)_minmax(280px,0.7fr)]">
-              <div className="space-y-4">
-                <div className="rounded-[1.25rem] border border-[#d9eeee] bg-white p-4">
-                  <h3 className="text-sm font-semibold uppercase tracking-[0.16em] text-[#0b7178]">
-                    {messages.sections.associations}
-                  </h3>
-                  <dl className="mt-3 grid gap-3 text-sm text-slate-600 md:grid-cols-2">
-                    <div>
-                      <dt className="font-medium text-slate-900">{messages.fields.siteLabel}</dt>
-                      <dd className="m-0 mt-1">{selectedSiteLabel}</dd>
-                    </div>
-                    <div>
-                      <dt className="font-medium text-slate-900">{messages.fields.itemLabel}</dt>
-                      <dd className="m-0 mt-1">{selectedItemLabel}</dd>
-                    </div>
-                    <div>
-                      <dt className="font-medium text-slate-900">{messages.fields.conditionLabel}</dt>
-                      <dd className="m-0 mt-1">{selectedConditionLabel}</dd>
-                    </div>
-                    <div>
-                      <dt className="font-medium text-slate-900">{messages.fields.eventLabel}</dt>
-                      <dd className="m-0 mt-1">{selectedEventLabel}</dd>
-                    </div>
-                    <div className="md:col-span-2">
-                      <dt className="font-medium text-slate-900">{messages.fields.buyingConditionLabel}</dt>
-                      <dd className="m-0 mt-1">
-                        {selectedBuyingConditions.length
-                          ? selectedBuyingConditions.join(", ")
-                          : messages.preview.none}
-                      </dd>
-                    </div>
-                  </dl>
-                </div>
-
-                <div className="rounded-[1.25rem] border border-[#d9eeee] bg-white p-4">
-                  <h3 className="text-sm font-semibold uppercase tracking-[0.16em] text-[#0b7178]">
-                    {messages.sections.timing}
-                  </h3>
-                  <dl className="mt-3 grid gap-3 text-sm text-slate-600 md:grid-cols-2">
-                    <div>
-                      <dt className="font-medium text-slate-900">{messages.fields.timedLabel}</dt>
-                      <dd className="m-0 mt-1">
-                        {currentValues.timed ? messages.preview.enabled : messages.preview.disabled}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt className="font-medium text-slate-900">{messages.fields.ymmvLabel}</dt>
-                      <dd className="m-0 mt-1">
-                        {currentValues.YMMV ? messages.preview.enabled : messages.preview.disabled}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt className="font-medium text-slate-900">{messages.fields.startLabel}</dt>
-                      <dd className="m-0 mt-1">{formatDateTimeLabel(currentValues.start_time)}</dd>
-                    </div>
-                    <div>
-                      <dt className="font-medium text-slate-900">{messages.fields.endLabel}</dt>
-                      <dd className="m-0 mt-1">{formatDateTimeLabel(currentValues.end_time)}</dd>
-                    </div>
-                  </dl>
-                </div>
-
-                <div className="rounded-[1.25rem] border border-[#d9eeee] bg-white p-4">
-                  <h3 className="text-sm font-semibold uppercase tracking-[0.16em] text-[#0b7178]">
-                    {messages.fields.descriptionLabel}
-                  </h3>
-                  <div className="mt-3 rounded-[1rem] border border-[#d9eeee] bg-[#fbffff] p-3">
-                    {previewDescription.trim() ? (
-                      <MarkdownContent content={previewDescription} />
-                    ) : (
-                      <p className="m-0 text-sm text-slate-500">{messages.preview.noDescription}</p>
-                    )}
-                  </div>
-                </div>
-              </div>
-
-              <div className="space-y-4">
-                <div className="rounded-[1.25rem] border border-[#d9eeee] bg-white p-4">
-                  <h3 className="text-sm font-semibold uppercase tracking-[0.16em] text-[#0b7178]">
-                    {messages.sections.extras}
-                  </h3>
-                  <dl className="mt-3 grid gap-3 text-sm text-slate-600">
-                    <div>
-                      <dt className="font-medium text-slate-900">{messages.fields.linkLabel}</dt>
-                      <dd className="m-0 mt-1 break-all">
-                        <a href={currentValues.link} target="_blank" rel="noreferrer">
-                          {currentValues.link}
-                        </a>
-                      </dd>
-                    </div>
-                    {!isEditing ? (
-                      <div>
-                        <dt className="font-medium text-slate-900">{messages.fields.ratingLabel}</dt>
-                        <dd className="m-0 mt-2">
-                          <MouseRatingInput
-                            value={currentValues.rating ?? 4}
-                            onChange={() => undefined}
-                            disabled
-                          />
-                        </dd>
-                      </div>
-                    ) : null}
-                    <div>
-                      <dt className="font-medium text-slate-900">{messages.fields.incentiveAmountLabel}</dt>
-                      <dd className="m-0 mt-1">{formatOptionalMoney(currentValues.incentive_amount)}</dd>
-                    </div>
-                    <div>
-                      <dt className="font-medium text-slate-900">{messages.fields.incentiveInfoLabel}</dt>
-                      <dd className="m-0 mt-1">
-                        {currentValues.incentive_info?.trim() || messages.preview.none}
-                      </dd>
-                    </div>
-                  </dl>
-                </div>
-
-                <div className="rounded-[1.25rem] border border-[#d9eeee] bg-white p-4">
-                  <h3 className="text-sm font-semibold uppercase tracking-[0.16em] text-[#0b7178]">
-                    {messages.fields.imagesLabel}
-                  </h3>
-                  {previewImageUrls.length ? (
-                    <div className="mt-3 grid grid-cols-2 gap-2.5">
-                      {previewImageUrls.map((image) => (
-                        <div
-                          key={image.key}
-                          className="overflow-hidden rounded-[1rem] border border-[#d9eeee] bg-[#f4fbfb]"
-                        >
-                          <img
-                            src={image.url}
-                            alt=""
-                            className="h-32 w-full object-cover"
-                          />
-                        </div>
-                      ))}
-                    </div>
-                  ) : (
-                    <p className="mt-4 mb-0 text-sm text-slate-500">{messages.preview.noImages}</p>
-                  )}
-                </div>
-              </div>
-            </div>
-
-            <div className="flex flex-wrap gap-2.5">
+            <div className="flex flex-wrap justify-end gap-2.5">
               <Button size="large" onClick={() => setCurrentStep(0)}>
                 {messages.actions.previous}
               </Button>
@@ -1289,9 +1373,8 @@ export function NewsSavePageClient({
                 onClick={() => void handleSubmit()}
                 disabled={!auth.profile}
               >
-                {isEditing ? messages.actions.update : messages.actions.submit}
-              </Button>
-              {footerAction ? <div className="ml-auto">{footerAction}</div> : null}
+                  {submitActionLabel ?? (isEditing ? messages.actions.update : messages.actions.submit)}
+                </Button>
             </div>
           </div>
         )}

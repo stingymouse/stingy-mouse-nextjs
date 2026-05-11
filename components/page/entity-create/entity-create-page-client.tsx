@@ -74,21 +74,24 @@ export function EntityCreatePageClient({
       );
     }
 
-    nextTabs.push({
-      key: "request",
-      label: messages.tabs.request,
-      children: (
-        <RequestPageClient
-          initialType="brand"
-          showIntro={false}
-          showHistory={false}
-        />
-      ),
-    });
+    if (!canManageCatalog) {
+      nextTabs.push({
+        key: "request",
+        label: messages.tabs.request,
+        children: (
+          <RequestPageClient
+            initialType="others"
+            showIntro={false}
+            showHistory={false}
+          />
+        ),
+      });
+    }
 
     return nextTabs;
   }, [
     canOpenCatalogEditors,
+    canManageCatalog,
     messages.tabs.event,
     messages.tabs.item,
     messages.tabs.news,

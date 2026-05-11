@@ -14,6 +14,42 @@ async function getAccessToken() {
   return auth?.currentUser ? auth.currentUser.getIdToken() : null;
 }
 
+async function fetchJsonWithAuth<T>(
+  url: string,
+  path: string,
+  init?: RequestInit,
+): Promise<T | null> {
+  const token = await getAccessToken();
+  const headers = new Headers(init?.headers);
+  headers.set("Content-Type", "application/json");
+
+  if (token) {
+    headers.set("Authorization", `Bearer ${token}`);
+  }
+
+  startGlobalLoading();
+
+  try {
+    const response = await fetch(url, {
+      ...init,
+      headers,
+    });
+
+    if (!response.ok) {
+      throw new BackendHttpError({
+        status: response.status,
+        statusText: response.statusText,
+        path,
+        payload: await readBackendErrorPayload(response),
+      });
+    }
+
+    return (await response.json()) as T;
+  } finally {
+    stopGlobalLoading();
+  }
+}
+
 type BackendErrorPayload = Record<string, unknown> | string | null;
 
 function asRecord(value: unknown): Record<string, unknown> | null {
@@ -117,35 +153,14 @@ export async function fetchBackendWithAuth<T>(
     return null;
   }
 
-  const token = await getAccessToken();
-  const headers = new Headers(init?.headers);
-  headers.set("Content-Type", "application/json");
+  return fetchJsonWithAuth<T>(`${backendOrigin}${path}`, path, init);
+}
 
-  if (token) {
-    headers.set("Authorization", `Bearer ${token}`);
-  }
-
-  startGlobalLoading();
-
-  try {
-    const response = await fetch(`${backendOrigin}${path}`, {
-      ...init,
-      headers,
-    });
-
-    if (!response.ok) {
-      throw new BackendHttpError({
-        status: response.status,
-        statusText: response.statusText,
-        path,
-        payload: await readBackendErrorPayload(response),
-      });
-    }
-
-    return (await response.json()) as T;
-  } finally {
-    stopGlobalLoading();
-  }
+export async function fetchAppApiWithAuth<T>(
+  path: string,
+  init?: RequestInit,
+): Promise<T | null> {
+  return fetchJsonWithAuth<T>(path, path, init);
 }
 
 export function unwrapBackendData<T>(

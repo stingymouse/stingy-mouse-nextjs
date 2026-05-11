@@ -9,6 +9,7 @@ type DetailHeroStat = {
   label: string;
   value: string;
   kind?: string;
+  count?: number | null;
 };
 
 type DetailHeroStatsProps = {
@@ -182,6 +183,11 @@ export function DetailHeroStats({
       )}
     >
       {orderedStats.map((stat) => {
+        const displayValue =
+          typeof stat.count === "number" && Number.isFinite(stat.count)
+            ? `${stat.value} (${stat.count.toLocaleString()})`
+            : stat.value;
+
         const badge = (
           <span
             className={joinClasses(
@@ -207,14 +213,14 @@ export function DetailHeroStats({
               </span>
             )}
             <span className={joinClasses("font-semibold text-[#0a3940]", valueClassName)}>
-              {stat.value}
+              {displayValue}
             </span>
           </span>
         );
 
         return (
           <Tooltip
-            key={`${stat.kind ?? stat.label}-${stat.value}`}
+            key={`${stat.kind ?? stat.label}-${stat.value}-${stat.count ?? "na"}`}
             title={entityDetailEn.heroStats.tooltip(stat)}
           >
             {badge}

@@ -28,6 +28,7 @@ type NewsDetailPageProps = {
   analytics: NewsAnalyticsBundle;
   experiences: EntityExperienceBundle | null;
   currentView: "overview" | "discussion" | "analytics";
+  isPreview?: boolean;
 };
 
 function currency(value: unknown) {
@@ -59,6 +60,19 @@ function readNumber(value: unknown) {
   if (typeof value === "string") {
     const parsed = Number(value);
     return Number.isFinite(parsed) ? parsed : null;
+  }
+
+  return null;
+}
+
+function readAggregateCount(source: unknown) {
+  if (
+    typeof source === "object" &&
+    source &&
+    "_count" in source &&
+    typeof source._count === "number"
+  ) {
+    return source._count;
   }
 
   return null;
@@ -108,6 +122,7 @@ export function NewsDetailPage({
   analytics,
   experiences,
   currentView,
+  isPreview = false,
 }: NewsDetailPageProps) {
   const title =
     entity && typeof entity.title === "string" ? entity.title : newsDetailEn.page.titleFallback;
@@ -171,10 +186,12 @@ export function NewsDetailPage({
       ? social.ratings._avg.rating / 2
       : null;
   const reviewCount =
-    social && "reviewcount" in social
-      ? readNumber((social as { reviewcount?: unknown }).reviewcount) ?? 0
-      : 0;
-  const discussionCount = commentCount + reviewCount;
+    (social && "ratings" in social ? readAggregateCount(social.ratings) : null) ??
+    (social && "reviewcount" in social
+      ? readNumber((social as { reviewcount?: unknown }).reviewcount)
+      : null) ??
+    0;
+  const discussionCount = commentCount;
   const updated =
     entity && typeof entity.updated_at === "string"
       ? formatDateLabel(entity.updated_at)
@@ -212,14 +229,15 @@ export function NewsDetailPage({
     entity && typeof entity.User === "object" && entity.User
       ? resolveEntityId(entity.User as EntityRecord, "")
       : "";
-  const dimTargetId = `news-detail-content-${entityId}`;
   const activeTab = currentView === "analytics" ? "analytics" : "discussion";
+  const showInteractivePanels = !isPreview;
   const heroStats = [
     { label: "watching", value: watchings.toLocaleString(), kind: "watching" },
     {
       label: "rating",
       value: avgRating !== null ? avgRating.toFixed(2) : newsDetailEn.page.noMetricValue,
       kind: "rating",
+      count: reviewCount,
     },
     { label: "likes", value: likeCount.toLocaleString(), kind: "likes" },
     { label: "comments", value: commentCount.toLocaleString(), kind: "comments" },
@@ -259,18 +277,7 @@ export function NewsDetailPage({
         compact
       />
 
-      <EntityManagementPanel
-        kind="news"
-        entityId={entityId}
-        entityTitle={title}
-        entity={entity}
-        dimTargetId={dimTargetId}
-      />
-
-      <div
-        data-edit-dim={dimTargetId}
-        className="grid gap-6 xl:grid-cols-[minmax(0,1.1fr)_24rem] xl:items-stretch"
-      >
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1.1fr)_24rem] xl:items-stretch">
         <div className="min-w-0">
           <div className="flex h-full flex-col overflow-hidden border border-[#bfecec] bg-[linear-gradient(180deg,#ffffff,#f6fdfd)] shadow-[0_24px_60px_rgba(0,179,179,0.10)]">
             <div className="flex flex-1 flex-col gap-6 p-6">
@@ -396,71 +403,102 @@ export function NewsDetailPage({
 
         <div className="min-w-0">
           <div className="flex h-full flex-col overflow-hidden border border-[#bfecec] bg-[linear-gradient(180deg,#ffffff,#f6fdfd)] shadow-[0_24px_60px_rgba(0,179,179,0.10)]">
-            <EntitySocialActions
-              entityId={entityId}
-              entityType="news"
-            />
             <div>
-              <EntityImageCarousel
-                images={images}
-                alt={title}
-                fit="contain"
-                className="h-full"
-                frameClassName="flex min-h-[20rem] items-center justify-center bg-white p-5"
-                imageClassName="max-h-[18rem]"
-                emptyClassName="min-h-[20rem] bg-slate-50"
-                emptyLabel={newsDetailEn.page.noImage}
-              />
+              {showInteractivePanels ? (
+                <EntitySocialActions
+                  entityId={entityId}
+                  entityType="news"
+                />
+              ) : null}
+              <div>
+                <EntityImageCarousel
+                  images={images}
+                  alt={title}
+                  fit="contain"
+                  className="h-full"
+                  frameClassName="flex min-h-[20rem] items-center justify-center bg-white p-5"
+                  imageClassName="max-h-[18rem]"
+                  emptyClassName="min-h-[20rem] bg-slate-50"
+                  emptyLabel={newsDetailEn.page.noImage}
+                />
+              </div>
             </div>
 
             <div className="flex flex-1 flex-col gap-5 p-6">
-              {link ? (
-                <a
-                  href={link}
-                  target="_blank"
-                  rel="noreferrer"
-                  data-button-link="true"
-                  style={{
-                    backgroundColor: "rgba(0, 179, 179, 0.95)",
-                    borderColor: "rgba(0, 179, 179, 0.95)",
-                    color: "#ffffff",
-                  }}
-                  className="inline-flex items-center justify-center border border-[#00b3b3] bg-[#00b3b3]/95 px-4 py-3 text-base font-semibold !text-white transition hover:border-[#00989b] hover:bg-[#00989b]"
-                >
-                  {newsDetailEn.page.cta.goToDeal}
-                </a>
-              ) : (
-                <div className="rounded-[1.25rem] border border-dashed border-[#cbeff0] bg-[#f4fcfc] px-4 py-4 text-sm leading-6 text-[#3d7177]">
-                  {newsDetailEn.page.cta.noOutboundLink}
-                </div>
-              )}
+              <div>
+                {link ? (
+                  <a
+                    href={link}
+                    target="_blank"
+                    rel="noreferrer"
+                    data-button-link="true"
+                    style={{
+                      backgroundColor: "rgba(0, 179, 179, 0.95)",
+                      borderColor: "rgba(0, 179, 179, 0.95)",
+                      color: "#ffffff",
+                    }}
+                    className="flex w-full items-center justify-center border border-[#00b3b3] bg-[#00b3b3]/95 px-4 py-3 text-base font-semibold !text-white transition hover:border-[#00989b] hover:bg-[#00989b]"
+                  >
+                    {newsDetailEn.page.cta.goToDeal}
+                  </a>
+                ) : (
+                  <div className="rounded-[1.25rem] border border-dashed border-[#cbeff0] bg-[#f4fcfc] px-4 py-4 text-sm leading-6 text-[#3d7177]">
+                    {newsDetailEn.page.cta.noOutboundLink}
+                  </div>
+                )}
+              </div>
 
               <div className="border border-[#d4f1f1] bg-[linear-gradient(180deg,#fbffff,#f1fbfb)] p-5">
-                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#5f99a0]">
-                  {newsDetailEn.page.meta.postedBy}
-                </p>
-                <div className="mt-3 text-sm leading-7 text-[#3d7177]">
-                  {authorName ? (
-                    <p className="m-0">
-                      {authorId ? (
+                <div className="space-y-3">
+                  <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm leading-6">
+                    <span className="text-xs font-semibold uppercase tracking-[0.16em] text-[#5f99a0]">
+                      {newsDetailEn.page.meta.postedBy}
+                    </span>
+                    {authorName ? (
+                      authorId ? (
                         <Link
                           href={`/user/${authorId}`}
-                          className="font-semibold text-[#00a3a8] transition hover:text-[#008f95]"
+                          className="font-semibold text-[#0b5660] transition hover:text-[#008f95]"
                         >
                           {authorName}
                         </Link>
                       ) : (
-                        <span className="font-semibold text-[#00a3a8]">{authorName}</span>
-                      )}
-                    </p>
-                  ) : (
-                    <p className="m-0">{newsDetailEn.page.meta.unknown}</p>
-                  )}
-                  {created ? (
-                    <p className="mt-2 text-xs uppercase tracking-[0.16em] text-[#5f99a0]">
-                      {newsDetailEn.page.meta.postedOn(created)}
-                    </p>
-                  ) : null}
+                        <span className="font-semibold text-[#0b5660]">{authorName}</span>
+                      )
+                    ) : (
+                      <span className="font-semibold text-[#0b5660]">
+                        {newsDetailEn.page.meta.unknown}
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex flex-wrap items-center gap-2 text-sm leading-6 text-[#5f99a0]">
+                      {created ? <span>{newsDetailEn.page.meta.postedOn(created)}</span> : null}
+                      {expired ? (
+                        <StatusChip
+                          label={newsDetailEn.conditions.expired.label}
+                          emoji="⏰"
+                          description={newsDetailEn.conditions.expired.description}
+                          className="border-[#f3c9c9] bg-[#fff4f4] text-[#b44949]"
+                        />
+                      ) : null}
+                    </div>
+
+                    {showInteractivePanels ? (
+                      <EntityManagementPanel
+                        kind="news"
+                        entityId={entityId}
+                        entityTitle={title}
+                        entity={entity}
+                        variant="inline"
+                        editorMode="modal"
+                        actionSize="small"
+                        requestActionLabel="Report issue"
+                        showExpiredToggle
+                      />
+                    ) : null}
+                  </div>
                 </div>
               </div>
             </div>
@@ -468,21 +506,23 @@ export function NewsDetailPage({
         </div>
       </div>
 
-      <div className="border border-[#bfecec] bg-[linear-gradient(180deg,#ffffff,#f6fdfd)] p-6 shadow-[0_24px_60px_rgba(0,179,179,0.10)]">
-        <NewsDetailTabs
-          entityId={entityId}
-          activeTab={activeTab}
-          initialDiscussionCount={discussionCount}
-        />
+      {showInteractivePanels ? (
+        <div className="border border-[#bfecec] bg-[linear-gradient(180deg,#ffffff,#f6fdfd)] p-6 shadow-[0_24px_60px_rgba(0,179,179,0.10)]">
+          <NewsDetailTabs
+            entityId={entityId}
+            activeTab={activeTab}
+            initialDiscussionCount={discussionCount}
+          />
 
-        <div className="mt-6">
-          {activeTab === "discussion" ? (
-            <NewsDiscussionPanel entityId={entityId} initialExperiences={experiences} />
-          ) : (
-            <NewsAnalyticsSection entity={entity} analytics={analytics} />
-          )}
+          <div className="mt-6">
+            {activeTab === "discussion" ? (
+              <NewsDiscussionPanel entityId={entityId} initialExperiences={experiences} />
+            ) : (
+              <NewsAnalyticsSection entity={entity} analytics={analytics} />
+            )}
+          </div>
         </div>
-      </div>
+      ) : null}
     </section>
   );
 }

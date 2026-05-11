@@ -1,6 +1,6 @@
 "use client";
 
-import { App as AntdApp, Button, Form, Input, Modal, Popconfirm } from "antd";
+import { App as AntdApp, Button, Form, Input, Modal, Popconfirm, Switch } from "antd";
 import { useRouter } from "next/navigation";
 import React from "react";
 
@@ -10,8 +10,9 @@ import { ItemSavePageClient } from "@/components/page/item/item-save-page-client
 import { NewsSavePageClient } from "@/components/page/news/news-save-page-client";
 import { SiteSavePageClient } from "@/components/page/site/site-save-page-client";
 import { useAuth } from "@/components/providers/auth-provider";
-import { fetchBackendWithAuth } from "@/lib/auth-backend-client";
+import { fetchAppApiWithAuth, fetchBackendWithAuth } from "@/lib/auth-backend-client";
 import {
+  asRecord,
   canDeleteEntity,
   canEditEntity,
   entityManagementListPath,
@@ -27,12 +28,18 @@ type EntityManagementPanelProps = {
   entity: EntityRecord | null;
   onDeleted?: () => void;
   variant?: "card" | "inline";
+  editorMode?: "inline" | "modal";
   editorClassName?: string;
   dimTargetId?: string;
+  actionSize?: "middle" | "small";
+  requestActionLabel?: string;
+  showExpiredToggle?: boolean;
+  extraEditorContent?: React.ReactNode;
 };
 
 type RequestFormValues = {
   details: string;
+  expired: boolean;
 };
 
 async function tryDeleteEntity(kind: ManagedEntityKind, entityId: string) {
@@ -52,18 +59,54 @@ async function tryDeleteEntity(kind: ManagedEntityKind, entityId: string) {
   }
 }
 
+function readPublishedValue(entity: EntityRecord | null) {
+  const value = asRecord(entity)?.published;
+  return value === false || value === 0 || value === "0" ? false : true;
+}
+
+function getPublishToggleLabel(kind: ManagedEntityKind, published: boolean) {
+  const action = published ? "Unpublish" : "Publish";
+  return `${action} ${kind}`;
+}
+
+function buildCurrentPageLink(label: string) {
+  if (typeof window === "undefined") {
+    return label;
+  }
+
+  return `[${label}](${window.location.href})`;
+}
+
 function renderEditor(
   kind: ManagedEntityKind,
   entityId: string,
   footerAction: React.ReactNode,
   onSubmitted?: () => void,
+  onViewNews?: () => void,
+  extraEditorContent?: React.ReactNode,
 ) {
   if (kind === "news") {
-    return <NewsSavePageClient initialType="news" initialId={entityId} showIntro={false} footerAction={footerAction} />;
+    return (
+      <NewsSavePageClient
+        initialType="news"
+        initialId={entityId}
+        showIntro={false}
+        footerAction={footerAction}
+        onViewNews={onViewNews}
+      />
+    );
   }
 
   if (kind === "item") {
-    return <ItemSavePageClient initialType="item" initialId={entityId} showIntro={false} footerAction={footerAction} />;
+    return (
+      <ItemSavePageClient
+        initialType="item"
+        initialId={entityId}
+        showIntro={false}
+        footerAction={footerAction}
+        onViewItem={onSubmitted}
+      />
+    );
   }
 
   if (kind === "brand") {
@@ -73,6 +116,8 @@ function renderEditor(
         showIntro={false}
         footerAction={footerAction}
         onSubmitted={onSubmitted ? () => onSubmitted() : undefined}
+        onViewBrand={onSubmitted}
+        extraContent={extraEditorContent}
       />
     );
   }
@@ -84,6 +129,7 @@ function renderEditor(
         showIntro={false}
         footerAction={footerAction}
         onSubmitted={onSubmitted ? () => onSubmitted() : undefined}
+        onViewSite={onSubmitted}
       />
     );
   }
@@ -106,8 +152,13 @@ export function EntityManagementPanel({
   entity,
   onDeleted,
   variant = "card",
+  editorMode = "inline",
   editorClassName,
   dimTargetId,
+  actionSize = "middle",
+  requestActionLabel = "Request change",
+  showExpiredToggle = false,
+  extraEditorContent,
 }: EntityManagementPanelProps) {
   const auth = useAuth();
   const router = useRouter();
@@ -116,11 +167,20 @@ export function EntityManagementPanel({
   const [requestOpen, setRequestOpen] = React.useState(false);
   const [submittingRequest, setSubmittingRequest] = React.useState(false);
   const [deleting, setDeleting] = React.useState(false);
+  const [updatingPublished, setUpdatingPublished] = React.useState(false);
+  const [publishedOverride, setPublishedOverride] = React.useState<boolean | null>(null);
   const [requestForm] = Form.useForm<RequestFormValues>();
+  const requestDetails = Form.useWatch("details", requestForm);
+  const requestExpired = Form.useWatch("expired", requestForm);
 
   const canEdit = canEditEntity(kind, auth.profile, entity);
   const canDelete = canDeleteEntity(kind, auth.profile, entity);
   const canRequestChange = !canEdit;
+  const canTogglePublished = canEdit;
+  const isPublished = publishedOverride ?? readPublishedValue(entity);
+  const canSubmitRequest = Boolean(
+    requestDetails?.trim() || (showExpiredToggle && requestExpired),
+  );
   const removeLabel = `Remove ${kind}`;
   const requestModalTitle = auth.profile
     ? `Request an update for ${entityTitle}`
@@ -154,13 +214,13 @@ export function EntityManagementPanel({
   const actionButtons = (
     <div className="flex flex-wrap gap-3">
       {canEdit ? (
-        <Button type="primary" onClick={() => setEditorOpen((current) => !current)}>
+        <Button size={actionSize} type="primary" onClick={() => setEditorOpen((current) => !current)}>
           {editorOpen ? "Close edit mode" : "Edit mode"}
         </Button>
       ) : null}
 
       {canRequestChange ? (
-        <Button onClick={() => setRequestOpen(true)}>Request change</Button>
+        <Button size={actionSize} onClick={() => setRequestOpen(true)}>{requestActionLabel}</Button>
       ) : null}
     </div>
   );
@@ -191,6 +251,39 @@ export function EntityManagementPanel({
     }
   }, [entityId, entityTitle, kind, message, onDeleted, router]);
 
+  const handleTogglePublished = React.useCallback(async () => {
+    const nextPublished = !isPublished;
+    setUpdatingPublished(true);
+
+    try {
+      await fetchAppApiWithAuth(`/api/entity/${encodeURIComponent(entityId)}/published`, {
+        method: "PATCH",
+        body: JSON.stringify({
+          kind,
+          published: nextPublished,
+        }),
+      });
+
+      setPublishedOverride(nextPublished);
+      message.success(nextPublished ? `${entityTitle} published.` : `${entityTitle} unpublished.`);
+      if (nextPublished) {
+        router.refresh();
+      } else {
+        router.push(entityManagementListPath[kind]);
+        router.refresh();
+      }
+    } catch (error) {
+      console.error(error);
+      message.error(
+        nextPublished
+          ? `We couldn't publish ${entityTitle}.`
+          : `We couldn't unpublish ${entityTitle}.`,
+      );
+    } finally {
+      setUpdatingPublished(false);
+    }
+  }, [entityId, entityTitle, isPublished, kind, message, router]);
+
   const submitRequest = React.useCallback(async () => {
     if (!auth.profile) {
       router.push("/login");
@@ -198,6 +291,11 @@ export function EntityManagementPanel({
     }
 
     const values = await requestForm.validateFields();
+
+    if (!(showExpiredToggle && values.expired) && !values.details.trim()) {
+      return;
+    }
+
     setSubmittingRequest(true);
 
     try {
@@ -205,13 +303,23 @@ export function EntityManagementPanel({
         method: "POST",
         body: JSON.stringify({
           type: getRequestTypeForEntityChange(kind),
-          title: `Change request: ${entityTitle}`,
+          title: `Request to change: ${entityTitle}`,
           description: [
             `Entity type: ${kind}`,
             `Entity id: ${entityId}`,
+            `Page: ${buildCurrentPageLink(entityTitle)}`,
+            ...(showExpiredToggle ? [`Mark as expired: ${values.expired ? "Yes" : "No"}`] : []),
             "",
             values.details.trim(),
-          ].join("\n"),
+          ]
+            .filter((line, index, lines) => {
+              if (line.length > 0) {
+                return true;
+              }
+
+              return index < 3 || lines[index - 1] !== "";
+            })
+            .join("\n"),
         }),
       });
 
@@ -224,14 +332,24 @@ export function EntityManagementPanel({
     } finally {
       setSubmittingRequest(false);
     }
-  }, [auth.profile, entityId, entityTitle, kind, message, requestForm, router]);
+  }, [auth.profile, entityId, entityTitle, kind, message, requestForm, router, showExpiredToggle]);
 
-  const editorContent = editorOpen ? (
-    <div className={editorClassName ?? (variant === "inline" ? "basis-full" : "mt-6 border-t border-slate-100 pt-6")}>
-      {renderEditor(
-        kind,
-        entityId,
-        canDelete ? (
+  const editorContentClassName =
+    editorClassName ??
+    (editorMode === "modal" ? "" : variant === "inline" ? "basis-full" : "mt-6 border-t border-slate-100 pt-6");
+
+  const editorFooterAction =
+    canTogglePublished || canDelete ? (
+      <div className="flex flex-wrap items-center gap-3">
+        {canTogglePublished ? (
+          <Button
+            loading={updatingPublished}
+            onClick={() => void handleTogglePublished()}
+          >
+            {getPublishToggleLabel(kind, isPublished)}
+          </Button>
+        ) : null}
+        {canDelete ? (
           <Popconfirm
             title={`Remove ${entityTitle}?`}
             description="This action will try the existing backend removal workflow for this record."
@@ -243,8 +361,25 @@ export function EntityManagementPanel({
               {removeLabel}
             </Button>
           </Popconfirm>
-        ) : null,
-        () => router.refresh(),
+        ) : null}
+      </div>
+    ) : null;
+
+  const editorContent = editorOpen ? (
+    <div className={editorContentClassName}>
+      {renderEditor(
+        kind,
+        entityId,
+        editorFooterAction,
+        () => {
+          setEditorOpen(false);
+          router.refresh();
+        },
+        () => {
+          setEditorOpen(false);
+          router.refresh();
+        },
+        extraEditorContent,
       )}
     </div>
   ) : null;
@@ -254,7 +389,7 @@ export function EntityManagementPanel({
       {variant === "inline" ? (
         <>
           <div className="shrink-0">{actionButtons}</div>
-          {editorContent}
+          {editorMode === "inline" ? editorContent : null}
         </>
       ) : (
         <div className="rounded-[1.5rem] border border-[#d9eeee] bg-white p-5 shadow-[0_20px_50px_rgba(15,23,42,0.07)]">
@@ -273,9 +408,20 @@ export function EntityManagementPanel({
             {actionButtons}
           </div>
 
-          {editorContent}
+          {editorMode === "inline" ? editorContent : null}
         </div>
       )}
+
+      <Modal
+        open={editorMode === "modal" && editorOpen}
+        title={`Edit ${entityTitle}`}
+        footer={null}
+        width={1200}
+        destroyOnHidden
+        onCancel={() => setEditorOpen(false)}
+      >
+        {editorMode === "modal" ? editorContent : null}
+      </Modal>
 
       <Modal
         open={requestOpen}
@@ -283,6 +429,7 @@ export function EntityManagementPanel({
         okText={auth.profile ? "Send request" : "Go to login"}
         cancelText={auth.profile ? "Cancel" : "Not now"}
         confirmLoading={submittingRequest}
+        okButtonProps={auth.profile ? { disabled: !canSubmitRequest } : undefined}
         onOk={() => void submitRequest()}
         onCancel={() => setRequestOpen(false)}
       >
@@ -300,14 +447,25 @@ export function EntityManagementPanel({
             Checking your account…
           </div>
         ) : (
-          <Form form={requestForm} layout="vertical" initialValues={{ details: `` }}>
+          <Form form={requestForm} layout="vertical" initialValues={{ details: ``, expired: false }}>
             <div className="mb-4 rounded-[1.25rem] border border-[#d9eeee] bg-[#f8fdfd] p-4 text-sm leading-7 text-slate-600">
               Tell us what should change and include the correct value, URL, or wording if you have it.
             </div>
             <Form.Item
               name="details"
-              label="What should change?"
-              rules={[{ required: true, message: "Add the requested changes." }]}
+              label={(
+                <div className="flex w-full flex-wrap items-center justify-between gap-3">
+                  <span>What should change?</span>
+                  {showExpiredToggle ? (
+                    <div className="flex items-center gap-3 text-sm font-medium text-slate-700">
+                      <span>Expired</span>
+                      <Form.Item name="expired" valuePropName="checked" noStyle>
+                        <Switch />
+                      </Form.Item>
+                    </div>
+                  ) : null}
+                </div>
+              )}
             >
               <Input.TextArea
                 rows={8}

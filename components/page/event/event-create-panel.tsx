@@ -5,7 +5,10 @@ import { App as AntdApp, Button, Form, Input, Select, Spin, Switch, type UploadF
 import React from "react";
 
 import { EntityImageAssociationField } from "@/components/page/shared/entity-image-association-field";
-import { MarkdownContent } from "@/components/page/shared/markdown-content";
+import {
+  MarkdownContent,
+  MarkdownEditorPreview,
+} from "@/components/page/shared/markdown-content";
 import { PageIntro } from "@/components/page/shared/page-intro";
 import { useAuth } from "@/components/providers/auth-provider";
 import { unwrapBackendData, fetchBackendWithAuth } from "@/lib/auth-backend-client";
@@ -61,6 +64,7 @@ type EventCreatePanelProps = {
   onSubmitted?: (eventId: string) => void;
   footerAction?: React.ReactNode;
   submissionMode?: "manage" | "request";
+  submitActionLabel?: string;
 };
 
 function extractSubmittedId(payload: unknown) {
@@ -72,6 +76,14 @@ function extractSubmittedId(payload: unknown) {
   return readString(record, ["pkey", "id"]) ?? readString(asRecord(record.data), ["pkey", "id"]);
 }
 
+function buildCurrentPageLink(label: string) {
+  if (typeof window === "undefined") {
+    return label;
+  }
+
+  return `[${label}](${window.location.href})`;
+}
+
 export function EventCreatePanel({
   embedded = false,
   initialId = null,
@@ -79,6 +91,7 @@ export function EventCreatePanel({
   onSubmitted,
   footerAction,
   submissionMode = "manage",
+  submitActionLabel,
 }: EventCreatePanelProps) {
   const auth = useAuth();
   const { message } = AntdApp.useApp();
@@ -183,10 +196,11 @@ export function EventCreatePanel({
           method: "POST",
           body: JSON.stringify({
             type: getRequestTypeForEntityChange("event"),
-            title: `${values.pkey ? "Update" : "Create"} event request: ${values.name.trim()}`,
+            title: `Request to change: ${values.name.trim()}`,
             description: [
               `Request kind: ${values.pkey ? "update" : "create"} event`,
               values.pkey ? `Event id: ${values.pkey}` : null,
+              `Page: ${buildCurrentPageLink(values.name.trim())}`,
               `Name: ${values.name.trim()}`,
               `Type: ${values.event_type}`,
               `Start: ${values.start_time}`,
@@ -318,17 +332,24 @@ export function EventCreatePanel({
                 <Input size="large" type="datetime-local" />
               </Form.Item>
 
-              <Form.Item
-                name="description"
-                label="Description"
-                className="md:col-span-2"
-                rules={[{ required: true, message: "Description is required." }]}
-              >
-                <Input.TextArea
-                  rows={6}
-                  placeholder="Write the event details in Markdown."
+              <div className="md:col-span-2">
+                <MarkdownEditorPreview
+                  preview={descriptionPreview}
+                  editor={(
+                    <Form.Item
+                      name="description"
+                      label="Description"
+                      rules={[{ required: true, message: "Description is required." }]}
+                      className="mb-0"
+                    >
+                      <Input.TextArea
+                        rows={6}
+                        placeholder="Write the event details in Markdown."
+                      />
+                    </Form.Item>
+                  )}
                 />
-              </Form.Item>
+              </div>
 
               <div className="md:col-span-2">
                 <EntityImageAssociationField
@@ -343,12 +364,6 @@ export function EventCreatePanel({
                   externalUrlPlaceholder="https://cdn.example.com/event-banner.jpg"
                 />
               </div>
-
-              {descriptionPreview?.trim() ? (
-                <div className="md:col-span-2 rounded-[1.25rem] border border-[#d9eeee] bg-[#fbffff] p-5">
-                  <MarkdownContent content={descriptionPreview} />
-                </div>
-              ) : null}
 
               <Form.Item name="allday" label="All day" valuePropName="checked">
                 <Switch />
@@ -371,7 +386,7 @@ export function EventCreatePanel({
                 loading={submitting}
                 onClick={() => void onSubmit()}
               >
-                {isEditing ? "Update event" : "Create event"}
+                {submitActionLabel ?? (isEditing ? "Update event" : "Create event")}
               </Button>
               {submittedId ? (
                 <Link href={`/event-list/view/${encodeURIComponent(submittedId)}`}>

@@ -4,7 +4,10 @@ import React from "react";
 import { Avatar, Button, Empty, Input, Pagination, Select } from "antd";
 
 import { AppButtonLink } from "@/components/page/shared/app-button-link";
-import { MarkdownContent } from "@/components/page/shared/markdown-content";
+import {
+  MarkdownContent,
+  MarkdownEditorPreview,
+} from "@/components/page/shared/markdown-content";
 import { MouseRatingInput } from "@/components/page/shared/mouse-rating-input";
 import { entityDetailEn } from "@/i18n/en/entity-detail";
 import { EntityRecord } from "@/lib/stingy-mouse-api";
@@ -365,13 +368,21 @@ function EntityDiscussionComposer({
           />
         </div>
       </div>
-      <Input.TextArea
-        rows={5}
-        value={textValue}
-        onChange={(event) => onTextChange(event.target.value)}
-        placeholder={textPlaceholder}
-        className="mt-4 [&_.ant-input]:!rounded-none [&_.ant-input]:!border-[#d0f0f0] [&_.ant-input]:!bg-white"
-      />
+      <div className="mt-4">
+        <MarkdownEditorPreview
+          preview={textValue}
+          previewLabel={null}
+          editor={(
+            <Input.TextArea
+              rows={5}
+              value={textValue}
+              onChange={(event) => onTextChange(event.target.value)}
+              placeholder={textPlaceholder}
+              className="[&_textarea]:!rounded-none [&_textarea]:!border-[#d0f0f0] [&_textarea]:!bg-white"
+            />
+          )}
+        />
+      </div>
       <div className="mt-4 flex flex-wrap items-center justify-between gap-4">
         <p className="text-sm text-[#609197]">{helperText}</p>
         <Button

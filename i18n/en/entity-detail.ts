@@ -18,33 +18,37 @@ export const entityDetailEn = {
     },
   },
   heroStats: {
-    tooltip(stat: { kind?: string; label: string; value: string }) {
+    tooltip(stat: { kind?: string; label: string; value: string; count?: number | null }) {
       const token = (stat.kind ?? stat.label).trim().toLowerCase();
       const value = stat.value.trim();
+      const count =
+        typeof stat.count === "number" && Number.isFinite(stat.count)
+          ? stat.count.toLocaleString()
+          : null;
 
       if (token.includes("watch")) {
-        return `${value} users watching`;
+        return `${value} users are currently watching this item.`;
       }
       if (token.includes("rating")) {
-        return `Average rating: ${value}`;
+        return count ? `Average rating: ${value} based on ${count} ratings.` : `Average rating: ${value}.`;
       }
       if (token.includes("comment")) {
-        return `${value} comments`;
+        return `${value} comments have been posted.`;
       }
       if (token.includes("view")) {
-        return `${value} views`;
+        return `${value} total views.`;
       }
       if (token.includes("like")) {
-        return `${value} likes`;
+        return `${value} users have liked this item.`;
       }
       if (token.includes("review")) {
-        return `${value} reviews`;
+        return `${value} reviews have been submitted.`;
       }
       if (token.includes("news")) {
-        return `${value} related news items`;
+        return `${value} related news items are available.`;
       }
 
-      return `${value} ${stat.label}`;
+      return `${stat.label}: ${value}`;
     },
   },
   reviewComposer: {

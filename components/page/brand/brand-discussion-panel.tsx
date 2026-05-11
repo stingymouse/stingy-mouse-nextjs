@@ -54,6 +54,7 @@ export function BrandDiscussionPanel({
       initialExperiences={initialExperiences}
       copy={brandDiscussionCopy}
       countEventName="brand-discussion-count"
+      countMode="comments"
     />
   );
 }

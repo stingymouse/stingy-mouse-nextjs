@@ -1,14 +1,20 @@
 "use client";
 
 import Link from "next/link";
-import { App as AntdApp, Button, Form, Input, Result, Spin, type UploadFile } from "antd";
+import { App as AntdApp, Button, Form, Input, Result, Spin, Steps, type UploadFile } from "antd";
 import React from "react";
 
+import { BrandDetailPage } from "@/components/page/brand/brand-detail-page";
 import { EntityImageAssociationField } from "@/components/page/shared/entity-image-association-field";
+import {
+  DraftItemFamily,
+  ItemFamilyManagementPanel,
+} from "@/components/page/shared/item-family-management-panel";
 import { useAuth } from "@/components/providers/auth-provider";
 import { PageIntro } from "@/components/page/shared/page-intro";
 import { fetchBackendWithAuth, unwrapBackendData } from "@/lib/auth-backend-client";
 import {
+  buildPreviewImageUrls,
   toRemoteUploadFile,
   uploadManagedImages,
 } from "@/lib/entity-image-files";
@@ -18,13 +24,18 @@ import {
   getRequestTypeForEntityChange,
   readString,
 } from "@/lib/entity-management";
+import { EntityRecord } from "@/lib/stingy-mouse-api";
 
 type BrandSavePageClientProps = {
   initialId?: string | null;
   showIntro?: boolean;
   onSubmitted?: (brandId: string) => void;
+  onViewBrand?: () => void;
   footerAction?: React.ReactNode;
   submissionMode?: "manage" | "request";
+  autoPublishOnCreate?: boolean;
+  submitActionLabel?: string;
+  extraContent?: React.ReactNode;
 };
 
 type BrandFormValues = {
@@ -44,23 +55,77 @@ function extractSubmittedId(payload: unknown) {
   return readString(record, ["pkey", "id"]) ?? readString(asRecord(record.data), ["pkey", "id"]);
 }
 
+function sanitizeString(value: unknown) {
+  return typeof value === "string" ? value.trim() : "";
+}
+
+function buildCurrentPageLink(label: string) {
+  if (typeof window === "undefined") {
+    return label;
+  }
+
+  return `[${label}](${window.location.href})`;
+}
+
+function buildPreviewBrandEntity({
+  values,
+  previewImageUrls,
+}: {
+  values: BrandFormValues;
+  previewImageUrls: Array<{ url: string }>;
+}): EntityRecord {
+  return {
+    pkey: values.pkey ?? "preview-brand",
+    name: sanitizeString(values.name) || "Brand detail",
+    url: sanitizeString(values.url) || "",
+    wiki_query_title: sanitizeString(values.wiki_query_title) || "",
+    crunchbase_query_title: sanitizeString(values.crunchbase_query_title) || "",
+    image: previewImageUrls[0]?.url ?? "",
+    social: {
+      views: { count: 0 },
+      commentcount: 0,
+      likecount: 0,
+      watchings: 0,
+      reviewcount: 0,
+      ratings: { _avg: { rating: 0 }, _count: 0 },
+    },
+  };
+}
+
+function buildPreviewFamilies(families: DraftItemFamily[]) {
+  return families.map((family) => ({
+    pkey: family.client_id,
+    name: family.name,
+    description: family.description ?? "",
+    parent_pkey: family.parent_client_id ?? null,
+  })) satisfies EntityRecord[];
+}
+
 export function BrandSavePageClient({
   initialId = null,
   showIntro = true,
   onSubmitted,
+  onViewBrand,
   footerAction,
   submissionMode = "manage",
+  autoPublishOnCreate = false,
+  submitActionLabel,
+  extraContent,
 }: BrandSavePageClientProps) {
   const auth = useAuth();
   const { message } = AntdApp.useApp();
   const [form] = Form.useForm<BrandFormValues>();
   const [loading, setLoading] = React.useState(Boolean(initialId));
   const [submitting, setSubmitting] = React.useState(false);
+  const [currentStep, setCurrentStep] = React.useState(0);
   const [submittedId, setSubmittedId] = React.useState<string | null>(null);
   const [mediaFiles, setMediaFiles] = React.useState<UploadFile[]>([]);
+  const [draftFamilies, setDraftFamilies] = React.useState<DraftItemFamily[]>([]);
+  const [previewValues, setPreviewValues] = React.useState<BrandFormValues | null>(null);
   const isEditing = Boolean(initialId);
   const canManage = canModerateEntities(auth.profile);
   const requestMode = submissionMode === "request" && !canManage;
+  const previewImageUrls = React.useMemo(() => buildPreviewImageUrls(mediaFiles), [mediaFiles]);
 
   React.useEffect(() => {
     if (!initialId) {
@@ -110,8 +175,15 @@ export function BrandSavePageClient({
     };
   }, [form, initialId, message]);
 
+  const handleNext = React.useCallback(async () => {
+    await form.validateFields();
+    setPreviewValues(form.getFieldsValue(true) as BrandFormValues);
+    setCurrentStep(1);
+  }, [form]);
+
   const handleSubmit = React.useCallback(async () => {
-    const values = await form.validateFields();
+    const values = previewValues ?? ((await form.validateFields(), form.getFieldsValue(true)) as BrandFormValues);
+    const effectivePkey = values.pkey?.trim() || initialId || null;
     setSubmitting(true);
 
     try {
@@ -129,58 +201,111 @@ export function BrandSavePageClient({
         crunchbase_query_title: values.crunchbase_query_title?.trim() || "",
       };
 
+      if (!effectivePkey && draftFamilies.length > 0) {
+        payload.families = draftFamilies.map((family) => ({
+          client_id: family.client_id,
+          name: family.name,
+          description: family.description ?? "",
+          parent_client_id: family.parent_client_id ?? "",
+        }));
+      }
+
+      const familyDescriptionLines = !effectivePkey && draftFamilies.length > 0
+        ? [
+            "Product families:",
+            ...draftFamilies.map((family) => {
+              const parentName = family.parent_client_id
+                ? draftFamilies.find((candidate) => candidate.client_id === family.parent_client_id)?.name ?? family.parent_client_id
+                : "(top level)";
+              return `- ${family.name} | parent: ${parentName} | description: ${family.description?.trim() || "(none)"}`;
+            }),
+          ]
+        : ["Product families: (none)"];
+
       if (requestMode) {
         await fetchBackendWithAuth("/request/create", {
           method: "POST",
           body: JSON.stringify({
             type: getRequestTypeForEntityChange("brand"),
-            title: `${isEditing ? "Update" : "Create"} brand request: ${values.name.trim()}`,
+            entity_id: effectivePkey,
+            title: `Request to change: ${values.name.trim()}`,
             description: [
-              `Request kind: ${isEditing ? "update" : "create"} brand`,
-              values.pkey ? `Brand id: ${values.pkey}` : null,
+              `Request kind: ${effectivePkey ? "update" : "create"} brand`,
+              effectivePkey ? `Brand id: ${effectivePkey}` : null,
+              `Page: ${buildCurrentPageLink(values.name.trim())}`,
               `Name: ${values.name.trim()}`,
               `URL: ${values.url?.trim() || "(none)"}`,
               `Image: ${images[0] ?? "(none)"}`,
               `Wiki query title: ${values.wiki_query_title?.trim() || "(none)"}`,
               `Crunchbase query title: ${values.crunchbase_query_title?.trim() || "(none)"}`,
+              "",
+              ...familyDescriptionLines,
             ].filter(Boolean).join("\n"),
           }),
         });
 
         message.success("Brand request submitted.");
-        setSubmittedId(values.pkey ?? "request");
+        setSubmittedId(effectivePkey ?? "request");
       } else {
-        if (values.pkey) {
-          payload.pkey = values.pkey;
+        if (effectivePkey) {
+          payload.pkey = effectivePkey;
+          if (canManage && submissionMode === "manage") {
+            payload.published = true;
+          }
+        } else if (autoPublishOnCreate || (canManage && submissionMode === "manage")) {
+          payload.published = true;
         }
 
         const response = await fetchBackendWithAuth("/brand", {
-          method: values.pkey ? "PUT" : "POST",
+          method: effectivePkey ? "PUT" : "POST",
           body: JSON.stringify(payload),
         });
 
-        const nextId = values.pkey ?? extractSubmittedId(response);
+        const nextId = effectivePkey ?? extractSubmittedId(response);
         setSubmittedId(nextId ?? null);
         if (nextId && onSubmitted) {
           onSubmitted(nextId);
         }
-        message.success(values.pkey ? "Brand updated." : "Brand created.");
+        message.success(effectivePkey ? "Brand updated." : "Brand created.");
       }
+      setCurrentStep(2);
     } catch (error) {
       console.error(error);
       message.error("We couldn't save that brand.");
     } finally {
       setSubmitting(false);
     }
-  }, [form, isEditing, mediaFiles, message, onSubmitted, requestMode]);
+  }, [
+    autoPublishOnCreate,
+    canManage,
+    draftFamilies,
+    form,
+    initialId,
+    mediaFiles,
+    message,
+    onSubmitted,
+    previewValues,
+    requestMode,
+    submissionMode,
+  ]);
 
   const resetForAnother = React.useCallback(() => {
+    setCurrentStep(0);
     setSubmittedId(null);
+    setPreviewValues(null);
     setMediaFiles([]);
+    setDraftFamilies([]);
     form.resetFields();
   }, [form]);
 
   const formDisabled = !auth.profile || auth.loading || submitting;
+  const currentValues = previewValues ?? form.getFieldsValue(true);
+  const previewEntity = React.useMemo(
+    () => buildPreviewBrandEntity({ values: currentValues, previewImageUrls }),
+    [currentValues, previewImageUrls],
+  );
+  const previewFamilies = React.useMemo(() => buildPreviewFamilies(draftFamilies), [draftFamilies]);
+  const previewFamilyId = previewFamilies[0]?.pkey as string | undefined;
 
   return (
     <section className="space-y-6">
@@ -211,35 +336,87 @@ export function BrandSavePageClient({
           </div>
         ) : null}
 
+        <Steps
+          current={currentStep}
+          items={[
+            { title: "Details" },
+            { title: "Preview" },
+            { title: "Done" },
+          ]}
+          className="mb-8"
+        />
+
+        {currentStep !== 0 ? <Form form={form} component={false} /> : null}
+
         <Form form={form} layout="vertical" disabled={formDisabled} className="grid gap-4 md:grid-cols-2">
           {loading ? (
             <div className="md:col-span-2 flex min-h-[220px] items-center justify-center">
               <Spin size="large" />
             </div>
-          ) : submittedId && !isEditing ? (
+          ) : currentStep === 2 ? (
             <div className="md:col-span-2">
               <Result
                 status="success"
-                title="Brand saved"
-                subTitle="The brand record has been submitted."
+                title={requestMode ? "Brand request submitted" : (isEditing ? "Brand updated" : "Brand saved")}
+                subTitle={
+                  requestMode
+                    ? "Your brand request has been sent for moderator review."
+                    : isEditing
+                      ? "The brand record has been updated."
+                      : "The brand record has been submitted."
+                }
                 extra={[
                   <Button key="again" type="primary" onClick={() => resetForAnother()}>
-                    {requestMode ? "Submit another request" : "Create another"}
+                    {isEditing ? "Edit again" : requestMode ? "Submit another request" : "Create another"}
                   </Button>,
-                  !requestMode ? (
+                  !requestMode && submittedId ? (
                     <Link key="view" href={`/brand-detail/${encodeURIComponent(submittedId)}`}>
-                      <Button>View brand</Button>
+                      <Button onClick={onViewBrand}>View brand</Button>
                     </Link>
                   ) : null,
                 ]}
               />
             </div>
+          ) : currentStep === 1 ? (
+            <>
+              <div className="md:col-span-2">
+                <BrandDetailPage
+                  entityId="preview-brand"
+                  entity={previewEntity}
+                  families={previewFamilies}
+                  popularItems={[]}
+                  latestItems={[]}
+                  selectedFamilyId={previewFamilyId ?? null}
+                  selectedYear={null}
+                  familyItems={[]}
+                  experiences={null}
+                  countData={null}
+                  stats={null}
+                  latestRatedItems={[]}
+                  trendData={null}
+                  keywordNews={null}
+                  currentView={previewFamilies.length > 0 ? "family" : "info"}
+                  isPreview
+                />
+              </div>
+
+              <div className="md:col-span-2 flex flex-wrap items-center justify-between gap-3 pt-2">
+                <div>{footerAction}</div>
+                <div className="flex flex-wrap gap-3">
+                  <Button size="large" onClick={() => setCurrentStep(0)} disabled={submitting}>
+                    Previous
+                  </Button>
+                  <Button type="primary" size="large" loading={submitting} onClick={() => void handleSubmit()}>
+                    {submitActionLabel ?? (requestMode ? "Submit brand request" : isEditing ? "Update brand" : "Create brand")}
+                  </Button>
+                </div>
+              </div>
+            </>
           ) : (
             <>
             <Form.Item
               name="name"
               label="Brand name"
-              className="md:col-span-2"
               rules={[{ required: true, message: "Brand name is required." }]}
             >
               <Input size="large" placeholder="Razer" />
@@ -247,6 +424,14 @@ export function BrandSavePageClient({
 
             <Form.Item name="url" label="Official URL">
               <Input size="large" placeholder="https://www.example.com" />
+            </Form.Item>
+
+            <Form.Item name="wiki_query_title" label="Wiki query title">
+              <Input size="large" placeholder="Razer" />
+            </Form.Item>
+
+            <Form.Item name="crunchbase_query_title" label="Crunchbase query title">
+              <Input size="large" placeholder="Razer Inc." />
             </Form.Item>
             <div className="md:col-span-2">
               <EntityImageAssociationField
@@ -262,24 +447,32 @@ export function BrandSavePageClient({
               />
             </div>
 
-            <Form.Item name="wiki_query_title" label="Wiki query title">
-              <Input size="large" placeholder="Razer" />
-            </Form.Item>
+            {extraContent ? (
+              <div className="md:col-span-2">
+                {extraContent}
+              </div>
+            ) : null}
 
-            <Form.Item name="crunchbase_query_title" label="Crunchbase query title">
-              <Input size="large" placeholder="Razer Inc." />
-            </Form.Item>
+            {!isEditing ? (
+              <div className="md:col-span-2">
+                <ItemFamilyManagementPanel
+                  mode="draft"
+                  families={draftFamilies}
+                  onDraftFamiliesChange={setDraftFamilies}
+                  title="Family management"
+                  description="Add product families now and they will be created right after the brand is created."
+                  emptyMessage="No product families are staged for this brand yet."
+                />
+              </div>
+            ) : null}
 
-            <div className="md:col-span-2 flex flex-wrap gap-3 pt-2">
-              <Button type="primary" size="large" loading={submitting} onClick={() => void handleSubmit()}>
-                {requestMode ? "Submit brand request" : isEditing ? "Update brand" : "Create brand"}
-              </Button>
-              {submittedId && !requestMode ? (
-                <Link href={`/brand-detail/${encodeURIComponent(submittedId)}`}>
-                  <Button size="large">View brand</Button>
-                </Link>
-              ) : null}
-              {footerAction ? <div className="ml-auto">{footerAction}</div> : null}
+            <div className="md:col-span-2 flex flex-wrap items-center justify-between gap-3 pt-2">
+              <div>{footerAction}</div>
+              <div className="flex flex-wrap justify-end gap-3">
+                <Button type="primary" size="large" onClick={() => void handleNext()} disabled={formDisabled}>
+                  Next
+                </Button>
+              </div>
             </div>
             </>
           )}

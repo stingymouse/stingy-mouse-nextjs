@@ -54,6 +54,7 @@ export function SiteDiscussionPanel({
       initialExperiences={initialExperiences}
       copy={siteDiscussionCopy}
       countEventName="site-discussion-count"
+      countMode="comments"
     />
   );
 }

@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { App as AntdApp, Button, Form, Input, Result, Spin, type UploadFile } from "antd";
+import { App as AntdApp, Button, Form, Input, Result, Spin, Steps, type UploadFile } from "antd";
 import React from "react";
 
+import { SiteDetailPage } from "@/components/page/site/site-detail-page";
 import { EntityImageAssociationField } from "@/components/page/shared/entity-image-association-field";
 import { useAuth } from "@/components/providers/auth-provider";
 import { PageIntro } from "@/components/page/shared/page-intro";
@@ -13,20 +14,31 @@ import {
   isBackendHttpError,
   unwrapBackendData,
 } from "@/lib/auth-backend-client";
-import { toRemoteUploadFile, uploadManagedImages } from "@/lib/entity-image-files";
+import { buildPreviewImageUrls, toRemoteUploadFile, uploadManagedImages } from "@/lib/entity-image-files";
 import {
   asRecord,
   canModerateEntities,
   getRequestTypeForEntityChange,
   readString,
 } from "@/lib/entity-management";
+import { EntityRecord } from "@/lib/stingy-mouse-api";
 
 type SiteSavePageClientProps = {
   initialId?: string | null;
   showIntro?: boolean;
   onSubmitted?: (siteId: string) => void;
+  onViewSite?: () => void;
   footerAction?: React.ReactNode;
   submissionMode?: "manage" | "request";
+  autoPublishOnCreate?: boolean;
+  autoPublishOnUpdate?: boolean;
+  submitActionLabel?: string;
+  initialDraft?: {
+    name?: string;
+    url?: string;
+    wiki_query_title?: string;
+    image?: string | null;
+  } | null;
 };
 
 type SiteFormValues = {
@@ -45,23 +57,81 @@ function extractSubmittedId(payload: unknown) {
   return readString(record, ["pkey", "id"]) ?? readString(asRecord(record.data), ["pkey", "id"]);
 }
 
+function sanitizeString(value: unknown) {
+  return typeof value === "string" ? value.trim() : "";
+}
+
+function buildCurrentPageLink(label: string) {
+  if (typeof window === "undefined") {
+    return label;
+  }
+
+  return `[${label}](${window.location.href})`;
+}
+
+function buildPreviewSiteEntity({
+  values,
+  previewImageUrls,
+}: {
+  values: SiteFormValues;
+  previewImageUrls: Array<{ url: string }>;
+}): EntityRecord {
+  return {
+    pkey: values.pkey ?? "preview-site",
+    name: sanitizeString(values.name) || "Site detail",
+    url: sanitizeString(values.url) || "",
+    wiki_query_title: sanitizeString(values.wiki_query_title) || "",
+    image: previewImageUrls[0]?.url ?? "",
+    social: {
+      views: { count: 0 },
+      commentcount: 0,
+      likecount: 0,
+      watchings: 0,
+      reviewcount: 0,
+      ratings: { _avg: { rating: 0 }, _count: 0 },
+    },
+  };
+}
+
 export function SiteSavePageClient({
   initialId = null,
   showIntro = true,
   onSubmitted,
+  onViewSite,
   footerAction,
   submissionMode = "manage",
+  autoPublishOnCreate = false,
+  autoPublishOnUpdate = false,
+  submitActionLabel,
+  initialDraft = null,
 }: SiteSavePageClientProps) {
   const auth = useAuth();
   const { message } = AntdApp.useApp();
   const [form] = Form.useForm<SiteFormValues>();
   const [loading, setLoading] = React.useState(Boolean(initialId));
   const [submitting, setSubmitting] = React.useState(false);
+  const [currentStep, setCurrentStep] = React.useState(0);
   const [submittedId, setSubmittedId] = React.useState<string | null>(null);
-  const [mediaFiles, setMediaFiles] = React.useState<UploadFile[]>([]);
+  const [previewValues, setPreviewValues] = React.useState<SiteFormValues | null>(null);
+  const [mediaFiles, setMediaFiles] = React.useState<UploadFile[]>(
+    () => (!initialId && initialDraft?.image ? [toRemoteUploadFile(initialDraft.image)] : []),
+  );
   const isEditing = Boolean(initialId);
   const canManage = canModerateEntities(auth.profile);
   const requestMode = submissionMode === "request" && !canManage;
+  const previewImageUrls = React.useMemo(() => buildPreviewImageUrls(mediaFiles), [mediaFiles]);
+
+  React.useEffect(() => {
+    if (initialId || !initialDraft) {
+      return;
+    }
+
+    form.setFieldsValue({
+      name: initialDraft.name ?? "",
+      url: initialDraft.url ?? "",
+      wiki_query_title: initialDraft.wiki_query_title ?? "",
+    });
+  }, [form, initialDraft, initialId]);
 
   React.useEffect(() => {
     if (!initialId) {
@@ -110,8 +180,14 @@ export function SiteSavePageClient({
     };
   }, [form, initialId, message]);
 
+  const handleNext = React.useCallback(async () => {
+    await form.validateFields();
+    setPreviewValues(form.getFieldsValue(true) as SiteFormValues);
+    setCurrentStep(1);
+  }, [form]);
+
   const handleSubmit = React.useCallback(async () => {
-    const values = await form.validateFields();
+    const values = previewValues ?? ((await form.validateFields(), form.getFieldsValue(true)) as SiteFormValues);
     const effectivePkey = values.pkey?.trim() || initialId || null;
     setSubmitting(true);
 
@@ -134,10 +210,12 @@ export function SiteSavePageClient({
           method: "POST",
           body: JSON.stringify({
             type: getRequestTypeForEntityChange("site"),
-            title: `${effectivePkey ? "Update" : "Create"} site request: ${values.name.trim()}`,
+            entity_id: effectivePkey,
+            title: `Request to change: ${values.name.trim()}`,
             description: [
               `Request kind: ${effectivePkey ? "update" : "create"} site`,
               effectivePkey ? `Site id: ${effectivePkey}` : null,
+              `Page: ${buildCurrentPageLink(values.name.trim())}`,
               `Name: ${values.name.trim()}`,
               `URL: ${values.url?.trim() || "(none)"}`,
               `Image: ${images[0] ?? "(none)"}`,
@@ -151,6 +229,11 @@ export function SiteSavePageClient({
       } else {
         if (effectivePkey) {
           payload.pkey = effectivePkey;
+          if (autoPublishOnUpdate || (canManage && submissionMode === "manage")) {
+            payload.published = true;
+          }
+        } else if (autoPublishOnCreate || (canManage && submissionMode === "manage")) {
+          payload.published = true;
         }
 
         const response = await fetchBackendWithAuth("/site", {
@@ -165,6 +248,7 @@ export function SiteSavePageClient({
         }
         message.success(effectivePkey ? "Site updated." : "Site created.");
       }
+      setCurrentStep(2);
     } catch (error) {
       const fallbackMessage = "We couldn't save that site.";
       if (!isBackendHttpError(error) || error.status >= 500) {
@@ -174,15 +258,34 @@ export function SiteSavePageClient({
     } finally {
       setSubmitting(false);
     }
-  }, [form, initialId, mediaFiles, message, onSubmitted, requestMode]);
+  }, [
+    autoPublishOnCreate,
+    autoPublishOnUpdate,
+    canManage,
+    form,
+    initialId,
+    mediaFiles,
+    message,
+    onSubmitted,
+    previewValues,
+    requestMode,
+    submissionMode,
+  ]);
 
   const resetForAnother = React.useCallback(() => {
+    setCurrentStep(0);
     setSubmittedId(null);
+    setPreviewValues(null);
     setMediaFiles([]);
     form.resetFields();
   }, [form]);
 
   const formDisabled = !auth.profile || auth.loading || submitting;
+  const currentValues = previewValues ?? form.getFieldsValue(true);
+  const previewEntity = React.useMemo(
+    () => buildPreviewSiteEntity({ values: currentValues, previewImageUrls }),
+    [currentValues, previewImageUrls],
+  );
 
   return (
     <section className="space-y-6">
@@ -213,35 +316,89 @@ export function SiteSavePageClient({
           </div>
         ) : null}
 
+        <Steps
+          current={currentStep}
+          items={[
+            { title: "Details" },
+            { title: "Preview" },
+            { title: "Done" },
+          ]}
+          className="mb-8"
+        />
+
+        {currentStep !== 0 ? <Form form={form} component={false} /> : null}
+
         <Form form={form} layout="vertical" disabled={formDisabled} className="grid gap-4 md:grid-cols-2">
           {loading ? (
             <div className="md:col-span-2 flex min-h-[220px] items-center justify-center">
               <Spin size="large" />
             </div>
-          ) : submittedId && !isEditing ? (
+          ) : currentStep === 2 ? (
             <div className="md:col-span-2">
               <Result
                 status="success"
-                title="Site saved"
-                subTitle="The site record has been submitted."
+                title={requestMode ? "Site request submitted" : (isEditing ? "Site updated" : "Site saved")}
+                subTitle={
+                  requestMode
+                    ? "Your site request has been sent for moderator review."
+                    : isEditing
+                      ? "The site record has been updated."
+                      : "The site record has been submitted."
+                }
                 extra={[
                   <Button key="again" type="primary" onClick={() => resetForAnother()}>
-                    {requestMode ? "Submit another request" : "Create another"}
+                    {isEditing ? "Edit again" : requestMode ? "Submit another request" : "Create another"}
                   </Button>,
-                  !requestMode ? (
+                  !requestMode && submittedId ? (
                     <Link key="view" href={`/site-detail/${encodeURIComponent(submittedId)}`}>
-                      <Button>View site</Button>
+                      <Button onClick={onViewSite}>View site</Button>
                     </Link>
                   ) : null,
                 ]}
               />
             </div>
+          ) : currentStep === 1 ? (
+            <>
+              <div className="md:col-span-2">
+                <SiteDetailPage
+                  entityId="preview-site"
+                  entity={previewEntity}
+                  stats={null}
+                  recentNews={[]}
+                  currentView="news"
+                  currentNewsPage={1}
+                  newsList={null}
+                  experiences={null}
+                  countData={null}
+                  ratingRecords={[]}
+                  scoreGroup={null}
+                  analyticsExperiences={null}
+                  trendData={null}
+                  keywordNews={null}
+                  categories={[]}
+                  selectedCategory={null}
+                  selectedCategoryItems={[]}
+                  isPreview
+                />
+              </div>
+
+              <div className="md:col-span-2 flex flex-wrap items-center justify-between gap-3 pt-2">
+                <div>{footerAction}</div>
+                <div className="flex flex-wrap gap-3">
+                  <Button size="large" onClick={() => setCurrentStep(0)} disabled={submitting}>
+                    Previous
+                  </Button>
+                  <Button type="primary" size="large" loading={submitting} onClick={() => void handleSubmit()}>
+                    {submitActionLabel ?? (requestMode ? "Submit site request" : isEditing ? "Update site" : "Create site")}
+                  </Button>
+                </div>
+              </div>
+            </>
           ) : (
             <>
             <Form.Item
               name="name"
               label="Site name"
-              className="md:col-span-2"
               rules={[{ required: true, message: "Site name is required." }]}
             >
               <Input size="large" placeholder="Amazon" />
@@ -250,6 +407,11 @@ export function SiteSavePageClient({
             <Form.Item name="url" label="Site URL">
               <Input size="large" placeholder="https://www.example.com" />
             </Form.Item>
+
+            <Form.Item name="wiki_query_title" label="Wiki query title">
+              <Input size="large" placeholder="Amazon (company)" />
+            </Form.Item>
+
             <div className="md:col-span-2">
               <EntityImageAssociationField
                 label="Site image"
@@ -264,20 +426,13 @@ export function SiteSavePageClient({
               />
             </div>
 
-            <Form.Item name="wiki_query_title" label="Wiki query title">
-              <Input size="large" placeholder="Amazon (company)" />
-            </Form.Item>
-
-            <div className="md:col-span-2 flex flex-wrap gap-3 pt-2">
-              <Button type="primary" size="large" loading={submitting} onClick={() => void handleSubmit()}>
-                {requestMode ? "Submit site request" : isEditing ? "Update site" : "Create site"}
-              </Button>
-              {submittedId && !requestMode ? (
-                <Link href={`/site-detail/${encodeURIComponent(submittedId)}`}>
-                  <Button size="large">View site</Button>
-                </Link>
-              ) : null}
-              {footerAction ? <div className="ml-auto">{footerAction}</div> : null}
+            <div className="md:col-span-2 flex flex-wrap items-center justify-between gap-3 pt-2">
+              <div>{footerAction}</div>
+              <div className="flex flex-wrap justify-end gap-3">
+                <Button type="primary" size="large" onClick={() => void handleNext()} disabled={formDisabled}>
+                  Next
+                </Button>
+              </div>
             </div>
             </>
           )}

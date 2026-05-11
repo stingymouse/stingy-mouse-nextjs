@@ -6,7 +6,7 @@ type Props = {
 
 export default async function RequestPage({ params }: Props) {
   const { slug } = await params;
-  const initialType = slug?.[0] ?? "brand";
+  const initialType = slug?.[0] ?? "others";
 
   return <RequestPageClient initialType={initialType} />;
 }

@@ -92,6 +92,7 @@ type EntityManagedDiscussionPanelProps = {
   copy: EntityManagedDiscussionCopy;
   countEventName?: string;
   loginHref?: string;
+  countMode?: "discussion" | "comments" | "comments_excluding_reviews";
 };
 
 function ratingToStars(value: number | null | undefined) {
@@ -183,6 +184,7 @@ export function EntityManagedDiscussionPanel({
   copy,
   countEventName,
   loginHref = "/login",
+  countMode = "discussion",
 }: EntityManagedDiscussionPanelProps) {
   const { message } = AntdApp.useApp();
   const auth = useAuth();
@@ -199,6 +201,8 @@ export function EntityManagedDiscussionPanel({
   const [selectedExperienceNames, setSelectedExperienceNames] = React.useState<string[]>([]);
   const [draftText, setDraftText] = React.useState("");
   const [reviewStars, setReviewStars] = React.useState(0);
+  const [savedReviewStars, setSavedReviewStars] = React.useState(0);
+  const [ratingTouched, setRatingTouched] = React.useState(false);
   const [loadingExperiences, setLoadingExperiences] = React.useState(false);
   const [loadingComments, setLoadingComments] = React.useState(false);
   const [loadingReviews, setLoadingReviews] = React.useState(false);
@@ -244,9 +248,12 @@ export function EntityManagedDiscussionPanel({
       ]);
 
       const nextMyReview = unwrapBackendData(myResponse) ?? null;
+      const nextStars = ratingToStars(nextMyReview?.rating);
       setReviews(listResponse.items);
       setReviewTotalCount(listResponse.totalCount);
-      setReviewStars(ratingToStars(nextMyReview?.rating));
+      setReviewStars(nextStars);
+      setSavedReviewStars(nextStars);
+      setRatingTouched(false);
     } finally {
       setLoadingReviews(false);
     }
@@ -460,8 +467,9 @@ export function EntityManagedDiscussionPanel({
   const submitContribution = React.useCallback(async () => {
     const trimmed = draftText.trim();
     const { tagsChanged } = resolveExperienceSelection(selectedExperienceNames);
+    const shouldSaveReview = reviewStars > 0 && (ratingTouched || savedReviewStars <= 0);
 
-    if (!trimmed && reviewStars <= 0 && !tagsChanged) {
+    if (!trimmed && !shouldSaveReview && !tagsChanged) {
       message.error(copy.messages.needInput);
       return;
     }
@@ -473,7 +481,7 @@ export function EntityManagedDiscussionPanel({
         await saveExperienceSelection(selectedExperienceNames);
       }
 
-      if (reviewStars > 0) {
+      if (shouldSaveReview) {
         await saveRating(reviewStars, trimmed);
         message.success(copy.messages.reviewSaved);
       } else if (trimmed) {
@@ -509,9 +517,11 @@ export function EntityManagedDiscussionPanel({
     loadComments,
     loadExperiences,
     message,
+    ratingTouched,
     resolveExperienceSelection,
     reviewStars,
     router,
+    savedReviewStars,
     saveExperienceSelection,
     saveRating,
     selectedExperienceNames,
@@ -607,11 +617,16 @@ export function EntityManagedDiscussionPanel({
       new CustomEvent(countEventName, {
         detail: {
           entityId,
-          discussionCount: commentTotalCount + reviewTotalCount,
+          discussionCount:
+            countMode === "comments"
+              ? commentTotalCount
+              : countMode === "comments_excluding_reviews"
+                ? Math.max(0, commentTotalCount - reviewTotalCount)
+                : commentTotalCount + reviewTotalCount,
         },
       }),
     );
-  }, [commentTotalCount, countEventName, entityId, reviewTotalCount]);
+  }, [commentTotalCount, countEventName, countMode, entityId, reviewTotalCount]);
 
   const reactToActivity = React.useCallback(
     async (discussionEntry: EntityDiscussionEntry, requestedMood: 1 | 2) => {
@@ -705,7 +720,10 @@ export function EntityManagedDiscussionPanel({
               title: copy.composer.title,
               description: copy.composer.description,
               rating: reviewStars,
-              onRatingChange: setReviewStars,
+              onRatingChange: (value) => {
+                setRatingTouched(true);
+                setReviewStars(value);
+              },
               onRatingCommit: (value) => void commitRating(value),
               selectedExperienceNames,
               onExperienceChange: setSelectedExperienceNames,
@@ -715,7 +733,9 @@ export function EntityManagedDiscussionPanel({
               onTextChange: setDraftText,
               textPlaceholder: copy.composer.placeholder,
               helperText:
-                reviewStars > 0 ? copy.composer.helperUpdate : copy.composer.helperComment,
+                reviewStars > 0 && (ratingTouched || savedReviewStars <= 0)
+                  ? copy.composer.helperUpdate
+                  : copy.composer.helperComment,
               submitting,
               onSubmit: () => void submitContribution(),
             }
