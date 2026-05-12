@@ -195,8 +195,9 @@ export const appEn = {
       reviewer: "Reviewer",
     },
     unknown: "Unknown",
-    completed: "Completed",
-    inReview: "In review",
+    accepted: "Accepted",
+    denied: "Denied",
+    pending: "Pending",
     noDescription: "No description provided.",
     noReviewerComment: "No reviewer comment yet.",
     typeOptions: [

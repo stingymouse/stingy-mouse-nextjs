@@ -1,4 +1,5 @@
 import { SiteDetailPage } from "@/components/page/site/site-detail-page";
+import { SiteDetailRouteClient } from "./site-detail-route-client";
 import {
   buildEntityKeywordCandidates,
   getEntityDetail,
@@ -100,24 +101,24 @@ export async function renderSiteDetailRoute(
       : [];
 
   return (
-    <SiteDetailPage
+    <SiteDetailRouteClient
       entityId={sid}
-      entity={entity}
-      stats={stats}
-      recentNews={recentNews}
+      initialEntity={entity}
+      initialStats={stats}
+      initialRecentNews={recentNews}
       currentView={currentView}
       currentNewsPage={currentNewsPage}
-      newsList={newsList}
-      experiences={experiences}
-      countData={countData}
-      ratingRecords={ratingRecords}
-      scoreGroup={scoreGroup}
-      analyticsExperiences={analyticsExperiences}
-      trendData={trendData}
-      keywordNews={keywordNews}
-      categories={categories}
-      selectedCategory={selectedCategory}
-      selectedCategoryItems={selectedItems}
+      initialNewsList={newsList}
+      initialExperiences={experiences}
+      initialCountData={countData}
+      initialRatingRecords={ratingRecords}
+      initialScoreGroup={scoreGroup}
+      initialAnalyticsExperiences={analyticsExperiences}
+      initialTrendData={trendData}
+      initialKeywordNews={keywordNews}
+      initialCategories={categories}
+      initialSelectedCategory={selectedCategory}
+      initialSelectedCategoryItems={selectedItems}
     />
   );
 }

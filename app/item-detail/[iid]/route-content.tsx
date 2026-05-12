@@ -1,4 +1,5 @@
 import { ItemDetailPage, buildItemRecommendations } from "@/components/page/item/item-detail-page";
+import { ItemDetailRouteClient } from "./item-detail-route-client";
 import {
   EntityExperienceBundle,
   ItemAnalyticsBundle,
@@ -56,13 +57,13 @@ export async function renderItemDetailRoute(
   ]);
 
   return (
-    <ItemDetailPage
+    <ItemDetailRouteClient
       entityId={iid}
-      entity={entity}
-      analytics={analytics}
-      recommendations={recommendations}
-      experiences={experiences}
-      newsList={newsList}
+      initialEntity={entity}
+      initialAnalytics={analytics}
+      initialRecommendations={recommendations}
+      initialExperiences={experiences}
+      initialNewsList={newsList}
       currentView={currentView}
       currentNewsPage={currentNewsPage}
     />

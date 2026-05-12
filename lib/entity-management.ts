@@ -127,11 +127,7 @@ export function getCreateEntityLabel(kind: ManagedEntityKind) {
 }
 
 export function getRequestTypeForEntityChange(kind: ManagedEntityKind) {
-  if (kind === "brand" || kind === "site") {
-    return kind;
-  }
-
-  return "others";
+  return kind;
 }
 
 export const entityManagementListPath: Record<ManagedEntityKind, string> = {

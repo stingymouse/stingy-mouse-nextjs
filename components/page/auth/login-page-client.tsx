@@ -68,7 +68,7 @@ export function LoginPageClient() {
       setLoading(true);
       setError("");
       await auth.signup(values.email, values.password);
-      router.push("/verify-email-notice");
+      router.push(`/verify-email-notice?email=${encodeURIComponent(values.email)}`);
     } catch (error) {
       if (error instanceof Error) {
         setError(error.message);

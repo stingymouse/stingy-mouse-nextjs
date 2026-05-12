@@ -228,8 +228,9 @@ export const commonZhHant = {
       status: "狀態",
       description: "描述",
       reviewer: "審核者",
-      completed: "已完成",
-      inReview: "審核中",
+      accepted: "已接受",
+      denied: "已拒絕",
+      pending: "待處理",
       noDescription: "未提供描述。",
       noTitle: "未命名請求。",
       noReviewerComment: "目前尚無審核者留言。",
@@ -352,12 +353,15 @@ export const commonZhHant = {
     verifyNotice: {
       title: "請檢查你的電子郵件",
       description:
-        "StingyMouse 已寄出電子郵件驗證連結。請開啟該信件並完成驗證後再登入。",
-      cta: "前往登入",
-      eyebrow: "驗證通知",
-      sideTitle: "登入前還有最後一步。",
-      sideDescription:
-        "這讓舊版 `/verify-email-notice` 路由繼續可用，但現在已支援真正的 Firebase 註冊流程，而不是占位頁。",
+        "我們已為你的 StingyMouse 新帳號寄出驗證連結。請打開信件、確認電子郵件地址，然後再回來登入。",
+      sentLabel: "驗證信已寄送至",
+      genericInbox: "你的收件匣",
+      stepOpen: "開啟 StingyMouse 寄出的驗證信。",
+      stepClick: "點擊確認連結以啟用你的帳號。",
+      stepReturn: "完成驗證後回到這裡，或直接返回登入頁。",
+      cta: "返回登入",
+      secondaryCta: "重新整理頁面",
+      eyebrow: "電子郵件驗證",
     },
   },
 } as const;

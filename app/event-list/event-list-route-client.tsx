@@ -1,0 +1,61 @@
+"use client";
+
+import React from "react";
+
+import { EventListPage } from "@/components/page/event/event-list-page";
+import { useAuth } from "@/components/providers/auth-provider";
+import { fetchBackendWithAuth, unwrapBackendData } from "@/lib/auth-backend-client";
+import { EntityRecord } from "@/lib/stingy-mouse-api";
+
+type EventListRouteClientProps = {
+  initialEvents: EntityRecord[];
+  initialSelectedEvent: EntityRecord | null;
+  monthDateIso: string;
+  selectedEventId?: string | null;
+};
+
+export function EventListRouteClient({
+  initialEvents,
+  initialSelectedEvent,
+  monthDateIso,
+  selectedEventId = null,
+}: EventListRouteClientProps) {
+  const auth = useAuth();
+  const [selectedEvent, setSelectedEvent] = React.useState<EntityRecord | null>(initialSelectedEvent);
+
+  React.useEffect(() => {
+    if (selectedEvent || !selectedEventId || !auth.profile) {
+      return;
+    }
+
+    let cancelled = false;
+
+    const load = async () => {
+      try {
+        const response = await fetchBackendWithAuth<{ data?: EntityRecord }>(
+          `/event/detail/${encodeURIComponent(selectedEventId)}?trackView=false`,
+        );
+
+        if (!cancelled) {
+          setSelectedEvent(unwrapBackendData(response));
+        }
+      } catch (error) {
+        console.error(error);
+      }
+    };
+
+    void load();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [auth.profile, selectedEvent, selectedEventId]);
+
+  return (
+    <EventListPage
+      monthDateIso={monthDateIso}
+      events={initialEvents}
+      selectedEvent={selectedEvent}
+    />
+  );
+}

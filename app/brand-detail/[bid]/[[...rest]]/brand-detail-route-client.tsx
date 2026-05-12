@@ -1,0 +1,99 @@
+"use client";
+
+import React from "react";
+
+import { BrandDetailPage } from "@/components/page/brand/brand-detail-page";
+import { useAuth } from "@/components/providers/auth-provider";
+import { fetchBackendWithAuth, unwrapBackendData } from "@/lib/auth-backend-client";
+import {
+  EntityExperienceBundle,
+  EntityRecord,
+  StatsRecord,
+} from "@/lib/stingy-mouse-api";
+
+type BrandDetailRouteClientProps = {
+  currentView: "info" | "family" | "discussion" | "analytics";
+  entityId: string;
+  initialCountData: EntityRecord | null;
+  initialEntity: EntityRecord | null;
+  initialExperiences: EntityExperienceBundle | null;
+  initialFamilies: EntityRecord[];
+  initialFamilyItems: EntityRecord[];
+  initialKeywordNews: EntityRecord | null;
+  initialLatestItems: EntityRecord[];
+  initialLatestRatedItems: EntityRecord[];
+  initialPopularItems: EntityRecord[];
+  initialSelectedFamilyId: string | null;
+  initialSelectedYear: string | null;
+  initialStats: StatsRecord | null;
+  initialTrendData: EntityRecord | null;
+};
+
+export function BrandDetailRouteClient({
+  currentView,
+  entityId,
+  initialCountData,
+  initialEntity,
+  initialExperiences,
+  initialFamilies,
+  initialFamilyItems,
+  initialKeywordNews,
+  initialLatestItems,
+  initialLatestRatedItems,
+  initialPopularItems,
+  initialSelectedFamilyId,
+  initialSelectedYear,
+  initialStats,
+  initialTrendData,
+}: BrandDetailRouteClientProps) {
+  const auth = useAuth();
+  const [entity, setEntity] = React.useState<EntityRecord | null>(initialEntity);
+
+  React.useEffect(() => {
+    if (entity || !auth.profile) {
+      return;
+    }
+
+    let cancelled = false;
+
+    const load = async () => {
+      try {
+        const response = await fetchBackendWithAuth<{ data?: EntityRecord }>(
+          `/brand/detail/${encodeURIComponent(entityId)}?trackView=false`,
+        );
+
+        if (!cancelled) {
+          setEntity(unwrapBackendData(response));
+        }
+      } catch (error) {
+        console.error(error);
+      }
+    };
+
+    void load();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [auth.profile, entity, entityId]);
+
+  return (
+    <BrandDetailPage
+      entityId={entityId}
+      entity={entity}
+      families={initialFamilies}
+      popularItems={initialPopularItems}
+      latestItems={initialLatestItems}
+      selectedFamilyId={initialSelectedFamilyId}
+      selectedYear={initialSelectedYear}
+      familyItems={initialFamilyItems}
+      experiences={initialExperiences}
+      countData={initialCountData}
+      stats={initialStats}
+      latestRatedItems={initialLatestRatedItems}
+      trendData={initialTrendData}
+      keywordNews={initialKeywordNews}
+      currentView={currentView}
+    />
+  );
+}

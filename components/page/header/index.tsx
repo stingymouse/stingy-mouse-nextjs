@@ -350,7 +350,9 @@ export default function GlobalHeader() {
               }}
               className={
                 auth.profile
-                  ? "!flex !h-10 !w-10 !items-center !justify-center !p-0 [&_.ant-btn-icon]:!m-0 [&_.ant-btn-icon]:!h-full [&_.ant-btn-icon]:!w-full"
+                  ? profileIcon
+                    ? "!flex !h-10 !w-10 !items-center !justify-center !p-0 [&_.ant-btn-icon]:!m-0 [&_.ant-btn-icon]:!h-full [&_.ant-btn-icon]:!w-full"
+                    : "!flex !h-10 !w-10 !items-center !justify-center !p-0 [&_.ant-btn-icon]:!m-0 [&_.ant-btn-icon]:!inline-flex [&_.ant-btn-icon]:!items-center [&_.ant-btn-icon]:!justify-center"
                   : undefined
               }
               aria-label={

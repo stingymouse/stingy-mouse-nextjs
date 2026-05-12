@@ -192,13 +192,15 @@ export function EventCreatePanel({
       };
 
       if (requestMode) {
+        const isChangeRequest = Boolean(values.pkey);
         await fetchBackendWithAuth("/request/create", {
           method: "POST",
           body: JSON.stringify({
             type: getRequestTypeForEntityChange("event"),
-            title: `Request to change: ${values.name.trim()}`,
+            title: `${isChangeRequest ? "Request to change" : "Request to create"}: ${values.name.trim()}`,
             description: [
-              `Request kind: ${values.pkey ? "update" : "create"} event`,
+              `Request kind: ${isChangeRequest ? "change" : "create"} event`,
+              "Entity type: event",
               values.pkey ? `Event id: ${values.pkey}` : null,
               `Page: ${buildCurrentPageLink(values.name.trim())}`,
               `Name: ${values.name.trim()}`,

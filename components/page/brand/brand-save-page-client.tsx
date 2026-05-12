@@ -223,14 +223,16 @@ export function BrandSavePageClient({
         : ["Product families: (none)"];
 
       if (requestMode) {
+        const isChangeRequest = Boolean(effectivePkey);
         await fetchBackendWithAuth("/request/create", {
           method: "POST",
           body: JSON.stringify({
             type: getRequestTypeForEntityChange("brand"),
             entity_id: effectivePkey,
-            title: `Request to change: ${values.name.trim()}`,
+            title: `${isChangeRequest ? "Request to change" : "Request to create"}: ${values.name.trim()}`,
             description: [
-              `Request kind: ${effectivePkey ? "update" : "create"} brand`,
+              `Request kind: ${isChangeRequest ? "change" : "create"} brand`,
+              "Entity type: brand",
               effectivePkey ? `Brand id: ${effectivePkey}` : null,
               `Page: ${buildCurrentPageLink(values.name.trim())}`,
               `Name: ${values.name.trim()}`,

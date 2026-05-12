@@ -1,4 +1,4 @@
-import { NewsDetailPage } from "@/components/page/news/news-detail-page";
+import { NewsDetailRouteClient } from "./news-detail-route-client";
 import {
   EntityExperienceBundle,
   NewsAnalyticsBundle,
@@ -30,11 +30,11 @@ export async function renderNewsDetailRoute(nid: string, rawView: string | undef
   ]);
 
   return (
-    <NewsDetailPage
+    <NewsDetailRouteClient
       entityId={nid}
-      entity={entity}
-      analytics={analytics}
-      experiences={experiences}
+      initialEntity={entity}
+      initialAnalytics={analytics}
+      initialExperiences={experiences}
       currentView={currentView}
     />
   );

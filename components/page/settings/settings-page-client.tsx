@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   App as AntdApp,
   Avatar,
@@ -74,6 +75,7 @@ type RequestRecord = {
   description?: string;
   raw_description?: string;
   type?: string;
+  status?: string | null;
   completed?: boolean;
   reviewer_comment?: string | null;
   User?: Record<string, unknown> | null;
@@ -200,6 +202,11 @@ type AdminEntityEditorState = {
 
 type RequestEditorState =
   | {
+      kind: "brand";
+      request: RequestRecord;
+      initialId: string | null;
+    }
+  | {
       kind: "item";
       request: RequestRecord;
       draft: ReturnType<typeof buildItemRequestDraft>;
@@ -215,6 +222,7 @@ type RequestEditorState =
       kind: "news";
       request: RequestRecord;
       draft: ReturnType<typeof buildNewsRequestDraft>;
+      initialId?: string | null;
     };
 
 const FALLBACK_USER_TYPES: UserType[] = [
@@ -809,6 +817,61 @@ function parseRequestKindLine(description: string | undefined) {
   };
 }
 
+function normalizeRequestEntityKind(value: string | undefined | null) {
+  const normalized = value?.trim().toLowerCase();
+
+  if (
+    normalized === "news" ||
+    normalized === "item" ||
+    normalized === "site" ||
+    normalized === "brand" ||
+    normalized === "event"
+  ) {
+    return normalized;
+  }
+
+  return null;
+}
+
+function inferRequestEntityKindFromEntity(record: RequestRecord) {
+  const entity = asRecord((record as Record<string, unknown>).Entity);
+  if (!entity) {
+    return null;
+  }
+
+  if (asRecord(entity.News_News_pkeyToEntity)) {
+    return "news" as const;
+  }
+  if (asRecord(entity.Item_Item_pkeyToEntity)) {
+    return "item" as const;
+  }
+  if (asRecord(entity.Site_Site_pkeyToEntity)) {
+    return "site" as const;
+  }
+  if (asRecord(entity.Brand_Brand_pkeyToEntity)) {
+    return "brand" as const;
+  }
+  if (asRecord(entity.Event_Event_pkeyToEntity)) {
+    return "event" as const;
+  }
+
+  return null;
+}
+
+function inferRequestAction(request: RequestRecord) {
+  const title = request.title?.trim().toLowerCase() ?? "";
+
+  if (title.startsWith("request to create:")) {
+    return "create" as const;
+  }
+
+  if (title.startsWith("request to change:")) {
+    return "change" as const;
+  }
+
+  return null;
+}
+
 function extractEntityDisplayName(description: string | undefined) {
   if (!description) {
     return null;
@@ -823,6 +886,22 @@ function extractEntityDisplayName(description: string | undefined) {
 }
 
 function summarizeRequestRecord(request: RequestRecord): ParsedRequestSummary {
+  const requestEntityKind =
+    normalizeRequestEntityKind(request.type) ?? inferRequestEntityKindFromEntity(request);
+  const inferredAction = inferRequestAction(request);
+  const directEntityId =
+    (typeof request.entity_id === "string" && request.entity_id.trim()) ||
+    (typeof request.target_id === "string" && request.target_id.trim()) ||
+    null;
+
+  if (requestEntityKind && (directEntityId || inferredAction)) {
+    return {
+      action: directEntityId ? "change" : inferredAction,
+      entityType: requestEntityKind,
+      entityName: null,
+    };
+  }
+
   const kindLine = parseRequestKindLine(request.description);
   if (kindLine) {
     return {
@@ -1023,7 +1102,7 @@ function buildSiteRequestDraft(request: RequestRecord) {
 
 function resolveRequestEditorInitialId(
   request: RequestRecord,
-  expectedKind: "item" | "site",
+  expectedKind: "item" | "site" | "news" | "brand",
 ) {
   const directId =
     (typeof request.entity_id === "string" && request.entity_id.trim()) ||
@@ -1081,16 +1160,42 @@ function buildNewsRequestDraft(request: RequestRecord) {
 }
 
 function canOpenRequestDraftEditor(request: RequestRecord) {
-  if (request.display_type === "news") {
-    return request.display_action === "create";
-  }
-
   return (
-    (request.display_type === "item" || request.display_type === "site") &&
+    (request.display_type === "news" ||
+      request.display_type === "item" ||
+      request.display_type === "site" ||
+      request.display_type === "brand") &&
     (request.display_action === "create" ||
       request.display_action === "update" ||
       request.display_action === "change")
   );
+}
+
+function buildRequestEntityHref(record: RequestRecord) {
+  const entityId =
+    (typeof record.entity_id === "string" && record.entity_id.trim()) ||
+    (typeof record.target_id === "string" && record.target_id.trim()) ||
+    null;
+  const kind = normalizeRequestEntityKind(record.display_type ?? record.type);
+
+  if (!entityId || !kind) {
+    return null;
+  }
+
+  switch (kind) {
+    case "news":
+      return `/news-detail/${encodeURIComponent(entityId)}`;
+    case "item":
+      return `/item-detail/${encodeURIComponent(entityId)}`;
+    case "site":
+      return `/site-detail/${encodeURIComponent(entityId)}`;
+    case "brand":
+      return `/brand-detail/${encodeURIComponent(entityId)}`;
+    case "event":
+      return `/event-list/view/${encodeURIComponent(entityId)}`;
+    default:
+      return null;
+  }
 }
 
 function resolveRequestSubmitterRecord(request: RequestRecord) {
@@ -1102,6 +1207,33 @@ function resolveRequestSubmitterRecord(request: RequestRecord) {
   const entries = Object.entries(request as Record<string, unknown>);
   for (const [key, value] of entries) {
     if (!key.toLowerCase().includes("user")) {
+      continue;
+    }
+
+    const record = asRecord(value);
+    if (!record) {
+      continue;
+    }
+
+    if (readString(record, "name") || readString(record, "email") || readString(record, "pkey")) {
+      return record;
+    }
+  }
+
+  return null;
+}
+
+function resolveRequestReviewerRecord(request: RequestRecord) {
+  const directReviewer = asRecord(
+    (request as Record<string, unknown>).User_User_request_reviewerToUser,
+  );
+  if (directReviewer) {
+    return directReviewer;
+  }
+
+  const entries = Object.entries(request as Record<string, unknown>);
+  for (const [key, value] of entries) {
+    if (!key.toLowerCase().includes("reviewer")) {
       continue;
     }
 
@@ -1138,6 +1270,52 @@ function renderRequestSubmitter(request: RequestRecord, fallbackLabel: string) {
   );
 }
 
+function renderRequestReviewer(request: RequestRecord, fallbackLabel: string) {
+  const user = resolveRequestReviewerRecord(request);
+  const userId = readString(user, "pkey");
+  const userName = readString(user, "name") ?? readString(user, "email");
+
+  if (!userName) {
+    return fallbackLabel;
+  }
+
+  if (!userId) {
+    return userName;
+  }
+
+  return (
+    <Link href={`/user/${encodeURIComponent(userId)}`} className="text-[#007c83] underline">
+      {userName}
+    </Link>
+  );
+}
+
+const NO_REVIEWER_LABEL = "No reviewer assigned yet.";
+
+function normalizeRequestStatus(value: string | null | undefined) {
+  const normalized = value?.trim().toLowerCase();
+
+  if (normalized === "accepted" || normalized === "denied" || normalized === "pending") {
+    return normalized;
+  }
+
+  return "pending";
+}
+
+function formatRequestStatusLabel(
+  record: RequestRecord,
+  settingsMessages: ReturnType<typeof getCommonMessages>["settings"],
+) {
+  switch (normalizeRequestStatus(record.status)) {
+    case "accepted":
+      return settingsMessages.requests.accepted;
+    case "denied":
+      return settingsMessages.requests.denied;
+    default:
+      return settingsMessages.requests.pending;
+  }
+}
+
 function renderEntityCreator(entity: EntityRecord, fallbackLabel: string) {
   const user = asRecord(asRecord(entity)?.User);
   const userId = readString(user, "pkey");
@@ -1161,6 +1339,31 @@ function renderEntityCreator(entity: EntityRecord, fallbackLabel: string) {
 async function enrichRequestsWithEntityNames(requests: RequestRecord[]) {
   const requestSummaries = new Map(
     requests.map((request) => [request.pkey, summarizeRequestRecord(request)] as const),
+  );
+  const storedEntityReferenceEntries = Array.from(
+    new Map(
+      requests
+        .map((request) => {
+          const summary = requestSummaries.get(request.pkey) ?? summarizeRequestRecord(request);
+          const entityId =
+            (typeof request.entity_id === "string" && request.entity_id.trim()) ||
+            (typeof request.target_id === "string" && request.target_id.trim()) ||
+            null;
+          const entityType = normalizeRequestEntityKind(summary.entityType);
+
+          if (!entityId || !entityType) {
+            return null;
+          }
+
+          return [`${entityType}:${entityId}`, { kind: entityType, entityId }] as const;
+        })
+        .filter(
+          (
+            entry,
+          ): entry is readonly [string, { kind: EntityKind | "event"; entityId: string }] =>
+            Boolean(entry),
+        ),
+    ).entries(),
   );
   const entityReferenceEntries = Array.from(
     new Map(
@@ -1191,7 +1394,27 @@ async function enrichRequestsWithEntityNames(requests: RequestRecord[]) {
     ).entries(),
   );
 
-  const [resolvedEntityEntries, resolvedDirectEntityEntries, resolvedBrandEntries, resolvedFamilyEntries] = await Promise.all([
+  const [resolvedStoredEntityEntries, resolvedEntityEntries, resolvedDirectEntityEntries, resolvedBrandEntries, resolvedFamilyEntries] = await Promise.all([
+    Promise.all(
+      storedEntityReferenceEntries.map(async ([key, reference]) => {
+        try {
+          const response = await fetchBackendWithAuth<{ data?: EntityRecord }>(
+            "/search/type-pkey",
+            {
+              method: "POST",
+              body: JSON.stringify({
+                type: reference.kind,
+                pkey: reference.entityId,
+              }),
+            },
+          );
+          const entity = asRecord(unwrapBackendData(response));
+          return [key, entity ? resolveEntityTitle(entity, reference.entityId) : null] as const;
+        } catch {
+          return [key, null] as const;
+        }
+      }),
+    ),
     Promise.all(
       entityReferenceEntries.map(async ([key, reference]) => {
         try {
@@ -1269,6 +1492,7 @@ async function enrichRequestsWithEntityNames(requests: RequestRecord[]) {
     ),
   ]);
 
+  const storedEntityNameByReference = new Map<string, string | null>(resolvedStoredEntityEntries);
   const entityNameByReference = new Map<string, string | null>(resolvedEntityEntries);
   const directEntityNameByReference = new Map<string, string | null>(resolvedDirectEntityEntries);
   const brandNameById = new Map<string, string | null>(resolvedBrandEntries);
@@ -1276,6 +1500,16 @@ async function enrichRequestsWithEntityNames(requests: RequestRecord[]) {
 
   return requests.map((request) => {
     const summary = requestSummaries.get(request.pkey) ?? summarizeRequestRecord(request);
+    const storedEntityId =
+      (typeof request.entity_id === "string" && request.entity_id.trim()) ||
+      (typeof request.target_id === "string" && request.target_id.trim()) ||
+      null;
+    const storedEntityTitle =
+      storedEntityId && normalizeRequestEntityKind(summary.entityType)
+        ? storedEntityNameByReference.get(
+            `${normalizeRequestEntityKind(summary.entityType)}:${storedEntityId}`,
+          ) ?? null
+        : null;
     const reference = parseRequestEntityReference(request.description);
     const directReference = parseDirectRequestEntityReference(request.description);
     const related = parseRequestRelatedIds(request.description);
@@ -1298,23 +1532,25 @@ async function enrichRequestsWithEntityNames(requests: RequestRecord[]) {
       raw_description: request.description,
       display_title: (() => {
         const entityLabel = summary.entityType ?? request.type ?? "unknown";
+        const preferredEntityName =
+          storedEntityTitle ?? entityTitle ?? directEntityTitle ?? summary.entityName;
 
         if (summary.action === "change") {
-          const resolvedName = entityTitle ?? summary.entityName;
+          const resolvedName = preferredEntityName;
           return resolvedName
             ? `Change ${entityLabel}: ${resolvedName}`
             : `Change ${entityLabel}`;
         }
 
         if (summary.action === "create") {
-          return request.title?.trim() || `Create ${entityLabel}`;
+          return preferredEntityName ?? (request.title?.trim() || `Create ${entityLabel}`);
         }
 
         if (summary.action === "update") {
-          return request.title?.trim() || `Update ${entityLabel}`;
+          return preferredEntityName ?? (request.title?.trim() || `Update ${entityLabel}`);
         }
 
-        return request.title?.trim() || "Untitled request";
+        return preferredEntityName ?? (request.title?.trim() || "Untitled request");
       })(),
       display_type: summary.entityType ?? request.type ?? "unknown",
       display_action: summary.action,
@@ -1441,6 +1677,72 @@ function renderEntityList(
   );
 }
 
+function renderPostedNewsTable(
+  items: EntityRecord[],
+  locale: SupportedLocale,
+) {
+  function toTimestamp(record: EntityRecord) {
+    const raw = readString(asRecord(record), "updated_at");
+    if (!raw) {
+      return Number.NEGATIVE_INFINITY;
+    }
+
+    const parsed = new Date(raw).getTime();
+    return Number.isFinite(parsed) ? parsed : Number.NEGATIVE_INFINITY;
+  }
+
+  return (
+    <Table<EntityRecord>
+      rowKey={(record) =>
+        resolveEntityId(record, resolveEntityTitle(record, "posted-news"))
+      }
+      pagination={false}
+      dataSource={items}
+      locale={{ emptyText: <Empty description="No posted news yet." /> }}
+      onRow={(record) => ({
+        className: "cursor-pointer",
+        onClick: () => {
+          const id = resolveEntityId(record, "");
+          if (id) {
+            window.location.href = `/news-detail/${encodeURIComponent(id)}`;
+          }
+        },
+      })}
+      columns={[
+        {
+          title: "Title",
+          key: "title",
+          render: (_value, record) => (
+            <div className="min-w-0">
+              <p className="m-0 truncate text-sm font-medium leading-6 text-slate-700">
+                {resolveEntityTitle(record, "Untitled news")}
+              </p>
+            </div>
+          ),
+        },
+        {
+          title: "Last updated",
+          key: "updated_at",
+          sorter: (a, b) => toTimestamp(a) - toTimestamp(b),
+          defaultSortOrder: "descend",
+          render: (_value, record) =>
+            formatDate(readString(asRecord(record), "updated_at"), locale) ?? "N/A",
+        },
+        {
+          title: "Published",
+          key: "published",
+          render: (_value, record) =>
+            readBooleanLike(asRecord(record), "published") ? (
+              <Tag color="green">Published</Tag>
+            ) : (
+              <Tag>Unpublished</Tag>
+            ),
+        },
+      ]}
+    />
+  );
+}
+
 export function SettingsPageClient({
   initialTab,
   initialSelectedWatchItemId = null,
@@ -1448,6 +1750,7 @@ export function SettingsPageClient({
   watchOnly = false,
 }: SettingsPageClientProps) {
   const { message: antdMessage } = AntdApp.useApp();
+  const router = useRouter();
   const auth = useAuth();
   const { locale, setLocale } = useLocale();
   const commonMessages = getCommonMessages(locale);
@@ -1472,6 +1775,7 @@ export function SettingsPageClient({
   const [actionScope, setActionScope] = React.useState<"user" | "admin">(
     initialTab === "request" || initialTab === "unpublished" || initialTab === "users" ? "admin" : "user",
   );
+  const isAdminRequestView = canReviewRequests && actionScope === "admin";
   const selectedWatchItemId = initialSelectedWatchItemId ?? null;
   const selectedWatchItemSubTab = initialSelectedWatchItemSubTab ?? null;
 
@@ -1495,6 +1799,8 @@ export function SettingsPageClient({
   const [requestEditor, setRequestEditor] = React.useState<RequestEditorState | null>(null);
   const [adminEntityEditor, setAdminEntityEditor] = React.useState<AdminEntityEditorState | null>(null);
   const [requestActionId, setRequestActionId] = React.useState<string | null>(null);
+  const [requestCommentDrafts, setRequestCommentDrafts] = React.useState<Record<string, string>>({});
+  const [requestStatusFilters, setRequestStatusFilters] = React.useState<string[]>(["pending"]);
   const [userPermissionActionId, setUserPermissionActionId] = React.useState<string | null>(null);
   const [tabCounts, setTabCounts] = React.useState<Record<TabCountKey, number | null>>({
     news: null,
@@ -1534,6 +1840,17 @@ export function SettingsPageClient({
     canReviewRequests &&
     ((typeof tabCounts.request === "number" && tabCounts.request > 0) ||
       (typeof tabCounts.unpublished === "number" && tabCounts.unpublished > 0));
+  const filteredRequests = React.useMemo(
+    () =>
+      requests.filter((request) => {
+        if (requestStatusFilters.length === 0) {
+          return true;
+        }
+
+        return requestStatusFilters.includes(normalizeRequestStatus(request.status));
+      }),
+    [requestStatusFilters, requests],
+  );
 
   const profileName = readString(profile, "name") ?? "";
   const profileEmail = readString(profile, "email") ?? "";
@@ -1630,8 +1947,14 @@ export function SettingsPageClient({
       destroyOnHidden
       onCancel={() => setRequestEditor(null)}
     >
-      {requestEditor.kind === "item" ? (
-        canReviewRequests ? (
+      {requestEditor.kind === "brand" ? (
+        <BrandSavePageClient
+          initialId={requestEditor.initialId}
+          showIntro={false}
+          onViewBrand={() => setRequestEditor(null)}
+        />
+      ) : requestEditor.kind === "item" ? (
+        isAdminRequestView ? (
           <ItemSavePageClient
             initialType="item"
             initialId={requestEditor.initialId}
@@ -1650,7 +1973,7 @@ export function SettingsPageClient({
           />
         )
       ) : requestEditor.kind === "site" ? (
-        canReviewRequests ? (
+        isAdminRequestView ? (
           <SiteSavePageClient
             initialId={requestEditor.initialId}
             initialDraft={requestEditor.draft}
@@ -1669,6 +1992,7 @@ export function SettingsPageClient({
       ) : (
         <NewsSavePageClient
           initialType="news"
+          initialId={requestEditor.initialId ?? null}
           initialDraft={requestEditor.draft}
           showIntro={false}
         />
@@ -1889,7 +2213,7 @@ export function SettingsPageClient({
   const loadRequests = React.useEffectEvent(async () => {
     setLoading("request", true);
     try {
-      const requestPath = canReviewRequests ? "/admin/requests" : "/request/get";
+      const requestPath = isAdminRequestView ? "/admin/requests" : "/request/get";
       const response = await fetchBackendWithAuth<CountResponse<RequestRecord[]>>(
         requestPath,
       );
@@ -1957,15 +2281,21 @@ export function SettingsPageClient({
 
   const handleReviewRequestAction = React.useCallback(async (
     request: RequestRecord,
-    comment: string,
+    status: "accepted" | "denied",
     successMessage: string,
   ) => {
+    const comment =
+      requestCommentDrafts[request.pkey] ??
+      request.reviewer_comment ??
+      "";
+
     setRequestActionId(request.pkey);
     try {
       await fetchBackendWithAuth("/admin/complete-request", {
         method: "POST",
         body: JSON.stringify({
           pkey: request.pkey,
+          status,
           comment,
         }),
       });
@@ -1977,7 +2307,32 @@ export function SettingsPageClient({
     } finally {
       setRequestActionId(null);
     }
-  }, [antdMessage, loadRequests]);
+  }, [antdMessage, loadRequests, requestCommentDrafts]);
+
+  const handleSaveReviewerComment = React.useCallback(async (request: RequestRecord) => {
+    const comment =
+      requestCommentDrafts[request.pkey] ??
+      request.reviewer_comment ??
+      "";
+
+    setRequestActionId(request.pkey);
+    try {
+      await fetchBackendWithAuth("/admin/save-request-comment", {
+        method: "POST",
+        body: JSON.stringify({
+          pkey: request.pkey,
+          comment,
+        }),
+      });
+      antdMessage.success("Reviewer comment saved.");
+      await loadRequests();
+    } catch (error) {
+      console.error(error);
+      antdMessage.error("We couldn't save that reviewer comment.");
+    } finally {
+      setRequestActionId(null);
+    }
+  }, [antdMessage, loadRequests, requestCommentDrafts]);
 
   const loadUnpublishedEntities = React.useEffectEvent(async () => {
     setLoading("unpublished", true);
@@ -2092,213 +2447,192 @@ export function SettingsPageClient({
 
     const timeoutId = window.setTimeout(async () => {
       try {
-        const [
-          watchNewsResponse,
-          watchItemResponse,
-          watchBrandResponse,
-          watchSiteResponse,
-          postedNewsResponse,
-          messageThreadsResponse,
-          requestsResponse,
-          usersResponse,
-          unpublishedNewsResponse,
-          unpublishedItemResponse,
-          unpublishedBrandResponse,
-          unpublishedSiteResponse,
-          unpublishedEventResponse,
-        ] = await Promise.all([
-          fetchBackendWithAuth<CountResponse<EntityRecord[]>>("/user-watch/watch-news", {
-            method: "POST",
-            body: JSON.stringify({
-              offset: 0,
-              num: 1,
-              orderField: "created_at",
-              orderBy: "desc",
-              getTotalCount: true,
+        if (!canReviewRequests || actionScope === "user") {
+          const [
+            watchNewsResponse,
+            watchItemResponse,
+            watchBrandResponse,
+            watchSiteResponse,
+            postedNewsResponse,
+            messageThreadsResponse,
+            requestsResponse,
+          ] = await Promise.all([
+            fetchBackendWithAuth<CountResponse<EntityRecord[]>>("/user-watch/watch-news", {
+              method: "POST",
+              body: JSON.stringify({
+                offset: 0,
+                num: 1,
+                orderField: "created_at",
+                orderBy: "desc",
+                getTotalCount: true,
+              }),
             }),
-          }),
-          fetchBackendWithAuth<CountResponse<EntityRecord[]>>("/user-watch/watch-item", {
-            method: "POST",
-            body: JSON.stringify({
-              offset: 0,
-              num: 1,
-              orderField: "updated_at",
-              orderBy: "desc",
-              getTotalCount: true,
+            fetchBackendWithAuth<CountResponse<EntityRecord[]>>("/user-watch/watch-item", {
+              method: "POST",
+              body: JSON.stringify({
+                offset: 0,
+                num: 1,
+                orderField: "updated_at",
+                orderBy: "desc",
+                getTotalCount: true,
+              }),
             }),
-          }),
-          fetchBackendWithAuth<CountResponse<EntityRecord[]>>("/user-watch/watch-brand", {
-            method: "POST",
-            body: JSON.stringify({
-              offset: 0,
-              num: 1,
-              orderField: "updated_at",
-              orderBy: "desc",
-              getTotalCount: true,
+            fetchBackendWithAuth<CountResponse<EntityRecord[]>>("/user-watch/watch-brand", {
+              method: "POST",
+              body: JSON.stringify({
+                offset: 0,
+                num: 1,
+                orderField: "updated_at",
+                orderBy: "desc",
+                getTotalCount: true,
+              }),
             }),
-          }),
-          fetchBackendWithAuth<CountResponse<EntityRecord[]>>("/user-watch/watch-site", {
-            method: "POST",
-            body: JSON.stringify({
-              offset: 0,
-              num: 1,
-              orderField: "updated_at",
-              orderBy: "desc",
-              getTotalCount: true,
+            fetchBackendWithAuth<CountResponse<EntityRecord[]>>("/user-watch/watch-site", {
+              method: "POST",
+              body: JSON.stringify({
+                offset: 0,
+                num: 1,
+                orderField: "updated_at",
+                orderBy: "desc",
+                getTotalCount: true,
+              }),
             }),
-          }),
-          fetchBackendWithAuth<CountResponse<EntityRecord[]>>("/user/posted-news", {
-            method: "POST",
-            body: JSON.stringify({
-              offset: 0,
-              num: 1,
-              orderField: "created_at",
-              orderBy: "desc",
-              getTotalCount: true,
+            fetchBackendWithAuth<CountResponse<EntityRecord[]>>("/user/posted-news", {
+              method: "POST",
+              body: JSON.stringify({
+                offset: 0,
+                num: 1,
+                orderField: "created_at",
+                orderBy: "desc",
+                getTotalCount: true,
+              }),
             }),
-          }),
-          fetchBackendWithAuth<{ data?: MessageThread[] }>("/user-message/threads"),
-          fetchBackendWithAuth<CountResponse<RequestRecord[]>>(
-            canReviewRequests ? "/admin/requests" : "/request/get",
-          ),
-          canReviewRequests
-            ? fetchBackendWithAuth<CountResponse<AdminUserRecord[]>>("/user/list", {
-                method: "POST",
-                body: JSON.stringify({
-                  offset: 0,
-                  num: 1,
-                  orderField: "last_signed_in_time",
-                  orderBy: "desc",
-                  getTotalCount: true,
-                }),
-              })
-            : Promise.resolve({ data: [] as AdminUserRecord[], totalCount: 0 }),
-          canReviewRequests
-            ? fetchBackendWithAuth<CountResponse<EntityRecord[]>>("/news/list-unpublished", {
-                method: "POST",
-                body: JSON.stringify({
-                  offset: 0,
-                  num: 1,
-                  orderField: "created_at",
-                  orderBy: "desc",
-                  getTotalCount: true,
-                }),
-              })
-            : Promise.resolve({ data: [] as EntityRecord[], totalCount: 0 }),
-          canReviewRequests
-            ? fetchBackendWithAuth<CountResponse<EntityRecord[]>>("/item/list-unpublished", {
-                method: "POST",
-                body: JSON.stringify({
-                  offset: 0,
-                  num: 1,
-                  orderField: "created_at",
-                  orderBy: "desc",
-                  getTotalCount: true,
-                }),
-              })
-            : Promise.resolve({ data: [] as EntityRecord[], totalCount: 0 }),
-          canReviewRequests
-            ? fetchBackendWithAuth<CountResponse<EntityRecord[]>>("/brand/list-unpublished", {
-                method: "POST",
-                body: JSON.stringify({
-                  offset: 0,
-                  num: 1,
-                  orderField: "created_at",
-                  orderBy: "desc",
-                  getTotalCount: true,
-                }),
-              })
-            : Promise.resolve({ data: [] as EntityRecord[], totalCount: 0 }),
-          canReviewRequests
-            ? fetchBackendWithAuth<CountResponse<EntityRecord[]>>("/site/list-unpublished", {
-                method: "POST",
-                body: JSON.stringify({
-                  offset: 0,
-                  num: 1,
-                  orderField: "created_at",
-                  orderBy: "desc",
-                  getTotalCount: true,
-                }),
-              })
-            : Promise.resolve({ data: [] as EntityRecord[], totalCount: 0 }),
-          canReviewRequests
-            ? fetchBackendWithAuth<CountResponse<EntityRecord[]>>("/event/list-unpublished", {
-                method: "POST",
-                body: JSON.stringify({
-                  offset: 0,
-                  num: 1,
-                  orderField: "created_at",
-                  orderBy: "desc",
-                  getTotalCount: true,
-                }),
-              })
-            : Promise.resolve({ data: [] as EntityRecord[], totalCount: 0 }),
-        ]);
+            fetchBackendWithAuth<{ data?: MessageThread[] }>("/user-message/threads"),
+            fetchBackendWithAuth<CountResponse<RequestRecord[]>>("/request/get"),
+          ]);
 
-        setTabCount(
-          "news",
-          readTotalCount(watchNewsResponse) ?? unwrapBackendData(watchNewsResponse)?.length ?? 0,
-        );
-        setTabCount(
-          "item",
-          readTotalCount(watchItemResponse) ?? unwrapBackendData(watchItemResponse)?.length ?? 0,
-        );
-        setTabCount(
-          "brand",
-          readTotalCount(watchBrandResponse) ?? unwrapBackendData(watchBrandResponse)?.length ?? 0,
-        );
-        setTabCount(
-          "site",
-          readTotalCount(watchSiteResponse) ?? unwrapBackendData(watchSiteResponse)?.length ?? 0,
-        );
-        setTabCount(
-          "posted",
-          readTotalCount(postedNewsResponse) ?? unwrapBackendData(postedNewsResponse)?.length ?? 0,
-        );
-        setTabCount("message", unwrapBackendData(messageThreadsResponse)?.length ?? 0);
-        setTabCount(
-          "request",
-          readTotalCount(requestsResponse) ?? unwrapBackendData(requestsResponse)?.length ?? 0,
-        );
-        setTabCount(
-          "users",
-          readTotalCount(usersResponse) ?? unwrapBackendData(usersResponse)?.length ?? 0,
-        );
-        setTabCount(
-          "unpublished",
-          (readTotalCount(unpublishedNewsResponse) ?? unwrapBackendData(unpublishedNewsResponse)?.length ?? 0) +
-            (readTotalCount(unpublishedItemResponse) ?? unwrapBackendData(unpublishedItemResponse)?.length ?? 0) +
-            (readTotalCount(unpublishedBrandResponse) ?? unwrapBackendData(unpublishedBrandResponse)?.length ?? 0) +
-            (readTotalCount(unpublishedSiteResponse) ?? unwrapBackendData(unpublishedSiteResponse)?.length ?? 0) +
-            (readTotalCount(unpublishedEventResponse) ?? unwrapBackendData(unpublishedEventResponse)?.length ?? 0),
-        );
+          setTabCount(
+            "news",
+            readTotalCount(watchNewsResponse) ?? unwrapBackendData(watchNewsResponse)?.length ?? 0,
+          );
+          setTabCount(
+            "item",
+            readTotalCount(watchItemResponse) ?? unwrapBackendData(watchItemResponse)?.length ?? 0,
+          );
+          setTabCount(
+            "brand",
+            readTotalCount(watchBrandResponse) ?? unwrapBackendData(watchBrandResponse)?.length ?? 0,
+          );
+          setTabCount(
+            "site",
+            readTotalCount(watchSiteResponse) ?? unwrapBackendData(watchSiteResponse)?.length ?? 0,
+          );
+          setTabCount(
+            "posted",
+            readTotalCount(postedNewsResponse) ?? unwrapBackendData(postedNewsResponse)?.length ?? 0,
+          );
+          setTabCount("message", unwrapBackendData(messageThreadsResponse)?.length ?? 0);
+          setTabCount(
+            "request",
+            readTotalCount(requestsResponse) ?? unwrapBackendData(requestsResponse)?.length ?? 0,
+          );
+        } else {
+          const [
+            requestsResponse,
+            usersResponse,
+            unpublishedNewsResponse,
+            unpublishedItemResponse,
+            unpublishedBrandResponse,
+            unpublishedSiteResponse,
+            unpublishedEventResponse,
+          ] = await Promise.all([
+            fetchBackendWithAuth<CountResponse<RequestRecord[]>>("/admin/requests"),
+            fetchBackendWithAuth<CountResponse<AdminUserRecord[]>>("/user/list", {
+              method: "POST",
+              body: JSON.stringify({
+                offset: 0,
+                num: 1,
+                orderField: "last_signed_in_time",
+                orderBy: "desc",
+                getTotalCount: true,
+              }),
+            }),
+            fetchBackendWithAuth<CountResponse<EntityRecord[]>>("/news/list-unpublished", {
+              method: "POST",
+              body: JSON.stringify({
+                offset: 0,
+                num: 1,
+                orderField: "created_at",
+                orderBy: "desc",
+                getTotalCount: true,
+              }),
+            }),
+            fetchBackendWithAuth<CountResponse<EntityRecord[]>>("/item/list-unpublished", {
+              method: "POST",
+              body: JSON.stringify({
+                offset: 0,
+                num: 1,
+                orderField: "created_at",
+                orderBy: "desc",
+                getTotalCount: true,
+              }),
+            }),
+            fetchBackendWithAuth<CountResponse<EntityRecord[]>>("/brand/list-unpublished", {
+              method: "POST",
+              body: JSON.stringify({
+                offset: 0,
+                num: 1,
+                orderField: "created_at",
+                orderBy: "desc",
+                getTotalCount: true,
+              }),
+            }),
+            fetchBackendWithAuth<CountResponse<EntityRecord[]>>("/site/list-unpublished", {
+              method: "POST",
+              body: JSON.stringify({
+                offset: 0,
+                num: 1,
+                orderField: "created_at",
+                orderBy: "desc",
+                getTotalCount: true,
+              }),
+            }),
+            fetchBackendWithAuth<CountResponse<EntityRecord[]>>("/event/list-unpublished", {
+              method: "POST",
+              body: JSON.stringify({
+                offset: 0,
+                num: 1,
+                orderField: "created_at",
+                orderBy: "desc",
+                getTotalCount: true,
+              }),
+            }),
+          ]);
+
+          setTabCount(
+            "request",
+            readTotalCount(requestsResponse) ?? unwrapBackendData(requestsResponse)?.length ?? 0,
+          );
+          setTabCount(
+            "users",
+            readTotalCount(usersResponse) ?? unwrapBackendData(usersResponse)?.length ?? 0,
+          );
+          setTabCount(
+            "unpublished",
+            (readTotalCount(unpublishedNewsResponse) ?? unwrapBackendData(unpublishedNewsResponse)?.length ?? 0) +
+              (readTotalCount(unpublishedItemResponse) ?? unwrapBackendData(unpublishedItemResponse)?.length ?? 0) +
+              (readTotalCount(unpublishedBrandResponse) ?? unwrapBackendData(unpublishedBrandResponse)?.length ?? 0) +
+              (readTotalCount(unpublishedSiteResponse) ?? unwrapBackendData(unpublishedSiteResponse)?.length ?? 0) +
+              (readTotalCount(unpublishedEventResponse) ?? unwrapBackendData(unpublishedEventResponse)?.length ?? 0),
+          );
+        }
       } catch (error) {
         console.error(error);
       }
     }, 0);
 
     return () => window.clearTimeout(timeoutId);
-  }, [canReviewRequests, profileId, setTabCount]);
-
-  React.useEffect(() => {
-    if (!profileId) {
-      return;
-    }
-
-    const timeoutId = window.setTimeout(() => {
-      if (activeTab === "stats") void loadStats();
-      if (activeTab === "news") void loadWatchList("news");
-      if (activeTab === "item") void loadWatchList("item");
-      if (activeTab === "brand") void loadWatchList("brand");
-      if (activeTab === "site") void loadWatchList("site");
-      if (activeTab === "message") void loadMessages();
-      if (activeTab === "posted") void loadPostedNews();
-      if (activeTab === "request") void loadRequests();
-      if (activeTab === "unpublished") void loadUnpublishedEntities();
-    }, 0);
-
-    return () => window.clearTimeout(timeoutId);
-  }, [activeTab, profileId]);
+  }, [actionScope, canReviewRequests, profileId, setTabCount]);
 
   React.useEffect(() => {
     if (selectedThreadId) {
@@ -3164,7 +3498,7 @@ function getActivityRowKey(record: ActivityRecord) {
         {
           key: "posted",
           label: formatTabLabel(settingsMessages.fullTabs.posted, tabCounts.posted),
-          children: renderEntityList("news", postedNews, locale, settingsMessages),
+          children: renderPostedNewsTable(postedNews, locale),
         },
         {
           key: "unpublished",
@@ -3245,96 +3579,144 @@ function getActivityRowKey(record: ActivityRecord) {
         },
         {
           key: "request",
-          label: formatTabLabel("Other requests", tabCounts.request),
+          label: formatTabLabel(isAdminRequestView ? "Other requests" : "Requests", tabCounts.request),
           children: (
             <Table<RequestRecord>
               rowKey="pkey"
               loading={tabLoading.request}
               pagination={false}
-              dataSource={requests}
+              dataSource={filteredRequests}
               locale={{ emptyText: settingsMessages.requests.empty }}
-              onRow={(record) =>
-                canOpenRequestDraftEditor(record)
-                  ? {
-                      className: "cursor-pointer",
-                      onClick: async (event) => {
-                        const target = event.target as HTMLElement | null;
-                        if (target?.closest("a, button, input, textarea, .ant-btn, .ant-input, .ant-select")) {
-                          return;
-                        }
-
-                        if (record.display_type === "item") {
-                          const initialId = resolveRequestEditorInitialId(record, "item");
-                          if (record.display_action !== "create" && !initialId) {
-                            antdMessage.error(
-                              "This item request is missing the existing item id. Please resubmit it from the item editor.",
-                            );
-                            return;
-                          }
-                          const draft = buildItemRequestDraft(record);
-                          setRequestEditor({
-                            kind: "item",
-                            request: record,
-                            draft,
-                            initialId,
-                          });
-                          return;
-                        }
-
-                        if (record.display_type === "site") {
-                          const initialId = resolveRequestEditorInitialId(record, "site");
-                          if (record.display_action !== "create" && !initialId) {
-                            antdMessage.error(
-                              "This site request is missing the existing site id. Please resubmit it from the site editor.",
-                            );
-                            return;
-                          }
-                          setRequestEditor({
-                            kind: "site",
-                            request: record,
-                            draft: buildSiteRequestDraft(record),
-                            initialId,
-                          });
-                          return;
-                        }
-
-                        if (record.display_type === "news") {
-                          setRequestEditor({
-                            kind: "news",
-                            request: record,
-                            draft: buildNewsRequestDraft(record),
-                          });
-                        }
-                      },
-                    }
-                  : {}
-              }
+              onChange={(_pagination, filters) => {
+                const nextStatusFilters = Array.isArray(filters.status)
+                  ? filters.status.filter((value): value is string => typeof value === "string")
+                  : [];
+                setRequestStatusFilters(nextStatusFilters);
+              }}
               columns={[
                 {
                   title: settingsMessages.requests.title,
                   dataIndex: "title",
                   key: "title",
-                  render: (_value: string | undefined, record) => (
-                    <p className="m-0 line-clamp-2 max-w-xl text-sm leading-6 text-slate-600">
-                      {record.display_title ?? formatRequestDisplayTitle(record, settingsMessages)}
-                    </p>
-                  ),
-                },
-                {
-                  title: settingsMessages.requests.type,
-                  dataIndex: "type",
-                  key: "type",
-                  render: (_value: string | undefined, record) =>
-                    record.display_type ?? formatRequestDisplayType(record),
+                  render: (_value: string | undefined, record) => {
+                    const title = record.display_title ?? formatRequestDisplayTitle(record, settingsMessages);
+                    const href = !isAdminRequestView ? buildRequestEntityHref(record) : null;
+
+                    const openRequestEditor = async () => {
+                      if (record.display_type === "brand") {
+                        const initialId = resolveRequestEditorInitialId(record, "brand");
+                        if (record.display_action !== "create" && !initialId) {
+                          antdMessage.error(
+                            "This brand request is missing the existing brand id. Please resubmit it from the brand editor.",
+                          );
+                          return;
+                        }
+                        setRequestEditor({
+                          kind: "brand",
+                          request: record,
+                          initialId,
+                        });
+                        return;
+                      }
+
+                      if (record.display_type === "item") {
+                        const initialId = resolveRequestEditorInitialId(record, "item");
+                        if (record.display_action !== "create" && !initialId) {
+                          antdMessage.error(
+                            "This item request is missing the existing item id. Please resubmit it from the item editor.",
+                          );
+                          return;
+                        }
+                        const draft = buildItemRequestDraft(record);
+                        setRequestEditor({
+                          kind: "item",
+                          request: record,
+                          draft,
+                          initialId,
+                        });
+                        return;
+                      }
+
+                      if (record.display_type === "site") {
+                        const initialId = resolveRequestEditorInitialId(record, "site");
+                        if (record.display_action !== "create" && !initialId) {
+                          antdMessage.error(
+                            "This site request is missing the existing site id. Please resubmit it from the site editor.",
+                          );
+                          return;
+                        }
+                        setRequestEditor({
+                          kind: "site",
+                          request: record,
+                          draft: buildSiteRequestDraft(record),
+                          initialId,
+                        });
+                        return;
+                      }
+
+                      if (record.display_type === "news") {
+                        const initialId = resolveRequestEditorInitialId(record, "news");
+                        if (record.display_action !== "create" && !initialId) {
+                          antdMessage.error(
+                            "This news request is missing the existing news id. Please resubmit it from the news editor.",
+                          );
+                          return;
+                        }
+                        setRequestEditor({
+                          kind: "news",
+                          request: record,
+                          draft: buildNewsRequestDraft(record),
+                          initialId,
+                        });
+                      }
+                    };
+
+                    if (href) {
+                      return (
+                        <Link
+                          href={href}
+                          className="line-clamp-2 max-w-xl text-sm leading-6 text-[#007c83] underline"
+                          onClick={(event) => event.stopPropagation()}
+                        >
+                          {title}
+                        </Link>
+                      );
+                    }
+
+                    if (isAdminRequestView && canOpenRequestDraftEditor(record)) {
+                      return (
+                        <button
+                          type="button"
+                          className="line-clamp-2 max-w-xl text-left text-sm leading-6 text-[#007c83] underline"
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            void openRequestEditor();
+                          }}
+                        >
+                          {title}
+                        </button>
+                      );
+                    }
+
+                    return (
+                      <p className="m-0 line-clamp-2 max-w-xl text-sm leading-6 text-slate-600">
+                        {title}
+                      </p>
+                    );
+                  },
                 },
                 {
                   title: settingsMessages.requests.status,
-                  dataIndex: "completed",
-                  key: "completed",
-                  render: (value: boolean | undefined) =>
-                    value
-                      ? settingsMessages.requests.completed
-                      : settingsMessages.requests.inReview,
+                  dataIndex: "status",
+                  key: "status",
+                  filters: [
+                    { text: settingsMessages.requests.pending, value: "pending" },
+                    { text: settingsMessages.requests.accepted, value: "accepted" },
+                    { text: settingsMessages.requests.denied, value: "denied" },
+                  ],
+                  filteredValue: requestStatusFilters,
+                  render: (_value: string | undefined, record) =>
+                    formatRequestStatusLabel(record, settingsMessages),
                 },
                 {
                   title: settingsMessages.requests.description,
@@ -3347,17 +3729,15 @@ function getActivityRowKey(record: ActivityRecord) {
                   ),
                 },
                 {
-                  title: canReviewRequests ? "Submitter" : settingsMessages.requests.reviewer,
-                  dataIndex: canReviewRequests ? "User" : "reviewer_comment",
-                  key: canReviewRequests ? "submitter" : "reviewer_comment",
+                  title: isAdminRequestView ? "Submitter" : settingsMessages.requests.reviewer,
+                  dataIndex: isAdminRequestView ? "User" : "User_User_request_reviewerToUser",
+                  key: isAdminRequestView ? "submitter" : "reviewer",
                   render: (value: string | null | undefined, record) =>
-                    canReviewRequests
+                    isAdminRequestView
                       ? renderRequestSubmitter(record, "Unknown")
-                      : value && value.trim()
-                        ? value
-                        : settingsMessages.requests.noReviewerComment,
+                      : renderRequestReviewer(record, NO_REVIEWER_LABEL),
                 },
-                ...(canReviewRequests
+                ...(isAdminRequestView
                   ? [{
                       title: "Action",
                       key: "action",
@@ -3371,12 +3751,12 @@ function getActivityRowKey(record: ActivityRecord) {
                               type="text"
                               shape="circle"
                               icon={<CheckOutlined />}
-                              disabled={Boolean(record.completed)}
+                              disabled={normalizeRequestStatus(record.status) !== "pending"}
                               loading={requestActionId === record.pkey}
                               onClick={() => void handleReviewRequestAction(
                                 record,
-                                "Completed",
-                                "Request marked as completed.",
+                                "accepted",
+                                "Request marked as accepted.",
                               )}
                             />
                           </Tooltip>
@@ -3384,10 +3764,10 @@ function getActivityRowKey(record: ActivityRecord) {
                             title="Deny this request?"
                             okText="Deny"
                             cancelText="Cancel"
-                            disabled={Boolean(record.completed)}
+                            disabled={normalizeRequestStatus(record.status) !== "pending"}
                             onConfirm={() => handleReviewRequestAction(
                               record,
-                              "Denied",
+                              "denied",
                               "Request denied.",
                             )}
                           >
@@ -3397,7 +3777,7 @@ function getActivityRowKey(record: ActivityRecord) {
                                 danger
                                 shape="circle"
                                 icon={<CloseOutlined />}
-                                disabled={Boolean(record.completed)}
+                                disabled={normalizeRequestStatus(record.status) !== "pending"}
                                 loading={requestActionId === record.pkey}
                               />
                             </Tooltip>
@@ -3421,21 +3801,52 @@ function getActivityRowKey(record: ActivityRecord) {
                     </div>
                     <div>
                       <p className="text-sm font-medium text-slate-900 mb-1">
-                        {canReviewRequests ? "Submitter" : settingsMessages.requests.reviewer}
+                        {isAdminRequestView ? "Submitter" : settingsMessages.requests.reviewer}
                       </p>
                       <p className="m-0">
-                        {canReviewRequests
+                        {isAdminRequestView
                           ? renderRequestSubmitter(record, "Unknown")
-                          : record.reviewer_comment?.trim()
-                            ? record.reviewer_comment
-                            : settingsMessages.requests.noReviewerComment}
+                          : renderRequestReviewer(record, NO_REVIEWER_LABEL)}
                       </p>
+                    </div>
+                    <div>
+                      <p className="text-sm font-medium text-slate-900 mb-1">
+                        Reviewer comment
+                      </p>
+                      {isAdminRequestView ? (
+                        <div className="space-y-3">
+                          <Input.TextArea
+                            rows={4}
+                            value={requestCommentDrafts[record.pkey] ?? record.reviewer_comment ?? ""}
+                            onChange={(event) => {
+                              const nextValue = event.target.value;
+                              setRequestCommentDrafts((current) => ({
+                                ...current,
+                                [record.pkey]: nextValue,
+                              }));
+                            }}
+                            placeholder="Add reviewer comment"
+                          />
+                          <div className="flex justify-end">
+                            <Button
+                              type="primary"
+                              loading={requestActionId === record.pkey}
+                              onClick={() => void handleSaveReviewerComment(record)}
+                            >
+                              Save
+                            </Button>
+                          </div>
+                        </div>
+                      ) : (
+                        <MarkdownContent
+                          content={record.reviewer_comment?.trim() || settingsMessages.requests.noReviewerComment}
+                          className="text-sm leading-6 text-slate-600"
+                        />
+                      )}
                     </div>
                   </div>
                 ),
-                rowExpandable: (record) =>
-                  !canOpenRequestDraftEditor(record) &&
-                  Boolean(record.description || record.reviewer_comment),
+                rowExpandable: () => true,
               }}
             />
           ),
@@ -3558,15 +3969,40 @@ function getActivityRowKey(record: ActivityRecord) {
         },
       ];
 
-  const adminTabKeys = new Set(["request", "unpublished", "users"]);
+  const adminTabKeys = new Set(["unpublished", "users"]);
   const currentUserTabItems = tabItems.filter((tab) => !adminTabKeys.has(tab.key));
-  const adminTabItems = tabItems.filter((tab) => adminTabKeys.has(tab.key));
+  const adminTabItems = tabItems.filter((tab) => adminTabKeys.has(tab.key) || tab.key === "request");
   const visibleTabItems =
-    !watchOnly && canReviewRequests
-      ? actionScope === "admin"
-        ? adminTabItems
-        : currentUserTabItems
-      : tabItems;
+    watchOnly
+      ? tabItems
+      : canReviewRequests
+        ? actionScope === "admin"
+          ? adminTabItems
+          : currentUserTabItems
+        : currentUserTabItems;
+  const resolvedActiveTab = visibleTabItems.some((tab) => tab.key === activeTab)
+    ? activeTab
+    : (visibleTabItems[0]?.key ?? activeTab);
+
+  React.useEffect(() => {
+    if (!profileId) {
+      return;
+    }
+
+    const timeoutId = window.setTimeout(() => {
+      if (resolvedActiveTab === "stats") void loadStats();
+      if (resolvedActiveTab === "news") void loadWatchList("news");
+      if (resolvedActiveTab === "item") void loadWatchList("item");
+      if (resolvedActiveTab === "brand") void loadWatchList("brand");
+      if (resolvedActiveTab === "site") void loadWatchList("site");
+      if (resolvedActiveTab === "message") void loadMessages();
+      if (resolvedActiveTab === "posted") void loadPostedNews();
+      if (resolvedActiveTab === "request") void loadRequests();
+      if (resolvedActiveTab === "unpublished") void loadUnpublishedEntities();
+    }, 0);
+
+    return () => window.clearTimeout(timeoutId);
+  }, [actionScope, profileId, resolvedActiveTab]);
 
   React.useEffect(() => {
     if (initializedActionScopeRef.current) {
@@ -3587,30 +4023,15 @@ function getActivityRowKey(record: ActivityRecord) {
   }, [canReviewRequests, watchOnly]);
 
   React.useEffect(() => {
-    if (watchOnly || !canReviewRequests) {
-      return;
-    }
-
-    const nextVisibleTabs = actionScope === "admin" ? adminTabItems : currentUserTabItems;
-    if (!nextVisibleTabs.length) {
-      return;
-    }
-
-    if (!nextVisibleTabs.some((tab) => tab.key === activeTab)) {
-      setActiveTab(nextVisibleTabs[0].key);
-    }
-  }, [actionScope, activeTab, adminTabItems, canReviewRequests, currentUserTabItems, watchOnly]);
-
-  React.useEffect(() => {
-    if (activeTab !== "users") {
+    if (resolvedActiveTab !== "users") {
       return;
     }
 
     void loadAdminUsers();
-  }, [activeTab, adminUsersPagination.current, adminUsersSearchQuery]);
+  }, [adminUsersPagination.current, adminUsersSearchQuery, resolvedActiveTab]);
 
   React.useEffect(() => {
-    if (activeTab !== "users") {
+    if (resolvedActiveTab !== "users") {
       return;
     }
 
@@ -3623,7 +4044,7 @@ function getActivityRowKey(record: ActivityRecord) {
     }, 250);
 
     return () => window.clearTimeout(timeoutId);
-  }, [activeTab, adminUsersSearchDraft]);
+  }, [adminUsersSearchDraft, resolvedActiveTab]);
 
   // Feedback modal
   const feedbackModal = (
@@ -3752,7 +4173,7 @@ function getActivityRowKey(record: ActivityRecord) {
                   onClick={() => setActiveTab(tab.key)}
                   className={[
                     "flex items-center gap-2 border-b border-transparent px-4 py-3 text-left transition-last",
-                    activeTab === tab.key
+                    resolvedActiveTab === tab.key
                       ? "border-[#1890ff] bg-white text-[#1890ff] shadow-sm"
                       : "hover:border-slate-200 hover:bg-white/50 text-slate-700",
                   ].join(" ")}
@@ -3765,7 +4186,7 @@ function getActivityRowKey(record: ActivityRecord) {
 
           {/* Tab Content */}
           <div className="rounded-[1.5rem] border border-[#d9eeee] bg-white p-6 shadow-[0_20px_50px_rgba(15,23,42,0.07)]">
-            {visibleTabItems.find((tab) => tab.key === activeTab)?.children}
+            {visibleTabItems.find((tab) => tab.key === resolvedActiveTab)?.children}
           </div>
         </div>
       )}

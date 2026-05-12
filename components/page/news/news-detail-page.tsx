@@ -65,6 +65,20 @@ function readNumber(value: unknown) {
   return null;
 }
 
+function readPublishedState(record: Record<string, unknown> | null | undefined) {
+  const value = record?.published;
+
+  if (value === false || value === 0 || value === "0") {
+    return false;
+  }
+
+  if (typeof value === "string" && value.trim().toLowerCase() === "false") {
+    return false;
+  }
+
+  return true;
+}
+
 function readAggregateCount(source: unknown) {
   if (
     typeof source === "object" &&
@@ -231,6 +245,7 @@ export function NewsDetailPage({
       : "";
   const activeTab = currentView === "analytics" ? "analytics" : "discussion";
   const showInteractivePanels = !isPreview;
+  const isPublished = readPublishedState(entity);
   const heroStats = [
     { label: "watching", value: watchings.toLocaleString(), kind: "watching" },
     {
@@ -250,6 +265,14 @@ export function NewsDetailPage({
         aria-hidden="true"
         className="pointer-events-none absolute inset-x-0 top-[-2.5rem] -z-10 h-[44rem] bg-[radial-gradient(circle_at_top_left,rgba(0,179,179,0.18),transparent_34%),radial-gradient(circle_at_top_right,rgba(0,179,179,0.10),transparent_28%),linear-gradient(180deg,#f7ffff_0%,#eefcfc_42%,#f8fefe_100%)]"
       />
+      {!isPublished ? (
+        <div className="pointer-events-none absolute inset-0 z-20 overflow-hidden">
+          <div className="absolute inset-0 bg-[repeating-linear-gradient(135deg,rgba(180,68,73,0.08)_0,rgba(180,68,73,0.08)_18px,rgba(255,255,255,0.04)_18px,rgba(255,255,255,0.04)_36px)]" />
+          <div className="sticky top-6 mx-auto flex w-fit max-w-[calc(100%-2rem)] items-center gap-3 border border-[#efb6ba] bg-[rgba(255,244,244,0.94)] px-5 py-3 text-sm font-semibold uppercase tracking-[0.18em] text-[#a53d45] shadow-[0_18px_40px_rgba(165,61,69,0.16)] backdrop-blur">
+            <span>This news is unpublished</span>
+          </div>
+        </div>
+      ) : null}
       <PageIntro
         eyebrow={newsDetailEn.page.eyebrow}
         title={<ClampedTextTooltip text={title} />}

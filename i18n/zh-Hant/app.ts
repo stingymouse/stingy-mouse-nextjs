@@ -195,8 +195,9 @@ export const appZhHant = {
       reviewer: "審核者",
     },
     unknown: "未知",
-    completed: "已完成",
-    inReview: "審核中",
+    accepted: "已接受",
+    denied: "已拒絕",
+    pending: "待處理",
     noDescription: "未提供描述。",
     noReviewerComment: "目前尚無審核者留言。",
     typeOptions: [

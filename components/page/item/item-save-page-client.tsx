@@ -716,14 +716,16 @@ export function ItemSavePageClient({
 
       if (requestMode) {
         const effectivePkey = values.pkey?.trim() || initialId || null;
+        const isChangeRequest = Boolean(effectivePkey);
         await fetchBackendWithAuth("/request/create", {
           method: "POST",
           body: JSON.stringify({
             type: getRequestTypeForEntityChange("item"),
             entity_id: effectivePkey,
-            title: `Request to change: ${normalizedName}`,
+            title: `${isChangeRequest ? "Request to change" : "Request to create"}: ${normalizedName}`,
             description: [
-              `Request kind: ${effectivePkey ? "update" : "create"} item`,
+              `Request kind: ${isChangeRequest ? "change" : "create"} item`,
+              "Entity type: item",
               effectivePkey ? `Item id: ${effectivePkey}` : null,
               `Page: ${buildCurrentPageLink(normalizedName)}`,
               `Name: ${normalizedName}`,

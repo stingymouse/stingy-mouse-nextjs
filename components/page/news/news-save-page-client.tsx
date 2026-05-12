@@ -1373,7 +1373,7 @@ export function NewsSavePageClient({
                 onClick={() => void handleSubmit()}
                 disabled={!auth.profile}
               >
-                  {submitActionLabel ?? (isEditing ? messages.actions.update : messages.actions.submit)}
+                    {submitActionLabel ?? (isEditing ? messages.actions.update : messages.actions.submit)}
                 </Button>
             </div>
           </div>

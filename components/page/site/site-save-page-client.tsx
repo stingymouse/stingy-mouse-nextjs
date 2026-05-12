@@ -206,14 +206,16 @@ export function SiteSavePageClient({
       };
 
       if (requestMode) {
+        const isChangeRequest = Boolean(effectivePkey);
         await fetchBackendWithAuth("/request/create", {
           method: "POST",
           body: JSON.stringify({
             type: getRequestTypeForEntityChange("site"),
             entity_id: effectivePkey,
-            title: `Request to change: ${values.name.trim()}`,
+            title: `${isChangeRequest ? "Request to change" : "Request to create"}: ${values.name.trim()}`,
             description: [
-              `Request kind: ${effectivePkey ? "update" : "create"} site`,
+              `Request kind: ${isChangeRequest ? "change" : "create"} site`,
+              "Entity type: site",
               effectivePkey ? `Site id: ${effectivePkey}` : null,
               `Page: ${buildCurrentPageLink(values.name.trim())}`,
               `Name: ${values.name.trim()}`,

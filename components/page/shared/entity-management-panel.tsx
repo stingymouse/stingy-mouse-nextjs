@@ -302,24 +302,10 @@ export function EntityManagementPanel({
       await fetchBackendWithAuth("/request/create", {
         method: "POST",
         body: JSON.stringify({
+          entity_id: entityId,
           type: getRequestTypeForEntityChange(kind),
           title: `Request to change: ${entityTitle}`,
-          description: [
-            `Entity type: ${kind}`,
-            `Entity id: ${entityId}`,
-            `Page: ${buildCurrentPageLink(entityTitle)}`,
-            ...(showExpiredToggle ? [`Mark as expired: ${values.expired ? "Yes" : "No"}`] : []),
-            "",
-            values.details.trim(),
-          ]
-            .filter((line, index, lines) => {
-              if (line.length > 0) {
-                return true;
-              }
-
-              return index < 3 || lines[index - 1] !== "";
-            })
-            .join("\n"),
+          description: values.details.trim(),
         }),
       });
 

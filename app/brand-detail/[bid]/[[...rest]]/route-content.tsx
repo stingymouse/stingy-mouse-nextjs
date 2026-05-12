@@ -1,4 +1,5 @@
 import { BrandDetailPage } from "@/components/page/brand/brand-detail-page";
+import { BrandDetailRouteClient } from "./brand-detail-route-client";
 import {
   buildEntityKeywordCandidates,
   getBrandCount,
@@ -117,21 +118,21 @@ export async function renderBrandDetailRoute(bid: string, rest?: string[]) {
     ]);
 
   return (
-    <BrandDetailPage
+    <BrandDetailRouteClient
       entityId={bid}
-      entity={entity}
-      families={families}
-      popularItems={popularItems}
-      latestItems={latestItems}
-      selectedFamilyId={selectedFamilyId}
-      selectedYear={selectedYear}
-      familyItems={familyItems}
-      experiences={experiences}
-      countData={countData}
-      stats={stats}
-      latestRatedItems={latestRatedItems}
-      trendData={trendData}
-      keywordNews={keywordNews}
+      initialEntity={entity}
+      initialFamilies={families}
+      initialPopularItems={popularItems}
+      initialLatestItems={latestItems}
+      initialSelectedFamilyId={selectedFamilyId}
+      initialSelectedYear={selectedYear}
+      initialFamilyItems={familyItems}
+      initialExperiences={experiences}
+      initialCountData={countData}
+      initialStats={stats}
+      initialLatestRatedItems={latestRatedItems}
+      initialTrendData={trendData}
+      initialKeywordNews={keywordNews}
       currentView={currentView}
     />
   );

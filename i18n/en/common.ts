@@ -232,8 +232,9 @@ export const commonEn = {
       status: "Status",
       description: "Description",
       reviewer: "Reviewer",
-      completed: "Completed",
-      inReview: "In review",
+      accepted: "Accepted",
+      denied: "Denied",
+      pending: "Pending",
       noDescription: "No description provided.",
       noTitle: "Untitled request.",
       noReviewerComment: "No reviewer comment yet.",
@@ -356,12 +357,15 @@ export const commonEn = {
     verifyNotice: {
       title: "Check your email",
       description:
-        "StingyMouse has sent an email verification link. Please open that email and finish verification before logging in.",
-      cta: "Go to Login",
-      eyebrow: "Verification Notice",
-      sideTitle: "One more step before sign-in.",
-      sideDescription:
-        "This keeps the legacy `/verify-email-notice` route working, but it now supports the real Firebase signup flow instead of being a placeholder.",
+        "We sent a verification link for your new StingyMouse account. Open the email, confirm your address, and then come back to sign in.",
+      sentLabel: "Verification email sent to",
+      genericInbox: "Your inbox",
+      stepOpen: "Open the verification email from StingyMouse.",
+      stepClick: "Click the confirmation link to activate your account.",
+      stepReturn: "Return here or head back to login once verification is complete.",
+      cta: "Back to Login",
+      secondaryCta: "Refresh Page",
+      eyebrow: "Email Verification",
     },
   },
 } as const;

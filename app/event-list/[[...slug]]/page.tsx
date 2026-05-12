@@ -1,4 +1,5 @@
 import { EventListPage } from "@/components/page/event/event-list-page";
+import { EventListRouteClient } from "../event-list-route-client";
 import { getEventDetail, getEventsByRange } from "@/lib/stingy-mouse-api";
 import { redirect } from "next/navigation";
 
@@ -54,10 +55,11 @@ export default async function EventPage({ params }: Props) {
   const events = await getEventsByRange(start.toISOString(), end.toISOString());
 
   return (
-    <EventListPage
+    <EventListRouteClient
       monthDateIso={monthDate.toISOString()}
       events={events}
-      selectedEvent={selectedEvent}
+      initialSelectedEvent={selectedEvent}
+      selectedEventId={slug?.[0] === "view" ? slug[1] ?? null : null}
     />
   );
 }
