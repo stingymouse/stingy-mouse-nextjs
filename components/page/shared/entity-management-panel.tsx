@@ -170,8 +170,10 @@ export function EntityManagementPanel({
   const [updatingPublished, setUpdatingPublished] = React.useState(false);
   const [publishedOverride, setPublishedOverride] = React.useState<boolean | null>(null);
   const [requestForm] = Form.useForm<RequestFormValues>();
-  const requestDetails = Form.useWatch("details", requestForm);
-  const requestExpired = Form.useWatch("expired", requestForm);
+  const [requestDraft, setRequestDraft] = React.useState<RequestFormValues>({
+    details: "",
+    expired: false,
+  });
 
   const canEdit = canEditEntity(kind, auth.profile, entity);
   const canDelete = canDeleteEntity(kind, auth.profile, entity);
@@ -179,7 +181,7 @@ export function EntityManagementPanel({
   const canTogglePublished = canEdit;
   const isPublished = publishedOverride ?? readPublishedValue(entity);
   const canSubmitRequest = Boolean(
-    requestDetails?.trim() || (showExpiredToggle && requestExpired),
+    requestDraft.details.trim() || (showExpiredToggle && requestDraft.expired),
   );
   const removeLabel = `Remove ${kind}`;
   const requestModalTitle = auth.profile
@@ -220,7 +222,15 @@ export function EntityManagementPanel({
       ) : null}
 
       {canRequestChange ? (
-        <Button size={actionSize} onClick={() => setRequestOpen(true)}>{requestActionLabel}</Button>
+        <Button
+          size={actionSize}
+          onClick={() => {
+            setRequestDraft({ details: "", expired: false });
+            setRequestOpen(true);
+          }}
+        >
+          {requestActionLabel}
+        </Button>
       ) : null}
     </div>
   );
@@ -310,7 +320,7 @@ export function EntityManagementPanel({
       });
 
       message.success("Change request submitted.");
-      requestForm.resetFields();
+      setRequestDraft({ details: "", expired: false });
       setRequestOpen(false);
     } catch (error) {
       console.error(error);
@@ -319,6 +329,19 @@ export function EntityManagementPanel({
       setSubmittingRequest(false);
     }
   }, [auth.profile, entityId, entityTitle, kind, message, requestForm, router, showExpiredToggle]);
+
+  const closeRequestModal = React.useCallback(() => {
+    setRequestOpen(false);
+    setRequestDraft({ details: "", expired: false });
+  }, []);
+
+  React.useEffect(() => {
+    if (!requestOpen || !auth.profile || auth.loading) {
+      return;
+    }
+
+    requestForm.setFieldsValue({ details: "", expired: false });
+  }, [auth.loading, auth.profile, requestForm, requestOpen]);
 
   const editorContentClassName =
     editorClassName ??
@@ -417,7 +440,7 @@ export function EntityManagementPanel({
         confirmLoading={submittingRequest}
         okButtonProps={auth.profile ? { disabled: !canSubmitRequest } : undefined}
         onOk={() => void submitRequest()}
-        onCancel={() => setRequestOpen(false)}
+        onCancel={closeRequestModal}
       >
         {!auth.profile && !auth.loading ? (
           <div className="space-y-4 rounded-[1.25rem] border border-dashed border-[#b8dddd] bg-[#f6fbfb] p-5 text-sm leading-7 text-slate-600">
@@ -433,7 +456,17 @@ export function EntityManagementPanel({
             Checking your account…
           </div>
         ) : (
-          <Form form={requestForm} layout="vertical" initialValues={{ details: ``, expired: false }}>
+          <Form
+            form={requestForm}
+            layout="vertical"
+            initialValues={{ details: "", expired: false }}
+            onValuesChange={(_changedValues, allValues) => {
+              setRequestDraft({
+                details: typeof allValues.details === "string" ? allValues.details : "",
+                expired: Boolean(allValues.expired),
+              });
+            }}
+          >
             <div className="mb-4 rounded-[1.25rem] border border-[#d9eeee] bg-[#f8fdfd] p-4 text-sm leading-7 text-slate-600">
               Tell us what should change and include the correct value, URL, or wording if you have it.
             </div>

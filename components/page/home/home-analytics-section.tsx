@@ -7,7 +7,10 @@ import { Carousel, Switch } from "antd";
 import { useState } from "react";
 
 import { EChartsSurface } from "@/components/charts/echarts-surface";
+import { useLocale } from "@/components/providers/locale-provider";
 import { PageIntro } from "@/components/page/shared/page-intro";
+import { getAppMessages } from "@/i18n/get-app-messages";
+import type { SupportedLocale } from "@/i18n/locale";
 import {
   type EntityRecord,
   type HomeDashboardData,
@@ -95,19 +98,19 @@ function toRating(value: unknown) {
   return null;
 }
 
-function formatPrice(value: unknown) {
+function formatPrice(value: unknown, locale: SupportedLocale) {
   if (typeof value !== "number") {
     return null;
   }
 
-  return new Intl.NumberFormat("en-US", {
+  return new Intl.NumberFormat(locale, {
     style: "currency",
     currency: "USD",
     maximumFractionDigits: value % 1 === 0 ? 0 : 2,
   }).format(value);
 }
 
-function formatRelativeDate(value: unknown) {
+function formatRelativeDate(value: unknown, locale: SupportedLocale) {
   if (typeof value !== "string") {
     return null;
   }
@@ -120,7 +123,7 @@ function formatRelativeDate(value: unknown) {
   const diffMs = date.getTime() - Date.now();
   const diffDays = Math.round(diffMs / (1000 * 60 * 60 * 24));
   const absDays = Math.abs(diffDays);
-  const formatter = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
+  const formatter = new Intl.RelativeTimeFormat(locale, { numeric: "auto" });
 
   if (absDays >= 365) {
     return formatter.format(Math.round(diffDays / 365), "year");
@@ -167,7 +170,14 @@ function buildCompactPieLabel(title: string) {
     .trim();
 }
 
-function buildPopularPieOption(items: EntityRecord[]) {
+function buildPopularPieOption(
+  items: EntityRecord[],
+  locale: SupportedLocale,
+  messages: {
+    fallbackItem: string;
+    viewsSuffix: string;
+  },
+) {
   const ranked = sortByCount(items).slice(0, 10);
 
   if (!ranked.length) {
@@ -183,7 +193,7 @@ function buildPopularPieOption(items: EntityRecord[]) {
         name?: string;
         value?: number;
       }) => {
-        const label = params.data?.fullName ?? params.name ?? "Item";
+        const label = params.data?.fullName ?? params.name ?? messages.fallbackItem;
         const value =
           typeof params.data?.value === "number"
             ? params.data.value
@@ -191,7 +201,7 @@ function buildPopularPieOption(items: EntityRecord[]) {
               ? params.value
               : 0;
 
-        return `<strong>${label}</strong><br/>${value.toLocaleString()} views`;
+        return `<strong>${label}</strong><br/>${value.toLocaleString(locale)} ${messages.viewsSuffix}`;
       },
     },
     series: [
@@ -232,8 +242,8 @@ function buildPopularPieOption(items: EntityRecord[]) {
           moveOverlap: "shiftY",
         },
         data: ranked.map((item) => ({
-          name: buildCompactPieLabel(resolveEntityTitle(item, "Item")),
-          fullName: resolveEntityTitle(item, "Item"),
+          name: buildCompactPieLabel(resolveEntityTitle(item, messages.fallbackItem)),
+          fullName: resolveEntityTitle(item, messages.fallbackItem),
           value: toNumber(item.count),
           entity: item,
         })),
@@ -242,7 +252,15 @@ function buildPopularPieOption(items: EntityRecord[]) {
   };
 }
 
-function buildPopularBarOption(title: string, items: EntityRecord[]) {
+function buildPopularBarOption(
+  title: string,
+  items: EntityRecord[],
+  locale: SupportedLocale,
+  messages: {
+    fallbackEntity: string;
+    viewsSuffix: string;
+  },
+) {
   const ranked = sortByCount(items).slice(0, 10);
 
   if (!ranked.length) {
@@ -261,8 +279,8 @@ function buildPopularBarOption(title: string, items: EntityRecord[]) {
         }
         const rating = toRating(entity.rating);
         return [
-          `<strong>${resolveEntityTitle(entity, "Entity")}</strong>`,
-          `${first.data.value.toLocaleString()} views`,
+          `<strong>${resolveEntityTitle(entity, messages.fallbackEntity)}</strong>`,
+          `${first.data.value.toLocaleString(locale)} ${messages.viewsSuffix}`,
           rating !== null ? `Rating: ${rating.toFixed(2)}` : null,
         ]
           .filter(Boolean)
@@ -272,7 +290,7 @@ function buildPopularBarOption(title: string, items: EntityRecord[]) {
     grid: { top: 12, right: 0, bottom: 18, left: 0 },
     xAxis: {
       type: "category",
-      data: ranked.map((item) => resolveEntityTitle(item, "Entity")),
+      data: ranked.map((item) => resolveEntityTitle(item, messages.fallbackEntity)),
       axisLabel: { show: false, color: "#64748b" },
       axisTick: { show: false },
     },
@@ -288,7 +306,7 @@ function buildPopularBarOption(title: string, items: EntityRecord[]) {
         data: ranked.map((item) => ({
           value: toNumber(item.count),
           entity: item,
-          name: resolveEntityTitle(item, "Entity"),
+          name: resolveEntityTitle(item, messages.fallbackEntity),
         })),
         showBackground: true,
         backgroundStyle: {
@@ -304,7 +322,10 @@ function buildPopularBarOption(title: string, items: EntityRecord[]) {
           fontSize: 13,
           color: "#e9f4ff",
           formatter: (params: { data?: { entity?: EntityRecord; name?: string } }) =>
-            resolveEntityTitle(params.data?.entity ?? {}, params.data?.name ?? "Entity"),
+            resolveEntityTitle(
+              params.data?.entity ?? {},
+              params.data?.name ?? messages.fallbackEntity,
+            ),
         },
         itemStyle: { color: "#5d74d8" },
       },
@@ -312,7 +333,11 @@ function buildPopularBarOption(title: string, items: EntityRecord[]) {
   };
 }
 
-function buildInflationLineOption(series: EntityRecord[], percentMode: boolean) {
+function buildInflationLineOption(
+  series: EntityRecord[],
+  percentMode: boolean,
+  fallbackName: string,
+) {
   const lines = series
     .map((entry) => {
       const result =
@@ -381,7 +406,7 @@ function buildInflationLineOption(series: EntityRecord[], percentMode: boolean) 
         name:
           typeof entry.name === "string" && entry.name.trim()
             ? entry.name.trim()
-            : "CPI Series",
+            : fallbackName,
         type: "line",
         smooth: true,
         showSymbol: false,
@@ -435,7 +460,7 @@ function buildInflationLineOption(series: EntityRecord[], percentMode: boolean) 
   };
 }
 
-function buildEventDateRange(event: EntityRecord) {
+function buildEventDateRange(event: EntityRecord, locale: SupportedLocale) {
   const formatShortDate = (value: unknown) => {
     if (typeof value !== "string") {
       return null;
@@ -446,7 +471,7 @@ function buildEventDateRange(event: EntityRecord) {
       return null;
     }
 
-    return new Intl.DateTimeFormat("en-US", {
+    return new Intl.DateTimeFormat(locale, {
       month: "short",
       day: "numeric",
     }).format(date);
@@ -534,6 +559,8 @@ function EmptyState({ message }: { message: string }) {
 
 export function HomeAnalyticsSection({ data }: HomeAnalyticsSectionProps) {
   const router = useRouter();
+  const { locale } = useLocale();
+  const messages = getAppMessages(locale).home;
   const [percentMode, setPercentMode] = useState(false);
   const [entityTab, setEntityTab] = useState<"sites" | "brands">("brands");
 
@@ -569,70 +596,83 @@ export function HomeAnalyticsSection({ data }: HomeAnalyticsSectionProps) {
       ) % HOME_HERO_BACKGROUNDS.length
     ] ?? HOME_HERO_BACKGROUNDS[0];
 
-  const itemOption = buildPopularPieOption(data.items);
-  const siteOption = buildPopularBarOption("Popular Sites", data.sites);
-  const brandOption = buildPopularBarOption("Popular Brands", data.brands);
-  const inflationOption = buildInflationLineOption(data.inflationSeries, percentMode);
+  const itemOption = buildPopularPieOption(data.items, locale, {
+    fallbackItem: messages.itemPulse.fallbackItem,
+    viewsSuffix: messages.itemPulse.viewsSuffix,
+  });
+  const siteOption = buildPopularBarOption(messages.topStore, data.sites, locale, {
+    fallbackEntity: messages.topStore,
+    viewsSuffix: messages.metrics.views,
+  });
+  const brandOption = buildPopularBarOption(messages.topBrand, data.brands, locale, {
+    fallbackEntity: messages.topBrand,
+    viewsSuffix: messages.metrics.views,
+  });
+  const inflationOption = buildInflationLineOption(
+    data.inflationSeries,
+    percentMode,
+    messages.macroContext.seriesFallback,
+  );
 
   return (
     <section className="space-y-8">
       <PageIntro
-        title="StingyMouse"
+        title={messages.title}
         className={heroBackgroundClass}
         aside={
           <div className="w-full max-w-sm rounded-[1.5rem] border border-[#cceceb] bg-[radial-gradient(circle_at_top_left,rgba(255,255,255,0.98),rgba(220,248,245,0.98)_45%,rgba(214,239,255,0.98))] p-5 shadow-[0_22px_50px_rgba(0,96,107,0.12)]">
             <p className="text-[0.68rem] font-semibold uppercase tracking-[0.22em] text-[#007c83]">
-              Live Leaders
+              {messages.liveLeaders}
             </p>
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
               <div className="rounded-[1.25rem] border border-white/80 bg-white/70 px-4 py-3 shadow-[0_10px_24px_rgba(15,23,42,0.05)]">
                 <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-400">
-                  Top Brand
+                  {messages.topBrand}
                 </p>
                 {topBrand ? (
                   <Link
                     href={`/brand-detail/${resolveEntityId(topBrand)}`}
                     className="mt-1 block text-lg font-semibold text-slate-900 transition hover:text-[#007c83]"
                   >
-                    {resolveEntityTitle(topBrand, "Brand")}
+                    {resolveEntityTitle(topBrand, messages.topBrand)}
                   </Link>
                 ) : (
-                  <p className="mt-1 text-sm text-slate-500">No brand activity yet.</p>
+                  <p className="mt-1 text-sm text-slate-500">{messages.noBrandActivity}</p>
                 )}
               </div>
               <div className="rounded-[1.25rem] border border-white/80 bg-white/70 px-4 py-3 shadow-[0_10px_24px_rgba(15,23,42,0.05)]">
                 <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-400">
-                  Upcoming Event
+                  {messages.upcomingEvent}
                 </p>
                 {featuredEvent ? (
                   <Link
                     href="/event-list"
                     className="mt-1 block text-lg font-semibold text-slate-900 transition hover:text-[#007c83]"
                   >
-                    {resolveEntityTitle(featuredEvent, "Event")}
+                    {resolveEntityTitle(featuredEvent, messages.upcomingEvent)}
                   </Link>
                 ) : (
-                  <p className="mt-1 text-sm text-slate-500">No event scheduled yet.</p>
+                  <p className="mt-1 text-sm text-slate-500">{messages.noEventScheduled}</p>
                 )}
-                {featuredEvent && buildEventDateRange(featuredEvent) ? (
+                {featuredEvent && buildEventDateRange(featuredEvent, locale) ? (
                   <p className="mt-1 text-xs font-semibold uppercase tracking-[0.16em] text-[#007c83]">
-                    {buildEventDateRange(featuredEvent)}
+                    {buildEventDateRange(featuredEvent, locale)}
                   </p>
                 ) : null}
               </div>
               <div className="rounded-[1.25rem] border border-white/80 bg-white/70 px-4 py-3 shadow-[0_10px_24px_rgba(15,23,42,0.05)] sm:col-span-2">
                 <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-400">
-                  Top Store
+                  {messages.topStore}
                 </p>
                 {topSite ? (
                   <Link
                     href={`/site-detail/${resolveEntityId(topSite)}`}
                     className="mt-1 block text-lg font-semibold text-slate-900 transition hover:text-[#007c83]"
                   >
-                    {resolveEntityTitle(topSite, "Site")}
+                    {resolveEntityTitle(topSite, messages.topStore)}
                   </Link>
                 ) : (
-                  <p className="mt-1 text-sm text-slate-500">No site activity yet.</p>
+                  <p className="mt-1 text-sm text-slate-500">{messages.noSiteActivity}</p>
                 )}
               </div>
             </div>
@@ -642,30 +682,30 @@ export function HomeAnalyticsSection({ data }: HomeAnalyticsSectionProps) {
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <MetricCard
-          label="Ratings Activity"
+          label={messages.metrics.ratingsActivity}
           value={`${ratingPercent >= 0 ? "↑" : "↓"} ${formatSignedPercent(ratingPercent)}`}
-          detail="30D vs prior 30D"
+          detail={messages.metrics.ratingsComparison}
           accent="lime"
         />
         <MetricCard
-          label="News Updates"
+          label={messages.metrics.newsUpdates}
           value={newsUpdates.current.toLocaleString()}
-          detail={`${combinedPercent >= 0 ? "Up" : "Down"} ${formatSignedPercent(Math.abs(combinedPercent))}`}
+          detail={`${combinedPercent >= 0 ? messages.metrics.up : messages.metrics.down} ${formatSignedPercent(Math.abs(combinedPercent))}`}
           accent="teal"
         />
         <MetricCard
-          label="Item Updates"
+          label={messages.metrics.itemUpdates}
           value={itemUpdates.current.toLocaleString()}
-          detail="Last 30D"
+          detail={messages.metrics.last30d}
           accent="blue"
         />
         <MetricCard
-          label="Most Viewed Brand"
-          value={topBrand ? resolveEntityTitle(topBrand, "Brand") : "N/A"}
+          label={messages.metrics.mostViewedBrand}
+          value={topBrand ? resolveEntityTitle(topBrand, messages.topBrand) : messages.metrics.noActivity}
           detail={
             topBrand
-              ? `${toNumber(topBrand.count).toLocaleString()} Views`
-              : "No Activity"
+              ? `${toNumber(topBrand.count).toLocaleString()} ${messages.metrics.views}`
+              : messages.metrics.noActivity
           }
           accent="teal"
         />
@@ -674,16 +714,16 @@ export function HomeAnalyticsSection({ data }: HomeAnalyticsSectionProps) {
       <div className="grid gap-8 xl:grid-cols-[minmax(0,1.15fr)_minmax(21rem,0.85fr)]">
         <div className="space-y-8">
           <SectionCard
-            eyebrow="Attention Board"
+            eyebrow={messages.attentionBoard.eyebrow}
             title={
               usingRecentNewsFallback
-                ? "Latest news added recently"
-                : "Popular news people are opening right now"
+                ? messages.attentionBoard.latestNewsTitle
+                : messages.attentionBoard.popularNewsTitle
             }
             description={
               usingRecentNewsFallback
-                ? "Recent news is shown here because there has not been any fresh news-click activity in the current popularity window yet."
-                : "The top stories combine page attention, recency, and any deal pricing we have captured."
+                ? messages.attentionBoard.latestNewsDescription
+                : messages.attentionBoard.popularNewsDescription
             }
           >
             {rankedNews.length > 0 ? (
@@ -691,10 +731,10 @@ export function HomeAnalyticsSection({ data }: HomeAnalyticsSectionProps) {
                 {rankedNews.slice(0, 4).map((item, index) => {
                   const id = resolveEntityId(item, `news-${index + 1}`);
                   const title = resolveEntityTitle(item, `News ${index + 1}`);
-                  const date = formatRelativeDate(resolveEntityDate(item));
+                  const date = formatRelativeDate(resolveEntityDate(item), locale);
                   const image = resolveEntityImage(item);
-                  const price = formatPrice(item.price);
-                  const shipping = formatPrice(item.shipping);
+                  const price = formatPrice(item.price, locale);
+                  const shipping = formatPrice(item.shipping, locale);
                   const rating = toRating(item.rating);
 
                   return (
@@ -715,7 +755,7 @@ export function HomeAnalyticsSection({ data }: HomeAnalyticsSectionProps) {
                           />
                         ) : (
                           <span className="text-[0.65rem] uppercase tracking-[0.1em] text-slate-400">
-                            N/A
+                            {messages.attentionBoard.noImage}
                           </span>
                         )}
                       </div>
@@ -724,7 +764,7 @@ export function HomeAnalyticsSection({ data }: HomeAnalyticsSectionProps) {
                           {title}
                         </h3>
                         <div className="mt-1 flex flex-wrap items-center gap-3 text-sm text-slate-500">
-                          {date ? <span>Posted {date}</span> : null}
+                          {date ? <span>{messages.attentionBoard.postedPrefix} {date}</span> : null}
                           {rating !== null ? (
                             <span className="text-[#77c7cd]">
                               {"◔".repeat(Math.max(1, Math.min(5, Math.round(rating))))}
@@ -739,7 +779,7 @@ export function HomeAnalyticsSection({ data }: HomeAnalyticsSectionProps) {
                             {shipping ? ` + ${shipping}` : ""}
                           </span>
                         ) : (
-                          <span className="text-sm text-slate-400">No price</span>
+                          <span className="text-sm text-slate-400">{messages.attentionBoard.noPrice}</span>
                         )}
                       </div>
                     </Link>
@@ -747,19 +787,19 @@ export function HomeAnalyticsSection({ data }: HomeAnalyticsSectionProps) {
                 })}
               </div>
             ) : (
-              <EmptyState message="No popular news data is available yet." />
+              <EmptyState message={messages.attentionBoard.noData} />
             )}
           </SectionCard>
 
           <SectionCard
-            eyebrow="Traffic Split"
-            title={entityTab === "brands" ? "Which brands are pulling attention" : "Which stores are getting visits"}
-            description="Switch between brand and site traffic without leaving the home page."
+            eyebrow={messages.trafficSplit.eyebrow}
+            title={entityTab === "brands" ? messages.trafficSplit.brandsTitle : messages.trafficSplit.sitesTitle}
+            description={messages.trafficSplit.description}
             action={
               <div className="inline-flex rounded-full border border-[#d5ece9] bg-[#f5fbfb] p-1">
                 {[
-                  { key: "brands", label: "Brands" },
-                  { key: "sites", label: "Sites" },
+                  { key: "brands", label: messages.trafficSplit.tabs.brands },
+                  { key: "sites", label: messages.trafficSplit.tabs.sites },
                 ].map((option) => (
                   <button
                     key={option.key}
@@ -783,8 +823,8 @@ export function HomeAnalyticsSection({ data }: HomeAnalyticsSectionProps) {
               height={320}
               emptyMessage={
                 entityTab === "brands"
-                  ? "Popular brand data is not available yet."
-                  : "Popular site data is not available yet."
+                  ? messages.trafficSplit.noBrandData
+                  : messages.trafficSplit.noSiteData
               }
               onPointClick={(params) => {
                 const target =
@@ -813,14 +853,14 @@ export function HomeAnalyticsSection({ data }: HomeAnalyticsSectionProps) {
 
         <div className="space-y-8">
           <SectionCard
-            eyebrow="Item Pulse"
-            title="Popular items people are viewing"
-            description="A 30-day view of the individual items drawing the most attention across the site."
+            eyebrow={messages.itemPulse.eyebrow}
+            title={messages.itemPulse.title}
+            description={messages.itemPulse.description}
           >
             <EChartsSurface
               option={itemOption}
               height={360}
-              emptyMessage="Popular item data is not available yet."
+              emptyMessage={messages.itemPulse.noData}
               onPointClick={(params) => {
                 const target =
                   typeof params === "object" &&
@@ -840,14 +880,14 @@ export function HomeAnalyticsSection({ data }: HomeAnalyticsSectionProps) {
           </SectionCard>
 
           <SectionCard
-            eyebrow="Macro Context"
-            title="Inflation trendline"
-            description="Consumer Price Index context from the Bureau of Labor Statistics, useful for reading deals against broader cost movement."
+            eyebrow={messages.macroContext.eyebrow}
+            title={messages.macroContext.title}
+            description={messages.macroContext.description}
             action={
               <div className="flex items-center gap-3 text-sm text-slate-500">
                 <div className="flex items-center gap-2 rounded-full border border-[#d8eded] bg-[#f6fbfb] px-3 py-2">
                   <Switch checked={percentMode} onChange={setPercentMode} />
-                  <span>{percentMode ? "Percent" : "Value"}</span>
+                  <span>{percentMode ? messages.macroContext.percent : messages.macroContext.value}</span>
                 </div>
                 <a
                   href="https://www.bls.gov/"
@@ -855,7 +895,7 @@ export function HomeAnalyticsSection({ data }: HomeAnalyticsSectionProps) {
                   rel="noreferrer"
                   className="font-medium text-[#007c83] underline"
                 >
-                  BLS source
+                  {messages.macroContext.blsSource}
                 </a>
               </div>
             }
@@ -863,27 +903,27 @@ export function HomeAnalyticsSection({ data }: HomeAnalyticsSectionProps) {
             <EChartsSurface
               option={inflationOption}
               height={300}
-              emptyMessage="Inflation data is not available right now."
+              emptyMessage={messages.macroContext.noData}
             />
           </SectionCard>
         </div>
       </div>
 
       <SectionCard
-        eyebrow="Calendar Watch"
-        title="Upcoming events worth keeping an eye on"
-        description="Recent and upcoming events pulled into one space so the home page stays useful even when charts are quiet."
+        eyebrow={messages.calendarWatch.eyebrow}
+        title={messages.calendarWatch.title}
+        description={messages.calendarWatch.description}
       >
         {data.events.length > 0 ? (
           <div className="relative overflow-hidden rounded-[1.5rem] border border-[#e3f2f1] bg-white">
             <Carousel autoplay autoplaySpeed={10000} dots={false}>
               {data.events.map((event, index) => {
                 const id = resolveEntityId(event, `event-${index + 1}`);
-                const title = resolveEntityTitle(event, `Event ${index + 1}`);
+                const title = resolveEntityTitle(event, `${messages.calendarWatch.eventBadge} ${index + 1}`);
                 const summary =
                   resolveEntityDescription(event) ??
-                  "An upcoming event worth keeping an eye on.";
-                const dateRange = buildEventDateRange(event);
+                  messages.calendarWatch.fallbackSummary;
+                const dateRange = buildEventDateRange(event, locale);
 
                 return (
                   <Link
@@ -892,7 +932,7 @@ export function HomeAnalyticsSection({ data }: HomeAnalyticsSectionProps) {
                     className="flex min-h-72 flex-col justify-center bg-[radial-gradient(circle_at_top,rgba(232,250,249,0.9),transparent_46%),linear-gradient(180deg,#ffffff,#f8fcfc)] px-8 py-10 text-center transition hover:bg-[#f7fbfb]"
                   >
                     <p className="text-[0.68rem] font-semibold uppercase tracking-[0.22em] text-[#007c83]">
-                      Upcoming Event
+                      {messages.calendarWatch.eventBadge}
                     </p>
                     <h3 className="mt-3 text-3xl font-semibold text-slate-800">
                       {title}
@@ -912,7 +952,10 @@ export function HomeAnalyticsSection({ data }: HomeAnalyticsSectionProps) {
           </div>
         ) : (
           <EmptyState
-            message={`No events are active right now (${buildEventDateRange(NEARING_EVENTS_RANGE)}).`}
+            message={`${messages.calendarWatch.noEventsActivePrefix} (${buildEventDateRange(
+              NEARING_EVENTS_RANGE,
+              locale,
+            )}).`}
           />
         )}
       </SectionCard>

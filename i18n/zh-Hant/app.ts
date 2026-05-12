@@ -198,6 +198,8 @@ export const appZhHant = {
     accepted: "已接受",
     denied: "已拒絕",
     pending: "待處理",
+    completed: "已完成",
+    inReview: "審核中",
     noDescription: "未提供描述。",
     noReviewerComment: "目前尚無審核者留言。",
     typeOptions: [
@@ -283,6 +285,7 @@ export const appZhHant = {
     title: "活動日曆與列表",
     controls: {
       create: "建立活動",
+      request: "提交活動申請",
       createChecking: "正在確認登入…",
       createCheckingTooltip: "正在確認登入狀態…",
       createSigninRequired: "建立活動需要先登入。",

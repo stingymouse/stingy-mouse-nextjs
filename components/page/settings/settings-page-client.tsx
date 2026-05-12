@@ -1340,30 +1340,28 @@ async function enrichRequestsWithEntityNames(requests: RequestRecord[]) {
   const requestSummaries = new Map(
     requests.map((request) => [request.pkey, summarizeRequestRecord(request)] as const),
   );
+  const storedEntityReferences: Array<
+    readonly [string, { kind: EntityKind | "event"; entityId: string }]
+  > = requests.reduce<Array<readonly [string, { kind: EntityKind | "event"; entityId: string }]>>(
+    (result, request) => {
+      const summary = requestSummaries.get(request.pkey) ?? summarizeRequestRecord(request);
+      const entityId =
+        (typeof request.entity_id === "string" && request.entity_id.trim()) ||
+        (typeof request.target_id === "string" && request.target_id.trim()) ||
+        null;
+      const entityType = normalizeRequestEntityKind(summary.entityType);
+
+      if (!entityId || !entityType) {
+        return result;
+      }
+
+      result.push([`${entityType}:${entityId}`, { kind: entityType, entityId }] as const);
+      return result;
+    },
+    [],
+  );
   const storedEntityReferenceEntries = Array.from(
-    new Map(
-      requests
-        .map((request) => {
-          const summary = requestSummaries.get(request.pkey) ?? summarizeRequestRecord(request);
-          const entityId =
-            (typeof request.entity_id === "string" && request.entity_id.trim()) ||
-            (typeof request.target_id === "string" && request.target_id.trim()) ||
-            null;
-          const entityType = normalizeRequestEntityKind(summary.entityType);
-
-          if (!entityId || !entityType) {
-            return null;
-          }
-
-          return [`${entityType}:${entityId}`, { kind: entityType, entityId }] as const;
-        })
-        .filter(
-          (
-            entry,
-          ): entry is readonly [string, { kind: EntityKind | "event"; entityId: string }] =>
-            Boolean(entry),
-        ),
-    ).entries(),
+    new Map(storedEntityReferences).entries(),
   );
   const entityReferenceEntries = Array.from(
     new Map(
@@ -2694,7 +2692,7 @@ export function SettingsPageClient({
         threadId: selectedThreadId,
         setLoading,
         setThreadMessages,
-        message: antdMessage,
+        antdMessage,
         loadConversationErrorMessage,
       });
       antdMessage.success(sendSuccessMessage);

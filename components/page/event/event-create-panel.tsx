@@ -6,7 +6,6 @@ import React from "react";
 
 import { EntityImageAssociationField } from "@/components/page/shared/entity-image-association-field";
 import {
-  MarkdownContent,
   MarkdownEditorPreview,
 } from "@/components/page/shared/markdown-content";
 import { PageIntro } from "@/components/page/shared/page-intro";
@@ -31,18 +30,235 @@ const eventTypeOptions = [
   { label: "Other", value: "other" },
 ];
 
-function toDateTimeLocalValue(value: string | null) {
+const DEFAULT_TIMEZONE = "America/Los_Angeles";
+
+const TIMEZONE_PRESETS = [
+  { value: "America/Los_Angeles", city: "Los Angeles", region: "CA" },
+  { value: "America/Denver", city: "Denver", region: "CO" },
+  { value: "America/Phoenix", city: "Phoenix", region: "AZ" },
+  { value: "America/Chicago", city: "Chicago", region: "IL" },
+  { value: "America/New_York", city: "New York", region: "NY" },
+  { value: "America/Anchorage", city: "Anchorage", region: "AK" },
+  { value: "Pacific/Honolulu", city: "Honolulu", region: "HI" },
+  { value: "UTC", city: "Coordinated Universal Time", region: "" },
+] as const;
+
+type TimezoneOption = {
+  label: string;
+  value: string;
+  searchText: string;
+};
+
+function getSupportedTimezoneValues() {
+  if (typeof Intl.supportedValuesOf === "function") {
+    try {
+      return Intl.supportedValuesOf("timeZone");
+    } catch {
+      return TIMEZONE_PRESETS.map((entry) => entry.value);
+    }
+  }
+
+  return TIMEZONE_PRESETS.map((entry) => entry.value);
+}
+
+function readTimezoneNamePart(timezone: string, timeZoneName: "short" | "shortOffset") {
+  try {
+    const formatter = new Intl.DateTimeFormat("en-US", {
+      timeZone: timezone,
+      timeZoneName,
+      hour: "numeric",
+    });
+    return formatter.formatToParts(new Date()).find((part) => part.type === "timeZoneName")?.value ?? null;
+  } catch {
+    return null;
+  }
+}
+
+function normalizeOffsetLabel(offset: string | null) {
+  if (!offset || offset === "GMT") {
+    return "UTC";
+  }
+
+  return offset.replace(/^GMT/, "UTC");
+}
+
+function getTimezoneOffsetMinutes(timezone: string) {
+  const offsetLabel = normalizeOffsetLabel(readTimezoneNamePart(timezone, "shortOffset"));
+  if (offsetLabel === "UTC") {
+    return 0;
+  }
+
+  const match = offsetLabel.match(/^UTC([+-])(\d{1,2})(?::?(\d{2}))?$/);
+  if (!match) {
+    return 0;
+  }
+
+  const [, sign, hoursText, minutesText] = match;
+  const absoluteMinutes = (Number(hoursText) * 60) + Number(minutesText ?? "0");
+  return sign === "-" ? -absoluteMinutes : absoluteMinutes;
+}
+
+function buildTimezoneAbbreviation(timezone: string) {
+  return readTimezoneNamePart(timezone, "short") ?? timezone.split("/").at(-1)?.replace(/_/g, " ") ?? timezone;
+}
+
+function deriveTimezoneLocation(timezone: string) {
+  const preset = TIMEZONE_PRESETS.find((entry) => entry.value === timezone);
+  if (preset) {
+    return preset.region ? `${preset.city}, ${preset.region}` : preset.city;
+  }
+
+  if (timezone === "UTC") {
+    return "Coordinated Universal Time";
+  }
+
+  const segments = timezone.split("/");
+  const city = segments.at(-1)?.replace(/_/g, " ") ?? timezone;
+  const region = segments.length > 1 ? segments[0].replace(/_/g, " ") : "";
+  return region ? `${city} (${region})` : city;
+}
+
+function buildTimezoneLabel(timezone: string) {
+  const abbreviation = buildTimezoneAbbreviation(timezone);
+  const offset = normalizeOffsetLabel(readTimezoneNamePart(timezone, "shortOffset"));
+  return `${abbreviation} (${offset})`;
+}
+
+function buildTimezoneOption(timezone: string): TimezoneOption {
+  const location = deriveTimezoneLocation(timezone);
+  return {
+    label: `${buildTimezoneLabel(timezone)}${location ? ` - ${location}` : ""}`,
+    value: timezone,
+    searchText: `${timezone} ${location} ${buildTimezoneLabel(timezone)}`.toLowerCase(),
+  };
+}
+
+function buildBrowserTimezoneLabel(timezone: string) {
+  return buildTimezoneOption(timezone).label;
+}
+
+function formatDatePartsInTimezone(value: string, timezone: string) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) {
+    return null;
+  }
+
+  const formatter = new Intl.DateTimeFormat("en-CA", {
+    timeZone: timezone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  });
+  const parts = formatter.formatToParts(date);
+  const byType = Object.fromEntries(parts.map((part) => [part.type, part.value]));
+
+  return {
+    year: byType.year,
+    month: byType.month,
+    day: byType.day,
+    hour: byType.hour,
+    minute: byType.minute,
+  };
+}
+
+function toDateTimeLocalValue(value: string | null, timezone: string, ignoreTimezone: boolean) {
   if (!value) {
     return undefined;
   }
 
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) {
+  if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(value)) {
+    return value.slice(0, 16);
+  }
+
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    return `${value}T00:00`;
+  }
+
+  if (ignoreTimezone) {
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) {
+      return value;
+    }
+
+    const offsetMs = date.getTimezoneOffset() * 60 * 1000;
+    return new Date(date.getTime() - offsetMs).toISOString().slice(0, 16);
+  }
+
+  const parts = formatDatePartsInTimezone(value, timezone);
+  if (!parts) {
     return value;
   }
 
-  const offsetMs = date.getTimezoneOffset() * 60 * 1000;
-  return new Date(date.getTime() - offsetMs).toISOString().slice(0, 16);
+  return `${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}`;
+}
+
+function toDateOnlyValue(value: string | null, timezone: string, ignoreTimezone: boolean) {
+  if (!value) {
+    return undefined;
+  }
+
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    return value;
+  }
+
+  if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(value)) {
+    return value.slice(0, 10);
+  }
+
+  if (ignoreTimezone) {
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) {
+      return value.slice(0, 10);
+    }
+
+    const offsetMs = date.getTimezoneOffset() * 60 * 1000;
+    return new Date(date.getTime() - offsetMs).toISOString().slice(0, 10);
+  }
+
+  const parts = formatDatePartsInTimezone(value, timezone);
+  if (!parts) {
+    return value.slice(0, 10);
+  }
+
+  return `${parts.year}-${parts.month}-${parts.day}`;
+}
+
+function addDaysToLocalValue(value: string, days: number, allDay: boolean) {
+  if (!value) {
+    return "";
+  }
+
+  if (allDay) {
+    const [yearText, monthText, dayText] = value.split("-");
+    const year = Number(yearText);
+    const month = Number(monthText);
+    const day = Number(dayText);
+    if (!Number.isFinite(year) || !Number.isFinite(month) || !Number.isFinite(day)) {
+      return value;
+    }
+
+    const nextDate = new Date(year, month - 1, day + days);
+    const nextYear = nextDate.getFullYear();
+    const nextMonth = String(nextDate.getMonth() + 1).padStart(2, "0");
+    const nextDay = String(nextDate.getDate()).padStart(2, "0");
+    return `${nextYear}-${nextMonth}-${nextDay}`;
+  }
+
+  const nextDate = new Date(value);
+  if (Number.isNaN(nextDate.getTime())) {
+    return value;
+  }
+
+  nextDate.setDate(nextDate.getDate() + days);
+  const year = nextDate.getFullYear();
+  const month = String(nextDate.getMonth() + 1).padStart(2, "0");
+  const day = String(nextDate.getDate()).padStart(2, "0");
+  const hours = String(nextDate.getHours()).padStart(2, "0");
+  const minutes = String(nextDate.getMinutes()).padStart(2, "0");
+  return `${year}-${month}-${day}T${hours}:${minutes}`;
 }
 
 type EventCreateValues = {
@@ -100,19 +316,74 @@ export function EventCreatePanel({
   const [submitting, setSubmitting] = React.useState(false);
   const [submittedId, setSubmittedId] = React.useState<string | null>(null);
   const [mediaFiles, setMediaFiles] = React.useState<UploadFile[]>([]);
+  const [browserTimezone, setBrowserTimezone] = React.useState(DEFAULT_TIMEZONE);
   const descriptionPreview = Form.useWatch("description", form);
+  const allDay = Form.useWatch("allday", form);
+  const startTime = Form.useWatch("start_time", form);
+  const endTime = Form.useWatch("end_time", form);
+  const ignoreTimezone = Form.useWatch("ignore_timezone", form);
+  const selectedTimezone = Form.useWatch("tz", form);
+  const lastAutoStartRef = React.useRef("");
+  const lastAutoEndRef = React.useRef("");
   const isEditing = Boolean(initialId);
   const canManage = canModerateEntities(auth.profile);
   const requestMode = submissionMode === "request" && !canManage;
+  const timezoneOptions = React.useMemo(() => {
+    const timezoneValues = new Set<string>(getSupportedTimezoneValues());
+    if (browserTimezone) {
+      timezoneValues.add(browserTimezone);
+    }
+    if (selectedTimezone) {
+      timezoneValues.add(selectedTimezone);
+    }
+
+    return Array.from(timezoneValues)
+      .map(buildTimezoneOption)
+      .sort((left, right) => {
+        const offsetDifference =
+          getTimezoneOffsetMinutes(left.value) - getTimezoneOffsetMinutes(right.value);
+        if (offsetDifference !== 0) {
+          return offsetDifference;
+        }
+
+        return left.label.localeCompare(right.label);
+      });
+  }, [browserTimezone, selectedTimezone]);
+  const browserTimezoneLabel = React.useMemo(
+    () => buildBrowserTimezoneLabel(browserTimezone),
+    [browserTimezone],
+  );
 
   React.useEffect(() => {
     form.setFieldsValue({
       event_type: "sale",
       allday: true,
       ignore_timezone: false,
-      tz: "America/Los_Angeles",
+      tz: DEFAULT_TIMEZONE,
     });
   }, [form]);
+
+  React.useEffect(() => {
+    const detectedTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    if (!detectedTimezone) {
+      return;
+    }
+
+    const frameId = window.requestAnimationFrame(() => {
+      setBrowserTimezone(detectedTimezone);
+    });
+
+    if (initialId) {
+      return () => window.cancelAnimationFrame(frameId);
+    }
+
+    const currentValue = form.getFieldValue("tz");
+    if (!currentValue || currentValue === DEFAULT_TIMEZONE) {
+      form.setFieldValue("tz", detectedTimezone);
+    }
+
+    return () => window.cancelAnimationFrame(frameId);
+  }, [form, initialId]);
 
   React.useEffect(() => {
     if (!initialId) {
@@ -134,16 +405,22 @@ export function EventCreatePanel({
           return;
         }
 
+        const detailTimezone = readString(detail, "tz") ?? DEFAULT_TIMEZONE;
+        const detailIgnoresTimezone = Boolean(detail.ignore_timezone);
         form.setFieldsValue({
           pkey: readString(detail, "pkey") ?? undefined,
           name: readString(detail, "name") ?? "",
           description: readString(detail, ["description", "summary"]) ?? "",
           event_type: readString(detail, ["event_type", "type"]) ?? "sale",
-          start_time: toDateTimeLocalValue(readString(detail, "start_time")) ?? "",
-          end_time: toDateTimeLocalValue(readString(detail, "end_time")) ?? "",
           allday: Boolean(detail.allday),
-          ignore_timezone: Boolean(detail.ignore_timezone),
-          tz: readString(detail, "tz") ?? "America/Los_Angeles",
+          ignore_timezone: detailIgnoresTimezone,
+          tz: detailTimezone,
+          start_time: Boolean(detail.allday)
+            ? toDateOnlyValue(readString(detail, "start_time"), detailTimezone, detailIgnoresTimezone) ?? ""
+            : toDateTimeLocalValue(readString(detail, "start_time"), detailTimezone, detailIgnoresTimezone) ?? "",
+          end_time: Boolean(detail.allday)
+            ? toDateOnlyValue(readString(detail, "end_time"), detailTimezone, detailIgnoresTimezone) ?? ""
+            : toDateTimeLocalValue(readString(detail, "end_time"), detailTimezone, detailIgnoresTimezone) ?? "",
         });
         const images = Array.isArray(detail.media)
           ? detail.media.filter((entry): entry is string => typeof entry === "string" && entry.trim().length > 0)
@@ -168,6 +445,50 @@ export function EventCreatePanel({
     };
   }, [form, initialId, message]);
 
+  React.useEffect(() => {
+    const startTime = form.getFieldValue("start_time");
+    const endTime = form.getFieldValue("end_time");
+    const effectiveTimezone = selectedTimezone?.trim() || browserTimezone || DEFAULT_TIMEZONE;
+    const shouldIgnoreTimezone = Boolean(ignoreTimezone);
+
+    form.setFieldsValue({
+      start_time: allDay
+        ? toDateOnlyValue(startTime, effectiveTimezone, shouldIgnoreTimezone) ?? ""
+        : toDateTimeLocalValue(startTime, effectiveTimezone, shouldIgnoreTimezone) ?? "",
+      end_time: allDay
+        ? toDateOnlyValue(endTime, effectiveTimezone, shouldIgnoreTimezone) ?? ""
+        : toDateTimeLocalValue(endTime, effectiveTimezone, shouldIgnoreTimezone) ?? "",
+    });
+  }, [allDay, browserTimezone, form, ignoreTimezone, selectedTimezone]);
+
+  React.useEffect(() => {
+    if (!startTime) {
+      return;
+    }
+
+    const nextEndTime = addDaysToLocalValue(startTime, 1, Boolean(allDay));
+    const currentEndTime = endTime ?? "";
+
+    if (!currentEndTime || currentEndTime === lastAutoEndRef.current) {
+      lastAutoEndRef.current = nextEndTime;
+      form.setFieldValue("end_time", nextEndTime);
+    }
+  }, [allDay, endTime, form, startTime]);
+
+  React.useEffect(() => {
+    if (!endTime) {
+      return;
+    }
+
+    const previousStartTime = addDaysToLocalValue(endTime, -1, Boolean(allDay));
+    const currentStartTime = startTime ?? "";
+
+    if (!currentStartTime || currentStartTime === lastAutoStartRef.current) {
+      lastAutoStartRef.current = previousStartTime;
+      form.setFieldValue("start_time", previousStartTime);
+    }
+  }, [allDay, endTime, form, startTime]);
+
   const onSubmit = React.useCallback(async () => {
     const values = await form.validateFields();
     setSubmitting(true);
@@ -184,7 +505,7 @@ export function EventCreatePanel({
         description: values.description.trim(),
         event_type: values.event_type,
         start_time: values.start_time,
-        end_time: values.end_time,
+        end_time: values.end_time?.trim() || "",
         allday: values.allday,
         ignore_timezone: values.ignore_timezone,
         tz: values.tz.trim(),
@@ -193,20 +514,23 @@ export function EventCreatePanel({
 
       if (requestMode) {
         const isChangeRequest = Boolean(values.pkey);
+        const requestEntityId = values.pkey?.trim() || null;
+
         await fetchBackendWithAuth("/request/create", {
           method: "POST",
           body: JSON.stringify({
             type: getRequestTypeForEntityChange("event"),
+            entity_id: requestEntityId,
             title: `${isChangeRequest ? "Request to change" : "Request to create"}: ${values.name.trim()}`,
             description: [
               `Request kind: ${isChangeRequest ? "change" : "create"} event`,
               "Entity type: event",
-              values.pkey ? `Event id: ${values.pkey}` : null,
+              requestEntityId ? `Event id: ${requestEntityId}` : null,
               `Page: ${buildCurrentPageLink(values.name.trim())}`,
               `Name: ${values.name.trim()}`,
               `Type: ${values.event_type}`,
               `Start: ${values.start_time}`,
-              `End: ${values.end_time}`,
+              `End: ${values.end_time?.trim() || "(none)"}`,
               `All day: ${values.allday ? "yes" : "no"}`,
               `Ignore timezone: ${values.ignore_timezone ? "yes" : "no"}`,
               `Timezone: ${values.tz.trim()}`,
@@ -217,11 +541,14 @@ export function EventCreatePanel({
           }),
         });
 
-        setSubmittedId(values.pkey ?? "request");
+        setSubmittedId(requestEntityId ?? "request");
         message.success("Event request submitted.");
       } else {
         if (values.pkey) {
           payload.pkey = values.pkey;
+          payload.published = true;
+        } else {
+          payload.published = true;
         }
 
         const response = await fetchBackendWithAuth("/event", {
@@ -243,7 +570,7 @@ export function EventCreatePanel({
           event_type: "sale",
           allday: true,
           ignore_timezone: false,
-          tz: "America/Los_Angeles",
+          tz: browserTimezone,
         });
       }
     } catch (error) {
@@ -252,7 +579,7 @@ export function EventCreatePanel({
     } finally {
       setSubmitting(false);
     }
-  }, [form, mediaFiles, message, onSubmitted, requestMode]);
+  }, [browserTimezone, form, mediaFiles, message, onSubmitted, requestMode]);
 
   const formDisabled = !auth.profile || auth.loading || submitting;
   const title = requestMode ? "Submit event request" : isEditing ? "Update event" : "Create event";
@@ -314,25 +641,55 @@ export function EventCreatePanel({
                 <Select size="large" options={eventTypeOptions} />
               </Form.Item>
 
-              <Form.Item name="tz" label="Timezone">
-                <Input size="large" />
+              <Form.Item
+                name="tz"
+                label={(
+                  <div className="flex items-center justify-between gap-3">
+                    <span>Timezone</span>
+                    <Form.Item name="ignore_timezone" valuePropName="checked" noStyle>
+                      <Switch checkedChildren="Ignore" unCheckedChildren="Use" />
+                    </Form.Item>
+                  </div>
+                )}
+                extra={`Event times are shown in the selected timezone. Browser default: ${browserTimezoneLabel}`}
+              >
+                <Select
+                  size="large"
+                  options={timezoneOptions}
+                  disabled={Boolean(ignoreTimezone)}
+                  optionFilterProp="label"
+                  showSearch
+                  filterOption={(input, option) => (
+                    typeof option?.searchText === "string" && option.searchText.includes(input.trim().toLowerCase())
+                  )}
+                />
               </Form.Item>
 
-              <Form.Item
-                name="start_time"
-                label="Start"
-                rules={[{ required: true, message: "Start time is required." }]}
-              >
-                <Input size="large" type="datetime-local" />
-              </Form.Item>
+              <div className="grid gap-4 md:col-span-2 md:grid-cols-3 md:items-end">
+                <Form.Item
+                  name="start_time"
+                  label="Start"
+                  rules={[{ required: true, message: "Start time is required." }]}
+                >
+                  <Input size="large" type={allDay ? "date" : "datetime-local"} />
+                </Form.Item>
 
-              <Form.Item
-                name="end_time"
-                label="End"
-                rules={[{ required: true, message: "End time is required." }]}
-              >
-                <Input size="large" type="datetime-local" />
-              </Form.Item>
+                <Form.Item
+                  name="end_time"
+                  label="End"
+                >
+                  <Input size="large" type={allDay ? "date" : "datetime-local"} />
+                </Form.Item>
+
+                <Form.Item className="mb-0">
+                  <div className="flex min-h-[40px] items-center justify-between gap-3 rounded-md border border-slate-200 px-3">
+                    <span className="text-sm font-medium text-slate-700">All day</span>
+                    <Form.Item name="allday" valuePropName="checked" noStyle>
+                      <Switch />
+                    </Form.Item>
+                  </div>
+                </Form.Item>
+              </div>
 
               <div className="md:col-span-2">
                 <MarkdownEditorPreview
@@ -367,35 +724,26 @@ export function EventCreatePanel({
                 />
               </div>
 
-              <Form.Item name="allday" label="All day" valuePropName="checked">
-                <Switch />
-              </Form.Item>
-
-              <Form.Item
-                name="ignore_timezone"
-                label="Ignore timezone"
-                valuePropName="checked"
-              >
-                <Switch />
-              </Form.Item>
             </Form>
 
-            <div className="mt-2 flex flex-wrap gap-3">
-              <Button
-                type="primary"
-                size="large"
-                disabled={formDisabled}
-                loading={submitting}
-                onClick={() => void onSubmit()}
-              >
-                {submitActionLabel ?? (isEditing ? "Update event" : "Create event")}
-              </Button>
-              {submittedId ? (
-                <Link href={`/event-list/view/${encodeURIComponent(submittedId)}`}>
-                  <Button size="large">View event</Button>
-                </Link>
-              ) : null}
-              {footerAction ? <div className="ml-auto">{footerAction}</div> : null}
+            <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
+              <div>{footerAction}</div>
+              <div className="flex flex-wrap justify-end gap-3">
+                {!requestMode && submittedId ? (
+                  <Link href={`/event-list/view/${encodeURIComponent(submittedId)}`}>
+                    <Button size="large">View event</Button>
+                  </Link>
+                ) : null}
+                <Button
+                  type="primary"
+                  size="large"
+                  disabled={formDisabled}
+                  loading={submitting}
+                  onClick={() => void onSubmit()}
+                >
+                  {submitActionLabel ?? (requestMode ? "Submit event request" : isEditing ? "Update event" : "Create event")}
+                </Button>
+              </div>
             </div>
           </>
         )}

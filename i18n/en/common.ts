@@ -235,6 +235,7 @@ export const commonEn = {
       accepted: "Accepted",
       denied: "Denied",
       pending: "Pending",
+      unknown: "Unknown",
       noDescription: "No description provided.",
       noTitle: "Untitled request.",
       noReviewerComment: "No reviewer comment yet.",

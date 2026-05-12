@@ -198,6 +198,8 @@ export const appEn = {
     accepted: "Accepted",
     denied: "Denied",
     pending: "Pending",
+    completed: "Completed",
+    inReview: "In Review",
     noDescription: "No description provided.",
     noReviewerComment: "No reviewer comment yet.",
     typeOptions: [
@@ -287,6 +289,7 @@ export const appEn = {
     title: "Calendar and event listings",
     controls: {
       create: "Create event",
+      request: "Submit Event Request",
       createChecking: "Checking sign-in...",
       createCheckingTooltip: "Checking sign-in status...",
       createSigninRequired: "Signing in is required to create an event.",

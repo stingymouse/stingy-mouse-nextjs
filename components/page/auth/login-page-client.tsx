@@ -165,7 +165,7 @@ export function LoginPageClient() {
         ) : null}
 
         <div className="mt-8" style={{ display: mode === "signin" ? "block" : "none" }}>
-          <Form form={loginForm} layout="vertical">
+          <Form form={loginForm} layout="vertical" onFinish={onEmailSignin}>
             <Form.Item
               name="email"
               label={messages.emailLabel}
@@ -187,7 +187,7 @@ export function LoginPageClient() {
               <Input.Password size="large" placeholder={messages.passwordPlaceholder} />
             </Form.Item>
             <div className="flex flex-wrap gap-3">
-              <Button type="primary" size="large" loading={loading} onClick={onEmailSignin}>
+              <Button type="primary" htmlType="submit" size="large" loading={loading}>
                 {messages.signIn}
               </Button>
               <Button size="large" onClick={() => setMode("signup")}>
@@ -201,7 +201,7 @@ export function LoginPageClient() {
         </div>
 
         <div className="mt-8" style={{ display: mode === "signup" ? "block" : "none" }}>
-          <Form form={signupForm} layout="vertical">
+          <Form form={signupForm} layout="vertical" onFinish={onEmailSignup}>
             <Form.Item
               name="email"
               label={messages.emailLabel}
@@ -243,7 +243,7 @@ export function LoginPageClient() {
               <Input.Password size="large" placeholder={messages.confirmPlaceholder} />
             </Form.Item>
             <div className="flex flex-wrap gap-3">
-              <Button type="primary" size="large" loading={loading} onClick={onEmailSignup}>
+              <Button type="primary" htmlType="submit" size="large" loading={loading}>
                 {messages.signUp}
               </Button>
               <Button size="large" onClick={() => setMode("signin")}>
@@ -254,7 +254,7 @@ export function LoginPageClient() {
         </div>
 
         <div className="mt-8" style={{ display: mode === "reset" ? "block" : "none" }}>
-          <Form form={resetForm} layout="vertical">
+          <Form form={resetForm} layout="vertical" onFinish={onResetPassword}>
             <Form.Item
               name="email"
               label={messages.emailLabel}
@@ -266,7 +266,7 @@ export function LoginPageClient() {
               <Input size="large" placeholder={messages.emailPlaceholder} />
             </Form.Item>
             <div className="flex flex-wrap gap-3">
-              <Button type="primary" size="large" loading={loading} onClick={onResetPassword}>
+              <Button type="primary" htmlType="submit" size="large" loading={loading}>
                 {messages.resetPassword}
               </Button>
               <Button size="large" onClick={() => setMode("signin")}>

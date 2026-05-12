@@ -5,7 +5,10 @@ import { Button, Input, message } from "antd";
 import React from "react";
 
 import { useAuth } from "@/components/providers/auth-provider";
+import { useLocale } from "@/components/providers/locale-provider";
 import { MarkdownContent } from "@/components/page/shared/markdown-content";
+import { getAppMessages } from "@/i18n/get-app-messages";
+import type { SupportedLocale } from "@/i18n/locale";
 import { fetchBackendWithAuth, unwrapBackendData } from "@/lib/auth-backend-client";
 
 type UserDirectMessagePanelProps = {
@@ -20,7 +23,7 @@ type MessageRecord = {
   sender_id?: string;
 };
 
-function formatTimestamp(value: string | undefined) {
+function formatTimestamp(value: string | undefined, locale: SupportedLocale) {
   if (!value) {
     return null;
   }
@@ -30,7 +33,7 @@ function formatTimestamp(value: string | undefined) {
     return null;
   }
 
-  return new Intl.DateTimeFormat("en-US", {
+  return new Intl.DateTimeFormat(locale, {
     month: "short",
     day: "numeric",
     hour: "numeric",
@@ -43,14 +46,16 @@ export function UserDirectMessagePanel({
   userName,
 }: UserDirectMessagePanelProps) {
   const auth = useAuth();
-  const [messages, setMessages] = React.useState<MessageRecord[]>([]);
+  const { locale } = useLocale();
+  const copy = getAppMessages(locale).userProfile.directMessage;
+  const [directMessages, setDirectMessages] = React.useState<MessageRecord[]>([]);
   const [text, setText] = React.useState("");
   const [loading, setLoading] = React.useState(false);
   const [sending, setSending] = React.useState(false);
 
   const loadMessages = React.useCallback(async () => {
     if (!auth.profile) {
-      setMessages([]);
+      setDirectMessages([]);
       return;
     }
 
@@ -70,14 +75,14 @@ export function UserDirectMessagePanel({
         }),
       });
 
-      setMessages(unwrapBackendData(response) ?? []);
+      setDirectMessages(unwrapBackendData(response) ?? []);
     } catch (error) {
       console.error(error);
-      message.error("We couldn't load this conversation.");
+      message.error(copy.loadError);
     } finally {
       setLoading(false);
     }
-  }, [auth.profile, userId]);
+  }, [auth.profile, copy.loadError, userId]);
 
   React.useEffect(() => {
     const timeoutId = window.setTimeout(() => {
@@ -104,38 +109,38 @@ export function UserDirectMessagePanel({
 
       setText("");
       void loadMessages();
-      message.success("Message sent.");
+      message.success(copy.sendSuccess);
     } catch (error) {
       console.error(error);
-      message.error("We couldn't send that message.");
+      message.error(copy.sendError);
     } finally {
       setSending(false);
     }
-  }, [loadMessages, text, userId]);
+  }, [copy.sendError, copy.sendSuccess, loadMessages, text, userId]);
 
   return (
     <div className="rounded-[1.5rem] border border-[#d9eeee] bg-white p-6 shadow-[0_20px_50px_rgba(15,23,42,0.07)]">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h2 className="text-xl font-semibold text-slate-900">Direct Message</h2>
+          <h2 className="text-xl font-semibold text-slate-900">{copy.title}</h2>
         </div>
       </div>
 
       {!auth.profile && !auth.loading ? (
         <div className="mt-6 rounded-[1.25rem] border border-dashed border-[#b8dddd] bg-[#f6fbfb] px-5 py-10 text-sm leading-7 text-slate-600">
-          Sign in to message {userName}.
+          {copy.signInPrefix} {userName}.
           {" "}
           <Link href="/login" className="font-medium text-[#007c83] underline">
-            Open login
+            {copy.openLogin}
           </Link>
         </div>
       ) : (
         <>
           <div className="mt-6 max-h-[26rem] space-y-4 overflow-y-auto rounded-[1.25rem] border border-slate-100 bg-[#fbfefe] p-4">
             {loading ? (
-              <p className="text-sm text-slate-500">Loading messages…</p>
-            ) : messages.length > 0 ? (
-              messages.map((entry) => {
+              <p className="text-sm text-slate-500">{copy.loadingMessages}</p>
+            ) : directMessages.length > 0 ? (
+              directMessages.map((entry) => {
                 const selfId =
                   auth.profile &&
                   typeof auth.profile === "object" &&
@@ -161,7 +166,7 @@ export function UserDirectMessagePanel({
                     />
                     {entry.timestamp ? (
                       <p className="mt-2 text-xs uppercase tracking-[0.16em] text-slate-400">
-                        {formatTimestamp(entry.timestamp)}
+                        {formatTimestamp(entry.timestamp, locale)}
                       </p>
                     ) : null}
                   </div>
@@ -169,7 +174,7 @@ export function UserDirectMessagePanel({
               })
             ) : (
               <p className="text-sm text-slate-500">
-                No messages yet. Start the conversation below.
+                {copy.empty}
               </p>
             )}
           </div>
@@ -179,12 +184,12 @@ export function UserDirectMessagePanel({
               rows={5}
               value={text}
               onChange={(event) => setText(event.target.value)}
-              placeholder={`Send a message to ${userName} (Markdown supported)`}
+              placeholder={copy.placeholder.replace("{name}", userName)}
             />
             {text.trim() ? (
               <div className="mt-2 rounded-[1.25rem] border border-[#d9eeee] bg-[#fbffff] p-4">
                 <p className="mb-3 text-xs font-semibold uppercase tracking-[0.16em] text-slate-400">
-                  Preview
+                  {copy.preview}
                 </p>
                 <MarkdownContent
                   content={text}
@@ -194,7 +199,7 @@ export function UserDirectMessagePanel({
             ) : null}
             <div className="mt-2 flex justify-end">
               <Button type="primary" loading={sending} onClick={() => void onSend()}>
-                Send
+                {copy.send}
               </Button>
             </div>
           </div>

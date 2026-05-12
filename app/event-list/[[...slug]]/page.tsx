@@ -57,7 +57,7 @@ export default async function EventPage({ params }: Props) {
   return (
     <EventListRouteClient
       monthDateIso={monthDate.toISOString()}
-      events={events}
+      initialEvents={events}
       initialSelectedEvent={selectedEvent}
       selectedEventId={slug?.[0] === "view" ? slug[1] ?? null : null}
     />
