@@ -6,12 +6,21 @@ import { NewsDiscussionPanel } from "@/components/page/news/news-discussion-pane
 import { NewsDetailTabs } from "@/components/page/news/news-detail-tabs";
 import { CommodityCondition } from "@/components/page/shared/commodity-condition";
 import { DetailHeroStats } from "@/components/page/shared/detail-hero-stats";
+import { EmptyStateCard } from "@/components/page/shared/empty-state-card";
 import { EntitySocialActions } from "@/components/page/shared/entity-social-actions";
 import { EntityImageCarousel } from "@/components/page/shared/entity-image-carousel";
 import { EntityManagementPanel } from "@/components/page/shared/entity-management-panel";
 import { MarkdownContent } from "@/components/page/shared/markdown-content";
 import { PageIntro } from "@/components/page/shared/page-intro";
+import { SectionCard } from "@/components/page/shared/section-card";
 import { StatusChip } from "@/components/page/shared/status-chip";
+import {
+  formatPrice,
+  formatRelativeDate,
+  readAggregateCount,
+  readNumber,
+  readPublishedState,
+} from "@/components/page/shared/entity-detail-format";
 import { newsDetailEn } from "@/i18n/en/news-detail";
 import {
   EntityExperienceBundle,
@@ -31,18 +40,6 @@ type NewsDetailPageProps = {
   isPreview?: boolean;
 };
 
-function currency(value: unknown) {
-  if (typeof value !== "number") {
-    return null;
-  }
-
-  return new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: "USD",
-    maximumFractionDigits: value % 1 === 0 ? 0 : 2,
-  }).format(value);
-}
-
 function readNestedName(value: unknown) {
   return typeof value === "object" &&
     value &&
@@ -50,46 +47,6 @@ function readNestedName(value: unknown) {
     typeof value.name === "string"
     ? value.name
     : null;
-}
-
-function readNumber(value: unknown) {
-  if (typeof value === "number") {
-    return value;
-  }
-
-  if (typeof value === "string") {
-    const parsed = Number(value);
-    return Number.isFinite(parsed) ? parsed : null;
-  }
-
-  return null;
-}
-
-function readPublishedState(record: Record<string, unknown> | null | undefined) {
-  const value = record?.published;
-
-  if (value === false || value === 0 || value === "0") {
-    return false;
-  }
-
-  if (typeof value === "string" && value.trim().toLowerCase() === "false") {
-    return false;
-  }
-
-  return true;
-}
-
-function readAggregateCount(source: unknown) {
-  if (
-    typeof source === "object" &&
-    source &&
-    "_count" in source &&
-    typeof source._count === "number"
-  ) {
-    return source._count;
-  }
-
-  return null;
 }
 
 function readBuyingConditions(entity: EntityRecord | null) {
@@ -100,34 +57,6 @@ function readBuyingConditions(entity: EntityRecord | null) {
   return entity.buying_condition.filter(
     (entry): entry is string => typeof entry === "string" && entry.trim().length > 0,
   );
-}
-
-function formatRelativeTimeLabel(value: string | null) {
-  if (!value) {
-    return null;
-  }
-
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) {
-    return null;
-  }
-
-  const diffMs = date.getTime() - Date.now();
-  const diffDays = Math.round(diffMs / (1000 * 60 * 60 * 24));
-  const absDays = Math.abs(diffDays);
-  const formatter = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
-
-  if (absDays >= 365) {
-    return formatter.format(Math.round(diffDays / 365), "year");
-  }
-  if (absDays >= 30) {
-    return formatter.format(Math.round(diffDays / 30), "month");
-  }
-  if (absDays >= 7) {
-    return formatter.format(Math.round(diffDays / 7), "week");
-  }
-
-  return formatter.format(diffDays, "day");
 }
 
 export function NewsDetailPage({
@@ -160,9 +89,9 @@ export function NewsDetailPage({
     entity && typeof entity.created_at === "string"
       ? formatDateLabel(entity.created_at)
       : null;
-  const price = entity ? currency(entity.price) : null;
-  const shipping = entity ? currency(entity.shipping) : null;
-  const formalPrice = entity ? currency(entity.formal_price) : null;
+  const price = entity ? formatPrice(entity.price) : null;
+  const shipping = entity ? formatPrice(entity.shipping) : null;
+  const formalPrice = entity ? formatPrice(entity.formal_price) : null;
   const link =
     entity && typeof entity.link === "string" ? entity.link : null;
   const social =
@@ -212,7 +141,7 @@ export function NewsDetailPage({
       : null;
   const updatedRelative =
     entity && typeof entity.updated_at === "string"
-      ? formatRelativeTimeLabel(entity.updated_at)
+      ? formatRelativeDate(entity.updated_at)
       : null;
   const eventName = entity ? readNestedName(entity.Event) : null;
   const itemId =
@@ -237,7 +166,7 @@ export function NewsDetailPage({
   const ymmv = entity && "YMMV" in entity ? Boolean(entity.YMMV) : false;
   const savings =
     entity && typeof entity.formal_price === "number" && typeof entity.price === "number"
-      ? currency(entity.formal_price - entity.price)
+      ? formatPrice(entity.formal_price - entity.price)
       : null;
   const authorId =
     entity && typeof entity.User === "object" && entity.User
@@ -411,7 +340,7 @@ export function NewsDetailPage({
                 ) : null}
               </div>
 
-              <div className="flex-1 border border-[#d4f1f1] bg-[linear-gradient(180deg,#fdffff,#f2fbfb)] p-6">
+              <SectionCard className="flex-1 p-6">
                 <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#5f99a0]">
                   {newsDetailEn.page.meta.description}
                 </p>
@@ -419,7 +348,7 @@ export function NewsDetailPage({
                   content={description}
                   className="mt-4 max-w-none text-[#24484e]"
                 />
-              </div>
+              </SectionCard>
             </div>
           </div>
         </div>
@@ -465,13 +394,13 @@ export function NewsDetailPage({
                     {newsDetailEn.page.cta.goToDeal}
                   </a>
                 ) : (
-                  <div className="rounded-[1.25rem] border border-dashed border-[#cbeff0] bg-[#f4fcfc] px-4 py-4 text-sm leading-6 text-[#3d7177]">
+                  <EmptyStateCard className="border-[#cbeff0] bg-[#f4fcfc] px-4 py-4 leading-6 text-[#3d7177]">
                     {newsDetailEn.page.cta.noOutboundLink}
-                  </div>
+                  </EmptyStateCard>
                 )}
               </div>
 
-              <div className="border border-[#d4f1f1] bg-[linear-gradient(180deg,#fbffff,#f1fbfb)] p-5">
+              <SectionCard className="bg-[linear-gradient(180deg,#fbffff,#f1fbfb)]">
                 <div className="space-y-3">
                   <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm leading-6">
                     <span className="text-xs font-semibold uppercase tracking-[0.16em] text-[#5f99a0]">
@@ -523,7 +452,7 @@ export function NewsDetailPage({
                     ) : null}
                   </div>
                 </div>
-              </div>
+              </SectionCard>
             </div>
           </div>
         </div>

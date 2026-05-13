@@ -4,26 +4,28 @@ import Link from "next/link";
 import {
   App as AntdApp,
   Button,
-  Checkbox,
   Form,
-  Input,
   Result,
-  Select,
   Spin,
-  Steps,
   type UploadFile,
 } from "antd";
 import React from "react";
 
 import { NewsDetailPage } from "@/components/page/news/news-detail-page";
-import { EntityImageAssociationField } from "@/components/page/shared/entity-image-association-field";
 import {
-  MarkdownEditorPreview,
-} from "@/components/page/shared/markdown-content";
+  NewsAssociationsSection,
+  NewsBasicsSection,
+  NewsExtrasSection,
+  NewsTimingSection,
+} from "@/components/page/news/news-save-sections";
 import { useAuth } from "@/components/providers/auth-provider";
 import { useLocale } from "@/components/providers/locale-provider";
 import { PageIntro } from "@/components/page/shared/page-intro";
-import { MouseRatingInput } from "@/components/page/shared/mouse-rating-input";
+import {
+  SaveEditorActionsRow,
+  SaveEditorNotices,
+  SaveEditorSteps,
+} from "@/components/page/shared/save-editor-chrome";
 import { getAppMessages } from "@/i18n/get-app-messages";
 import { fetchBackendWithAuth, unwrapBackendData } from "@/lib/auth-backend-client";
 import {
@@ -938,29 +940,18 @@ export function NewsSavePageClient({
       ) : null}
 
       <div className="rounded-[1.5rem] border border-[#d9eeee] bg-white p-5 shadow-[0_20px_50px_rgba(15,23,42,0.07)] sm:p-6">
-        {!auth.profile && !auth.loading ? (
-          <div className="mb-4 rounded-[1.25rem] border border-dashed border-[#b8dddd] bg-[#f6fbfb] p-4 text-sm leading-7 text-slate-600">
-            {messages.signInPrompt}
-            {" "}
-            <Link href="/login" className="font-medium text-[#007c83] underline">
-              {messages.openLogin}
-            </Link>
-          </div>
-        ) : null}
+        <SaveEditorNotices
+          showSignInNotice={!auth.profile && !auth.loading}
+          signInPrompt={messages.signInPrompt}
+          showRequestNotice={Boolean(auth.profile && !auth.loading && !canManageCurrentNews)}
+          requestPrompt="You can edit only your own news posts unless you have moderator or admin access."
+        />
 
-        {auth.profile && !auth.loading && !canManageCurrentNews ? (
-          <div className="mb-4 rounded-[1.25rem] border border-dashed border-[#b8dddd] bg-[#f6fbfb] p-4 text-sm leading-7 text-slate-600">
-            You can edit only your own news posts unless you have moderator or admin access.
-          </div>
-        ) : null}
-
-        <Steps
-          current={currentStep}
-          items={[
-            { title: messages.steps.details },
-            { title: messages.steps.preview },
-            { title: messages.steps.done },
-          ]}
+        <SaveEditorSteps
+          currentStep={currentStep}
+          detailsLabel={messages.steps.details}
+          previewLabel={messages.steps.preview}
+          doneLabel={messages.steps.done}
           className="mb-6"
         />
 
@@ -998,353 +989,99 @@ export function NewsSavePageClient({
             disabled={formDisabled}
             className="grid gap-x-3 md:grid-cols-2 [&_.ant-form-item]:mb-4"
           >
-              <div className="md:col-span-2">
-                <h2 className="mb-3 text-base font-semibold text-slate-900">
-                  {messages.sections.basics}
-                </h2>
-              </div>
+            <NewsBasicsSection
+              isEditing={isEditing}
+              sectionTitle={messages.sections.basics}
+              titleLabel={messages.fields.titleLabel}
+              titlePlaceholder={messages.fields.titlePlaceholder}
+              titleRequired={messages.validation.titleRequired}
+              ratingLabel={messages.fields.ratingLabel}
+              ratingRequired={messages.validation.ratingRequired}
+              linkLabel={messages.fields.linkLabel}
+              linkPlaceholder={messages.fields.linkPlaceholder}
+              linkRequired={messages.validation.linkRequired}
+              linkInvalid={messages.validation.linkInvalid}
+              priceLabel={messages.fields.priceLabel}
+              priceRequired={messages.validation.priceRequired}
+              shippingLabel={messages.fields.shippingLabel}
+              shippingRequired={messages.validation.shippingRequired}
+              formalPriceLabel={messages.fields.formalPriceLabel}
+              formalShippingLabel={messages.fields.formalShippingLabel}
+              currentRating={currentRating}
+              onRatingChange={(value) => form.setFieldValue("rating", value)}
+            />
 
-              {isEditing ? (
-                <Form.Item
-                  name="title"
-                  label={messages.fields.titleLabel}
-                  className="md:col-span-2"
-                  rules={[{ required: true, message: messages.validation.titleRequired }]}
-                >
-                  <Input size="large" placeholder={messages.fields.titlePlaceholder} />
-                </Form.Item>
-              ) : (
-                <div className="grid gap-3 md:col-span-2 md:grid-cols-[minmax(0,1fr)_auto] md:items-start">
-                  <Form.Item
-                    name="title"
-                    label={messages.fields.titleLabel}
-                    rules={[{ required: true, message: messages.validation.titleRequired }]}
-                  >
-                    <Input size="large" placeholder={messages.fields.titlePlaceholder} />
-                  </Form.Item>
+            <NewsAssociationsSection
+              sectionTitle={messages.sections.associations}
+              conditionLabel={messages.fields.conditionLabel}
+              conditionRequired={messages.validation.conditionRequired}
+              conditionOptions={conditionOptions}
+              buyingConditionLabel={messages.fields.buyingConditionLabel}
+              buyingConditionPlaceholder={messages.fields.buyingConditionPlaceholder}
+              userTypeOptions={userTypeOptions}
+              siteLabel={messages.fields.siteLabel}
+              siteCreateLinkLabel={messages.fields.siteCreateLinkLabel}
+              siteRequired={messages.validation.siteRequired}
+              sitePlaceholder={messages.fields.sitePlaceholder}
+              itemLabel={messages.fields.itemLabel}
+              itemCreateLinkLabel={messages.fields.itemCreateLinkLabel}
+              itemRequired={messages.validation.itemRequired}
+              itemPlaceholder={messages.fields.itemPlaceholder}
+              eventLabel={messages.fields.eventLabel}
+              eventCreateLinkLabel={messages.fields.eventCreateLinkLabel}
+              eventPlaceholder={messages.fields.eventPlaceholder}
+              siteOptions={siteOptions}
+              itemOptions={itemOptions}
+              eventOptions={eventOptions}
+              siteSearchLoading={siteSearchLoading}
+              itemSearchLoading={itemSearchLoading}
+              eventSearchLoading={eventSearchLoading}
+              searchingLabel={messages.searching}
+              typeMoreToSearchLabel={messages.typeMoreToSearch}
+              onSiteSearch={(value) => scheduleSearch("site", value)}
+              onItemSearch={(value) => scheduleSearch("item", value)}
+              onEventSearch={(value) => scheduleSearch("event", value)}
+            />
 
-                  <Form.Item
-                    name="rating"
-                    label={messages.fields.ratingLabel}
-                    className="md:justify-self-end"
-                    rules={[{ required: true, message: messages.validation.ratingRequired }]}
-                  >
-                    <MouseRatingInput
-                      value={currentRating ?? 4}
-                      onChange={(value) => form.setFieldValue("rating", value)}
-                    />
-                  </Form.Item>
-                </div>
-              )}
+            <NewsTimingSection
+              sectionTitle={messages.sections.timing}
+              startLabel={messages.fields.startLabel}
+              timedLabel={messages.fields.timedLabel}
+              endLabel={messages.fields.endLabel}
+              timed={timed}
+              startRequired={messages.validation.startRequired}
+              endRequired={messages.validation.endRequired}
+              endAfterStart={messages.validation.endAfterStart}
+              getStartValue={() => form.getFieldValue("start_time")}
+            />
 
-              <Form.Item
-                name="link"
-                label={messages.fields.linkLabel}
-                className="md:col-span-2"
-                rules={[
-                  { required: true, message: messages.validation.linkRequired },
-                  {
-                    validator: (_, value: string | undefined) =>
-                      !value || isHttpUrl(value)
-                        ? Promise.resolve()
-                        : Promise.reject(new Error(messages.validation.linkInvalid)),
-                  },
-                ]}
-              >
-                <Input size="large" placeholder={messages.fields.linkPlaceholder} />
-              </Form.Item>
+            <NewsExtrasSection
+              sectionTitle={messages.sections.extras}
+              incentiveAmountLabel={messages.fields.incentiveAmountLabel}
+              ymmvLabel={messages.fields.ymmvLabel}
+              incentiveInfoLabel={messages.fields.incentiveInfoLabel}
+              incentiveInfoPlaceholder={messages.fields.incentiveInfoPlaceholder}
+              incentiveAmount={incentiveAmount}
+              descriptionLabel={messages.fields.descriptionLabel}
+              descriptionRequired={messages.validation.descriptionRequired}
+              descriptionPlaceholder={messages.fields.descriptionPlaceholder}
+              descriptionPreview={descriptionPreview}
+              imagesLabel={messages.fields.imagesLabel}
+              uploadHint={messages.uploadHint}
+              uploadButton={messages.uploadButton}
+              uploadTypeError={messages.uploadTypeError}
+              uploadSizeError={messages.uploadSizeError}
+              mediaFiles={mediaFiles}
+              onMediaChange={setMediaFiles}
+            />
 
-              <Form.Item
-                name="price"
-                label={messages.fields.priceLabel}
-                rules={[{ required: true, message: messages.validation.priceRequired }]}
-              >
-                <Input size="large" prefix="$" inputMode="decimal" />
-              </Form.Item>
-
-              <Form.Item
-                name="shipping"
-                label={messages.fields.shippingLabel}
-                rules={[{ required: true, message: messages.validation.shippingRequired }]}
-              >
-                <Input size="large" prefix="$" inputMode="decimal" />
-              </Form.Item>
-
-              <Form.Item name="formal_price" label={messages.fields.formalPriceLabel}>
-                <Input size="large" prefix="$" inputMode="decimal" />
-              </Form.Item>
-
-              <Form.Item name="formal_shipping" label={messages.fields.formalShippingLabel}>
-                <Input size="large" prefix="$" inputMode="decimal" />
-              </Form.Item>
-
-              <div className="md:col-span-2">
-                <h2 className="mb-3 mt-1 text-base font-semibold text-slate-900">
-                  {messages.sections.associations}
-                </h2>
-              </div>
-
-              <Form.Item
-                name="condition"
-                label={messages.fields.conditionLabel}
-                rules={[{ required: true, message: messages.validation.conditionRequired }]}
-              >
-                <Select
-                  size="large"
-                  options={conditionOptions}
-                  optionFilterProp="label"
-                  showSearch
-                />
-              </Form.Item>
-
-              <Form.Item
-                name="buying_condition"
-                label={messages.fields.buyingConditionLabel}
-              >
-                <Select
-                  mode="multiple"
-                  allowClear
-                  size="large"
-                  options={userTypeOptions}
-                  placeholder={messages.fields.buyingConditionPlaceholder}
-                  optionFilterProp="label"
-                />
-              </Form.Item>
-
-              <Form.Item
-                name="site"
-                label={(
-                  <div className="flex w-full flex-wrap items-center justify-between gap-3">
-                    <span>{messages.fields.siteLabel}</span>
-                    <Link
-                      href="/entity-create/site"
-                      className="text-sm font-medium text-[#008f95] transition hover:text-[#00757a]"
-                    >
-                      {messages.fields.siteCreateLinkLabel}
-                    </Link>
-                  </div>
-                )}
-                rules={[{ required: true, message: messages.validation.siteRequired }]}
-              >
-                <Select
-                  allowClear
-                  showSearch
-                  filterOption={false}
-                  size="large"
-                  options={siteOptions}
-                  placeholder={messages.fields.sitePlaceholder}
-                  notFoundContent={
-                    siteSearchLoading ? messages.searching : messages.typeMoreToSearch
-                  }
-                  onSearch={(value) => scheduleSearch("site", value)}
-                  loading={siteSearchLoading}
-                />
-              </Form.Item>
-
-              <Form.Item
-                name="item"
-                label={(
-                  <div className="flex w-full flex-wrap items-center justify-between gap-3">
-                    <span>{messages.fields.itemLabel}</span>
-                    <Link
-                      href="/entity-create/item"
-                      className="text-sm font-medium text-[#008f95] transition hover:text-[#00757a]"
-                    >
-                      {messages.fields.itemCreateLinkLabel}
-                    </Link>
-                  </div>
-                )}
-                rules={[{ required: true, message: messages.validation.itemRequired }]}
-              >
-                <Select
-                  allowClear
-                  showSearch
-                  filterOption={false}
-                  size="large"
-                  options={itemOptions}
-                  placeholder={messages.fields.itemPlaceholder}
-                  notFoundContent={
-                    itemSearchLoading ? messages.searching : messages.typeMoreToSearch
-                  }
-                  onSearch={(value) => scheduleSearch("item", value)}
-                  loading={itemSearchLoading}
-                />
-              </Form.Item>
-
-              <Form.Item
-                name="event"
-                label={(
-                  <div className="flex w-full flex-wrap items-center justify-between gap-3">
-                    <span>{messages.fields.eventLabel}</span>
-                    <Link
-                      href="/entity-create/event"
-                      className="text-sm font-medium text-[#008f95] transition hover:text-[#00757a]"
-                    >
-                      {messages.fields.eventCreateLinkLabel}
-                    </Link>
-                  </div>
-                )}
-                className="md:col-span-2"
-              >
-                <Select
-                  allowClear
-                  showSearch
-                  filterOption={false}
-                  size="large"
-                  options={eventOptions}
-                  placeholder={messages.fields.eventPlaceholder}
-                  notFoundContent={
-                    eventSearchLoading ? messages.searching : messages.typeMoreToSearch
-                  }
-                  onSearch={(value) => scheduleSearch("event", value)}
-                  loading={eventSearchLoading}
-                />
-              </Form.Item>
-
-              <div className="md:col-span-2">
-                <h2 className="mb-3 mt-1 text-base font-semibold text-slate-900">
-                  {messages.sections.timing}
-                </h2>
-              </div>
-
-              <div className="grid gap-4 md:col-span-2 md:grid-cols-[minmax(0,0.9fr)_minmax(0,1fr)_minmax(0,1fr)] md:items-start">
-                <div>
-                  <div
-                    aria-hidden="true"
-                    className="mb-2 text-sm leading-6 text-transparent select-none"
-                  >
-                    {messages.fields.startLabel}
-                  </div>
-                  <Form.Item
-                    name="timed"
-                    valuePropName="checked"
-                    className="mb-0"
-                  >
-                    <Checkbox>{messages.fields.timedLabel}</Checkbox>
-                  </Form.Item>
-                </div>
-
-                <Form.Item
-                  name="start_time"
-                  label={messages.fields.startLabel}
-                  rules={[
-                    {
-                      validator: (_, value: string | undefined) =>
-                        !timed || value
-                          ? Promise.resolve()
-                          : Promise.reject(new Error(messages.validation.startRequired)),
-                    },
-                  ]}
-                >
-                  <Input size="large" type="datetime-local" disabled={!timed} />
-                </Form.Item>
-
-                <Form.Item
-                  name="end_time"
-                  label={messages.fields.endLabel}
-                  dependencies={["start_time", "timed"]}
-                  rules={[
-                    {
-                      validator: (_, value: string | undefined) => {
-                        if (!timed) {
-                          return Promise.resolve();
-                        }
-
-                        if (!value) {
-                          return Promise.reject(new Error(messages.validation.endRequired));
-                        }
-
-                        const startValue = form.getFieldValue("start_time");
-                        if (startValue && new Date(value) < new Date(startValue)) {
-                          return Promise.reject(new Error(messages.validation.endAfterStart));
-                        }
-
-                        return Promise.resolve();
-                      },
-                    },
-                  ]}
-                >
-                  <Input size="large" type="datetime-local" disabled={!timed} />
-                </Form.Item>
-              </div>
-
-              <div className="md:col-span-2">
-                <h2 className="mb-3 mt-1 text-base font-semibold text-slate-900">
-                  {messages.sections.extras}
-                </h2>
-              </div>
-
-              <div className="grid gap-4 md:col-span-2 md:grid-cols-[minmax(0,0.9fr)_minmax(0,0.7fr)_minmax(0,1.4fr)] md:items-start">
-                <div>
-                  <div
-                    aria-hidden="true"
-                    className="mb-2 text-sm leading-6 text-transparent select-none"
-                  >
-                    {messages.fields.incentiveAmountLabel}
-                  </div>
-                  <Form.Item name="YMMV" valuePropName="checked" className="mb-0">
-                    <Checkbox>{messages.fields.ymmvLabel}</Checkbox>
-                  </Form.Item>
-                </div>
-
-                <Form.Item name="incentive_amount" label={messages.fields.incentiveAmountLabel}>
-                  <Input size="large" prefix="$" inputMode="decimal" />
-                </Form.Item>
-
-                <Form.Item name="incentive_info" label={messages.fields.incentiveInfoLabel}>
-                  <Input
-                    size="large"
-                    disabled={(parseOptionalNumber(incentiveAmount) ?? 0) <= 0}
-                    placeholder={messages.fields.incentiveInfoPlaceholder}
-                  />
-                </Form.Item>
-              </div>
-
-              <div className="md:col-span-2">
-                <MarkdownEditorPreview
-                  preview={descriptionPreview}
-                  previewClassName="p-4"
-                  editor={(
-                    <Form.Item
-                      name="description"
-                      label={messages.fields.descriptionLabel}
-                      rules={[{ required: true, message: messages.validation.descriptionRequired }]}
-                      className="mb-0"
-                    >
-                      <Input.TextArea
-                        rows={6}
-                        placeholder={messages.fields.descriptionPlaceholder}
-                      />
-                    </Form.Item>
-                  )}
-                />
-              </div>
-
-              <div className="md:col-span-2">
-                <EntityImageAssociationField
-                  label={messages.fields.imagesLabel}
-                  hint={messages.uploadHint}
-                  fileList={mediaFiles}
-                  onChange={setMediaFiles}
-                  uploadButtonLabel={messages.uploadButton}
-                  invalidUrlMessage="Enter a valid news image URL."
-                  uploadTypeError={messages.uploadTypeError}
-                  uploadSizeError={messages.uploadSizeError}
-                  externalUrlPlaceholder="https://cdn.example.com/news-image.jpg"
-                />
-              </div>
-
-              <div className="mt-2 flex flex-wrap items-center justify-between gap-2.5 md:col-span-2">
-                <div>{footerAction}</div>
-                <Button
-                  type="primary"
-                  size="large"
-                  onClick={() => void handleNext()}
-                  disabled={!auth.profile}
-                >
-                  {messages.actions.next}
-                </Button>
-              </div>
+            <SaveEditorActionsRow
+              footerAction={footerAction}
+              showNext
+              nextLabel={messages.actions.next}
+              nextDisabled={!auth.profile}
+              onNext={() => void handleNext()}
+            />
           </Form>
         ) : (
           <div className="space-y-4">
@@ -1362,20 +1099,15 @@ export function NewsSavePageClient({
               isPreview
             />
 
-            <div className="flex flex-wrap justify-end gap-2.5">
-              <Button size="large" onClick={() => setCurrentStep(0)}>
-                {messages.actions.previous}
-              </Button>
-              <Button
-                type="primary"
-                size="large"
-                loading={submitting}
-                onClick={() => void handleSubmit()}
-                disabled={!auth.profile}
-              >
-                    {submitActionLabel ?? (isEditing ? messages.actions.update : messages.actions.submit)}
-                </Button>
-            </div>
+            <SaveEditorActionsRow
+              showPrevious
+              previousLabel={messages.actions.previous}
+              onPrevious={() => setCurrentStep(0)}
+              submitLabel={submitActionLabel ?? (isEditing ? messages.actions.update : messages.actions.submit)}
+              submitLoading={submitting}
+              submitDisabled={!auth.profile}
+              onSubmit={() => void handleSubmit()}
+            />
           </div>
         )}
       </div>

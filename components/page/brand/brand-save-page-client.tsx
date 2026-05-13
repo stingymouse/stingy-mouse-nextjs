@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { App as AntdApp, Button, Form, Input, Result, Spin, Steps, type UploadFile } from "antd";
+import { App as AntdApp, Button, Form, Input, Result, Spin, type UploadFile } from "antd";
 import React from "react";
 
 import { BrandDetailPage } from "@/components/page/brand/brand-detail-page";
@@ -12,6 +12,11 @@ import {
 } from "@/components/page/shared/item-family-management-panel";
 import { useAuth } from "@/components/providers/auth-provider";
 import { PageIntro } from "@/components/page/shared/page-intro";
+import {
+  SaveEditorActionsRow,
+  SaveEditorNotices,
+  SaveEditorSteps,
+} from "@/components/page/shared/save-editor-chrome";
 import { fetchBackendWithAuth, unwrapBackendData } from "@/lib/auth-backend-client";
 import {
   buildPreviewImageUrls,
@@ -322,31 +327,14 @@ export function BrandSavePageClient({
       ) : null}
 
       <div className="rounded-[1.5rem] border border-[#d9eeee] bg-white p-6 shadow-[0_20px_50px_rgba(15,23,42,0.07)]">
-        {!auth.profile && !auth.loading ? (
-          <div className="mb-6 rounded-[1.25rem] border border-dashed border-[#b8dddd] bg-[#f6fbfb] p-5 text-sm leading-7 text-slate-600">
-            Sign in with a moderator or admin account to manage brands.
-            {" "}
-            <Link href="/login" className="font-medium text-[#007c83] underline">
-              Open login
-            </Link>
-          </div>
-        ) : null}
-
-        {auth.profile && !auth.loading && requestMode ? (
-          <div className="mb-6 rounded-[1.25rem] border border-dashed border-[#b8dddd] bg-[#f6fbfb] p-5 text-sm leading-7 text-slate-600">
-            Your account can fill out the full brand editor here, but submission will be sent as a request for moderator review.
-          </div>
-        ) : null}
-
-        <Steps
-          current={currentStep}
-          items={[
-            { title: "Details" },
-            { title: "Preview" },
-            { title: "Done" },
-          ]}
-          className="mb-8"
+        <SaveEditorNotices
+          showSignInNotice={!auth.profile && !auth.loading}
+          signInPrompt="Sign in with a moderator or admin account to manage brands."
+          showRequestNotice={Boolean(auth.profile && !auth.loading && requestMode)}
+          requestPrompt="Your account can fill out the full brand editor here, but submission will be sent as a request for moderator review."
         />
+
+        <SaveEditorSteps currentStep={currentStep} />
 
         {currentStep !== 0 ? <Form form={form} component={false} /> : null}
 
@@ -402,17 +390,15 @@ export function BrandSavePageClient({
                 />
               </div>
 
-              <div className="md:col-span-2 flex flex-wrap items-center justify-between gap-3 pt-2">
-                <div>{footerAction}</div>
-                <div className="flex flex-wrap gap-3">
-                  <Button size="large" onClick={() => setCurrentStep(0)} disabled={submitting}>
-                    Previous
-                  </Button>
-                  <Button type="primary" size="large" loading={submitting} onClick={() => void handleSubmit()}>
-                    {submitActionLabel ?? (requestMode ? "Submit brand request" : isEditing ? "Update brand" : "Create brand")}
-                  </Button>
-                </div>
-              </div>
+              <SaveEditorActionsRow
+                footerAction={footerAction}
+                showPrevious
+                previousDisabled={submitting}
+                onPrevious={() => setCurrentStep(0)}
+                submitLoading={submitting}
+                onSubmit={() => void handleSubmit()}
+                submitLabel={submitActionLabel ?? (requestMode ? "Submit brand request" : isEditing ? "Update brand" : "Create brand")}
+              />
             </>
           ) : (
             <>
@@ -468,14 +454,12 @@ export function BrandSavePageClient({
               </div>
             ) : null}
 
-            <div className="md:col-span-2 flex flex-wrap items-center justify-between gap-3 pt-2">
-              <div>{footerAction}</div>
-              <div className="flex flex-wrap justify-end gap-3">
-                <Button type="primary" size="large" onClick={() => void handleNext()} disabled={formDisabled}>
-                  Next
-                </Button>
-              </div>
-            </div>
+            <SaveEditorActionsRow
+              footerAction={footerAction}
+              showNext
+              nextDisabled={formDisabled}
+              onNext={() => void handleNext()}
+            />
             </>
           )}
         </Form>

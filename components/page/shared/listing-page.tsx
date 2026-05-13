@@ -3,6 +3,7 @@
 import Link from "next/link";
 
 import { AppButtonLink } from "@/components/page/shared/app-button-link";
+import { EmptyStateCard } from "@/components/page/shared/empty-state-card";
 import { FilterSortPopover } from "@/components/page/shared/filter-sort-popover";
 import { PageIntro } from "@/components/page/shared/page-intro";
 import { buildLegacyListPath } from "@/lib/legacy-route";
@@ -81,11 +82,11 @@ export function ListingPage({
 
       <div className="rounded-[2rem] border border-[#d9eeee] bg-white p-6 shadow-[0_20px_50px_rgba(15,23,42,0.07)]">
         {items.length === 0 ? (
-          <div className="rounded-[1.5rem] border border-dashed border-[#b8dddd] bg-[#f6fbfb] px-6 py-12 text-center text-sm leading-7 text-slate-600">
+          <EmptyStateCard className="rounded-[1.5rem] px-6 py-12 text-center">
             {hasBackend
               ? `No ${config.plural} are available for this view yet.`
               : `This page is temporarily unavailable right now.`}
-          </div>
+          </EmptyStateCard>
         ) : (
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             {items.map((entity, index) => {

@@ -5,34 +5,31 @@ import {
   App as AntdApp,
   Button,
   Form,
-  Input,
-  InputNumber,
   Result,
-  Select,
   Spin,
-  Steps,
-  Switch,
-  Tooltip,
-  TreeSelect,
   type UploadFile,
 } from "antd";
-import { MinusCircleOutlined, PlusOutlined, QuestionCircleOutlined } from "@ant-design/icons";
 import React from "react";
 
 import { ItemDetailPage } from "@/components/page/item/item-detail-page";
-import { EntityImageAssociationField } from "@/components/page/shared/entity-image-association-field";
 import {
-  MarkdownEditorPreview,
-} from "@/components/page/shared/markdown-content";
+  ItemAssociationsSection,
+  ItemBasicsSection,
+  ItemMediaSection,
+  ItemResourcesSection,
+} from "@/components/page/item/item-save-sections";
 import { PageIntro } from "@/components/page/shared/page-intro";
-import { MouseRatingInput } from "@/components/page/shared/mouse-rating-input";
+import {
+  SaveEditorActionsRow,
+  SaveEditorNotices,
+  SaveEditorSteps,
+} from "@/components/page/shared/save-editor-chrome";
 import { useAuth } from "@/components/providers/auth-provider";
 import { useLocale } from "@/components/providers/locale-provider";
 import { getAppMessages } from "@/i18n/get-app-messages";
 import { fetchBackendWithAuth, unwrapBackendData } from "@/lib/auth-backend-client";
 import {
   buildPreviewImageUrls,
-  isHttpUrl,
   toRemoteUploadFile,
   uploadManagedImages,
 } from "@/lib/entity-image-files";
@@ -849,29 +846,18 @@ export function ItemSavePageClient({
       ) : null}
 
       <div className="rounded-[1.5rem] border border-[#d9eeee] bg-white p-6 shadow-[0_20px_50px_rgba(15,23,42,0.07)]">
-        {!auth.profile && !auth.loading ? (
-          <div className="mb-6 rounded-[1.25rem] border border-dashed border-[#b8dddd] bg-[#f6fbfb] p-5 text-sm leading-7 text-slate-600">
-            {messages.signInPrompt}
-            {" "}
-            <Link href="/login" className="font-medium text-[#007c83] underline">
-              {messages.openLogin}
-            </Link>
-          </div>
-        ) : null}
+        <SaveEditorNotices
+          showSignInNotice={!auth.profile && !auth.loading}
+          signInPrompt={messages.signInPrompt}
+          showRequestNotice={Boolean(auth.profile && !auth.loading && requestMode)}
+          requestPrompt="Your account can use this item editor, but the submission will be sent as a request for moderator review."
+        />
 
-        {auth.profile && !auth.loading && requestMode ? (
-          <div className="mb-6 rounded-[1.25rem] border border-dashed border-[#b8dddd] bg-[#f6fbfb] p-5 text-sm leading-7 text-slate-600">
-            Your account can use this item editor, but the submission will be sent as a request for moderator review.
-          </div>
-        ) : null}
-
-        <Steps
-          current={currentStep}
-          items={[
-            { title: messages.steps.details },
-            { title: messages.steps.preview },
-            { title: messages.steps.done },
-          ]}
+        <SaveEditorSteps
+          currentStep={currentStep}
+          detailsLabel={messages.steps.details}
+          previewLabel={messages.steps.preview}
+          doneLabel={messages.steps.done}
           className="mb-10"
         />
 
@@ -911,269 +897,88 @@ export function ItemSavePageClient({
                 disabled={formDisabled}
                 className="grid gap-x-4 md:grid-cols-2"
               >
-                <div className="md:col-span-2">
-                  <h2 className="mb-4 text-lg font-semibold text-slate-900">
-                    {messages.sections.basics}
-                  </h2>
-                </div>
+                <ItemBasicsSection
+                  sectionTitle={messages.sections.basics}
+                  nameLabel={messages.fields.nameLabel}
+                  namePlaceholder={messages.fields.namePlaceholder}
+                  nameRequired={messages.validation.nameRequired}
+                  yearLabel={messages.fields.yearLabel}
+                  yearPlaceholder={messages.fields.yearPlaceholder}
+                  yearRequired={messages.validation.yearRequired}
+                  yearInvalid={messages.validation.yearInvalid}
+                  ratingLabel={messages.fields.ratingLabel}
+                  ratingRequired={messages.validation.ratingRequired}
+                  scrapingLabel={messages.fields.scrapingLabel}
+                  scrapingTooltip={messages.fields.scrapingTooltip}
+                  modelLabel={messages.fields.modelLabel}
+                  modelPlaceholder={messages.fields.modelPlaceholder}
+                  modelRequired={messages.validation.modelRequired}
+                  barcodeTypeLabel={messages.fields.barcodeTypeLabel}
+                  barcodeTypePlaceholder={messages.fields.barcodeTypePlaceholder}
+                  barcodeLabel={messages.fields.barcodeLabel}
+                  barcodePlaceholder={messages.fields.barcodePlaceholder}
+                  descriptionLabel={messages.fields.descriptionLabel}
+                  descriptionPlaceholder={messages.fields.descriptionPlaceholder}
+                  descriptionRequired={messages.validation.descriptionRequired}
+                  currentRating={currentRating}
+                  descriptionPreview={descriptionPreview}
+                  formDisabled={formDisabled}
+                  isEditing={isEditing}
+                  barcodeTypes={BARCODE_TYPES}
+                  onRatingChange={(value) => form.setFieldValue("rating", value)}
+                />
 
-                <Form.Item
-                  name="name"
-                  label={messages.fields.nameLabel}
-                  className="md:col-span-2"
-                  rules={[{ required: true, message: messages.validation.nameRequired }]}
-                >
-                  <Input size="large" placeholder={messages.fields.namePlaceholder} />
-                </Form.Item>
+                <ItemAssociationsSection
+                  sectionTitle={messages.sections.associations}
+                  brandLabel={messages.fields.brandLabel}
+                  brandPlaceholder={messages.fields.brandPlaceholder}
+                  brandRequired={messages.validation.brandRequired}
+                  requestBrandLabel={messages.actions.requestBrand}
+                  familyLabel={messages.fields.familyLabel}
+                  familyPlaceholder={messages.fields.familyPlaceholder}
+                  familyRequired={messages.validation.familyRequired}
+                  requestFamilyLabel={messages.actions.requestFamily}
+                  searchingLabel={messages.searching}
+                  typeMoreToSearchLabel={messages.typeMoreToSearch}
+                  brandOptions={brandOptions}
+                  brandSearchLoading={brandSearchLoading}
+                  familyTree={familyTree}
+                  onBrandSearch={scheduleBrandSearch}
+                  onBrandSelect={(value) => {
+                    void handleBrandSelect(value);
+                  }}
+                  onBrandClear={() => {
+                    setFamilyOptions([]);
+                    form.setFieldValue("family", undefined);
+                  }}
+                />
 
-                <div className="grid gap-3 md:col-span-2 md:grid-cols-3 md:items-start">
-                  <Form.Item
-                    name="year"
-                    label={messages.fields.yearLabel}
-                    rules={[
-                      { required: true, message: messages.validation.yearRequired },
-                      { type: "number", message: messages.validation.yearInvalid },
-                    ]}
-                  >
-                    <InputNumber
-                      size="large"
-                      className="w-full"
-                      placeholder={messages.fields.yearPlaceholder}
-                    />
-                  </Form.Item>
+                <ItemMediaSection
+                  sectionTitle={messages.sections.media}
+                  mediaLabel={messages.fields.mediaLabel}
+                  mediaHint={messages.fields.mediaHint}
+                  uploadButtonLabel={messages.fields.uploadButton}
+                  uploadTypeError={messages.uploadTypeError}
+                  uploadSizeError={messages.uploadSizeError}
+                  mediaFiles={mediaFiles}
+                  onMediaChange={setMediaFiles}
+                />
 
-                  <Form.Item
-                    name="rating"
-                    label={messages.fields.ratingLabel}
-                    rules={[{ required: true, message: messages.validation.ratingRequired }]}
-                  >
-                    <MouseRatingInput
-                      value={currentRating ?? 3}
-                      onChange={(value) => form.setFieldValue("rating", value)}
-                      disabled={isEditing || formDisabled}
-                    />
-                  </Form.Item>
-
-                  <Form.Item
-                    label={(
-                      <span className="inline-flex items-center gap-2">
-                        <span>{messages.fields.scrapingLabel}</span>
-                        <Tooltip title={messages.fields.scrapingTooltip}>
-                          <QuestionCircleOutlined className="text-slate-400" />
-                        </Tooltip>
-                      </span>
-                    )}
-                    className="mb-0"
-                  >
-                    <Form.Item
-                      name="scraping"
-                      valuePropName="checked"
-                      className="mb-0"
-                      noStyle
-                    >
-                      <Switch />
-                    </Form.Item>
-                  </Form.Item>
-                </div>
-
-                <div className="grid gap-3 md:col-span-2 md:grid-cols-3">
-                  <Form.Item
-                    name="model"
-                    label={messages.fields.modelLabel}
-                    rules={[{ required: true, message: messages.validation.modelRequired }]}
-                  >
-                    <Input size="large" placeholder={messages.fields.modelPlaceholder} />
-                  </Form.Item>
-
-                  <Form.Item
-                    name="barcode_type"
-                    label={messages.fields.barcodeTypeLabel}
-                  >
-                    <Select
-                      size="large"
-                      allowClear
-                      placeholder={messages.fields.barcodeTypePlaceholder}
-                      options={BARCODE_TYPES.map((type) => ({ value: type, label: type }))}
-                    />
-                  </Form.Item>
-
-                  <Form.Item
-                    name="barcode"
-                    label={messages.fields.barcodeLabel}
-                  >
-                    <Input size="large" placeholder={messages.fields.barcodePlaceholder} />
-                  </Form.Item>
-                </div>
-
-                <div className="md:col-span-2">
-                  <MarkdownEditorPreview
-                    preview={descriptionPreview}
-                    editor={(
-                      <Form.Item
-                        name="description"
-                        label={messages.fields.descriptionLabel}
-                        rules={[{ required: true, message: messages.validation.descriptionRequired }]}
-                        className="mb-0"
-                      >
-                        <Input.TextArea
-                          rows={10}
-                          placeholder={messages.fields.descriptionPlaceholder}
-                        />
-                      </Form.Item>
-                    )}
-                  />
-                </div>
-
-                <div className="mt-2 md:col-span-2">
-                  <h2 className="mb-4 text-lg font-semibold text-slate-900">
-                    {messages.sections.associations}
-                  </h2>
-                </div>
-
-                <Form.Item
-                  name="brand"
-                  label={(
-                    <div className="flex w-full flex-wrap items-center justify-between gap-3">
-                      <span>{messages.fields.brandLabel}</span>
-                      <Link
-                        href="/request/brand"
-                        className="text-sm font-medium text-[#007c83] underline"
-                      >
-                        {messages.actions.requestBrand}
-                      </Link>
-                    </div>
-                  )}
-                  rules={[{ required: true, message: messages.validation.brandRequired }]}
-                  className="mb-0"
-                >
-                  <Select
-                    showSearch
-                    allowClear
-                    size="large"
-                    filterOption={false}
-                    options={brandOptions}
-                    placeholder={messages.fields.brandPlaceholder}
-                    notFoundContent={
-                      brandSearchLoading ? messages.searching : messages.typeMoreToSearch
-                    }
-                    onSearch={scheduleBrandSearch}
-                    onSelect={(value) => {
-                      void handleBrandSelect(String(value));
-                    }}
-                    onClear={() => {
-                      setFamilyOptions([]);
-                      form.setFieldValue("family", undefined);
-                    }}
-                  />
-                </Form.Item>
-
-                <Form.Item
-                  name="family"
-                  label={(
-                    <div className="flex w-full flex-wrap items-center justify-between gap-3">
-                      <span>{messages.fields.familyLabel}</span>
-                      <Link
-                        href="/request/family"
-                        className="text-sm font-medium text-[#007c83] underline"
-                      >
-                        {messages.actions.requestFamily}
-                      </Link>
-                    </div>
-                  )}
-                  rules={[{ required: true, message: messages.validation.familyRequired }]}
-                  className="mb-0"
-                >
-                  <TreeSelect
-                    allowClear
-                    showSearch
-                    size="large"
-                    treeDefaultExpandAll
-                    treeNodeFilterProp="title"
-                    placeholder={messages.fields.familyPlaceholder}
-                    treeData={familyTree}
-                  />
-                </Form.Item>
-
-                <div className="mt-2 md:col-span-2">
-                  <h2 className="mb-4 text-lg font-semibold text-slate-900">
-                    {messages.sections.media}
-                  </h2>
-                </div>
-
-                <div className="md:col-span-2 rounded-[1.25rem] border border-dashed border-[#b8dddd] bg-[#f6fbfb] p-5">
-                  <EntityImageAssociationField
-                    label={messages.fields.mediaLabel}
-                    hint={messages.fields.mediaHint}
-                    fileList={mediaFiles}
-                    onChange={setMediaFiles}
-                    uploadButtonLabel={messages.fields.uploadButton}
-                    invalidUrlMessage="Enter a valid item image URL."
-                    uploadTypeError={messages.uploadTypeError}
-                    uploadSizeError={messages.uploadSizeError}
-                    externalUrlPlaceholder="https://cdn.example.com/item-photo.jpg"
-                  />
-                </div>
-
-                <div className="mt-2 md:col-span-2">
-                  <h2 className="mb-4 text-lg font-semibold text-slate-900">
-                    {messages.sections.resources}
-                  </h2>
-                </div>
-
-                <Form.List name="resources">
-                  {(fields, { add, remove }) => (
-                    <div className="md:col-span-2 space-y-3">
-                      {fields.map(({ key, name, ...restField }) => (
-                        <div
-                          key={key}
-                          className="grid gap-3 rounded-[1.25rem] border border-[#d9eeee] bg-[#fbffff] p-4 md:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)_auto]"
-                        >
-                          <Form.Item
-                            {...restField}
-                            name={[name, "title"]}
-                            label={messages.fields.resourceTitleLabel}
-                            rules={[{ required: true, message: messages.validation.resourceTitleRequired }]}
-                            className="mb-0"
-                          >
-                            <Input placeholder={messages.fields.resourceTitlePlaceholder} />
-                          </Form.Item>
-                          <Form.Item
-                            {...restField}
-                            name={[name, "link"]}
-                            label={messages.fields.resourceLinkLabel}
-                            rules={[
-                              { required: true, message: messages.validation.resourceLinkRequired },
-                              {
-                                validator: (_, value: string | undefined) =>
-                                  !value || isHttpUrl(value)
-                                    ? Promise.resolve()
-                                    : Promise.reject(new Error(messages.validation.resourceLinkInvalid)),
-                              },
-                            ]}
-                            className="mb-0"
-                          >
-                            <Input placeholder={messages.fields.resourceLinkPlaceholder} />
-                          </Form.Item>
-                          <Button
-                            danger
-                            type="text"
-                            icon={<MinusCircleOutlined />}
-                            className="mt-0 self-center md:mt-7"
-                            onClick={() => remove(name)}
-                          />
-                        </div>
-                      ))}
-
-                      <Button
-                        type="dashed"
-                        icon={<PlusOutlined />}
-                        onClick={() => add({ title: "", link: "" })}
-                      >
-                        {messages.actions.addResource}
-                      </Button>
-                    </div>
-                  )}
-                </Form.List>
+                <ItemResourcesSection
+                  sectionTitle={messages.sections.resources}
+                  labels={{
+                    resourceTitleLabel: messages.fields.resourceTitleLabel,
+                    resourceTitlePlaceholder: messages.fields.resourceTitlePlaceholder,
+                    resourceLinkLabel: messages.fields.resourceLinkLabel,
+                    resourceLinkPlaceholder: messages.fields.resourceLinkPlaceholder,
+                  }}
+                  validation={{
+                    resourceTitleRequired: messages.validation.resourceTitleRequired,
+                    resourceLinkRequired: messages.validation.resourceLinkRequired,
+                    resourceLinkInvalid: messages.validation.resourceLinkInvalid,
+                  }}
+                  addResourceLabel={messages.actions.addResource}
+                />
               </Form>
             ) : (
               <div className="space-y-6">
@@ -1196,36 +1001,21 @@ export function ItemSavePageClient({
               </div>
             )}
 
-            <div className="mt-8 flex flex-wrap items-center justify-between gap-3">
-              <div>
-                {currentStep === 0 ? footerAction : null}
-              </div>
-              <div className="flex flex-wrap justify-end gap-3">
-                {currentStep === 1 ? (
-                  <Button onClick={() => setCurrentStep(0)} disabled={submitting}>
-                    {messages.actions.previous}
-                  </Button>
-                ) : null}
-                {currentStep === 0 ? (
-                  <Button
-                    type="primary"
-                    onClick={() => void handleNext()}
-                    disabled={formDisabled}
-                  >
-                    {messages.actions.next}
-                  </Button>
-                ) : (
-                  <Button
-                    type="primary"
-                    loading={submitting}
-                    disabled={formDisabled}
-                    onClick={() => void handleSubmit()}
-                  >
-                    {submitActionLabel ?? (requestMode ? "Submit item request" : isEditing ? messages.actions.update : messages.actions.submit)}
-                  </Button>
-                )}
-              </div>
-            </div>
+            <SaveEditorActionsRow
+              footerAction={currentStep === 0 ? footerAction : null}
+              previousLabel={messages.actions.previous}
+              nextLabel={messages.actions.next}
+              submitLabel={submitActionLabel ?? (requestMode ? "Submit item request" : isEditing ? messages.actions.update : messages.actions.submit)}
+              showPrevious={currentStep === 1}
+              showNext={currentStep === 0}
+              previousDisabled={submitting}
+              nextDisabled={formDisabled}
+              submitDisabled={formDisabled}
+              submitLoading={submitting}
+              onPrevious={currentStep === 1 ? () => setCurrentStep(0) : undefined}
+              onNext={currentStep === 0 ? () => void handleNext() : undefined}
+              onSubmit={currentStep === 1 ? () => void handleSubmit() : undefined}
+            />
           </>
         )}
       </div>

@@ -1,0 +1,1238 @@
+"use client";
+
+import Image from "next/image";
+import Link from "next/link";
+import { AppButtonLink } from "@/components/page/shared/app-button-link";
+import { Empty, Table, Tag, Tooltip, Avatar, Input, Button, Popconfirm, Select } from "antd";
+import { CheckOutlined, CloseOutlined, InfoCircleOutlined } from "@ant-design/icons";
+
+import { MarkdownContent } from "@/components/page/shared/markdown-content";
+import { getCommonMessages } from "@/i18n/get-common-messages";
+import type { SupportedLocale } from "@/i18n/locale";
+import {
+  EntityKind,
+  EntityRecord,
+  resolveEntityDate,
+  resolveEntityId,
+  resolveEntityImage,
+  resolveEntityTitle,
+} from "@/lib/stingy-mouse-api";
+
+type ActivityRecord = Record<string, unknown>;
+
+type MessageThread = {
+  pkey: string;
+  name?: string;
+  icon?: string;
+  email?: string;
+};
+
+type MessageRecord = {
+  pkey: string;
+  content?: string;
+  timestamp?: string;
+  sender_id?: string;
+};
+
+type RequestRecord = {
+  pkey: string;
+  title?: string;
+  description?: string;
+  status?: string | null;
+  reviewer_comment?: string | null;
+  display_title?: string;
+};
+
+type ModeratedEntityKind = "news" | "item" | "brand" | "site" | "event";
+
+type UnpublishedEntityRow = {
+  key: string;
+  kind: ModeratedEntityKind;
+  entity: EntityRecord;
+};
+
+type PermissionOption = {
+  pkey: string;
+  name: string | null;
+  type: string | null;
+};
+
+type AdminUserRecord = {
+  pkey: string;
+  email?: string | null;
+  name?: string | null;
+  Permission?: Record<string, unknown> | null;
+};
+
+function asRecord(value: unknown): Record<string, unknown> | null {
+  return typeof value === "object" && value ? (value as Record<string, unknown>) : null;
+}
+
+function readString(record: Record<string, unknown> | null, key: string) {
+  const value = record?.[key];
+  return typeof value === "string" && value.trim() ? value.trim() : null;
+}
+
+function readBooleanLike(record: Record<string, unknown> | null, key: string) {
+  const value = record?.[key];
+  return value === true || value === 1 || value === "1";
+}
+
+function resolveActivityEntity(record: Record<string, unknown> | null) {
+  const entity = asRecord(record?.Entity);
+  return (
+    asRecord(entity?.News) ??
+    asRecord(entity?.Item) ??
+    asRecord(entity?.Brand) ??
+    asRecord(entity?.Site)
+  );
+}
+
+function resolveActivityEntityTarget(record: Record<string, unknown> | null): {
+  kind: EntityKind;
+  entity: EntityRecord;
+} | null {
+  const entity = asRecord(record?.Entity);
+  const news = asRecord(entity?.News);
+  if (news) {
+    return { kind: "news", entity: news };
+  }
+
+  const item = asRecord(entity?.Item);
+  if (item) {
+    return { kind: "item", entity: item };
+  }
+
+  const brand = asRecord(entity?.Brand);
+  if (brand) {
+    return { kind: "brand", entity: brand };
+  }
+
+  const site = asRecord(entity?.Site);
+  if (site) {
+    return { kind: "site", entity: site };
+  }
+
+  return null;
+}
+
+function resolveDetailHref(kind: EntityKind, entity: EntityRecord) {
+  const entityId = resolveEntityId(entity, "");
+  if (!entityId) {
+    return null;
+  }
+
+  const basePath =
+    kind === "news"
+      ? "/news-detail"
+      : kind === "item"
+        ? "/item-detail"
+        : kind === "brand"
+          ? "/brand-detail"
+          : "/site-detail";
+
+  return `${basePath}/${encodeURIComponent(entityId)}`;
+}
+
+function resolveActivityHref(activity: ActivityRecord) {
+  const entityType = readString(activity, "entity_type");
+
+  if (entityType === "w") {
+    const watch = asRecord(activity.User_watch);
+    const target = resolveActivityEntityTarget(watch);
+    return target ? resolveDetailHref(target.kind, target.entity) : null;
+  }
+
+  if (entityType === "p") {
+    const notification = asRecord(activity.User_price_notification);
+    const item = asRecord(notification?.Item);
+    const itemId = item ? resolveEntityId(item, "") : "";
+    return itemId ? `/settings/item/${encodeURIComponent(itemId)}/notification` : null;
+  }
+
+  if (entityType === "l") {
+    const moodActivity = asRecord(activity.User_mood_foreign_activity);
+    if (moodActivity) {
+      const nestedActivity = asRecord(moodActivity.Activity);
+      const nestedComment = asRecord(nestedActivity?.User_comment);
+      const nestedRating = asRecord(nestedActivity?.User_rating);
+      const target =
+        resolveActivityEntityTarget(nestedComment) ?? resolveActivityEntityTarget(nestedRating);
+      return target ? resolveDetailHref(target.kind, target.entity) : null;
+    }
+
+    const moodEntity = asRecord(activity.User_mood_foreign_entity);
+    const target = resolveActivityEntityTarget(moodEntity);
+    return target ? resolveDetailHref(target.kind, target.entity) : null;
+  }
+
+  if (entityType === "m") {
+    const userMessage = asRecord(activity.User_message);
+    const receiver = asRecord(userMessage?.User_UserToUser_message_receiver_id);
+    const receiverId = readString(receiver, "pkey");
+    return receiverId ? `/user/${encodeURIComponent(receiverId)}` : null;
+  }
+
+  if (entityType === "q") {
+    return "/settings/request";
+  }
+
+  if (entityType === "r") {
+    const rating = asRecord(activity.User_rating);
+    const target = resolveActivityEntityTarget(rating);
+    return target ? resolveDetailHref(target.kind, target.entity) : null;
+  }
+
+  if (entityType === "c") {
+    const comment = asRecord(activity.User_comment);
+    const target = resolveActivityEntityTarget(comment);
+    return target ? resolveDetailHref(target.kind, target.entity) : null;
+  }
+
+  if (entityType === "e") {
+    const experience = asRecord(activity.User_entity_experience);
+    const target = resolveActivityEntityTarget(experience);
+    return target ? resolveDetailHref(target.kind, target.entity) : null;
+  }
+
+  if (entityType === "v") {
+    const vote = asRecord(activity.User_vote_expire);
+    const news = asRecord(asRecord(vote?.Entity)?.News);
+    return news ? resolveDetailHref("news", news) : null;
+  }
+
+  return null;
+}
+
+function describeActivity(
+  activity: ActivityRecord,
+  messages: ReturnType<typeof getCommonMessages>["settings"]["activities"],
+) {
+  const entityType = readString(activity, "entity_type");
+
+  if (entityType === "w") {
+    const watch = asRecord(activity.User_watch);
+    const entity = asRecord(watch?.Entity);
+    const item =
+      asRecord(entity?.News) ??
+      asRecord(entity?.Item) ??
+      asRecord(entity?.Brand) ??
+      asRecord(entity?.Site);
+    return item
+      ? messages.startedWatching.replace("{entity}", resolveEntityTitle(item, "entity"))
+      : messages.startedWatchingEntity;
+  }
+
+  if (entityType === "p") {
+    const notification = asRecord(activity.User_price_notification);
+    const item = asRecord(notification?.Item);
+    return item
+      ? messages.updatedPriceAlert.replace("{item}", resolveEntityTitle(item, "item"))
+      : messages.updatedPriceAlertGeneric;
+  }
+
+  if (entityType === "l") {
+    const moodActivity = asRecord(activity.User_mood_foreign_activity);
+    const moodEntity = asRecord(activity.User_mood_foreign_entity);
+
+    if (moodActivity) {
+      const nestedActivity = asRecord(moodActivity.Activity);
+      const nestedComment = asRecord(nestedActivity?.User_comment);
+      const nestedRating = asRecord(nestedActivity?.User_rating);
+      const relatedEntity =
+        resolveActivityEntity(nestedComment) ?? resolveActivityEntity(nestedRating);
+      const moodPositive = readBooleanLike(moodActivity, "mood");
+
+      if (nestedComment) {
+        return relatedEntity
+          ? (moodPositive ? messages.likedCommentOn : messages.dislikedCommentOn).replace(
+              "{entity}",
+              resolveEntityTitle(relatedEntity, "entity"),
+            )
+          : moodPositive
+            ? messages.likedComment
+            : messages.dislikedComment;
+      }
+
+      if (nestedRating) {
+        const hasReview = typeof nestedRating.review === "string";
+        if (hasReview) {
+          return relatedEntity
+            ? (moodPositive ? messages.likedReviewOn : messages.dislikedReviewOn).replace(
+                "{entity}",
+                resolveEntityTitle(relatedEntity, "entity"),
+              )
+            : moodPositive
+              ? messages.likedReview
+              : messages.dislikedReview;
+        }
+
+        return relatedEntity
+          ? (moodPositive ? messages.likedRatingOn : messages.dislikedRatingOn).replace(
+              "{entity}",
+              resolveEntityTitle(relatedEntity, "entity"),
+            )
+          : moodPositive
+            ? messages.likedRating
+            : messages.dislikedRating;
+      }
+    }
+
+    if (moodEntity) {
+      const targetEntity = resolveActivityEntity(moodEntity);
+      const moodPositive = readBooleanLike(moodEntity, "mood");
+
+      return targetEntity
+        ? (moodPositive ? messages.likedEntity : messages.unlikedEntity).replace(
+            "{entity}",
+            resolveEntityTitle(targetEntity, "entity"),
+          )
+        : moodPositive
+          ? messages.likedAnEntity
+          : messages.unlikedAnEntity;
+    }
+  }
+
+  if (entityType === "m") {
+    const userMessage = asRecord(activity.User_message);
+    const receiver = asRecord(userMessage?.User_UserToUser_message_receiver_id);
+    return receiver
+      ? messages.messaged.replace(
+          "{user}",
+          readString(receiver, "name") ?? messages.anotherUser,
+        )
+      : messages.sentMessage;
+  }
+
+  if (entityType === "q") {
+    const request = asRecord(activity.User_request);
+    return request
+      ? messages.submittedRequest.replace(
+          "{type}",
+          readString(request, "type") ?? messages.catalog,
+        )
+      : messages.submittedRequestGeneric;
+  }
+
+  if (entityType === "r") {
+    const rating = asRecord(activity.User_rating);
+    const entity = asRecord(rating?.Entity);
+    const item =
+      asRecord(entity?.News) ??
+      asRecord(entity?.Item) ??
+      asRecord(entity?.Brand) ??
+      asRecord(entity?.Site);
+    return item
+      ? messages.rated.replace("{entity}", resolveEntityTitle(item, "entity"))
+      : messages.postedRating;
+  }
+
+  if (entityType === "c") {
+    return messages.leftComment;
+  }
+
+  if (entityType === "e") {
+    const experience = asRecord(activity.User_entity_experience);
+    const exp = asRecord(experience?.Experience);
+    return exp
+      ? messages.addedExperienceTag.replace(
+          "{name}",
+          readString(exp, "name") ?? messages.experience,
+        )
+      : messages.updatedExperienceTags;
+  }
+
+  if (entityType === "v") {
+    return messages.votedExpired;
+  }
+
+  return messages.activityRecorded;
+}
+
+function getActivityTypeKey(activity: ActivityRecord) {
+  const entityType = readString(activity, "entity_type");
+
+  if (entityType === "w") return "watch";
+  if (entityType === "p") return "priceAlert";
+  if (entityType === "l") return "reaction";
+  if (entityType === "m") return "message";
+  if (entityType === "q") return "request";
+  if (entityType === "r") return "rating";
+  if (entityType === "c") return "comment";
+  if (entityType === "e") return "experience";
+  if (entityType === "v") return "vote";
+  return "other";
+}
+
+function getActivityRowKey(record: ActivityRecord) {
+  const directKey =
+    (typeof record.pkey === "string" && record.pkey) ||
+    (typeof record.id === "string" && record.id) ||
+    (typeof record.uuid === "string" && record.uuid);
+
+  if (directKey) {
+    return directKey;
+  }
+
+  const timestamp =
+    (typeof record.timestamp === "string" && record.timestamp) ||
+    (typeof record.created_at === "string" && record.created_at) ||
+    "unknown-time";
+  const type =
+    (typeof record.type === "string" && record.type) ||
+    (typeof record.activity_type === "string" && record.activity_type) ||
+    "activity";
+  const target =
+    (typeof record.entity_id === "string" && record.entity_id) ||
+    (typeof record.target_id === "string" && record.target_id) ||
+    "unknown-target";
+
+  return `${type}-${target}-${timestamp}`;
+}
+
+export function SettingsEntityListPanel({
+  kind,
+  items,
+  locale,
+  settingsMessages,
+  formatDate,
+}: {
+  kind: "news" | "item" | "brand" | "site";
+  items: EntityRecord[];
+  locale: SupportedLocale;
+  settingsMessages: ReturnType<typeof getCommonMessages>["settings"];
+  formatDate: (value: unknown, locale: SupportedLocale, options?: Intl.DateTimeFormatOptions) => string | null;
+}) {
+  if (items.length === 0) {
+    return (
+      <div className="flex min-h-[320px] items-center justify-center rounded-[1.25rem] border border-slate-100 bg-[#fbfefe]">
+        <Empty description={settingsMessages.watchList.empty} />
+      </div>
+    );
+  }
+
+  const detailBase =
+    kind === "news"
+      ? "/news-detail"
+      : kind === "item"
+        ? "/item-detail"
+        : kind === "brand"
+          ? "/brand-detail"
+          : "/site-detail";
+
+  return (
+    <div className="grid gap-4 md:grid-cols-2">
+      {items.map((item, index) => {
+        const id = resolveEntityId(item, `${kind}-${index + 1}`);
+        const image = resolveEntityImage(item);
+        const title = resolveEntityTitle(item, `${kind} ${index + 1}`);
+        const date = formatDate(resolveEntityDate(item), locale);
+
+        return (
+          <Link
+            key={id}
+            href={`${detailBase}/${encodeURIComponent(id)}`}
+            className="block rounded-[1.25rem] border border-slate-100 bg-[linear-gradient(180deg,#ffffff,#fbffff)] p-4 transition hover:border-[#b1e7e7] hover:shadow-[0_14px_34px_rgba(0,179,179,0.1)]"
+          >
+            <div className="flex gap-4">
+              <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-[#eef7f7]">
+                {image ? (
+                  <Image
+                    src={image}
+                    alt={title}
+                    width={80}
+                    height={80}
+                    className="h-full w-full object-cover"
+                    unoptimized
+                  />
+                ) : (
+                  <span className="text-xs uppercase tracking-[0.18em] text-slate-400">
+                    {settingsMessages.watchList.noImage}
+                  </span>
+                )}
+              </div>
+              <div className="min-w-0">
+                <h3 className="text-base font-semibold text-slate-900">{title}</h3>
+                {date ? <p className="mt-2 text-sm text-slate-500">{date}</p> : null}
+                {kind === "news" && typeof item.price === "number" ? (
+                  <p className="mt-2 text-sm font-medium text-[#007c83]">${item.price}</p>
+                ) : null}
+              </div>
+            </div>
+          </Link>
+        );
+      })}
+    </div>
+  );
+}
+
+export function SettingsPostedNewsTable({
+  items,
+  locale,
+  formatDate,
+}: {
+  items: EntityRecord[];
+  locale: SupportedLocale;
+  formatDate: (value: unknown, locale: SupportedLocale, options?: Intl.DateTimeFormatOptions) => string | null;
+}) {
+  function toTimestamp(record: EntityRecord) {
+    const raw = readString(asRecord(record), "updated_at");
+    if (!raw) {
+      return Number.NEGATIVE_INFINITY;
+    }
+
+    const parsed = new Date(raw).getTime();
+    return Number.isFinite(parsed) ? parsed : Number.NEGATIVE_INFINITY;
+  }
+
+  return (
+    <Table<EntityRecord>
+      rowKey={(record) => resolveEntityId(record, resolveEntityTitle(record, "posted-news"))}
+      pagination={false}
+      dataSource={items}
+      locale={{ emptyText: <Empty description="No posted news yet." /> }}
+      onRow={(record) => ({
+        className: "cursor-pointer",
+        onClick: () => {
+          const id = resolveEntityId(record, "");
+          if (id) {
+            window.location.href = `/news-detail/${encodeURIComponent(id)}`;
+          }
+        },
+      })}
+      columns={[
+        {
+          title: "Title",
+          key: "title",
+          render: (_value, record) => (
+            <div className="min-w-0">
+              <p className="m-0 truncate text-sm font-medium leading-6 text-slate-700">
+                {resolveEntityTitle(record, "Untitled news")}
+              </p>
+            </div>
+          ),
+        },
+        {
+          title: "Last updated",
+          key: "updated_at",
+          sorter: (a, b) => toTimestamp(a) - toTimestamp(b),
+          defaultSortOrder: "descend",
+          render: (_value, record) =>
+            formatDate(readString(asRecord(record), "updated_at"), locale) ?? "N/A",
+        },
+        {
+          title: "Published",
+          key: "published",
+          render: (_value, record) =>
+            readBooleanLike(asRecord(record), "published") ? (
+              <Tag color="green">Published</Tag>
+            ) : (
+              <Tag>Unpublished</Tag>
+            ),
+        },
+      ]}
+    />
+  );
+}
+
+export function SettingsStatsPanel({
+  activities,
+  locale,
+  loading,
+  settingsMessages,
+  formatDate,
+}: {
+  activities: ActivityRecord[];
+  locale: SupportedLocale;
+  loading: boolean;
+  settingsMessages: ReturnType<typeof getCommonMessages>["settings"];
+  formatDate: (value: unknown, locale: SupportedLocale, options?: Intl.DateTimeFormatOptions) => string | null;
+}) {
+  return (
+    <div className="space-y-6">
+      <div className="rounded-[1.25rem] border border-slate-100 bg-[#fbfefe] p-5">
+        <h3 className="text-lg font-semibold text-slate-900">
+          {settingsMessages.stats.recentActivities}
+        </h3>
+        <div className="mt-4">
+          <Table<ActivityRecord>
+            rowKey={getActivityRowKey}
+            loading={loading}
+            pagination={{ pageSize: 10, hideOnSinglePage: true }}
+            dataSource={activities}
+            locale={{ emptyText: settingsMessages.stats.empty }}
+            columns={[
+              {
+                title: settingsMessages.activities.time,
+                dataIndex: "timestamp",
+                key: "timestamp",
+                width: 220,
+                render: (value: unknown) => (
+                  <span className="text-sm text-slate-600">
+                    {formatDate(value, locale) ?? settingsMessages.unknownDate}
+                  </span>
+                ),
+              },
+              {
+                title: settingsMessages.activities.type,
+                key: "type",
+                width: 180,
+                filters: [
+                  { text: settingsMessages.activities.types.watch, value: "watch" },
+                  { text: settingsMessages.activities.types.priceAlert, value: "priceAlert" },
+                  { text: settingsMessages.activities.types.reaction, value: "reaction" },
+                  { text: settingsMessages.activities.types.message, value: "message" },
+                  { text: settingsMessages.activities.types.request, value: "request" },
+                  { text: settingsMessages.activities.types.rating, value: "rating" },
+                  { text: settingsMessages.activities.types.comment, value: "comment" },
+                  { text: settingsMessages.activities.types.experience, value: "experience" },
+                  { text: settingsMessages.activities.types.vote, value: "vote" },
+                  { text: settingsMessages.activities.types.other, value: "other" },
+                ],
+                onFilter: (value, record) => getActivityTypeKey(record) === value,
+                render: (_: unknown, record) => (
+                  <Tag color="cyan">
+                    {settingsMessages.activities.types[getActivityTypeKey(record)]}
+                  </Tag>
+                ),
+              },
+              {
+                title: settingsMessages.activities.activity,
+                key: "activity",
+                render: (_: unknown, record) => {
+                  const activityText = describeActivity(record, settingsMessages.activities);
+                  const activityHref = resolveActivityHref(record);
+                  const content = (
+                    <div className="line-clamp-2 text-sm font-medium leading-6 text-slate-900">
+                      {activityText}
+                    </div>
+                  );
+                  return (
+                    <Tooltip title={activityText}>
+                      {activityHref ? (
+                        <Link
+                          href={activityHref}
+                          data-nav-link="true"
+                          className="block text-inherit no-underline transition hover:text-[#007c83]"
+                        >
+                          {content}
+                        </Link>
+                      ) : (
+                        content
+                      )}
+                    </Tooltip>
+                  );
+                },
+              },
+            ]}
+          />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function SettingsMessagesPanel({
+  loading,
+  threads,
+  selectedThreadId,
+  setSelectedThreadId,
+  threadMessages,
+  profileId,
+  threadText,
+  setThreadText,
+  onSendMessage,
+  locale,
+  settingsMessages,
+  formatDate,
+}: {
+  loading: boolean;
+  threads: MessageThread[];
+  selectedThreadId: string | null;
+  setSelectedThreadId: (id: string) => void;
+  threadMessages: MessageRecord[];
+  profileId: string | null;
+  threadText: string;
+  setThreadText: (value: string) => void;
+  onSendMessage: () => void;
+  locale: SupportedLocale;
+  settingsMessages: ReturnType<typeof getCommonMessages>["settings"];
+  formatDate: (value: unknown, locale: SupportedLocale, options?: Intl.DateTimeFormatOptions) => string | null;
+}) {
+  return (
+    <div className="grid gap-4 lg:grid-cols-[18rem_minmax(0,1fr)]">
+      <div className="rounded-[1.25rem] border border-slate-100 bg-[#fbfefe] p-4">
+        <h3 className="text-lg font-semibold text-slate-900">
+          {settingsMessages.messages.threads}
+        </h3>
+        <div className="mt-4">
+          {loading ? (
+            <p className="text-sm text-slate-500">{settingsMessages.messages.loadingThreads}</p>
+          ) : threads.length > 0 ? (
+            <div className="space-y-2">
+              {threads.map((item) => (
+                <button
+                  key={item.pkey}
+                  type="button"
+                  className={[
+                    "flex w-full cursor-pointer items-center gap-3 rounded-xl border border-transparent px-3 py-3 text-left transition",
+                    selectedThreadId === item.pkey ? "bg-[#e9f8f7]" : "hover:bg-[#f4fbfb]",
+                  ].join(" ")}
+                  onClick={() => setSelectedThreadId(item.pkey)}
+                >
+                  <Avatar src={item.icon}>{item.name?.charAt(0)}</Avatar>
+                  <span className="min-w-0">
+                    <span className="block truncate text-sm font-medium text-slate-900">
+                      {item.name ?? item.email ?? settingsMessages.messages.conversationFallback}
+                    </span>
+                    <span className="block truncate text-sm text-slate-500">
+                      {item.email ?? ""}
+                    </span>
+                  </span>
+                </button>
+              ))}
+            </div>
+          ) : (
+            <Empty description={settingsMessages.messages.noMessages} />
+          )}
+        </div>
+      </div>
+
+      <div className="rounded-[1.25rem] border border-slate-100 bg-[#fbfefe] p-4">
+        <h3 className="text-lg font-semibold text-slate-900">
+          {settingsMessages.messages.conversation}
+        </h3>
+        <div className="mt-4 max-h-[28rem] space-y-4 overflow-y-auto rounded-2xl border border-slate-100 bg-white p-4">
+          {threadMessages.length > 0 ? (
+            threadMessages.map((entry) => {
+              const selfAuthored = entry.sender_id === profileId;
+
+              return (
+                <div
+                  key={entry.pkey}
+                  className={[
+                    "max-w-[85%] rounded-2xl px-4 py-3 text-sm leading-6",
+                    selfAuthored
+                      ? "ml-auto bg-[#daf6f4] text-slate-700"
+                      : "bg-[#f7fbfb] text-slate-700",
+                  ].join(" ")}
+                >
+                  <p className="m-0">{entry.content ?? ""}</p>
+                  {entry.timestamp ? (
+                    <p className="mt-2 text-xs uppercase tracking-[0.16em] text-slate-400">
+                      {formatDate(entry.timestamp, locale)}
+                    </p>
+                  ) : null}
+                </div>
+              );
+            })
+          ) : (
+            <Empty description={settingsMessages.messages.selectThread} />
+          )}
+        </div>
+
+        <div className="mt-4 space-y-3">
+          <Input.TextArea
+            rows={4}
+            value={threadText}
+            onChange={(event) => setThreadText(event.target.value)}
+            placeholder={settingsMessages.messages.replyPlaceholder}
+            disabled={!selectedThreadId}
+          />
+          <Button type="primary" onClick={onSendMessage} disabled={!selectedThreadId}>
+            {settingsMessages.messages.send}
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function SettingsSignInPrompt({
+  settingsMessages,
+}: {
+  settingsMessages: ReturnType<typeof getCommonMessages>["settings"];
+}) {
+  return (
+    <div className="flex justify-center">
+      <div className="relative w-full max-w-2xl overflow-hidden rounded-[2rem] border border-[#cfe8e7] bg-[radial-gradient(circle_at_top,_rgba(255,255,255,0.96),_rgba(232,248,247,0.94)_52%,_rgba(217,241,239,0.92)_100%)] px-6 py-12 text-center shadow-[0_28px_70px_rgba(0,96,107,0.12)] sm:px-10">
+        <div
+          aria-hidden="true"
+          className="absolute inset-x-10 top-0 h-24 rounded-full bg-white/50 blur-3xl"
+        />
+        <div className="relative flex flex-col items-center">
+          <div className="mb-6 rounded-full border border-white/80 bg-white/85 p-4 shadow-[0_16px_40px_rgba(0,96,107,0.12)]">
+            <Image
+              src="/assets/theme-mouse/logo.svg"
+              alt="StingyMouse"
+              width={96}
+              height={72}
+              className="h-[72px] w-auto"
+              priority
+            />
+          </div>
+          <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[#007c83]/80">
+            {settingsMessages.introEyebrow}
+          </p>
+          <h2 className="mt-3 text-3xl font-semibold tracking-tight text-slate-900">
+            {settingsMessages.signinPromptTitle}
+          </h2>
+          <p className="mt-4 max-w-xl text-base leading-7 text-slate-600">
+            {settingsMessages.signinPromptDescription}
+          </p>
+          <AppButtonLink
+            href="/login"
+            type="primary"
+            size="large"
+            loadingOnNavigate
+            className="mt-8 !h-12 !rounded-full !border-0 !bg-[#007c83] px-8 font-semibold shadow-[0_14px_30px_rgba(0,124,131,0.24)] hover:!bg-[#006970)"
+          >
+            {settingsMessages.signinPromptCta}
+          </AppButtonLink>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function SettingsUnpublishedEntitiesPanel({
+  loading,
+  items,
+  locale,
+  formatDate,
+  onSelectEntity,
+  renderEntityCreator,
+  totalCount,
+}: {
+  loading: boolean;
+  items: UnpublishedEntityRow[];
+  locale: SupportedLocale;
+  formatDate: (value: unknown, locale: SupportedLocale, options?: Intl.DateTimeFormatOptions) => string | null;
+  onSelectEntity: (record: UnpublishedEntityRow) => void;
+  renderEntityCreator: (entity: EntityRecord, fallbackLabel: string) => React.ReactNode;
+  totalCount: number | null;
+}) {
+  return (
+    <div className="space-y-4">
+      <div className="inline-flex items-center gap-2 text-sm text-slate-600">
+        <span className="inline-flex items-center gap-2 font-medium text-slate-900">
+          Pending publish
+          {typeof totalCount === "number" ? (
+            <span className="rounded-full bg-[#e8f6f6] px-2 py-0.5 text-xs text-[#007c83]">
+              {totalCount}
+            </span>
+          ) : null}
+        </span>
+        <Tooltip title="Entities waiting to be published by a moderator or admin.">
+          <InfoCircleOutlined className="text-slate-400" />
+        </Tooltip>
+      </div>
+      <Table<UnpublishedEntityRow>
+        rowKey="key"
+        loading={loading}
+        pagination={false}
+        dataSource={items}
+        locale={{ emptyText: <Empty description="No unpublished entities." /> }}
+        onRow={(record) => ({
+          className: "cursor-pointer",
+          onClick: (event) => {
+            const target = event.target as HTMLElement | null;
+            if (target?.closest("a, button, input, textarea, .ant-btn, .ant-input, .ant-select")) {
+              return;
+            }
+
+            onSelectEntity(record);
+          },
+        })}
+        columns={[
+          {
+            title: "Type",
+            key: "kind",
+            render: (_value, record) => (
+              <Tag color="blue" className="uppercase">
+                {record.kind}
+              </Tag>
+            ),
+          },
+          {
+            title: "Title",
+            key: "entity",
+            render: (_value, record) => (
+              <p className="m-0 text-sm font-medium leading-6 text-slate-700">
+                {resolveEntityTitle(record.entity, "Untitled entity")}
+              </p>
+            ),
+          },
+          {
+            title: "Created at",
+            key: "created_at",
+            render: (_value, record) =>
+              formatDate(resolveEntityDate(record.entity), locale) ?? "N/A",
+          },
+          {
+            title: "Updated at",
+            key: "updated_at",
+            render: (_value, record) =>
+              formatDate(readString(record.entity, "updated_at"), locale) ?? "N/A",
+          },
+          {
+            title: "Created by",
+            key: "created_by",
+            render: (_value, record) => renderEntityCreator(record.entity, "Unknown"),
+          },
+        ]}
+      />
+    </div>
+  );
+}
+
+export function SettingsRequestsPanel({
+  loading,
+  requests,
+  settingsMessages,
+  isAdminRequestView,
+  requestStatusFilters,
+  setRequestStatusFilters,
+  formatRequestTitle,
+  buildRequestHref,
+  canOpenRequestDraftEditor,
+  onOpenRequestEditor,
+  renderRequestOwner,
+  formatRequestStatus,
+  requestActionId,
+  requestCommentDrafts,
+  onRequestCommentDraftChange,
+  onReviewRequestAction,
+  onSaveReviewerComment,
+}: {
+  loading: boolean;
+  requests: RequestRecord[];
+  settingsMessages: ReturnType<typeof getCommonMessages>["settings"];
+  isAdminRequestView: boolean;
+  requestStatusFilters: string[];
+  setRequestStatusFilters: (nextFilters: string[]) => void;
+  formatRequestTitle: (record: RequestRecord) => string;
+  buildRequestHref: (record: RequestRecord) => string | null;
+  canOpenRequestDraftEditor: (record: RequestRecord) => boolean;
+  onOpenRequestEditor: (record: RequestRecord) => void | Promise<void>;
+  renderRequestOwner: (record: RequestRecord) => React.ReactNode;
+  formatRequestStatus: (record: RequestRecord) => React.ReactNode;
+  requestActionId: string | null;
+  requestCommentDrafts: Record<string, string>;
+  onRequestCommentDraftChange: (requestId: string, value: string) => void;
+  onReviewRequestAction: (
+    record: RequestRecord,
+    status: "accepted" | "denied",
+    successMessage: string,
+  ) => void | Promise<void>;
+  onSaveReviewerComment: (record: RequestRecord) => void | Promise<void>;
+}) {
+  return (
+    <Table<RequestRecord>
+      rowKey="pkey"
+      loading={loading}
+      pagination={false}
+      dataSource={requests}
+      locale={{ emptyText: settingsMessages.requests.empty }}
+      onChange={(_pagination, filters) => {
+        const nextStatusFilters = Array.isArray(filters.status)
+          ? filters.status.filter((value): value is string => typeof value === "string")
+          : [];
+        setRequestStatusFilters(nextStatusFilters);
+      }}
+      columns={[
+        {
+          title: settingsMessages.requests.title,
+          dataIndex: "title",
+          key: "title",
+          render: (_value: string | undefined, record) => {
+            const title = formatRequestTitle(record);
+            const href = !isAdminRequestView ? buildRequestHref(record) : null;
+
+            if (href) {
+              return (
+                <Link
+                  href={href}
+                  className="line-clamp-2 max-w-xl text-sm leading-6 text-[#007c83] underline"
+                  onClick={(event) => event.stopPropagation()}
+                >
+                  {title}
+                </Link>
+              );
+            }
+
+            if (isAdminRequestView && canOpenRequestDraftEditor(record)) {
+              return (
+                <button
+                  type="button"
+                  className="line-clamp-2 max-w-xl text-left text-sm leading-6 text-[#007c83] underline"
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    void onOpenRequestEditor(record);
+                  }}
+                >
+                  {title}
+                </button>
+              );
+            }
+
+            return (
+              <p className="m-0 line-clamp-2 max-w-xl text-sm leading-6 text-slate-600">
+                {title}
+              </p>
+            );
+          },
+        },
+        {
+          title: settingsMessages.requests.status,
+          dataIndex: "status",
+          key: "status",
+          filters: [
+            { text: settingsMessages.requests.pending, value: "pending" },
+            { text: settingsMessages.requests.accepted, value: "accepted" },
+            { text: settingsMessages.requests.denied, value: "denied" },
+          ],
+          filteredValue: requestStatusFilters,
+          render: (_value: string | undefined, record) => formatRequestStatus(record),
+        },
+        {
+          title: settingsMessages.requests.description,
+          dataIndex: "description",
+          key: "description",
+          render: (value: string | undefined) => (
+            <p className="m-0 line-clamp-3 max-w-xl text-sm leading-6 text-slate-600">
+              {value ?? settingsMessages.requests.noDescription}
+            </p>
+          ),
+        },
+        {
+          title: isAdminRequestView ? "Submitter" : settingsMessages.requests.reviewer,
+          key: isAdminRequestView ? "submitter" : "reviewer",
+          render: (_value: string | null | undefined, record) => renderRequestOwner(record),
+        },
+        ...(isAdminRequestView
+          ? [{
+              title: "Action",
+              key: "action",
+              render: (_value: unknown, record: RequestRecord) => (
+                <div
+                  className="flex items-center gap-2"
+                  onClick={(event) => event.stopPropagation()}
+                >
+                  <Tooltip title="Complete request">
+                    <Button
+                      type="text"
+                      shape="circle"
+                      icon={<CheckOutlined />}
+                      disabled={String(record.status ?? "").trim().toLowerCase() !== "pending"}
+                      loading={requestActionId === record.pkey}
+                      onClick={() => void onReviewRequestAction(
+                        record,
+                        "accepted",
+                        "Request marked as accepted.",
+                      )}
+                    />
+                  </Tooltip>
+                  <Popconfirm
+                    title="Deny this request?"
+                    okText="Deny"
+                    cancelText="Cancel"
+                    disabled={String(record.status ?? "").trim().toLowerCase() !== "pending"}
+                    onConfirm={() => onReviewRequestAction(
+                      record,
+                      "denied",
+                      "Request denied.",
+                    )}
+                  >
+                    <Tooltip title="Deny request">
+                      <Button
+                        type="text"
+                        danger
+                        shape="circle"
+                        icon={<CloseOutlined />}
+                        disabled={String(record.status ?? "").trim().toLowerCase() !== "pending"}
+                        loading={requestActionId === record.pkey}
+                      />
+                    </Tooltip>
+                  </Popconfirm>
+                </div>
+              ),
+            }]
+          : []),
+      ]}
+      expandable={{
+        expandedRowRender: (record) => (
+          <div className="space-y-3 px-4 py-3 text-sm text-slate-600">
+            <div>
+              <p className="mb-1 text-sm font-medium text-slate-900">
+                {settingsMessages.requests.description}
+              </p>
+              <MarkdownContent
+                content={record.description ?? settingsMessages.requests.noDescription}
+                className="text-sm leading-6 text-slate-600"
+              />
+            </div>
+            <div>
+              <p className="mb-1 text-sm font-medium text-slate-900">
+                {isAdminRequestView ? "Submitter" : settingsMessages.requests.reviewer}
+              </p>
+              <p className="m-0">{renderRequestOwner(record)}</p>
+            </div>
+            <div>
+              <p className="mb-1 text-sm font-medium text-slate-900">Reviewer comment</p>
+              {isAdminRequestView ? (
+                <div className="space-y-3">
+                  <Input.TextArea
+                    rows={4}
+                    value={requestCommentDrafts[record.pkey] ?? record.reviewer_comment ?? ""}
+                    onChange={(event) => onRequestCommentDraftChange(record.pkey, event.target.value)}
+                    placeholder="Add reviewer comment"
+                  />
+                  <div className="flex justify-end">
+                    <Button
+                      type="primary"
+                      loading={requestActionId === record.pkey}
+                      onClick={() => void onSaveReviewerComment(record)}
+                    >
+                      Save
+                    </Button>
+                  </div>
+                </div>
+              ) : (
+                <MarkdownContent
+                  content={record.reviewer_comment?.trim() || settingsMessages.requests.noReviewerComment}
+                  className="text-sm leading-6 text-slate-600"
+                />
+              )}
+            </div>
+          </div>
+        ),
+        rowExpandable: () => true,
+      }}
+    />
+  );
+}
+
+export function SettingsUsersPanel({
+  loading,
+  users,
+  locale,
+  formatDate,
+  searchDraft,
+  onSearchDraftChange,
+  onSearch,
+  currentPage,
+  totalUsers,
+  permissionFilters,
+  resolvePermissionLabel,
+  resolvePermissionFilterValue,
+  resolveCurrentPermissionPkey,
+  isPermissionChangeDisabled,
+  permissionActionId,
+  permissionOptions,
+  onPermissionChange,
+  onPageChange,
+}: {
+  loading: boolean;
+  users: AdminUserRecord[];
+  locale: SupportedLocale;
+  formatDate: (value: unknown, locale: SupportedLocale, options?: Intl.DateTimeFormatOptions) => string | null;
+  searchDraft: string;
+  onSearchDraftChange: (value: string) => void;
+  onSearch: (value: string) => void;
+  currentPage: number;
+  totalUsers: number;
+  permissionFilters: Array<{ text: string; value: string }>;
+  resolvePermissionLabel: (record: Record<string, unknown> | null, fallback?: string) => string;
+  resolvePermissionFilterValue: (record: AdminUserRecord) => string;
+  resolveCurrentPermissionPkey: (record: AdminUserRecord) => string | null;
+  isPermissionChangeDisabled: (record: AdminUserRecord) => boolean;
+  permissionActionId: string | null;
+  permissionOptions: PermissionOption[];
+  onPermissionChange: (record: AdminUserRecord, nextPermissionPkey: string) => void | Promise<void>;
+  onPageChange: (page: number) => void;
+}) {
+  return (
+    <div className="space-y-4">
+      <Input.Search
+        allowClear
+        placeholder="Search by name or email"
+        value={searchDraft}
+        onChange={(event) => onSearchDraftChange(event.target.value)}
+        onSearch={onSearch}
+      />
+      <Table<AdminUserRecord>
+        rowKey="pkey"
+        loading={loading}
+        pagination={{
+          current: currentPage,
+          pageSize: 10,
+          total: totalUsers,
+          showSizeChanger: false,
+          onChange: onPageChange,
+        }}
+        dataSource={users}
+        locale={{ emptyText: <Empty description="No users found." /> }}
+        columns={[
+          {
+            title: "Name",
+            dataIndex: "name",
+            key: "name",
+            render: (value: string | null | undefined, record) => (
+              <div className="flex items-center gap-3">
+                <Avatar src={readString(asRecord(record), "icon") ?? undefined}>
+                  {(value?.trim() || record.email?.trim() || "U").slice(0, 1).toUpperCase()}
+                </Avatar>
+                <div className="min-w-0">
+                  <p className="m-0 truncate text-sm font-medium leading-6 text-slate-700">
+                    {value?.trim() || "Unknown user"}
+                  </p>
+                  <p className="m-0 truncate text-xs leading-5 text-slate-500">
+                    {record.email?.trim() || "N/A"}
+                  </p>
+                </div>
+              </div>
+            ),
+          },
+          {
+            title: "Permission",
+            dataIndex: "Permission",
+            key: "permission",
+            filters: permissionFilters,
+            onFilter: (value, record) =>
+              resolvePermissionFilterValue(record) === String(value),
+            render: (value: Record<string, unknown> | null | undefined) => (
+              <Tag color="blue">{resolvePermissionLabel(asRecord(value), "User")}</Tag>
+            ),
+          },
+          {
+            title: "Last signed in",
+            dataIndex: "last_signed_in_time",
+            key: "last_signed_in_time",
+            render: (value: string | null | undefined) => formatDate(value, locale) ?? "N/A",
+          },
+          {
+            title: "Action",
+            key: "action",
+            render: (_value: unknown, record) => (
+              <div onClick={(event) => event.stopPropagation()}>
+                <Select
+                  value={resolveCurrentPermissionPkey(record) ?? undefined}
+                  placeholder="Set permission"
+                  style={{ width: 180 }}
+                  loading={permissionActionId === record.pkey}
+                  disabled={isPermissionChangeDisabled(record)}
+                  options={permissionOptions.map((option) => ({
+                    label: option.name ?? option.type ?? option.pkey,
+                    value: option.pkey,
+                  }))}
+                  onChange={(value) => void onPermissionChange(record, value)}
+                />
+              </div>
+            ),
+          },
+        ]}
+      />
+    </div>
+  );
+}
