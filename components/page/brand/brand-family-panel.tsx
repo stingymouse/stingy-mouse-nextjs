@@ -1,9 +1,12 @@
 import { Collapse } from "antd";
 
 import { BrandFamilyTree } from "@/components/page/brand/brand-family-tree";
-import { buildBrandFamilyTree } from "@/components/page/brand/brand-detail-helpers";
+import {
+  buildBrandFamilyTree,
+  getDefaultBrandFamilyId,
+} from "@/components/page/brand/brand-detail-helpers";
 import { BrandItemCardGrid } from "@/components/page/brand/brand-item-card-grid";
-import { EntityRecord, resolveEntityId, resolveEntityTitle } from "@/lib/stingy-mouse-api";
+import { EntityRecord, resolveEntityTitle } from "@/lib/stingy-mouse-api";
 
 type BrandFamilyPanelProps = {
   entityId: string;
@@ -21,8 +24,7 @@ export function BrandFamilyPanel({
   familyItems,
 }: BrandFamilyPanelProps) {
   const familyTree = buildBrandFamilyTree(families);
-  const activeFamilyId =
-    selectedFamilyId ?? (families[0] ? resolveEntityId(families[0], "family") : null);
+  const activeFamilyId = selectedFamilyId ?? getDefaultBrandFamilyId(families);
   const visibleItems = [...familyItems].sort((left, right) => {
     const leftYear =
       "year" in left && (typeof left.year === "number" || typeof left.year === "string")

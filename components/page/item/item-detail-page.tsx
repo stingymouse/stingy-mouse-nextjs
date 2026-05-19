@@ -132,8 +132,12 @@ export function ItemDetailPage({
       : null;
   const commentCount = readNumber(social?.commentcount) ?? 0;
   const discussionCount = commentCount;
+  const ratingsRecord =
+    social && typeof social.ratings === "object" && social.ratings
+      ? (social.ratings as EntityRecord)
+      : null;
   const reviewCount =
-    (social && "ratings" in social ? readAggregateCount(social.ratings) : null) ??
+    readAggregateCount(ratingsRecord) ??
     (readNumber(social?.reviewcount) ?? 0);
   const heroStats = [
     {

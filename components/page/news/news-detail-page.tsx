@@ -128,8 +128,15 @@ export function NewsDetailPage({
     typeof social.ratings._avg.rating === "number"
       ? social.ratings._avg.rating / 2
       : null;
+  const ratingsRecord =
+    social &&
+    "ratings" in social &&
+    typeof social.ratings === "object" &&
+    social.ratings
+      ? (social.ratings as EntityRecord)
+      : null;
   const reviewCount =
-    (social && "ratings" in social ? readAggregateCount(social.ratings) : null) ??
+    readAggregateCount(ratingsRecord) ??
     (social && "reviewcount" in social
       ? readNumber((social as { reviewcount?: unknown }).reviewcount)
       : null) ??

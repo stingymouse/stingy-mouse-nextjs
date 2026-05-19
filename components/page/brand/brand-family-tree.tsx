@@ -172,13 +172,19 @@ export function BrandFamilyTree({
     return keys;
   }, [families, selectedFamilyId]);
 
+  const rootExpandedKeys = React.useMemo(
+    () => families.map((family) => familyKey(family.id)),
+    [families],
+  );
+
   const expandedKeys = React.useMemo(() => {
     const merged = new Set<string>([
+      ...rootExpandedKeys,
       ...selectedPathKeys,
       ...(searchTerm ? searchExpandedKeys : userExpandedKeys),
     ]);
     return [...merged];
-  }, [searchExpandedKeys, searchTerm, selectedPathKeys, userExpandedKeys]);
+  }, [rootExpandedKeys, searchExpandedKeys, searchTerm, selectedPathKeys, userExpandedKeys]);
 
   return (
     <div className="border border-[#d4f1f1] bg-[linear-gradient(180deg,#fdffff,#f2fbfb)] p-4">

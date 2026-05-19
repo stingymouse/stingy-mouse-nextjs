@@ -6,6 +6,19 @@ export type BrandFamilyNode = {
   children: BrandFamilyNode[];
 };
 
+function readParentFamilyId(family: EntityRecord, id: string) {
+  if (
+    "parent_pkey" in family &&
+    typeof family.parent_pkey === "string" &&
+    family.parent_pkey.trim() &&
+    family.parent_pkey !== id
+  ) {
+    return family.parent_pkey;
+  }
+
+  return null;
+}
+
 export function buildBrandPath(
   entityId: string,
   view: "info" | "family" | "discussion" | "analytics",
@@ -45,14 +58,7 @@ export function buildBrandFamilyTree(families: EntityRecord[]) {
       title: resolveEntityTitle(family, "Family"),
       children: [],
     });
-    parentIds.set(
-      id,
-      "parent_pkey" in family &&
-        typeof family.parent_pkey === "string" &&
-        family.parent_pkey.trim()
-        ? family.parent_pkey
-        : null,
-    );
+    parentIds.set(id, readParentFamilyId(family, id));
   }
 
   const roots: BrandFamilyNode[] = [];
@@ -69,4 +75,9 @@ export function buildBrandFamilyTree(families: EntityRecord[]) {
   }
 
   return roots;
+}
+
+export function getDefaultBrandFamilyId(families: EntityRecord[]) {
+  const tree = buildBrandFamilyTree(families);
+  return tree[0]?.id ?? (families[0] ? resolveEntityId(families[0], "family") : null);
 }

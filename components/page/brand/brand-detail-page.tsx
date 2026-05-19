@@ -4,6 +4,7 @@ import { BrandAnalyticsSection } from "@/components/page/brand/brand-analytics-s
 import { BrandFamilyPanel } from "@/components/page/brand/brand-family-panel";
 import {
   buildBrandPath,
+  getDefaultBrandFamilyId,
 } from "@/components/page/brand/brand-detail-helpers";
 import { BrandInfoPanel } from "@/components/page/brand/brand-info-panel";
 import { BrandDiscussionPanel } from "@/components/page/brand/brand-discussion-panel";
@@ -125,10 +126,11 @@ export function BrandDetailPage({
         : "family";
   const showInteractivePanels = !isPreview;
   const isPublished = readPublishedState(entity);
+  const defaultFamilyId = getDefaultBrandFamilyId(families);
   const familyHref = buildBrandPath(
     entityId,
     "family",
-    selectedFamilyId ?? (families[0] ? resolveEntityId(families[0], "family") : null),
+    selectedFamilyId ?? defaultFamilyId,
     selectedYear,
   );
 

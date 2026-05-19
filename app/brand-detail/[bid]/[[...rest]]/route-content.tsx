@@ -1,5 +1,6 @@
 import { BrandDetailPage } from "@/components/page/brand/brand-detail-page";
 import { BrandDetailRouteClient } from "./brand-detail-route-client";
+import { getDefaultBrandFamilyId } from "@/components/page/brand/brand-detail-helpers";
 import {
   buildEntityKeywordCandidates,
   getBrandCount,
@@ -80,10 +81,11 @@ export async function renderBrandDetailRoute(bid: string, rest?: string[]) {
     getEntityDetail("brand", bid, true),
     getBrandFamilies(bid),
   ]);
+  const defaultFamilyId = getDefaultBrandFamilyId(families);
 
   const selectedFamilyId =
     currentView === "family"
-      ? rawFamilyId ?? (families[0] ? resolveEntityId(families[0], "family") : null)
+      ? rawFamilyId ?? defaultFamilyId
       : null;
   const selectedYear = currentView === "family" ? rawYear ?? null : null;
   const keywordCandidates = buildEntityKeywordCandidates(entity);
