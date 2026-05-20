@@ -1,7 +1,9 @@
+"use client";
+
 import Link from "next/link";
 
+import { useLocale } from "@/components/providers/locale-provider";
 import { getAppMessages } from "@/i18n/get-app-messages";
-import { getRequestLocale } from "@/i18n/get-request-locale";
 
 type PolicyShellProps = {
   eyebrow: string;
@@ -11,14 +13,14 @@ type PolicyShellProps = {
   children: React.ReactNode;
 };
 
-export async function PolicyShell({
+export function PolicyShell({
   eyebrow,
   title,
   description,
   updatedAt,
   children,
 }: PolicyShellProps) {
-  const locale = await getRequestLocale();
+  const { locale } = useLocale();
   const messages = getAppMessages(locale).policyShell;
   const policyLinks = [
     { label: messages.links.privacy, href: "/privacy" },

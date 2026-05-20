@@ -1,9 +1,11 @@
-import { PolicyShell } from "@/components/page/shared/policy-shell";
-import { getAppMessages } from "@/i18n/get-app-messages";
-import { getRequestLocale } from "@/i18n/get-request-locale";
+"use client";
 
-export default async function CookiesPage() {
-  const locale = await getRequestLocale();
+import { PolicyShell } from "@/components/page/shared/policy-shell";
+import { useLocale } from "@/components/providers/locale-provider";
+import { getAppMessages } from "@/i18n/get-app-messages";
+
+export function CookiesPageClient() {
+  const { locale } = useLocale();
   const messages = getAppMessages(locale).cookies;
 
   return (

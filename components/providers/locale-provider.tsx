@@ -22,11 +22,20 @@ export function LocaleProvider({
   initialLocale,
 }: {
   children: React.ReactNode;
-  initialLocale: SupportedLocale;
+  initialLocale?: SupportedLocale;
 }) {
   const [locale, setLocaleState] = React.useState<SupportedLocale>(
     () => readStoredLocale() ?? readDocumentLocale() ?? initialLocale ?? detectBrowserLocale(),
   );
+
+  React.useEffect(() => {
+    const resolvedLocale =
+      readStoredLocale() ?? readDocumentLocale() ?? detectBrowserLocale();
+
+    setLocaleState((currentLocale) =>
+      currentLocale === resolvedLocale ? currentLocale : resolvedLocale,
+    );
+  }, []);
 
   React.useEffect(() => {
     persistLocale(locale);

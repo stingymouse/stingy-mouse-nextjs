@@ -15,15 +15,77 @@ export const appEn = {
       eyebrow: "Support",
       title: "Contact Us",
       description:
-        "The existing contact page is mounted directly into the new app while we migrate the surrounding shell.",
-      frameTitle: "Contact Us",
+        "Reach the StingyMouse team for product questions, data issues, support requests, or partnership conversations.",
+      channelsEyebrow: "Contact Paths",
+      channelsTitle: "Start with the route that matches your request",
+      channels: [
+        {
+          title: "Product Feedback",
+          body:
+            "Use the in-app feedback and request flows when you want to suggest features, report UI friction, or flag gaps in the catalog.",
+        },
+        {
+          title: "Data Corrections",
+          body:
+            "If a price, entity relationship, or classification looks wrong, include the affected page, the expected value, and any source link that supports the correction.",
+        },
+        {
+          title: "Account Support",
+          body:
+            "Questions about sign-in, profile access, notifications, or message history should include the account email you use on StingyMouse.",
+        },
+        {
+          title: "Partnerships",
+          body:
+            "For retailer, brand, or research collaboration inquiries, provide a short summary of the organization and the outcome you want to explore.",
+        },
+      ],
+      expectationsEyebrow: "What Helps",
+      expectationsTitle: "The fastest requests usually include concrete context",
+      expectations: [
+        "Share the exact page or entity involved whenever possible.",
+        "Attach dates, screenshots, URLs, or examples instead of describing issues abstractly.",
+        "Separate product feedback from data corrections so triage is faster.",
+        "Avoid posting private credentials, payment data, or sensitive personal information.",
+      ],
     },
     faq: {
       eyebrow: "Support",
       title: "Frequently Asked Questions",
       description:
-        "The FAQ is now available under Next.js while we continue replacing the remaining legacy routes.",
-      frameTitle: "FAQ",
+        "Quick answers about how StingyMouse organizes pricing, ratings, watchlists, and user contributions.",
+      entries: [
+        {
+          question: "What is StingyMouse for?",
+          answer:
+            "StingyMouse helps people compare items, brands, and sites through pricing signals, related news, ratings, and shared user experience.",
+        },
+        {
+          question: "Why do some pages show ratings, comments, or watch actions?",
+          answer:
+            "Those features let signed-in users save entities, react to them, and contribute context that makes product and retailer decisions easier to interpret over time.",
+        },
+        {
+          question: "Are all prices guaranteed to be current?",
+          answer:
+            "No. Prices and deal terms can change quickly. StingyMouse is useful as a decision aid, but important purchases should still be verified against the source retailer before checkout.",
+        },
+        {
+          question: "How do I report missing items or incorrect data?",
+          answer:
+            "Use the request and feedback flows from your account area, and include the entity name, the issue you saw, and any supporting links or screenshots.",
+        },
+        {
+          question: "Do I need an account to browse?",
+          answer:
+            "No. Most discovery and reading flows are public. You only need an account for personal features such as watching, messaging, ratings, and submissions.",
+        },
+        {
+          question: "What kinds of things can I watch?",
+          answer:
+            "You can watch news, items, brands, and sites. The watch route in the footer explains the workflow, while the account settings area handles the personalized lists.",
+        },
+      ],
     },
     career: {
       eyebrow: "Company",
@@ -137,25 +199,164 @@ export const appEn = {
     eyebrow: "Analytics",
     title: "Brand and site analytics",
     description:
-      "This footer route now lands on a real analytics index built from the restored StingyMouse dataset, with direct entry into the migrated site and brand analytics pages.",
-    popularSites: "Popular Sites",
-    popularBrands: "Popular Brands",
-    recentViews: "recent views",
-    panelDescription:
-      "Open the full analytics view for detailed activity, sentiment, and related records.",
-    noImage: "N/A",
+      "A static overview of how StingyMouse uses brand- and site-level analytics to make pricing, inventory, and retailer patterns easier to read.",
+    brandEyebrow: "Brand Lens",
+    brandTitle: "Brand analytics compress many item signals into a single view",
+    brandCards: [
+      {
+        title: "Family-level movement",
+        body:
+          "Brand views become useful when related item families move together. That lets you compare launches, refresh cycles, and pricing pressure across a product line.",
+      },
+      {
+        title: "Rating and sentiment context",
+        body:
+          "A brand page is stronger when ratings, reviews, and related news are read together instead of in isolation.",
+      },
+      {
+        title: "Portfolio perspective",
+        body:
+          "Some decisions are not about one item. Brand-level analysis helps when buyers want to understand consistency, breadth, and momentum across multiple products.",
+      },
+    ],
+    siteEyebrow: "Site Lens",
+    siteTitle: "Site analytics are about merchant behavior, not just a single listing",
+    siteCards: [
+      {
+        title: "Pricing behavior",
+        body:
+          "Retailer-level patterns reveal whether a site tends to lead price drops, match competitors, or move later in the cycle.",
+      },
+      {
+        title: "News and inventory rhythm",
+        body:
+          "Related news can explain why a retailer suddenly becomes more relevant, whether through promotions, availability changes, or category focus.",
+      },
+      {
+        title: "Trust and repeatability",
+        body:
+          "The question is not only whether one deal looked good, but whether the site repeatedly produces useful buying opportunities.",
+      },
+      {
+        title: "Comparison anchor",
+        body:
+          "Site analytics work best when used as a comparison anchor across several merchants rather than as a standalone score.",
+      },
+    ],
+    nextEyebrow: "Explore",
+    nextTitle: "Use the static overview, then move into the entity pages",
+    nextBody:
+      "When you want actual records, open the brand or site directories and continue into the detail pages for the entities that matter.",
+    primaryCta: "Browse brands",
+    secondaryCta: "Browse sites",
   },
   valuationOverview: {
     eyebrow: "Valuation",
     title: "Commodity and deal valuation",
     description:
-      "This legacy footer route now shows live inflation context alongside real restored deal pricing from the StingyMouse backend.",
-    latestCpiSnapshot: "Latest CPI Snapshot",
-    cpiUnavailable: "CPI data is not available right now.",
-    dealPriceBoard: "Deal Price Board",
-    now: "Now",
-    before: "Before",
-    noPricedNews: "No priced news items are available for valuation right now.",
+      "A static guide to how StingyMouse thinks about comparing deals, pricing movement, and purchase context before turning that information into active analytics.",
+    frameworkEyebrow: "Valuation Framework",
+    frameworkTitle: "A useful price signal usually combines more than one number",
+    frameworkCards: [
+      {
+        title: "Reference Price",
+        body:
+          "Start with a baseline: MSRP, recent list price, or another stable comparison point. A deal is hard to evaluate without knowing what “normal” looked like first.",
+      },
+      {
+        title: "Timing Context",
+        body:
+          "Seasonality, launches, inventory cycles, and promotion windows all affect whether a price is unusually good or simply expected for that period.",
+      },
+      {
+        title: "Quality of Offer",
+        body:
+          "Two prices are not identical if shipping speed, seller reputation, bundled accessories, return policy, or warranty terms are materially different.",
+      },
+    ],
+    inputsEyebrow: "Inputs We Care About",
+    inputsTitle: "The valuation layer is strongest when pricing and context move together",
+    inputs: [
+      {
+        title: "Current asking price",
+        body:
+          "The immediate price a buyer can act on right now, including whether it is clearly limited, time-boxed, or quantity constrained.",
+      },
+      {
+        title: "Historical movement",
+        body:
+          "Recent price direction matters. A sudden drop after a long stable period is usually more meaningful than constant short-term fluctuations.",
+      },
+      {
+        title: "Related news",
+        body:
+          "News can explain price movement through launches, inventory changes, competitor actions, or macro shifts that affect demand.",
+      },
+      {
+        title: "Macro environment",
+        body:
+          "Inflation and broader purchasing conditions do not replace item-level pricing, but they help explain whether buyer expectations are shifting.",
+      },
+    ],
+    note:
+      "This page is intentionally static. It describes the valuation lens behind StingyMouse rather than loading live market data on every request.",
+    nextEyebrow: "Next Step",
+    nextTitle: "Use the static guide first, then jump into live exploration",
+    nextBody:
+      "Once you know what you want to compare, move into search, analytics, or the entity pages to inspect actual records, attached news, and user signals.",
+    primaryCta: "Search entities",
+    secondaryCta: "Open analytics",
+  },
+  watchLanding: {
+    eyebrow: "Watch",
+    title: "Price Watch",
+    description:
+      "A static overview of how StingyMouse watchlists work, what can be followed, and where the personalized experience lives.",
+    howItWorksEyebrow: "How It Works",
+    howItWorksTitle: "The watch flow is simple once an entity matters to you",
+    steps: [
+      {
+        title: "Pick an entity",
+        body:
+          "Open a news item, product, brand, or site page and decide whether it is something you want to keep monitoring.",
+      },
+      {
+        title: "Save the watch",
+        body:
+          "Use the watch action when signed in. StingyMouse stores the relationship so that the entity can reappear in your personal account view.",
+      },
+      {
+        title: "Return for context",
+        body:
+          "Your watchlists are most useful when they bring you back to updated pricing, new related content, and activity around the same entities.",
+      },
+    ],
+    coverageEyebrow: "Coverage",
+    coverageTitle: "What can be watched",
+    coverage: [
+      {
+        title: "News",
+        body: "Track stories that may affect pricing, stock, launches, or buying sentiment.",
+      },
+      {
+        title: "Items",
+        body: "Save individual products you plan to compare, revisit, or wait on.",
+      },
+      {
+        title: "Brands",
+        body: "Follow broader manufacturer movement when several items matter together.",
+      },
+      {
+        title: "Sites",
+        body: "Monitor retailers or marketplaces whose pricing and inventory patterns you care about.",
+      },
+    ],
+    ctaEyebrow: "Personal View",
+    ctaTitle: "The live watchlists still belong in your account area",
+    ctaBody:
+      "This footer route is now a static explainer. For the actual saved watches tied to your profile, open the settings area after signing in.",
+    primaryCta: "Open watchlists",
+    secondaryCta: "Browse items",
   },
   request: {
     eyebrow: "Request",
@@ -577,11 +778,28 @@ export const appEn = {
     eyebrow: "Search",
     title: "Search Deals, Items, Stores, and Brands",
     description: "Enter at least {minimum} characters to search across news, items, stores, and brands.",
+    heroEyebrow: "Catalog Search",
+    heroTitle: "Start with one keyword, then fan out across the whole catalog",
     intro:
       "Search the full StingyMouse catalog from one place. Once your keyword is long enough, we query news, items, stores, and brands directly from the existing backend.",
+    signals: {
+      minimum: "Needs at least {minimum} characters",
+      live: "Queries the live StingyMouse backend",
+      scope: "Searches four entity types at once",
+    },
+    catalogEyebrow: "Search Scope",
+    catalogTitle: "What the search scans",
+    catalog: {
+      news: "Deals, announcements, and related coverage tied to items and stores.",
+      items: "Individual products and catalog records you may want to compare.",
+      sites: "Retailers and storefronts where prices, availability, and activity matter.",
+      brands: "Manufacturers and brand families that group multiple items together.",
+    },
     resultsTitle: 'Results for "{keyword}"',
+    resultsEyebrow: "Search Results",
     resultsDescription:
       "The old tabbed search experience is back in Next.js, using the existing StingyMouse search endpoints.",
+    activeTabLabel: "Active view:",
     tabs: {
       news: "News",
       items: "Items",

@@ -1,12 +1,13 @@
 "use client";
 
+import { Suspense } from "react";
 import { MailOutlined } from "@ant-design/icons";
 import { Button } from "antd";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useLocale } from "@/components/providers/locale-provider";
 import { getCommonMessages } from "@/i18n/get-common-messages";
 
-export default function VerifyEmailNoticePage() {
+function VerifyEmailNoticePageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { locale } = useLocale();
@@ -73,5 +74,13 @@ export default function VerifyEmailNoticePage() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function VerifyEmailNoticePage() {
+  return (
+    <Suspense fallback={null}>
+      <VerifyEmailNoticePageContent />
+    </Suspense>
   );
 }

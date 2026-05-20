@@ -1,5 +1,4 @@
 import Image from "next/image";
-import Link from "next/link";
 import { getAppMessages } from "@/i18n/get-app-messages";
 import { getRequestLocale } from "@/i18n/get-request-locale";
 
@@ -106,46 +105,6 @@ export default async function AboutUsPage() {
                 </p>
               </div>
             ))}
-          </div>
-        </div>
-      </div>
-
-      <div className="grid gap-8 border border-[#1f2937] bg-[#111827] px-6 py-8 text-white shadow-[0_24px_60px_rgba(15,23,42,0.16)] lg:grid-cols-[0.7fr_1.3fr] lg:items-center sm:px-8">
-        <div className="flex justify-center border border-white/10 bg-white/5 p-4">
-          <Image
-            src="/static-pages/images/hiring.webp"
-            alt={messages.careersAlt}
-            width={800}
-            height={800}
-            className="h-auto w-full max-w-[18rem] object-contain"
-          />
-        </div>
-
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.24em] text-[#87dfe1]">
-            {messages.careersEyebrow}
-          </p>
-          <h2 className="mt-3 text-3xl font-semibold tracking-tight">
-            {messages.careersTitle}
-          </h2>
-          <p className="mt-4 max-w-2xl text-base leading-8 text-slate-300">
-            {messages.careersDescription}
-          </p>
-          <div className="mt-6 flex flex-wrap gap-3">
-            <Link
-              href="/career"
-              className="border border-[#87dfe1] bg-[#87dfe1] px-5 py-3 text-sm font-semibold text-[#08343a] transition hover:bg-[#9ee8ea]"
-            >
-              {messages.careersPrimary}
-            </Link>
-            <a
-              href="https://www.linkedin.com"
-              target="_blank"
-              rel="noreferrer"
-              className="border border-white/20 px-5 py-3 text-sm font-semibold text-white transition hover:border-white/40 hover:bg-white/5"
-            >
-              {messages.careersSecondary}
-            </a>
           </div>
         </div>
       </div>

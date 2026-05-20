@@ -757,6 +757,14 @@ export async function getFamilyItems(familyId: string) {
   return unwrapData(response) ?? [];
 }
 
+export async function getFamilyBranchItems(familyId: string) {
+  const response = await fetchFromBackend<ApiEnvelope<EntityRecord[]> | EntityRecord[]>(
+    `/family/branch-items/${familyId}`,
+  );
+
+  return unwrapData(response) ?? [];
+}
+
 export async function getBrandRecentNews(brandId: string) {
   const response = await fetchFromBackend<ApiEnvelope<EntityRecord[]> | EntityRecord[]>(
     `/brand/recent-items/${brandId}`,
@@ -772,15 +780,16 @@ export async function getKeywordTrend(keyword: string) {
 }
 
 export async function getKeywordTrendByCandidates(keywords: string[]) {
-  for (const keyword of keywords) {
-    const payload = await getKeywordTrend(keyword);
-
-    if (hasTrendTimeline(payload)) {
-      return payload;
-    }
+  if (!keywords.length) {
+    return null;
   }
 
-  return null;
+  return fetchFromBackend<EntityRecord>("/trend/candidates", {
+    method: "POST",
+    body: JSON.stringify({
+      keywords,
+    }),
+  });
 }
 
 export async function getKeywordNews(keyword: string) {
@@ -790,15 +799,16 @@ export async function getKeywordNews(keyword: string) {
 }
 
 export async function getKeywordNewsByCandidates(keywords: string[]) {
-  for (const keyword of keywords) {
-    const payload = await getKeywordNews(keyword);
-
-    if (hasKeywordArticles(payload)) {
-      return payload;
-    }
+  if (!keywords.length) {
+    return null;
   }
 
-  return null;
+  return fetchFromBackend<EntityRecord>("/news/candidates", {
+    method: "POST",
+    body: JSON.stringify({
+      keywords,
+    }),
+  });
 }
 
 export async function getItemNewsList(

@@ -1,5 +1,4 @@
-/* eslint-disable @next/next/no-img-element */
-
+import { EntityImage } from "@/components/page/shared/entity-image";
 import { PageIntro } from "@/components/page/shared/page-intro";
 import {
   entityListConfig,
@@ -79,7 +78,14 @@ export function EntityDetailPage({
         <div className="overflow-hidden rounded-[2rem] border border-[#d9eeee] bg-white shadow-[0_20px_50px_rgba(15,23,42,0.07)]">
           <div className="relative h-72 bg-[linear-gradient(135deg,#d8f5f5,#f5fbfb)]">
             {image ? (
-              <img src={image} alt={title} className="h-full w-full object-cover" />
+              <EntityImage
+                src={image}
+                alt={title}
+                width={960}
+                height={576}
+                sizes="(max-width: 1024px) 100vw, 60vw"
+                className="h-full w-full object-cover"
+              />
             ) : (
               <div className="flex h-full items-center justify-center text-sm font-semibold uppercase tracking-[0.25em] text-[#007c83]">
                 {config.title}

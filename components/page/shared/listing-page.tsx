@@ -1,9 +1,8 @@
-/* eslint-disable @next/next/no-img-element */
-
 import Link from "next/link";
 
 import { AppButtonLink } from "@/components/page/shared/app-button-link";
 import { EmptyStateCard } from "@/components/page/shared/empty-state-card";
+import { EntityImage } from "@/components/page/shared/entity-image";
 import { FilterSortPopover } from "@/components/page/shared/filter-sort-popover";
 import { PageIntro } from "@/components/page/shared/page-intro";
 import { buildLegacyListPath } from "@/lib/legacy-route";
@@ -115,14 +114,17 @@ export function ListingPage({
                     ].join(" ")}
                   >
                     {image ? (
-                      <img
+                      <EntityImage
                         src={image}
                         alt={title}
+                        width={420}
+                        height={320}
+                        sizes="(max-width: 768px) 100vw, (max-width: 1280px) 50vw, 33vw"
                         className={[
-                          "transition duration-500 group-hover:scale-105",
+                          "h-full w-full transition duration-500 group-hover:scale-105",
                           shouldContainImage
-                            ? "max-h-full max-w-full object-contain"
-                            : "h-full w-full object-cover",
+                            ? "object-contain"
+                            : "object-cover",
                         ].join(" ")}
                       />
                     ) : (

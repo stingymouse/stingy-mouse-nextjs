@@ -1068,110 +1068,107 @@ async function enrichRequestsWithEntityNames(requests: RequestRecord[]) {
         .map((entry) => [`${entry.brandId}:${entry.familyId}`, entry]),
     ).entries(),
   );
+  const entityLookups = Array.from(
+    new Map(
+      [
+        ...storedEntityReferenceEntries.map(([, reference]) => ({
+          type: reference.kind,
+          pkey: reference.entityId,
+        })),
+        ...entityReferenceEntries.map(([, reference]) => ({
+          type: reference.kind,
+          pkey: reference.entityId,
+        })),
+        ...directEntityReferenceEntries.map(([, reference]) => ({
+          type: reference.kind,
+          pkey: reference.entityId,
+        })),
+        ...brandIds.map((brandId) => ({
+          type: "brand" as const,
+          pkey: brandId,
+        })),
+      ].map((lookup) => [`${lookup.type}:${lookup.pkey}`, lookup]),
+    ).values(),
+  );
 
-  const [resolvedStoredEntityEntries, resolvedEntityEntries, resolvedDirectEntityEntries, resolvedBrandEntries, resolvedFamilyEntries] = await Promise.all([
-    Promise.all(
-      storedEntityReferenceEntries.map(async ([key, reference]) => {
-        try {
-          const response = await fetchBackendWithAuth<{ data?: EntityRecord }>(
-            "/search/type-pkey",
-            {
-              method: "POST",
-              body: JSON.stringify({
-                type: reference.kind,
-                pkey: reference.entityId,
-              }),
-            },
-          );
-          const entity = asRecord(unwrapBackendData(response));
-          return [key, entity ? resolveEntityTitle(entity, reference.entityId) : null] as const;
-        } catch {
-          return [key, null] as const;
-        }
-      }),
-    ),
-    Promise.all(
-      entityReferenceEntries.map(async ([key, reference]) => {
-        try {
-          const response = await fetchBackendWithAuth<{ data?: EntityRecord }>(
-            "/search/type-pkey",
-            {
-              method: "POST",
-              body: JSON.stringify({
-                type: reference.kind,
-                pkey: reference.entityId,
-              }),
-            },
-          );
-          const entity = asRecord(unwrapBackendData(response));
-          return [key, entity ? resolveEntityTitle(entity, reference.entityId) : null] as const;
-        } catch {
-          return [key, null] as const;
-        }
-      }),
-    ),
-    Promise.all(
-      directEntityReferenceEntries.map(async ([key, reference]) => {
-        try {
-          const response = await fetchBackendWithAuth<{ data?: EntityRecord }>(
-            "/search/type-pkey",
-            {
-              method: "POST",
-              body: JSON.stringify({
-                type: reference.kind,
-                pkey: reference.entityId,
-              }),
-            },
-          );
-          const entity = asRecord(unwrapBackendData(response));
-          return [key, entity ? resolveEntityTitle(entity, reference.entityId) : null] as const;
-        } catch {
-          return [key, null] as const;
-        }
-      }),
-    ),
+  const [entityLookupResponse, brandFamilyResponses] = await Promise.all([
+    entityLookups.length
+      ? fetchBackendWithAuth<{
+          data?: Array<{ type?: string; pkey?: string; entity?: EntityRecord | null }>;
+        }>("/search/type-pkeys", {
+          method: "POST",
+          body: JSON.stringify({
+            lookups: entityLookups,
+          }),
+        }).catch(() => ({ data: [] }))
+      : Promise.resolve({ data: [] as Array<{ type?: string; pkey?: string; entity?: EntityRecord | null }> }),
     Promise.all(
       brandIds.map(async (brandId) => {
         try {
-          const response = await fetchBackendWithAuth<{ data?: EntityRecord }>(
-            "/search/type-pkey",
-            {
-              method: "POST",
-              body: JSON.stringify({
-                type: "brand",
-                pkey: brandId,
-              }),
-            },
-          );
-          const entity = asRecord(unwrapBackendData(response));
-          return [brandId, entity ? resolveEntityTitle(entity, brandId) : null] as const;
-        } catch {
-          return [brandId, null] as const;
-        }
-      }),
-    ),
-    Promise.all(
-      familyLookups.map(async ([key, entry]) => {
-        try {
           const response = await fetchBackendWithAuth<{ data?: EntityRecord[] }>(
-            `/brand/families/${encodeURIComponent(entry.brandId)}`,
+            `/brand/families/${encodeURIComponent(brandId)}`,
           );
-          const families = unwrapBackendData(response) ?? [];
-          const familyRecord =
-            families.find((family) => resolveEntityId(family, "") === entry.familyId) ?? null;
-          return [key, familyRecord ? resolveEntityTitle(familyRecord, entry.familyId) : null] as const;
+          return [brandId, unwrapBackendData(response) ?? []] as const;
         } catch {
-          return [key, null] as const;
+          return [brandId, [] as EntityRecord[]] as const;
         }
       }),
     ),
   ]);
 
-  const storedEntityNameByReference = new Map<string, string | null>(resolvedStoredEntityEntries);
-  const entityNameByReference = new Map<string, string | null>(resolvedEntityEntries);
-  const directEntityNameByReference = new Map<string, string | null>(resolvedDirectEntityEntries);
-  const brandNameById = new Map<string, string | null>(resolvedBrandEntries);
-  const familyNameByKey = new Map<string, string | null>(resolvedFamilyEntries);
+  const entityLookupNameByKey = new Map<string, string | null>(
+    (unwrapBackendData(entityLookupResponse) ?? []).reduce<Array<[string, string | null]>>(
+      (entries, entry) => {
+        const type = typeof entry?.type === "string" ? entry.type : null;
+        const pkey = typeof entry?.pkey === "string" ? entry.pkey : null;
+        const entity = asRecord(entry?.entity ?? null);
+
+        if (!type || !pkey) {
+          return entries;
+        }
+
+        entries.push([
+          `${type}:${pkey}`,
+          entity ? resolveEntityTitle(entity, pkey) : null,
+        ]);
+        return entries;
+      },
+      [],
+    ),
+  );
+
+  const storedEntityNameByReference = new Map<string, string | null>(
+    storedEntityReferenceEntries.map(([key, reference]) => [
+      key,
+      entityLookupNameByKey.get(`${reference.kind}:${reference.entityId}`) ?? null,
+    ]),
+  );
+  const entityNameByReference = new Map<string, string | null>(
+    entityReferenceEntries.map(([key, reference]) => [
+      key,
+      entityLookupNameByKey.get(`${reference.kind}:${reference.entityId}`) ?? null,
+    ]),
+  );
+  const directEntityNameByReference = new Map<string, string | null>(
+    directEntityReferenceEntries.map(([key, reference]) => [
+      key,
+      entityLookupNameByKey.get(`${reference.kind}:${reference.entityId}`) ?? null,
+    ]),
+  );
+  const brandNameById = new Map<string, string | null>(
+    brandIds.map((brandId) => [brandId, entityLookupNameByKey.get(`brand:${brandId}`) ?? null]),
+  );
+  const familiesByBrandId = new Map<string, EntityRecord[]>(brandFamilyResponses);
+  const familyNameByKey = new Map<string, string | null>(
+    familyLookups.map(([key, entry]) => {
+      const familyRecord =
+        (familiesByBrandId.get(entry.brandId) ?? []).find(
+          (family) => resolveEntityId(family, "") === entry.familyId,
+        ) ?? null;
+
+      return [key, familyRecord ? resolveEntityTitle(familyRecord, entry.familyId) : null];
+    }),
+  );
 
   return requests.map((request) => {
     const summary = requestSummaries.get(request.pkey) ?? summarizeRequestRecord(request);
