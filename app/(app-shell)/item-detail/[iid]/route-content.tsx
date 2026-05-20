@@ -1,4 +1,4 @@
-import { ItemDetailPage, buildItemRecommendations } from "@/components/page/item/item-detail-page";
+import { buildItemRecommendations } from "@/components/page/item/item-detail-page";
 import { ItemDetailRouteClient } from "./item-detail-route-client";
 import {
   EntityExperienceBundle,

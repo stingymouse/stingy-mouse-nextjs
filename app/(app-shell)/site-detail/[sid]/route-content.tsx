@@ -1,4 +1,3 @@
-import { SiteDetailPage } from "@/components/page/site/site-detail-page";
 import { SiteDetailRouteClient } from "./site-detail-route-client";
 import {
   buildEntityKeywordCandidates,

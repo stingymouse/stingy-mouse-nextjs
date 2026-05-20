@@ -1,4 +1,3 @@
-import { EventListPage } from "@/components/page/event/event-list-page";
 import { EventListRouteClient } from "../event-list-route-client";
 import { getEventDetail, getEventsByRange } from "@/lib/stingy-mouse-api";
 import { redirect } from "next/navigation";

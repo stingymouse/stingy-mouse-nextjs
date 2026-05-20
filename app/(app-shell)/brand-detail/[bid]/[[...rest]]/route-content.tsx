@@ -1,4 +1,3 @@
-import { BrandDetailPage } from "@/components/page/brand/brand-detail-page";
 import { BrandDetailRouteClient } from "./brand-detail-route-client";
 import { getDefaultBrandFamilyId } from "@/components/page/brand/brand-detail-helpers";
 import {

@@ -69,14 +69,6 @@ function getPublishToggleLabel(kind: ManagedEntityKind, published: boolean) {
   return `${action} ${kind}`;
 }
 
-function buildCurrentPageLink(label: string) {
-  if (typeof window === "undefined") {
-    return label;
-  }
-
-  return `[${label}](${window.location.href})`;
-}
-
 function renderEditor(
   kind: ManagedEntityKind,
   entityId: string,

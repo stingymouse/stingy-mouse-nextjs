@@ -333,27 +333,6 @@ export function buildEntityKeywordCandidates(entity: EntityRecord | null) {
   return [...new Set(candidates)];
 }
 
-function hasTrendTimeline(payload: EntityRecord | null) {
-  return Boolean(
-    payload &&
-      "default" in payload &&
-      typeof payload.default === "object" &&
-      payload.default &&
-      "timelineData" in payload.default &&
-      Array.isArray(payload.default.timelineData) &&
-      payload.default.timelineData.length > 0,
-  );
-}
-
-function hasKeywordArticles(payload: EntityRecord | null) {
-  return Boolean(
-    payload &&
-      "articles" in payload &&
-      Array.isArray(payload.articles) &&
-      payload.articles.length > 0,
-  );
-}
-
 export function resolveEntityDescription(entity: EntityRecord) {
   return readString(entity, [
     "summary",

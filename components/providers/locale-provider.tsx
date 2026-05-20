@@ -29,15 +29,6 @@ export function LocaleProvider({
   );
 
   React.useEffect(() => {
-    const resolvedLocale =
-      readStoredLocale() ?? readDocumentLocale() ?? detectBrowserLocale();
-
-    setLocaleState((currentLocale) =>
-      currentLocale === resolvedLocale ? currentLocale : resolvedLocale,
-    );
-  }, []);
-
-  React.useEffect(() => {
     persistLocale(locale);
   }, [locale]);
 

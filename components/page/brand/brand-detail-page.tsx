@@ -30,7 +30,6 @@ import {
   EntityExperienceBundle,
   EntityRecord,
   StatsRecord,
-  resolveEntityId,
   resolveEntityImages,
   resolveEntityTitle,
 } from "@/lib/stingy-mouse-api";
