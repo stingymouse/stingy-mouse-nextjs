@@ -2477,6 +2477,7 @@ function handleNewsletterToggle(e: CheckboxChangeEvent) {
   const messageTab = (
     <SettingsMessagesPanel
       loading={Boolean(tabLoading.message)}
+      detailLoading={Boolean(tabLoading.messageDetail)}
       threads={threads}
       selectedThreadId={selectedThreadId}
       setSelectedThreadId={setSelectedThreadId}

@@ -210,6 +210,7 @@ export const commonZhHant = {
     messages: {
       threads: "對話串",
       loadingThreads: "正在載入對話串…",
+      loadingConversation: "正在載入對話內容…",
       noMessages: "目前沒有訊息。",
       conversationFallback: "對話",
       conversation: "對話內容",

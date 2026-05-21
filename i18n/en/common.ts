@@ -214,6 +214,7 @@ export const commonEn = {
     messages: {
       threads: "Threads",
       loadingThreads: "Loading threads…",
+      loadingConversation: "Loading conversation…",
       noMessages: "No messages yet.",
       conversationFallback: "Conversation",
       conversation: "Conversation",

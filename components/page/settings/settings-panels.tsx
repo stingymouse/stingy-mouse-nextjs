@@ -634,6 +634,7 @@ export function SettingsStatsPanel({
 
 export function SettingsMessagesPanel({
   loading,
+  detailLoading,
   threads,
   selectedThreadId,
   setSelectedThreadId,
@@ -647,6 +648,7 @@ export function SettingsMessagesPanel({
   formatDate,
 }: {
   loading: boolean;
+  detailLoading: boolean;
   threads: MessageThread[];
   selectedThreadId: string | null;
   setSelectedThreadId: (id: string) => void;
@@ -703,7 +705,13 @@ export function SettingsMessagesPanel({
           {settingsMessages.messages.conversation}
         </h3>
         <div className="mt-4 max-h-[28rem] space-y-4 overflow-y-auto rounded-2xl border border-slate-100 bg-white p-4">
-          {threadMessages.length > 0 ? (
+          {!selectedThreadId ? (
+            <Empty description={settingsMessages.messages.selectThread} />
+          ) : detailLoading ? (
+            <p className="text-sm text-slate-500">
+              {settingsMessages.messages.loadingConversation}
+            </p>
+          ) : threadMessages.length > 0 ? (
             threadMessages.map((entry) => {
               const selfAuthored = entry.sender_id === profileId;
 
@@ -717,7 +725,10 @@ export function SettingsMessagesPanel({
                       : "bg-[#f7fbfb] text-slate-700",
                   ].join(" ")}
                 >
-                  <p className="m-0">{entry.content ?? ""}</p>
+                  <MarkdownContent
+                    content={entry.content ?? ""}
+                    className="text-sm leading-6 text-inherit [&_p]:leading-6 [&_p+p]:mt-2"
+                  />
                   {entry.timestamp ? (
                     <p className="mt-2 text-xs uppercase tracking-[0.16em] text-slate-400">
                       {formatDate(entry.timestamp, locale)}
@@ -727,7 +738,7 @@ export function SettingsMessagesPanel({
               );
             })
           ) : (
-            <Empty description={settingsMessages.messages.selectThread} />
+            <Empty description={settingsMessages.messages.noMessages} />
           )}
         </div>
 
