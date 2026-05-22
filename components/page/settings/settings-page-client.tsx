@@ -35,7 +35,9 @@ import {
   SettingsStatsPanel,
   SettingsUnpublishedEntitiesPanel,
   SettingsUsersPanel,
+  SettingsWatchItemsPanel,
 } from "@/components/page/settings/settings-panels";
+import { WatchItemManagementPanel } from "@/components/page/settings/watch-item-management-panel";
 import { getCommonMessages } from "@/i18n/get-common-messages";
 import {
   SUPPORTED_LOCALES,
@@ -64,9 +66,7 @@ import {
 } from "@/components/page/settings/settings-page-client.helpers";
 import {
   EntityRecord,
-  resolveEntityDate,
   resolveEntityId,
-  resolveEntityImage,
   resolveEntityTitle,
 } from "@/lib/stingy-mouse-api";
 
@@ -569,44 +569,14 @@ export function SettingsPageClient({
     : null;
 
   const selectedWatchItemPanel = selectedWatchItem ? (
-    <div className="rounded-[1.25rem] border border-slate-100 bg-[#eef7fb] p-4">
-      <div className="flex flex-col gap-4 md:flex-row md:items-center">
-        <div className="flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-3xl bg-[#dff5f4]">
-          {resolveEntityImage(selectedWatchItem) ? (
-            <>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={resolveEntityImage(selectedWatchItem)}
-              alt={resolveEntityTitle(selectedWatchItem, "Selected item")}
-              className="h-full w-full object-cover"
-            />
-            </>
-          ) : (
-            <span className="text-xs uppercase tracking-[0.18em] text-slate-400">
-              No image
-            </span>
-          )}
-        </div>
-        <div className="min-w-0">
-          <h3 className="text-lg font-semibold text-slate-900">
-            {resolveEntityTitle(selectedWatchItem, "Selected item")}
-          </h3>
-          <p className="mt-2 text-sm text-slate-500">
-            {formatDate(resolveEntityDate(selectedWatchItem), locale) ?? ""}
-          </p>
-          <div className="mt-3 flex flex-wrap items-center gap-2">
-            <AppButtonLink href={`/item-detail/${encodeURIComponent(selectedWatchItemId ?? "")}`}>
-              {settingsMessages.itemCta}
-            </AppButtonLink>
-            {selectedWatchItemSubTab ? (
-              <span className="rounded-full bg-white px-3 py-1 text-xs font-medium text-slate-600 shadow-sm">
-                {selectedWatchItemSubTab}
-              </span>
-            ) : null}
-          </div>
-        </div>
-      </div>
-    </div>
+    <WatchItemManagementPanel
+      item={selectedWatchItem}
+      itemId={selectedWatchItemId ?? resolveEntityId(selectedWatchItem, "")}
+      activeSubTab={selectedWatchItemSubTab}
+      locale={locale}
+      settingsMessages={settingsMessages}
+      formatDate={formatDate}
+    />
   ) : null;
 
   const loadUnpublishedEntities = React.useEffectEvent(async () => {
@@ -2015,9 +1985,9 @@ function handleNewsletterToggle(e: CheckboxChangeEvent) {
           children: (
             <div className="space-y-6">
               {selectedWatchItemPanel}
-              <SettingsEntityListPanel
-                kind="item"
+              <SettingsWatchItemsPanel
                 items={watchItems}
+                selectedItemId={selectedWatchItemId}
                 locale={locale}
                 settingsMessages={settingsMessages}
                 formatDate={formatDate}
