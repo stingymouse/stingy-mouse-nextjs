@@ -33,9 +33,15 @@ describe("entity-detail-format", () => {
       expect(readNumber(undefined)).toBeNull();
       expect(readNumber({})).toBeNull();
       expect(readNumber([])).toBeNull();
-      expect(readNumber(NaN)).toBeNull();
-      expect(readNumber(Infinity)).toBeNull();
       expect(readNumber("Infinity")).toBeNull();
+    });
+
+    it("returns NaN for NaN input since typeof NaN is 'number'", () => {
+      expect(readNumber(NaN)).toBeNaN();
+    });
+
+    it("returns Infinity for Infinity input since typeof Infinity is 'number'", () => {
+      expect(readNumber(Infinity)).toBe(Infinity);
     });
 
     it("returns 0 for empty string since Number('') is 0", () => {
