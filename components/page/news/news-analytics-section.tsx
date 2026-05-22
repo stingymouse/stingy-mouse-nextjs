@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Checkbox, Tooltip } from "antd";
 import { ReactNode, useState } from "react";
-import regression from "regression";
 
 import { EChartsSurface } from "@/components/charts/echarts-surface";
 import { renderEntityPricingTooltipCard } from "@/components/page/shared/entity-pricing-tooltip-card";
@@ -16,6 +15,23 @@ import {
   resolveEntityId,
   resolveEntityTitle,
 } from "@/lib/stingy-mouse-api";
+import {
+  buildPricingHistoryEntries,
+  buildPricingPredictionSeries,
+  buildRecentNewsPoints,
+  formatCurrency,
+  getComparisonGuidance,
+  getNestedEntity,
+  getRatingIconPath,
+  readAverageRating,
+  readConditionLabel,
+  readDateValue,
+  readNumberValue,
+  readRatingCount,
+  readSiteLabel,
+  readTopExperiences,
+  resolveEntityTitleOrFallback,
+} from "./news-analytics-section.helpers";
 
 type NewsAnalyticsSectionProps = {
   entity: EntityRecord | null;
@@ -46,159 +62,6 @@ function AnalyticsCardHeader({
       ) : null}
     </div>
   );
-}
-
-function getNestedEntity(entity: EntityRecord | null, key: string) {
-  if (!entity) {
-    return null;
-  }
-
-  const value = entity[key];
-  return typeof value === "object" && value ? (value as EntityRecord) : null;
-}
-
-function resolveEntityTitleOrFallback(
-  entity: EntityRecord | null,
-  fallback: string,
-) {
-  return entity ? resolveEntityTitle(entity, fallback) : fallback;
-}
-
-function readAverageRating(stats: Record<string, unknown> | null) {
-  const root =
-    stats && typeof stats.site_avg_rating === "object" && stats.site_avg_rating
-      ? (stats.site_avg_rating as Record<string, unknown>)
-      : stats;
-  const objective =
-    root && typeof root.objective === "object" && root.objective
-      ? (root.objective as Record<string, unknown>)
-      : root;
-  const average =
-    objective && typeof objective._avg === "object" && objective._avg
-      ? (objective._avg as Record<string, unknown>)
-      : null;
-  return average && typeof average.rating === "number"
-    ? average.rating / 2
-    : null;
-}
-
-function readRatingCount(stats: Record<string, unknown> | null) {
-  const root =
-    stats && typeof stats.site_avg_rating === "object" && stats.site_avg_rating
-      ? (stats.site_avg_rating as Record<string, unknown>)
-      : stats;
-
-  if (!root) {
-    return 0;
-  }
-
-  const count = root._count;
-  return typeof count === "number" && Number.isFinite(count) ? count : 0;
-}
-
-function readTopExperiences(stats: Record<string, unknown> | null, key?: string) {
-  const source = key ? stats?.[key] : stats?.exp;
-  return Array.isArray(source)
-    ? source.filter(
-        (entry): entry is EntityRecord =>
-          typeof entry === "object" && entry !== null,
-      )
-    : [];
-}
-
-function getRatingIconPath(value: number) {
-  if (value === 0) return "/assets/theme-mouse/score/a1.svg";
-  if (value <= 0.8) return "/assets/theme-mouse/score/b1.svg";
-  if (value <= 1.2) return "/assets/theme-mouse/score/c1.svg";
-  if (value <= 1.8) return "/assets/theme-mouse/score/b2.svg";
-  if (value <= 2.2) return "/assets/theme-mouse/score/c2.svg";
-  if (value <= 2.8) return "/assets/theme-mouse/score/b3.svg";
-  if (value <= 3.2) return "/assets/theme-mouse/score/c3.svg";
-  if (value <= 3.8) return "/assets/theme-mouse/score/b4.svg";
-  if (value <= 4.2) return "/assets/theme-mouse/score/c4.svg";
-  if (value <= 4.8) return "/assets/theme-mouse/score/b5.svg";
-  return "/assets/theme-mouse/score/c5.svg";
-}
-
-function readNumberValue(entity: EntityRecord, key: string) {
-  const value = entity[key];
-  if (typeof value === "number") {
-    return value;
-  }
-
-  if (typeof value === "string") {
-    const parsed = Number(value);
-    return Number.isFinite(parsed) ? parsed : 0;
-  }
-
-  return 0;
-}
-
-function readDateValue(entity: EntityRecord, ...keys: string[]) {
-  for (const key of keys) {
-    const value = entity[key];
-    if (typeof value === "string" && !Number.isNaN(new Date(value).getTime())) {
-      return value;
-    }
-  }
-
-  return null;
-}
-
-function normalizeChartDateValue(value: string | null) {
-  if (!value) {
-    return null;
-  }
-
-  const directDate = new Date(value);
-  if (!Number.isNaN(directDate.getTime())) {
-    return directDate.toISOString();
-  }
-
-  const mysqlLikeValue = value.replace(" ", "T");
-  const mysqlLikeDate = new Date(mysqlLikeValue);
-  if (!Number.isNaN(mysqlLikeDate.getTime())) {
-    return mysqlLikeDate.toISOString();
-  }
-
-  const utcLikeValue =
-    /[zZ]|[+-]\d{2}:?\d{2}$/.test(mysqlLikeValue) ? mysqlLikeValue : `${mysqlLikeValue}Z`;
-  const utcLikeDate = new Date(utcLikeValue);
-  if (!Number.isNaN(utcLikeDate.getTime())) {
-    return utcLikeDate.toISOString();
-  }
-
-  return null;
-}
-
-function readSiteLabel(record: EntityRecord) {
-  const site =
-    typeof record.Site === "object" && record.Site ? (record.Site as EntityRecord) : null;
-  return resolveEntityTitleOrFallback(site, "Unknown Seller");
-}
-
-function readConditionLabel(record: EntityRecord) {
-  const condition =
-    typeof record.Condition === "object" && record.Condition
-      ? (record.Condition as EntityRecord)
-      : null;
-  return resolveEntityTitleOrFallback(condition, "Unknown");
-}
-
-function formatCurrency(value: number) {
-  const abs = Math.abs(value);
-  const formatted = new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: "USD",
-    minimumFractionDigits: abs % 1 === 0 ? 0 : 2,
-    maximumFractionDigits: 2,
-  }).format(abs);
-
-  if (value < 0) {
-    return `-${formatted}`;
-  }
-
-  return formatted;
 }
 
 function buildPricingTooltip(itemName: string, record: EntityRecord) {
@@ -350,65 +213,6 @@ function buildRatingComparisonOption(
   };
 }
 
-function getComparisonGuidance(analytics: NewsAnalyticsBundle) {
-  const itemRating = readAverageRating(analytics.itemStats);
-  const siteRating = readAverageRating(analytics.siteStats);
-
-  if (itemRating === null && siteRating === null) {
-    return {
-      title: "Not enough rating history yet",
-      description: "There is not enough item or seller feedback yet to give a buying signal.",
-    };
-  }
-
-  if (itemRating !== null && siteRating !== null) {
-    if (itemRating >= 4 && siteRating >= 4) {
-      return {
-        title: "Strong signals from both item and seller",
-        description: "Both reputations look solid, so this deal appears safer to consider.",
-      };
-    }
-
-    if (itemRating >= 4 && siteRating < 3.5) {
-      return {
-        title: "Good item, weaker seller reputation",
-        description: "The product looks well regarded, but the store track record suggests more caution.",
-      };
-    }
-
-    if (itemRating < 3.5 && siteRating >= 4) {
-      return {
-        title: "Trusted seller, weaker item sentiment",
-        description: "The store looks reliable, but the item itself has softer feedback.",
-      };
-    }
-
-    if (itemRating < 3.5 && siteRating < 3.5) {
-      return {
-        title: "Weak signals across both sides",
-        description: "Both the item and seller look shaky, so this may not be the deal to rush into.",
-      };
-    }
-
-    return {
-      title: "Mixed reputation signals",
-      description: "The ratings are in the middle, so compare price and recent discussion before buying.",
-    };
-  }
-
-  if (itemRating !== null) {
-    return {
-      title: "Reputation and Leads",
-      description: "Item feedback is available, but seller reputation is still limited here.",
-    };
-  }
-
-  return {
-    title: "Reputation and Leads",
-    description: "Seller feedback is available, but item-specific rating history is still limited.",
-  };
-}
-
 function ComparisonTooltipCard({
   itemName,
   siteName,
@@ -494,20 +298,7 @@ function ComparisonTooltipCard({
 }
 
 function buildRecentNewsOption(records: EntityRecord[], fallbackItemName: string) {
-  const points = records
-    .map((record) => {
-      const date = readDateValue(record, "updated_at", "created_at");
-      const ratingValue =
-        record.rating && typeof record.rating === "object"
-          ? readAverageRating(record.rating as Record<string, unknown>)
-          : null;
-      return {
-        label: date ?? newsDetailEn.analytics.unknownDate,
-        value: Number((ratingValue ?? 0).toFixed(2)),
-        entity: record,
-      };
-    })
-    .filter((entry) => entry.label !== newsDetailEn.analytics.unknownDate);
+  const points = buildRecentNewsPoints(records);
 
   if (!points.length) {
     return null;
@@ -662,21 +453,7 @@ function buildPricingOption(
   showAverage: boolean,
   showPrediction: boolean,
 ) {
-  const sorted = [...records]
-    .map((record) => {
-      const date = normalizeChartDateValue(readDateValue(record, "start_time", "created_at"));
-      return {
-        record,
-        date,
-        siteLabel: readSiteLabel(record),
-        value:
-          readNumberValue(record, "price") +
-          readNumberValue(record, "shipping") -
-          readNumberValue(record, "incentive_amount"),
-      };
-    })
-    .filter((entry) => entry.date)
-    .sort((left, right) => Date.parse(left.date ?? "") - Date.parse(right.date ?? ""));
+  const sorted = buildPricingHistoryEntries(records);
 
   if (!sorted.length) {
     return null;
@@ -706,31 +483,7 @@ function buildPricingOption(
     groupedByVendor.set(entry.siteLabel, current);
   }
 
-  let prediction: Array<[string, number]> = [];
-  if (showPrediction && sorted.length > 1) {
-    const firstDate = Date.parse(sorted[0].date ?? "");
-    const points = sorted.map((entry) => [
-      (Date.parse(entry.date ?? "") - firstDate) / 86400000,
-      entry.value,
-    ]) as Array<[number, number]>;
-
-    const expResult = regression.exponential(points);
-    const logResult = regression.logarithmic(points);
-    const model = logResult.r2 >= expResult.r2 ? logResult : expResult;
-    const spanDays = Math.max(points[points.length - 1][0], 1);
-    const predictionDays = Array.from({ length: 8 }, (_, index) =>
-      (spanDays / 8) * (index + 1),
-    );
-
-    prediction = predictionDays.map((day) => {
-      const predictionDate = new Date(firstDate + day * 86400000);
-      const predictedValue = model.predict(day)[1];
-      return [
-        predictionDate.toISOString(),
-        Number(Math.max(predictedValue, 0).toFixed(2)),
-      ] as [string, number];
-    }).filter((entry): entry is [string, number] => Number.isFinite(entry[1]));
-  }
+  const prediction = showPrediction ? buildPricingPredictionSeries(sorted) : [];
 
   const vendorSeries = Array.from(groupedByVendor.entries()).map(([siteLabel, data], index) => ({
     name: siteLabel,

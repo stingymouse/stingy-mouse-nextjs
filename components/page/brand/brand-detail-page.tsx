@@ -2,23 +2,16 @@ import { Button } from "antd";
 
 import { BrandAnalyticsSection } from "@/components/page/brand/brand-analytics-section";
 import { BrandFamilyPanel } from "@/components/page/brand/brand-family-panel";
-import {
-  buildBrandPath,
-  getDefaultBrandFamilyId,
-} from "@/components/page/brand/brand-detail-helpers";
 import { BrandInfoPanel } from "@/components/page/brand/brand-info-panel";
 import { BrandDiscussionPanel } from "@/components/page/brand/brand-discussion-panel";
 import { BrandDetailTabs } from "@/components/page/brand/brand-detail-tabs";
+import {
+  buildBrandDetailDerivedData,
+} from "@/components/page/brand/brand-detail-page.helpers";
 import { DetailHeroStats } from "@/components/page/shared/detail-hero-stats";
 import {
-  buildTrendOption,
-  readAggregateCount,
-  readAverageRating,
   readKeywordArticles,
-  readNumber,
-  readObject,
   readPublishedState,
-  readString,
 } from "@/components/page/shared/entity-detail-format";
 import { EntitySocialActions } from "@/components/page/shared/entity-social-actions";
 import { EntityGoogleTrendCard } from "@/components/page/shared/entity-google-trend-card";
@@ -53,14 +46,6 @@ type BrandDetailPageProps = {
   isPreview?: boolean;
 };
 
-function getHref(url: string | null) {
-  if (!url) {
-    return null;
-  }
-
-  return /^https?:\/\//i.test(url) ? url : `https://${url}`;
-}
-
 export function BrandDetailPage({
   entityId,
   entity,
@@ -81,57 +66,30 @@ export function BrandDetailPage({
 }: BrandDetailPageProps) {
   const title = entity ? resolveEntityTitle(entity, "Brand detail") : "Brand detail";
   const images = resolveEntityImages(entity);
-  const url = readString(entity, ["url"]);
-  const href = getHref(url);
-  const wikiTitle = readString(entity, ["wiki_query_title"]);
-  const crunchbaseTitle = readString(entity, ["crunchbase_query_title"]);
-  const wikiHref = wikiTitle
-    ? `https://en.wikipedia.org/wiki/${encodeURIComponent(wikiTitle)}`
-    : null;
-  const crunchbaseHref = crunchbaseTitle
-    ? `https://www.crunchbase.com/organization/${encodeURIComponent(crunchbaseTitle)}`
-    : title
-      ? `https://www.crunchbase.com/organization/${encodeURIComponent(title.toLowerCase())}`
-      : null;
-  const trendOption = buildTrendOption(trendData);
+  const {
+    href,
+    wikiHref,
+    crunchbaseHref,
+    trendOption,
+    activeTab,
+    familyHref,
+    discussionCount,
+    heroStats,
+  } = buildBrandDetailDerivedData({
+    entityId,
+    entity,
+    families,
+    selectedFamilyId,
+    selectedYear,
+    currentView,
+    trendData,
+    keywordNews,
+    title,
+  });
   const recentArticles = readKeywordArticles(keywordNews).slice(0, 8);
-  const social = readObject(entity, "social");
-  const siteRating = readAverageRating(social, "ratings");
-  const views = readObject(social, "views");
-  const watchers = readNumber(social?.watchings) ?? 0;
-  const likes = readNumber(social?.likecount) ?? 0;
-  const comments = readNumber(social?.commentcount) ?? 0;
-  const reviews = readAggregateCount(social, "ratings") ?? (readNumber(social?.reviewcount) ?? 0);
-  const viewCount = readNumber(views?.count) ?? 0;
-  const discussionCount = comments;
   const dimTargetId = `brand-detail-content-${entityId}`;
-  const heroStats = [
-    { label: "watching", value: watchers.toLocaleString(), kind: "watching" },
-    {
-      label: "rating",
-      value: siteRating !== null ? siteRating.toFixed(2) : "N/A",
-      kind: "rating",
-      count: reviews,
-    },
-    { label: "likes", value: likes.toLocaleString(), kind: "likes" },
-    { label: "comments", value: comments.toLocaleString(), kind: "comments" },
-    { label: "views", value: viewCount.toLocaleString(), kind: "views" },
-  ];
-  const activeTab =
-    currentView === "discussion"
-      ? "discussion"
-      : currentView === "analytics"
-        ? "analytics"
-        : "family";
   const showInteractivePanels = !isPreview;
   const isPublished = readPublishedState(entity);
-  const defaultFamilyId = getDefaultBrandFamilyId(families);
-  const familyHref = buildBrandPath(
-    entityId,
-    "family",
-    selectedFamilyId ?? defaultFamilyId,
-    selectedYear,
-  );
 
   return (
     <section className="relative">

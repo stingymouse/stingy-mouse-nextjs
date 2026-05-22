@@ -7,20 +7,17 @@ import { SiteDetailTabs } from "@/components/page/site/site-detail-tabs";
 import { SiteNewsPanel } from "@/components/page/site/site-news-panel";
 import { DetailHeroStats } from "@/components/page/shared/detail-hero-stats";
 import {
-  buildTrendOption,
-  readAggregateCount,
-  readAverageRating,
   readKeywordArticles,
-  readNumber,
-  readObject,
   readPublishedState,
-  readString,
 } from "@/components/page/shared/entity-detail-format";
 import { EntitySocialActions } from "@/components/page/shared/entity-social-actions";
 import { EntityGoogleTrendCard } from "@/components/page/shared/entity-google-trend-card";
 import { EntityImageCarousel } from "@/components/page/shared/entity-image-carousel";
 import { EntityManagementPanel } from "@/components/page/shared/entity-management-panel";
 import { EntityRecentArticlesCard } from "@/components/page/shared/entity-recent-articles-card";
+import {
+  buildSiteDetailDerivedData,
+} from "./site-detail-page.helpers";
 import {
   EntityExperienceBundle,
   EntityRecord,
@@ -50,14 +47,6 @@ type SiteDetailPageProps = {
   isPreview?: boolean;
 };
 
-function getSiteHref(url: string | null) {
-  if (!url) {
-    return null;
-  }
-
-  return /^https?:\/\//i.test(url) ? url : `https://${url}`;
-}
-
 export function SiteDetailPage({
   entityId,
   entity,
@@ -79,57 +68,20 @@ export function SiteDetailPage({
 }: SiteDetailPageProps) {
   const title = entity ? resolveEntityTitle(entity, "Site detail") : "Site detail";
   const images = resolveEntityImages(entity);
-  const url = readString(entity, ["url"]);
-  const href = getSiteHref(url);
-  const wikiTitle = readString(entity, ["wiki_query_title"]);
-  const wikiHref = wikiTitle
-    ? `https://en.wikipedia.org/wiki/${encodeURIComponent(wikiTitle)}`
-    : null;
-  const trendOption = buildTrendOption(trendData);
+  const {
+    href,
+    wikiHref,
+    trendOption,
+    heroStats,
+    activeTab,
+    discussionCount,
+  } = buildSiteDetailDerivedData({
+    entity,
+    currentView,
+    trendData,
+  });
   const recentArticles = readKeywordArticles(keywordNews).slice(0, 8);
-  const social = readObject(entity, "social");
-  const views = readObject(social, "views");
-  const commentCount = readNumber(social?.commentcount) ?? 0;
-  const discussionCount = commentCount;
-  const reviewCount = readAggregateCount(social, "ratings") ?? (readNumber(social?.reviewcount) ?? 0);
   const dimTargetId = `site-detail-content-${entityId}`;
-  const heroStats = [
-    {
-      label: "watching",
-      value: (readNumber(social?.watchings) ?? 0).toLocaleString(),
-      kind: "watching",
-    },
-    {
-      label: "rating",
-      value: (() => {
-        const rating = readAverageRating(social, "ratings");
-        return rating !== null ? rating.toFixed(2) : "N/A";
-      })(),
-      kind: "rating",
-      count: reviewCount,
-    },
-    {
-      label: "likes",
-      value: (readNumber(social?.likecount) ?? 0).toLocaleString(),
-      kind: "likes",
-    },
-    {
-      label: "comments",
-      value: commentCount.toLocaleString(),
-      kind: "comments",
-    },
-    {
-      label: "views",
-      value: (readNumber(views?.count) ?? 0).toLocaleString(),
-      kind: "views",
-    },
-  ];
-  const activeTab =
-    currentView === "discussion"
-      ? "discussion"
-      : currentView === "analytics"
-        ? "analytics"
-        : "news";
   const showInteractivePanels = !isPreview;
   const isPublished = readPublishedState(entity);
 

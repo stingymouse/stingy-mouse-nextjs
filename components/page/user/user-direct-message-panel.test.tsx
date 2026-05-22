@@ -1,0 +1,148 @@
+import React from "react";
+import { render, screen, waitFor } from "@testing-library/react";
+import { describe, expect, it, vi, beforeEach } from "vitest";
+
+import { UserDirectMessagePanel } from "./user-direct-message-panel";
+
+const {
+  useAuthMock,
+  useLocaleMock,
+  fetchBackendWithAuthMock,
+  unwrapBackendDataMock,
+  messageSuccessMock,
+  messageErrorMock,
+} = vi.hoisted(() => ({
+  useAuthMock: vi.fn(),
+  useLocaleMock: vi.fn(),
+  fetchBackendWithAuthMock: vi.fn(),
+  unwrapBackendDataMock: vi.fn((value: { data?: unknown }) => value.data),
+  messageSuccessMock: vi.fn(),
+  messageErrorMock: vi.fn(),
+}));
+
+vi.mock("antd", () => {
+  const TextArea = ({
+    value,
+    onChange,
+    placeholder,
+    rows,
+  }: {
+    value?: string;
+    onChange?: (event: { target: { value: string } }) => void;
+    placeholder?: string;
+    rows?: number;
+  }) => (
+    <textarea
+      value={value}
+      onChange={(event) => onChange?.({ target: { value: event.target.value } })}
+      placeholder={placeholder}
+      rows={rows}
+    />
+  );
+
+  return {
+    Button: ({
+      children,
+      onClick,
+      loading,
+    }: {
+      children?: React.ReactNode;
+      onClick?: () => void;
+      loading?: boolean;
+    }) => (
+      <button type="button" onClick={onClick} data-loading={loading ? "true" : "false"}>
+        {children}
+      </button>
+    ),
+    Input: { TextArea },
+    message: {
+      success: messageSuccessMock,
+      error: messageErrorMock,
+    },
+  };
+});
+
+vi.mock("next/link", () => ({
+  default: ({
+    href,
+    children,
+    ...props
+  }: React.AnchorHTMLAttributes<HTMLAnchorElement> & { href: string }) => (
+    <a href={href} {...props}>
+      {children}
+    </a>
+  ),
+}));
+
+vi.mock("@/components/providers/auth-provider", () => ({
+  useAuth: () => useAuthMock(),
+}));
+
+vi.mock("@/components/providers/locale-provider", () => ({
+  useLocale: () => useLocaleMock(),
+}));
+
+vi.mock("@/lib/auth-backend-client", () => ({
+  fetchBackendWithAuth: (...args: unknown[]) => fetchBackendWithAuthMock(...args),
+  unwrapBackendData: (value: unknown) => unwrapBackendDataMock(value as { data?: unknown }),
+}));
+
+describe("UserDirectMessagePanel", () => {
+  beforeEach(() => {
+    useAuthMock.mockReset();
+    useLocaleMock.mockReset();
+    fetchBackendWithAuthMock.mockReset();
+    unwrapBackendDataMock.mockClear();
+    messageSuccessMock.mockReset();
+    messageErrorMock.mockReset();
+    useLocaleMock.mockReturnValue({ locale: "en" });
+  });
+
+  it("shows the sign-in prompt when the viewer is signed out", () => {
+    useAuthMock.mockReturnValue({
+      profile: null,
+      loading: false,
+    });
+
+    render(<UserDirectMessagePanel userId="user-2" userName="Alex" />);
+
+    expect(screen.getByText(/Sign in to message Alex\./i)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /open login/i })).toHaveAttribute("href", "/login");
+  });
+
+  it("loads and renders markdown messages for authenticated users", async () => {
+    useAuthMock.mockReturnValue({
+      profile: { pkey: "self-1" },
+      loading: false,
+    });
+    fetchBackendWithAuthMock.mockResolvedValue({
+      data: [
+        {
+          pkey: "message-1",
+          content: "**Hello** [site](https://example.com)",
+          sender_id: "self-1",
+          timestamp: "2026-05-21T10:00:00.000Z",
+        },
+      ],
+    });
+
+    render(<UserDirectMessagePanel userId="user-2" userName="Alex" />);
+
+    await waitFor(() => {
+      expect(fetchBackendWithAuthMock).toHaveBeenCalledWith(
+        "/user-message/detail",
+        expect.objectContaining({
+          method: "POST",
+        }),
+      );
+    });
+
+    const boldText = await screen.findByText("Hello");
+    const link = screen.getByRole("link", { name: "site" });
+
+    expect(boldText.tagName).toBe("STRONG");
+    expect(link).toHaveAttribute("href", "https://example.com");
+    expect(link).toHaveAttribute("target", "_blank");
+    expect(messageErrorMock).not.toHaveBeenCalled();
+  });
+});

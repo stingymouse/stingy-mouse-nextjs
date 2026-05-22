@@ -40,7 +40,7 @@ export function buildBrandPath(
     return `/${parts.join("/")}`;
   }
 
-  const routeView = view === "analytics" ? "analystics" : view;
+  const routeView = view === "analytics" ? "analytics" : view;
   return `/brand-detail/${encodeURIComponent(entityId)}/${routeView}`;
 }
 

@@ -10,6 +10,14 @@ import { useLocale } from "@/components/providers/locale-provider";
 import { PageIntro } from "@/components/page/shared/page-intro";
 import { getAppMessages } from "@/i18n/get-app-messages";
 import { fetchBackendWithAuth, unwrapBackendData } from "@/lib/auth-backend-client";
+import {
+  buildRequestSubmissionPayload,
+  mergeSelectedLookupOption,
+  resolveLookupOption,
+  type BrandOptionRecord,
+  type LookupOption,
+  type RequestFormValues,
+} from "./request-page-client.helpers";
 
 type RequestPageClientProps = {
   initialType: string;
@@ -25,58 +33,6 @@ type RequestRecord = {
   completed?: boolean;
   reviewer_comment?: string | null;
 };
-
-type RequestFormValues = {
-  type: string;
-  description: string;
-  brand?: string;
-};
-
-type BrandOptionRecord = Record<string, unknown>;
-
-type LookupOption = {
-  value: string;
-  label: string;
-};
-
-function resolveLookupOption(record: BrandOptionRecord): LookupOption | null {
-  const value = typeof record.pkey === "string" && record.pkey.trim() ? record.pkey.trim() : null;
-  if (!value) {
-    return null;
-  }
-
-  const label =
-    (typeof record.name === "string" && record.name.trim() ? record.name.trim() : null) ??
-    value;
-
-  return { value, label };
-}
-
-function mergeSelectedLookupOption(
-  selectedValue: string | undefined,
-  current: LookupOption[],
-  incoming: LookupOption[],
-) {
-  if (!selectedValue) {
-    return incoming;
-  }
-
-  const selectedOption =
-    incoming.find((option) => option.value === selectedValue) ??
-    current.find((option) => option.value === selectedValue);
-
-  return selectedOption
-    ? [selectedOption, ...incoming.filter((option) => option.value !== selectedOption.value)]
-    : incoming;
-}
-
-function buildCurrentPageLink(label: string) {
-  if (typeof window === "undefined") {
-    return label;
-  }
-
-  return `[${label}](${window.location.href})`;
-}
 
 export function RequestPageClient({
   initialType,
@@ -213,34 +169,15 @@ export function RequestPageClient({
     setSubmitting(true);
 
     try {
-      const selectedBrand =
-        values.brand
-          ? brandOptions.find((option) => option.value === values.brand) ?? null
-          : null;
-      const description =
-        values.type === "family" && selectedBrand
-          ? [
-              `${messages.brandLinkedPrefix}${selectedBrand.label} (${selectedBrand.value})`,
-              `Page: ${buildCurrentPageLink(selectedBrand.label)}`,
-              "",
-              values.description,
-            ].join("\n")
-          : [
-              `Page: ${buildCurrentPageLink("Request page")}`,
-              "",
-              values.description,
-            ].join("\n");
+      const payload = buildRequestSubmissionPayload({
+        values,
+        brandOptions,
+        brandLinkedPrefix: messages.brandLinkedPrefix,
+      });
 
       await fetchBackendWithAuth("/request/create", {
         method: "POST",
-        body: JSON.stringify({
-          type: values.type,
-          title:
-            values.type === "family" && selectedBrand
-              ? `Request to change: ${selectedBrand.label}`
-              : `Request: ${values.type}`,
-          description,
-        }),
+        body: JSON.stringify(payload),
       });
 
       message.success(messages.submitSuccess);

@@ -6,7 +6,13 @@ import {
   getDefaultBrandFamilyId,
 } from "@/components/page/brand/brand-detail-helpers";
 import { BrandItemCardGrid } from "@/components/page/brand/brand-item-card-grid";
-import { EntityRecord, resolveEntityTitle } from "@/lib/stingy-mouse-api";
+import {
+  groupBrandFamilyItemsByYear,
+  resolveInitialBrandFamilyYear,
+  sortBrandFamilyItems,
+  sortBrandFamilyYears,
+} from "@/components/page/brand/brand-family-panel.helpers";
+import { EntityRecord } from "@/lib/stingy-mouse-api";
 
 type BrandFamilyPanelProps = {
   entityId: string;
@@ -25,43 +31,10 @@ export function BrandFamilyPanel({
 }: BrandFamilyPanelProps) {
   const familyTree = buildBrandFamilyTree(families);
   const activeFamilyId = selectedFamilyId ?? getDefaultBrandFamilyId(families);
-  const visibleItems = [...familyItems].sort((left, right) => {
-    const leftYear =
-      "year" in left && (typeof left.year === "number" || typeof left.year === "string")
-        ? Number(left.year)
-        : Number.NEGATIVE_INFINITY;
-    const rightYear =
-      "year" in right && (typeof right.year === "number" || typeof right.year === "string")
-        ? Number(right.year)
-        : Number.NEGATIVE_INFINITY;
-
-    if (leftYear !== rightYear) {
-      return rightYear - leftYear;
-    }
-
-    return resolveEntityTitle(left, "").localeCompare(resolveEntityTitle(right, ""));
-  });
-  const itemsByYear = visibleItems.reduce<Record<string, EntityRecord[]>>((acc, item) => {
-    const year =
-      "year" in item && (typeof item.year === "number" || typeof item.year === "string")
-        ? String(item.year)
-        : "Unknown";
-    acc[year] = acc[year] ? [...acc[year], item] : [item];
-    return acc;
-  }, {});
-  const years = Object.keys(itemsByYear).sort((left, right) => {
-    if (left === "Unknown") {
-      return 1;
-    }
-
-    if (right === "Unknown") {
-      return -1;
-    }
-
-    return Number(right) - Number(left);
-  });
-  const initialYear =
-    selectedYear && itemsByYear[selectedYear] ? selectedYear : (years[0] ?? null);
+  const visibleItems = sortBrandFamilyItems(familyItems);
+  const itemsByYear = groupBrandFamilyItemsByYear(visibleItems);
+  const years = sortBrandFamilyYears(itemsByYear);
+  const initialYear = resolveInitialBrandFamilyYear(selectedYear, itemsByYear, years);
 
   return (
     <div className="space-y-8">

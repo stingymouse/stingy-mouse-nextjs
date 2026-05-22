@@ -9,9 +9,6 @@ import {
 } from "@/components/page/item/item-detail-panels";
 import { DetailHeroStats } from "@/components/page/shared/detail-hero-stats";
 import {
-  formatPrice,
-  readAggregateCount,
-  readNumber,
   readPublishedState,
 } from "@/components/page/shared/entity-detail-format";
 import { EntitySocialActions } from "@/components/page/shared/entity-social-actions";
@@ -19,10 +16,18 @@ import { EntityImageCarousel } from "@/components/page/shared/entity-image-carou
 import { EntityManagementPanel } from "@/components/page/shared/entity-management-panel";
 import { MarkdownContent } from "@/components/page/shared/markdown-content";
 import {
+  buildItemHeroStats,
+  buildLatestItemNewsSummary,
+  looksLikeHtml,
+  parseResourceLinks,
+  readItemSocialSummary,
+  readNestedEntity,
+  resolveItemActiveTab,
+} from "./item-detail-page.helpers";
+import {
   EntityExperienceBundle,
   ItemAnalyticsBundle,
   EntityRecord,
-  formatDateLabel,
   getItemRecommend,
   resolveEntityId,
   resolveEntityImages,
@@ -40,44 +45,6 @@ type ItemDetailPageProps = {
   currentNewsPage: number;
   isPreview?: boolean;
 };
-
-function readNestedEntity(entity: EntityRecord | null, key: string) {
-  if (!entity) {
-    return null;
-  }
-
-  const value = entity[key];
-  return typeof value === "object" && value ? (value as EntityRecord) : null;
-}
-
-function parseResourceLinks(value: unknown) {
-  if (typeof value !== "string" || !value.trim()) {
-    return [];
-  }
-
-  try {
-    const parsed = JSON.parse(value);
-    if (!Array.isArray(parsed)) {
-      return [];
-    }
-
-    return parsed.filter(
-      (item): item is { title: string; link: string } =>
-        typeof item === "object" &&
-        item !== null &&
-        "title" in item &&
-        typeof item.title === "string" &&
-        "link" in item &&
-        typeof item.link === "string",
-    );
-  } catch {
-    return [];
-  }
-}
-
-function looksLikeHtml(value: string) {
-  return /<\/?[a-z][\s\S]*>/i.test(value);
-}
 
 export function ItemDetailPage({
   entityId,
@@ -98,10 +65,7 @@ export function ItemDetailPage({
       ? entity.description
       : "No item description is available yet.";
   const media = resolveEntityImages(entity);
-  const social =
-    entity && typeof entity.social === "object" && entity.social
-      ? (entity.social as EntityRecord)
-      : null;
+  const { discussionCount } = readItemSocialSummary(entity);
   const year =
     entity &&
     (typeof entity.year === "string" || typeof entity.year === "number")
@@ -113,96 +77,14 @@ export function ItemDetailPage({
   const barcode = entity && typeof entity.barcode === "string" ? entity.barcode : null;
   const brandId = brand ? resolveEntityId(brand, "") : "";
   const familyId = family ? resolveEntityId(family, "") : "";
-  const views =
-    social &&
-    typeof social.views === "object" &&
-    social.views &&
-    "count" in social.views
-      ? readNumber((social.views as { count?: unknown }).count)
-      : null;
-  const rating =
-    social &&
-    typeof social.ratings === "object" &&
-    social.ratings &&
-    "_avg" in social.ratings &&
-    typeof social.ratings._avg === "object" &&
-    social.ratings._avg &&
-    "rating" in social.ratings._avg
-      ? readNumber((social.ratings._avg as { rating?: unknown }).rating)
-      : null;
-  const commentCount = readNumber(social?.commentcount) ?? 0;
-  const discussionCount = commentCount;
-  const ratingsRecord =
-    social && typeof social.ratings === "object" && social.ratings
-      ? (social.ratings as EntityRecord)
-      : null;
-  const reviewCount =
-    readAggregateCount(ratingsRecord) ??
-    (readNumber(social?.reviewcount) ?? 0);
-  const heroStats = [
-    {
-      label: "watching",
-      value: (readNumber(social?.watchings) ?? 0).toLocaleString(),
-      kind: "watching",
-    },
-    {
-      label: "rating",
-      value: rating !== null ? (rating / 2).toFixed(2) : "N/A",
-      kind: "rating",
-      count: reviewCount,
-    },
-    {
-      label: "likes",
-      value: (readNumber(social?.likecount) ?? 0).toLocaleString(),
-      kind: "likes",
-    },
-    {
-      label: "comments",
-      value: commentCount.toLocaleString(),
-      kind: "comments",
-    },
-    {
-      label: "views",
-      value: (views ?? 0).toLocaleString(),
-      kind: "views",
-    },
-  ];
-  const activeTab =
-    currentView === "analytics"
-      ? "analytics"
-      : currentView === "news"
-        ? "news"
-        : currentView === "resources"
-          ? "resources"
-        : "discussion";
+  const heroStats = buildItemHeroStats(entity);
+  const activeTab = resolveItemActiveTab(currentView);
   const showInteractivePanels = !isPreview;
   const isPublished = readPublishedState(entity);
   const resources = parseResourceLinks(entity?.resources);
   const dimTargetId = `item-detail-content-${entityId}`;
-  const relatedNews =
-    entity && Array.isArray(entity.News)
-      ? entity.News.filter(
-          (entry): entry is EntityRecord => typeof entry === "object" && entry !== null,
-        )
-      : [];
-  const latestNews = relatedNews[0] ?? null;
-  const latestNewsId = latestNews ? resolveEntityId(latestNews, "") : "";
-  const latestNewsPrice =
-    latestNews &&
-    typeof latestNews.price === "number" &&
-    typeof latestNews.shipping === "number"
-      ? formatPrice(
-          latestNews.price +
-            latestNews.shipping -
-            (typeof latestNews.incentive_amount === "number"
-              ? latestNews.incentive_amount
-              : 0),
-        )
-      : null;
-  const latestNewsUpdated =
-    latestNews && typeof latestNews.updated_at === "string"
-      ? formatDateLabel(latestNews.updated_at)
-      : null;
+  const { latestNews, latestNewsId, latestNewsPrice, latestNewsUpdated } =
+    buildLatestItemNewsSummary(entity);
   const ebayCards = recommendations.slice(0, 6);
   const descriptionBlockClasses = [
     "policy-prose max-w-none overflow-auto text-[15px] leading-7 text-[#24484e]",

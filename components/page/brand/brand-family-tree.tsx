@@ -4,6 +4,12 @@ import React from "react";
 import { Input, Tree } from "antd";
 import { useRouter } from "next/navigation";
 import type { DataNode } from "antd/es/tree";
+import {
+  buildBrandFamilyPath,
+  buildBrandFamilySelectionHref,
+  buildExpandedKeys,
+  familyKey,
+} from "./brand-family-tree.helpers";
 
 type BrandFamilyTreeFamily = {
   id: string;
@@ -23,22 +29,6 @@ type BrandTreeDataNode = DataNode & {
   children?: BrandTreeDataNode[];
 };
 
-function buildBrandFamilyPath(
-  entityId: string,
-  familyId: string,
-) {
-  const parts = ["brand-detail", encodeURIComponent(entityId), "family", encodeURIComponent(familyId)];
-  return `/${parts.join("/")}`;
-}
-
-function buildBrandRootPath(entityId: string) {
-  return `/brand-detail/${encodeURIComponent(entityId)}`;
-}
-
-function familyKey(familyId: string) {
-  return `family:${familyId}`;
-}
-
 export function BrandFamilyTree({
   entityId,
   families,
@@ -49,31 +39,6 @@ export function BrandFamilyTree({
   const [userExpandedKeys, setUserExpandedKeys] = React.useState<string[]>([]);
 
   const searchTerm = searchValue.trim().toLowerCase();
-
-  const searchExpandedKeys = React.useMemo(() => {
-    if (!searchTerm) {
-      return [];
-    }
-
-    const expanded = new Set<string>();
-
-    const visit = (nodes: BrandFamilyTreeFamily[], parents: string[]) => {
-      for (const node of nodes) {
-        const nextParents = [...parents, familyKey(node.id)];
-
-        if (node.title.toLowerCase().includes(searchTerm)) {
-          nextParents.forEach((key) => expanded.add(key));
-        }
-
-        if (node.children?.length) {
-          visit(node.children, nextParents);
-        }
-      }
-    };
-
-    visit(families, []);
-    return [...expanded];
-  }, [families, searchTerm]);
 
   const treeData = React.useMemo<BrandTreeDataNode[]>(
     () =>
@@ -103,12 +68,9 @@ export function BrandFamilyTree({
               onClick={(event) => {
                 event.preventDefault();
                 event.stopPropagation();
-                router.push(
-                  selectedFamilyId === family.id
-                    ? buildBrandRootPath(entityId)
-                    : buildBrandFamilyPath(entityId, family.id),
-                  { scroll: false },
-                );
+                router.push(buildBrandFamilySelectionHref(entityId, selectedFamilyId, family.id), {
+                  scroll: false,
+                });
               }}
               onKeyDown={(event) => {
                 if (event.key !== "Enter" && event.key !== " ") {
@@ -117,12 +79,9 @@ export function BrandFamilyTree({
 
                 event.preventDefault();
                 event.stopPropagation();
-                router.push(
-                  selectedFamilyId === family.id
-                    ? buildBrandRootPath(entityId)
-                    : buildBrandFamilyPath(entityId, family.id),
-                  { scroll: false },
-                );
+                router.push(buildBrandFamilySelectionHref(entityId, selectedFamilyId, family.id), {
+                  scroll: false,
+                });
               }}
             >
               {textBlock}
@@ -144,47 +103,14 @@ export function BrandFamilyTree({
     return [];
   }, [selectedFamilyId]);
 
-  const selectedPathKeys = React.useMemo(() => {
-    if (!selectedFamilyId) {
-      return [];
-    }
-
-    const keys: string[] = [];
-
-    const visit = (nodes: BrandFamilyTreeFamily[], parents: string[]) => {
-      for (const node of nodes) {
-        const nextParents = [...parents, familyKey(node.id)];
-
-        if (node.id === selectedFamilyId) {
-          keys.push(...nextParents);
-          return true;
-        }
-
-        if (node.children?.length && visit(node.children, nextParents)) {
-          return true;
-        }
-      }
-
-      return false;
-    };
-
-    visit(families, []);
-    return keys;
-  }, [families, selectedFamilyId]);
-
-  const rootExpandedKeys = React.useMemo(
-    () => families.map((family) => familyKey(family.id)),
-    [families],
-  );
-
   const expandedKeys = React.useMemo(() => {
-    const merged = new Set<string>([
-      ...rootExpandedKeys,
-      ...selectedPathKeys,
-      ...(searchTerm ? searchExpandedKeys : userExpandedKeys),
-    ]);
-    return [...merged];
-  }, [rootExpandedKeys, searchExpandedKeys, searchTerm, selectedPathKeys, userExpandedKeys]);
+    return buildExpandedKeys({
+      families,
+      selectedFamilyId,
+      rawSearchTerm: searchValue,
+      userExpandedKeys,
+    });
+  }, [families, searchValue, selectedFamilyId, userExpandedKeys]);
 
   return (
     <div className="border border-[#d4f1f1] bg-[linear-gradient(180deg,#fdffff,#f2fbfb)] p-4">
@@ -208,9 +134,7 @@ export function BrandFamilyTree({
               ? ((info.node as { familyId?: string }).familyId ?? null)
               : null;
           const href = familyId
-            ? selectedFamilyId === familyId
-              ? buildBrandRootPath(entityId)
-              : buildBrandFamilyPath(entityId, familyId)
+            ? buildBrandFamilySelectionHref(entityId, selectedFamilyId, familyId)
             : null;
           if (href) {
             router.push(href, { scroll: false });

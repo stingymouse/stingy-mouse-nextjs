@@ -3,6 +3,11 @@
 import Link from "next/link";
 
 import { EntityRecord, resolveEntityId, resolveEntityImage, resolveEntityTitle } from "@/lib/stingy-mouse-api";
+import {
+  buildAllCategoriesHref,
+  buildCategoryHref,
+  buildCategoryTree,
+} from "./site-category-section.helpers";
 
 type SiteCategorySectionProps = {
   entityId: string;
@@ -10,36 +15,6 @@ type SiteCategorySectionProps = {
   selectedCategory: EntityRecord | null;
   selectedItems: EntityRecord[];
 };
-
-function buildCategoryTree(categories: EntityRecord[]) {
-  const byId = new Map<string, EntityRecord & { children: Array<EntityRecord & { children: EntityRecord[] }> }>();
-
-  categories.forEach((category) => {
-    byId.set(resolveEntityId(category), {
-      ...category,
-      children: [],
-    });
-  });
-
-  const roots: Array<EntityRecord & { children: EntityRecord[] }> = [];
-
-  byId.forEach((category) => {
-    const parent =
-      typeof category.parent_pkey === "string" && category.parent_pkey
-        ? byId.get(category.parent_pkey)
-        : null;
-
-    if (parent) {
-      parent.children.push(category);
-    } else {
-      roots.push(category);
-    }
-  });
-
-  return roots.sort((left, right) =>
-    resolveEntityTitle(left, "Category").localeCompare(resolveEntityTitle(right, "Category")),
-  );
-}
 
 function renderCategoryLinks(
   entityId: string,
@@ -54,7 +29,7 @@ function renderCategoryLinks(
     return (
       <div key={id} className="space-y-3">
         <Link
-          href={`/site-detail/${encodeURIComponent(entityId)}/categories?cid=${encodeURIComponent(id)}`}
+          href={buildCategoryHref(entityId, id)}
           className={[
             "block border px-4 py-3 text-sm font-medium transition",
             depth > 0 ? "ml-4" : "",
@@ -92,7 +67,7 @@ export function SiteCategorySection({
         {tree.length ? (
           <div className="mt-5 space-y-3">
             <Link
-              href={`/site-detail/${encodeURIComponent(entityId)}/categories`}
+              href={buildAllCategoriesHref(entityId)}
               className={[
                 "block border px-4 py-3 text-sm font-medium transition",
                 !selectedId

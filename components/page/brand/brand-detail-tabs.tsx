@@ -20,7 +20,7 @@ function buildBrandPath(
   entityId: string,
   view: "discussion" | "analytics",
 ) {
-  const routeView = view === "analytics" ? "analystics" : view;
+  const routeView = view === "analytics" ? "analytics" : view;
   return `/brand-detail/${encodeURIComponent(entityId)}/${routeView}`;
 }
 

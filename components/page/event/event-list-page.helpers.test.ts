@@ -1,0 +1,78 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  buildCalendarDays,
+  buildCurrentMonthEvents,
+  buildDayEvents,
+  formatEventDate,
+  formatMonthPath,
+  isSameCalendarDay,
+  readEventUser,
+  startOfGrid,
+} from "./event-list-page.helpers";
+
+describe("event-list-page helpers", () => {
+  it("builds month navigation and calendar grid boundaries", () => {
+    const monthDate = new Date("2026-05-15T12:00:00.000Z");
+
+    expect(formatMonthPath(monthDate)).toBe("/event-list/2026-05");
+    expect(startOfGrid(monthDate).toISOString().slice(0, 10)).toBe("2026-04-26");
+
+    const days = buildCalendarDays(monthDate);
+    expect(days).toHaveLength(42);
+    expect(days[0]?.toISOString().slice(0, 10)).toBe("2026-04-26");
+    expect(days[41]?.toISOString().slice(0, 10)).toBe("2026-06-06");
+  });
+
+  it("groups events by start day and ignores invalid dates", () => {
+    expect(
+      buildDayEvents([
+        { pkey: "event-1", start_time: "2026-05-03T10:00:00.000Z" },
+        { pkey: "event-2", start_time: "2026-05-03T12:00:00.000Z" },
+        { pkey: "event-3", start_time: "invalid" },
+      ]),
+    ).toEqual({
+      "2026-05-03": [
+        { pkey: "event-1", start_time: "2026-05-03T10:00:00.000Z" },
+        { pkey: "event-2", start_time: "2026-05-03T12:00:00.000Z" },
+      ],
+    });
+  });
+
+  it("filters current-month events and sorts them by start time", () => {
+    const events = buildCurrentMonthEvents(
+      [
+        { pkey: "event-3", start_time: "2026-05-20T08:00:00.000Z" },
+        { pkey: "event-1", start_time: "2026-05-02T08:00:00.000Z" },
+        { pkey: "event-2", start_time: "2026-04-30T23:59:59.000Z" },
+        { pkey: "event-4", start_time: "2026-05-02T06:00:00.000Z" },
+        { pkey: "event-5", start_time: "2026-06-01T00:00:00.000Z" },
+      ],
+      new Date("2026-05-15T12:00:00.000Z"),
+    );
+
+    expect(events.map((event) => event.pkey)).toEqual(["event-4", "event-1", "event-3"]);
+  });
+
+  it("formats event timestamps and reads nested event users", () => {
+    expect(formatEventDate("2026-05-21T15:30:00.000Z", "en")).toMatch(/May/);
+    expect(formatEventDate("invalid", "en")).toBeNull();
+    expect(
+      isSameCalendarDay(
+        new Date(2026, 4, 21, 0, 0, 0),
+        new Date(2026, 4, 21, 23, 59, 59),
+      ),
+    ).toBe(true);
+    expect(
+      readEventUser({
+        User: {
+          pkey: "user-1",
+          name: "Alice",
+        },
+      }),
+    ).toEqual({
+      pkey: "user-1",
+      name: "Alice",
+    });
+  });
+});
