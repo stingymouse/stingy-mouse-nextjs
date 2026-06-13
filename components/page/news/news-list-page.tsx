@@ -136,11 +136,11 @@ export function NewsListPage({
     <section className="space-y-8">
       <PageIntro
         eyebrow={searchMessages.tabs.news}
-        title={locale === "zh-Hant" ? "最新優惠、降價與價格更新" : "Latest deals, drops, and price updates"}
+        title={searchMessages.newsListTitle}
         subtitle={
           !hasBackendOrigin() ? (
             <p className="text-sm text-slate-500">
-              {locale === "zh-Hant" ? "後端尚未設定" : "backend not configured"}
+              {searchMessages.backendNotConfigured}
             </p>
           ) : undefined
         }
@@ -208,7 +208,7 @@ export function NewsListPage({
               const popularity =
                 ratingCount === null &&
                 (typeof item.count === "string" || typeof item.count === "number")
-                  ? `${item.count} ${locale === "zh-Hant" ? "次瀏覽" : "views"}`
+                  ? `${item.count} ${searchMessages.views}`
                   : null;
 
               return (

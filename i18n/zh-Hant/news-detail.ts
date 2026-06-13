@@ -104,5 +104,49 @@ export const newsDetailZhHant = {
     showPricePrediction: "顯示價格預測",
     averageLabel: "平均",
     unknownDate: "未知",
+    averageRatingLabel: "平均評分",
+    topExperiencesLabel: "前 5 大體驗",
+    noExperiencesLabel: "目前尚無熱門體驗。",
+    priceHistoryEyebrow: "價格歷史",
+    trackPricingTitle: "追蹤價格",
+    signalReadEyebrow: "信號解讀",
+    sellerActivityEyebrow: "商家活動",
+    followNewsTitle(site: string) {
+      return `追蹤 ${site} 新聞動態`;
+    },
+    guidance: {
+      noHistory: {
+        title: "尚未有足夠的評分紀錄",
+        description: "商品或商家的評分紀錄尚不足以提供購買建議。",
+      },
+      strong: {
+        title: "商品與商家皆有強烈正面信號",
+        description: "雙方的聲譽皆良好，此優惠看起來較安全、值得考慮。",
+      },
+      goodItemWeakSeller: {
+        title: "商品良好但商家聲譽較弱",
+        description: "產品評價不錯，但商家的過往記錄建議更加謹慎。",
+      },
+      trustedSellerWeakItem: {
+        title: "商家可信但商品評價較弱",
+        description: "商店看起來很可靠，但商品本身的評價較平淡。",
+      },
+      weak: {
+        title: "雙方信號皆較弱",
+        description: "商品與商家看起來皆不夠穩定，這可能不是一個需要急著入手的優惠。",
+      },
+      mixed: {
+        title: "混合的聲譽信號",
+        description: "評分處於中等水平，建議在購買前比較價格與近期討論。",
+      },
+      itemOnly: {
+        title: "聲譽與資訊",
+        description: "已有商品評價，但此處的商家聲譽仍有限。",
+      },
+      siteOnly: {
+        title: "聲譽與資訊",
+        description: "已有商家評價，但商品特有的評分紀錄仍有限。",
+      },
+    },
   },
 } as const;

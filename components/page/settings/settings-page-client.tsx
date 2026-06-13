@@ -1,10 +1,12 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
 import {
   App as AntdApp,
   Avatar,
   Button,
+  Drawer,
   Input,
   Select,
   Switch,
@@ -422,11 +424,12 @@ async function fetchThreadDetail({
 export function SettingsPageClient({
   initialTab,
   initialSelectedWatchItemId = null,
-  initialSelectedWatchItemSubTab = null,
   watchOnly = false,
 }: SettingsPageClientProps) {
   const { message: antdMessage } = AntdApp.useApp();
   const auth = useAuth();
+  const pathname = usePathname();
+  const router = useRouter();
   const { locale, setLocale } = useLocale();
   const commonMessages = getCommonMessages(locale);
   const settingsMessages = commonMessages.settings;
@@ -452,7 +455,11 @@ export function SettingsPageClient({
   );
   const isAdminRequestView = canReviewRequests && actionScope === "admin";
   const selectedWatchItemId = initialSelectedWatchItemId ?? null;
-  const selectedWatchItemSubTab = initialSelectedWatchItemSubTab ?? null;
+  const watchItemUrlMatch = pathname.match(
+    /\/settings\/item\/([^/]+)(?:\/(overview|notification))?$/,
+  );
+  const effectiveSelectedWatchItemId =
+    watchItemUrlMatch?.[1] ?? selectedWatchItemId;
 
   const [activities, setActivities] = React.useState<ActivityRecord[]>([]);
   const [watchNews, setWatchNews] = React.useState<EntityRecord[]>([]);
@@ -564,20 +571,24 @@ export function SettingsPageClient({
   const profileUploadInputRef = React.useRef<HTMLInputElement | null>(null);
   const initializedActionScopeRef = React.useRef(false);
   
-  const selectedWatchItem = selectedWatchItemId
-    ? watchItems.find((item) => resolveEntityId(item) === selectedWatchItemId) ?? null
+  const selectedWatchItem = effectiveSelectedWatchItemId
+    ? watchItems.find((item) => resolveEntityId(item) === effectiveSelectedWatchItemId) ?? null
     : null;
 
   const selectedWatchItemPanel = selectedWatchItem ? (
     <WatchItemManagementPanel
       item={selectedWatchItem}
-      itemId={selectedWatchItemId ?? resolveEntityId(selectedWatchItem, "")}
-      activeSubTab={selectedWatchItemSubTab}
+      itemId={effectiveSelectedWatchItemId ?? resolveEntityId(selectedWatchItem, "")}
       locale={locale}
       settingsMessages={settingsMessages}
+      embeddedInDrawer
       formatDate={formatDate}
     />
   ) : null;
+
+  function handleCloseWatchItemDrawer() {
+    router.replace("/settings/item");
+  }
 
   const loadUnpublishedEntities = React.useEffectEvent(async () => {
     setLoading("unpublished", true);
@@ -1537,7 +1548,6 @@ export function SettingsPageClient({
   }
 
   function handleFeedbackSubmit() {
-    // Submit feedback via API
     fetchBackendWithAuth("/request/feedback", {
       method: "POST",
       body: JSON.stringify({
@@ -1555,7 +1565,6 @@ export function SettingsPageClient({
   }
 
   function handleDeleteAccountSubmit() {
-    // Submit delete account request via API
     fetchBackendWithAuth("/request/delete-account", {
       method: "POST",
       body: JSON.stringify({
@@ -1571,7 +1580,6 @@ export function SettingsPageClient({
   }
 
 function handleNewsletterToggle(e: CheckboxChangeEvent) {
-  // Update newsletter preference
   fetchBackendWithAuth("/user/newsletter", {
     method: "PUT",
     body: JSON.stringify({ newsletter: e.target.checked ? 1 : 0 }),
@@ -1606,11 +1614,9 @@ function handleNewsletterToggle(e: CheckboxChangeEvent) {
     />
   );
 
-  // Profile settings content - from legacy
   const profileSettings = (
     <div className="space-y-6">
       <div className="grid gap-6 lg:grid-cols-[240px_1fr]">
-        {/* Left column: Avatar and member info */}
         <div className="space-y-4">
           <div className="flex justify-center">
             <div className="flex flex-col items-center gap-3">
@@ -1690,11 +1696,9 @@ function handleNewsletterToggle(e: CheckboxChangeEvent) {
         </div>
       </div>
 
-        {/* Right column: Profile form */}
         <div className="flex h-full flex-col">
           <div className="space-y-4">
             <div className="grid gap-4 md:grid-cols-3">
-              {/* Name input */}
               <div>
                 <label className="block text-sm font-medium text-slate-700 mb-1">
                   {profileFormMessages.name}
@@ -1734,7 +1738,6 @@ function handleNewsletterToggle(e: CheckboxChangeEvent) {
                 </div>
               </div>
 
-              {/* Email input (disabled) */}
               <div>
                 <label className="block text-sm font-medium text-slate-700 mb-1">
                   {profileFormMessages.email}
@@ -1745,7 +1748,6 @@ function handleNewsletterToggle(e: CheckboxChangeEvent) {
                 <Input value={email} disabled />
               </div>
 
-              {/* Special Occupation */}
               <div>
                 <label className="block text-sm font-medium text-slate-700 mb-1">
                   {profileFormMessages.occupation}
@@ -1785,7 +1787,6 @@ function handleNewsletterToggle(e: CheckboxChangeEvent) {
             </div>
 
             <div className="grid gap-4 md:grid-cols-3">
-              {/* Language select */}
               <div>
                 <label className="block text-sm font-medium text-slate-700 mb-1">
                   {settingsMessages.language}
@@ -1805,7 +1806,6 @@ function handleNewsletterToggle(e: CheckboxChangeEvent) {
                 />
               </div>
 
-              {/* Include Sales Tax */}
               <div>
                 <label className="mb-1 block text-sm font-medium text-slate-700">
                   {profileFormMessages.includeTax}
@@ -1983,16 +1983,12 @@ function handleNewsletterToggle(e: CheckboxChangeEvent) {
           key: "item",
           label: formatTabLabel(settingsMessages.watchTabs.item, tabCounts.item),
           children: (
-            <div className="space-y-6">
-              {selectedWatchItemPanel}
-              <SettingsWatchItemsPanel
-                items={watchItems}
-                selectedItemId={selectedWatchItemId}
-                locale={locale}
-                settingsMessages={settingsMessages}
-                formatDate={formatDate}
-              />
-            </div>
+            <SettingsWatchItemsPanel
+              items={watchItems}
+              locale={locale}
+              settingsMessages={settingsMessages}
+              formatDate={formatDate}
+            />
           ),
         },
         {
@@ -2041,16 +2037,12 @@ function handleNewsletterToggle(e: CheckboxChangeEvent) {
           key: "item",
           label: formatTabLabel(settingsMessages.fullTabs.item, tabCounts.item),
           children: (
-            <div className="space-y-6">
-              {selectedWatchItemPanel}
-              <SettingsEntityListPanel
-                kind="item"
-                items={watchItems}
-                locale={locale}
-                settingsMessages={settingsMessages}
-                formatDate={formatDate}
-              />
-            </div>
+            <SettingsWatchItemsPanel
+              items={watchItems}
+              locale={locale}
+              settingsMessages={settingsMessages}
+              formatDate={formatDate}
+            />
           ),
         },
         {
@@ -2298,7 +2290,6 @@ function handleNewsletterToggle(e: CheckboxChangeEvent) {
     return () => window.clearTimeout(timeoutId);
   }, [adminUsersSearchDraft, resolvedActiveTab]);
 
-  // Feedback modal
   const feedbackModal = (
     <Modal
       open={feedbackModalVisible}
@@ -2333,7 +2324,6 @@ function handleNewsletterToggle(e: CheckboxChangeEvent) {
     </Modal>
   );
 
-  // Delete account modal
   const deleteAccountModal = (
     <Modal
       open={deleteAccountModalVisible}
@@ -2378,7 +2368,6 @@ function handleNewsletterToggle(e: CheckboxChangeEvent) {
         </div>
       ) : (
         <div className="grid gap-4 lg:grid-cols-[18rem_1fr]">
-          {/* Vertical Tab Navigation */}
           <div className="rounded-[1.25rem] border border-slate-100 bg-[#fbfefe]">
             <nav className="flex flex-col">
               {visibleTabItems.map((tab) => (
@@ -2399,14 +2388,27 @@ function handleNewsletterToggle(e: CheckboxChangeEvent) {
             </nav>
           </div>
 
-          {/* Tab Content */}
           <div className="rounded-[1.5rem] border border-[#d9eeee] bg-white p-6 shadow-[0_20px_50px_rgba(15,23,42,0.07)]">
             {visibleTabItems.find((tab) => tab.key === resolvedActiveTab)?.children}
           </div>
         </div>
       )}
 
-      {/* Modals */}
+      <Drawer
+        open={resolvedActiveTab === "item" && Boolean(selectedWatchItemPanel)}
+        placement="right"
+        destroyOnHidden
+        onClose={handleCloseWatchItemDrawer}
+        width={640}
+        title={
+          selectedWatchItem
+            ? resolveEntityTitle(selectedWatchItem, "Watched item")
+            : undefined
+        }
+      >
+        {selectedWatchItemPanel}
+      </Drawer>
+
       {requestEditorModal}
       {adminEntityEditorModal}
       {feedbackModal}

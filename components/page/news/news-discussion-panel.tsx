@@ -3,7 +3,8 @@
 import {
   EntityManagedDiscussionPanel,
 } from "@/components/page/shared/entity-managed-discussion-panel";
-import { newsDetailEn } from "@/i18n/en/news-detail";
+import { useLocale } from "@/components/providers/locale-provider";
+import { getNewsDetailMessages } from "@/i18n/get-news-detail-messages";
 import { EntityExperienceBundle } from "@/lib/stingy-mouse-api";
 
 type NewsDiscussionPanelProps = {
@@ -15,11 +16,14 @@ export function NewsDiscussionPanel({
   entityId,
   initialExperiences,
 }: NewsDiscussionPanelProps) {
+  const { locale } = useLocale();
+  const messages = getNewsDetailMessages(locale);
+
   return (
     <EntityManagedDiscussionPanel
       entityId={entityId}
       initialExperiences={initialExperiences}
-      copy={newsDetailEn.discussion}
+      copy={messages.discussion}
       countEventName="news-discussion-count"
       countMode="comments_excluding_reviews"
     />

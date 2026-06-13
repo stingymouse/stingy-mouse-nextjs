@@ -87,13 +87,6 @@ export const appZhHant = {
         },
       ],
     },
-    career: {
-      eyebrow: "公司",
-      title: "職涯機會",
-      description:
-        "目前先保留既有職缺內容，同時再決定要維持靜態頁，或改成原生 Next.js 內容。",
-      frameTitle: "職涯機會",
-    },
   },
   policyShell: {
     centerTitle: "政策中心",
@@ -816,6 +809,9 @@ export const appZhHant = {
     next: "下一頁",
     noImage: "無圖片",
     shipping: "運費",
+    views: "次瀏覽",
+    newsListTitle: "最新優惠、降價與價格更新",
+    backendNotConfigured: "後端尚未設定",
     noMatchingNews: "找不到符合的新聞紀錄。",
     noMatchingItems: "找不到符合的商品。",
     noMatchingSites: "找不到符合的商家。",

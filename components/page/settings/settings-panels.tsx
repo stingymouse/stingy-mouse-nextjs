@@ -427,39 +427,59 @@ export function SettingsEntityListPanel({
         const image = resolveEntityImage(item);
         const title = resolveEntityTitle(item, `${kind} ${index + 1}`);
         const date = formatDate(resolveEntityDate(item), locale);
+        const overviewHref = kind === "item" ? `/settings/item/${encodeURIComponent(id)}/overview` : undefined;
+        const notificationHref = kind === "item" ? `/settings/item/${encodeURIComponent(id)}/notification` : undefined;
 
         return (
-          <Link
+          <div
             key={id}
-            href={`${detailBase}/${encodeURIComponent(id)}`}
-            className="block rounded-[1.25rem] border border-slate-100 bg-[linear-gradient(180deg,#ffffff,#fbffff)] p-4 transition hover:border-[#b1e7e7] hover:shadow-[0_14px_34px_rgba(0,179,179,0.1)]"
+            className="rounded-[1.25rem] border border-slate-100 bg-[linear-gradient(180deg,#ffffff,#fbffff)] p-4 transition hover:border-[#b1e7e7] hover:shadow-[0_14px_34px_rgba(0,179,179,0.1)]"
           >
-            <div className="flex gap-4">
-              <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-[#eef7f7]">
-                {image ? (
-                  <Image
-                    src={image}
-                    alt={title}
-                    width={80}
-                    height={80}
-                    className="h-full w-full object-cover"
-                    unoptimized
-                  />
-                ) : (
-                  <span className="text-xs uppercase tracking-[0.18em] text-slate-400">
-                    {settingsMessages.watchList.noImage}
-                  </span>
-                )}
+            <Link href={`${detailBase}/${encodeURIComponent(id)}`} className="block">
+              <div className="flex gap-4">
+                <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-[#eef7f7]">
+                  {image ? (
+                    <Image
+                      src={image}
+                      alt={title}
+                      width={80}
+                      height={80}
+                      className="h-full w-full object-cover"
+                      unoptimized
+                    />
+                  ) : (
+                    <span className="text-xs uppercase tracking-[0.18em] text-slate-400">
+                      {settingsMessages.watchList.noImage}
+                    </span>
+                  )}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <h3 className="text-base font-semibold text-slate-900">{title}</h3>
+                  {date ? <p className="mt-2 text-sm text-slate-500">{date}</p> : null}
+                  {kind === "news" && typeof item.price === "number" ? (
+                    <p className="mt-2 text-sm font-medium text-[#007c83]">${item.price}</p>
+                  ) : null}
+                </div>
               </div>
-              <div className="min-w-0">
-                <h3 className="text-base font-semibold text-slate-900">{title}</h3>
-                {date ? <p className="mt-2 text-sm text-slate-500">{date}</p> : null}
-                {kind === "news" && typeof item.price === "number" ? (
-                  <p className="mt-2 text-sm font-medium text-[#007c83]">${item.price}</p>
-                ) : null}
+            </Link>
+
+            {kind === "item" && overviewHref && notificationHref ? (
+              <div className="mt-4 flex flex-wrap gap-2">
+                <Link
+                  href={overviewHref}
+                  className="inline-flex items-center justify-center rounded-full border border-[#d6f0f0] bg-white px-4 py-2 text-sm font-medium text-[#41686f] transition hover:border-[#00b3b3] hover:text-[#0a3940]"
+                >
+                  {settingsMessages.watchList.manage}
+                </Link>
+                <Link
+                  href={notificationHref}
+                  className="inline-flex items-center justify-center rounded-full border border-[#d6f0f0] bg-white px-4 py-2 text-sm font-medium text-[#41686f] transition hover:border-[#00b3b3] hover:text-[#0a3940]"
+                >
+                  {settingsMessages.watchList.notification}
+                </Link>
               </div>
-            </div>
-          </Link>
+            ) : null}
+          </div>
         );
       })}
     </div>
@@ -468,13 +488,11 @@ export function SettingsEntityListPanel({
 
 export function SettingsWatchItemsPanel({
   items,
-  selectedItemId,
   locale,
   settingsMessages,
   formatDate,
 }: {
   items: EntityRecord[];
-  selectedItemId?: string | null;
   locale: SupportedLocale;
   settingsMessages: ReturnType<typeof getCommonMessages>["settings"];
   formatDate: (value: unknown, locale: SupportedLocale, options?: Intl.DateTimeFormatOptions) => string | null;
@@ -495,19 +513,11 @@ export function SettingsWatchItemsPanel({
         const title = resolveEntityTitle(item, `item ${index + 1}`);
         const date = formatDate(resolveEntityDate(item), locale);
         const overviewHref = `/settings/item/${encodeURIComponent(id)}/overview`;
-        const notificationHref = `/settings/item/${encodeURIComponent(id)}/notification`;
-        const detailHref = `/item-detail/${encodeURIComponent(id)}`;
-        const selected = selectedItemId === id;
 
         return (
           <div
             key={id}
-            className={[
-              "rounded-[1.25rem] border bg-[linear-gradient(180deg,#ffffff,#fbffff)] p-4 transition",
-              selected
-                ? "border-[#7fd8d8] shadow-[0_18px_40px_rgba(0,179,179,0.12)]"
-                : "border-slate-100 hover:border-[#b1e7e7] hover:shadow-[0_14px_34px_rgba(0,179,179,0.1)]",
-            ].join(" ")}
+            className="rounded-[1.25rem] border border-slate-100 bg-[linear-gradient(180deg,#ffffff,#fbffff)] p-4 transition hover:border-[#b1e7e7] hover:shadow-[0_14px_34px_rgba(0,179,179,0.1)]"
           >
             <Link href={overviewHref} className="block">
               <div className="flex gap-4">
@@ -528,29 +538,11 @@ export function SettingsWatchItemsPanel({
                   )}
                 </div>
                 <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="text-base font-semibold text-slate-900">{title}</h3>
-                    {selected ? (
-                      <span className="rounded-full bg-[#e7fbfb] px-2.5 py-1 text-[0.68rem] font-semibold uppercase tracking-[0.18em] text-[#007c83]">
-                        {settingsMessages.watchList.selected}
-                      </span>
-                    ) : null}
-                  </div>
+                  <h3 className="text-base font-semibold text-slate-900">{title}</h3>
                   {date ? <p className="mt-2 text-sm text-slate-500">{date}</p> : null}
                 </div>
               </div>
             </Link>
-
-            <div className="mt-4 flex flex-wrap gap-2">
-              <AppButtonLink href={overviewHref}>{settingsMessages.watchList.manage}</AppButtonLink>
-              <AppButtonLink href={notificationHref}>{settingsMessages.watchList.notification}</AppButtonLink>
-              <Link
-                href={detailHref}
-                className="inline-flex items-center justify-center rounded-full border border-[#d6f0f0] bg-white px-4 py-2 text-sm font-medium text-[#41686f] transition hover:border-[#00b3b3] hover:text-[#0a3940]"
-              >
-                {settingsMessages.itemCta}
-              </Link>
-            </div>
           </div>
         );
       })}

@@ -174,7 +174,7 @@ export function formatCurrency(value: number) {
   return formatted;
 }
 
-export function buildRecentNewsPoints(records: EntityRecord[]) {
+export function buildRecentNewsPoints(records: EntityRecord[], unknownDateLabel = newsDetailEn.analytics.unknownDate) {
   return records
     .map((record) => {
       const date = readDateValue(record, "updated_at", "created_at");
@@ -183,12 +183,12 @@ export function buildRecentNewsPoints(records: EntityRecord[]) {
           ? readAverageRating(record.rating as Record<string, unknown>)
           : null;
       return {
-        label: date ?? newsDetailEn.analytics.unknownDate,
+        label: date ?? unknownDateLabel,
         value: Number((ratingValue ?? 0).toFixed(2)),
         entity: record,
       } satisfies RecentNewsPoint;
     })
-    .filter((entry) => entry.label !== newsDetailEn.analytics.unknownDate);
+    .filter((entry) => entry.label !== unknownDateLabel);
 }
 
 export function buildPricingHistoryEntries(records: EntityRecord[]) {
@@ -244,61 +244,65 @@ export function buildPricingPredictionSeries(entries: PricingHistoryEntry[]) {
     .filter((entry): entry is [string, number] => Number.isFinite(entry[1]));
 }
 
-export function getComparisonGuidance(analytics: NewsAnalyticsBundle): NewsAnalyticsGuidance {
+export function getComparisonGuidance(
+  analytics: NewsAnalyticsBundle,
+  messages: any = newsDetailEn,
+): NewsAnalyticsGuidance {
   const itemRating = readAverageRating(analytics.itemStats);
   const siteRating = readAverageRating(analytics.siteStats);
+  const guidance = messages.analytics.guidance;
 
   if (itemRating === null && siteRating === null) {
     return {
-      title: "Not enough rating history yet",
-      description: "There is not enough item or seller feedback yet to give a buying signal.",
+      title: guidance.noHistory.title,
+      description: guidance.noHistory.description,
     };
   }
 
   if (itemRating !== null && siteRating !== null) {
     if (itemRating >= 4 && siteRating >= 4) {
       return {
-        title: "Strong signals from both item and seller",
-        description: "Both reputations look solid, so this deal appears safer to consider.",
+        title: guidance.strong.title,
+        description: guidance.strong.description,
       };
     }
 
     if (itemRating >= 4 && siteRating < 3.5) {
       return {
-        title: "Good item, weaker seller reputation",
-        description: "The product looks well regarded, but the store track record suggests more caution.",
+        title: guidance.goodItemWeakSeller.title,
+        description: guidance.goodItemWeakSeller.description,
       };
     }
 
     if (itemRating < 3.5 && siteRating >= 4) {
       return {
-        title: "Trusted seller, weaker item sentiment",
-        description: "The store looks reliable, but the item itself has softer feedback.",
+        title: guidance.trustedSellerWeakItem.title,
+        description: guidance.trustedSellerWeakItem.description,
       };
     }
 
     if (itemRating < 3.5 && siteRating < 3.5) {
       return {
-        title: "Weak signals across both sides",
-        description: "Both the item and seller look shaky, so this may not be the deal to rush into.",
+        title: guidance.weak.title,
+        description: guidance.weak.description,
       };
     }
 
     return {
-      title: "Mixed reputation signals",
-      description: "The ratings are in the middle, so compare price and recent discussion before buying.",
+      title: guidance.mixed.title,
+      description: guidance.mixed.description,
     };
   }
 
   if (itemRating !== null) {
     return {
-      title: "Reputation and Leads",
-      description: "Item feedback is available, but seller reputation is still limited here.",
+      title: guidance.itemOnly.title,
+      description: guidance.itemOnly.description,
     };
   }
 
   return {
-    title: "Reputation and Leads",
-    description: "Seller feedback is available, but item-specific rating history is still limited.",
+    title: guidance.siteOnly.title,
+    description: guidance.siteOnly.description,
   };
 }

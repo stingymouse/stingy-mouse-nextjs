@@ -19,7 +19,8 @@ import {
   formatRelativeDate,
   readPublishedState,
 } from "@/components/page/shared/entity-detail-format";
-import { newsDetailEn } from "@/i18n/en/news-detail";
+import { useLocale } from "@/components/providers/locale-provider";
+import { getNewsDetailMessages } from "@/i18n/get-news-detail-messages";
 import {
   EntityExperienceBundle,
   EntityRecord,
@@ -51,13 +52,15 @@ export function NewsDetailPage({
   currentView,
   isPreview = false,
 }: NewsDetailPageProps) {
+  const { locale } = useLocale();
+  const messages = getNewsDetailMessages(locale);
   const title =
-    entity && typeof entity.title === "string" ? entity.title : newsDetailEn.page.titleFallback;
+    entity && typeof entity.title === "string" ? entity.title : messages.page.titleFallback;
   const images = resolveEntityImages(entity);
   const description =
     entity && typeof entity.description === "string"
       ? entity.description
-      : newsDetailEn.page.descriptionFallback;
+      : messages.page.descriptionFallback;
   const itemName = entity ? readNestedName(entity.Item) : null;
   const siteName = entity ? readNestedName(entity.Site) : null;
   const conditionName = entity ? readNestedName(entity.Condition) : null;
@@ -125,7 +128,7 @@ export function NewsDetailPage({
     { label: "watching", value: watchings.toLocaleString(), kind: "watching" },
     {
       label: "rating",
-      value: avgRating !== null ? avgRating.toFixed(2) : newsDetailEn.page.noMetricValue,
+      value: avgRating !== null ? avgRating.toFixed(2) : messages.page.noMetricValue,
       kind: "rating",
       count: reviewCount,
     },
@@ -149,7 +152,7 @@ export function NewsDetailPage({
         </div>
       ) : null}
       <PageIntro
-        eyebrow={newsDetailEn.page.eyebrow}
+        eyebrow={messages.page.eyebrow}
         title={<ClampedTextTooltip text={title} />}
         subtitle={<DetailHeroStats stats={heroStats} entityId={entityId} entityType="news" />}
         aside={
@@ -158,16 +161,16 @@ export function NewsDetailPage({
               <p className="text-base text-[#6da7ab] line-through">{formalPrice}</p>
             ) : null}
             <p className="text-4xl font-semibold tracking-[-0.04em] text-[#06363d] sm:text-[2.7rem]">
-              {price ?? newsDetailEn.page.noPrice}
+              {price ?? messages.page.noPrice}
             </p>
             <p className="mt-1 text-base text-[#2f6f74]">
               {shipping
-                ? newsDetailEn.page.shippingLabel(shipping)
-                : newsDetailEn.page.freeShipping}
+                ? messages.page.shippingLabel(shipping)
+                : messages.page.freeShipping}
             </p>
             {savings ? (
               <p className="mt-2 text-sm font-semibold text-[#00a3a8]">
-                {newsDetailEn.page.saveLabel(savings)}
+                {messages.page.saveLabel(savings)}
               </p>
             ) : null}
           </div>
@@ -182,7 +185,7 @@ export function NewsDetailPage({
               <div className="grid gap-px overflow-hidden border border-[#cceff0] bg-[#cceff0] md:grid-cols-4">
                 <div className="bg-[linear-gradient(180deg,#f8ffff,#eefbfb)] px-5 py-4 text-sm leading-7 text-[#2a5960] md:col-span-1">
                   <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#5f99a0]">
-                    {newsDetailEn.page.meta.brand}
+                    {messages.page.meta.brand}
                   </p>
                   {brandName && brandId ? (
                     <Link
@@ -192,12 +195,12 @@ export function NewsDetailPage({
                       {brandName}
                     </Link>
                   ) : (
-                    <p className="mt-2 font-semibold text-[#007f88]">{newsDetailEn.page.meta.unknown}</p>
+                    <p className="mt-2 font-semibold text-[#007f88]">{messages.page.meta.unknown}</p>
                   )}
                 </div>
                 <div className="bg-[linear-gradient(180deg,#f8ffff,#eefbfb)] px-5 py-4 text-sm leading-7 text-[#2a5960] md:col-span-3">
                   <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#5f99a0]">
-                    {newsDetailEn.page.meta.item}
+                    {messages.page.meta.item}
                   </p>
                   {itemName && itemId ? (
                     <Link
@@ -207,12 +210,12 @@ export function NewsDetailPage({
                       {itemName}
                     </Link>
                   ) : (
-                    <p className="mt-2 font-semibold text-[#007f88]">{newsDetailEn.page.meta.unknown}</p>
+                    <p className="mt-2 font-semibold text-[#007f88]">{messages.page.meta.unknown}</p>
                   )}
                 </div>
                 <div className="bg-[linear-gradient(180deg,#f8ffff,#eefbfb)] px-5 py-4 text-sm leading-7 text-[#2a5960] md:col-span-1">
                   <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#5f99a0]">
-                    {newsDetailEn.page.meta.soldBy}
+                    {messages.page.meta.soldBy}
                   </p>
                   {siteName && siteId ? (
                     <Link
@@ -222,28 +225,28 @@ export function NewsDetailPage({
                       {siteName}
                     </Link>
                   ) : (
-                    <p className="mt-2 font-semibold text-[#007f88]">{newsDetailEn.page.meta.unknown}</p>
+                    <p className="mt-2 font-semibold text-[#007f88]">{messages.page.meta.unknown}</p>
                   )}
                 </div>
                 <div className="bg-[linear-gradient(180deg,#f8ffff,#eefbfb)] px-5 py-4 text-sm leading-7 text-[#2a5960] md:col-span-1">
                   <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#5f99a0]">
-                    {newsDetailEn.page.meta.condition}
+                    {messages.page.meta.condition}
                   </p>
                   <div className="mt-3 flex flex-wrap gap-2">
                     <CommodityCondition condition={conditionName} />
                     {ymmv ? (
                       <StatusChip
-                        label={newsDetailEn.conditions.ymmv.label}
+                        label={messages.conditions.ymmv.label}
                         emoji="⚠️"
-                        description={newsDetailEn.conditions.ymmv.description}
+                        description={messages.conditions.ymmv.description}
                         className="border-[#d8eeee] bg-white text-[#007c83]"
                       />
                     ) : null}
                     {expired ? (
                       <StatusChip
-                        label={newsDetailEn.conditions.expired.label}
+                        label={messages.conditions.expired.label}
                         emoji="⏰"
-                        description={newsDetailEn.conditions.expired.description}
+                        description={messages.conditions.expired.description}
                         className="border-[#f3c9c9] bg-[#fff4f4] text-[#b44949]"
                       />
                     ) : null}
@@ -251,18 +254,18 @@ export function NewsDetailPage({
                 </div>
                 <div className="bg-[linear-gradient(180deg,#f8ffff,#eefbfb)] px-5 py-4 text-sm leading-7 text-[#2a5960] md:col-span-2">
                   <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#5f99a0]">
-                    {newsDetailEn.page.meta.lastUpdated}
+                    {messages.page.meta.lastUpdated}
                   </p>
                   <p className="mt-2">
-                    {updated ?? newsDetailEn.page.meta.unknown}
+                    {updated ?? messages.page.meta.unknown}
                     {updatedRelative ? ` (${updatedRelative})` : ""}
-                    {created && updated !== created ? newsDetailEn.page.meta.postedSince(created) : ""}
+                    {created && updated !== created ? messages.page.meta.postedSince(created) : ""}
                   </p>
                 </div>
                 {buyingConditions.length > 0 ? (
                   <div className="bg-[linear-gradient(180deg,#f8ffff,#eefbfb)] px-5 py-4 text-sm leading-7 text-[#2a5960] md:col-span-3">
                     <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#5f99a0]">
-                      {newsDetailEn.page.meta.buyingConditions}
+                      {messages.page.meta.buyingConditions}
                     </p>
                     <div className="mt-3 flex flex-wrap gap-2">
                       {buyingConditions.map((entry) => (
@@ -279,7 +282,7 @@ export function NewsDetailPage({
                 {eventName ? (
                   <div className="bg-[linear-gradient(180deg,#f8ffff,#eefbfb)] px-5 py-4 text-sm leading-7 text-[#2a5960] md:col-span-1">
                     <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#5f99a0]">
-                      {newsDetailEn.page.meta.event}
+                      {messages.page.meta.event}
                     </p>
                     <p className="mt-2">{eventName}</p>
                   </div>
@@ -288,7 +291,7 @@ export function NewsDetailPage({
 
               <SectionCard className="flex-1 p-6">
                 <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#5f99a0]">
-                  {newsDetailEn.page.meta.description}
+                  {messages.page.meta.description}
                 </p>
                 <MarkdownContent
                   content={description}
@@ -317,7 +320,7 @@ export function NewsDetailPage({
                   frameClassName="flex min-h-[20rem] items-center justify-center bg-white p-5"
                   imageClassName="max-h-[18rem]"
                   emptyClassName="min-h-[20rem] bg-slate-50"
-                  emptyLabel={newsDetailEn.page.noImage}
+                  emptyLabel={messages.page.noImage}
                 />
               </div>
             </div>
@@ -337,11 +340,11 @@ export function NewsDetailPage({
                     }}
                     className="flex w-full items-center justify-center border border-[#00b3b3] bg-[#00b3b3]/95 px-4 py-3 text-base font-semibold !text-white transition hover:border-[#00989b] hover:bg-[#00989b]"
                   >
-                    {newsDetailEn.page.cta.goToDeal}
+                    {messages.page.cta.goToDeal}
                   </a>
                 ) : (
                   <EmptyStateCard className="border-[#cbeff0] bg-[#f4fcfc] px-4 py-4 leading-6 text-[#3d7177]">
-                    {newsDetailEn.page.cta.noOutboundLink}
+                    {messages.page.cta.noOutboundLink}
                   </EmptyStateCard>
                 )}
               </div>
@@ -350,7 +353,7 @@ export function NewsDetailPage({
                 <div className="space-y-3">
                   <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm leading-6">
                     <span className="text-xs font-semibold uppercase tracking-[0.16em] text-[#5f99a0]">
-                      {newsDetailEn.page.meta.postedBy}
+                      {messages.page.meta.postedBy}
                     </span>
                     {authorName ? (
                       authorId ? (
@@ -365,19 +368,19 @@ export function NewsDetailPage({
                       )
                     ) : (
                       <span className="font-semibold text-[#0b5660]">
-                        {newsDetailEn.page.meta.unknown}
+                        {messages.page.meta.unknown}
                       </span>
                     )}
                   </div>
 
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="flex flex-wrap items-center gap-2 text-sm leading-6 text-[#5f99a0]">
-                      {created ? <span>{newsDetailEn.page.meta.postedOn(created)}</span> : null}
+                      {created ? <span>{messages.page.meta.postedOn(created)}</span> : null}
                       {expired ? (
                         <StatusChip
-                          label={newsDetailEn.conditions.expired.label}
+                          label={messages.conditions.expired.label}
                           emoji="⏰"
-                          description={newsDetailEn.conditions.expired.description}
+                          description={messages.conditions.expired.description}
                           className="border-[#f3c9c9] bg-[#fff4f4] text-[#b44949]"
                         />
                       ) : null}

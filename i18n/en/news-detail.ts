@@ -112,5 +112,49 @@ export const newsDetailEn = {
     showPricePrediction: "Show price prediction",
     averageLabel: "Average",
     unknownDate: "Unknown",
+    averageRatingLabel: "Avg. Rating",
+    topExperiencesLabel: "Top 5 Experiences",
+    noExperiencesLabel: "No top experiences yet.",
+    priceHistoryEyebrow: "Price History",
+    trackPricingTitle: "Track Pricing",
+    signalReadEyebrow: "Signal Read",
+    sellerActivityEyebrow: "Seller Activity",
+    followNewsTitle(site: string) {
+      return `Follow ${site} News Updates`;
+    },
+    guidance: {
+      noHistory: {
+        title: "Not enough rating history yet",
+        description: "There is not enough item or seller feedback yet to give a buying signal.",
+      },
+      strong: {
+        title: "Strong signals from both item and seller",
+        description: "Both reputations look solid, so this deal appears safer to consider.",
+      },
+      goodItemWeakSeller: {
+        title: "Good item, weaker seller reputation",
+        description: "The product looks well regarded, but the store track record suggests more caution.",
+      },
+      trustedSellerWeakItem: {
+        title: "Trusted seller, weaker item sentiment",
+        description: "The store looks reliable, but the item itself has softer feedback.",
+      },
+      weak: {
+        title: "Weak signals across both sides",
+        description: "Both the item and seller look shaky, so this may not be the deal to rush into.",
+      },
+      mixed: {
+        title: "Mixed reputation signals",
+        description: "The ratings are in the middle, so compare price and recent discussion before buying.",
+      },
+      itemOnly: {
+        title: "Reputation and Leads",
+        description: "Item feedback is available, but seller reputation is still limited here.",
+      },
+      siteOnly: {
+        title: "Reputation and Leads",
+        description: "Seller feedback is available, but item-specific rating history is still limited.",
+      },
+    },
   },
 } as const;

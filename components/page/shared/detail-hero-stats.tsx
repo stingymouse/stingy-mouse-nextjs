@@ -3,7 +3,8 @@
 import React from "react";
 import Image from "next/image";
 import { Tooltip } from "antd";
-import { entityDetailEn } from "@/i18n/en/entity-detail";
+import { useLocale } from "@/components/providers/locale-provider";
+import { getEntityDetailMessages } from "@/i18n/get-entity-detail-messages";
 
 type DetailHeroStat = {
   label: string;
@@ -108,6 +109,8 @@ export function DetailHeroStats({
   entityId,
   entityType,
 }: DetailHeroStatsProps) {
+  const { locale } = useLocale();
+  const entityDetail = getEntityDetailMessages(locale);
   const [countOffsets, setCountOffsets] = React.useState({ watch: 0, like: 0 });
 
   React.useEffect(() => {
@@ -194,7 +197,7 @@ export function DetailHeroStats({
               "inline-flex cursor-default items-center gap-2 rounded-md border border-[#d2f0f0] bg-[linear-gradient(180deg,rgba(255,255,255,0.95),rgba(242,251,251,0.95))] px-3 py-1.5 shadow-[0_12px_24px_rgba(0,179,179,0.08)]",
               badgeClassName,
             )}
-            aria-label={entityDetailEn.heroStats.tooltip(stat)}
+            aria-label={entityDetail.heroStats.tooltip(stat)}
           >
             {getStatImagePath(stat) ? (
               <Image
@@ -221,7 +224,7 @@ export function DetailHeroStats({
         return (
           <Tooltip
             key={`${stat.kind ?? stat.label}-${stat.value}-${stat.count ?? "na"}`}
-            title={entityDetailEn.heroStats.tooltip(stat)}
+            title={entityDetail.heroStats.tooltip(stat)}
           >
             {badge}
           </Tooltip>

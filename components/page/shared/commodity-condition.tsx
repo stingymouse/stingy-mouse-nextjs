@@ -1,6 +1,8 @@
 "use client";
 
 import { newsDetailEn } from "@/i18n/en/news-detail";
+import { useLocale } from "@/components/providers/locale-provider";
+import { getNewsDetailMessages } from "@/i18n/get-news-detail-messages";
 
 import { StatusChip } from "@/components/page/shared/status-chip";
 
@@ -95,39 +97,41 @@ export function getCommodityConditionEmoji(condition: string | null) {
   return "🏷️";
 }
 
-export function getCommodityConditionDescription(condition: string | null) {
+export function getCommodityConditionDescription(condition: string | null, messages: any = newsDetailEn) {
   const normalized = condition?.trim().toLowerCase() ?? "";
 
   if (!normalized) {
-    return newsDetailEn.conditions.noExplicitLabel;
+    return messages.conditions.noExplicitLabel;
   }
   if (normalized.includes("new") || normalized.includes("like new")) {
-    return newsDetailEn.conditions.factoryNew;
+    return messages.conditions.factoryNew;
   }
   if (normalized.includes("refurb") || normalized.includes("renewed")) {
-    return newsDetailEn.conditions.refurbished;
+    return messages.conditions.refurbished;
   }
   if (normalized.includes("open")) {
-    return newsDetailEn.conditions.openBox;
+    return messages.conditions.openBox;
   }
   if (normalized.includes("used") || normalized.includes("pre-owned")) {
-    return newsDetailEn.conditions.used;
+    return messages.conditions.used;
   }
 
-  return newsDetailEn.conditions.labeledAs(condition);
+  return messages.conditions.labeledAs(condition);
 }
 
 export function CommodityCondition({
   condition,
-  fallbackLabel = newsDetailEn.page.meta.unknown,
+  fallbackLabel,
 }: CommodityConditionProps) {
-  const label = condition?.trim() || fallbackLabel;
+  const { locale } = useLocale();
+  const messages = getNewsDetailMessages(locale);
+  const label = condition?.trim() || fallbackLabel || messages.page.meta.unknown;
 
   return (
     <StatusChip
       label={label}
       emoji={getCommodityConditionEmoji(condition)}
-      description={getCommodityConditionDescription(condition)}
+      description={getCommodityConditionDescription(condition, messages)}
       className={getCommodityConditionClassName(condition)}
     />
   );

@@ -9,7 +9,8 @@ import {
   MarkdownEditorPreview,
 } from "@/components/page/shared/markdown-content";
 import { MouseRatingInput } from "@/components/page/shared/mouse-rating-input";
-import { entityDetailEn } from "@/i18n/en/entity-detail";
+import { useLocale } from "@/components/providers/locale-provider";
+import { getEntityDetailMessages } from "@/i18n/get-entity-detail-messages";
 import { EntityRecord } from "@/lib/stingy-mouse-api";
 
 export type EntityDiscussionUser = {
@@ -110,7 +111,7 @@ function readExperienceCount(entry: EntityRecord) {
   return 0;
 }
 
-function formatDateTime(value: string | null | undefined) {
+function formatDateTime(value: string | null | undefined, locale: string) {
   if (!value) {
     return null;
   }
@@ -120,7 +121,7 @@ function formatDateTime(value: string | null | undefined) {
     return null;
   }
 
-  return new Intl.DateTimeFormat("en-US", {
+  return new Intl.DateTimeFormat(locale === "zh-Hant" ? "zh-TW" : "en-US", {
     month: "short",
     day: "numeric",
     year: "numeric",
@@ -163,6 +164,7 @@ function EntityDiscussionThread({
   onReact,
   pageSize = 10,
 }: EntityDiscussionThreadProps) {
+  const { locale } = useLocale();
   const [discussionPage, setDiscussionPage] = React.useState(1);
 
   const totalDiscussionPages = Math.max(1, Math.ceil(discussionFeed.length / pageSize));
@@ -219,9 +221,9 @@ function EntityDiscussionThread({
                       <p className="m-0 text-sm font-semibold text-[#0a3940]">
                         {getUserLabel(entry.user, fallbackUserText)}
                       </p>
-                      {formatDateTime(entry.timestamp) ? (
+                      {formatDateTime(entry.timestamp, locale) ? (
                         <p className="m-0 text-xs uppercase tracking-[0.16em] text-[#7ca8ad]">
-                          {formatDateTime(entry.timestamp)}
+                          {formatDateTime(entry.timestamp, locale)}
                         </p>
                       ) : null}
                     </div>
@@ -312,12 +314,19 @@ function EntityDiscussionComposer({
   onTextChange,
   textPlaceholder,
   helperText,
-  ratingLabel = entityDetailEn.reviewComposer.ratingLabel,
-  experienceLabel = entityDetailEn.reviewComposer.experienceLabel,
+  ratingLabel,
+  experienceLabel,
   submitting = false,
   onSubmit,
-  submitLabel = entityDetailEn.reviewComposer.submitLabel,
+  submitLabel,
 }: EntityDiscussionComposerProps) {
+  const { locale } = useLocale();
+  const entityDetail = getEntityDetailMessages(locale);
+
+  const activeRatingLabel = ratingLabel || entityDetail.reviewComposer.ratingLabel;
+  const activeExperienceLabel = experienceLabel || entityDetail.reviewComposer.experienceLabel;
+  const activeSubmitLabel = submitLabel || entityDetail.reviewComposer.submitLabel;
+
   return (
     <div
       data-component="EntityDiscussionComposer"
@@ -330,20 +339,20 @@ function EntityDiscussionComposer({
       <div className="mb-4 mt-4 grid gap-4 lg:grid-cols-[13rem_minmax(0,1fr)]">
         <div className="space-y-3">
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#66979d]">
-            {ratingLabel}
+            {activeRatingLabel}
           </p>
           <MouseRatingInput
             value={rating}
             disabled={submitting}
             onChange={(value) => {
-              onRatingChange(value);
-              void onRatingCommit?.(value);
+               onRatingChange(value);
+               void onRatingCommit?.(value);
             }}
           />
         </div>
         <div className="min-w-0 space-y-3">
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#66979d]">
-            {experienceLabel}
+            {activeExperienceLabel}
           </p>
           <Select
             mode="tags"
@@ -352,7 +361,7 @@ function EntityDiscussionComposer({
               onExperienceChange(values);
               void onExperienceCommit?.(values);
             }}
-            placeholder={entityDetailEn.reviewComposer.experiencePlaceholder}
+            placeholder={entityDetail.reviewComposer.experiencePlaceholder}
             className="w-full"
             disabled={submitting}
             options={experienceOptions
@@ -391,7 +400,7 @@ function EntityDiscussionComposer({
           onClick={onSubmit}
           className="!border-[#00b3b3] !bg-[#00b3b3] hover:!border-[#008f95] hover:!bg-[#008f95]"
         >
-          {submitLabel}
+          {activeSubmitLabel}
         </Button>
       </div>
     </div>

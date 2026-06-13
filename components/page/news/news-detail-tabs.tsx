@@ -4,7 +4,8 @@ import { useRouter } from "next/navigation";
 import React from "react";
 import { Tabs } from "antd";
 
-import { newsDetailEn } from "@/i18n/en/news-detail";
+import { useLocale } from "@/components/providers/locale-provider";
+import { getNewsDetailMessages } from "@/i18n/get-news-detail-messages";
 
 type NewsDetailTabsProps = {
   entityId: string;
@@ -32,6 +33,8 @@ export function NewsDetailTabs({
   initialDiscussionCount,
 }: NewsDetailTabsProps) {
   const router = useRouter();
+  const { locale } = useLocale();
+  const messages = getNewsDetailMessages(locale);
   const [discussionCount, setDiscussionCount] = React.useState(initialDiscussionCount);
 
   React.useEffect(() => {
@@ -60,15 +63,15 @@ export function NewsDetailTabs({
         {
           key: "discussion",
           label: (
-            <span title={newsDetailEn.page.tabs.discussion} aria-label={newsDetailEn.page.tabs.discussion}>
-              {newsDetailEn.page.tabs.discussion}
+            <span title={messages.page.tabs.discussion} aria-label={messages.page.tabs.discussion}>
+              {messages.page.tabs.discussion}
               <span aria-hidden="true"> ({discussionCount})</span>
             </span>
           ),
         },
         {
           key: "analytics",
-          label: newsDetailEn.page.tabs.analytics,
+          label: messages.page.tabs.analytics,
         },
       ]}
       className={[

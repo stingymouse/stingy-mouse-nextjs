@@ -6,7 +6,8 @@ import { App as AntdApp, Button, Tooltip } from "antd";
 import { AppButtonLink } from "@/components/page/shared/app-button-link";
 import { useAuth } from "@/components/providers/auth-provider";
 import { fetchBackendWithAuth } from "@/lib/auth-backend-client";
-import { entityDetailEn } from "@/i18n/en/entity-detail";
+import { useLocale } from "@/components/providers/locale-provider";
+import { getEntityDetailMessages } from "@/i18n/get-entity-detail-messages";
 import type { EntityKind } from "@/lib/stingy-mouse-api";
 
 type EntitySocialActionsProps = {
@@ -68,6 +69,8 @@ export function EntitySocialActions({
 }: EntitySocialActionsProps) {
   const { message } = AntdApp.useApp();
   const auth = useAuth();
+  const { locale } = useLocale();
+  const entityDetail = getEntityDetailMessages(locale);
   const [watchingOverride, setWatchingOverride] = React.useState<boolean | null>(null);
   const [likingOverride, setLikingOverride] = React.useState<boolean | null>(null);
   const [savingWatch, setSavingWatch] = React.useState(false);
@@ -111,11 +114,11 @@ export function EntitySocialActions({
       console.error(error);
       setWatchingOverride(watching);
       dispatchSocialCountChange({ entityId, entityType, watchDelta: -watchDelta });
-      message.error(entityDetailEn.socialActions.errors.watch);
+      message.error(entityDetail.socialActions.errors.watch);
     } finally {
       setSavingWatch(false);
     }
-  }, [auth.user, entityId, entityType, message, watching]);
+  }, [auth.user, entityId, entityType, message, watching, entityDetail]);
 
   const toggleLike = React.useCallback(async () => {
     if (!auth.user) {
@@ -142,11 +145,11 @@ export function EntitySocialActions({
       console.error(error);
       setLikingOverride(liking);
       dispatchSocialCountChange({ entityId, entityType, likeDelta: -likeDelta });
-      message.error(entityDetailEn.socialActions.errors.like);
+      message.error(entityDetail.socialActions.errors.like);
     } finally {
       setSavingLike(false);
     }
-  }, [auth.user, entityId, entityType, liking, message]);
+  }, [auth.user, entityId, entityType, liking, message, entityDetail]);
 
   return (
     <div
@@ -162,8 +165,8 @@ export function EntitySocialActions({
         <Tooltip
           title={
             auth.user
-              ? entityDetailEn.socialActions.tooltipWatch(watching)
-              : entityDetailEn.socialActions.tooltipSignInToWatch
+              ? entityDetail.socialActions.tooltipWatch(watching)
+              : entityDetail.socialActions.tooltipSignInToWatch
           }
         >
           {auth.user ? (
@@ -181,8 +184,8 @@ export function EntitySocialActions({
               ].join(" ")}
             >
               {watching
-                ? entityDetailEn.socialActions.watchingLabel
-                : entityDetailEn.socialActions.watchLabel}
+                ? entityDetail.socialActions.watchingLabel
+                : entityDetail.socialActions.watchLabel}
             </Button>
           ) : (
             <AppButtonLink
@@ -193,7 +196,7 @@ export function EntitySocialActions({
             >
               <span className="inline-flex items-center gap-2">
                 <span aria-hidden="true">👀</span>
-                {entityDetailEn.socialActions.watchLabel}
+                {entityDetail.socialActions.watchLabel}
               </span>
             </AppButtonLink>
           )}
@@ -202,8 +205,8 @@ export function EntitySocialActions({
         <Tooltip
           title={
             auth.user
-              ? entityDetailEn.socialActions.tooltipLike(liking)
-              : entityDetailEn.socialActions.tooltipSignInToLike
+              ? entityDetail.socialActions.tooltipLike(liking)
+              : entityDetail.socialActions.tooltipSignInToLike
           }
         >
           {auth.user ? (
@@ -221,8 +224,8 @@ export function EntitySocialActions({
               ].join(" ")}
             >
               {liking
-                ? entityDetailEn.socialActions.likedLabel
-                : entityDetailEn.socialActions.likeLabel}
+                ? entityDetail.socialActions.likedLabel
+                : entityDetail.socialActions.likeLabel}
             </Button>
           ) : (
             <AppButtonLink
@@ -233,7 +236,7 @@ export function EntitySocialActions({
             >
               <span className="inline-flex items-center gap-2">
                 <HeartIcon />
-                {entityDetailEn.socialActions.likeLabel}
+                {entityDetail.socialActions.likeLabel}
               </span>
             </AppButtonLink>
           )}

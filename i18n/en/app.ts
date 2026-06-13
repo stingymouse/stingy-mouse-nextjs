@@ -87,13 +87,6 @@ export const appEn = {
         },
       ],
     },
-    career: {
-      eyebrow: "Company",
-      title: "Careers",
-      description:
-        "The existing career content is available here while we decide whether to keep the static page or rebuild it as native Next.js content.",
-      frameTitle: "Careers",
-    },
   },
   policyShell: {
     centerTitle: "Policy Center",
@@ -820,6 +813,9 @@ export const appEn = {
     next: "Next",
     noImage: "No image",
     shipping: "Shipping",
+    views: "views",
+    newsListTitle: "Latest deals, drops, and price updates",
+    backendNotConfigured: "backend not configured",
     noMatchingNews: "No matching news records were found.",
     noMatchingItems: "No matching items were found.",
     noMatchingSites: "No matching sites were found.",
