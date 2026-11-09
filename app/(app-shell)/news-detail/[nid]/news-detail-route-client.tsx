@@ -9,6 +9,7 @@ import {
   EntityExperienceBundle,
   EntityRecord,
   NewsAnalyticsBundle,
+  normalizeNewsDetailRecord,
 } from "@/lib/stingy-mouse-api";
 
 type NewsDetailRouteClientProps = {
@@ -27,7 +28,12 @@ export function NewsDetailRouteClient({
   initialExperiences,
 }: NewsDetailRouteClientProps) {
   const auth = useAuth();
-  const [entity, setEntity] = React.useState<EntityRecord | null>(initialEntity);
+  const [fetchedEntity, setFetchedEntity] = React.useState<{
+    id: string;
+    data: EntityRecord | null;
+  } | null>(null);
+  const entity =
+    initialEntity ?? (fetchedEntity?.id === entityId ? fetchedEntity.data : null);
 
   React.useEffect(() => {
     if (entity || !auth.profile) {
@@ -43,7 +49,10 @@ export function NewsDetailRouteClient({
         );
 
         if (!cancelled) {
-          setEntity(unwrapBackendData(response));
+          setFetchedEntity({
+            id: entityId,
+            data: normalizeNewsDetailRecord(unwrapBackendData(response)),
+          });
         }
       } catch (error) {
         console.error(error);

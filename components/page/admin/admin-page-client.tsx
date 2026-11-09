@@ -17,6 +17,7 @@ import React from "react";
 import { useAuth } from "@/components/providers/auth-provider";
 import { PageIntro } from "@/components/page/shared/page-intro";
 import { fetchBackendWithAuth, unwrapBackendData } from "@/lib/auth-backend-client";
+import { canModerateEntities, getPermissionType } from "@/lib/entity-management";
 import { resolveEntityId, resolveEntityImage, resolveEntityTitle } from "@/lib/stingy-mouse-api";
 
 type AdminPageClientProps = {
@@ -70,9 +71,8 @@ function formatDate(value: unknown) {
 
 export function AdminPageClient({ initialTab }: AdminPageClientProps) {
   const auth = useAuth();
-  const profile = asRecord(auth.profile);
-  const permissionType = readString(asRecord(profile?.Permission), "type");
-  const canModerate = permissionType === "admin" || permissionType === "moderator";
+  const permissionType = getPermissionType(auth.profile);
+  const canModerate = canModerateEntities(auth.profile);
   const isAdmin = permissionType === "admin";
 
   const [activeTab, setActiveTab] = React.useState(initialTab || "news");

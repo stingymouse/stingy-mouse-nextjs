@@ -17,6 +17,12 @@ describe("legacy-route", () => {
       keyword: "MacBook Pro",
       tab: "news",
     });
+    expect(
+      parseLegacyKeyValueSegments(["keyword", "50%25%20off", "raw", "50%off"]),
+    ).toEqual({
+      keyword: "50% off",
+      raw: "50%off",
+    });
     expect(parseLegacyKeyValueSegments(["page"])).toEqual({});
   });
 

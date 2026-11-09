@@ -35,7 +35,7 @@ export default async function SearchRoute({ params, searchParams }: Props) {
   const includeCrawled = readString(resolvedSearchParams.includeCrawled) === "1";
   const minimumLength = 3;
 
-  const normalizedKeyword = decodeURIComponent(keyword || "");
+  const normalizedKeyword = (keyword || "").trim();
   const counts =
     normalizedKeyword.length >= minimumLength
       ? await getSearchCounts(normalizedKeyword, includeCrawled)

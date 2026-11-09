@@ -118,7 +118,7 @@ function readRecordNumber(value: unknown) {
   return null;
 }
 
-function normalizeNewsDetailRecord(entity: EntityRecord | null) {
+export function normalizeNewsDetailRecord(entity: EntityRecord | null) {
   if (!entity) {
     return entity;
   }

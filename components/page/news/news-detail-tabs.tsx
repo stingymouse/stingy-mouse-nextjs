@@ -35,7 +35,12 @@ export function NewsDetailTabs({
   const router = useRouter();
   const { locale } = useLocale();
   const messages = getNewsDetailMessages(locale);
-  const [discussionCount, setDiscussionCount] = React.useState(initialDiscussionCount);
+  const [liveCount, setLiveCount] = React.useState<{
+    entityId: string;
+    count: number;
+  } | null>(null);
+  const discussionCount =
+    liveCount?.entityId === entityId ? liveCount.count : initialDiscussionCount;
 
   React.useEffect(() => {
     const handleDiscussionCount = (event: Event) => {
@@ -45,7 +50,7 @@ export function NewsDetailTabs({
         return;
       }
 
-      setDiscussionCount(detail.discussionCount);
+      setLiveCount({ entityId: detail.entityId, count: detail.discussionCount });
     };
 
     window.addEventListener("news-discussion-count", handleDiscussionCount);

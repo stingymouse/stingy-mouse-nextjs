@@ -880,7 +880,7 @@ export function SettingsSignInPrompt({
             type="primary"
             size="large"
             loadingOnNavigate
-            className="mt-8 !h-12 !rounded-full !border-0 !bg-[#007c83] px-8 font-semibold shadow-[0_14px_30px_rgba(0,124,131,0.24)] hover:!bg-[#006970)"
+            className="mt-8 !h-12 !rounded-full !border-0 !bg-[#007c83] px-8 font-semibold shadow-[0_14px_30px_rgba(0,124,131,0.24)] hover:!bg-[#006970]"
           >
             {settingsMessages.signinPromptCta}
           </AppButtonLink>

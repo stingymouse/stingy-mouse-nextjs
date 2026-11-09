@@ -52,7 +52,12 @@ export function SiteDetailRouteClient({
   initialTrendData,
 }: SiteDetailRouteClientProps) {
   const auth = useAuth();
-  const [entity, setEntity] = React.useState<EntityRecord | null>(initialEntity);
+  const [fetchedEntity, setFetchedEntity] = React.useState<{
+    id: string;
+    data: EntityRecord | null;
+  } | null>(null);
+  const entity =
+    initialEntity ?? (fetchedEntity?.id === entityId ? fetchedEntity.data : null);
 
   React.useEffect(() => {
     if (entity || !auth.profile) {
@@ -68,7 +73,10 @@ export function SiteDetailRouteClient({
         );
 
         if (!cancelled) {
-          setEntity(unwrapBackendData(response));
+          setFetchedEntity({
+            id: entityId,
+            data: unwrapBackendData(response),
+          });
         }
       } catch (error) {
         console.error(error);

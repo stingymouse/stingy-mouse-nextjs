@@ -223,7 +223,7 @@ function ComparisonTooltipCard({
   itemName: string;
   siteName: string;
   analytics: NewsAnalyticsBundle;
-  messages: any;
+  messages: ReturnType<typeof getNewsDetailMessages>;
 }) {
   const itemRating = readAverageRating(analytics.itemStats) ?? 0;
   const siteRating = readAverageRating(analytics.siteStats) ?? 0;
@@ -457,7 +457,7 @@ function buildPricingOption(
   showPrediction: boolean,
   locale: string,
   unknownDateLabel: string,
-  messages: any,
+  messages: ReturnType<typeof getNewsDetailMessages>,
 ) {
   const sorted = buildPricingHistoryEntries(records);
 

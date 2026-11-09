@@ -21,7 +21,13 @@ export function EventListRouteClient({
   selectedEventId = null,
 }: EventListRouteClientProps) {
   const auth = useAuth();
-  const [selectedEvent, setSelectedEvent] = React.useState<EntityRecord | null>(initialSelectedEvent);
+  const [fetchedEvent, setFetchedEvent] = React.useState<{
+    id: string;
+    data: EntityRecord | null;
+  } | null>(null);
+  const selectedEvent =
+    initialSelectedEvent ??
+    (selectedEventId && fetchedEvent?.id === selectedEventId ? fetchedEvent.data : null);
 
   React.useEffect(() => {
     if (selectedEvent || !selectedEventId || !auth.profile) {
@@ -37,7 +43,10 @@ export function EventListRouteClient({
         );
 
         if (!cancelled) {
-          setSelectedEvent(unwrapBackendData(response));
+          setFetchedEvent({
+            id: selectedEventId,
+            data: unwrapBackendData(response),
+          });
         }
       } catch (error) {
         console.error(error);

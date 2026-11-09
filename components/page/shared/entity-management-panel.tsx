@@ -301,13 +301,19 @@ export function EntityManagementPanel({
     setSubmittingRequest(true);
 
     try {
+      const trimmedDetails = values.details.trim();
+      const description =
+        showExpiredToggle && values.expired
+          ? ["Expired: yes", trimmedDetails].filter(Boolean).join("\n")
+          : trimmedDetails;
+
       await fetchBackendWithAuth("/request/create", {
         method: "POST",
         body: JSON.stringify({
           entity_id: entityId,
           type: getRequestTypeForEntityChange(kind),
           title: `Request to change: ${entityTitle}`,
-          description: values.details.trim(),
+          description,
         }),
       });
 

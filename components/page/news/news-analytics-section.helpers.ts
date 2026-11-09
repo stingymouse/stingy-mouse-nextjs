@@ -1,6 +1,7 @@
 import regression from "regression";
 
 import { newsDetailEn } from "@/i18n/en/news-detail";
+import type { getNewsDetailMessages } from "@/i18n/get-news-detail-messages";
 import { EntityRecord, NewsAnalyticsBundle, resolveEntityTitle } from "@/lib/stingy-mouse-api";
 
 export type NewsAnalyticsGuidance = {
@@ -174,7 +175,7 @@ export function formatCurrency(value: number) {
   return formatted;
 }
 
-export function buildRecentNewsPoints(records: EntityRecord[], unknownDateLabel = newsDetailEn.analytics.unknownDate) {
+export function buildRecentNewsPoints(records: EntityRecord[], unknownDateLabel: string = newsDetailEn.analytics.unknownDate) {
   return records
     .map((record) => {
       const date = readDateValue(record, "updated_at", "created_at");
@@ -246,7 +247,7 @@ export function buildPricingPredictionSeries(entries: PricingHistoryEntry[]) {
 
 export function getComparisonGuidance(
   analytics: NewsAnalyticsBundle,
-  messages: any = newsDetailEn,
+  messages: ReturnType<typeof getNewsDetailMessages> = newsDetailEn,
 ): NewsAnalyticsGuidance {
   const itemRating = readAverageRating(analytics.itemStats);
   const siteRating = readAverageRating(analytics.siteStats);

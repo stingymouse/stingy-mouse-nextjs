@@ -31,7 +31,12 @@ export function BrandDetailTabs({
   initialDiscussionCount,
 }: BrandDetailTabsProps) {
   const router = useRouter();
-  const [discussionCount, setDiscussionCount] = React.useState(initialDiscussionCount);
+  const [liveCount, setLiveCount] = React.useState<{
+    entityId: string;
+    count: number;
+  } | null>(null);
+  const discussionCount =
+    liveCount?.entityId === entityId ? liveCount.count : initialDiscussionCount;
 
   React.useEffect(() => {
     const handleDiscussionCount = (event: Event) => {
@@ -41,7 +46,7 @@ export function BrandDetailTabs({
         return;
       }
 
-      setDiscussionCount(detail.discussionCount);
+      setLiveCount({ entityId: detail.entityId, count: detail.discussionCount });
     };
 
     window.addEventListener("brand-discussion-count", handleDiscussionCount);

@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { Suspense } from "react";
 
 import { NewsListControls } from "@/components/page/news/news-list-controls";
 import { SearchPreferenceSync } from "@/components/page/search/search-client";
@@ -12,6 +13,7 @@ import {
   EntityRecord,
   SearchCountsBundle,
   SearchResultsBundle,
+  entityListConfig,
   formatDateLabel,
   resolveEntityId,
   resolveEntityImage,
@@ -487,7 +489,7 @@ function renderGridResults(
         keyword={keyword}
         tab={tab}
         bundle={bundle}
-        pageSize={36}
+        pageSize={entityListConfig.item.pageSize}
         locale={locale}
       />
     </div>
@@ -508,7 +510,7 @@ export function SearchPage({
   locale,
 }: SearchPageProps) {
   const messages = getAppMessages(locale).search;
-  const decodedKeyword = decodeURIComponent(keyword || "");
+  const decodedKeyword = (keyword || "").trim();
 
   if (!decodedKeyword || decodedKeyword.length < minimumLength) {
     return (
@@ -525,7 +527,9 @@ export function SearchPage({
 
   return (
     <section className="space-y-8">
-      <SearchPreferenceSync includeCrawled={includeCrawled} />
+      <Suspense fallback={null}>
+        <SearchPreferenceSync includeCrawled={includeCrawled} />
+      </Suspense>
       <PageIntro
         eyebrow={messages.eyebrow}
         title={messages.resultsTitle.replace("{keyword}", decodedKeyword)}

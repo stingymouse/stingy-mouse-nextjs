@@ -8,6 +8,14 @@ function toPositivePage(value: string | undefined) {
   return Number.isFinite(page) && page > 0 ? page : 1;
 }
 
+function decodeSegment(value: string) {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
+}
+
 export function parseLegacyKeyValueSegments(segments?: string[]) {
   const values: Record<string, string> = {};
 
@@ -23,7 +31,7 @@ export function parseLegacyKeyValueSegments(segments?: string[]) {
       continue;
     }
 
-    values[key] = decodeURIComponent(value);
+    values[key] = decodeSegment(value);
   }
 
   return values;

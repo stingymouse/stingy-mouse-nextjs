@@ -97,7 +97,10 @@ export function getCommodityConditionEmoji(condition: string | null) {
   return "🏷️";
 }
 
-export function getCommodityConditionDescription(condition: string | null, messages: any = newsDetailEn) {
+export function getCommodityConditionDescription(
+  condition: string | null,
+  messages: ReturnType<typeof getNewsDetailMessages> = newsDetailEn,
+) {
   const normalized = condition?.trim().toLowerCase() ?? "";
 
   if (!normalized) {

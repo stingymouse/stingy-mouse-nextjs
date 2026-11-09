@@ -497,14 +497,17 @@ export function SettingsPageClient({
   });
   const [threadText, setThreadText] = React.useState("");
   const [notificationOverride, setNotificationOverride] = React.useState<boolean | null>(null);
+  const [newsletterOverride, setNewsletterOverride] = React.useState<boolean | null>(null);
   const [tabLoading, setTabLoading] = React.useState<Record<string, boolean>>({});
   const [userTypes, setUserTypes] = React.useState<UserType[]>(FALLBACK_USER_TYPES);
   const [permissionOptions, setPermissionOptions] = React.useState<PermissionOption[]>([]);
   const [stateTaxes, setStateTaxes] = React.useState<StateTax[]>(FALLBACK_STATE_TAXES);
   const profileNotificationEnabled =
     profile?.notification === 1 || profile?.notification === "1" || profile?.notification === true;
+  const profileNewsletterEnabled = readBooleanLike(profile, "newsletter");
   const emailVerified = readBooleanLike(profile, "email_verified");
   const notificationEnabled = notificationOverride ?? profileNotificationEnabled;
+  const newsletterEnabled = newsletterOverride ?? profileNewsletterEnabled;
   const actorPermissionKind = classifyPermissionRecord(asRecord(profile?.Permission));
   const assignablePermissionOptions = permissionOptions.filter((option) => {
     if (actorPermissionKind === "admin") {
@@ -1580,10 +1583,15 @@ export function SettingsPageClient({
   }
 
 function handleNewsletterToggle(e: CheckboxChangeEvent) {
+  const nextChecked = e.target.checked;
+  setNewsletterOverride(nextChecked);
   fetchBackendWithAuth("/user/newsletter", {
     method: "PUT",
-    body: JSON.stringify({ newsletter: e.target.checked ? 1 : 0 }),
-  }).catch(console.error);
+    body: JSON.stringify({ newsletter: nextChecked ? 1 : 0 }),
+  }).catch((error) => {
+    console.error(error);
+    setNewsletterOverride(null);
+  });
 }
 
   const statsGrid = (
@@ -1870,7 +1878,11 @@ function handleNewsletterToggle(e: CheckboxChangeEvent) {
 
               <div className="flex items-end">
                 <div className="flex min-h-[42px] w-full items-center rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
-                  <Checkbox onChange={handleNewsletterToggle} className="whitespace-nowrap">
+                  <Checkbox
+                    checked={newsletterEnabled}
+                    onChange={handleNewsletterToggle}
+                    className="whitespace-nowrap"
+                  >
                     <span className="whitespace-nowrap">{settingsMessages.newsletter}</span>
                   </Checkbox>
                 </div>

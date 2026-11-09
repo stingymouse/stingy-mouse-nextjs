@@ -96,7 +96,15 @@ export function NewsListControls({
                 checked={includeCrawled}
                 aria-label={updatesLabel}
                 className="auto-posted-switch"
-                onChange={() => {
+                onChange={(checked) => {
+                  try {
+                    window.localStorage.setItem(
+                      "StingyMouse-Get-Mouse-Update",
+                      checked ? "true" : "false",
+                    );
+                  } catch {
+                    // ignore storage errors
+                  }
                   router.push(toggleHref, { scroll: false });
                 }}
               />

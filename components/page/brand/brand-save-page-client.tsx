@@ -133,6 +133,16 @@ export function BrandSavePageClient({
   const previewImageUrls = React.useMemo(() => buildPreviewImageUrls(mediaFiles), [mediaFiles]);
 
   React.useEffect(() => {
+    return () => {
+      for (const image of previewImageUrls) {
+        if (image.temporary) {
+          URL.revokeObjectURL(image.url);
+        }
+      }
+    };
+  }, [previewImageUrls]);
+
+  React.useEffect(() => {
     if (!initialId) {
       return;
     }
@@ -335,8 +345,6 @@ export function BrandSavePageClient({
         />
 
         <SaveEditorSteps currentStep={currentStep} />
-
-        {currentStep !== 0 ? <Form form={form} component={false} /> : null}
 
         <Form form={form} layout="vertical" disabled={formDisabled} className="grid gap-4 md:grid-cols-2">
           {loading ? (
