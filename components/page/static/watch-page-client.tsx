@@ -80,13 +80,13 @@ export function WatchPageClient() {
         <div className="mt-6 flex flex-wrap gap-3">
           <Link
             href="/settings/news"
-            className="border border-[#87dfe1] bg-[#87dfe1] px-5 py-3 text-sm font-semibold text-[#08343a] transition hover:bg-[#9ee8ea]"
+            className="rounded-[var(--sm-radius-md)] border border-[#87dfe1] bg-[#87dfe1] px-5 py-3 text-sm font-semibold text-[#08343a] transition hover:bg-[#9ee8ea]"
           >
             {messages.primaryCta}
           </Link>
           <Link
             href="/item-list"
-            className="border border-white/20 px-5 py-3 text-sm font-semibold text-white transition hover:border-white/40 hover:bg-white/5"
+            className="rounded-[var(--sm-radius-md)] border border-white/20 px-5 py-3 text-sm font-semibold text-white transition hover:border-white/40 hover:bg-white/5"
           >
             {messages.secondaryCta}
           </Link>

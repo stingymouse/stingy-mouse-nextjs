@@ -140,7 +140,7 @@ export function ItemListBrandFilter({
         className={[
           compact ? "mt-2 w-full min-w-[16rem]" : "mt-3 w-full",
           compact ? "[&_.ant-input]:!h-11" : "[&_.ant-input]:!h-10",
-          "[&_.ant-input]:!rounded-none",
+          "[&_.ant-input]:!rounded-[var(--sm-radius-md)]",
           compact ? "[&_.ant-input]:!border-[#cfe3e6]" : "[&_.ant-input]:!border-slate-200",
           compact ? "[&_.ant-input]:!bg-white" : "[&_.ant-input]:!bg-[#f7fbfb]",
           "[&_.ant-input]:!px-3",

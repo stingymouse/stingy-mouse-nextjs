@@ -1,5 +1,17 @@
 export const commonEn = {
   header: {
+    skipToContent: "Skip to main content",
+    primaryNav: "Primary navigation",
+    mobileNav: "Mobile navigation",
+    openMenu: "Open navigation menu",
+    toggleSearch: "Toggle search",
+    home: "Home",
+    search: "Search",
+    searching: "Searching…",
+    viewAllResults: "View all results for",
+    shortQueryHint: "Type at least {minimum} characters for suggestions",
+    language: "Language",
+    switchLanguage: "Switch language",
     searchPlaceholder: "Search StingyMouse",
     searchGroups: {
       brands: "Brands",
@@ -14,6 +26,22 @@ export const commonEn = {
     login: "Login",
     openUserSettings: "Open user settings",
     openLogin: "Open login",
+  },
+  theme: {
+    label: "Theme",
+    light: "Light",
+    dark: "Dark",
+    system: "System",
+    switchToDark: "Switch to dark mode",
+    switchToLight: "Switch to light mode",
+  },
+  error: {
+    eyebrow: "Something went wrong",
+    title: "We couldn't load this page",
+    description:
+      "A temporary issue interrupted loading this page. Try again or head back to the home dashboard.",
+    retry: "Try again",
+    backHome: "Back to Home",
   },
   footer: {
     copyright: "Copyright © 2022 StingyMouse. All rights reserved.",
@@ -352,6 +380,7 @@ export const commonEn = {
       resetTitle: "Reset your password",
       description:
         "Sign in to access your watches, alerts, messages, and account settings on StingyMouse.",
+      redirectNotice: "Sign in to return right where you left off.",
       firebaseNotConfigured: "Firebase is not configured in this Next app yet.",
       firebaseEnvHint: "Add NEXT_PUBLIC_FIREBASE_* environment variables before using login.",
       emailLabel: "Your Account / Email:",

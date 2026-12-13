@@ -142,7 +142,7 @@ export function BrandFamilyTree({
         }}
         className={[
           "[&_.ant-tree-list-holder-inner]:gap-1",
-          "[&_.ant-tree-node-content-wrapper]:rounded-none",
+          "[&_.ant-tree-node-content-wrapper]:rounded-[var(--sm-radius-sm)]",
           "[&_.ant-tree-node-content-wrapper]:px-2",
           "[&_.ant-tree-node-content-wrapper]:py-1.5",
           "[&_.ant-tree-node-content-wrapper]:text-sm",

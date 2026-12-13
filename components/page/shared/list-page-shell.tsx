@@ -35,7 +35,7 @@ export function ListPageShell({
   children,
 }: ListPageShellProps) {
   return (
-    <div className="rounded-2xl border border-[#d9eeee] bg-white p-5 shadow-[0_20px_50px_rgba(15,23,42,0.07)] sm:p-6">
+    <div className="sm-card p-5 sm:p-6">
       {empty ? (
         <EmptyStateCard className="px-6 py-12 text-center">{emptyMessage}</EmptyStateCard>
       ) : (

@@ -42,13 +42,13 @@ function getVariantClasses(type: ButtonProps["type"], danger?: boolean) {
 
   switch (type) {
     case "primary":
-      return "border border-[#00b3b3] bg-[#00b3b3] text-white hover:border-[#00989b] hover:bg-[#00989b]";
+      return "border border-[var(--sm-brand-500)] bg-[var(--sm-brand-500)] text-white hover:border-[var(--sm-brand-600)] hover:bg-[var(--sm-brand-600)]";
     case "text":
-      return "border border-transparent bg-transparent text-slate-700 hover:bg-slate-100 hover:text-slate-900";
+      return "border border-transparent bg-transparent text-[var(--sm-text-secondary)] hover:bg-[var(--sm-surface-subtle)] hover:text-[var(--sm-text)]";
     case "link":
-      return "border border-transparent bg-transparent px-0 text-[#007c83] hover:text-[#00a3a8] hover:underline";
+      return "border border-transparent bg-transparent px-0 text-[var(--sm-link)] hover:text-[var(--sm-link-hover)] hover:underline";
     default:
-      return "border border-slate-200 bg-white text-slate-700 hover:border-[#9adede] hover:text-slate-900";
+      return "border border-[var(--sm-border)] bg-[var(--sm-surface)] text-[var(--sm-text-secondary)] hover:border-[var(--sm-border-strong)] hover:text-[var(--sm-text)]";
   }
 }
 
@@ -76,7 +76,7 @@ export function AppButtonLink({
 }: AppButtonLinkProps) {
   const isDisabled = Boolean(disabled || loading);
   const resolvedClassName = cn(
-    "ant-btn inline-flex items-center justify-center gap-2 rounded-lg font-semibold leading-none no-underline transition select-none",
+    "ant-btn inline-flex items-center justify-center gap-2 rounded-[var(--sm-radius-md)] font-semibold leading-none no-underline transition select-none",
     getSizeClasses(size),
     getVariantClasses(type, danger),
     block && "w-full",

@@ -1,14 +1,17 @@
 "use client";
 
 import * as React from "react";
-import { AutoComplete, Drawer, Input, Tooltip, type InputRef } from "antd";
+import { AutoComplete, Drawer, Dropdown, Input, Tooltip, type InputRef } from "antd";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
   faBars,
   faChartColumn,
+  faChevronDown,
   faGlobe,
   faMagnifyingGlass,
+  faMoon,
   faPlus,
+  faSun,
   faUser,
   faXmark,
 } from "@fortawesome/free-solid-svg-icons";
@@ -19,7 +22,9 @@ import { usePathname, useRouter } from "next/navigation";
 import { AppButtonLink } from "@/components/page/shared/app-button-link";
 import { useAuth } from "@/components/providers/auth-provider";
 import { useLocale } from "@/components/providers/locale-provider";
+import { useTheme } from "@/components/providers/theme-provider";
 import { getCommonMessages } from "@/i18n/get-common-messages";
+import { SUPPORTED_LOCALES, type SupportedLocale } from "@/i18n/locale";
 import { buildLoginHref } from "@/lib/auth-redirect";
 import { startGlobalLoading } from "@/lib/global-loading-events";
 import { buildLegacySearchPath } from "@/lib/legacy-route";
@@ -30,6 +35,7 @@ import {
   resolveEntityTitle,
   type SearchAutocompleteBundle,
 } from "@/lib/stingy-mouse-api";
+import type { ThemePreference } from "@/lib/theme-tokens";
 import { cn } from "@/lib/utils";
 
 const LEGACY_MOUSE_UPDATE_KEY = "StingyMouse-Get-Mouse-Update";
@@ -84,9 +90,9 @@ function readKeywordFromPathname(pathname: string) {
 
 function renderSearchGroupLabel(title: string, count: number) {
   return (
-    <div className="flex items-center justify-between gap-4 px-1 text-[0.72rem] font-semibold uppercase tracking-[0.14em] text-slate-500">
+    <div className="flex items-center justify-between gap-4 px-1 text-[0.72rem] font-semibold uppercase tracking-[0.14em] text-[var(--sm-text-muted)]">
       <span>{title}</span>
-      <span className="flex items-center gap-1 text-[0.72rem] text-[#007c83]">
+      <span className="flex items-center gap-1 text-[0.72rem] text-[var(--sm-link)]">
         <FontAwesomeIcon icon={faChartColumn} className="text-[10px]" />
         {count}
       </span>
@@ -137,17 +143,13 @@ function createSearchOptions(
 
   if (keyword.length >= MIN_SEARCH_LENGTH) {
     groupedOptions.push({
-      label: (
-        <span className="sr-only">
-          {labels.viewAllPrefix}
-        </span>
-      ),
+      label: <span className="sr-only">{labels.viewAllPrefix}</span>,
       options: [
         {
           value: keyword,
           href: buildLegacySearchPath(keyword),
           label: (
-            <div className="flex items-center gap-2 font-semibold text-[#007c83]">
+            <div className="flex items-center gap-2 font-semibold text-[var(--sm-link)]">
               <FontAwesomeIcon icon={faMagnifyingGlass} className="text-xs" />
               <span className="truncate">
                 {labels.viewAllPrefix} &ldquo;{keyword}&rdquo;
@@ -167,9 +169,9 @@ export default function GlobalHeader() {
   const router = useRouter();
   const auth = useAuth();
   const { locale, setLocale } = useLocale();
+  const { preference: themePreference, isDark, setTheme, toggleTheme } = useTheme();
   const messages = getCommonMessages(locale);
   const primaryNav = getPrimaryNav(locale);
-  const isZh = locale === "zh-Hant";
   const [query, setQuery] = React.useState("");
   const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false);
   const [mobileSearchOpen, setMobileSearchOpen] = React.useState(false);
@@ -182,8 +184,12 @@ export default function GlobalHeader() {
   const deferredQuery = React.useDeferredValue(query);
   const profileIcon = auth.profile ? readProfileString(auth.profile, "icon") : null;
   const profileName =
-    auth.profile ? readProfileString(auth.profile, "name") ?? readProfileString(auth.profile, "email") : null;
+    auth.profile
+      ? readProfileString(auth.profile, "name") ?? readProfileString(auth.profile, "email")
+      : null;
   const loginHref = buildLoginHref(pathname);
+  const currentLocaleMeta =
+    SUPPORTED_LOCALES.find((entry) => entry.value === locale) ?? SUPPORTED_LOCALES[0];
 
   React.useEffect(() => {
     const timeoutId = window.setTimeout(() => {
@@ -216,7 +222,13 @@ export default function GlobalHeader() {
         return;
       }
 
-      if (event.key === "/" && !isEditingField && !event.metaKey && !event.ctrlKey && !event.altKey) {
+      if (
+        event.key === "/" &&
+        !isEditingField &&
+        !event.metaKey &&
+        !event.ctrlKey &&
+        !event.altKey
+      ) {
         event.preventDefault();
         if (window.innerWidth < 1024) {
           setMobileSearchOpen(true);
@@ -231,16 +243,19 @@ export default function GlobalHeader() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
-  const submitSearch = React.useCallback((rawValue?: string) => {
-    const cleaned = (rawValue ?? query).trim();
-    if (!cleaned) {
-      return;
-    }
+  const submitSearch = React.useCallback(
+    (rawValue?: string) => {
+      const cleaned = (rawValue ?? query).trim();
+      if (!cleaned) {
+        return;
+      }
 
-    setMobileSearchOpen(false);
-    startGlobalLoading();
-    router.push(buildLegacySearchPath(cleaned));
-  }, [query, router]);
+      setMobileSearchOpen(false);
+      startGlobalLoading();
+      router.push(buildLegacySearchPath(cleaned));
+    },
+    [query, router],
+  );
 
   React.useEffect(() => {
     const keyword = deferredQuery.trim();
@@ -269,7 +284,7 @@ export default function GlobalHeader() {
               news: messages.header.searchGroups.news,
               items: messages.header.searchGroups.items,
               sites: messages.header.searchGroups.sites,
-              viewAllPrefix: isZh ? "查看所有搜尋結果：" : "View all results for",
+              viewAllPrefix: messages.header.viewAllResults,
             }),
           );
         })
@@ -289,20 +304,23 @@ export default function GlobalHeader() {
       cancelled = true;
       window.clearTimeout(timeoutId);
     };
-  }, [deferredQuery, isZh, messages.header.searchGroups]);
+  }, [deferredQuery, messages.header.searchGroups, messages.header.viewAllResults]);
 
-  const toggleLocale = React.useCallback(() => {
-    const nextLocale = locale === "zh-Hant" ? "en" : "zh-Hant";
-    setLocale(nextLocale);
-    router.refresh();
-  }, [locale, router, setLocale]);
+  const handleLocaleChange = React.useCallback(
+    (nextLocale: SupportedLocale) => {
+      if (nextLocale === locale) {
+        return;
+      }
+      setLocale(nextLocale);
+      router.refresh();
+    },
+    [locale, router, setLocale],
+  );
 
   const trimmedQuery = query.trim();
   const shortQueryHint =
     trimmedQuery.length > 0 && trimmedQuery.length < MIN_SEARCH_LENGTH
-      ? isZh
-        ? `請至少輸入 ${MIN_SEARCH_LENGTH} 個字元以顯示建議`
-        : `Type at least ${MIN_SEARCH_LENGTH} characters for suggestions`
+      ? messages.header.shortQueryHint.replace("{minimum}", String(MIN_SEARCH_LENGTH))
       : null;
 
   const renderSearchForm = (inputRef: React.RefObject<InputRef | null>, isMobile = false) => (
@@ -311,7 +329,7 @@ export default function GlobalHeader() {
         event.preventDefault();
         submitSearch();
       }}
-      className={isMobile ? "w-full" : "w-full lg:w-64 xl:w-72"}
+      className={isMobile ? "w-full" : "w-full lg:w-60 xl:w-68"}
       role="search"
     >
       <AutoComplete
@@ -330,10 +348,12 @@ export default function GlobalHeader() {
         options={options}
         notFoundContent={
           shortQueryHint ? (
-            <div className="px-2 py-2 text-xs text-slate-500">{shortQueryHint}</div>
+            <div className="px-2 py-2 text-xs text-[var(--sm-text-muted)]">
+              {shortQueryHint}
+            </div>
           ) : searching ? (
-            <div className="px-2 py-2 text-xs text-slate-500">
-              {isZh ? "搜尋中…" : "Searching…"}
+            <div className="px-2 py-2 text-xs text-[var(--sm-text-muted)]">
+              {messages.header.searching}
             </div>
           ) : null
         }
@@ -366,7 +386,7 @@ export default function GlobalHeader() {
           prefix={
             <FontAwesomeIcon
               icon={faMagnifyingGlass}
-              className="text-[13px] text-[#00606b]/70"
+              className="text-[13px] text-[var(--sm-link)]"
             />
           }
           className="w-full [&_.ant-input-group-addon]:hidden"
@@ -380,19 +400,45 @@ export default function GlobalHeader() {
     </form>
   );
 
+  const localeMenuItems = SUPPORTED_LOCALES.map((entry) => ({
+    key: entry.value,
+    label: (
+      <span
+        className={cn(
+          "flex items-center justify-between gap-4 text-sm",
+          entry.value === locale ? "font-semibold text-[var(--sm-link)]" : "",
+        )}
+      >
+        <span>{entry.label}</span>
+        <span className="text-xs opacity-60">{entry.shortLabel}</span>
+      </span>
+    ),
+    onClick: () => handleLocaleChange(entry.value),
+  }));
+
+  const themeOptions: Array<{ key: ThemePreference; label: string }> = [
+    { key: "light", label: messages.theme.light },
+    { key: "dark", label: messages.theme.dark },
+    { key: "system", label: messages.theme.system },
+  ];
+
   return (
     <header
       id="app-global-header"
-      className="sticky top-0 z-50 border-b border-white/10 bg-[#00b3b3]/95 text-white shadow-[0_14px_40px_rgba(0,96,107,0.2)] backdrop-blur"
+      style={{
+        background: "var(--sm-header-bg)",
+        borderBottomColor: "var(--sm-header-border)",
+      }}
+      className="sticky top-0 z-50 border-b text-white shadow-[0_10px_30px_rgba(5,40,44,0.18)] backdrop-blur-md"
     >
-      <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-2.5 sm:px-6 lg:gap-6 lg:px-8 lg:py-3.5">
-        <div className="flex min-w-0 flex-1 items-center gap-3 lg:gap-6">
+      <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-2.5 sm:px-6 lg:gap-5 lg:px-8 lg:py-3">
+        <div className="flex min-w-0 flex-1 items-center gap-3 lg:gap-5">
           <button
             type="button"
             onClick={() => setMobileMenuOpen(true)}
-            aria-label={isZh ? "開啟導覽選單" : "Open navigation menu"}
+            aria-label={messages.header.openMenu}
             aria-expanded={mobileMenuOpen}
-            className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-white/20 bg-white/10 text-white transition hover:bg-white/20 lg:hidden"
+            className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-[var(--sm-radius-md)] border border-white/20 bg-white/10 text-white transition hover:bg-white/20 lg:hidden"
           >
             <FontAwesomeIcon icon={faBars} className="text-base" />
           </button>
@@ -403,13 +449,13 @@ export default function GlobalHeader() {
               alt="StingyMouse"
               width={88}
               height={64}
-              className="h-11 w-auto lg:h-13"
+              className="h-10 w-auto lg:h-12"
               priority
             />
           </Link>
 
           <nav
-            aria-label={isZh ? "主導覽" : "Primary navigation"}
+            aria-label={messages.header.primaryNav}
             className="hidden min-w-0 flex-1 items-center gap-1 lg:flex"
           >
             {primaryNav.map((item) => {
@@ -417,30 +463,18 @@ export default function GlobalHeader() {
 
               return (
                 <Link
-                  key={item.name}
+                  key={item.href}
                   href={item.href}
                   data-nav-link="true"
                   aria-current={active ? "page" : undefined}
-                  className="group shrink-0 px-2.5 py-2"
+                  className={cn(
+                    "group shrink-0 rounded-[var(--sm-radius-md)] px-3 py-2 text-sm font-semibold tracking-[0.06em] transition",
+                    active
+                      ? "bg-white/18 text-white shadow-xs"
+                      : "text-white/90 hover:bg-white/10 hover:text-white",
+                  )}
                 >
-                  <span
-                    className={cn(
-                      "relative inline-block pb-1 text-sm font-semibold uppercase tracking-[0.16em] transition-colors duration-300",
-                      active ? "text-white" : "text-white/95 group-hover:text-white",
-                    )}
-                  >
-                    {item.name}
-                    <span
-                      aria-hidden="true"
-                      style={{ height: "3px" }}
-                      className={cn(
-                        "absolute bottom-0 left-0 w-full rounded-full bg-[#b9efec]/80 transition-transform duration-300 ease-out",
-                        active
-                          ? "origin-left scale-x-100"
-                          : "origin-right scale-x-0 group-hover:origin-left group-hover:scale-x-100",
-                      )}
-                    />
-                  </span>
+                  {item.name}
                 </Link>
               );
             })}
@@ -461,9 +495,9 @@ export default function GlobalHeader() {
                 return next;
               });
             }}
-            aria-label={isZh ? "切換搜尋列" : "Toggle search"}
+            aria-label={messages.header.toggleSearch}
             aria-expanded={mobileSearchOpen}
-            className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-white/20 bg-white/10 text-white transition hover:bg-white/20 lg:hidden"
+            className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-[var(--sm-radius-md)] border border-white/20 bg-white/10 text-white transition hover:bg-white/20 lg:hidden"
           >
             <FontAwesomeIcon
               icon={mobileSearchOpen ? faXmark : faMagnifyingGlass}
@@ -471,17 +505,39 @@ export default function GlobalHeader() {
             />
           </button>
 
-          <Tooltip title={isZh ? "切換為 English" : "Switch to 繁體中文"}>
+          <Tooltip
+            title={isDark ? messages.theme.switchToLight : messages.theme.switchToDark}
+          >
             <button
               type="button"
-              onClick={toggleLocale}
-              aria-label={isZh ? "切換語言為 English" : "Switch language to Traditional Chinese"}
-              className="hidden h-10 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-white/20 bg-white/10 px-2.5 text-xs font-semibold text-white transition hover:bg-white/20 sm:inline-flex"
+              onClick={toggleTheme}
+              aria-label={
+                isDark ? messages.theme.switchToLight : messages.theme.switchToDark
+              }
+              className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-[var(--sm-radius-md)] border border-white/20 bg-white/10 text-white transition hover:bg-white/20"
             >
-              <FontAwesomeIcon icon={faGlobe} className="text-[12px] opacity-90" />
-              <span>{isZh ? "EN" : "繁中"}</span>
+              <FontAwesomeIcon
+                icon={isDark ? faSun : faMoon}
+                className="text-[14px]"
+              />
             </button>
           </Tooltip>
+
+          <Dropdown
+            menu={{ items: localeMenuItems, selectedKeys: [locale] }}
+            trigger={["click"]}
+            placement="bottomRight"
+          >
+            <button
+              type="button"
+              aria-label={messages.header.switchLanguage}
+              className="hidden h-10 shrink-0 cursor-pointer items-center gap-1.5 rounded-[var(--sm-radius-md)] border border-white/20 bg-white/10 px-2.5 text-xs font-semibold text-white transition hover:bg-white/20 sm:inline-flex"
+            >
+              <FontAwesomeIcon icon={faGlobe} className="text-[12px] opacity-90" />
+              <span>{currentLocaleMeta.shortLabel}</span>
+              <FontAwesomeIcon icon={faChevronDown} className="text-[9px] opacity-80" />
+            </button>
+          </Dropdown>
 
           <Tooltip title={messages.header.create}>
             <AppButtonLink
@@ -491,12 +547,12 @@ export default function GlobalHeader() {
               aria-label={messages.header.create}
               icon={<FontAwesomeIcon icon={faPlus} className="text-[13px]" />}
               style={{
-                background: "#cff1f1",
-                borderColor: "#cff1f1",
-                color: "#00606b",
+                background: isDark ? "#33c5c5" : "#d4f6f5",
+                borderColor: isDark ? "#33c5c5" : "#d4f6f5",
+                color: "#05282c",
                 boxShadow: "none",
               }}
-              className="!flex !h-10 !w-10 !items-center !justify-center !rounded-lg !px-0"
+              className="!flex !h-10 !w-10 !items-center !justify-center !rounded-[var(--sm-radius-md)] !px-0"
             />
           </Tooltip>
 
@@ -518,8 +574,8 @@ export default function GlobalHeader() {
               )
             }
             style={{
-              background: auth.profile ? "rgba(255,255,255,0.08)" : "rgba(255,255,255,0.12)",
-              borderColor: auth.profile ? "rgba(255,255,255,0.22)" : "rgba(255,255,255,0.25)",
+              background: auth.profile ? "rgba(255,255,255,0.1)" : "rgba(255,255,255,0.14)",
+              borderColor: auth.profile ? "rgba(255,255,255,0.24)" : "rgba(255,255,255,0.28)",
               color: "#fff",
               boxShadow: "none",
             }}
@@ -528,7 +584,7 @@ export default function GlobalHeader() {
                 ? profileIcon
                   ? "!flex !h-10 !w-10 !items-center !justify-center !rounded-full !p-0 [&_.ant-btn-icon]:!m-0 [&_.ant-btn-icon]:!h-full [&_.ant-btn-icon]:!w-full"
                   : "!flex !h-10 !w-10 !items-center !justify-center !rounded-full !p-0 [&_.ant-btn-icon]:!m-0 [&_.ant-btn-icon]:!inline-flex [&_.ant-btn-icon]:!items-center [&_.ant-btn-icon]:!justify-center"
-                : "!h-10 !rounded-lg !px-3.5"
+                : "!h-10 !rounded-[var(--sm-radius-md)] !px-3.5"
             }
             aria-label={
               auth.profile
@@ -542,7 +598,13 @@ export default function GlobalHeader() {
       </div>
 
       {mobileSearchOpen ? (
-        <div className="border-t border-white/15 bg-[#00a6a6] px-4 py-3 lg:hidden">
+        <div
+          style={{
+            background: "var(--sm-header-bg)",
+            borderTopColor: "var(--sm-header-border)",
+          }}
+          className="border-t px-4 py-3 lg:hidden"
+        >
           {renderSearchForm(mobileSearchInputRef, true)}
         </div>
       ) : null}
@@ -557,17 +619,17 @@ export default function GlobalHeader() {
               height={24}
               className="h-6 w-6"
             />
-            <span className="font-semibold text-slate-900">StingyMouse</span>
+            <span className="font-semibold text-[var(--sm-text)]">StingyMouse</span>
           </div>
         }
         placement="left"
         open={mobileMenuOpen}
         onClose={() => setMobileMenuOpen(false)}
         size="default"
-        styles={{ wrapper: { maxWidth: "82vw", width: 300 } }}
+        styles={{ wrapper: { maxWidth: "84vw", width: 310 } }}
       >
         <nav
-          aria-label={isZh ? "行動版導覽" : "Mobile navigation"}
+          aria-label={messages.header.mobileNav}
           className="flex flex-col gap-1"
         >
           <Link
@@ -575,29 +637,29 @@ export default function GlobalHeader() {
             data-nav-link="true"
             onClick={() => setMobileMenuOpen(false)}
             className={cn(
-              "rounded-lg px-3 py-2.5 text-sm font-semibold transition",
+              "rounded-[var(--sm-radius-md)] px-3 py-2.5 text-sm font-semibold transition",
               pathname === "/home"
-                ? "bg-[#e8f9f9] text-[#007c83]"
-                : "text-slate-700 hover:bg-slate-50 hover:text-slate-900",
+                ? "bg-[var(--sm-surface-tint)] text-[var(--sm-link)]"
+                : "text-[var(--sm-text-secondary)] hover:bg-[var(--sm-surface-subtle)] hover:text-[var(--sm-text)]",
             )}
           >
-            {isZh ? "首頁" : "Home"}
+            {messages.header.home}
           </Link>
           {primaryNav.map((item) => {
             const active = item.matchers.some((matcher) => pathname.startsWith(matcher));
 
             return (
               <Link
-                key={item.name}
+                key={item.href}
                 href={item.href}
                 data-nav-link="true"
                 aria-current={active ? "page" : undefined}
                 onClick={() => setMobileMenuOpen(false)}
                 className={cn(
-                  "rounded-lg px-3 py-2.5 text-sm font-semibold transition",
+                  "rounded-[var(--sm-radius-md)] px-3 py-2.5 text-sm font-semibold transition",
                   active
-                    ? "bg-[#e8f9f9] text-[#007c83]"
-                    : "text-slate-700 hover:bg-slate-50 hover:text-slate-900",
+                    ? "bg-[var(--sm-surface-tint)] text-[var(--sm-link)]"
+                    : "text-[var(--sm-text-secondary)] hover:bg-[var(--sm-surface-subtle)] hover:text-[var(--sm-text)]",
                 )}
               >
                 {item.name}
@@ -609,50 +671,86 @@ export default function GlobalHeader() {
             data-nav-link="true"
             onClick={() => setMobileMenuOpen(false)}
             className={cn(
-              "rounded-lg px-3 py-2.5 text-sm font-semibold transition",
+              "rounded-[var(--sm-radius-md)] px-3 py-2.5 text-sm font-semibold transition",
               pathname.startsWith("/search")
-                ? "bg-[#e8f9f9] text-[#007c83]"
-                : "text-slate-700 hover:bg-slate-50 hover:text-slate-900",
+                ? "bg-[var(--sm-surface-tint)] text-[var(--sm-link)]"
+                : "text-[var(--sm-text-secondary)] hover:bg-[var(--sm-surface-subtle)] hover:text-[var(--sm-text)]",
             )}
           >
-            {isZh ? "搜尋" : "Search"}
+            {messages.header.search}
           </Link>
         </nav>
 
-        <div className="mt-6 space-y-3 border-t border-slate-100 pt-5">
-          <button
-            type="button"
-            onClick={() => {
-              toggleLocale();
-              setMobileMenuOpen(false);
-            }}
-            className="flex w-full cursor-pointer items-center justify-between rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-medium text-slate-700 transition hover:border-[#9adede] hover:text-slate-900"
-          >
-            <span className="inline-flex items-center gap-2">
-              <FontAwesomeIcon icon={faGlobe} className="text-[#007c83]" />
-              {isZh ? "語言" : "Language"}
-            </span>
-            <span className="font-semibold text-[#007c83]">
-              {isZh ? "繁體中文 → English" : "English → 繁體中文"}
-            </span>
-          </button>
+        <div className="mt-6 space-y-4 border-t border-[var(--sm-border)] pt-5">
+          <div>
+            <p className="mb-2 text-xs font-semibold uppercase tracking-[0.16em] text-[var(--sm-text-muted)]">
+              {messages.theme.label}
+            </p>
+            <div className="grid grid-cols-3 gap-1.5 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-1">
+              {themeOptions.map((option) => (
+                <button
+                  key={option.key}
+                  type="button"
+                  onClick={() => setTheme(option.key)}
+                  aria-pressed={themePreference === option.key}
+                  className={cn(
+                    "cursor-pointer rounded-[var(--sm-radius-sm)] px-2 py-1.5 text-xs font-semibold transition",
+                    themePreference === option.key
+                      ? "bg-[var(--sm-brand-500)] text-white"
+                      : "text-[var(--sm-text-secondary)] hover:text-[var(--sm-text)]",
+                  )}
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
+          </div>
 
-          <AppButtonLink
-            href="/entity-create"
-            type="primary"
-            block
-            onClick={() => setMobileMenuOpen(false)}
-          >
-            {messages.header.create}
-          </AppButtonLink>
+          <div>
+            <p className="mb-2 text-xs font-semibold uppercase tracking-[0.16em] text-[var(--sm-text-muted)]">
+              {messages.header.language}
+            </p>
+            <div className="flex flex-wrap gap-1.5">
+              {SUPPORTED_LOCALES.map((entry) => (
+                <button
+                  key={entry.value}
+                  type="button"
+                  onClick={() => {
+                    handleLocaleChange(entry.value);
+                    setMobileMenuOpen(false);
+                  }}
+                  aria-pressed={locale === entry.value}
+                  className={cn(
+                    "cursor-pointer rounded-[var(--sm-radius-sm)] border px-2.5 py-1.5 text-xs font-semibold transition",
+                    locale === entry.value
+                      ? "border-[var(--sm-brand-500)] bg-[var(--sm-brand-500)] text-white"
+                      : "border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] text-[var(--sm-text-secondary)] hover:border-[var(--sm-border-strong)]",
+                  )}
+                >
+                  {entry.label}
+                </button>
+              ))}
+            </div>
+          </div>
 
-          <AppButtonLink
-            href={auth.profile ? "/settings" : loginHref}
-            block
-            onClick={() => setMobileMenuOpen(false)}
-          >
-            {auth.profile ? messages.header.openUserSettings : messages.header.login}
-          </AppButtonLink>
+          <div className="space-y-2 pt-1">
+            <AppButtonLink
+              href="/entity-create"
+              type="primary"
+              block
+              onClick={() => setMobileMenuOpen(false)}
+            >
+              {messages.header.create}
+            </AppButtonLink>
+
+            <AppButtonLink
+              href={auth.profile ? "/settings" : loginHref}
+              block
+              onClick={() => setMobileMenuOpen(false)}
+            >
+              {auth.profile ? messages.header.openUserSettings : messages.header.login}
+            </AppButtonLink>
+          </div>
         </div>
       </Drawer>
     </header>

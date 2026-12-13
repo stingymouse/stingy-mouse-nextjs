@@ -9,9 +9,11 @@ export function EmptyStateCard({ children, className }: EmptyStateCardProps) {
   return (
     <div
       className={[
-        "rounded-[1.25rem] border border-dashed border-[#b8dddd] bg-[#f6fbfb] px-5 py-10 text-sm leading-7 text-slate-600",
+        "rounded-[var(--sm-radius-md)] border border-dashed border-[var(--sm-border-strong)] bg-[var(--sm-surface-subtle)] px-5 py-10 text-sm leading-7 text-[var(--sm-text-secondary)]",
         className ?? "",
-      ].join(" ")}
+      ]
+        .filter(Boolean)
+        .join(" ")}
     >
       {children}
     </div>

@@ -108,7 +108,7 @@ export function BrandDetailPage({
 
       <div className="space-y-6">
         <div className="min-w-0">
-          <div className="flex h-full flex-col overflow-hidden border border-[#bfecec] bg-[linear-gradient(180deg,#ffffff,#f6fdfd)] shadow-[0_24px_60px_rgba(0,179,179,0.10)]">
+          <div className="sm-card flex h-full flex-col overflow-hidden">
             <div className="flex flex-1 flex-col gap-6 p-6">
               <div className="grid gap-6 xl:grid-cols-[24rem_minmax(0,1fr)]">
                 <div data-edit-dim={dimTargetId} className="min-w-0">
@@ -130,7 +130,7 @@ export function BrandDetailPage({
                           href={crunchbaseHref}
                           target="_blank"
                           rel="noreferrer"
-                          className="!h-11 !rounded-none !border-slate-200 !bg-white !text-sm !font-medium !text-slate-700 !shadow-none hover:!border-[#9adede] hover:!text-slate-900"
+                          className="!h-11 !rounded-[var(--sm-radius-md)] !border-slate-200 !bg-white !text-sm !font-medium !text-slate-700 !shadow-none hover:!border-[#9adede] hover:!text-slate-900"
                         >
                           Company Status
                         </Button>
@@ -141,7 +141,7 @@ export function BrandDetailPage({
                           href={wikiHref}
                           target="_blank"
                           rel="noreferrer"
-                          className="!h-11 !rounded-none !border-slate-200 !bg-white !text-sm !font-medium !text-slate-700 !shadow-none hover:!border-[#9adede] hover:!text-slate-900"
+                          className="!h-11 !rounded-[var(--sm-radius-md)] !border-slate-200 !bg-white !text-sm !font-medium !text-slate-700 !shadow-none hover:!border-[#9adede] hover:!text-slate-900"
                         >
                           Wikipedia
                         </Button>
@@ -225,7 +225,7 @@ export function BrandDetailPage({
         <div>
           <div
             data-edit-dim={dimTargetId}
-            className="border border-[#bfecec] bg-[linear-gradient(180deg,#ffffff,#f6fdfd)] p-6 shadow-[0_24px_60px_rgba(0,179,179,0.10)]"
+            className="sm-card p-6"
           >
             {showInteractivePanels ? (
               <BrandDetailTabs

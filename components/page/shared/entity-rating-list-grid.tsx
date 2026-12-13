@@ -101,9 +101,9 @@ export function EntityRatingListGrid({
             key={id}
             href={`${detailBasePath}/${encodeURIComponent(id)}`}
             data-nav-link="true"
-            className="group flex h-full flex-col border border-slate-200 bg-[linear-gradient(180deg,#ffffff,#fbffff)] no-underline transition hover:border-[#b1e7e7] hover:shadow-[0_18px_45px_rgba(0,179,179,0.12)]"
+            className="group flex h-full flex-col overflow-hidden rounded-[var(--sm-radius-lg)] border border-[var(--sm-border)] bg-[var(--sm-surface)] no-underline shadow-[var(--sm-shadow-card)] transition duration-200 hover:-translate-y-0.5 hover:border-[var(--sm-border-strong)] hover:shadow-[var(--sm-shadow-hover)]"
           >
-            <div className="aspect-[1.15/1] overflow-hidden bg-[linear-gradient(135deg,#d8f5f5,#f5fbfb)]">
+            <div className="aspect-[1.15/1] overflow-hidden bg-[var(--sm-surface-tint)]">
               {image ? (
                 containImage ? (
                   <div className="flex h-full w-full items-center justify-center p-4">
@@ -121,7 +121,7 @@ export function EntityRatingListGrid({
                   />
                 )
               ) : (
-                <div className="flex h-full items-center justify-center text-sm font-medium uppercase tracking-[0.2em] text-[#007c83]">
+                <div className="flex h-full items-center justify-center text-xs font-semibold uppercase tracking-[0.2em] text-[var(--sm-link)]">
                   {emptyImageLabel}
                 </div>
               )}
@@ -129,11 +129,13 @@ export function EntityRatingListGrid({
 
             <div className="flex flex-1 flex-col gap-3 p-4">
               <div>
-                <h2 className="text-base font-semibold leading-6 text-slate-900">{title}</h2>
+                <h2 className="line-clamp-2 text-sm font-semibold leading-5 text-[var(--sm-text)] sm:text-base sm:leading-6">
+                  {title}
+                </h2>
               </div>
 
-              <div className="mt-auto border border-slate-100 bg-slate-50 px-2.5 py-2">
-                <div className="flex min-w-0 items-center justify-between gap-2 text-[12px] leading-4 text-[#4a6d73]">
+              <div className="mt-auto rounded-[var(--sm-radius-sm)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-2.5 py-1.5">
+                <div className="flex min-w-0 items-center justify-between gap-2 text-[12px] leading-4 text-[var(--sm-text-muted)]">
                   <div className="flex min-w-0 items-center gap-1.5">
                     <img
                       src="/assets/theme-mouse/score/c3.svg"
@@ -141,7 +143,7 @@ export function EntityRatingListGrid({
                       aria-hidden="true"
                       className="h-[18px] w-auto shrink-0"
                     />
-                    <span className="truncate font-semibold text-[#0a3940]">
+                    <span className="truncate font-semibold text-[var(--sm-text)]">
                       {formatCompactRating(rating, ratingCount)}
                     </span>
                   </div>
@@ -149,12 +151,12 @@ export function EntityRatingListGrid({
                     <svg
                       viewBox="0 0 24 24"
                       aria-hidden="true"
-                      className="h-[14px] w-[14px] text-[#74a4aa]"
+                      className="h-[14px] w-[14px] text-[var(--sm-brand-400)]"
                       fill="currentColor"
                     >
                       <path d="M12 21.35 10.55 20C5.4 15.24 2 12.09 2 8.25 2 5.1 4.42 2.75 7.5 2.75c1.74 0 3.41.81 4.5 2.09 1.09-1.28 2.76-2.09 4.5-2.09 3.08 0 5.5 2.35 5.5 5.5 0 3.84-3.4 6.99-8.55 11.76L12 21.35Z" />
                     </svg>
-                    <span className="font-semibold text-[#0a3940]">
+                    <span className="font-semibold text-[var(--sm-text)]">
                       {likeCount.toLocaleString()}
                     </span>
                   </div>

@@ -403,6 +403,13 @@ export const appZhHant = {
   },
   home: {
     title: "StingyMouse",
+    subtitle:
+      "即時掌握優惠動態、比較歷史價格走勢，並追蹤你關注的商品、商家與品牌。",
+    ctaBrowseDeals: "瀏覽全部優惠",
+    ctaPostDeal: "發佈優惠",
+    ctaPriceWatch: "價格追蹤",
+    viewAll: "查看全部",
+    viewCalendar: "查看行事曆",
     liveLeaders: "即時焦點",
     topBrand: "熱門品牌",
     upcomingEvent: "即將到來的活動",
@@ -639,9 +646,13 @@ export const appZhHant = {
     tabs: {
       news: "建立新聞",
       item: "建立商品",
+      brand: "建立品牌",
+      site: "建立商家",
       event: "建立活動",
       request: "送出其他請求",
     },
+    requestModeNotice:
+      "一般與進階使用者可使用相同的商品、品牌、商家與活動編輯器，送出後會轉為審核請求，由管理員審核後發佈。",
     item: {
       title: "建立商品",
       description:
@@ -766,6 +777,8 @@ export const appZhHant = {
   search: {
     eyebrow: "搜尋",
     title: "搜尋優惠、商品、商家與品牌",
+    inputPlaceholder: "搜尋優惠、商品、商家或品牌…",
+    submit: "搜尋",
     description: "請至少輸入 {minimum} 個字元，以搜尋新聞、商品、商家與品牌。",
     heroEyebrow: "目錄搜尋",
     heroTitle: "從一個關鍵字開始，再展開整個目錄的相關結果",

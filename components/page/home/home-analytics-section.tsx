@@ -11,7 +11,8 @@ import { AppButtonLink } from "@/components/page/shared/app-button-link";
 import { useLocale } from "@/components/providers/locale-provider";
 import { PageIntro } from "@/components/page/shared/page-intro";
 import { getAppMessages } from "@/i18n/get-app-messages";
-import type { SupportedLocale } from "@/i18n/locale";
+import { getIntlLocale, type SupportedLocale } from "@/i18n/locale";
+import { CHART_COLOR_SEQUENCE, STINGYMOUSE_PALETTE } from "@/lib/theme-tokens";
 import {
   type EntityRecord,
   type HomeDashboardData,
@@ -104,7 +105,7 @@ function formatPrice(value: unknown, locale: SupportedLocale) {
     return null;
   }
 
-  return new Intl.NumberFormat(locale, {
+  return new Intl.NumberFormat(getIntlLocale(locale), {
     style: "currency",
     currency: "USD",
     maximumFractionDigits: value % 1 === 0 ? 0 : 2,
@@ -124,7 +125,7 @@ function formatRelativeDate(value: unknown, locale: SupportedLocale) {
   const diffMs = date.getTime() - Date.now();
   const diffDays = Math.round(diffMs / (1000 * 60 * 60 * 24));
   const absDays = Math.abs(diffDays);
-  const formatter = new Intl.RelativeTimeFormat(locale, { numeric: "auto" });
+  const formatter = new Intl.RelativeTimeFormat(getIntlLocale(locale), { numeric: "auto" });
 
   if (absDays >= 365) {
     return formatter.format(Math.round(diffDays / 365), "year");
@@ -186,7 +187,7 @@ function buildPopularPieOption(
   }
 
   return {
-    color: ["#00a7a7", "#5d74d8", "#f3c259", "#eb7672", "#7ecad5", "#a48ad4"],
+    color: [...CHART_COLOR_SEQUENCE],
     tooltip: {
       trigger: "item",
       formatter: (params: {
@@ -321,8 +322,8 @@ function buildPopularBarOption(
           borderRadius: [0, 6, 6, 0],
         },
         itemStyle: {
-          color: "#00a3a8",
-          borderRadius: [0, 6, 6, 0],
+          color: STINGYMOUSE_PALETTE.brand500,
+          borderRadius: [0, 4, 4, 0],
         },
       },
     ],
@@ -491,18 +492,18 @@ function SectionCard({
   children,
 }: SectionCardProps) {
   return (
-    <div className="overflow-visible rounded-[2rem] border border-[#d5eded] bg-[linear-gradient(180deg,#ffffff,#f8fcfc)] shadow-[0_24px_60px_rgba(0,96,107,0.08)]">
-      <div className="border-b border-[#e6f4f4] px-6 py-5">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+    <div className="sm-card overflow-visible">
+      <div className="border-b border-[var(--sm-border)] px-6 py-4">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
           <div>
-            <p className="text-[0.68rem] font-semibold uppercase tracking-[0.2em] text-[#007c83]">
+            <p className="text-[0.68rem] font-semibold uppercase tracking-[0.2em] text-[var(--sm-link)]">
               {eyebrow}
             </p>
-            <h2 className="mt-2 text-[1.35rem] font-semibold text-slate-900">
+            <h2 className="mt-1.5 text-lg font-semibold text-[var(--sm-text)] sm:text-xl">
               {title}
             </h2>
             {description ? (
-              <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">
+              <p className="mt-1.5 max-w-2xl text-sm leading-6 text-[var(--sm-text-secondary)]">
                 {description}
               </p>
             ) : null}
@@ -510,7 +511,7 @@ function SectionCard({
           {action ? <div className="shrink-0">{action}</div> : null}
         </div>
       </div>
-      <div className="px-6 py-6">{children}</div>
+      <div className="px-6 py-5">{children}</div>
     </div>
   );
 }
@@ -521,23 +522,29 @@ function MetricCard({
   detail,
   accent = "teal",
 }: MetricCardProps) {
-  const accentClasses =
+  const accentColor =
     accent === "lime"
-      ? "from-[#ebf9d7] to-[#f7fff0] text-[#4f7b18]"
+      ? "var(--sm-accent-emerald)"
       : accent === "blue"
-        ? "from-[#e6eeff] to-[#f7f9ff] text-[#3652a4]"
-        : "from-[#dbf8f6] to-[#f8ffff] text-[#007c83]";
+        ? "var(--sm-accent-indigo)"
+        : "var(--sm-brand-500)";
 
   return (
-    <div className="rounded-[1.5rem] border border-[#d8eeee] bg-[linear-gradient(180deg,#ffffff,#fbffff)] p-5 shadow-[0_18px_44px_rgba(15,23,42,0.05)]">
-      <p className="text-[0.68rem] font-semibold uppercase tracking-[0.18em] text-slate-500">
+    <div
+      style={{ borderTopColor: accentColor, borderTopWidth: "3px" }}
+      className="sm-card p-5 transition duration-200 hover:-translate-y-0.5 hover:shadow-[var(--sm-shadow-hover)]"
+    >
+      <p className="text-[0.7rem] font-semibold uppercase tracking-[0.16em] text-[var(--sm-text-muted)]">
         {label}
       </p>
-      <div className={`mt-4 inline-flex rounded-full bg-[linear-gradient(135deg,var(--tw-gradient-stops))] px-4 py-2 text-[1.8rem] font-semibold leading-none ${accentClasses}`}>
+      <p
+        style={{ color: accentColor }}
+        className="mt-3 truncate text-2xl font-bold tracking-tight sm:text-[1.75rem]"
+      >
         {value}
-      </div>
+      </p>
       {detail ? (
-        <p className="mt-4 text-[0.72rem] font-semibold uppercase tracking-[0.16em] text-slate-400">
+        <p className="mt-2.5 text-xs font-medium text-[var(--sm-text-muted)]">
           {detail}
         </p>
       ) : null}
@@ -547,7 +554,7 @@ function MetricCard({
 
 function EmptyState({ message }: { message: string }) {
   return (
-    <div className="rounded-[1.5rem] border border-dashed border-[#b8dddd] bg-[#f6fbfb] px-5 py-10 text-sm leading-7 text-slate-600">
+    <div className="rounded-[var(--sm-radius-md)] border border-dashed border-[var(--sm-border-strong)] bg-[var(--sm-surface-subtle)] px-5 py-9 text-sm leading-7 text-[var(--sm-text-secondary)]">
       {message}
     </div>
   );
@@ -610,80 +617,79 @@ export function HomeAnalyticsSection({ data }: HomeAnalyticsSectionProps) {
     messages.macroContext.seriesFallback,
   );
 
-  const isZh = locale === "zh-Hant";
-
   return (
-    <section className="space-y-8">
+    <section className="space-y-6">
       <PageIntro
         title={messages.title}
+        description={messages.subtitle}
         subtitle={
-          <div className="mt-4 flex flex-wrap items-center gap-3">
+          <div className="mt-4 flex flex-wrap items-center gap-2.5">
             <AppButtonLink href="/news-list" type="primary" size="large">
-              {isZh ? "瀏覽全部優惠" : "Browse All Deals"}
+              {messages.ctaBrowseDeals}
             </AppButtonLink>
             <AppButtonLink href="/entity-create" size="large">
-              {isZh ? "發佈優惠" : "Post a Deal"}
+              {messages.ctaPostDeal}
             </AppButtonLink>
             <AppButtonLink href="/watch" size="large">
-              {isZh ? "價格追蹤" : "Price Watch"}
+              {messages.ctaPriceWatch}
             </AppButtonLink>
           </div>
         }
-        className={`rounded-2xl ${heroBackgroundClass}`}
+        className={heroBackgroundClass}
         aside={
-          <div className="w-full max-w-sm rounded-[1.5rem] border border-[#cceceb] bg-[radial-gradient(circle_at_top_left,rgba(255,255,255,0.98),rgba(220,248,245,0.98)_45%,rgba(214,239,255,0.98))] p-5 shadow-[0_22px_50px_rgba(0,96,107,0.12)]">
-            <p className="text-[0.68rem] font-semibold uppercase tracking-[0.22em] text-[#007c83]">
+          <div className="w-full max-w-sm rounded-[var(--sm-radius-lg)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-4">
+            <p className="text-[0.68rem] font-semibold uppercase tracking-[0.2em] text-[var(--sm-link)]">
               {messages.liveLeaders}
             </p>
-            <div className="mt-4 grid gap-4 sm:grid-cols-2">
-              <div className="rounded-[1.25rem] border border-white/80 bg-white/70 px-4 py-3 shadow-[0_10px_24px_rgba(15,23,42,0.05)]">
-                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-400">
+            <div className="mt-3 grid gap-3 sm:grid-cols-2">
+              <div className="rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] px-3.5 py-2.5">
+                <p className="text-[0.68rem] font-semibold uppercase tracking-[0.16em] text-[var(--sm-text-muted)]">
                   {messages.topBrand}
                 </p>
                 {topBrand ? (
                   <Link
                     href={`/brand-detail/${resolveEntityId(topBrand)}`}
-                    className="mt-1 block text-lg font-semibold text-slate-900 transition hover:text-[#007c83]"
+                    className="mt-1 block truncate text-base font-semibold text-[var(--sm-text)] transition hover:text-[var(--sm-link)]"
                   >
                     {resolveEntityTitle(topBrand, messages.topBrand)}
                   </Link>
                 ) : (
-                  <p className="mt-1 text-sm text-slate-500">{messages.noBrandActivity}</p>
+                  <p className="mt-1 text-xs text-[var(--sm-text-muted)]">{messages.noBrandActivity}</p>
                 )}
               </div>
-              <div className="rounded-[1.25rem] border border-white/80 bg-white/70 px-4 py-3 shadow-[0_10px_24px_rgba(15,23,42,0.05)]">
-                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-400">
+              <div className="rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] px-3.5 py-2.5">
+                <p className="text-[0.68rem] font-semibold uppercase tracking-[0.16em] text-[var(--sm-text-muted)]">
                   {messages.upcomingEvent}
                 </p>
                 {featuredEvent ? (
                   <Link
                     href="/event-list"
-                    className="mt-1 block text-lg font-semibold text-slate-900 transition hover:text-[#007c83]"
+                    className="mt-1 block truncate text-base font-semibold text-[var(--sm-text)] transition hover:text-[var(--sm-link)]"
                   >
                     {resolveEntityTitle(featuredEvent, messages.upcomingEvent)}
                   </Link>
                 ) : (
-                  <p className="mt-1 text-sm text-slate-500">{messages.noEventScheduled}</p>
+                  <p className="mt-1 text-xs text-[var(--sm-text-muted)]">{messages.noEventScheduled}</p>
                 )}
                 {featuredEvent && buildEventDateRange(featuredEvent, locale) ? (
-                  <p className="mt-1 text-xs font-semibold uppercase tracking-[0.16em] text-[#007c83]">
+                  <p className="mt-1 text-[0.68rem] font-semibold uppercase tracking-[0.14em] text-[var(--sm-link)]">
                     {buildEventDateRange(featuredEvent, locale)}
                   </p>
                 ) : null}
               </div>
-              <div className="rounded-[1.25rem] border border-white/80 bg-white/70 px-4 py-3 shadow-[0_10px_24px_rgba(15,23,42,0.05)] sm:col-span-2">
-                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-400">
+              <div className="rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] px-3.5 py-2.5 sm:col-span-2">
+                <p className="text-[0.68rem] font-semibold uppercase tracking-[0.16em] text-[var(--sm-text-muted)]">
                   {messages.topStore}
                 </p>
                 {topSite ? (
                   <Link
                     href={`/site-detail/${resolveEntityId(topSite)}`}
-                    className="mt-1 block text-lg font-semibold text-slate-900 transition hover:text-[#007c83]"
+                    className="mt-1 block truncate text-base font-semibold text-[var(--sm-text)] transition hover:text-[var(--sm-link)]"
                   >
                     {resolveEntityTitle(topSite, messages.topStore)}
                   </Link>
                 ) : (
-                  <p className="mt-1 text-sm text-slate-500">{messages.noSiteActivity}</p>
+                  <p className="mt-1 text-xs text-[var(--sm-text-muted)]">{messages.noSiteActivity}</p>
                 )}
               </div>
             </div>
@@ -740,9 +746,9 @@ export function HomeAnalyticsSection({ data }: HomeAnalyticsSectionProps) {
               <Link
                 href="/news-list"
                 data-nav-link="true"
-                className="inline-flex items-center gap-1 rounded-lg border border-[#d5ece9] bg-[#f5fbfb] px-3.5 py-2 text-xs font-semibold uppercase tracking-[0.14em] text-[#007c83] transition hover:border-[#9adede] hover:bg-[#eaf8f8]"
+                className="inline-flex items-center gap-1 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-[var(--sm-link)] transition hover:border-[var(--sm-border-strong)] hover:bg-[var(--sm-surface-tint)]"
               >
-                {isZh ? "查看全部 →" : "View all →"}
+                {messages.viewAll} →
               </Link>
             }
           >
@@ -937,9 +943,9 @@ export function HomeAnalyticsSection({ data }: HomeAnalyticsSectionProps) {
           <Link
             href="/event-list"
             data-nav-link="true"
-            className="inline-flex items-center gap-1 rounded-lg border border-[#d5ece9] bg-[#f5fbfb] px-3.5 py-2 text-xs font-semibold uppercase tracking-[0.14em] text-[#007c83] transition hover:border-[#9adede] hover:bg-[#eaf8f8]"
+            className="inline-flex items-center gap-1 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-[var(--sm-link)] transition hover:border-[var(--sm-border-strong)] hover:bg-[var(--sm-surface-tint)]"
           >
-            {isZh ? "查看行事曆 →" : "View calendar →"}
+            {messages.viewCalendar} →
           </Link>
         }
       >

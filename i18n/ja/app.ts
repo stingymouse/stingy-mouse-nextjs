@@ -1,0 +1,981 @@
+export const appJa = {
+  filterSort: {
+    button: "絞り込み / 並び替え",
+    sort: "並び替え",
+  },
+  notFound: {
+    title: "このページはまだ移行されていません。",
+    description:
+      "新しいNext.jsフロントエンドでは、移行を進めながら旧アプリとのルート互換性を維持しています。このページは存在しないか、まだ接続されていません。",
+    homeCta: "ホームへ戻る",
+    browseCta: "移行済みルートを見る",
+  },
+  staticPages: {
+    contact: {
+      eyebrow: "サポート",
+      title: "お問い合わせ",
+      description:
+        "製品に関するご質問、データの不備、サポートのご要望、パートナーシップのご相談など、StingyMouseチームまでお気軽にお問い合わせください。",
+      channelsEyebrow: "お問い合わせ窓口",
+      channelsTitle: "ご用件に合った方法からお選びください",
+      channels: [
+        {
+          title: "製品フィードバック",
+          body:
+            "機能のご提案、UIの使いづらさの報告、カタログの不足情報の指摘には、アプリ内のフィードバックやリクエスト機能をご利用ください。",
+        },
+        {
+          title: "データの修正依頼",
+          body:
+            "価格、項目間の関連付け、分類に誤りがある場合は、対象ページ、正しいと思われる値、根拠となる情報源のリンクを添えてご連絡ください。",
+        },
+        {
+          title: "アカウントサポート",
+          body:
+            "ログイン、プロフィールへのアクセス、通知、メッセージ履歴に関するお問い合わせには、StingyMouseでご利用のアカウントメールアドレスをご記載ください。",
+        },
+        {
+          title: "パートナーシップ",
+          body:
+            "小売店・ブランド・調査連携などのご相談については、貴社・団体の概要と検討されたい取り組み内容を簡潔にお知らせください。",
+        },
+      ],
+      expectationsEyebrow: "スムーズな対応のために",
+      expectationsTitle: "具体的な情報を添えていただくと迅速に対応できます",
+      expectations: [
+        "可能な限り、対象のページや項目を正確にお知らせください。",
+        "抽象的な説明ではなく、日時・スクリーンショット・URL・具体例を添えてください。",
+        "トリアージを早めるため、製品フィードバックとデータ修正依頼は分けてお送りください。",
+        "パスワード、決済情報、機密性の高い個人情報の投稿はお控えください。",
+      ],
+    },
+    faq: {
+      eyebrow: "サポート",
+      title: "よくある質問",
+      description:
+        "StingyMouseにおける価格情報、評価、ウォッチリスト、ユーザー投稿の仕組みについて分かりやすくまとめました。",
+      entries: [
+        {
+          question: "StingyMouseは何をするサービスですか？",
+          answer:
+            "StingyMouseは、価格シグナル、関連ニュース、評価、ユーザー同士の体験共有を通じて、商品・ブランド・サイトを比較しやすくするサービスです。",
+        },
+        {
+          question: "ページによって評価・コメント・ウォッチ機能が表示されるのはなぜですか？",
+          answer:
+            "ログイン済みユーザーが気になる項目を保存したりリアクションしたり、背景情報を共有することで、商品や販売店を選ぶ際の判断材料を蓄積できるようにするためです。",
+        },
+        {
+          question: "表示されている価格はすべて最新であることが保証されていますか？",
+          answer:
+            "いいえ。価格やセール条件は短時間で変動することがあります。StingyMouseは意思決定の補助ツールとしてご活用いただき、大切なご購入の前には必ず販売元サイトで最新情報をご確認ください。",
+        },
+        {
+          question: "未登録の商品や誤ったデータはどのように報告できますか？",
+          answer:
+            "アカウントエリア内のリクエスト機能またはフィードバック機能をご利用のうえ、項目名、確認された問題、補足となるリンクやスクリーンショットをお知らせください。",
+        },
+        {
+          question: "閲覧するだけでもアカウントが必要ですか？",
+          answer:
+            "いいえ。検索や閲覧のほとんどはアカウントなしでご利用いただけます。ウォッチ、メッセージ、評価、投稿などのパーソナル機能を使う場合のみアカウントが必要です。",
+        },
+        {
+          question: "どのような対象をウォッチできますか？",
+          answer:
+            "ニュース、商品、ブランド、サイトをウォッチできます。フッターのウォッチページでは仕組みを確認でき、個人用リストの管理はアカウント設定から行えます。",
+        },
+      ],
+    },
+  },
+  policyShell: {
+    centerTitle: "ポリシーセンター",
+    lastUpdated: "最終更新日:",
+    links: {
+      privacy: "プライバシーポリシー",
+      terms: "利用規約",
+      cookies: "Cookieポリシー",
+    },
+  },
+  privacy: {
+    eyebrow: "ポリシー",
+    title: "プライバシーポリシー",
+    description:
+      "StingyMouseのプライバシーに関する方針を読みやすくネイティブ形式で掲載しています。従来の埋め込み静的ページに代わり、PC・モバイルのどちらでも見やすいレイアウトに刷新しました。",
+    updatedAt: "2021年6月17日",
+  },
+  cookies: {
+    eyebrow: "ポリシー",
+    title: "Cookieポリシー",
+    description:
+      "サイトの機能維持と体験向上のために、StingyMouseがCookieおよび類似技術をどのように利用するかを分かりやすく説明します。",
+    updatedAt: "2026年4月18日",
+    whatCookiesAreTitle: "Cookieとは",
+    whatCookiesAreBody:
+      "Cookieとは、ウェブサイトを訪問した際にお使いの端末に保存される小さなテキストファイルです。再訪時に情報を保持し、ログイン状態、設定、利用分析などの機能を支えます。",
+    howWeUseCookiesTitle: "Cookieの利用目的",
+    groups: [
+      {
+        title: "必須Cookie",
+        description:
+          "ログイン状態の維持、セキュリティ、基本的なサイト動作など、中核機能を機能させるために使用します。",
+      },
+      {
+        title: "設定Cookie",
+        description:
+          "インターフェース設定などの選択内容を記憶し、再訪時も一貫した使い心地を保ちます。",
+      },
+      {
+        title: "分析Cookie",
+        description:
+          "トラフィックや利用傾向、どの機能が特に役立っているかを把握するために使用する場合があります。",
+      },
+    ],
+    yourChoicesTitle: "ユーザーによる管理方法",
+    yourChoicesBody:
+      "多くのブラウザではCookieの確認、ブロック、削除が可能です。Cookieを無効にした場合、サイトの一部機能が正しく動作しないことがあります。",
+    yourChoicesList: [
+      "通常、ブラウザの設定画面からCookieを管理できます。",
+      "すでに保存されているCookieを削除できます。",
+      "今後のCookieの保存を全体的またはサイト単位でブロックできます。",
+    ],
+    relatedTitle: "関連情報",
+    relatedBody:
+      "データの収集・利用・保持に関するより詳しい内容については、プライバシーポリシーもあわせてご確認ください。",
+  },
+  terms: {
+    eyebrow: "ポリシー",
+    title: "利用規約",
+    description:
+      "StingyMouseのご利用、コンテンツの投稿、サイト内機能の利用に関する基本ルールを定めています。",
+    updatedAt: "2026年4月18日",
+    acceptanceTitle: "本規約への同意",
+    acceptanceBody:
+      "StingyMouseへアクセスまたは利用することで、法令を遵守し他者を尊重して利用することに同意したものとみなされます。本規約に同意いただけない場合は、本サービスをご利用にならないでください。",
+    usingServiceTitle: "サービスの利用",
+    accountTitle: "アカウント",
+    accountBody:
+      "ログイン情報の安全な管理およびご自身のアカウント上で行われるすべての活動については、ユーザーご自身が責任を負います。",
+    eligibilityTitle: "利用資格",
+    eligibilityBody:
+      "本規約に法的に同意でき、適用される法令を遵守できる場合にのみ本サービスをご利用いただけます。",
+    userContentTitle: "ユーザー投稿コンテンツ",
+    userContentBody:
+      "コメント、評価、リクエスト、レビューその他のコンテンツを投稿した場合も、その権利はユーザーに帰属しますが、本サービスの運営に必要な範囲で当該コンテンツを表示・ホスティング・配信する許諾をStingyMouseに付与するものとします。",
+    userContentList: [
+      "違法、名誉毀損、誹謗中傷、または誤解を招くコンテンツを投稿しないこと。",
+      "他者になりすましたり、所属や関係性を偽ったりしないこと。",
+      "第三者の権利を侵害するコンテンツをアップロードしないこと。",
+    ],
+    prohibitedTitle: "禁止事項",
+    prohibitedBody:
+      "本サイトを不正に利用したり、他のユーザーの利用を妨害したりしないことに同意するものとします。",
+    prohibitedList: [
+      "アカウント、システム、またはデータへの不正アクセスを試みる行為。",
+      "サービス品質を低下させる自動スクレイピングや過度なリクエストの送信。",
+      "スパム、マルウェア、詐欺的なオファー、または有害なリンクの投稿。",
+    ],
+    availabilityTitle: "提供状況および変更",
+    availabilityBody:
+      "StingyMouseはいつでもサイトの一部を更新、一時停止、または削除することがあります。また、製品の進化に合わせて本規約を改定することがあります。",
+    disclaimerTitle: "免責事項",
+    disclaimerBody:
+      "本サービスは「現状有姿」かつ「提供可能な範囲」で提供されます。中断のないアクセス、完全な正確性、または特定目的への適合性について保証するものではありません。",
+    limitationTitle: "責任の制限",
+    limitationBody:
+      "法令で許容される最大限の範囲において、StingyMouseは本サービスの利用に起因する間接損害、付随的損害、結果的損害、または特別損害について責任を負いません。",
+    contactTitle: "お問い合わせ",
+    contactBody:
+      "本規約に関するご質問は、サイト内に用意されているお問い合わせ窓口よりご連絡ください。",
+  },
+  analyticsOverview: {
+    eyebrow: "分析",
+    title: "ブランド・サイト分析",
+    description:
+      "価格・在庫・販売店の傾向を読み解きやすくするために、StingyMouseがブランド単位およびサイト単位の分析をどのように活用しているかをまとめた概要ガイドです。",
+    brandEyebrow: "ブランド視点",
+    brandTitle: "ブランド分析は複数の商品シグナルを1つの視点に集約します",
+    brandCards: [
+      {
+        title: "シリーズ単位の動き",
+        body:
+          "関連する商品シリーズが連動して動くとき、ブランド視点が特に有効になります。製品ライン全体で発売時期、モデルチェンジ周期、価格変動の傾向を比較できます。",
+      },
+      {
+        title: "評価と評判の文脈",
+        body:
+          "評価、レビュー、関連ニュースを個別にではなく組み合わせて読むことで、ブランドページの価値がより高まります。",
+      },
+      {
+        title: "ポートフォリオ視点",
+        body:
+          "購入判断は単一の商品だけで完結するとは限りません。複数製品にわたる一貫性、品揃えの幅、勢いを把握したいときにブランド単位の分析が役立ちます。",
+      },
+    ],
+    siteEyebrow: "サイト視点",
+    siteTitle: "サイト分析は単一の出品ではなく販売店の傾向を捉えます",
+    siteCards: [
+      {
+        title: "価格設定の傾向",
+        body:
+          "販売店ごとのパターンを見ることで、値下げを先導しやすいサイトか、競合に追随するタイプか、サイクル後半で動く傾向があるかが見えてきます。",
+      },
+      {
+        title: "ニュースと在庫のリズム",
+        body:
+          "関連ニュースを見ることで、セール企画、在庫状況の変化、特定カテゴリーへの注力など、ある販売店が急に注目を集める理由が分かります。",
+      },
+      {
+        title: "信頼性と再現性",
+        body:
+          "1回だけ良いセールがあったかだけでなく、有益な購入機会を継続的に生み出しているサイトかどうかが重要です。",
+      },
+      {
+        title: "比較の基準軸",
+        body:
+          "サイト分析は単独のスコアとして見るよりも、複数の販売店を横並びで比較する基準軸として活用するのが最も効果的です。",
+      },
+    ],
+    nextEyebrow: "探索",
+    nextTitle: "概要を押さえたら、実際の詳細ページへ進みましょう",
+    nextBody:
+      "具体的なデータを確認したいときは、ブランド一覧やサイト一覧を開き、気になる項目の詳細ページへ進んでください。",
+    primaryCta: "ブランドを見る",
+    secondaryCta: "サイトを見る",
+  },
+  valuationOverview: {
+    eyebrow: "価値評価",
+    title: "商品とお得情報の価値評価",
+    description:
+      "アクティブな分析機能に落とし込む前に、StingyMouseがお得情報の比較、価格推移、購入時の背景情報をどのように捉えているかを説明するガイドです。",
+    frameworkEyebrow: "評価フレームワーク",
+    frameworkTitle: "役立つ価格シグナルは、通常複数の数値の組み合わせから生まれます",
+    frameworkCards: [
+      {
+        title: "基準価格",
+        body:
+          "まずは希望小売価格（MSRP）、直近の定価、その他の安定した比較基準を押さえます。「通常価格」を知らなければお得度を正しく判断できません。",
+      },
+      {
+        title: "タイミングの文脈",
+        body:
+          "季節性、新製品発売、在庫サイクル、セール期間などは、その価格が異例のお得さなのか、時期相応の価格なのかを見極めるうえで重要です。",
+      },
+      {
+        title: "条件の質",
+        body:
+          "配送スピード、販売元の評判、付属品の有無、返品ポリシー、保証条件が大きく異なれば、同じ価格でも実質的な価値は同じではありません。",
+      },
+    ],
+    inputsEyebrow: "重視するインプット",
+    inputsTitle: "価格データと背景情報を組み合わせることで価値評価はより強くなります",
+    inputs: [
+      {
+        title: "現在の提示価格",
+        body:
+          "今すぐ購入できる実勢価格に加え、明確な期間限定・数量限定・対象限定の有無も含めて確認します。",
+      },
+      {
+        title: "過去の推移",
+        body:
+          "最近の価格の方向性が重要です。長く安定していた後の急な値下がりは、頻繁な小幅変動よりも意味のあるシグナルになりやすいです。",
+      },
+      {
+        title: "関連ニュース",
+        body:
+          "ニュースを追うことで、新モデル発売、在庫変動、競合の動向、需要に影響するマクロ変化など、価格変動の理由が見えてきます。",
+      },
+      {
+        title: "マクロ環境",
+        body:
+          "インフレや全体的な購買環境は個別商品の価格に取って代わるものではありませんが、購入者の価格感覚がどう変化しているかを理解する助けになります。",
+      },
+    ],
+    note:
+      "このページは意図的に静的なガイドとして構成されており、リクエストごとにライブ市場データを読み込むのではなく、StingyMouseの価値評価の考え方を解説しています。",
+    nextEyebrow: "次のステップ",
+    nextTitle: "ガイドを確認したら、ライブデータの探索へ進みましょう",
+    nextBody:
+      "比較したい対象が決まったら、検索、分析、または各詳細ページへ進み、実際のデータ、関連ニュース、ユーザーシグナルをご確認ください。",
+    primaryCta: "項目を検索",
+    secondaryCta: "分析を開く",
+  },
+  watchLanding: {
+    eyebrow: "ウォッチ",
+    title: "価格ウォッチ",
+    description:
+      "StingyMouseのウォッチリストの仕組み、フォローできる対象、パーソナライズされたリストの管理場所をまとめた概要ページです。",
+    howItWorksEyebrow: "仕組み",
+    howItWorksTitle: "気になる項目を見つけたら、ウォッチの流れはシンプルです",
+    steps: [
+      {
+        title: "対象を選ぶ",
+        body:
+          "ニュース、商品、ブランド、サイトのページを開き、継続して動向を追いたい対象かどうかを確認します。",
+      },
+      {
+        title: "ウォッチを保存",
+        body:
+          "ログイン状態でウォッチ操作を行うと、StingyMouseが関連付けを保存し、個人アカウント画面からいつでも確認できるようになります。",
+      },
+      {
+        title: "最新状況を確認",
+        body:
+          "ウォッチリストは、同じ対象に関する価格更新、新しい関連コンテンツ、最新アクティビティへ素早く戻れる点が最大の強みです。",
+      },
+    ],
+    coverageEyebrow: "対応対象",
+    coverageTitle: "ウォッチできる対象",
+    coverage: [
+      {
+        title: "ニュース",
+        body: "価格、在庫、新発売、購買動向に影響しそうな記事を追いかけます。",
+      },
+      {
+        title: "商品",
+        body: "比較したい、後で見返したい、値下がりを待ちたい個別商品を保存します。",
+      },
+      {
+        title: "ブランド",
+        body: "複数商品をまとめて注目したいときに、メーカー全体の動きをフォローします。",
+      },
+      {
+        title: "サイト",
+        body: "価格傾向や在庫パターンが気になる販売店やマーケットプレイスを監視します。",
+      },
+    ],
+    ctaEyebrow: "個人ビュー",
+    ctaTitle: "実際のウォッチリストはアカウントエリアで管理できます",
+    ctaBody:
+      "このフッターのページは仕組みを紹介する静的ガイドです。プロフィールに保存された実際のウォッチリストを確認するには、ログイン後に設定画面を開いてください。",
+    primaryCta: "ウォッチリストを開く",
+    secondaryCta: "商品を見る",
+  },
+  request: {
+    eyebrow: "リクエスト",
+    title: "新しい商品シリーズの追加やその他のリクエスト",
+    description:
+      "このページでは従来のStingyMouseリクエスト機能を復元しています。ログイン済みユーザーは、カタログの不足情報やその他の要望を既存のバックエンドへ直接送信できます。",
+    newRequest: "その他のリクエストを送信",
+    newRequestDescription:
+      "不足している情報をお知らせください。運営が迅速に確認できるよう、リンク・名称・補足情報もあわせてご記入ください。",
+    signInPrompt: "リクエストを送信するにはログインしてください。",
+    openLogin: "ログイン画面を開く",
+    typeLabel: "リクエストの種類",
+    typeRequired: "リクエストの種類を選択してください。",
+    brandLabel: "ブランド",
+    brandRequired: "この商品シリーズが属するブランドを選択してください。",
+    brandPlaceholder: "ブランドを検索",
+    brandLinkedPrefix: "関連付けられたブランド: ",
+    searching: "検索中…",
+    typeMoreToSearch: "検索するには3文字以上入力してください。",
+    descriptionLabel: "説明",
+    descriptionRequired: "リクエストの詳細を入力してください。",
+    descriptionPlaceholder:
+      "名称、URL、スクリーンショットなど、審査の参考になる詳細をご記入ください。Markdownに対応しています。",
+    submit: "リクエストを送信",
+    recentRequests: "最近のリクエスト",
+    recentRequestsDescription:
+      "従来の個人リクエスト履歴と同じように、処理状況や審査担当者からのフィードバックを確認できます。",
+    historyLoadError: "過去のリクエストを読み込めませんでした。",
+    submitSuccess: "リクエストを送信しました。まもなく確認いたします。",
+    submitError: "リクエストを送信できませんでした。",
+    emptySignedIn: "まだリクエストは送信されていません。",
+    emptySignedOut: "リクエスト履歴を表示するにはログインしてください。",
+    columns: {
+      type: "種類",
+      status: "ステータス",
+      description: "説明",
+      reviewer: "審査担当者",
+    },
+    unknown: "不明",
+    accepted: "承認済み",
+    denied: "却下",
+    pending: "審査待ち",
+    completed: "完了",
+    inReview: "審査中",
+    noDescription: "説明が入力されていません。",
+    noReviewerComment: "審査担当者からのコメントはまだありません。",
+    typeOptions: [
+      { value: "family", label: "商品シリーズを追加" },
+      { value: "others", label: "その他" },
+    ],
+  },
+  home: {
+    title: "StingyMouse",
+    subtitle:
+      "最新のお得情報を追いかけ、過去の価格推移を比較し、お気に入りの商品・ストア・ブランドをフォローしましょう。",
+    ctaBrowseDeals: "お得情報をすべて見る",
+    ctaPostDeal: "お得情報を投稿",
+    ctaPriceWatch: "価格ウォッチ",
+    viewAll: "すべて見る",
+    viewCalendar: "カレンダーを見る",
+    liveLeaders: "注目のトップ",
+    topBrand: "人気ブランド",
+    upcomingEvent: "今後のイベント",
+    topStore: "人気ストア",
+    noBrandActivity: "ブランドのアクティビティはまだありません。",
+    noEventScheduled: "予定されているイベントはまだありません。",
+    noSiteActivity: "サイトのアクティビティはまだありません。",
+    metrics: {
+      ratingsActivity: "評価アクティビティ",
+      ratingsComparison: "直近30日 vs 前30日",
+      newsUpdates: "ニュース更新",
+      itemUpdates: "商品更新",
+      mostViewedBrand: "最も閲覧されたブランド",
+      up: "上昇",
+      down: "下降",
+      last30d: "直近30日",
+      views: "閲覧数",
+      noActivity: "アクティビティなし",
+    },
+    attentionBoard: {
+      eyebrow: "注目ボード",
+      latestNewsTitle: "最近追加された最新ニュース",
+      popularNewsTitle: "いま多くの人が見ている人気ニュース",
+      latestNewsDescription:
+        "現在の人気集計期間に新しいニュース閲覧アクティビティがまだないため、最新ニュースを表示しています。",
+      popularNewsDescription:
+        "ページの注目度、新しさ、取得できたお得価格をもとに上位の記事をまとめています。",
+      postedPrefix: "投稿日",
+      noPrice: "価格なし",
+      noData: "人気ニュースのデータはまだありません。",
+      noImage: "N/A",
+    },
+    trafficSplit: {
+      eyebrow: "トラフィック内訳",
+      brandsTitle: "注目を集めているブランド",
+      sitesTitle: "訪問を集めているストア",
+      description: "ホームページのまま、ブランドとサイトのトラフィックを切り替えられます。",
+      tabs: {
+        brands: "ブランド",
+        sites: "サイト",
+      },
+      noBrandData: "人気ブランドのデータはまだありません。",
+      noSiteData: "人気サイトのデータはまだありません。",
+    },
+    itemPulse: {
+      eyebrow: "商品トレンド",
+      title: "よく見られている人気商品",
+      description: "サイト全体で直近30日間に最も注目を集めた個別商品の一覧です。",
+      noData: "人気商品のデータはまだありません。",
+      chartTitle: "人気商品",
+      viewsSuffix: "回閲覧",
+      fallbackItem: "商品",
+      viewsSubtitle: "直近30日間の閲覧数",
+    },
+    macroContext: {
+      eyebrow: "マクロ動向",
+      title: "インフレ推移トレンド",
+      description:
+        "米国労働統計局（BLS）の消費者物価指数の推移です。物価全体の動きと照らし合わせてお得情報を読み解く参考になります。",
+      percent: "パーセント",
+      value: "指数値",
+      blsSource: "出典: BLS",
+      noData: "現在インフレデータは利用できません。",
+      seriesFallback: "CPI系列",
+    },
+    calendarWatch: {
+      eyebrow: "カレンダーウォッチ",
+      title: "チェックしておきたい今後のイベント",
+      description:
+        "直近および今後のイベントをひとまとめに表示し、グラフの動きが少ない時でもホームページから最新予定を把握できます。",
+      eventBadge: "今後のイベント",
+      fallbackSummary: "チェックしておきたい今後のイベントです。",
+      noEventsActivePrefix: "現在開催中のイベントはありません",
+    },
+  },
+  eventsPage: {
+    eyebrow: "イベント",
+    title: "カレンダーとイベント一覧",
+    controls: {
+      create: "イベントを作成",
+      request: "イベントリクエストを送信",
+      createChecking: "ログイン状態を確認中…",
+      createCheckingTooltip: "ログイン状態を確認しています…",
+      createSigninRequired: "イベントを作成するにはログインが必要です。",
+      prev: "← 前月",
+      today: "今日",
+      next: "翌月 →",
+      calendar: "カレンダー",
+      list: "一覧",
+    },
+    weekdays: ["日", "月", "火", "水", "木", "金", "土"],
+    drawer: {
+      title: "イベント詳細",
+      noDescription: "このイベントの説明はありません。",
+      starts: "開始:",
+      ends: "終了:",
+      postedBy: "投稿者:",
+      empty: "イベントを選択すると詳細を確認できます。",
+      unknownUser: "不明",
+    },
+    table: {
+      title: "今月のイベント",
+      columns: {
+        date: "日付",
+        event: "イベント",
+        start: "開始",
+        end: "終了",
+        summary: "概要",
+      },
+      noDescription: "イベントの説明は記載されていません。",
+      empty: "今月に公開予定のイベントはありません。",
+      fallbackEvent: "イベント",
+      notAvailable: "N/A",
+    },
+  },
+  userProfile: {
+    title: "ユーザープロフィール",
+    defaultName: "ユーザー",
+    loginRequiredStats: "このユーザーの統計情報を表示するにはログインが必要です。",
+    checkingSignin: "ログイン状態を確認中…",
+    directMessage: {
+      title: "ダイレクトメッセージ",
+      signInPrefix: "メッセージを送信するにはログインしてください:",
+      openLogin: "ログイン画面を開く",
+      loadingMessages: "メッセージを読み込み中…",
+      loadError: "この会話を読み込めませんでした。",
+      sendSuccess: "メッセージを送信しました。",
+      sendError: "メッセージを送信できませんでした。",
+      empty: "メッセージはまだありません。下から会話を始めましょう。",
+      placeholder: "{name}へメッセージを送信（Markdown対応）",
+      preview: "プレビュー",
+      send: "送信",
+    },
+  },
+  itemSave: {
+    eyebrow: "商品",
+    title: "商品を追加",
+    updateTitle: "商品を更新",
+    createDescription:
+      "ブランド、商品シリーズ、発売情報、画像、参考リンクをまとめて入力し、審査対応のフローでカタログに商品を追加します。",
+    updateDescription:
+      "ブランド、商品シリーズ、画像、参考リンクを最新の状態に保ちながら既存商品を更新します。",
+    signInPrompt: "商品を登録するにはログインしてください。",
+    openLogin: "ログイン画面を開く",
+    loadError: "商品フォームを読み込めませんでした。",
+    uploadTypeError: "ここでは画像ファイルのアップロードのみ対応しています。",
+    uploadSizeError: "各画像のサイズは5MB未満にしてください。",
+    uploadUrlError: "選択した画像のアップロードURLを取得できませんでした。",
+    submitSuccess: "商品を作成しました。",
+    updateSuccess: "商品を更新しました。",
+    submitError: "商品を送信できませんでした。",
+    searching: "検索中…",
+    typeMoreToSearch: "検索するには3文字以上入力してください。",
+    steps: {
+      details: "詳細入力",
+      preview: "プレビュー",
+      done: "完了",
+    },
+    sections: {
+      basics: "基本情報",
+      associations: "関連付け",
+      media: "画像",
+      resources: "参考リソース",
+    },
+    fields: {
+      nameLabel: "商品名",
+      namePlaceholder: "商品名",
+      ratingLabel: "初期評価",
+      yearLabel: "発売年",
+      yearPlaceholder: "2024",
+      modelLabel: "型番",
+      modelPlaceholder: "型番",
+      scrapingLabel: "データ自動取得を許可",
+      scrapingTooltip: "対応している自動データソースが利用可能な場合、StingyMouseがこの商品の情報を自動更新することを許可します。",
+      barcodeTypeLabel: "バーコード種別",
+      barcodeTypePlaceholder: "バーコード種別を選択",
+      barcodeLabel: "バーコード",
+      barcodePlaceholder: "バーコード",
+      descriptionLabel: "説明",
+      descriptionPlaceholder:
+        "商品の概要、主なスペック、購入者が知っておくと役立つ情報をまとめてください。Markdownに対応しています。",
+      brandLabel: "ブランド",
+      brandPlaceholder: "ブランドを検索",
+      familyLabel: "商品シリーズ",
+      familyPlaceholder: "商品シリーズを選択",
+      mediaLabel: "商品画像",
+      mediaHint:
+        "スクリーンショットや商品画像を追加できます。既存の画像は削除しない限り保持されます。",
+      uploadButton: "画像を追加",
+      resourceTitleLabel: "リソースのタイトル",
+      resourceTitlePlaceholder: "タイトルまたは簡単な説明",
+      resourceLinkLabel: "リソースのリンク",
+      resourceLinkPlaceholder: "https://...",
+    },
+    validation: {
+      nameRequired: "商品名は必須です。",
+      ratingRequired: "初期評価は必須です。",
+      yearRequired: "発売年は必須です。",
+      yearInvalid: "有効な発売年を入力してください。",
+      modelRequired: "型番は必須です。",
+      brandRequired: "ブランドを選択してください。",
+      familyRequired: "商品シリーズを選択してください。",
+      descriptionRequired: "説明を入力してください。",
+      resourceTitleRequired: "リソースのタイトルを入力してください。",
+      resourceLinkRequired: "リソースのリンクを入力してください。",
+      resourceLinkInvalid: "有効なリソースURLを入力してください。",
+    },
+    actions: {
+      next: "次へ",
+      previous: "戻る",
+      submit: "商品を作成",
+      update: "変更を保存",
+      addAnother: "別の商品を追加",
+      browseItems: "商品一覧を見る",
+      viewItem: "商品を見る",
+      requestBrand: "新しいブランドをリクエスト",
+      requestFamily: "新しい商品シリーズをリクエスト",
+      addResource: "リソースを追加",
+    },
+    preview: {
+      untitled: "無題の商品",
+      untitledResource: "無題のリソース",
+      noDescription: "説明が入力されていません。",
+      noImages: "画像はまだ追加されていません。",
+      noResources: "リソースはまだ追加されていません。",
+    },
+    completion: {
+      title: "商品を作成しました",
+      description:
+        "商品が公開されました。別の商品を追加する、カタログを見る、またはIDが発行されている場合は商品ページを開くことができます。",
+    },
+  },
+  entityCreate: {
+    eyebrow: "追加",
+    title: "新しい情報を追加",
+    description:
+      "複数のページを行き来せずに、1つのワークスペースからニュースの投稿、イベントの共有、リクエストの送信、今後のカタログ登録を行えます。",
+    tabs: {
+      news: "ニュースを投稿",
+      item: "商品を追加",
+      brand: "ブランドを設定",
+      site: "サイトを作成",
+      event: "イベントを共有",
+      request: "その他のリクエストを送信",
+    },
+    requestModeNotice:
+      "スタンダードおよびプライムユーザーも、同じ商品・ブランド・サイト・イベントの編集画面を利用できます。送信内容は直接公開されるのではなく、モデレーター審査用のリクエストとして受け付けられます。",
+    item: {
+      title: "商品を追加",
+      description:
+        "商品作成画面はまだ移行途中ですが、このタブに統合追加フロー内の最終的な配置を用意しています。",
+      notes: [
+        "このルートは従来の単独の商品登録フローを置き換える予定です。",
+        "ブランド、商品シリーズ、価格設定の一部は旧版からの移行を進めています。",
+        "ニュース投稿、イベント共有、リクエスト送信はこの共有ページからすでに利用できます。",
+      ],
+    },
+  },
+  newsSave: {
+    eyebrow: "ニュース",
+    createTitle: "ニュースを投稿",
+    updateTitle: "ニュースを更新",
+    createDescription:
+      "お得情報、再入荷情報、製品アップデートを審査用に共有できます。旧版のニュース投稿フローをNext.jsアプリ内に復元しました。",
+    updateDescription:
+      "過去に投稿したニュースを更新し、関連付けられた商品・サイト・価格・画像を最新の状態に保ちます。",
+    signInPrompt: "ニュースを投稿するにはログインしてください。",
+    openLogin: "ログイン画面を開く",
+    helperTitle: "投稿する前に",
+    helperDescription:
+      "適切な詳細ページに表示されるよう、正しいサイトと商品を紐付けてください。イベントに関連付けるニュースの場合は、先にイベントを共有してからこちらへ戻ってください。",
+    createEvent: "イベントを共有",
+    loadError: "ニュースフォームを読み込めませんでした。",
+    uploadTypeError: "ここでは画像ファイルのアップロードのみ対応しています。",
+    uploadSizeError: "各画像のサイズは5MB未満にしてください。",
+    uploadUrlError: "選択した画像のアップロードURLを取得できませんでした。",
+    submitSuccess: "ニュースを審査用に送信しました。",
+    updateSuccess: "ニュースを更新しました。",
+    submitError: "ニュースを送信できませんでした。",
+    searching: "検索中…",
+    typeMoreToSearch: "検索するには3文字以上入力してください。",
+    steps: {
+      details: "詳細入力",
+      preview: "プレビュー",
+      done: "完了",
+    },
+    uploadButton: "画像を追加",
+    uploadHint:
+      "スクリーンショットや商品画像を追加できます。既存の画像は削除しない限り保持されます。",
+    sections: {
+      basics: "基本情報",
+      associations: "関連付け",
+      timing: "期間設定",
+      extras: "補足情報",
+    },
+    fields: {
+      titleLabel: "タイトル",
+      titlePlaceholder: "お得情報のタイトル",
+      linkLabel: "リンク",
+      linkPlaceholder: "https://...",
+      priceLabel: "価格",
+      shippingLabel: "送料",
+      formalPriceLabel: "元の価格",
+      formalShippingLabel: "元の送料",
+      ratingLabel: "あなたの評価",
+      conditionLabel: "状態",
+      buyingConditionLabel: "対象区分（職業など）",
+      buyingConditionPlaceholder: "対象区分を1つ以上選択",
+      siteLabel: "サイト",
+      siteCreateLinkLabel: "見つかりませんか？リクエストを作成",
+      sitePlaceholder: "サイトを検索",
+      itemLabel: "商品",
+      itemCreateLinkLabel: "見つかりませんか？リクエストを作成",
+      itemPlaceholder: "商品を検索",
+      eventLabel: "イベント",
+      eventCreateLinkLabel: "見つかりませんか？新しく作成",
+      eventPlaceholder: "イベントを検索",
+      timedLabel: "期間限定のお得情報",
+      startLabel: "開始日時",
+      endLabel: "終了日時",
+      ymmvLabel: "YMMV",
+      incentiveAmountLabel: "特典金額",
+      incentiveInfoLabel: "特典の詳細",
+      incentiveInfoPlaceholder: "キャッシュバック、ギフトカード、リベートなどの詳細を記入",
+      descriptionLabel: "説明",
+      descriptionPlaceholder:
+        "お得情報の概要、重要な適用条件、知っておくべき注意点をまとめてください。Markdownに対応しています。",
+      imagesLabel: "画像",
+    },
+    validation: {
+      titleRequired: "タイトルは必須です。",
+      linkRequired: "リンクは必須です。",
+      linkInvalid: "有効なURLを入力してください。",
+      priceRequired: "価格は必須です。",
+      shippingRequired: "送料は必須です。",
+      ratingRequired: "評価は必須です。",
+      conditionRequired: "状態を選択してください。",
+      siteRequired: "サイトを選択してください。",
+      itemRequired: "商品を選択してください。",
+      startRequired: "開始日時は必須です。",
+      endRequired: "終了日時は必須です。",
+      endAfterStart: "終了日時は開始日時より後に設定してください。",
+      descriptionRequired: "説明を入力してください。",
+    },
+    actions: {
+      next: "次へ",
+      previous: "戻る",
+      submit: "ニュースを公開投稿",
+      create: "ニュースを公開投稿",
+      update: "変更を保存",
+      addAnother: "別のニュースを投稿",
+      browseNews: "ニュース一覧を見る",
+      viewNews: "ニュースを見る",
+    },
+    preview: {
+      untitled: "無題のニュース投稿",
+      none: "—",
+      enabled: "はい",
+      disabled: "いいえ",
+      noDescription: "説明が入力されていません。",
+      noImages: "画像はまだ追加されていません。",
+    },
+    completion: {
+      title: "ニュースを投稿しました",
+      description:
+        "ニュースが公開されました。別のニュースを投稿する、一覧を見る、またはIDが発行されている場合は詳細ページを開くことができます。",
+    },
+  },
+  search: {
+    eyebrow: "検索",
+    title: "お得情報・商品・ストア・ブランドを検索",
+    inputPlaceholder: "お得情報、商品、ストア、ブランドを検索…",
+    submit: "検索",
+    description: "ニュース・商品・ストア・ブランドを横断検索するには、{minimum}文字以上入力してください。",
+    heroEyebrow: "カタログ検索",
+    heroTitle: "1つのキーワードから、カタログ全体を横断検索",
+    intro:
+      "StingyMouseのカタログ全体を1か所から検索できます。十分な文字数のキーワードを入力すると、既存のバックエンドからニュース・商品・ストア・ブランドを直接検索します。",
+    signals: {
+      minimum: "{minimum}文字以上が必要です",
+      live: "StingyMouseのライブバックエンドを検索",
+      scope: "4種類のカテゴリーを同時に検索",
+    },
+    catalogEyebrow: "検索対象",
+    catalogTitle: "検索で対象となるデータ",
+    catalog: {
+      news: "商品やストアに紐づくお得情報、発表、関連ニュース。",
+      items: "比較対象となる個別商品およびカタログ情報。",
+      sites: "価格・在庫・アクティビティが重要となる販売店およびストア。",
+      brands: "複数商品をまとめるメーカーおよびブランドシリーズ。",
+    },
+    resultsTitle: "「{keyword}」の検索結果",
+    resultsEyebrow: "検索結果",
+    resultsDescription:
+      "既存のStingyMouse検索エンドポイントを利用し、従来のタブ切り替え型検索をNext.jsで再現しています。",
+    activeTabLabel: "表示中:",
+    tabs: {
+      news: "ニュース",
+      items: "商品",
+      sites: "サイト",
+      brands: "ブランド",
+    },
+    sortBy: "並び替え:",
+    bestMatch: "関連度順",
+    recency: "新着順",
+    popularity: "人気順",
+    updates: "自動投稿",
+    on: "表示",
+    off: "非表示",
+    results: "件の結果",
+    page: "ページ",
+    of: "/",
+    previous: "前へ",
+    next: "次へ",
+    noImage: "画像なし",
+    shipping: "送料",
+    views: "回閲覧",
+    newsListTitle: "最新のお得情報・値下がり・価格更新",
+    backendNotConfigured: "バックエンド未設定",
+    noMatchingNews: "該当するニュースは見つかりませんでした。",
+    noMatchingItems: "該当する商品は見つかりませんでした。",
+    noMatchingSites: "該当するサイトは見つかりませんでした。",
+    noMatchingBrands: "該当するブランドは見つかりませんでした。",
+    stingyMouse: "StingyMouse",
+  },
+  listing: {
+    filterSortButton: "絞り込み / 並び替え",
+    compatibilityEyebrow: "旧ルート互換",
+    page: "ページ",
+    of: "/",
+    previous: "前へ",
+    next: "次へ",
+    backendMissing:
+      "このルートは移行済みですが、このプロジェクトではバックエンドのオリジンがまだ設定されていません。",
+    noImageLabel: "StingyMouse",
+    interactions: "件のリアクション",
+    detailDescription:
+      "このページでは従来のURL構造を維持しつつ、{plural}の体験をNext.js App Routerへ移行しています。",
+    noData: "この表示条件では、バックエンドから{plural}のデータがまだ返されていません。",
+    defaultDescription:
+      "この{singular}は現在、新しいNext.jsページシェルで表示されています。",
+  },
+  itemList: {
+    eyebrow: "商品",
+    title: "商品カタログを見る",
+    noData: "この表示条件では、バックエンドから商品データがまだ返されていません。",
+    backendMissing:
+      "商品ルートは移行済みですが、このプロジェクトではバックエンドのオリジンがまだ設定されていません。",
+    openDescription:
+      "この商品を開くと、価格分析、最新のお得ニュース、関連ブランド情報を確認できます。",
+    rating: "評価",
+    activity: "アクティビティ",
+    brandFilterLabel: "ブランド絞り込み",
+    brandFilterPlaceholder: "3文字以上入力してブランドを検索",
+    brandFilterHint: "3文字以上入力してください。",
+    brandFilterLoading: "ブランドを検索中…",
+    brandFilterEmpty: "該当するブランドが見つかりませんでした。",
+    brandFilterClear: "クリア",
+  },
+  siteList: {
+    eyebrow: "サイト",
+    title: "ストア・サイトプロフィールを見る",
+    noData: "この表示条件では、バックエンドからサイトデータがまだ返されていません。",
+    backendMissing:
+      "サイトルートは移行済みですが、このプロジェクトではバックエンドのオリジンがまだ設定されていません。",
+    site: "サイト",
+    openDescription:
+      "サイトプロフィールを開くと、関連ニュース、アクティビティ、分析データを確認できます。",
+  },
+  brandList: {
+    eyebrow: "ブランド",
+    title: "ブランド一覧を探す",
+    noData: "この表示条件では、バックエンドからブランドデータがまだ返されていません。",
+    backendMissing:
+      "ブランドルートは移行済みですが、このプロジェクトではバックエンドのオリジンがまだ設定されていません。",
+    brand: "ブランド",
+    openDescription:
+      "ブランドプロフィールを開くと、商品シリーズ、関連商品、コミュニティの評判を確認できます。",
+  },
+  aboutUs: {
+    eyebrow: "企業情報",
+    title: "StingyMouseについて、そして私たちが目指すもの。",
+    intro: [
+      "StingyMouseは「背景情報がより多く見渡せれば、買い物はもっと良くなる」というシンプルな発想から生まれました。購入を決める前に、価格、ブランド、ストア、商品にまつわるシグナルをきちんと理解できる環境を目指しています。",
+      "探索・比較・コミュニティ由来の情報を組み合わせることで、衝動買いから納得感のある賢い購買判断へと移行できるよう支援します。",
+    ],
+    imageAlt: "StingyMouseについて",
+    statsEyebrow: "数字で見る",
+    statsTitle: "ひと目でわかるStingyMouse",
+    statsDescription:
+      "従来の紹介ページではマイルストーンとデータ規模を中心にお伝えしていました。その姿勢を受け継ぎつつ、より分かりやすく読みやすい構成に整えました。",
+    stats: [
+      { label: "設立年", value: "2018" },
+      { label: "アクティブユーザー", value: "10k+" },
+      { label: "ニュース / お得情報", value: "1000+" },
+      { label: "商品 / 登録アイテム", value: "6000+" },
+      { label: "ブランド / メーカー", value: "200+" },
+      { label: "サイト / ストア", value: "100+" },
+    ],
+    cultureAlt: "StingyMouseのカルチャー",
+    valuesEyebrow: "私たちの価値観",
+    valuesTitle: "プロダクトを形づくる原則",
+    valuesDescription:
+      "これらの考え方は旧ページから受け継いだものです。新しいデザインでは整理されたグリッドにまとめ、モバイルでもPCでも直感的に読めるようにしました。",
+    values: [
+      {
+        title: "ユーザーファースト",
+        text: "実用性・信頼性・分かりやすさを基準に意思決定を行い、より良い購買判断につながる体験を届けます。",
+      },
+      {
+        title: "使命を共有するチーム",
+        text: "リサーチ、コミュニティ、デザインが同じ目標に向かって連携するとき、プロダクトは最大の力を発揮します。",
+      },
+      {
+        title: "大きな視点で考える",
+        text: "単なるお得情報のまとめにとどまらず、比較・履歴・文脈まで網羅した豊かなプラットフォームを目指しています。",
+      },
+      {
+        title: "誠実に行動する",
+        text: "透明なデータ、率直なトレードオフの説明、誠実なコミュニケーションをプロダクト体験の一部として大切にします。",
+      },
+      {
+        title: "毎日少しずつ前進する",
+        text: "信頼性・洞察・使いやすさの小さな改善の積み重ねが、日々のより良い意思決定につながります。",
+      },
+    ],
+    careersEyebrow: "採用情報",
+    careersTitle: "一緒に働きませんか。採用を行っています。",
+    careersDescription:
+      "オンラインでの購買リサーチのあり方を形づくる挑戦的なプロダクトに関わりたい方へ。ここからプラットフォームを共に成長させていけます。",
+    careersAlt: "採用募集中",
+    careersPrimary: "採用情報を見る",
+    careersSecondary: "募集ポジションを見る",
+  },
+  mission: {
+    eyebrow: "私たちのミッション",
+    title: "明日の買い物を、もっと確かなものに。",
+    intro: [
+      "StingyMouseは、購買判断の不透明さをなくすために存在します。支払いの前に、何が変化しているのか、何を比較すべきか、どこに判断の根拠を置けるのかを見通せるようにしたいと考えています。",
+      "目的は単なる節約ではありません。商品・ブランド・サイトに関する意思決定のための情報を、1つの場所で分かりやすく届けることです。",
+    ],
+    primaryCta: "私たちについて詳しく見る",
+    secondaryCta: "活用シーンを見る",
+    heroAlt: "ミッションのイメージ",
+    visionAlt: "StingyMouseのプロダクトコンセプト",
+    visionEyebrow: "私たちのビジョン",
+    visionTitle: "より豊かな文脈で買い手と売り手をつなぐ",
+    vision: [
+      "従来のミッションページでは、現代の購買と分析を統合するプラットフォームを掲げていました。その考えは今も変わりません。価格のウォッチ、在庫の比較、ブランドの評価、体験の共有といった行動が分断されず、見通しよく行えるプロダクトを目指します。",
+      "より良い購買体験は、明確なシグナル、幅広い比較、そしてデータとコミュニティの好循環から生まれます。",
+    ],
+    valueEyebrow: "提供価値",
+    valueTitle: "プロダクトがもたらす3つの価値",
+    values: [
+      {
+        title: "より高い柔軟性",
+        text: "充実した履歴データにより、価格変動、ストアごとの違い、代替候補の把握がしやすくなります。",
+      },
+      {
+        title: "より深い洞察",
+        text: "本当に役立つ購買プラットフォームは商品を並べるだけでなく、行動につながる文脈を提供すべきだと考えます。",
+      },
+      {
+        title: "より高い透明性",
+        text: "商品・ストア・ブランドを多角的に比較することで、購入前の納得感と安心感を高めます。",
+      },
+    ],
+  },
+} as const;

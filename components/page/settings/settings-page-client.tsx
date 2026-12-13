@@ -43,6 +43,7 @@ import { WatchItemManagementPanel } from "@/components/page/settings/watch-item-
 import { getCommonMessages } from "@/i18n/get-common-messages";
 import {
   SUPPORTED_LOCALES,
+  getIntlLocale,
   type SupportedLocale,
 } from "@/i18n/locale";
 import { fetchBackendWithAuth, unwrapBackendData } from "@/lib/auth-backend-client";
@@ -259,7 +260,7 @@ function formatDate(
     return null;
   }
 
-  return new Intl.DateTimeFormat(locale === "zh-Hant" ? "zh-TW" : "en-US", options ?? {
+  return new Intl.DateTimeFormat(getIntlLocale(locale), options ?? {
     month: "short",
     day: "numeric",
     year: "numeric",

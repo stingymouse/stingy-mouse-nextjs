@@ -1,0 +1,106 @@
+name: 🐛 Bug Report
+description: Report a reproducible bug, visual glitch, theme issue, or broken route in StingyMouse
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for reporting an issue! Please include clear reproduction details so we can diagnose and fix it quickly.
+
+  - type: textarea
+    id: observed
+    attributes:
+      label: 1. Observed Behavior (What happened?)
+      description: Clearly describe what actually happened or what visual/functional issue occurred.
+      placeholder: e.g. "In Dark Mode on /search, the empty state card border blends into the background."
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: 2. Expected Behavior (What should have happened?)
+      description: Describe what you expected to see or happen instead.
+      placeholder: e.g. "The card border should remain clearly visible using --sm-border."
+    validations:
+      required: true
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: 3. Page or Area Affected
+      description: Which part of the application is experiencing this issue?
+      options:
+        - "Home Dashboard (/home)"
+        - "Catalog Lists (/news-list, /item-list, /site-list, /brand-list, /event-list)"
+        - "Search (/search)"
+        - "Entity Details (/news-detail, /item-detail, /site-detail, /brand-detail)"
+        - "Auth & Settings (/login, /settings, /verify, /entity-create)"
+        - "Static & Editorial Pages (/watch, /valuation, /analytics, /about-us, etc.)"
+        - "Theme / Dark Mode / Styling"
+        - "Localization / i18n (en, es, zh-Hant, zh-Hans, ja)"
+        - "Charts & Visualizations"
+        - "Build / CI / Tests"
+        - "Other"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: theme-mode
+    attributes:
+      label: 4. Color Mode
+      options:
+        - "Light Mode"
+        - "Dark Mode"
+        - "Both Light & Dark Mode"
+        - "Not Applicable"
+    validations:
+      required: false
+
+  - type: dropdown
+    id: locale
+    attributes:
+      label: 5. Language / Locale
+      options:
+        - "English (en)"
+        - "Español (es)"
+        - "繁體中文 (zh-Hant)"
+        - "简体中文 (zh-Hans)"
+        - "日本語 (ja)"
+        - "All / Not Applicable"
+    validations:
+      required: false
+
+  - type: textarea
+    id: reproduction-steps
+    attributes:
+      label: 6. Steps to Reproduce
+      description: Step-by-step instructions to reproduce the issue.
+      value: |
+        1. Open `/home`
+        2. Switch theme or language to ...
+        3. Click / navigate to ...
+        4. Observe the issue
+    validations:
+      required: true
+
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: 7. Screenshots or Console Logs
+      description: Drag and drop screenshots or paste relevant console/network output.
+      placeholder: Drag and drop images or paste logs here...
+    validations:
+      required: false
+
+  - type: textarea
+    id: environment
+    attributes:
+      label: 8. Environment
+      value: |
+        - **Browser & version**: e.g. Chrome 134, Safari 18, Firefox 135
+        - **OS & viewport**: e.g. macOS 15 (Desktop 1440px) or iOS 18 (Mobile)
+        - **Node.js version** (if local): e.g. Node 24
+    validations:
+      required: true

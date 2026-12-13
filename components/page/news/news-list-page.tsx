@@ -7,7 +7,7 @@ import { MouseRatingDisplay } from "@/components/page/shared/mouse-rating-displa
 import { PageIntro } from "@/components/page/shared/page-intro";
 import { PaginationBar } from "@/components/page/shared/pagination-bar";
 import { getAppMessages } from "@/i18n/get-app-messages";
-import type { SupportedLocale } from "@/i18n/locale";
+import { getIntlLocale, type SupportedLocale } from "@/i18n/locale";
 import { buildLegacyListPath } from "@/lib/legacy-route";
 import {
   entityListConfig,
@@ -30,7 +30,7 @@ function formatPrice(value: unknown, locale: SupportedLocale) {
     return null;
   }
 
-  return new Intl.NumberFormat(locale === "zh-Hant" ? "zh-TW" : "en-US", {
+  return new Intl.NumberFormat(getIntlLocale(locale), {
     style: "currency",
     currency: "USD",
     maximumFractionDigits: value % 1 === 0 ? 0 : 2,
@@ -50,7 +50,7 @@ function formatRelativeDate(value: string | null, locale: SupportedLocale) {
   const diffMs = date.getTime() - Date.now();
   const diffDays = Math.round(diffMs / (1000 * 60 * 60 * 24));
   const absDays = Math.abs(diffDays);
-  const formatter = new Intl.RelativeTimeFormat(locale === "zh-Hant" ? "zh-TW" : "en", { numeric: "auto" });
+  const formatter = new Intl.RelativeTimeFormat(getIntlLocale(locale), { numeric: "auto" });
 
   if (absDays >= 365) {
     return formatter.format(Math.round(diffDays / 365), "year");
@@ -161,7 +161,7 @@ export function NewsListPage({
         compact
       />
 
-      <div className="rounded-2xl border border-[#d9eeee] bg-white p-5 shadow-[0_20px_50px_rgba(15,23,42,0.07)] sm:p-6">
+      <div className="sm-card p-5 sm:p-6">
         {items.length === 0 ? (
           <div className="py-12 text-center text-sm leading-7 text-slate-600">
             {searchMessages.noMatchingNews}

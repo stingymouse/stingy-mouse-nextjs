@@ -74,13 +74,13 @@ export function ValuationPageClient() {
         <div className="mt-6 flex flex-wrap gap-3">
           <Link
             href="/search"
-            className="border border-[#8be3df] bg-[#8be3df] px-5 py-3 text-sm font-semibold text-[#072a34] transition hover:bg-[#9debea]"
+            className="rounded-[var(--sm-radius-md)] border border-[#8be3df] bg-[#8be3df] px-5 py-3 text-sm font-semibold text-[#072a34] transition hover:bg-[#9debea]"
           >
             {messages.primaryCta}
           </Link>
           <Link
             href="/analytics"
-            className="border border-white/20 px-5 py-3 text-sm font-semibold text-white transition hover:border-white/40 hover:bg-white/5"
+            className="rounded-[var(--sm-radius-md)] border border-white/20 px-5 py-3 text-sm font-semibold text-white transition hover:border-white/40 hover:bg-white/5"
           >
             {messages.secondaryCta}
           </Link>

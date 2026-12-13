@@ -403,6 +403,13 @@ export const appEn = {
   },
   home: {
     title: "StingyMouse",
+    subtitle:
+      "Track live deals, compare historical pricing, and follow your favorite items, stores, and brands.",
+    ctaBrowseDeals: "Browse All Deals",
+    ctaPostDeal: "Post a Deal",
+    ctaPriceWatch: "Price Watch",
+    viewAll: "View all",
+    viewCalendar: "View calendar",
     liveLeaders: "Live Leaders",
     topBrand: "Top Brand",
     upcomingEvent: "Upcoming Event",
@@ -643,9 +650,13 @@ export const appEn = {
     tabs: {
       news: "Post News",
       item: "Add Item",
+      brand: "Setup Brand",
+      site: "Create Site",
       event: "Share Event",
       request: "Send other requests",
     },
+    requestModeNotice:
+      "Standard and prime users can use the same item, brand, site, and event editors here. Their submissions are sent as requests for moderator review instead of being published directly.",
     item: {
       title: "Add Item",
       description:
@@ -770,6 +781,8 @@ export const appEn = {
   search: {
     eyebrow: "Search",
     title: "Search Deals, Items, Stores, and Brands",
+    inputPlaceholder: "Search deals, items, stores, or brands…",
+    submit: "Search",
     description: "Enter at least {minimum} characters to search across news, items, stores, and brands.",
     heroEyebrow: "Catalog Search",
     heroTitle: "Start with one keyword, then fan out across the whole catalog",

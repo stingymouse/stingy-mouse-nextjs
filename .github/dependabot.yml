@@ -1,0 +1,58 @@
+version: 2
+updates:
+  # Automated security and version updates for npm packages
+  - package-ecosystem: "npm"
+    directory: "/"
+    target-branch: "master"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "06:00"
+      timezone: "America/Los_Angeles"
+    open-pull-requests-limit: 10
+    groups:
+      dev-dependencies:
+        patterns:
+          - "@types/*"
+          - "@testing-library/*"
+          - "@vitest/*"
+          - "vitest"
+          - "eslint*"
+          - "@eslint/*"
+          - "typescript"
+          - "jsdom"
+      ui-and-styling:
+        patterns:
+          - "antd"
+          - "@ant-design/*"
+          - "@fortawesome/*"
+          - "tailwindcss"
+          - "@tailwindcss/*"
+          - "tailwind-merge"
+          - "tw-animate-css"
+          - "clsx"
+      production-dependencies:
+        patterns:
+          - "next"
+          - "react"
+          - "react-dom"
+          - "echarts"
+          - "firebase"
+          - "@aws-sdk/*"
+          - "pg"
+          - "react-markdown"
+          - "remark-gfm"
+          - "rehype-sanitize"
+    commit-message:
+      prefix: "chore(deps)"
+
+  # Automated updates for GitHub Actions workflows
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    target-branch: "master"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "chore(actions)"

@@ -181,7 +181,7 @@ export function EntitySocialActions({
               loading={savingWatch}
               onClick={() => void toggleWatch()}
               className={[
-                "!flex !h-11 !items-center !justify-center !gap-2 !rounded-none !border !px-4 !text-sm !font-medium !leading-none [&_.ant-btn-icon]:!inline-flex [&_.ant-btn-icon]:!items-center [&_.ant-btn-icon]:!justify-center [&_.ant-btn-icon+span]:!inline-flex [&_.ant-btn-icon+span]:!items-center",
+                "!flex !h-11 !items-center !justify-center !gap-2 !rounded-[var(--sm-radius-md)] !border !px-4 !text-sm !font-medium !leading-none [&_.ant-btn-icon]:!inline-flex [&_.ant-btn-icon]:!items-center [&_.ant-btn-icon]:!justify-center [&_.ant-btn-icon+span]:!inline-flex [&_.ant-btn-icon+span]:!items-center",
                 watching
                   ? "!border-[#00b3b3] !bg-[#e8f9f9] !text-[#007c83]"
                   : "!border-[#d6f0f0] !bg-white !text-[#41686f] hover:!border-[#00b3b3] hover:!text-[#0a3940]",

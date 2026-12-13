@@ -29,7 +29,6 @@ export function EntityCreatePageClient({
   const router = useRouter();
   const auth = useAuth();
   const { locale } = useLocale();
-  const isZh = locale === "zh-Hant";
   const messages = getAppMessages(locale).entityCreate;
   const canManageCatalog = canModerateEntities(auth.profile);
   const canOpenCatalogEditors = Boolean(auth.profile);
@@ -59,12 +58,12 @@ export function EntityCreatePageClient({
         },
         {
           key: "brand",
-          label: isZh ? "建立品牌" : "Setup Brand",
+          label: messages.tabs.brand,
           children: <BrandSavePageClient showIntro={false} submissionMode={submissionMode} />,
         },
         {
           key: "site",
-          label: isZh ? "建立商家" : "Create Site",
+          label: messages.tabs.site,
           children: <SiteSavePageClient showIntro={false} submissionMode={submissionMode} />,
         },
         {
@@ -93,11 +92,12 @@ export function EntityCreatePageClient({
   }, [
     canOpenCatalogEditors,
     canManageCatalog,
-    isZh,
+    messages.tabs.brand,
     messages.tabs.event,
     messages.tabs.item,
     messages.tabs.news,
     messages.tabs.request,
+    messages.tabs.site,
     submissionMode,
   ]);
 
@@ -107,19 +107,17 @@ export function EntityCreatePageClient({
     : tabs[0]?.key ?? "news";
 
   return (
-    <section className="space-y-8">
+    <section className="space-y-6">
       <PageIntro
         eyebrow={messages.eyebrow}
         title={messages.title}
         description={messages.description}
       />
 
-      <div className="rounded-[1.5rem] border border-[#d9eeee] bg-white p-4 shadow-[0_20px_50px_rgba(15,23,42,0.07)] sm:p-6">
+      <div className="sm-card p-4 sm:p-6">
         {!canManageCatalog ? (
-          <div className="mb-4 rounded-[1.25rem] border border-dashed border-[#b8dddd] bg-[#f6fbfb] p-4 text-sm leading-7 text-slate-600">
-            {isZh
-              ? "一般與進階使用者可使用相同的商品、品牌、商家與活動編輯器，送出後會轉為審核請求，由管理員審核後發佈。"
-              : "Standard and prime users can use the same item, brand, site, and event editors here. Their submissions are sent as requests for moderator review instead of being published directly."}
+          <div className="mb-4 rounded-[var(--sm-radius-md)] border border-dashed border-[var(--sm-border-strong)] bg-[var(--sm-surface-subtle)] p-4 text-sm leading-7 text-[var(--sm-text-secondary)]">
+            {messages.requestModeNotice}
           </div>
         ) : null}
         <Tabs

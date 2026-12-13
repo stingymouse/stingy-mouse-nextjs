@@ -33,7 +33,6 @@ export function LoginPageClient() {
   const [resetForm] = Form.useForm();
   const shouldResetCprofile = Boolean(searchParams?.get("cprofile"));
   const redirectTarget = sanitizeRedirectPath(searchParams?.get("redirect"), "/home");
-  const isZh = locale === "zh-Hant";
 
   useEffect(() => {
     if (!auth.loading && auth.profile) {
@@ -138,18 +137,18 @@ export function LoginPageClient() {
 
   return (
     <section className="grid gap-6 xl:grid-cols-[0.95fr_0.65fr]">
-      <div className="border border-[#d9eeee] bg-white p-8 shadow-[0_20px_50px_rgba(15,23,42,0.07)]">
-        <p className="text-xs font-semibold uppercase tracking-[0.24em] text-[#007c83]">
+      <div className="sm-card p-6 sm:p-8">
+        <p className="text-xs font-semibold uppercase tracking-[0.24em] text-[var(--sm-link)]">
           {messages.eyebrow}
         </p>
-        <h1 className="mt-3 text-3xl font-semibold text-slate-900">
+        <h1 className="mt-2.5 text-3xl font-semibold text-[var(--sm-text)]">
           {mode === "signin"
             ? messages.signinTitle
             : mode === "signup"
               ? messages.signupTitle
               : messages.resetTitle}
         </h1>
-        <p className="mt-3 max-w-2xl text-sm leading-7 text-slate-600">
+        <p className="mt-3 max-w-2xl text-sm leading-7 text-[var(--sm-text-secondary)]">
           {messages.description}
         </p>
 
@@ -157,11 +156,7 @@ export function LoginPageClient() {
           <Alert
             className="mt-5"
             type="info"
-            title={
-              isZh
-                ? "登入後將自動帶你回到先前的頁面。"
-                : "Sign in to return right where you left off."
-            }
+            title={messages.redirectNotice}
             showIcon
           />
         ) : null}
@@ -294,9 +289,9 @@ export function LoginPageClient() {
 
       </div>
 
-      <div className="border border-[#d9eeee] bg-white p-8 shadow-[0_20px_50px_rgba(15,23,42,0.07)]">
-        <h2 className="text-xl font-semibold text-slate-900">{messages.socialTitle}</h2>
-        <p className="mt-3 text-sm leading-7 text-slate-600">
+      <div className="sm-card p-6 sm:p-8">
+        <h2 className="text-xl font-semibold text-[var(--sm-text)]">{messages.socialTitle}</h2>
+        <p className="mt-3 text-sm leading-7 text-[var(--sm-text-secondary)]">
           {messages.socialDescription}
         </p>
         <div className="mt-6 flex flex-col gap-3">

@@ -9,7 +9,7 @@ export default async function AboutUsPage() {
   return (
     <section className="space-y-10">
       <div className="grid gap-8 lg:grid-cols-[1.1fr_0.9fr] lg:items-end">
-        <div className="border border-[#d8ebed] bg-[linear-gradient(135deg,#ffffff,#f4fbfb)] px-6 py-8 shadow-[0_24px_60px_rgba(15,23,42,0.06)] sm:px-8 sm:py-10">
+        <div className="sm-hero px-6 py-8 sm:px-8 sm:py-10">
           <p className="text-xs font-semibold uppercase tracking-[0.28em] text-[#007c83]">
             {messages.eyebrow}
           </p>
@@ -23,19 +23,19 @@ export default async function AboutUsPage() {
           ))}
         </div>
 
-        <div className="border border-[#d8ebed] bg-white p-4 shadow-[0_24px_60px_rgba(15,23,42,0.06)]">
+        <div className="sm-card overflow-hidden p-4">
           <Image
             src="/static-pages/images/about1.jpg"
             alt={messages.imageAlt}
             width={1200}
             height={700}
-            className="h-full w-full object-cover"
+            className="h-full w-full rounded-[var(--sm-radius-sm)] object-cover"
             priority
           />
         </div>
       </div>
 
-      <div className="border border-[#d8ebed] bg-[#eef7f8] px-6 py-8 shadow-[0_18px_50px_rgba(15,23,42,0.05)] sm:px-8">
+      <div className="sm-card-subtle px-6 py-8 sm:px-8">
         <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.24em] text-slate-500">
@@ -54,7 +54,7 @@ export default async function AboutUsPage() {
           {messages.stats.map((stat) => (
             <div
               key={stat.label}
-              className="border border-[#d4e7e9] bg-white px-5 py-5"
+              className="sm-card px-5 py-5"
             >
               <p className="text-4xl font-semibold tracking-tight text-[#0f3f47]">
                 {stat.value}
@@ -68,18 +68,18 @@ export default async function AboutUsPage() {
       </div>
 
       <div className="grid gap-8 lg:grid-cols-[0.9fr_1.1fr] lg:items-start">
-        <div className="border border-[#d8ebed] bg-white p-4 shadow-[0_20px_50px_rgba(15,23,42,0.05)]">
+        <div className="sm-card overflow-hidden p-4">
           <Image
             src="/static-pages/images/about2.jpg"
             alt={messages.cultureAlt}
             width={1200}
             height={900}
-            className="h-full w-full object-cover"
+            className="h-full w-full rounded-[var(--sm-radius-sm)] object-cover"
           />
         </div>
 
         <div className="space-y-4">
-          <div className="border border-[#d8ebed] bg-white px-6 py-7 shadow-[0_20px_50px_rgba(15,23,42,0.05)]">
+          <div className="sm-card px-6 py-7">
             <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[#007c83]">
               {messages.valuesEyebrow}
             </p>
@@ -95,7 +95,7 @@ export default async function AboutUsPage() {
             {messages.values.map((value) => (
               <div
                 key={value.title}
-                className="border border-[#d8ebed] bg-[linear-gradient(180deg,#ffffff,#fbffff)] px-5 py-5 shadow-[0_14px_34px_rgba(15,23,42,0.04)]"
+                className="sm-card px-5 py-5"
               >
                 <h3 className="text-xl font-semibold text-slate-900">
                   {value.title}

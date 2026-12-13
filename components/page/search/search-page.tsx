@@ -8,7 +8,7 @@ import { EntityImage } from "@/components/page/shared/entity-image";
 import { PageIntro } from "@/components/page/shared/page-intro";
 import { PaginationBar } from "@/components/page/shared/pagination-bar";
 import { getAppMessages } from "@/i18n/get-app-messages";
-import type { SupportedLocale } from "@/i18n/locale";
+import { getIntlLocale, type SupportedLocale } from "@/i18n/locale";
 import { buildLegacySearchPath, buildLegacySearchResultsPath } from "@/lib/legacy-route";
 import {
   EntityRecord,
@@ -40,7 +40,7 @@ function formatPrice(value: unknown, locale: SupportedLocale) {
     return null;
   }
 
-  return new Intl.NumberFormat(locale === "zh-Hant" ? "zh-TW" : "en-US", {
+  return new Intl.NumberFormat(getIntlLocale(locale), {
     style: "currency",
     currency: "USD",
     maximumFractionDigits: value % 1 === 0 ? 0 : 2,
@@ -62,7 +62,6 @@ function SearchLanding({
   locale: SupportedLocale;
 }) {
   const messages = getAppMessages(locale).search;
-  const isZh = locale === "zh-Hant";
   const catalogGroups = [
     {
       label: messages.tabs.news,
@@ -102,12 +101,8 @@ function SearchLanding({
 
           <div className="mt-6">
             <SearchHeroForm
-              placeholder={
-                isZh
-                  ? "搜尋優惠、商品、商家或品牌…"
-                  : "Search deals, items, stores, or brands…"
-              }
-              submitLabel={isZh ? "搜尋" : "Search"}
+              placeholder={messages.inputPlaceholder}
+              submitLabel={messages.submit}
               minimumLength={minimumLength}
               shortHint={messages.signals.minimum.replace(
                 "{minimum}",
@@ -191,26 +186,25 @@ function SearchResultsHeader({
   locale: SupportedLocale;
 }) {
   const messages = getAppMessages(locale).search;
-  const isZh = locale === "zh-Hant";
 
   return (
-    <div className="rounded-[2rem] border border-[#d9eeee] bg-[linear-gradient(135deg,#f8ffff,#ffffff_52%,#f3fbfb)] p-6 shadow-[0_20px_50px_rgba(15,23,42,0.07)]">
+    <div className="sm-card p-6">
       <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex items-center gap-4">
-          <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full border border-[#c9e8e7] bg-white shadow-[0_12px_30px_rgba(0,179,179,0.12)]">
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)]">
             <Image
               src="/assets/theme-mouse/favicon.png"
               alt="StingyMouse"
-              width={28}
-              height={28}
-              className="h-7 w-7 object-contain"
+              width={26}
+              height={26}
+              className="h-6 w-6 object-contain"
             />
           </div>
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[#007c83]">
+            <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[var(--sm-link)]">
               {messages.resultsEyebrow}
             </p>
-            <p className="mt-2 text-sm leading-6 text-slate-600">
+            <p className="mt-1.5 text-sm leading-6 text-[var(--sm-text-secondary)]">
               {messages.resultsDescription}
             </p>
           </div>
@@ -221,12 +215,8 @@ function SearchResultsHeader({
             key={decodedKeyword}
             initialKeyword={decodedKeyword}
             activeTab={activeTab}
-            placeholder={
-              isZh
-                ? "搜尋優惠、商品、商家或品牌…"
-                : "Search deals, items, stores, or brands…"
-            }
-            submitLabel={isZh ? "搜尋" : "Search"}
+            placeholder={messages.inputPlaceholder}
+            submitLabel={messages.submit}
             minimumLength={3}
             shortHint={messages.signals.minimum.replace("{minimum}", "3")}
           />

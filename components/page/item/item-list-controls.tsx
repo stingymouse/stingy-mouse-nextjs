@@ -64,7 +64,7 @@ export function ItemListControls({
             className={[
               "mt-2 w-full",
               "[&_.ant-select-selector]:!h-11",
-              "[&_.ant-select-selector]:!rounded-none",
+              "[&_.ant-select-selector]:!rounded-[var(--sm-radius-md)]",
               "[&_.ant-select-selector]:!border-[#cfe3e6]",
               "[&_.ant-select-selector]:!bg-white",
               "[&_.ant-select-selector]:!px-3",
