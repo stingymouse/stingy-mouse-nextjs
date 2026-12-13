@@ -73,9 +73,9 @@ export default function GlobalFooter() {
 
           {footerSections.map((section) => (
             <section key={section.title}>
-              <h3 className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#7adcd8]">
+              <h2 className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#7adcd8]">
                 {section.title}
-              </h3>
+              </h2>
               <ul className="mt-4 flex flex-col gap-2.5 text-sm">
                 {section.links.map((link) => (
                   <li key={link.href}>

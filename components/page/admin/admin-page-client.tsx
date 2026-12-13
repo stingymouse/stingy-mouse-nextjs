@@ -624,6 +624,7 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
                       <Switch
                         checked={Boolean(record.active)}
                         disabled={!isAdmin}
+                        aria-label={`Active status for ${readString(record, "name") ?? readString(record, "email") ?? "user"}`}
                         onChange={(value) => void updateUserStatus(readString(record, "pkey") ?? "", value)}
                       />
                     ),

@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { AutoComplete } from "antd";
+import { AutoComplete, Input } from "antd";
 import { useRouter } from "next/navigation";
 
 import { getSearchBrandResults, resolveEntityId, resolveEntityTitle } from "@/lib/stingy-mouse-api";
@@ -129,7 +129,7 @@ export function ItemListBrandFilter({
         }}
         options={options}
         filterOption={false}
-        placeholder={placeholder}
+        aria-label={label}
         notFoundContent={
           deferredQuery.trim().length < 3
             ? hint
@@ -138,7 +138,9 @@ export function ItemListBrandFilter({
               : emptyText
         }
         className={compact ? "w-full min-w-[14rem]" : "w-full"}
-      />
+      >
+        <Input aria-label={label} placeholder={placeholder} />
+      </AutoComplete>
     </div>
   );
 }

@@ -18,8 +18,8 @@ export const STINGYMOUSE_PALETTE = {
   brand300: "#5cd9d4",
   brand400: "#2dd4bf",
   brand500: "#00b3b3",
-  brand600: "#007d80",
-  brand700: "#06666b",
+  brand600: "#006e72",
+  brand700: "#04595d",
   brand800: "#0b4f54",
   brand900: "#0b3b40",
   brand950: "#052326",
@@ -28,14 +28,14 @@ export const STINGYMOUSE_PALETTE = {
   neutral50: "#f6fafa",
   neutral100: "#ebf3f3",
   neutral200: "#d5e4e5",
-  neutral500: "#536d73",
+  neutral500: "#4b656b",
   neutral900: "#0b1e22",
 
-  // Harmonized semantic & chart accents
-  accentEmerald: "#059669",
-  accentOcean: "#0284c7",
-  accentAmber: "#d97706",
-  accentCoral: "#dc2626",
+  // Harmonized semantic & chart accents (WCAG AA >= 5.0:1 on white)
+  accentEmerald: "#047857",
+  accentOcean: "#0369a1",
+  accentAmber: "#b45309",
+  accentCoral: "#b91c1c",
 } as const;
 
 export const STINGYMOUSE_RADIUS = {

@@ -328,7 +328,7 @@ export function EventListPage({
                         ? "bg-[var(--sm-surface-tint)] ring-2 ring-inset ring-[var(--sm-brand-500)]"
                         : inMonth
                           ? "bg-[var(--sm-surface)]"
-                          : "bg-[var(--sm-surface-subtle)] text-[var(--sm-text-muted)] opacity-60",
+                          : "bg-[var(--sm-surface-subtle)] text-[var(--sm-text-muted)]",
                     ].join(" ")}
                   >
                     <div className="flex items-center justify-between">
@@ -337,7 +337,9 @@ export function EventListPage({
                           "sm-numeral text-xs font-semibold sm:text-sm",
                           isToday
                             ? "inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-[var(--sm-primary)] px-1.5 text-[var(--sm-primary-contrast)]"
-                            : "text-[var(--sm-text)]",
+                            : inMonth
+                              ? "text-[var(--sm-text)]"
+                              : "text-[var(--sm-text-muted)]",
                         ].join(" ")}
                       >
                         {day.getDate()}

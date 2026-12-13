@@ -947,7 +947,12 @@ export function HomeAnalyticsSection({ data }: HomeAnalyticsSectionProps) {
           action={
             <div className="flex items-center gap-3 text-xs text-[var(--sm-text-secondary)]">
               <div className="flex items-center gap-2 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-2.5 py-1.5">
-                <Switch size="small" checked={percentMode} onChange={setPercentMode} />
+                <Switch
+                  size="small"
+                  checked={percentMode}
+                  onChange={setPercentMode}
+                  aria-label={`${messages.macroContext.title}: ${percentMode ? messages.macroContext.percent : messages.macroContext.value}`}
+                />
                 <span className="font-medium">
                   {percentMode ? messages.macroContext.percent : messages.macroContext.value}
                 </span>

@@ -479,7 +479,7 @@ export function EntityManagementPanel({
                     <div className="flex items-center gap-3 text-sm font-medium text-slate-700">
                       <span>Expired</span>
                       <Form.Item name="expired" valuePropName="checked" noStyle>
-                        <Switch />
+                        <Switch aria-label="Expired" />
                       </Form.Item>
                     </div>
                   ) : null}

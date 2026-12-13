@@ -6,6 +6,10 @@ on:
   pull_request:
     branches: [master]
 
+concurrency:
+  group: sonarqube-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   analyze:
     name: SonarQube quality gate
@@ -19,6 +23,10 @@ jobs:
       id-token: write
 
     steps:
+      - name: Authenticate to SonarQube Cloud
+        id: sonar-auth
+        uses: SonarSource/sonarqube-auth-action@b372e2c2930aadfcc4f4399446da1e12772709ad # v1.2
+
       - name: Checkout source with full history
         uses: actions/checkout@v4
         with:
@@ -37,10 +45,6 @@ jobs:
 
       - name: Generate LCOV coverage report
         run: npm run test:coverage -- --coverage.reporter=lcovonly
-
-      - name: Authenticate to SonarQube Cloud
-        id: sonar-auth
-        uses: SonarSource/sonarqube-auth-action@b372e2c2930aadfcc4f4399446da1e12772709ad # v1.2
 
       - name: Analyze source and check the quality gate
         uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1
