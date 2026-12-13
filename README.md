@@ -3,7 +3,6 @@
 Next.js 16 + React 19 frontend for **StingyMouse** — deal tracking, historical price analytics, item watchlists, price alerts, and community ratings for deals, items, stores, brands, and shopping events.
 
 - **Repository**: https://github.com/stingymouse/stingy-mouse-nextjs
-- **Backend API**: https://github.com/stingymouse/stingy-mouse-backend (private)
 
 ## Tech Stack
 
