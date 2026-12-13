@@ -19,9 +19,9 @@ function applyThemeToOption(
     return option;
   }
 
-  const textColor = "#d7ecee";
-  const mutedColor = "#8fb0b6";
-  const gridLineColor = "rgba(114, 218, 218, 0.14)";
+  const textColor = "#dff3f4";
+  const mutedColor = "#8eb1b7";
+  const gridLineColor = "rgba(92, 217, 212, 0.14)";
 
   const patchAxis = (axis: unknown): unknown => {
     if (Array.isArray(axis)) {
@@ -61,7 +61,7 @@ function applyThemeToOption(
       if (record.itemStyle && typeof record.itemStyle === "object") {
         const style = record.itemStyle as Record<string, unknown>;
         if (style.borderColor === "#ffffff" || style.borderColor === "#fff") {
-          next.itemStyle = { ...style, borderColor: "#0e2025" };
+          next.itemStyle = { ...style, borderColor: "#0c1c21" };
         }
       }
       return next;
@@ -75,9 +75,9 @@ function applyThemeToOption(
     tooltip:
       option.tooltip && typeof option.tooltip === "object"
         ? {
-            backgroundColor: "#132a30",
-            borderColor: "#1f3d44",
-            textStyle: { color: "#e6f4f4" },
+            backgroundColor: "#11262c",
+            borderColor: "#1d3c44",
+            textStyle: { color: "#eaf6f6" },
             ...(option.tooltip as Record<string, unknown>),
           }
         : option.tooltip,
@@ -204,10 +204,22 @@ export function EChartsSurface({
   if (!option) {
     return (
       <div
-        className="flex items-center justify-center rounded-[var(--sm-radius-md)] border border-dashed border-[var(--sm-border-strong)] bg-[var(--sm-surface-subtle)] px-6 text-center text-sm leading-6 text-[var(--sm-text-muted)]"
-        style={{ height }}
+        className="flex flex-col items-center justify-center gap-3 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-6 py-8 text-center"
+        style={{ minHeight: Math.min(height, 210) }}
       >
-        {emptyMessage}
+        <div
+          aria-hidden="true"
+          className="flex items-end gap-1.5 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] px-3.5 py-2.5"
+        >
+          <span className="h-3.5 w-2 rounded-[2px] bg-[var(--sm-brand-200)] dark:bg-[var(--sm-brand-800)]" />
+          <span className="h-6 w-2 rounded-[2px] bg-[var(--sm-brand-400)]" />
+          <span className="h-4.5 w-2 rounded-[2px] bg-[var(--sm-brand-300)] dark:bg-[var(--sm-brand-700)]" />
+          <span className="h-8 w-2 rounded-[2px] bg-[var(--sm-brand-500)]" />
+          <span className="h-5 w-2 rounded-[2px] bg-[var(--sm-brand-300)] dark:bg-[var(--sm-brand-700)]" />
+        </div>
+        <p className="max-w-xs text-sm leading-6 text-[var(--sm-text-muted)]">
+          {emptyMessage}
+        </p>
       </div>
     );
   }

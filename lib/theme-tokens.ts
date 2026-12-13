@@ -6,36 +6,36 @@ export type ResolvedTheme = "light" | "dark";
 
 /**
  * 20-color StingyMouse palette anchored in the signature brand teal-green (#00b3b3):
- * - 11-step brand tonal ramp (brand50 .. brand950)
- * - 5 cool teal-tinted neutrals (neutral50 .. neutral900)
- * - 4 harmonized semantic & visualization accents (emerald, amber, coral, indigo)
+ * - 11-step brand green-teal tonal ramp (brand50 .. brand950)
+ * - 5 harmonized porcelain-teal & obsidian-pine neutrals (neutral50 .. neutral900)
+ * - 4 harmonized semantic & visualization accents (emerald, ocean, amber, coral)
  */
 export const STINGYMOUSE_PALETTE = {
-  // Brand tonal ramp (derived from #00b3b3)
-  brand50: "#effcfc",
-  brand100: "#d4f6f5",
-  brand200: "#aaeaea",
-  brand300: "#72dada",
-  brand400: "#33c5c5",
+  // Brand tonal ramp (anchored in #00b3b3)
+  brand50: "#f0fdfa",
+  brand100: "#ccf6f3",
+  brand200: "#99ebe6",
+  brand300: "#5cd9d4",
+  brand400: "#2dd4bf",
   brand500: "#00b3b3",
-  brand600: "#008f94",
-  brand700: "#057278",
-  brand800: "#0a5a61",
-  brand900: "#0d474d",
-  brand950: "#05282c",
+  brand600: "#007d80",
+  brand700: "#06666b",
+  brand800: "#0b4f54",
+  brand900: "#0b3b40",
+  brand950: "#052326",
 
-  // Harmonized cool neutrals
-  neutral50: "#f7fbfb",
-  neutral100: "#edf5f5",
-  neutral200: "#d6e5e6",
-  neutral500: "#5d7378",
-  neutral900: "#0c1f24",
+  // Harmonized cool-teal neutrals
+  neutral50: "#f6fafa",
+  neutral100: "#ebf3f3",
+  neutral200: "#d5e4e5",
+  neutral500: "#536d73",
+  neutral900: "#0b1e22",
 
-  // Semantic & analytics accents
-  accentEmerald: "#10b981",
-  accentAmber: "#f59e0b",
-  accentCoral: "#ef4444",
-  accentIndigo: "#4f46e5",
+  // Harmonized semantic & chart accents
+  accentEmerald: "#059669",
+  accentOcean: "#0284c7",
+  accentAmber: "#d97706",
+  accentCoral: "#dc2626",
 } as const;
 
 export const STINGYMOUSE_RADIUS = {
@@ -48,9 +48,9 @@ export const STINGYMOUSE_RADIUS = {
 
 export const CHART_COLOR_SEQUENCE = [
   STINGYMOUSE_PALETTE.brand500,
-  STINGYMOUSE_PALETTE.accentIndigo,
-  STINGYMOUSE_PALETTE.accentAmber,
   STINGYMOUSE_PALETTE.accentEmerald,
+  STINGYMOUSE_PALETTE.accentOcean,
+  STINGYMOUSE_PALETTE.accentAmber,
   STINGYMOUSE_PALETTE.brand700,
   STINGYMOUSE_PALETTE.accentCoral,
   STINGYMOUSE_PALETTE.brand400,

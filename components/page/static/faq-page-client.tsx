@@ -9,24 +9,28 @@ export function FaqPageClient() {
   const messages = getAppMessages(locale).staticPages.faq;
 
   return (
-    <section className="space-y-8">
+    <section className="space-y-6">
       <PageIntro
         eyebrow={messages.eyebrow}
         title={messages.title}
         description={messages.description}
       />
 
-      <div className="grid gap-4">
+      <div className="grid gap-4 md:grid-cols-2">
         {messages.entries.map((entry, index) => (
           <article
             key={entry.question}
-            className="rounded-[1.6rem] border border-[#d9eeee] bg-white p-6 shadow-[0_18px_45px_rgba(15,23,42,0.06)]"
+            className="sm-card p-6 transition hover:border-[var(--sm-border-strong)]"
           >
-            <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[#007c83]">
+            <span className="sm-numeral inline-flex h-7 w-7 items-center justify-center rounded-[var(--sm-radius-sm)] bg-[var(--sm-surface-tint)] text-xs font-bold text-[var(--sm-link)]">
               {String(index + 1).padStart(2, "0")}
+            </span>
+            <h2 className="mt-3 text-lg font-bold leading-snug text-[var(--sm-text)]">
+              {entry.question}
+            </h2>
+            <p className="mt-2.5 text-sm leading-7 text-[var(--sm-text-secondary)]">
+              {entry.answer}
             </p>
-            <h2 className="mt-3 text-xl font-semibold text-slate-900">{entry.question}</h2>
-            <p className="mt-3 max-w-4xl text-sm leading-7 text-slate-600">{entry.answer}</p>
           </article>
         ))}
       </div>

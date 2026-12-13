@@ -101,15 +101,15 @@ export function ItemListBrandFilter({
 
   return (
     <div data-component="ItemListBrandFilter">
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-400">
+      <div className="mb-1.5 flex items-center justify-between gap-3">
+        <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--sm-text-muted)]">
           {label}
         </p>
         {currentBrandId ? (
           <button
             type="button"
             onClick={() => router.push(baseHref, { scroll: false })}
-            className="text-xs font-medium text-[#00a3a8] transition hover:text-[#007c83]"
+            className="cursor-pointer text-xs font-semibold text-[var(--sm-link)] transition hover:underline"
           >
             {clearLabel}
           </button>
@@ -137,17 +137,7 @@ export function ItemListBrandFilter({
               ? loadingText
               : emptyText
         }
-        className={[
-          compact ? "mt-2 w-full min-w-[16rem]" : "mt-3 w-full",
-          compact ? "[&_.ant-input]:!h-11" : "[&_.ant-input]:!h-10",
-          "[&_.ant-input]:!rounded-[var(--sm-radius-md)]",
-          compact ? "[&_.ant-input]:!border-[#cfe3e6]" : "[&_.ant-input]:!border-slate-200",
-          compact ? "[&_.ant-input]:!bg-white" : "[&_.ant-input]:!bg-[#f7fbfb]",
-          "[&_.ant-input]:!px-3",
-          "[&_.ant-input]:!text-sm",
-          "[&_.ant-input]:!text-slate-700",
-          "[&_.ant-input]:!shadow-none",
-        ].join(" ")}
+        className={compact ? "w-full min-w-[14rem]" : "w-full"}
       />
     </div>
   );

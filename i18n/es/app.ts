@@ -355,7 +355,7 @@ export const appEs = {
     eyebrow: "Solicitud",
     title: "Solicita una nueva familia de artículos o envía otros comentarios",
     description:
-      "Esta ruta recupera el flujo clásico de solicitudes de StingyMouse. Los usuarios con sesión iniciada pueden enviar vacíos del catálogo u otros comentarios directamente al backend actual.",
+      "Los miembros con sesión iniciada pueden solicitar artículos faltantes, nuevas familias de productos o enviar comentarios al equipo de moderación.",
     newRequest: "Enviar otras solicitudes",
     newRequestDescription:
       "Cuéntanos qué falta e incluye enlaces, nombres o contexto que ayuden a moderación a revisarlo rápidamente.",
@@ -790,10 +790,10 @@ export const appEs = {
     heroEyebrow: "Búsqueda en el catálogo",
     heroTitle: "Empieza con una palabra clave y recorre todo el catálogo",
     intro:
-      "Busca en todo el catálogo de StingyMouse desde un solo lugar. Cuando tu palabra clave sea lo suficientemente larga, consultamos noticias, artículos, tiendas y marcas directamente desde el backend actual.",
+      "Busca en todo el catálogo de StingyMouse desde un solo lugar. Ingresa una palabra clave para encontrar ofertas, artículos, tiendas y marcas al instante.",
     signals: {
       minimum: "Requiere al menos {minimum} caracteres",
-      live: "Consulta en vivo el backend de StingyMouse",
+      live: "Índice de ofertas y catálogo en tiempo real",
       scope: "Busca en cuatro tipos de entidades a la vez",
     },
     catalogEyebrow: "Alcance de la búsqueda",
@@ -903,7 +903,7 @@ export const appEs = {
     statsEyebrow: "En cifras",
     statsTitle: "StingyMouse de un vistazo",
     statsDescription:
-      "La página original se apoyaba en hitos y escala del inventario. Mantuvimos ese espíritu aquí, pero presentado en un formato editorial más claro.",
+      "Hitos clave y escala del catálogo que muestran cómo nuestra comunidad compara precios y ofertas en StingyMouse.",
     stats: [
       { label: "Año de fundación", value: "2018" },
       { label: "Usuarios activos", value: "10k+" },
@@ -916,7 +916,7 @@ export const appEs = {
     valuesEyebrow: "Valores de la empresa",
     valuesTitle: "Principios que dan forma al producto",
     valuesDescription:
-      "Estas ideas ya estaban presentes en la página anterior. La nueva versión las organiza en una cuadrícula más limpia para que se lean bien en móvil y escritorio sin sentirse como un documento estático.",
+      "Los principios que guían cómo mostramos señales de precios, verificamos aportes de la comunidad y mantenemos compras transparentes.",
     values: [
       {
         title: "Los clientes primero",

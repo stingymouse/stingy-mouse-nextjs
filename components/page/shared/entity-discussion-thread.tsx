@@ -388,7 +388,7 @@ function EntityDiscussionComposer({
               value={textValue}
               onChange={(event) => onTextChange(event.target.value)}
               placeholder={textPlaceholder}
-              className="[&_textarea]:!rounded-[var(--sm-radius-md)] [&_textarea]:!border-[#d0f0f0] [&_textarea]:!bg-white"
+              className="[&_textarea]:!rounded-[var(--sm-radius-md)]"
             />
           )}
         />
@@ -399,7 +399,6 @@ function EntityDiscussionComposer({
           type="primary"
           loading={submitting}
           onClick={onSubmit}
-          className="!border-[#00b3b3] !bg-[#00b3b3] hover:!border-[#008f95] hover:!bg-[#008f95]"
         >
           {activeSubmitLabel}
         </Button>

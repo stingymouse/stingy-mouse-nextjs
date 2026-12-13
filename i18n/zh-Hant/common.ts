@@ -44,7 +44,7 @@ export const commonZhHant = {
     backHome: "返回首頁",
   },
   footer: {
-    copyright: "版權所有 © 2022 StingyMouse。保留所有權利。",
+    copyright: "版權所有 © 2026 StingyMouse。保留所有權利。",
     sections: [
       {
         title: "使用情境",
@@ -379,11 +379,11 @@ export const commonZhHant = {
       redirectNotice: "登入後將自動帶你回到先前的頁面。",
       firebaseNotConfigured: "這個 Next app 尚未設定 Firebase。",
       firebaseEnvHint: "使用登入功能前，請先加入 NEXT_PUBLIC_FIREBASE_* 環境變數。",
-      emailLabel: "帳號／電子郵件：",
+      emailLabel: "電子郵件",
       emailRequired: "請輸入你的電子郵件",
       invalidEmail: "電子郵件格式無效",
       emailPlaceholder: "帳號／電子郵件",
-      passwordLabel: "密碼：",
+      passwordLabel: "密碼",
       passwordRequired: "請輸入你的密碼",
       passwordMin: "密碼至少需要 6 個字元",
       passwordPlaceholder: "密碼",
@@ -400,7 +400,7 @@ export const commonZhHant = {
         "你可以使用 Google、Facebook、Twitter 或 GitHub 登入，我們會自動連回你的 StingyMouse 個人資料。",
       googleSignIn: "使用 Google 繼續",
       facebookSignIn: "使用 Facebook 繼續",
-      twitterSignIn: "使用 Twitter 繼續",
+      twitterSignIn: "使用 X 繼續",
       githubSignIn: "使用 GitHub 繼續",
     },
     logout: {

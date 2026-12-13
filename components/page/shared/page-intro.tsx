@@ -5,6 +5,7 @@ type PageIntroProps = {
   title: ReactNode;
   subtitle?: ReactNode;
   description?: string;
+  actions?: ReactNode;
   aside?: ReactNode;
   compact?: boolean;
   className?: string;
@@ -15,6 +16,7 @@ export function PageIntro({
   title,
   subtitle,
   description,
+  actions,
   aside,
   compact = false,
   className,
@@ -25,7 +27,7 @@ export function PageIntro({
       className={[
         "sm-hero relative overflow-visible",
         className ?? "",
-        compact ? "px-5 py-4 sm:px-6" : "px-6 py-7 sm:px-8 sm:py-8",
+        compact ? "px-5 py-5 sm:px-6" : "px-6 py-7 sm:px-8 sm:py-9",
       ]
         .filter(Boolean)
         .join(" ")}
@@ -33,27 +35,20 @@ export function PageIntro({
       <div
         className={
           aside
-            ? "flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between"
+            ? "flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between"
             : ""
         }
       >
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1">
           {eyebrow ? (
-            <p
-              className={[
-                "font-semibold uppercase tracking-[0.22em] text-[var(--sm-link)]",
-                compact ? "text-[0.68rem]" : "text-xs",
-              ].join(" ")}
-            >
-              {eyebrow}
-            </p>
+            <p className="sm-eyebrow-pill">{eyebrow}</p>
           ) : null}
           <h1
             className={[
-              "max-w-3xl font-semibold tracking-tight text-[var(--sm-text)]",
+              "max-w-3xl font-bold tracking-[-0.025em] text-[var(--sm-text)]",
               compact
-                ? "mt-1 text-[1.5rem] leading-tight sm:text-[1.75rem]"
-                : "mt-2.5 text-3xl sm:text-4xl",
+                ? "mt-2.5 text-2xl leading-tight sm:text-[1.75rem]"
+                : "mt-3 text-3xl leading-[1.15] sm:text-4xl",
             ].join(" ")}
           >
             {title}
@@ -64,14 +59,19 @@ export function PageIntro({
           {description ? (
             <p
               className={[
-                "max-w-3xl text-[var(--sm-text-secondary)]",
+                "max-w-2xl text-[var(--sm-text-secondary)]",
                 compact
-                  ? "mt-2 text-sm leading-6 sm:text-base"
-                  : "mt-3 text-base leading-7",
+                  ? "mt-2 text-sm leading-6"
+                  : "mt-3 text-[0.98rem] leading-7",
               ].join(" ")}
             >
               {description}
             </p>
+          ) : null}
+          {actions ? (
+            <div className="mt-5 flex flex-wrap items-center gap-2.5">
+              {actions}
+            </div>
           ) : null}
         </div>
 

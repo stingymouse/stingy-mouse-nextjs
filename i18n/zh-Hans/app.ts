@@ -355,7 +355,7 @@ export const appZhHans = {
     eyebrow: "请求",
     title: "申请新增商品系列或提交其他反馈",
     description:
-      "此路由已恢复旧版 StingyMouse 请求流程。登录用户可以直接向现有后端提交目录缺漏或其他反馈。",
+      "登录成员可以申请补充缺失的商品系列、提交目录缺漏，或直接向审核团队发送产品反馈。",
     newRequest: "提交其他请求",
     newRequestDescription:
       "告诉我们缺少什么内容，并附上链接、名称或其他有助于审核人员快速处理的背景信息。",
@@ -787,10 +787,10 @@ export const appZhHans = {
     heroEyebrow: "目录搜索",
     heroTitle: "从一个关键词出发，全面检索整个目录",
     intro:
-      "在同一个页面搜索整个 StingyMouse 目录。当关键词达到长度要求时，系统会直接从现有后端查询新闻、商品、商家和品牌。",
+      "在同一个页面搜索整个 StingyMouse 目录。输入关键词，即可快速查找相关的优惠新闻、商品、商家和品牌。",
     signals: {
       minimum: "至少需要 {minimum} 个字符",
-      live: "直接查询 StingyMouse 现有后端",
+      live: "实时优惠与目录检索",
       scope: "一次覆盖四种实体类型",
     },
     catalogEyebrow: "搜索范围",
@@ -900,7 +900,7 @@ export const appZhHans = {
     statsEyebrow: "数据一览",
     statsTitle: "快速认识 StingyMouse",
     statsDescription:
-      "旧版关于我们页面侧重里程碑和数据规模。我们保留了这一核心脉络，并以更清晰、更具可读性的版式重新呈现。",
+      "关键里程碑与目录规模，展现社区成员如何在 StingyMouse 上持续追踪价格与优惠动态。",
     stats: [
       { label: "成立年份", value: "2018" },
       { label: "活跃用户", value: "10k+" },
@@ -913,7 +913,7 @@ export const appZhHans = {
     valuesEyebrow: "公司价值观",
     valuesTitle: "塑造产品的核心原则",
     valuesDescription:
-      "这些理念在旧版页面中就已存在。新版本将它们整理成更清晰的网格布局，在移动端和桌面端都更易浏览，而不再显得像静态文档。",
+      "指引我们呈现价格信号、沉淀社区洞察并让每一次购物更透明的核心原则。",
     values: [
       {
         title: "用户至上",

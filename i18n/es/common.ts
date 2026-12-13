@@ -44,7 +44,7 @@ export const commonEs = {
     backHome: "Volver al inicio",
   },
   footer: {
-    copyright: "Copyright © 2022 StingyMouse. Todos los derechos reservados.",
+    copyright: "Copyright © 2026 StingyMouse. Todos los derechos reservados.",
     sections: [
       {
         title: "Casos de uso",
@@ -385,11 +385,11 @@ export const commonEs = {
       redirectNotice: "Inicia sesión para volver justo donde lo dejaste.",
       firebaseNotConfigured: "Firebase todavía no está configurado en esta aplicación Next.",
       firebaseEnvHint: "Agrega las variables de entorno NEXT_PUBLIC_FIREBASE_* antes de usar el inicio de sesión.",
-      emailLabel: "Tu cuenta / Correo electrónico:",
+      emailLabel: "Correo electrónico",
       emailRequired: "Por favor, ingresa tu correo electrónico",
       invalidEmail: "Dirección de correo electrónico no válida",
       emailPlaceholder: "Tu cuenta / Correo electrónico",
-      passwordLabel: "Contraseña:",
+      passwordLabel: "Contraseña",
       passwordRequired: "Por favor, ingresa tu contraseña",
       passwordMin: "La contraseña debe tener 6 o más caracteres",
       passwordPlaceholder: "Contraseña",
@@ -406,7 +406,7 @@ export const commonEs = {
         "Inicia sesión con Google, Facebook, Twitter o GitHub y volveremos a conectar tu perfil de StingyMouse automáticamente.",
       googleSignIn: "Continuar con Google",
       facebookSignIn: "Continuar con Facebook",
-      twitterSignIn: "Continuar con Twitter",
+      twitterSignIn: "Continuar con X",
       githubSignIn: "Continuar con GitHub",
     },
     logout: {

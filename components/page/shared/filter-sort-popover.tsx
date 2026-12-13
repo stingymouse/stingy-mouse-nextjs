@@ -52,17 +52,7 @@ export function FilterSortPopover({
           value: option.href,
           label: option.label,
         }))}
-        className={[
-          inline && inlineRow ? "mt-2 w-full" : "mt-3 w-full",
-          "[&_.ant-select-selector]:!h-10",
-          "[&_.ant-select-selector]:!border-slate-200",
-          "[&_.ant-select-selector]:!bg-[#f7fbfb]",
-          "[&_.ant-select-selector]:!px-3",
-          "[&_.ant-select-selector]:!shadow-none",
-          "[&_.ant-select-selection-item]:!self-center",
-          "[&_.ant-select-selection-item]:!text-sm",
-          "[&_.ant-select-selection-item]:!text-slate-700",
-        ].join(" ")}
+        className={inline && inlineRow ? "mt-2 w-full" : "mt-3 w-full"}
         popupMatchSelectWidth
       />
     </div>

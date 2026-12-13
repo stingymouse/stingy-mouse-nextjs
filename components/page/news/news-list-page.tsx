@@ -3,6 +3,7 @@
 import Link from "next/link";
 
 import { NewsListControls } from "@/components/page/news/news-list-controls";
+import { EmptyStateCard } from "@/components/page/shared/empty-state-card";
 import { MouseRatingDisplay } from "@/components/page/shared/mouse-rating-display";
 import { PageIntro } from "@/components/page/shared/page-intro";
 import { PaginationBar } from "@/components/page/shared/pagination-bar";
@@ -131,15 +132,16 @@ export function NewsListPage({
     href: buildHref(buildLegacyListPath(config.basePath, 1, option.value), includeCrawled),
     active: option.value === activeSort.value,
   }));
+  const showPagination = items.length > 0 || Boolean(previousPath || nextPath);
 
   return (
-    <section className="space-y-8">
+    <section className="space-y-6">
       <PageIntro
         eyebrow={searchMessages.tabs.news}
         title={searchMessages.newsListTitle}
         subtitle={
           !hasBackendOrigin() ? (
-            <p className="text-sm text-slate-500">
+            <p className="text-sm text-[var(--sm-text-muted)]">
               {searchMessages.backendNotConfigured}
             </p>
           ) : undefined
@@ -163,11 +165,9 @@ export function NewsListPage({
 
       <div className="sm-card p-5 sm:p-6">
         {items.length === 0 ? (
-          <div className="py-12 text-center text-sm leading-7 text-slate-600">
-            {searchMessages.noMatchingNews}
-          </div>
+          <EmptyStateCard>{searchMessages.noMatchingNews}</EmptyStateCard>
         ) : (
-          <div className="divide-y divide-slate-100">
+          <div className="divide-y divide-[var(--sm-border-subtle)]">
             {items.map((item) => {
               const id = resolveEntityId(item);
               const siteId =
@@ -214,7 +214,7 @@ export function NewsListPage({
               return (
                 <article
                   key={id}
-                  className="group relative grid gap-4 py-3 transition hover:bg-[#fbffff] lg:grid-cols-[7.5rem_1fr_auto]"
+                  className="group relative grid gap-4 rounded-[var(--sm-radius-md)] px-2 py-3.5 transition hover:bg-[var(--sm-surface-subtle)] lg:grid-cols-[7.5rem_1fr_auto]"
                 >
                   <Link
                     href={`/news-detail/${encodeURIComponent(id)}`}
@@ -223,7 +223,7 @@ export function NewsListPage({
                     className="absolute inset-0 z-10"
                   />
 
-                  <div className="relative h-20 overflow-hidden rounded-lg border border-slate-100 bg-slate-50">
+                  <div className="relative h-20 overflow-hidden rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)]">
                     {image ? (
                       <img
                         src={image}
@@ -231,16 +231,16 @@ export function NewsListPage({
                         className="h-full w-full object-cover"
                       />
                     ) : (
-                      <div className="flex h-full items-center justify-center text-xs uppercase tracking-[0.18em] text-slate-400">
+                      <div className="flex h-full items-center justify-center text-xs uppercase tracking-[0.16em] text-[var(--sm-text-muted)]">
                         {searchMessages.noImage}
                       </div>
                     )}
                   </div>
 
                   <div className="relative min-w-0">
-                    <h2 className="text-base font-semibold leading-6 text-slate-900">
+                    <h2 className="text-base font-semibold leading-6 text-[var(--sm-text)] transition group-hover:text-[var(--sm-link)]">
                       <span
-                        className="block break-words overflow-hidden"
+                        className="block overflow-hidden break-words"
                         style={{
                           display: "-webkit-box",
                           WebkitBoxOrient: "vertical",
@@ -250,13 +250,13 @@ export function NewsListPage({
                         {title}
                       </span>
                     </h2>
-                    <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-[0.8125rem] text-slate-600">
+                    <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-xs text-[var(--sm-text-muted)]">
                       {created ? <span>{created}</span> : null}
                       {siteName ? (
                         siteId ? (
                           <Link
                             href={`/site-detail/${encodeURIComponent(siteId)}`}
-                            className="relative z-20 font-medium text-[#007c83] transition hover:underline"
+                            className="relative z-20 font-semibold text-[var(--sm-link)] transition hover:underline"
                           >
                             {siteName}
                           </Link>
@@ -268,7 +268,7 @@ export function NewsListPage({
                         itemId ? (
                           <Link
                             href={`/item-detail/${encodeURIComponent(itemId)}`}
-                            className="relative z-20 font-medium text-[#007c83] transition hover:underline"
+                            className="relative z-20 font-semibold text-[var(--sm-link)] transition hover:underline"
                           >
                             {itemName}
                           </Link>
@@ -281,7 +281,7 @@ export function NewsListPage({
                           value={averageRating}
                           count={ratingCount}
                           simple
-                          className="text-[0.8125rem]"
+                          className="text-xs"
                         />
                       ) : popularity ? (
                         <span>{popularity}</span>
@@ -289,12 +289,14 @@ export function NewsListPage({
                     </div>
                   </div>
 
-                  <div className="relative flex flex-col items-start gap-1 text-sm lg:items-end">
+                  <div className="sm-numeral relative flex flex-col items-start gap-1 text-sm lg:items-end">
                     {price ? (
-                      <span className="font-semibold text-slate-900">{price}</span>
+                      <span className="font-bold text-[var(--sm-text)]">{price}</span>
                     ) : null}
                     {shipping ? (
-                      <span className="text-slate-500">{searchMessages.shipping} {shipping}</span>
+                      <span className="text-xs text-[var(--sm-text-muted)]">
+                        {searchMessages.shipping} {shipping}
+                      </span>
                     ) : null}
                   </div>
                 </article>
@@ -303,19 +305,21 @@ export function NewsListPage({
           </div>
         )}
 
-        <PaginationBar
-          pageLabel={`${listingMessages.page} ${page}${totalPages !== null ? ` ${listingMessages.of} ${totalPages}` : ""}`}
-          previousLabel={listingMessages.previous}
-          nextLabel={listingMessages.next}
-          previousHref={previousPath ? buildHref(previousPath, includeCrawled) : null}
-          nextHref={nextPath ? buildHref(nextPath, includeCrawled) : null}
-          currentPage={page}
-          totalPages={totalPages}
-          totalCount={totalCount}
-          buildPageHref={(targetPage) =>
-            buildHref(buildLegacyListPath(config.basePath, targetPage, sort), includeCrawled)
-          }
-        />
+        {showPagination ? (
+          <PaginationBar
+            pageLabel={`${listingMessages.page} ${page}${totalPages !== null ? ` ${listingMessages.of} ${totalPages}` : ""}`}
+            previousLabel={listingMessages.previous}
+            nextLabel={listingMessages.next}
+            previousHref={previousPath ? buildHref(previousPath, includeCrawled) : null}
+            nextHref={nextPath ? buildHref(nextPath, includeCrawled) : null}
+            currentPage={page}
+            totalPages={totalPages}
+            totalCount={totalCount}
+            buildPageHref={(targetPage) =>
+              buildHref(buildLegacyListPath(config.basePath, targetPage, sort), includeCrawled)
+            }
+          />
+        ) : null}
       </div>
     </section>
   );

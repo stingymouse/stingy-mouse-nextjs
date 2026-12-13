@@ -25,7 +25,7 @@ export function EventCreateAction() {
     return (
       <Link
         href="/entity-create/event"
-        className="rounded-full border border-[#00989b] px-4 py-2 text-sm font-medium text-[#007c83] transition hover:bg-[#f0fbfb]"
+        className="inline-flex h-9 items-center rounded-[var(--sm-radius-md)] border border-[var(--sm-primary)] bg-[var(--sm-primary)] px-3.5 text-sm font-semibold text-[var(--sm-primary-contrast)] transition hover:border-[var(--sm-primary-hover)] hover:bg-[var(--sm-primary-hover)]"
       >
         {messages.create}
       </Link>
@@ -36,7 +36,7 @@ export function EventCreateAction() {
     return (
       <Link
         href="/entity-create/event"
-        className="rounded-full border border-[#00989b] px-4 py-2 text-sm font-medium text-[#007c83] transition hover:bg-[#f0fbfb]"
+        className="inline-flex h-9 items-center rounded-[var(--sm-radius-md)] border border-[var(--sm-border-strong)] bg-[var(--sm-surface-tint)] px-3.5 text-sm font-semibold text-[var(--sm-link)] transition hover:border-[var(--sm-primary)]"
       >
         {messages.request}
       </Link>
@@ -56,7 +56,7 @@ export function EventCreateAction() {
           type="button"
           disabled
           aria-disabled="true"
-          className="cursor-not-allowed rounded-full border border-slate-200 bg-slate-100 px-4 py-2 text-sm font-medium text-slate-400"
+          className="inline-flex h-9 cursor-not-allowed items-center rounded-[var(--sm-radius-md)] border border-[var(--sm-border-strong)] bg-[var(--sm-surface-subtle)] px-3.5 text-sm font-medium text-[var(--sm-text-secondary)] opacity-75"
         >
           {auth.loading ? messages.createChecking : messages.create}
         </button>
@@ -74,22 +74,22 @@ export function EventListControls({
   const messages = getAppMessages(locale).eventsPage.controls;
 
   return (
-    <div className="flex flex-wrap items-center gap-3">
+    <div className="inline-flex items-center overflow-hidden rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)]">
       <Link
         href={previousMonthHref}
-        className="rounded-full border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 transition hover:border-[#9adede] hover:text-slate-900"
+        className="inline-flex h-9 items-center border-r border-[var(--sm-border)] px-3 text-sm font-semibold text-[var(--sm-text-secondary)] transition hover:bg-[var(--sm-surface-subtle)] hover:text-[var(--sm-text)]"
       >
         {messages.prev}
       </Link>
       <Link
         href={currentMonthHref}
-        className="rounded-full border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 transition hover:border-[#9adede] hover:text-slate-900"
+        className="inline-flex h-9 items-center border-r border-[var(--sm-border)] px-3 text-sm font-semibold text-[var(--sm-text)] transition hover:bg-[var(--sm-surface-subtle)]"
       >
         {messages.today}
       </Link>
       <Link
         href={nextMonthHref}
-        className="rounded-full border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 transition hover:border-[#9adede] hover:text-slate-900"
+        className="inline-flex h-9 items-center px-3 text-sm font-semibold text-[var(--sm-text-secondary)] transition hover:bg-[var(--sm-surface-subtle)] hover:text-[var(--sm-text)]"
       >
         {messages.next}
       </Link>

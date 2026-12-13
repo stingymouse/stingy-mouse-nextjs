@@ -329,7 +329,7 @@ export default function GlobalHeader() {
         event.preventDefault();
         submitSearch();
       }}
-      className={isMobile ? "w-full" : "w-full lg:w-60 xl:w-68"}
+      className={isMobile ? "w-full" : "w-56 xl:w-72"}
       role="search"
     >
       <AutoComplete
@@ -359,42 +359,39 @@ export default function GlobalHeader() {
         }
         filterOption={false}
         popupMatchSelectWidth={false}
-        className="w-full [&_.ant-select-selector]:!border-0 [&_.ant-select-selector]:!bg-transparent [&_.ant-select-selector]:!shadow-none [&_.ant-select-selection-search-input]:!h-full"
+        className="w-full"
         styles={{
           popup: {
             root: {
               paddingBlock: 8,
-              width: "min(480px, calc(100vw - 2rem))",
+              width: "min(460px, calc(100vw - 2rem))",
               maxWidth: "calc(100vw - 2rem)",
             },
           },
         }}
       >
-        <Input.Search
+        <Input
           ref={inputRef}
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          onSearch={submitSearch}
-          placeholder={
-            isMobile
-              ? messages.header.searchPlaceholder
-              : `${messages.header.searchPlaceholder} (⌘K)`
-          }
+          onPressEnter={() => submitSearch()}
+          placeholder={messages.header.searchPlaceholder}
           allowClear
-          size="large"
           aria-label={messages.header.searchPlaceholder}
           prefix={
             <FontAwesomeIcon
               icon={faMagnifyingGlass}
-              className="text-[13px] text-[var(--sm-link)]"
+              className="mr-1 text-[13px] text-[var(--sm-text-muted)]"
             />
           }
-          className="w-full [&_.ant-input-group-addon]:hidden"
-          styles={{
-            input: {
-              background: "transparent",
-            },
-          }}
+          suffix={
+            !isMobile && !query ? (
+              <kbd className="hidden rounded-[var(--sm-radius-xs)] border border-[var(--sm-border)] bg-[var(--sm-surface)] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[var(--sm-text-muted)] sm:inline-block">
+                ⌘K
+              </kbd>
+            ) : null
+          }
+          className="!h-9 !rounded-[var(--sm-radius-md)] !border-[var(--sm-border)] !bg-[var(--sm-surface-subtle)] !text-sm !text-[var(--sm-text)] hover:!border-[var(--sm-border-strong)] focus-within:!border-[var(--sm-brand-500)] focus-within:!bg-[var(--sm-surface)]"
         />
       </AutoComplete>
     </form>
@@ -405,12 +402,12 @@ export default function GlobalHeader() {
     label: (
       <span
         className={cn(
-          "flex items-center justify-between gap-4 text-sm",
-          entry.value === locale ? "font-semibold text-[var(--sm-link)]" : "",
+          "flex items-center justify-between gap-5 text-sm",
+          entry.value === locale ? "font-semibold text-[var(--sm-link)]" : "text-[var(--sm-text)]",
         )}
       >
         <span>{entry.label}</span>
-        <span className="text-xs opacity-60">{entry.shortLabel}</span>
+        <span className="font-mono text-[11px] opacity-60">{entry.shortLabel}</span>
       </span>
     ),
     onClick: () => handleLocaleChange(entry.value),
@@ -429,34 +426,54 @@ export default function GlobalHeader() {
         background: "var(--sm-header-bg)",
         borderBottomColor: "var(--sm-header-border)",
       }}
-      className="sticky top-0 z-50 border-b text-white shadow-[0_10px_30px_rgba(5,40,44,0.18)] backdrop-blur-md"
+      className="sticky top-0 z-50 border-b text-[var(--sm-text)] backdrop-blur-xl transition-colors"
     >
-      <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-2.5 sm:px-6 lg:gap-5 lg:px-8 lg:py-3">
-        <div className="flex min-w-0 flex-1 items-center gap-3 lg:gap-5">
+      <div
+        aria-hidden="true"
+        className="h-[2.5px] w-full bg-gradient-to-r from-[var(--sm-brand-600)] via-[var(--sm-brand-500)] to-[var(--sm-brand-300)]"
+      />
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:gap-5 lg:px-8">
+        <div className="flex min-w-0 flex-1 items-center gap-3 lg:gap-6">
           <button
             type="button"
             onClick={() => setMobileMenuOpen(true)}
             aria-label={messages.header.openMenu}
             aria-expanded={mobileMenuOpen}
-            className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-[var(--sm-radius-md)] border border-white/20 bg-white/10 text-white transition hover:bg-white/20 lg:hidden"
+            className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] text-[var(--sm-text)] transition hover:border-[var(--sm-border-strong)] hover:bg-[var(--sm-surface-subtle)] lg:hidden"
           >
-            <FontAwesomeIcon icon={faBars} className="text-base" />
+            <FontAwesomeIcon icon={faBars} className="text-sm" />
           </button>
 
-          <Link href="/home" data-nav-link="true" className="shrink-0">
-            <Image
-              src="/assets/theme-mouse/logo.svg"
-              alt="StingyMouse"
-              width={88}
-              height={64}
-              className="h-10 w-auto lg:h-12"
-              priority
-            />
+          <Link
+            href="/home"
+            data-nav-link="true"
+            className="group flex shrink-0 items-center gap-2.5 text-[var(--sm-text)] no-underline"
+          >
+            <span
+              className={cn(
+                "flex h-9 w-9 items-center justify-center rounded-[var(--sm-radius-md)] border transition-transform duration-200 group-hover:scale-105",
+                isDark
+                  ? "border-[var(--sm-border-strong)] bg-white/95"
+                  : "border-[var(--sm-brand-200)] bg-[var(--sm-brand-50)]",
+              )}
+            >
+              <Image
+                src="/assets/theme-mouse/logo.svg"
+                alt="StingyMouse"
+                width={32}
+                height={32}
+                className="h-7 w-7 object-contain"
+                priority
+              />
+            </span>
+            <span className="hidden text-[1.02rem] font-extrabold tracking-tight text-[var(--sm-text)] sm:inline">
+              Stingy<span className="text-[var(--sm-link)]">Mouse</span>
+            </span>
           </Link>
 
           <nav
             aria-label={messages.header.primaryNav}
-            className="hidden min-w-0 flex-1 items-center gap-1 lg:flex"
+            className="hidden min-w-0 items-center gap-1 lg:flex"
           >
             {primaryNav.map((item) => {
               const active = item.matchers.some((matcher) => pathname.startsWith(matcher));
@@ -468,10 +485,10 @@ export default function GlobalHeader() {
                   data-nav-link="true"
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "group shrink-0 rounded-[var(--sm-radius-md)] px-3 py-2 text-sm font-semibold tracking-[0.06em] transition",
+                    "relative shrink-0 rounded-[var(--sm-radius-md)] px-3 py-1.5 text-sm font-semibold transition-colors",
                     active
-                      ? "bg-white/18 text-white shadow-xs"
-                      : "text-white/90 hover:bg-white/10 hover:text-white",
+                      ? "bg-[var(--sm-surface-tint)] text-[var(--sm-link)]"
+                      : "text-[var(--sm-text-secondary)] hover:bg-[var(--sm-surface-subtle)] hover:text-[var(--sm-text)]",
                   )}
                 >
                   {item.name}
@@ -497,7 +514,7 @@ export default function GlobalHeader() {
             }}
             aria-label={messages.header.toggleSearch}
             aria-expanded={mobileSearchOpen}
-            className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-[var(--sm-radius-md)] border border-white/20 bg-white/10 text-white transition hover:bg-white/20 lg:hidden"
+            className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] text-[var(--sm-text-secondary)] transition hover:border-[var(--sm-border-strong)] hover:text-[var(--sm-text)] lg:hidden"
           >
             <FontAwesomeIcon
               icon={mobileSearchOpen ? faXmark : faMagnifyingGlass}
@@ -514,11 +531,11 @@ export default function GlobalHeader() {
               aria-label={
                 isDark ? messages.theme.switchToLight : messages.theme.switchToDark
               }
-              className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-[var(--sm-radius-md)] border border-white/20 bg-white/10 text-white transition hover:bg-white/20"
+              className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] text-[var(--sm-text-secondary)] transition hover:border-[var(--sm-border-strong)] hover:bg-[var(--sm-surface-subtle)] hover:text-[var(--sm-text)]"
             >
               <FontAwesomeIcon
                 icon={isDark ? faSun : faMoon}
-                className="text-[14px]"
+                className="text-[13px]"
               />
             </button>
           </Tooltip>
@@ -531,11 +548,11 @@ export default function GlobalHeader() {
             <button
               type="button"
               aria-label={messages.header.switchLanguage}
-              className="hidden h-10 shrink-0 cursor-pointer items-center gap-1.5 rounded-[var(--sm-radius-md)] border border-white/20 bg-white/10 px-2.5 text-xs font-semibold text-white transition hover:bg-white/20 sm:inline-flex"
+              className="hidden h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] px-2.5 text-xs font-semibold text-[var(--sm-text-secondary)] transition hover:border-[var(--sm-border-strong)] hover:bg-[var(--sm-surface-subtle)] hover:text-[var(--sm-text)] sm:inline-flex"
             >
-              <FontAwesomeIcon icon={faGlobe} className="text-[12px] opacity-90" />
+              <FontAwesomeIcon icon={faGlobe} className="text-[12px] text-[var(--sm-link)]" />
               <span>{currentLocaleMeta.shortLabel}</span>
-              <FontAwesomeIcon icon={faChevronDown} className="text-[9px] opacity-80" />
+              <FontAwesomeIcon icon={faChevronDown} className="text-[9px] opacity-65" />
             </button>
           </Dropdown>
 
@@ -543,22 +560,18 @@ export default function GlobalHeader() {
             <AppButtonLink
               href="/entity-create"
               type="primary"
-              size="large"
+              size="middle"
               aria-label={messages.header.create}
-              icon={<FontAwesomeIcon icon={faPlus} className="text-[13px]" />}
-              style={{
-                background: isDark ? "#33c5c5" : "#d4f6f5",
-                borderColor: isDark ? "#33c5c5" : "#d4f6f5",
-                color: "#05282c",
-                boxShadow: "none",
-              }}
-              className="!flex !h-10 !w-10 !items-center !justify-center !rounded-[var(--sm-radius-md)] !px-0"
-            />
+              icon={<FontAwesomeIcon icon={faPlus} className="text-[12px]" />}
+              className="h-9 w-9 px-0 xl:w-auto xl:px-3"
+            >
+              <span className="hidden xl:inline">{messages.header.create}</span>
+            </AppButtonLink>
           </Tooltip>
 
           <AppButtonLink
             href={auth.profile ? "/settings" : loginHref}
-            size="large"
+            size="middle"
             icon={
               profileIcon ? (
                 <span className="block h-full w-full overflow-hidden rounded-full">
@@ -570,21 +583,13 @@ export default function GlobalHeader() {
                   />
                 </span>
               ) : (
-                <FontAwesomeIcon icon={faUser} className="text-[13px]" />
+                <FontAwesomeIcon icon={faUser} className="text-[12px]" />
               )
             }
-            style={{
-              background: auth.profile ? "rgba(255,255,255,0.1)" : "rgba(255,255,255,0.14)",
-              borderColor: auth.profile ? "rgba(255,255,255,0.24)" : "rgba(255,255,255,0.28)",
-              color: "#fff",
-              boxShadow: "none",
-            }}
             className={
               auth.profile
-                ? profileIcon
-                  ? "!flex !h-10 !w-10 !items-center !justify-center !rounded-full !p-0 [&_.ant-btn-icon]:!m-0 [&_.ant-btn-icon]:!h-full [&_.ant-btn-icon]:!w-full"
-                  : "!flex !h-10 !w-10 !items-center !justify-center !rounded-full !p-0 [&_.ant-btn-icon]:!m-0 [&_.ant-btn-icon]:!inline-flex [&_.ant-btn-icon]:!items-center [&_.ant-btn-icon]:!justify-center"
-                : "!h-10 !rounded-[var(--sm-radius-md)] !px-3.5"
+                ? "h-9 w-9 rounded-full p-0"
+                : "h-9 px-3.5"
             }
             aria-label={
               auth.profile
@@ -600,10 +605,9 @@ export default function GlobalHeader() {
       {mobileSearchOpen ? (
         <div
           style={{
-            background: "var(--sm-header-bg)",
             borderTopColor: "var(--sm-header-border)",
           }}
-          className="border-t px-4 py-3 lg:hidden"
+          className="border-t bg-[var(--sm-surface)] px-4 py-3 lg:hidden"
         >
           {renderSearchForm(mobileSearchInputRef, true)}
         </div>
@@ -612,14 +616,18 @@ export default function GlobalHeader() {
       <Drawer
         title={
           <div className="flex items-center gap-2.5">
-            <Image
-              src="/assets/theme-mouse/favicon.png"
-              alt="StingyMouse"
-              width={24}
-              height={24}
-              className="h-6 w-6"
-            />
-            <span className="font-semibold text-[var(--sm-text)]">StingyMouse</span>
+            <span className="flex h-7 w-7 items-center justify-center rounded-[var(--sm-radius-sm)] border border-[var(--sm-border)] bg-[var(--sm-brand-50)]">
+              <Image
+                src="/assets/theme-mouse/logo.svg"
+                alt="StingyMouse"
+                width={20}
+                height={20}
+                className="h-5 w-5 object-contain"
+              />
+            </span>
+            <span className="font-bold tracking-tight text-[var(--sm-text)]">
+              Stingy<span className="text-[var(--sm-link)]">Mouse</span>
+            </span>
           </div>
         }
         placement="left"
@@ -686,7 +694,7 @@ export default function GlobalHeader() {
             <p className="mb-2 text-xs font-semibold uppercase tracking-[0.16em] text-[var(--sm-text-muted)]">
               {messages.theme.label}
             </p>
-            <div className="grid grid-cols-3 gap-1.5 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-1">
+            <div className="grid grid-cols-3 gap-1 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-1">
               {themeOptions.map((option) => (
                 <button
                   key={option.key}
@@ -696,7 +704,7 @@ export default function GlobalHeader() {
                   className={cn(
                     "cursor-pointer rounded-[var(--sm-radius-sm)] px-2 py-1.5 text-xs font-semibold transition",
                     themePreference === option.key
-                      ? "bg-[var(--sm-brand-500)] text-white"
+                      ? "bg-[var(--sm-primary)] text-[var(--sm-primary-contrast)]"
                       : "text-[var(--sm-text-secondary)] hover:text-[var(--sm-text)]",
                   )}
                 >
@@ -723,7 +731,7 @@ export default function GlobalHeader() {
                   className={cn(
                     "cursor-pointer rounded-[var(--sm-radius-sm)] border px-2.5 py-1.5 text-xs font-semibold transition",
                     locale === entry.value
-                      ? "border-[var(--sm-brand-500)] bg-[var(--sm-brand-500)] text-white"
+                      ? "border-[var(--sm-primary)] bg-[var(--sm-primary)] text-[var(--sm-primary-contrast)]"
                       : "border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] text-[var(--sm-text-secondary)] hover:border-[var(--sm-border-strong)]",
                   )}
                 >

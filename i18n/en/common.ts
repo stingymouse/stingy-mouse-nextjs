@@ -44,7 +44,7 @@ export const commonEn = {
     backHome: "Back to Home",
   },
   footer: {
-    copyright: "Copyright © 2022 StingyMouse. All rights reserved.",
+    copyright: "Copyright © 2026 StingyMouse. All rights reserved.",
     sections: [
       {
         title: "Use Cases",
@@ -383,11 +383,11 @@ export const commonEn = {
       redirectNotice: "Sign in to return right where you left off.",
       firebaseNotConfigured: "Firebase is not configured in this Next app yet.",
       firebaseEnvHint: "Add NEXT_PUBLIC_FIREBASE_* environment variables before using login.",
-      emailLabel: "Your Account / Email:",
+      emailLabel: "Email address",
       emailRequired: "Please input your email",
       invalidEmail: "Invalid email address",
       emailPlaceholder: "Your Account / Email",
-      passwordLabel: "Password:",
+      passwordLabel: "Password",
       passwordRequired: "Please input your password",
       passwordMin: "Password is 6 or more characters",
       passwordPlaceholder: "Password",
@@ -404,7 +404,7 @@ export const commonEn = {
         "Sign in with Google, Facebook, Twitter, or GitHub and we'll reconnect your StingyMouse profile automatically.",
       googleSignIn: "Continue with Google",
       facebookSignIn: "Continue with Facebook",
-      twitterSignIn: "Continue with Twitter",
+      twitterSignIn: "Continue with X",
       githubSignIn: "Continue with GitHub",
     },
     logout: {

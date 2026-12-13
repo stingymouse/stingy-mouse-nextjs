@@ -38,48 +38,58 @@ export default function AntdProvider({ children }: PropsWithChildren) {
       token: {
         colorPrimary: isDark
           ? STINGYMOUSE_PALETTE.brand400
-          : STINGYMOUSE_PALETTE.brand500,
+          : STINGYMOUSE_PALETTE.brand600,
         colorInfo: STINGYMOUSE_PALETTE.brand500,
-        colorSuccess: STINGYMOUSE_PALETTE.accentEmerald,
-        colorWarning: STINGYMOUSE_PALETTE.accentAmber,
-        colorError: STINGYMOUSE_PALETTE.accentCoral,
+        colorSuccess: isDark ? "#34d399" : STINGYMOUSE_PALETTE.accentEmerald,
+        colorWarning: isDark ? "#fbbf24" : STINGYMOUSE_PALETTE.accentAmber,
+        colorError: isDark ? "#f87171" : STINGYMOUSE_PALETTE.accentCoral,
         colorLink: isDark
-          ? STINGYMOUSE_PALETTE.brand300
+          ? STINGYMOUSE_PALETTE.brand400
           : STINGYMOUSE_PALETTE.brand600,
         colorLinkHover: isDark
-          ? STINGYMOUSE_PALETTE.brand200
+          ? STINGYMOUSE_PALETTE.brand300
           : STINGYMOUSE_PALETTE.brand500,
-        colorBgBase: isDark ? "#081417" : "#f4fafa",
-        colorBgContainer: isDark ? "#0e2025" : "#ffffff",
-        colorBgElevated: isDark ? "#132a30" : "#ffffff",
-        colorBorder: isDark ? "#1f3d44" : STINGYMOUSE_PALETTE.neutral200,
-        colorBorderSecondary: isDark ? "#173036" : "#e5f1f1",
-        colorText: isDark ? "#e6f4f4" : STINGYMOUSE_PALETTE.neutral900,
-        colorTextSecondary: isDark ? "#9cb8be" : STINGYMOUSE_PALETTE.neutral500,
+        colorBgBase: isDark ? "#071215" : "#f6fafa",
+        colorBgContainer: isDark ? "#0c1c21" : "#ffffff",
+        colorBgElevated: isDark ? "#11262c" : "#ffffff",
+        colorBorder: isDark ? "#1d3c44" : STINGYMOUSE_PALETTE.neutral200,
+        colorBorderSecondary: isDark ? "#152e35" : "#e5f0f0",
+        colorText: isDark ? "#eaf6f6" : STINGYMOUSE_PALETTE.neutral900,
+        colorTextSecondary: isDark ? "#9ec0c7" : STINGYMOUSE_PALETTE.neutral500,
         borderRadius: STINGYMOUSE_RADIUS.md,
         borderRadiusSM: STINGYMOUSE_RADIUS.sm,
         borderRadiusLG: STINGYMOUSE_RADIUS.lg,
         borderRadiusXS: STINGYMOUSE_RADIUS.xs,
         fontFamily:
-          'var(--font-sans), "Inter", "Avenir Next", "Segoe UI", system-ui, sans-serif',
+          'var(--font-sans), "Plus Jakarta Sans", "Inter", system-ui, -apple-system, sans-serif',
       },
       components: {
         Button: {
           controlHeight: 40,
+          controlHeightLG: 44,
           fontWeight: 600,
           borderRadius: STINGYMOUSE_RADIUS.md,
           borderRadiusLG: STINGYMOUSE_RADIUS.md,
           borderRadiusSM: STINGYMOUSE_RADIUS.sm,
+          primaryColor: isDark ? STINGYMOUSE_PALETTE.brand950 : "#ffffff",
           primaryShadow: "none",
+          defaultShadow: "none",
         },
         Input: {
           controlHeight: 40,
-          activeBorderColor: STINGYMOUSE_PALETTE.brand500,
-          hoverBorderColor: STINGYMOUSE_PALETTE.brand400,
+          controlHeightLG: 44,
+          activeBorderColor: isDark
+            ? STINGYMOUSE_PALETTE.brand400
+            : STINGYMOUSE_PALETTE.brand500,
+          hoverBorderColor: isDark
+            ? STINGYMOUSE_PALETTE.brand300
+            : STINGYMOUSE_PALETTE.brand500,
           borderRadius: STINGYMOUSE_RADIUS.md,
           borderRadiusLG: STINGYMOUSE_RADIUS.md,
         },
         Select: {
+          controlHeight: 40,
+          controlHeightLG: 44,
           borderRadius: STINGYMOUSE_RADIUS.md,
           borderRadiusLG: STINGYMOUSE_RADIUS.md,
         },
@@ -90,18 +100,23 @@ export default function AntdProvider({ children }: PropsWithChildren) {
           borderRadiusLG: STINGYMOUSE_RADIUS.lg,
         },
         Drawer: {
-          colorBgElevated: isDark ? "#0d1d21" : "#ffffff",
+          colorBgElevated: isDark ? "#0c1c21" : "#ffffff",
         },
         Tabs: {
           inkBarColor: isDark
             ? STINGYMOUSE_PALETTE.brand400
-            : STINGYMOUSE_PALETTE.brand500,
+            : STINGYMOUSE_PALETTE.brand600,
           itemSelectedColor: isDark
-            ? STINGYMOUSE_PALETTE.brand300
+            ? STINGYMOUSE_PALETTE.brand400
             : STINGYMOUSE_PALETTE.brand600,
           itemHoverColor: isDark
             ? STINGYMOUSE_PALETTE.brand300
             : STINGYMOUSE_PALETTE.brand500,
+        },
+        Switch: {
+          colorPrimary: isDark
+            ? STINGYMOUSE_PALETTE.brand400
+            : STINGYMOUSE_PALETTE.brand600,
         },
       },
     }),

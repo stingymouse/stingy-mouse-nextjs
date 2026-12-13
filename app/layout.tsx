@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 import { AntdRegistry } from "@ant-design/nextjs-registry";
 import GlobalHeader from "@/components/page/header";
@@ -15,6 +16,20 @@ import { getCommonMessages } from "@/i18n/get-common-messages";
 import { getRequestLocale } from "@/i18n/get-request-locale";
 import { getRequestTheme } from "@/lib/get-request-theme";
 import { THEME_INIT_SCRIPT } from "@/lib/theme-tokens";
+
+const plusJakartaSans = Plus_Jakarta_Sans({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700", "800"],
+  variable: "--font-sans",
+  display: "swap",
+});
+
+const jetBrainsMono = JetBrains_Mono({
+  subsets: ["latin"],
+  weight: ["500", "600", "700"],
+  variable: "--font-mono",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   title: {
@@ -57,7 +72,13 @@ export default async function RootLayout({
       lang={locale}
       data-theme={initialResolved}
       data-theme-pref={preference}
-      className={initialResolved === "dark" ? "dark" : undefined}
+      className={[
+        plusJakartaSans.variable,
+        jetBrainsMono.variable,
+        initialResolved === "dark" ? "dark" : "",
+      ]
+        .filter(Boolean)
+        .join(" ")}
       data-scroll-behavior="smooth"
       suppressHydrationWarning
     >
@@ -65,7 +86,7 @@ export default async function RootLayout({
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
       <body className="antialiased">
-        <AntdRegistry>
+        <AntdRegistry layer>
           <ThemeProvider
             initialPreference={preference}
             initialResolved={initialResolved}

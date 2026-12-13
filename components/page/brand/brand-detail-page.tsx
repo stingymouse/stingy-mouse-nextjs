@@ -130,7 +130,7 @@ export function BrandDetailPage({
                           href={crunchbaseHref}
                           target="_blank"
                           rel="noreferrer"
-                          className="!h-11 !rounded-[var(--sm-radius-md)] !border-slate-200 !bg-white !text-sm !font-medium !text-slate-700 !shadow-none hover:!border-[#9adede] hover:!text-slate-900"
+                          className="!h-11"
                         >
                           Company Status
                         </Button>
@@ -141,7 +141,7 @@ export function BrandDetailPage({
                           href={wikiHref}
                           target="_blank"
                           rel="noreferrer"
-                          className="!h-11 !rounded-[var(--sm-radius-md)] !border-slate-200 !bg-white !text-sm !font-medium !text-slate-700 !shadow-none hover:!border-[#9adede] hover:!text-slate-900"
+                          className="!h-11"
                         >
                           Wikipedia
                         </Button>

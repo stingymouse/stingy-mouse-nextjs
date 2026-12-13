@@ -83,12 +83,12 @@ export function PaginationBar({
   return (
     <nav
       aria-label="Pagination"
-      className="mt-8 flex flex-col gap-4 border-t border-slate-100 pt-6 sm:flex-row sm:items-center sm:justify-between"
+      className="mt-7 flex flex-col gap-4 border-t border-[var(--sm-border)] pt-5 sm:flex-row sm:items-center sm:justify-between"
     >
-      <p className="text-sm text-slate-500">
+      <p className="text-sm text-[var(--sm-text-muted)]">
         {typeof totalCount === "number" && totalCount >= 0 ? (
           <>
-            <span className="font-semibold text-slate-700">
+            <span className="sm-numeral font-semibold text-[var(--sm-text)]">
               {totalCount.toLocaleString()}
             </span>
             {totalCountLabel ? ` ${totalCountLabel}` : ""}
@@ -100,10 +100,7 @@ export function PaginationBar({
 
       <div className="flex flex-wrap items-center gap-2">
         {previousHref ? (
-          <AppButtonLink
-            href={previousHref}
-            className="!border-slate-200 !px-3.5 !text-sm !font-medium !text-slate-700 !shadow-none hover:!border-[#9adede] hover:!text-slate-900"
-          >
+          <AppButtonLink href={previousHref} size="middle">
             {previousLabel}
           </AppButtonLink>
         ) : null}
@@ -116,7 +113,7 @@ export function PaginationBar({
                   <span
                     key={`ellipsis-${index}`}
                     aria-hidden="true"
-                    className="px-2 text-sm text-slate-400"
+                    className="px-2 text-sm text-[var(--sm-text-muted)]"
                   >
                     …
                   </span>
@@ -129,7 +126,7 @@ export function PaginationBar({
                   <span
                     key={token}
                     aria-current="page"
-                    className="inline-flex h-10 min-w-10 items-center justify-center rounded-lg border border-[#00b3b3] bg-[#00b3b3] px-3 text-sm font-semibold text-white"
+                    className="sm-numeral inline-flex h-10 min-w-10 items-center justify-center rounded-[var(--sm-radius-md)] border border-[var(--sm-primary)] bg-[var(--sm-primary)] px-3 text-sm font-semibold text-[var(--sm-primary-contrast)]"
                   >
                     {token}
                   </span>
@@ -141,7 +138,7 @@ export function PaginationBar({
                   key={token}
                   href={buildPageHref(token)}
                   data-nav-link="true"
-                  className="inline-flex h-10 min-w-10 items-center justify-center rounded-lg border border-slate-200 bg-white px-3 text-sm font-medium text-slate-700 transition hover:border-[#9adede] hover:bg-[#f4fbfb] hover:text-slate-900"
+                  className="sm-numeral inline-flex h-10 min-w-10 items-center justify-center rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] px-3 text-sm font-medium text-[var(--sm-text-secondary)] transition hover:border-[var(--sm-border-strong)] hover:bg-[var(--sm-surface-subtle)] hover:text-[var(--sm-text)]"
                 >
                   {token}
                 </Link>
@@ -151,11 +148,7 @@ export function PaginationBar({
         ) : null}
 
         {nextHref ? (
-          <AppButtonLink
-            href={nextHref}
-            type="primary"
-            className="!border-[#00b3b3] !bg-[#00b3b3] !px-3.5 !text-sm !font-medium !text-white !shadow-none hover:!border-[#00989b] hover:!bg-[#00989b]"
-          >
+          <AppButtonLink href={nextHref} type="primary" size="middle">
             {nextLabel}
           </AppButtonLink>
         ) : null}

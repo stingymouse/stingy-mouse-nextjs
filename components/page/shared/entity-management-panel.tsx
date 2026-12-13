@@ -361,7 +361,7 @@ export function EntityManagementPanel({
         {canDelete ? (
           <Popconfirm
             title={`Remove ${entityTitle}?`}
-            description="This action will try the existing backend removal workflow for this record."
+            description="This action will permanently remove this record from the catalog."
             okText={removeLabel}
             okButtonProps={{ danger: true, loading: deleting }}
             onConfirm={() => void handleDelete()}

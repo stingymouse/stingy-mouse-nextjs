@@ -44,7 +44,7 @@ export const commonJa = {
     backHome: "ホームに戻る",
   },
   footer: {
-    copyright: "Copyright © 2022 StingyMouse. All rights reserved.",
+    copyright: "Copyright © 2026 StingyMouse. All rights reserved.",
     sections: [
       {
         title: "活用シーン",
@@ -383,11 +383,11 @@ export const commonJa = {
       redirectNotice: "ログインすると、元のページにそのまま戻れます。",
       firebaseNotConfigured: "このNext.jsアプリではFirebaseがまだ設定されていません。",
       firebaseEnvHint: "ログインを利用する前にNEXT_PUBLIC_FIREBASE_*環境変数を設定してください。",
-      emailLabel: "アカウント / メールアドレス:",
+      emailLabel: "メールアドレス",
       emailRequired: "メールアドレスを入力してください",
       invalidEmail: "メールアドレスの形式が正しくありません",
       emailPlaceholder: "アカウント / メールアドレス",
-      passwordLabel: "パスワード:",
+      passwordLabel: "パスワード",
       passwordRequired: "パスワードを入力してください",
       passwordMin: "パスワードは6文字以上で入力してください",
       passwordPlaceholder: "パスワード",
@@ -404,7 +404,7 @@ export const commonJa = {
         "Google、Facebook、Twitter、またはGitHubでログインすると、StingyMouseプロフィールに自動的に接続されます。",
       googleSignIn: "Googleで続行",
       facebookSignIn: "Facebookで続行",
-      twitterSignIn: "Twitterで続行",
+      twitterSignIn: "Xで続行",
       githubSignIn: "GitHubで続行",
     },
     logout: {

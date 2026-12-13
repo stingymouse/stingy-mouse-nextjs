@@ -355,7 +355,7 @@ export const appZhHant = {
     eyebrow: "請求",
     title: "請求新增商品家族或送出其他回饋",
     description:
-      "這個路由已恢復舊版 StingyMouse 的請求流程。登入使用者可以直接向既有後端提交目錄缺漏或其他回饋。",
+      "登入會員可以申請新增缺少的商品家族、回報目錄缺漏，或直接向審核團隊提出產品回饋。",
     newRequest: "送出其他請求",
     newRequestDescription:
       "告訴我們缺少了什麼，並附上連結、名稱或其他能幫助審核的背景資訊。",
@@ -783,10 +783,10 @@ export const appZhHant = {
     heroEyebrow: "目錄搜尋",
     heroTitle: "從一個關鍵字開始，再展開整個目錄的相關結果",
     intro:
-      "在同一個頁面搜尋整個 StingyMouse 目錄。當關鍵字長度足夠時，系統會直接從既有後端查詢新聞、商品、商家與品牌。",
+      "在同一個頁面搜尋整個 StingyMouse 目錄。輸入關鍵字即可快速探索相關的優惠新聞、商品、商家與品牌。",
     signals: {
       minimum: "至少需要 {minimum} 個字元",
-      live: "直接查詢 StingyMouse 現有後端",
+      live: "即時優惠與目錄索引",
       scope: "一次橫跨四種實體類型搜尋",
     },
     catalogEyebrow: "搜尋範圍",
@@ -896,7 +896,7 @@ export const appZhHant = {
     statsEyebrow: "數據一覽",
     statsTitle: "快速認識 StingyMouse",
     statsDescription:
-      "原本的 about 頁面偏重里程碑與資料規模，我們保留了這個精神，但用更清楚、也更有編輯感的方式呈現。",
+      "展現 StingyMouse 的成長里程碑與目錄規模，讓消費者清楚看見社群累積的價格與優惠追蹤能量。",
     stats: [
       { label: "成立年份", value: "2018" },
       { label: "活躍使用者", value: "10k+" },
@@ -909,7 +909,7 @@ export const appZhHant = {
     valuesEyebrow: "公司價值",
     valuesTitle: "塑造產品的原則",
     valuesDescription:
-      "這些想法在舊頁面中本來就存在。新版把它們整理成更清楚的網格，讓手機與桌機都更容易閱讀，而不再像靜態文件。",
+      "指引我們呈現價格訊號、凝聚社群經驗並讓每次購物更透明的核心理念。",
     values: [
       {
         title: "以使用者為先",

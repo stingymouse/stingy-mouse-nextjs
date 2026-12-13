@@ -1,3 +1,4 @@
+@layer theme, base, antd, components, utilities;
 @import "tailwindcss";
 @import "tw-animate-css";
 
@@ -5,31 +6,31 @@
 
 :root {
   /* === 20-color StingyMouse Palette (anchored in #00b3b3) === */
-  /* Brand tonal ramp (11 colors) */
-  --sm-brand-50: #effcfc;
-  --sm-brand-100: #d4f6f5;
-  --sm-brand-200: #aaeaea;
-  --sm-brand-300: #72dada;
-  --sm-brand-400: #33c5c5;
+  /* Brand green-teal tonal ramp (11 colors) */
+  --sm-brand-50: #f0fdfa;
+  --sm-brand-100: #ccf6f3;
+  --sm-brand-200: #99ebe6;
+  --sm-brand-300: #5cd9d4;
+  --sm-brand-400: #2dd4bf;
   --sm-brand-500: #00b3b3;
-  --sm-brand-600: #008f94;
-  --sm-brand-700: #057278;
-  --sm-brand-800: #0a5a61;
-  --sm-brand-900: #0d474d;
-  --sm-brand-950: #05282c;
+  --sm-brand-600: #007d80;
+  --sm-brand-700: #06666b;
+  --sm-brand-800: #0b4f54;
+  --sm-brand-900: #0b3b40;
+  --sm-brand-950: #052326;
 
-  /* Cool teal-tinted neutrals (5 colors) */
-  --sm-neutral-50: #f7fbfb;
-  --sm-neutral-100: #edf5f5;
-  --sm-neutral-200: #d6e5e6;
-  --sm-neutral-500: #5d7378;
-  --sm-neutral-900: #0c1f24;
+  /* Harmonized cool-teal neutrals (5 colors) */
+  --sm-neutral-50: #f6fafa;
+  --sm-neutral-100: #ebf3f3;
+  --sm-neutral-200: #d5e4e5;
+  --sm-neutral-500: #536d73;
+  --sm-neutral-900: #0b1e22;
 
-  /* Harmonized semantic & chart accents (4 colors) */
-  --sm-accent-emerald: #10b981;
-  --sm-accent-amber: #f59e0b;
-  --sm-accent-coral: #ef4444;
-  --sm-accent-indigo: #4f46e5;
+  /* Harmonized semantic & visualization accents (4 colors) */
+  --sm-accent-emerald: #059669;
+  --sm-accent-ocean: #0284c7;
+  --sm-accent-amber: #d97706;
+  --sm-accent-coral: #dc2626;
 
   /* === Unified, Restrained Border-Radius Scale === */
   --sm-radius-xs: 3px;
@@ -39,52 +40,68 @@
   --sm-radius-pill: 9999px;
 
   /* === Semantic Light Theme Tokens === */
-  --sm-bg: #f1f9f9;
-  --sm-bg-mesh-1: rgba(0, 179, 179, 0.11);
-  --sm-bg-mesh-2: rgba(5, 114, 120, 0.08);
+  --sm-bg: #f6fafa;
+  --sm-bg-mesh-1: rgba(0, 179, 179, 0.08);
+  --sm-bg-mesh-2: rgba(5, 150, 105, 0.05);
   --sm-surface: #ffffff;
-  --sm-surface-subtle: #f5fbfb;
+  --sm-surface-subtle: #f3f9f9;
   --sm-surface-elevated: #ffffff;
-  --sm-surface-tint: #ebf9f9;
-  --sm-border: #d5e8e8;
-  --sm-border-strong: #aaeaea;
-  --sm-text: #0c1f24;
-  --sm-text-secondary: #335057;
-  --sm-text-muted: #5d7378;
-  --sm-link: #007c83;
-  --sm-link-hover: #00a3a8;
-  --sm-header-bg: rgba(0, 166, 168, 0.94);
-  --sm-header-border: rgba(255, 255, 255, 0.16);
-  --sm-footer-bg: linear-gradient(100deg, #009c9e 0%, #00b3b3 55%, #0ea9ae 100%);
-  --sm-shadow-card: 0 1px 2px rgba(12, 31, 36, 0.04), 0 10px 28px rgba(5, 114, 120, 0.06);
-  --sm-shadow-hover: 0 4px 12px rgba(12, 31, 36, 0.06), 0 16px 36px rgba(0, 179, 179, 0.12);
+  --sm-surface-tint: #e6f8f7;
+  --sm-border: #dceaea;
+  --sm-border-subtle: #eaf3f3;
+  --sm-border-strong: #99dcd9;
+  --sm-text: #0b1e22;
+  --sm-text-secondary: #345158;
+  --sm-text-muted: #536d73;
+  --sm-primary: #007d80;
+  --sm-primary-hover: #06666b;
+  --sm-primary-contrast: #ffffff;
+  --sm-primary-soft: #dff6f4;
+  --sm-link: #007377;
+  --sm-link-hover: #00989a;
+  --sm-header-bg: rgba(255, 255, 255, 0.9);
+  --sm-header-border: rgba(11, 59, 64, 0.1);
+  --sm-footer-bg: linear-gradient(135deg, #06252a 0%, #09353b 58%, #07292e 100%);
+  --sm-cta-bg: linear-gradient(135deg, #062d32 0%, #0a464c 55%, #073238 100%);
+  --sm-shadow-card: 0 1px 2px rgba(11, 30, 34, 0.04), 0 8px 24px rgba(11, 59, 64, 0.05);
+  --sm-shadow-hover: 0 4px 12px rgba(11, 30, 34, 0.06), 0 16px 32px rgba(0, 125, 128, 0.11);
 
   --background: var(--sm-bg);
   --foreground: var(--sm-text);
-  --font-sans: "Inter", "Avenir Next", "Segoe UI", system-ui, -apple-system, sans-serif;
-  --font-mono: "SFMono-Regular", "SF Mono", Menlo, Monaco, Consolas, monospace;
 }
 
 [data-theme="dark"] {
-  --sm-bg: #071316;
-  --sm-bg-mesh-1: rgba(0, 179, 179, 0.14);
-  --sm-bg-mesh-2: rgba(79, 70, 229, 0.08);
-  --sm-surface: #0d1f24;
-  --sm-surface-subtle: #11282e;
-  --sm-surface-elevated: #142f36;
-  --sm-surface-tint: #0d3238;
-  --sm-border: #1b3a41;
-  --sm-border-strong: #27545e;
-  --sm-text: #e6f4f4;
-  --sm-text-secondary: #b7d2d7;
-  --sm-text-muted: #84a6ad;
-  --sm-link: #56d4d4;
-  --sm-link-hover: #8ee8e8;
-  --sm-header-bg: rgba(7, 29, 34, 0.94);
-  --sm-header-border: rgba(114, 218, 218, 0.18);
-  --sm-footer-bg: linear-gradient(100deg, #062126 0%, #0a343b 60%, #0d4047 100%);
-  --sm-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.35), 0 12px 32px rgba(0, 0, 0, 0.28);
-  --sm-shadow-hover: 0 6px 18px rgba(0, 0, 0, 0.4), 0 18px 40px rgba(0, 179, 179, 0.14);
+  /* Dark-tuned semantic accents for WCAG AA/AAA readability on dark surfaces */
+  --sm-accent-emerald: #34d399;
+  --sm-accent-ocean: #38bdf8;
+  --sm-accent-amber: #fbbf24;
+  --sm-accent-coral: #f87171;
+
+  --sm-bg: #071215;
+  --sm-bg-mesh-1: rgba(0, 179, 179, 0.13);
+  --sm-bg-mesh-2: rgba(45, 212, 191, 0.06);
+  --sm-surface: #0c1c21;
+  --sm-surface-subtle: #11262c;
+  --sm-surface-elevated: #153037;
+  --sm-surface-tint: #0e3338;
+  --sm-border: #1d3c44;
+  --sm-border-subtle: #152e35;
+  --sm-border-strong: #2c5e69;
+  --sm-text: #eaf6f6;
+  --sm-text-secondary: #b4cfd4;
+  --sm-text-muted: #84a7ae;
+  --sm-primary: #2dd4bf;
+  --sm-primary-hover: #5cd9d4;
+  --sm-primary-contrast: #052326;
+  --sm-primary-soft: rgba(45, 212, 191, 0.16);
+  --sm-link: #4ee1d0;
+  --sm-link-hover: #8ef0e5;
+  --sm-header-bg: rgba(8, 22, 26, 0.88);
+  --sm-header-border: rgba(92, 217, 212, 0.14);
+  --sm-footer-bg: linear-gradient(135deg, #041316 0%, #072025 58%, #05171b 100%);
+  --sm-cta-bg: linear-gradient(135deg, #0b2d32 0%, #104147 55%, #09262b 100%);
+  --sm-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.35), 0 10px 28px rgba(0, 0, 0, 0.28);
+  --sm-shadow-hover: 0 6px 18px rgba(0, 0, 0, 0.42), 0 16px 36px rgba(0, 179, 179, 0.14);
 
   --background: var(--sm-bg);
   --foreground: var(--sm-text);
@@ -103,11 +120,13 @@
     margin: 0;
     min-height: 100vh;
     background:
-      radial-gradient(circle at 8% 0%, var(--sm-bg-mesh-1), transparent 34%),
-      radial-gradient(circle at 92% 100%, var(--sm-bg-mesh-2), transparent 36%),
+      radial-gradient(circle at 12% 0%, var(--sm-bg-mesh-1), transparent 36%),
+      radial-gradient(circle at 88% 96%, var(--sm-bg-mesh-2), transparent 36%),
       var(--sm-bg);
     color: var(--sm-text);
-    font-family: var(--font-sans);
+    font-family: var(--font-sans, "Plus Jakarta Sans", "Inter", system-ui, -apple-system, sans-serif);
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    -webkit-font-smoothing: antialiased;
     transition: background-color 180ms ease, color 180ms ease;
   }
 
@@ -138,7 +157,7 @@
     color: #ffffff;
     font-size: 0.875rem;
     font-weight: 600;
-    box-shadow: 0 12px 30px rgba(5, 40, 44, 0.32);
+    box-shadow: 0 12px 30px rgba(5, 35, 38, 0.34);
     transition: top 150ms ease;
   }
 
@@ -146,11 +165,12 @@
     top: 1rem;
   }
 
-  /* Restrain legacy oversized rounded utilities to our unified CSS variable scale */
+  /* Restrain any remaining oversized rounded utilities to our unified CSS variable scale */
   .rounded-\[2rem\],
   .rounded-\[1\.75rem\],
   .rounded-\[1\.6rem\],
   .rounded-\[1\.5rem\],
+  .rounded-\[1\.35rem\],
   .rounded-\[1\.25rem\],
   .rounded-\[1\.2rem\],
   .rounded-\[1\.15rem\],
@@ -176,23 +196,22 @@
   }
 
   body .ant-tooltip {
-    --ant-tooltip-surface: #132c33;
+    --ant-tooltip-surface: #0b2b30;
     --ant-tooltip-arrow-background-color: var(--ant-tooltip-surface);
   }
 
   body .ant-tooltip .ant-tooltip-content {
-    filter: drop-shadow(0 12px 22px rgba(5, 40, 44, 0.24));
+    filter: drop-shadow(0 10px 20px rgba(5, 35, 38, 0.24));
   }
 
   body .ant-tooltip .ant-tooltip-container {
     max-width: min(22rem, calc(100vw - 2rem));
-    padding: 0.85rem 1rem !important;
+    padding: 0.65rem 0.9rem !important;
     background-color: var(--ant-tooltip-surface) !important;
-    color: rgba(240, 252, 252, 0.96) !important;
-    font-size: 0.88rem;
-    line-height: 1.55;
-    letter-spacing: 0;
-    box-shadow: 0 12px 24px rgba(5, 40, 44, 0.22) !important;
+    color: rgba(240, 253, 250, 0.96) !important;
+    font-size: 0.84rem;
+    line-height: 1.5;
+    box-shadow: 0 10px 22px rgba(5, 35, 38, 0.22) !important;
   }
 
   body .ant-tooltip .ant-tooltip-arrow {
@@ -235,7 +254,7 @@
   }
 
   ::selection {
-    background: rgba(0, 179, 179, 0.24);
+    background: rgba(0, 179, 179, 0.22);
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -263,7 +282,7 @@
   }
 
   .sm-card-subtle {
-    border-radius: var(--sm-radius-md);
+    border-radius: var(--sm-radius-lg);
     border: 1px solid var(--sm-border);
     background: var(--sm-surface-subtle);
   }
@@ -272,9 +291,45 @@
     border-radius: var(--sm-radius-lg);
     border: 1px solid var(--sm-border);
     background:
-      radial-gradient(circle at top left, rgba(0, 179, 179, 0.14), transparent 46%),
+      radial-gradient(circle at 0% 0%, rgba(0, 179, 179, 0.12), transparent 44%),
+      radial-gradient(circle at 100% 100%, rgba(5, 150, 105, 0.07), transparent 40%),
       linear-gradient(135deg, var(--sm-surface) 0%, var(--sm-surface-subtle) 100%);
     box-shadow: var(--sm-shadow-card);
+  }
+
+  [data-theme="dark"] .sm-hero {
+    background:
+      radial-gradient(circle at 0% 0%, rgba(45, 212, 191, 0.14), transparent 45%),
+      radial-gradient(circle at 100% 100%, rgba(0, 179, 179, 0.09), transparent 42%),
+      linear-gradient(135deg, #0f252b 0%, #0a1a1f 100%);
+  }
+
+  .sm-cta-banner {
+    border-radius: var(--sm-radius-lg);
+    border: 1px solid rgba(92, 217, 212, 0.24);
+    background: var(--sm-cta-bg);
+    color: #f0fdfa;
+    box-shadow: 0 20px 44px rgba(5, 35, 38, 0.22);
+  }
+
+  .sm-eyebrow-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    border-radius: var(--sm-radius-pill);
+    border: 1px solid var(--sm-border-strong);
+    background: var(--sm-surface-tint);
+    padding: 0.22rem 0.7rem;
+    font-size: 0.69rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--sm-link);
+  }
+
+  .sm-numeral {
+    font-family: var(--font-mono, "JetBrains Mono", ui-monospace, monospace);
+    font-variant-numeric: tabular-nums;
   }
 
   /* Policy & rich prose */
@@ -282,7 +337,7 @@
   .policy-prose h2,
   .policy-prose h3 {
     color: var(--sm-text);
-    font-weight: 600;
+    font-weight: 700;
     letter-spacing: -0.02em;
   }
 
@@ -292,22 +347,22 @@
   }
 
   .policy-prose h2 {
-    margin: 2.5rem 0 1rem;
+    margin: 2.25rem 0 1rem;
     padding-top: 1rem;
     border-top: 1px solid var(--sm-border);
-    font-size: 1.4rem;
+    font-size: 1.35rem;
   }
 
   .policy-prose h3 {
-    margin: 1.75rem 0 0.75rem;
-    font-size: 1.1rem;
+    margin: 1.5rem 0 0.75rem;
+    font-size: 1.08rem;
   }
 
   .policy-prose p,
   .policy-prose li {
     color: var(--sm-text-secondary);
-    line-height: 1.85;
-    font-size: 0.96rem;
+    line-height: 1.8;
+    font-size: 0.95rem;
   }
 
   .policy-prose p {
@@ -321,7 +376,7 @@
   }
 
   .policy-prose li + li {
-    margin-top: 0.5rem;
+    margin-top: 0.45rem;
   }
 
   .policy-prose a {
@@ -340,6 +395,8 @@
     background: var(--sm-surface-tint);
     color: var(--sm-text);
     padding: 0.1rem 0.35rem;
+    font-family: var(--font-mono, monospace);
+    font-size: 0.88em;
   }
 
   .policy-grid {
@@ -380,7 +437,7 @@
   .app-global-loading-bar-track {
     display: block;
     width: 100%;
-    height: 3px;
+    height: 2px;
     margin: 0;
     padding: 0;
     overflow: hidden;
@@ -406,7 +463,7 @@
   }
 }
 
-/* === Dark-Mode Harmonization Safety Net Across All Legacy Component Surfaces === */
+/* === Dark-Mode Harmonization Safety Net Across Remaining Legacy Component Surfaces === */
 [data-theme="dark"] main [class*="bg-white"],
 [data-theme="dark"] main [class*="bg-\[linear-gradient"],
 [data-theme="dark"] main [class*="bg-\[radial-gradient"] {
@@ -416,8 +473,13 @@
 
 [data-theme="dark"] main .sm-hero {
   background:
-    radial-gradient(circle at top left, rgba(0, 179, 179, 0.18), transparent 46%),
-    linear-gradient(135deg, #0f242a 0%, #0b1c21 100%) !important;
+    radial-gradient(circle at 0% 0%, rgba(45, 212, 191, 0.14), transparent 45%),
+    radial-gradient(circle at 100% 100%, rgba(0, 179, 179, 0.09), transparent 42%),
+    linear-gradient(135deg, #0f252b 0%, #0a1a1f 100%) !important;
+}
+
+[data-theme="dark"] main .sm-cta-banner {
+  background: var(--sm-cta-bg) !important;
 }
 
 [data-theme="dark"] main [class*="bg-slate-50"],
@@ -448,7 +510,8 @@
 [data-theme="dark"] main [class*="text-slate-800"],
 [data-theme="dark"] main [class*="text-\[#06363d\]"],
 [data-theme="dark"] main [class*="text-\[#0a3940\]"],
-[data-theme="dark"] main [class*="text-\[#0b5660\]"] {
+[data-theme="dark"] main [class*="text-\[#0b5660\]"],
+[data-theme="dark"] main [class*="text-\[#0f3f47\]"] {
   color: var(--sm-text) !important;
 }
 

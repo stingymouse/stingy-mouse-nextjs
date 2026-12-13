@@ -27,7 +27,7 @@ function getSizeClasses(size: ButtonProps["size"]) {
   }
 
   if (size === "large") {
-    return "h-11 px-4 text-sm";
+    return "h-11 px-5 text-sm";
   }
 
   return "h-10 px-4 text-sm";
@@ -36,19 +36,19 @@ function getSizeClasses(size: ButtonProps["size"]) {
 function getVariantClasses(type: ButtonProps["type"], danger?: boolean) {
   if (danger) {
     return type === "primary"
-      ? "border border-[#d9534f] bg-[#d9534f] text-white hover:border-[#c9302c] hover:bg-[#c9302c]"
-      : "border border-[#f3c9c9] bg-white text-[#b44949] hover:border-[#e6a5a5] hover:bg-[#fff6f6]";
+      ? "border border-[#dc2626] bg-[#dc2626] text-white hover:border-[#b91c1c] hover:bg-[#b91c1c]"
+      : "border border-[#fca5a5] bg-[var(--sm-surface)] text-[#dc2626] hover:border-[#f87171] hover:bg-[#fef2f2]";
   }
 
   switch (type) {
     case "primary":
-      return "border border-[var(--sm-brand-500)] bg-[var(--sm-brand-500)] text-white hover:border-[var(--sm-brand-600)] hover:bg-[var(--sm-brand-600)]";
+      return "border border-[var(--sm-primary)] bg-[var(--sm-primary)] text-[var(--sm-primary-contrast)] shadow-xs hover:border-[var(--sm-primary-hover)] hover:bg-[var(--sm-primary-hover)]";
     case "text":
       return "border border-transparent bg-transparent text-[var(--sm-text-secondary)] hover:bg-[var(--sm-surface-subtle)] hover:text-[var(--sm-text)]";
     case "link":
       return "border border-transparent bg-transparent px-0 text-[var(--sm-link)] hover:text-[var(--sm-link-hover)] hover:underline";
     default:
-      return "border border-[var(--sm-border)] bg-[var(--sm-surface)] text-[var(--sm-text-secondary)] hover:border-[var(--sm-border-strong)] hover:text-[var(--sm-text)]";
+      return "border border-[var(--sm-border)] bg-[var(--sm-surface)] text-[var(--sm-text)] hover:border-[var(--sm-border-strong)] hover:bg-[var(--sm-surface-subtle)]";
   }
 }
 
@@ -76,7 +76,7 @@ export function AppButtonLink({
 }: AppButtonLinkProps) {
   const isDisabled = Boolean(disabled || loading);
   const resolvedClassName = cn(
-    "ant-btn inline-flex items-center justify-center gap-2 rounded-[var(--sm-radius-md)] font-semibold leading-none no-underline transition select-none",
+    "inline-flex items-center justify-center gap-2 rounded-[var(--sm-radius-md)] font-semibold leading-none no-underline transition-colors select-none",
     getSizeClasses(size),
     getVariantClasses(type, danger),
     block && "w-full",
@@ -87,7 +87,7 @@ export function AppButtonLink({
   const content = (
     <>
       {icon ? (
-        <span className="ant-btn-icon inline-flex shrink-0 items-center justify-center">
+        <span className="inline-flex shrink-0 items-center justify-center">
           {icon}
         </span>
       ) : null}

@@ -44,7 +44,7 @@ export const commonZhHans = {
     backHome: "返回首页",
   },
   footer: {
-    copyright: "版权所有 © 2022 StingyMouse。保留所有权利。",
+    copyright: "版权所有 © 2026 StingyMouse。保留所有权利。",
     sections: [
       {
         title: "使用场景",
@@ -382,11 +382,11 @@ export const commonZhHans = {
       redirectNotice: "登录后将自动返回你之前浏览的页面。",
       firebaseNotConfigured: "此 Next.js 应用尚未配置 Firebase。",
       firebaseEnvHint: "使用登录功能前，请先配置 NEXT_PUBLIC_FIREBASE_* 环境变量。",
-      emailLabel: "账号 / 电子邮箱：",
+      emailLabel: "电子邮箱",
       emailRequired: "请输入你的电子邮箱",
       invalidEmail: "电子邮箱格式无效",
       emailPlaceholder: "账号 / 电子邮箱",
-      passwordLabel: "密码：",
+      passwordLabel: "密码",
       passwordRequired: "请输入你的密码",
       passwordMin: "密码长度至少为 6 个字符",
       passwordPlaceholder: "密码",
@@ -403,7 +403,7 @@ export const commonZhHans = {
         "你可以使用 Google、Facebook、Twitter 或 GitHub 登录，我们会自动关联你的 StingyMouse 个人资料。",
       googleSignIn: "使用 Google 继续",
       facebookSignIn: "使用 Facebook 继续",
-      twitterSignIn: "使用 Twitter 继续",
+      twitterSignIn: "使用 X 继续",
       githubSignIn: "使用 GitHub 继续",
     },
     logout: {
