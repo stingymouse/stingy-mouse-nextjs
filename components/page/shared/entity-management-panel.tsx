@@ -1,7 +1,8 @@
 "use client";
 
 import { App as AntdApp, Button, Form, Input, Modal, Popconfirm, Switch } from "antd";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { buildLoginHref } from "@/lib/auth-redirect";
 import React from "react";
 
 import { BrandSavePageClient } from "@/components/page/brand/brand-save-page-client";
@@ -153,6 +154,7 @@ export function EntityManagementPanel({
   extraEditorContent,
 }: EntityManagementPanelProps) {
   const auth = useAuth();
+  const pathname = usePathname();
   const router = useRouter();
   const { message } = AntdApp.useApp();
   const [editorOpen, setEditorOpen] = React.useState(false);
@@ -288,7 +290,7 @@ export function EntityManagementPanel({
 
   const submitRequest = React.useCallback(async () => {
     if (!auth.profile) {
-      router.push("/login");
+      router.push(buildLoginHref(pathname));
       return;
     }
 
@@ -326,7 +328,7 @@ export function EntityManagementPanel({
     } finally {
       setSubmittingRequest(false);
     }
-  }, [auth.profile, entityId, entityTitle, kind, message, requestForm, router, showExpiredToggle]);
+  }, [auth.profile, entityId, entityTitle, kind, message, pathname, requestForm, router, showExpiredToggle]);
 
   const closeRequestModal = React.useCallback(() => {
     setRequestOpen(false);

@@ -30,29 +30,37 @@
 
   body a {
     color: inherit;
-    text-decoration: underline !important;
+    text-decoration: none;
     text-underline-offset: 3px;
   }
 
-  body a[data-button-link="true"] {
-    text-decoration: none !important;
+  body a:focus-visible,
+  body button:focus-visible,
+  body input:focus-visible,
+  body textarea:focus-visible,
+  body select:focus-visible,
+  body [tabindex]:focus-visible {
+    outline: 2px solid #007c83;
+    outline-offset: 2px;
   }
 
-  body a.ant-btn {
-    text-decoration: none !important;
+  .skip-to-content {
+    position: fixed;
+    top: -100%;
+    left: 1rem;
+    z-index: 100;
+    padding: 0.65rem 1.1rem;
+    border-radius: 0.5rem;
+    background: #06363d;
+    color: #ffffff;
+    font-size: 0.875rem;
+    font-weight: 600;
+    box-shadow: 0 12px 30px rgba(6, 54, 61, 0.28);
+    transition: top 150ms ease;
   }
 
-  body a[data-nav-link="true"] {
-    text-decoration: none !important;
-  }
-
-  body [class*="rounded"] {
-    border-radius: 0 !important;
-  }
-
-  body [class^="ant-"],
-  body [class*=" ant-"] {
-    border-radius: 0 !important;
+  .skip-to-content:focus {
+    top: 1rem;
   }
 
   body .ant-tooltip .ant-tooltip-container,
@@ -110,32 +118,18 @@
     border-radius: 9999px !important;
   }
 
-  body .ant-switch,
-  body .ant-switch .ant-switch-handle,
-  body .ant-switch .ant-switch-handle::before,
-  body .auto-posted-switch,
-  body .auto-posted-switch .ant-switch-handle,
-  body .auto-posted-switch .ant-switch-handle::before,
-  body .settings-switch,
-  body .settings-switch .ant-switch-handle,
-  body .settings-switch .ant-switch-handle::before {
-    border-radius: 9999px !important;
-  }
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
 
-  body .ant-radio,
-  body .ant-radio-inner,
-  body .ant-radio-inner::after {
-    border-radius: 9999px !important;
-  }
-
-  body .ant-radio-button-wrapper:first-child {
-    border-start-start-radius: 9999px !important;
-    border-end-start-radius: 9999px !important;
-  }
-
-  body .ant-radio-button-wrapper:last-child {
-    border-start-end-radius: 9999px !important;
-    border-end-end-radius: 9999px !important;
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
   }
 
   img {

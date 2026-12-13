@@ -29,6 +29,7 @@ export function EntityCreatePageClient({
   const router = useRouter();
   const auth = useAuth();
   const { locale } = useLocale();
+  const isZh = locale === "zh-Hant";
   const messages = getAppMessages(locale).entityCreate;
   const canManageCatalog = canModerateEntities(auth.profile);
   const canOpenCatalogEditors = Boolean(auth.profile);
@@ -58,12 +59,12 @@ export function EntityCreatePageClient({
         },
         {
           key: "brand",
-          label: "Setup brand",
+          label: isZh ? "建立品牌" : "Setup Brand",
           children: <BrandSavePageClient showIntro={false} submissionMode={submissionMode} />,
         },
         {
           key: "site",
-          label: "Create Site",
+          label: isZh ? "建立商家" : "Create Site",
           children: <SiteSavePageClient showIntro={false} submissionMode={submissionMode} />,
         },
         {
@@ -92,6 +93,7 @@ export function EntityCreatePageClient({
   }, [
     canOpenCatalogEditors,
     canManageCatalog,
+    isZh,
     messages.tabs.event,
     messages.tabs.item,
     messages.tabs.news,
@@ -115,7 +117,9 @@ export function EntityCreatePageClient({
       <div className="rounded-[1.5rem] border border-[#d9eeee] bg-white p-4 shadow-[0_20px_50px_rgba(15,23,42,0.07)] sm:p-6">
         {!canManageCatalog ? (
           <div className="mb-4 rounded-[1.25rem] border border-dashed border-[#b8dddd] bg-[#f6fbfb] p-4 text-sm leading-7 text-slate-600">
-            Standard and prime users can use the same item, brand, site, and event editors here. Their submissions are sent as requests for moderator review instead of being published directly.
+            {isZh
+              ? "一般與進階使用者可使用相同的商品、品牌、商家與活動編輯器，送出後會轉為審核請求，由管理員審核後發佈。"
+              : "Standard and prime users can use the same item, brand, site, and event editors here. Their submissions are sent as requests for moderator review instead of being published directly."}
           </div>
         ) : null}
         <Tabs

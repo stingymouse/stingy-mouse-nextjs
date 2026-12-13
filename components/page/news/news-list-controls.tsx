@@ -3,6 +3,8 @@
 import { useRouter } from "next/navigation";
 import { ConfigProvider, Flex, Select, Switch, Typography } from "antd";
 
+import { startGlobalLoading } from "@/lib/global-loading-events";
+
 type NewsListControlsProps = {
   sortOptions: Array<{
     label: string;
@@ -32,10 +34,10 @@ export function NewsListControls({
   return (
     <div
       data-component="NewsListControls"
-      className="border border-[#cfeeed] bg-[linear-gradient(180deg,rgba(255,255,255,0.94),rgba(244,252,252,0.96))] p-4 shadow-[0_18px_36px_rgba(0,179,179,0.08)] backdrop-blur"
+      className="w-full rounded-xl border border-[#cfeeed] bg-[linear-gradient(180deg,rgba(255,255,255,0.94),rgba(244,252,252,0.96))] p-4 shadow-[0_18px_36px_rgba(0,179,179,0.08)] backdrop-blur"
     >
       <div className="flex flex-wrap items-end gap-4 lg:flex-nowrap">
-        <Flex vertical gap={8} className="min-w-[15rem] flex-1">
+        <Flex vertical gap={8} className="w-full sm:min-w-[14rem] sm:flex-1">
           <Typography.Text
             type="secondary"
             style={{ fontSize: 14, fontWeight: 600, letterSpacing: "0.04em" }}
@@ -47,6 +49,7 @@ export function NewsListControls({
             aria-label={groupLabel}
             onChange={(href) => {
               if (href && href !== activeOption?.href) {
+                startGlobalLoading();
                 router.push(href, { scroll: false });
               }
             }}
@@ -57,7 +60,6 @@ export function NewsListControls({
             className={[
               "w-full",
               "[&_.ant-select-selector]:!h-12",
-              "[&_.ant-select-selector]:!rounded-none",
               "[&_.ant-select-selector]:!border-2",
               "[&_.ant-select-selector]:!border-[#cfe3e6]",
               "[&_.ant-select-selector]:!bg-white",
@@ -105,6 +107,7 @@ export function NewsListControls({
                   } catch {
                     // ignore storage errors
                   }
+                  startGlobalLoading();
                   router.push(toggleHref, { scroll: false });
                 }}
               />

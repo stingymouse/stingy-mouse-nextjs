@@ -6,6 +6,7 @@ import { Tabs } from "antd";
 
 import { useLocale } from "@/components/providers/locale-provider";
 import { getNewsDetailMessages } from "@/i18n/get-news-detail-messages";
+import { startGlobalLoading } from "@/lib/global-loading-events";
 
 type NewsDetailTabsProps = {
   entityId: string;
@@ -57,11 +58,17 @@ export function NewsDetailTabs({
     return () => window.removeEventListener("news-discussion-count", handleDiscussionCount);
   }, [entityId]);
 
+  React.useEffect(() => {
+    router.prefetch?.(buildNewsPath(entityId, "overview"));
+    router.prefetch?.(buildNewsPath(entityId, "analytics"));
+  }, [entityId, router]);
+
   return (
     <Tabs
       activeKey={activeTab}
       onChange={(nextTab) => {
         const view = nextTab === "analytics" ? "analytics" : "overview";
+        startGlobalLoading();
         router.push(buildNewsPath(entityId, view), { scroll: false });
       }}
       items={[

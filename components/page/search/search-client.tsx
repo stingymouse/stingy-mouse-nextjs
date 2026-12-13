@@ -1,9 +1,12 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { faMagnifyingGlass } from "@fortawesome/free-solid-svg-icons";
 
-import { buildLegacySearchResultsPath } from "@/lib/legacy-route";
+import { startGlobalLoading } from "@/lib/global-loading-events";
+import { buildLegacySearchPath, buildLegacySearchResultsPath } from "@/lib/legacy-route";
 
 const LEGACY_MOUSE_UPDATE_KEY = "StingyMouse-Get-Mouse-Update";
 
@@ -104,5 +107,78 @@ export function SearchUpdateToggle({
     >
       {label} {includeCrawled ? onLabel : offLabel}
     </button>
+  );
+}
+
+type SearchHeroFormProps = {
+  initialKeyword?: string;
+  activeTab?: string;
+  placeholder: string;
+  submitLabel: string;
+  minimumLength: number;
+  shortHint: string;
+};
+
+export function SearchHeroForm({
+  initialKeyword = "",
+  activeTab,
+  placeholder,
+  submitLabel,
+  minimumLength,
+  shortHint,
+}: SearchHeroFormProps) {
+  const router = useRouter();
+  const [value, setValue] = useState(initialKeyword);
+  const [validationMessage, setValidationMessage] = useState<string | null>(null);
+
+  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const cleaned = value.trim();
+    if (cleaned.length < minimumLength) {
+      setValidationMessage(shortHint);
+      return;
+    }
+
+    setValidationMessage(null);
+    startGlobalLoading();
+    router.push(buildLegacySearchPath(cleaned, activeTab));
+  }
+
+  return (
+    <form onSubmit={handleSubmit} role="search" className="w-full">
+      <div className="flex flex-col gap-2.5 sm:flex-row">
+        <div className="relative flex-1">
+          <FontAwesomeIcon
+            icon={faMagnifyingGlass}
+            aria-hidden="true"
+            className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-sm text-[#007c83]/70"
+          />
+          <input
+            type="search"
+            value={value}
+            onChange={(event) => {
+              setValue(event.target.value);
+              if (validationMessage) {
+                setValidationMessage(null);
+              }
+            }}
+            placeholder={placeholder}
+            aria-label={placeholder}
+            className="h-12 w-full rounded-xl border border-[#bfe6e6] bg-white pr-4 pl-10 text-base text-slate-900 shadow-xs transition placeholder:text-slate-400 focus:border-[#00b3b3] focus:outline-none"
+          />
+        </div>
+        <button
+          type="submit"
+          className="h-12 shrink-0 cursor-pointer rounded-xl border border-[#00b3b3] bg-[#00b3b3] px-6 text-sm font-semibold text-white transition hover:border-[#00989b] hover:bg-[#00989b]"
+        >
+          {submitLabel}
+        </button>
+      </div>
+      {validationMessage ? (
+        <p role="alert" className="mt-2 text-xs font-medium text-[#b44949]">
+          {validationMessage}
+        </p>
+      ) : null}
+    </form>
   );
 }

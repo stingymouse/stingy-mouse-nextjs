@@ -4,6 +4,8 @@ import { useRouter } from "next/navigation";
 import React from "react";
 import { Tabs } from "antd";
 
+import { startGlobalLoading } from "@/lib/global-loading-events";
+
 type SiteDetailTabsProps = {
   entityId: string;
   activeTab: "news" | "discussion" | "analytics";
@@ -50,11 +52,18 @@ export function SiteDetailTabs({
     return () => window.removeEventListener("site-discussion-count", handleDiscussionCount);
   }, [entityId]);
 
+  React.useEffect(() => {
+    router.prefetch?.(buildSitePath(entityId, "news"));
+    router.prefetch?.(buildSitePath(entityId, "discussion"));
+    router.prefetch?.(buildSitePath(entityId, "analytics"));
+  }, [entityId, router]);
+
   return (
     <Tabs
       activeKey={activeTab}
       onChange={(nextTab) => {
         const view = nextTab === "discussion" || nextTab === "analytics" ? nextTab : "news";
+        startGlobalLoading();
         router.push(buildSitePath(entityId, view), { scroll: false });
       }}
       items={[

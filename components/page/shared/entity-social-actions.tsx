@@ -1,10 +1,12 @@
 "use client";
 
 import React from "react";
+import { usePathname } from "next/navigation";
 import { App as AntdApp, Button, Tooltip } from "antd";
 
 import { AppButtonLink } from "@/components/page/shared/app-button-link";
 import { useAuth } from "@/components/providers/auth-provider";
+import { buildLoginHref } from "@/lib/auth-redirect";
 import { fetchBackendWithAuth } from "@/lib/auth-backend-client";
 import { useLocale } from "@/components/providers/locale-provider";
 import { getEntityDetailMessages } from "@/i18n/get-entity-detail-messages";
@@ -68,9 +70,11 @@ export function EntitySocialActions({
   className,
 }: EntitySocialActionsProps) {
   const { message } = AntdApp.useApp();
+  const pathname = usePathname();
   const auth = useAuth();
   const { locale } = useLocale();
   const entityDetail = getEntityDetailMessages(locale);
+  const loginHref = buildLoginHref(pathname);
   const [watchingOverride, setWatchingOverride] = React.useState<boolean | null>(null);
   const [likingOverride, setLikingOverride] = React.useState<boolean | null>(null);
   const [savingWatch, setSavingWatch] = React.useState(false);
@@ -189,10 +193,10 @@ export function EntitySocialActions({
             </Button>
           ) : (
             <AppButtonLink
-              href="/login"
+              href={loginHref}
               block
               size="large"
-              className="!flex !h-11 !items-center !justify-center !rounded-none !border-[#d6f0f0] !bg-white !px-4 !text-sm !font-medium !text-[#41686f] !shadow-none hover:!border-[#00b3b3] hover:!text-[#0a3940]"
+              className="!flex !h-11 !items-center !justify-center !border-[#d6f0f0] !bg-white !px-4 !text-sm !font-medium !text-[#41686f] !shadow-none hover:!border-[#00b3b3] hover:!text-[#0a3940]"
             >
               <span className="inline-flex items-center gap-2">
                 <span aria-hidden="true">👀</span>
@@ -217,7 +221,7 @@ export function EntitySocialActions({
               loading={savingLike}
               onClick={() => void toggleLike()}
               className={[
-                "!flex !h-11 !items-center !justify-center !gap-2 !rounded-none !border !px-4 !text-sm !font-medium !leading-none [&_.ant-btn-icon]:!inline-flex [&_.ant-btn-icon]:!items-center [&_.ant-btn-icon]:!justify-center [&_.ant-btn-icon+span]:!inline-flex [&_.ant-btn-icon+span]:!items-center",
+                "!flex !h-11 !items-center !justify-center !gap-2 !border !px-4 !text-sm !font-medium !leading-none [&_.ant-btn-icon]:!inline-flex [&_.ant-btn-icon]:!items-center [&_.ant-btn-icon]:!justify-center [&_.ant-btn-icon+span]:!inline-flex [&_.ant-btn-icon+span]:!items-center",
                 liking
                   ? "!border-[#ffccd5] !bg-[#fff3f5] !text-[#c2415c]"
                   : "!border-[#d6f0f0] !bg-white !text-[#41686f] hover:!border-[#00b3b3] hover:!text-[#0a3940]",
@@ -229,10 +233,10 @@ export function EntitySocialActions({
             </Button>
           ) : (
             <AppButtonLink
-              href="/login"
+              href={loginHref}
               block
               size="large"
-              className="!flex !h-11 !items-center !justify-center !rounded-none !border-[#d6f0f0] !bg-white !px-4 !text-sm !font-medium !text-[#41686f] !shadow-none hover:!border-[#00b3b3] hover:!text-[#0a3940]"
+              className="!flex !h-11 !items-center !justify-center !border-[#d6f0f0] !bg-white !px-4 !text-sm !font-medium !text-[#41686f] !shadow-none hover:!border-[#00b3b3] hover:!text-[#0a3940]"
             >
               <span className="inline-flex items-center gap-2">
                 <HeartIcon />

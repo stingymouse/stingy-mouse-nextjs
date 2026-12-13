@@ -1,7 +1,15 @@
+import type { Metadata } from "next";
+
 import { ItemListPage as ItemListView } from "@/components/page/item/item-list-page";
 import { getRequestLocale } from "@/i18n/get-request-locale";
 import { parseLegacyListSegments } from "@/lib/legacy-route";
+import { buildPageMetadata } from "@/lib/metadata";
 import { getItemList } from "@/lib/stingy-mouse-api";
+
+export const metadata: Metadata = buildPageMetadata(
+  "Items",
+  "Explore tracked products, community ratings, and historical price benchmarks on StingyMouse.",
+);
 
 type Props = {
   params: Promise<{ slug?: string[] }>;

@@ -1,25 +1,30 @@
 "use client";
 
-import { Button } from "antd";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import {
-  faFacebookSquare,
-  faInstagram,
-  faTwitter,
-} from "@fortawesome/free-brands-svg-icons";
+import { faGlobe } from "@fortawesome/free-solid-svg-icons";
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 
 import { useLocale } from "@/components/providers/locale-provider";
 import { getCommonMessages } from "@/i18n/get-common-messages";
 import { getFooterSections } from "@/lib/navigation";
 
-const socialIcons = [faFacebookSquare, faInstagram, faTwitter];
-
 export default function GlobalFooter() {
-  const { locale } = useLocale();
+  const router = useRouter();
+  const { locale, setLocale } = useLocale();
   const messages = getCommonMessages(locale);
   const footerSections = getFooterSections(locale);
+  const isZh = locale === "zh-Hant";
+
+  function handleLocaleChange(nextLocale: "en" | "zh-Hant") {
+    if (nextLocale === locale) {
+      return;
+    }
+
+    setLocale(nextLocale);
+    router.refresh();
+  }
 
   return (
     <footer className="relative overflow-hidden border-t border-[#d8eeee] bg-[linear-gradient(90deg,#00b3b3_45%,#16c4c4_100%)] text-white">
@@ -37,7 +42,7 @@ export default function GlobalFooter() {
           {footerSections.map((section) => (
             <section
               key={section.title}
-              className="border border-white/10 bg-white/5 px-4 py-5"
+              className="rounded-xl border border-white/15 bg-white/5 px-5 py-5"
               style={{ color: "#ffffff" }}
             >
               <h3
@@ -51,6 +56,7 @@ export default function GlobalFooter() {
                   <li key={link.href}>
                     <Link
                       href={link.href}
+                      data-nav-link="true"
                       className="group inline-block"
                       style={{ color: "#ffffff", opacity: 1 }}
                     >
@@ -58,8 +64,8 @@ export default function GlobalFooter() {
                         {link.label}
                         <span
                           aria-hidden="true"
-                          style={{ height: "3px" }}
-                          className="absolute bottom-0 left-0 w-full bg-[#d8fbf8]/70 transition-transform duration-300 ease-out origin-right scale-x-0 group-hover:origin-left group-hover:scale-x-100"
+                          style={{ height: "2px" }}
+                          className="absolute bottom-0 left-0 w-full origin-right scale-x-0 bg-[#d8fbf8]/80 transition-transform duration-300 ease-out group-hover:origin-left group-hover:scale-x-100"
                         />
                       </span>
                     </Link>
@@ -70,17 +76,39 @@ export default function GlobalFooter() {
           ))}
         </div>
         <div className="flex flex-col gap-4 border-t border-white/15 pt-6 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-4 text-white/80">
-            {socialIcons.map((icon, index) => (
-              <Button
-                key={index}
-                type="text"
-                size="large"
-                className="!inline-flex !h-10 !w-10 !items-center !justify-center !border !border-white/20 !bg-white/10 !text-white/80 hover:!border-white/30 hover:!bg-white/15 hover:!text-white"
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-white/85">
+              <FontAwesomeIcon icon={faGlobe} className="text-sm" />
+              {isZh ? "語言" : "Language"}
+            </span>
+            <div className="inline-flex rounded-lg border border-white/25 bg-white/10 p-0.5 text-xs font-semibold">
+              <button
+                type="button"
+                onClick={() => handleLocaleChange("en")}
+                aria-pressed={locale === "en"}
+                className={[
+                  "cursor-pointer rounded-md px-3 py-1.5 transition",
+                  locale === "en"
+                    ? "bg-white text-[#00606b]"
+                    : "text-white/90 hover:bg-white/10",
+                ].join(" ")}
               >
-                <FontAwesomeIcon icon={icon} className="text-base" />
-              </Button>
-            ))}
+                English
+              </button>
+              <button
+                type="button"
+                onClick={() => handleLocaleChange("zh-Hant")}
+                aria-pressed={locale === "zh-Hant"}
+                className={[
+                  "cursor-pointer rounded-md px-3 py-1.5 transition",
+                  locale === "zh-Hant"
+                    ? "bg-white text-[#00606b]"
+                    : "text-white/90 hover:bg-white/10",
+                ].join(" ")}
+              >
+                繁體中文
+              </button>
+            </div>
           </div>
           <p className="text-sm" style={{ color: "rgba(255,255,255,0.9)" }}>
             {messages.footer.copyright}

@@ -31,6 +31,7 @@ type SocialProviderName = "google" | "facebook" | "twitter" | "github";
 type AuthContextValue = {
   user: AuthUser | null;
   profile: AuthProfile;
+  profileError: boolean;
   loading: boolean;
   configured: boolean;
   refreshProfile: () => Promise<void>;
@@ -73,11 +74,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const configured = isFirebaseConfigured();
   const [user, setUser] = React.useState<AuthUser | null>(null);
   const [profile, setProfile] = React.useState<AuthProfile>(null);
+  const [profileError, setProfileError] = React.useState(false);
   const [loading, setLoading] = React.useState(configured);
 
   const refreshProfile = React.useCallback(async () => {
     const nextProfile = await ensureProfile();
     setProfile(nextProfile);
+    setProfileError(false);
   }, []);
 
   React.useEffect(() => {
@@ -90,6 +93,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (!firebaseUser) {
         setUser(null);
         setProfile(null);
+        setProfileError(false);
         setLoading(false);
         return;
       }
@@ -105,19 +109,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           await signOut(auth);
           setUser(null);
           setProfile(null);
+          setProfileError(false);
           setLoading(false);
           return;
         }
 
+        const formattedUser = formatUser(firebaseUser);
+        setUser(formattedUser);
         const nextProfile = await ensureProfile();
-        setUser(formatUser(firebaseUser));
         setProfile(nextProfile);
+        setProfileError(false);
       } catch (error) {
         console.error(error);
-        message.error("We couldn't restore your StingyMouse profile.");
-        await signOut(auth);
-        setUser(null);
+        message.warning(
+          "We couldn't reach your StingyMouse profile right now. Your session is still active — try refreshing in a moment.",
+        );
         setProfile(null);
+        setProfileError(true);
       } finally {
         setLoading(false);
       }
@@ -215,6 +223,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     () => ({
       user,
       profile,
+      profileError,
       loading,
       configured,
       refreshProfile,
@@ -229,6 +238,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       configured,
       loading,
       profile,
+      profileError,
       refreshProfile,
       sendPasswordReset,
       resendVerification,

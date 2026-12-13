@@ -3,9 +3,9 @@
 import Link from "next/link";
 
 import { NewsListControls } from "@/components/page/news/news-list-controls";
-import { AppButtonLink } from "@/components/page/shared/app-button-link";
 import { MouseRatingDisplay } from "@/components/page/shared/mouse-rating-display";
 import { PageIntro } from "@/components/page/shared/page-intro";
+import { PaginationBar } from "@/components/page/shared/pagination-bar";
 import { getAppMessages } from "@/i18n/get-app-messages";
 import type { SupportedLocale } from "@/i18n/locale";
 import { buildLegacyListPath } from "@/lib/legacy-route";
@@ -161,7 +161,7 @@ export function NewsListPage({
         compact
       />
 
-      <div className="border border-[#d9eeee] bg-white p-6 shadow-[0_20px_50px_rgba(15,23,42,0.07)]">
+      <div className="rounded-2xl border border-[#d9eeee] bg-white p-5 shadow-[0_20px_50px_rgba(15,23,42,0.07)] sm:p-6">
         {items.length === 0 ? (
           <div className="py-12 text-center text-sm leading-7 text-slate-600">
             {searchMessages.noMatchingNews}
@@ -223,7 +223,7 @@ export function NewsListPage({
                     className="absolute inset-0 z-10"
                   />
 
-                  <div className="relative h-20 overflow-hidden border border-slate-100 bg-slate-50">
+                  <div className="relative h-20 overflow-hidden rounded-lg border border-slate-100 bg-slate-50">
                     {image ? (
                       <img
                         src={image}
@@ -256,8 +256,7 @@ export function NewsListPage({
                         siteId ? (
                           <Link
                             href={`/site-detail/${encodeURIComponent(siteId)}`}
-                            className="relative z-20 transition hover:text-[#007c83]"
-                            style={{ cursor: "alias" }}
+                            className="relative z-20 font-medium text-[#007c83] transition hover:underline"
                           >
                             {siteName}
                           </Link>
@@ -269,8 +268,7 @@ export function NewsListPage({
                         itemId ? (
                           <Link
                             href={`/item-detail/${encodeURIComponent(itemId)}`}
-                            className="relative z-20 transition hover:text-[#007c83]"
-                            style={{ cursor: "alias" }}
+                            className="relative z-20 font-medium text-[#007c83] transition hover:underline"
                           >
                             {itemName}
                           </Link>
@@ -305,31 +303,19 @@ export function NewsListPage({
           </div>
         )}
 
-        <div className="mt-8 flex flex-col gap-4 border-t border-slate-100 pt-6 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-sm text-slate-500">
-            {listingMessages.page} {page}
-            {totalPages !== null ? ` ${listingMessages.of} ${totalPages}` : ""}
-          </p>
-          <div className="flex gap-3">
-            {previousPath ? (
-              <AppButtonLink
-                href={buildHref(previousPath, includeCrawled)}
-                className="!border-slate-200 !px-4 !text-sm !font-medium !text-slate-700 !shadow-none hover:!border-[#9adede] hover:!text-slate-900"
-              >
-                {listingMessages.previous}
-              </AppButtonLink>
-            ) : null}
-            {nextPath ? (
-              <AppButtonLink
-                href={buildHref(nextPath, includeCrawled)}
-                type="primary"
-                className="!border-[#00b3b3] !bg-[#00b3b3] !px-4 !text-sm !font-medium !text-white !shadow-none hover:!border-[#00989b] hover:!bg-[#00989b]"
-              >
-                {listingMessages.next}
-              </AppButtonLink>
-            ) : null}
-          </div>
-        </div>
+        <PaginationBar
+          pageLabel={`${listingMessages.page} ${page}${totalPages !== null ? ` ${listingMessages.of} ${totalPages}` : ""}`}
+          previousLabel={listingMessages.previous}
+          nextLabel={listingMessages.next}
+          previousHref={previousPath ? buildHref(previousPath, includeCrawled) : null}
+          nextHref={nextPath ? buildHref(nextPath, includeCrawled) : null}
+          currentPage={page}
+          totalPages={totalPages}
+          totalCount={totalCount}
+          buildPageHref={(targetPage) =>
+            buildHref(buildLegacyListPath(config.basePath, targetPage, sort), includeCrawled)
+          }
+        />
       </div>
     </section>
   );

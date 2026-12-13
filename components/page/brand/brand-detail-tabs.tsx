@@ -4,6 +4,8 @@ import { useRouter } from "next/navigation";
 import React from "react";
 import { Tabs } from "antd";
 
+import { startGlobalLoading } from "@/lib/global-loading-events";
+
 type BrandDetailTabsProps = {
   entityId: string;
   activeTab: "family" | "discussion" | "analytics";
@@ -53,10 +55,17 @@ export function BrandDetailTabs({
     return () => window.removeEventListener("brand-discussion-count", handleDiscussionCount);
   }, [entityId]);
 
+  React.useEffect(() => {
+    router.prefetch?.(familyHref);
+    router.prefetch?.(buildBrandPath(entityId, "discussion"));
+    router.prefetch?.(buildBrandPath(entityId, "analytics"));
+  }, [entityId, familyHref, router]);
+
   return (
     <Tabs
       activeKey={activeTab}
       onChange={(nextTab) => {
+        startGlobalLoading();
         if (nextTab === "family") {
           router.push(familyHref, { scroll: false });
           return;

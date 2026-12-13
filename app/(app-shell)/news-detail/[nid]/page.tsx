@@ -1,8 +1,20 @@
+import type { Metadata } from "next";
+
+import { buildEntityMetadata } from "@/lib/metadata";
+import { getNewsDetail } from "@/lib/stingy-mouse-api";
 import { renderNewsDetailRoute } from "./route-content";
 
 type Props = {
   params: Promise<{ nid: string }>;
 };
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { nid } = await params;
+  const entity = await getNewsDetail(nid, false);
+  const price = typeof entity?.price === "number" ? entity.price : null;
+
+  return buildEntityMetadata(entity, "Deal Detail", { prefix: "Deal", price });
+}
 
 export default async function NewsDetailRoute({ params }: Props) {
   const { nid } = await params;

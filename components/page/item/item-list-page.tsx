@@ -96,6 +96,12 @@ export function ItemListPage({
         nextLabel={listingMessages.next}
         previousHref={previousHref}
         nextHref={nextHref}
+        currentPage={page}
+        totalPages={totalPages}
+        totalCount={totalCount}
+        buildPageHref={(targetPage) =>
+          appendBrandFilter(buildLegacyListPath(config.basePath, targetPage, sort))
+        }
       >
         <EntityRatingListGrid
           items={items}

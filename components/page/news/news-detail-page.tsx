@@ -53,6 +53,7 @@ export function NewsDetailPage({
   isPreview = false,
 }: NewsDetailPageProps) {
   const { locale } = useLocale();
+  const isZh = locale === "zh-Hant";
   const messages = getNewsDetailMessages(locale);
   const title =
     entity && typeof entity.title === "string" ? entity.title : messages.page.titleFallback;
@@ -146,8 +147,8 @@ export function NewsDetailPage({
       {!isPublished ? (
         <div className="pointer-events-none absolute inset-0 z-20 overflow-hidden">
           <div className="absolute inset-0 bg-[repeating-linear-gradient(135deg,rgba(180,68,73,0.08)_0,rgba(180,68,73,0.08)_18px,rgba(255,255,255,0.04)_18px,rgba(255,255,255,0.04)_36px)]" />
-          <div className="sticky top-6 mx-auto flex w-fit max-w-[calc(100%-2rem)] items-center gap-3 border border-[#efb6ba] bg-[rgba(255,244,244,0.94)] px-5 py-3 text-sm font-semibold uppercase tracking-[0.18em] text-[#a53d45] shadow-[0_18px_40px_rgba(165,61,69,0.16)] backdrop-blur">
-            <span>This news is unpublished</span>
+          <div className="sticky top-6 mx-auto flex w-fit max-w-[calc(100%-2rem)] items-center gap-3 rounded-lg border border-[#efb6ba] bg-[rgba(255,244,244,0.94)] px-5 py-3 text-sm font-semibold uppercase tracking-[0.18em] text-[#a53d45] shadow-[0_18px_40px_rgba(165,61,69,0.16)] backdrop-blur">
+            <span>{isZh ? "此優惠尚未發佈" : "This news is unpublished"}</span>
           </div>
         </div>
       ) : null}
@@ -395,7 +396,7 @@ export function NewsDetailPage({
                         variant="inline"
                         editorMode="modal"
                         actionSize="small"
-                        requestActionLabel="Report issue"
+                        requestActionLabel={isZh ? "回報問題" : "Report issue"}
                         showExpiredToggle
                       />
                     ) : null}

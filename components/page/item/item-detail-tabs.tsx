@@ -4,6 +4,8 @@ import { useRouter } from "next/navigation";
 import React from "react";
 import { Tabs } from "antd";
 
+import { startGlobalLoading } from "@/lib/global-loading-events";
+
 type ItemDetailTabsProps = {
   entityId: string;
   activeTab: "discussion" | "analytics" | "news" | "resources";
@@ -52,6 +54,13 @@ export function ItemDetailTabs({
     return () => window.removeEventListener("item-discussion-count", handleDiscussionCount);
   }, [entityId]);
 
+  React.useEffect(() => {
+    router.prefetch?.(buildItemPath(entityId, "overview"));
+    router.prefetch?.(buildItemPath(entityId, "analytics"));
+    router.prefetch?.(buildItemPath(entityId, "news"));
+    router.prefetch?.(buildItemPath(entityId, "resources"));
+  }, [entityId, router]);
+
   return (
     <Tabs
       activeKey={activeTab}
@@ -62,6 +71,7 @@ export function ItemDetailTabs({
           nextTab === "resources"
             ? nextTab
             : "overview";
+        startGlobalLoading();
         router.push(buildItemPath(entityId, view), { scroll: false });
       }}
       items={[

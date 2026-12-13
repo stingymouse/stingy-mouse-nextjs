@@ -14,6 +14,7 @@ import { useEffect, useState } from "react";
 import { useAuth } from "@/components/providers/auth-provider";
 import { useLocale } from "@/components/providers/locale-provider";
 import { getCommonMessages } from "@/i18n/get-common-messages";
+import { sanitizeRedirectPath } from "@/lib/auth-redirect";
 
 type Mode = "signin" | "signup" | "reset";
 type SocialProviderName = "google" | "facebook" | "twitter" | "github";
@@ -31,12 +32,14 @@ export function LoginPageClient() {
   const [signupForm] = Form.useForm();
   const [resetForm] = Form.useForm();
   const shouldResetCprofile = Boolean(searchParams?.get("cprofile"));
+  const redirectTarget = sanitizeRedirectPath(searchParams?.get("redirect"), "/home");
+  const isZh = locale === "zh-Hant";
 
   useEffect(() => {
     if (!auth.loading && auth.profile) {
-      router.replace("/home");
+      router.replace(redirectTarget);
     }
-  }, [auth.loading, auth.profile, router]);
+  }, [auth.loading, auth.profile, redirectTarget, router]);
 
   useEffect(() => {
     if (shouldResetCprofile) {
@@ -52,7 +55,7 @@ export function LoginPageClient() {
       setLoading(true);
       setError("");
       await auth.signin(values.email, values.password);
-      router.replace("/home");
+      router.replace(redirectTarget);
     } catch (error) {
       if (error instanceof Error) {
         setError(error.message);
@@ -100,7 +103,7 @@ export function LoginPageClient() {
       setLoading(true);
       setError("");
       await auth.signinWithProvider(providerName);
-      router.replace("/home");
+      router.replace(redirectTarget);
     } catch (error) {
       if (error instanceof Error) {
         setError(error.message);
@@ -149,6 +152,19 @@ export function LoginPageClient() {
         <p className="mt-3 max-w-2xl text-sm leading-7 text-slate-600">
           {messages.description}
         </p>
+
+        {redirectTarget !== "/home" ? (
+          <Alert
+            className="mt-5"
+            type="info"
+            title={
+              isZh
+                ? "登入後將自動帶你回到先前的頁面。"
+                : "Sign in to return right where you left off."
+            }
+            showIcon
+          />
+        ) : null}
 
         {!auth.configured ? (
           <Alert

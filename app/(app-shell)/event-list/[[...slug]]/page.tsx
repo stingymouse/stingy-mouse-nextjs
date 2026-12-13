@@ -1,6 +1,14 @@
+import type { Metadata } from "next";
+
 import { EventListRouteClient } from "../event-list-route-client";
+import { buildPageMetadata } from "@/lib/metadata";
 import { getEventDetail, getEventsByRange } from "@/lib/stingy-mouse-api";
 import { redirect } from "next/navigation";
+
+export const metadata: Metadata = buildPageMetadata(
+  "Shopping Events",
+  "Track upcoming seasonal sales and shopping events on StingyMouse.",
+);
 
 type Props = {
   params: Promise<{ slug?: string[] }>;

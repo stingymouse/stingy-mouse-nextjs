@@ -1,4 +1,12 @@
+import type { Metadata } from "next";
+
 import { SettingsPageClient } from "@/components/page/settings/settings-page-client";
+import { buildPageMetadata } from "@/lib/metadata";
+
+export const metadata: Metadata = buildPageMetadata(
+  "Settings",
+  "Manage your StingyMouse profile, watches, price notifications, and messages.",
+);
 
 type Props = {
   params: Promise<{ slug?: string[] }>;

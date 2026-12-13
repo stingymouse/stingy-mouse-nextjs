@@ -5,6 +5,8 @@ import React from "react";
 import { useRouter } from "next/navigation";
 import { Popover, Select } from "antd";
 
+import { startGlobalLoading } from "@/lib/global-loading-events";
+
 type FilterSortOption = {
   label: string;
   href: string;
@@ -32,7 +34,7 @@ export function FilterSortPopover({
   const [open, setOpen] = React.useState(false);
   const activeOption = options.find((option) => option.active) ?? options[0] ?? null;
   const selectControl = (
-    <div className={inline && inlineRow ? "min-w-[14rem] flex-1" : ""}>
+    <div className={inline && inlineRow ? "w-full sm:min-w-[13rem] sm:flex-1" : "w-full"}>
       <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-400">
         {groupLabel}
       </p>
@@ -42,6 +44,7 @@ export function FilterSortPopover({
         onChange={(href) => {
           if (href && href !== activeOption?.href) {
             setOpen(false);
+            startGlobalLoading();
             router.push(href, { scroll: false });
           }
         }}
@@ -52,7 +55,6 @@ export function FilterSortPopover({
         className={[
           inline && inlineRow ? "mt-2 w-full" : "mt-3 w-full",
           "[&_.ant-select-selector]:!h-10",
-          "[&_.ant-select-selector]:!rounded-none",
           "[&_.ant-select-selector]:!border-slate-200",
           "[&_.ant-select-selector]:!bg-[#f7fbfb]",
           "[&_.ant-select-selector]:!px-3",
@@ -67,12 +69,12 @@ export function FilterSortPopover({
   );
 
   const content = inline && inlineRow ? (
-    <div className="flex w-full min-w-[24rem] items-end gap-4">
+    <div className="flex w-full flex-col gap-4 sm:min-w-[20rem] sm:flex-row sm:items-end">
       {selectControl}
-      {extra ? <div className="shrink-0">{extra}</div> : null}
+      {extra ? <div className="w-full sm:w-auto sm:shrink-0">{extra}</div> : null}
     </div>
   ) : (
-    <div className={inline ? "w-full min-w-[18rem]" : "w-[320px] min-h-[200px]"}>
+    <div className={inline ? "w-full sm:min-w-[16rem]" : "w-[min(320px,calc(100vw-2rem))] min-h-[160px]"}>
       {selectControl}
       {extra ? <div className="mt-4 border-t border-slate-100 pt-4">{extra}</div> : null}
     </div>
@@ -82,7 +84,7 @@ export function FilterSortPopover({
     return (
       <div
         data-component="FilterSortPopover"
-        className="min-w-[18rem] border border-slate-200 bg-white/80 p-4 shadow-[0_16px_40px_rgba(15,23,42,0.08)] backdrop-blur"
+        className="w-full rounded-xl border border-slate-200 bg-white/85 p-4 shadow-[0_16px_40px_rgba(15,23,42,0.08)] backdrop-blur sm:min-w-[16rem]"
       >
         {content}
       </div>

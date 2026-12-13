@@ -70,6 +70,12 @@ export function SiteListPage({
         nextLabel={listingMessages.next}
         previousHref={previousHref}
         nextHref={nextHref}
+        currentPage={page}
+        totalPages={totalPages}
+        totalCount={totalCount}
+        buildPageHref={(targetPage) =>
+          buildLegacyListPath(config.basePath, targetPage, sort)
+        }
       >
         <EntityRatingListGrid items={items} kind="site" emptyImageLabel={messages.site} />
       </ListPageShell>

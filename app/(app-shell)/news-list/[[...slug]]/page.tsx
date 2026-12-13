@@ -1,7 +1,15 @@
+import type { Metadata } from "next";
+
 import { NewsListPage } from "@/components/page/news/news-list-page";
 import { getRequestLocale } from "@/i18n/get-request-locale";
 import { parseLegacyListSegments } from "@/lib/legacy-route";
+import { buildPageMetadata } from "@/lib/metadata";
 import { getNewsList } from "@/lib/stingy-mouse-api";
+
+export const metadata: Metadata = buildPageMetadata(
+  "Deals & News",
+  "Browse the latest community-curated deals, discounts, and price drops on StingyMouse.",
+);
 
 type Props = {
   params: Promise<{ slug?: string[] }>;

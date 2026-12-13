@@ -7,6 +7,7 @@ import { Carousel, Switch } from "antd";
 import { useState } from "react";
 
 import { EChartsSurface } from "@/components/charts/echarts-surface";
+import { AppButtonLink } from "@/components/page/shared/app-button-link";
 import { useLocale } from "@/components/providers/locale-provider";
 import { PageIntro } from "@/components/page/shared/page-intro";
 import { getAppMessages } from "@/i18n/get-app-messages";
@@ -261,11 +262,13 @@ function buildPopularBarOption(
     viewsSuffix: string;
   },
 ) {
-  const ranked = sortByCount(items).slice(0, 10);
+  const ranked = sortByCount(items).slice(0, 8);
 
   if (!ranked.length) {
     return null;
   }
+
+  const ordered = [...ranked].reverse();
 
   return {
     tooltip: {
@@ -287,47 +290,40 @@ function buildPopularBarOption(
           .join("<br/>");
       },
     },
-    grid: { top: 12, right: 0, bottom: 18, left: 0 },
+    grid: { top: 8, right: 20, bottom: 20, left: 108, containLabel: false },
     xAxis: {
-      type: "category",
-      data: ranked.map((item) => resolveEntityTitle(item, messages.fallbackEntity)),
-      axisLabel: { show: false, color: "#64748b" },
-      axisTick: { show: false },
+      type: "value",
+      axisLabel: { color: "#64748b", fontSize: 11 },
+      splitLine: { lineStyle: { color: "#e5f2f1" } },
     },
     yAxis: {
-      type: "value",
-      axisLabel: { color: "#64748b" },
-      splitLine: { lineStyle: { color: "#e5f2f1" } },
+      type: "category",
+      data: ordered.map((item) => {
+        const label = resolveEntityTitle(item, messages.fallbackEntity);
+        return label.length > 16 ? `${label.slice(0, 15)}…` : label;
+      }),
+      axisLabel: { color: "#334155", fontSize: 12, fontWeight: 500 },
+      axisTick: { show: false },
+      axisLine: { lineStyle: { color: "#d8eded" } },
     },
     series: [
       {
         type: "bar",
-        barMaxWidth: 42,
-        data: ranked.map((item) => ({
+        barMaxWidth: 22,
+        data: ordered.map((item) => ({
           value: toNumber(item.count),
           entity: item,
           name: resolveEntityTitle(item, messages.fallbackEntity),
         })),
         showBackground: true,
         backgroundStyle: {
-          color: "rgba(180, 180, 180, 0.16)",
+          color: "rgba(180, 214, 214, 0.18)",
+          borderRadius: [0, 6, 6, 0],
         },
-        label: {
-          show: true,
-          position: "insideBottom",
-          rotate: 30,
-          align: "center",
-          verticalAlign: "middle",
-          distance: 48,
-          fontSize: 13,
-          color: "#e9f4ff",
-          formatter: (params: { data?: { entity?: EntityRecord; name?: string } }) =>
-            resolveEntityTitle(
-              params.data?.entity ?? {},
-              params.data?.name ?? messages.fallbackEntity,
-            ),
+        itemStyle: {
+          color: "#00a3a8",
+          borderRadius: [0, 6, 6, 0],
         },
-        itemStyle: { color: "#5d74d8" },
       },
     ],
   };
@@ -614,11 +610,26 @@ export function HomeAnalyticsSection({ data }: HomeAnalyticsSectionProps) {
     messages.macroContext.seriesFallback,
   );
 
+  const isZh = locale === "zh-Hant";
+
   return (
     <section className="space-y-8">
       <PageIntro
         title={messages.title}
-        className={heroBackgroundClass}
+        subtitle={
+          <div className="mt-4 flex flex-wrap items-center gap-3">
+            <AppButtonLink href="/news-list" type="primary" size="large">
+              {isZh ? "瀏覽全部優惠" : "Browse All Deals"}
+            </AppButtonLink>
+            <AppButtonLink href="/entity-create" size="large">
+              {isZh ? "發佈優惠" : "Post a Deal"}
+            </AppButtonLink>
+            <AppButtonLink href="/watch" size="large">
+              {isZh ? "價格追蹤" : "Price Watch"}
+            </AppButtonLink>
+          </div>
+        }
+        className={`rounded-2xl ${heroBackgroundClass}`}
         aside={
           <div className="w-full max-w-sm rounded-[1.5rem] border border-[#cceceb] bg-[radial-gradient(circle_at_top_left,rgba(255,255,255,0.98),rgba(220,248,245,0.98)_45%,rgba(214,239,255,0.98))] p-5 shadow-[0_22px_50px_rgba(0,96,107,0.12)]">
             <p className="text-[0.68rem] font-semibold uppercase tracking-[0.22em] text-[#007c83]">
@@ -725,10 +736,19 @@ export function HomeAnalyticsSection({ data }: HomeAnalyticsSectionProps) {
                 ? messages.attentionBoard.latestNewsDescription
                 : messages.attentionBoard.popularNewsDescription
             }
+            action={
+              <Link
+                href="/news-list"
+                data-nav-link="true"
+                className="inline-flex items-center gap-1 rounded-lg border border-[#d5ece9] bg-[#f5fbfb] px-3.5 py-2 text-xs font-semibold uppercase tracking-[0.14em] text-[#007c83] transition hover:border-[#9adede] hover:bg-[#eaf8f8]"
+              >
+                {isZh ? "查看全部 →" : "View all →"}
+              </Link>
+            }
           >
             {rankedNews.length > 0 ? (
               <div className="divide-y divide-slate-100">
-                {rankedNews.slice(0, 4).map((item, index) => {
+                {rankedNews.slice(0, 6).map((item, index) => {
                   const id = resolveEntityId(item, `news-${index + 1}`);
                   const title = resolveEntityTitle(item, `News ${index + 1}`);
                   const date = formatRelativeDate(resolveEntityDate(item), locale);
@@ -913,10 +933,24 @@ export function HomeAnalyticsSection({ data }: HomeAnalyticsSectionProps) {
         eyebrow={messages.calendarWatch.eyebrow}
         title={messages.calendarWatch.title}
         description={messages.calendarWatch.description}
+        action={
+          <Link
+            href="/event-list"
+            data-nav-link="true"
+            className="inline-flex items-center gap-1 rounded-lg border border-[#d5ece9] bg-[#f5fbfb] px-3.5 py-2 text-xs font-semibold uppercase tracking-[0.14em] text-[#007c83] transition hover:border-[#9adede] hover:bg-[#eaf8f8]"
+          >
+            {isZh ? "查看行事曆 →" : "View calendar →"}
+          </Link>
+        }
       >
         {data.events.length > 0 ? (
           <div className="relative overflow-hidden rounded-[1.5rem] border border-[#e3f2f1] bg-white">
-            <Carousel autoplay autoplaySpeed={10000} dots={false}>
+            <Carousel
+              autoplay={data.events.length > 1}
+              autoplaySpeed={8000}
+              arrows={data.events.length > 1}
+              dots={data.events.length > 1}
+            >
               {data.events.map((event, index) => {
                 const id = resolveEntityId(event, `event-${index + 1}`);
                 const title = resolveEntityTitle(event, `${messages.calendarWatch.eventBadge} ${index + 1}`);

@@ -1,9 +1,20 @@
+import type { Metadata } from "next";
+
+import { buildEntityMetadata } from "@/lib/metadata";
+import { getEntityDetail } from "@/lib/stingy-mouse-api";
 import { renderSiteDetailRoute } from "./route-content";
 
 type Props = {
   params: Promise<{ sid: string }>;
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { sid } = await params;
+  const entity = await getEntityDetail("site", sid, false);
+
+  return buildEntityMetadata(entity, "Store Detail", { prefix: "Store" });
+}
 
 export default async function SiteDetailRoute({ params, searchParams }: Props) {
   const { sid } = await params;

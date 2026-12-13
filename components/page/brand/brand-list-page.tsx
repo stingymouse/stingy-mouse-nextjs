@@ -70,6 +70,12 @@ export function BrandListPage({
         nextLabel={listingMessages.next}
         previousHref={previousHref}
         nextHref={nextHref}
+        currentPage={page}
+        totalPages={totalPages}
+        totalCount={totalCount}
+        buildPageHref={(targetPage) =>
+          buildLegacyListPath(config.basePath, targetPage, sort)
+        }
       >
         <EntityRatingListGrid items={items} kind="brand" emptyImageLabel={messages.brand} />
       </ListPageShell>

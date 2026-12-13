@@ -3,9 +3,10 @@ import Link from "next/link";
 import { Suspense } from "react";
 
 import { NewsListControls } from "@/components/page/news/news-list-controls";
-import { SearchPreferenceSync } from "@/components/page/search/search-client";
+import { SearchHeroForm, SearchPreferenceSync } from "@/components/page/search/search-client";
 import { EntityImage } from "@/components/page/shared/entity-image";
 import { PageIntro } from "@/components/page/shared/page-intro";
+import { PaginationBar } from "@/components/page/shared/pagination-bar";
 import { getAppMessages } from "@/i18n/get-app-messages";
 import type { SupportedLocale } from "@/i18n/locale";
 import { buildLegacySearchPath, buildLegacySearchResultsPath } from "@/lib/legacy-route";
@@ -61,22 +62,27 @@ function SearchLanding({
   locale: SupportedLocale;
 }) {
   const messages = getAppMessages(locale).search;
+  const isZh = locale === "zh-Hant";
   const catalogGroups = [
     {
       label: messages.tabs.news,
       description: messages.catalog.news,
+      href: "/news-list",
     },
     {
       label: messages.tabs.items,
       description: messages.catalog.items,
+      href: "/item-list",
     },
     {
       label: messages.tabs.sites,
       description: messages.catalog.sites,
+      href: "/site-list",
     },
     {
       label: messages.tabs.brands,
       description: messages.catalog.brands,
+      href: "/brand-list",
     },
   ];
 
@@ -93,6 +99,22 @@ function SearchLanding({
           <p className="mt-4 text-base leading-8 text-slate-600">
             {messages.intro}
           </p>
+
+          <div className="mt-6">
+            <SearchHeroForm
+              placeholder={
+                isZh
+                  ? "搜尋優惠、商品、商家或品牌…"
+                  : "Search deals, items, stores, or brands…"
+              }
+              submitLabel={isZh ? "搜尋" : "Search"}
+              minimumLength={minimumLength}
+              shortHint={messages.signals.minimum.replace(
+                "{minimum}",
+                String(minimumLength),
+              )}
+            />
+          </div>
 
           <div className="mt-6 grid gap-3 sm:grid-cols-3">
             {[
@@ -134,15 +156,17 @@ function SearchLanding({
           </h2>
           <div className="mt-6 grid gap-3">
             {catalogGroups.map((group) => (
-              <div
+              <Link
                 key={group.label}
-                className="rounded-[1.15rem] border border-slate-100 bg-white px-4 py-4"
+                href={group.href}
+                data-nav-link="true"
+                className="block rounded-[1.15rem] border border-slate-100 bg-white px-4 py-4 transition hover:border-[#9adede] hover:bg-[#fbffff]"
               >
                 <p className="text-sm font-semibold uppercase tracking-[0.18em] text-[#007c83]">
                   {group.label}
                 </p>
                 <p className="mt-2 text-sm leading-6 text-slate-600">{group.description}</p>
-              </div>
+              </Link>
             ))}
           </div>
         </div>
@@ -167,6 +191,7 @@ function SearchResultsHeader({
   locale: SupportedLocale;
 }) {
   const messages = getAppMessages(locale).search;
+  const isZh = locale === "zh-Hant";
 
   return (
     <div className="rounded-[2rem] border border-[#d9eeee] bg-[linear-gradient(135deg,#f8ffff,#ffffff_52%,#f3fbfb)] p-6 shadow-[0_20px_50px_rgba(15,23,42,0.07)]">
@@ -191,14 +216,20 @@ function SearchResultsHeader({
           </div>
         </div>
 
-        <div className="rounded-[1.2rem] border border-[#dceff0] bg-white px-4 py-3 text-sm leading-6 text-slate-600">
-          <span className="font-semibold text-slate-900">{decodedKeyword}</span>
-          {" • "}
-          <span>{messages.activeTabLabel}</span>
-          {" "}
-          <span className="font-semibold text-[#007c83]">
-            {messages.tabs[activeTab]}
-          </span>
+        <div className="w-full lg:max-w-md">
+          <SearchHeroForm
+            key={decodedKeyword}
+            initialKeyword={decodedKeyword}
+            activeTab={activeTab}
+            placeholder={
+              isZh
+                ? "搜尋優惠、商品、商家或品牌…"
+                : "Search deals, items, stores, or brands…"
+            }
+            submitLabel={isZh ? "搜尋" : "Search"}
+            minimumLength={3}
+            shortHint={messages.signals.minimum.replace("{minimum}", "3")}
+          />
         </div>
       </div>
 
@@ -282,30 +313,23 @@ function Pagination({
         : null;
 
   return (
-    <div className="mt-8 flex flex-col gap-4 border-t border-slate-100 pt-6 sm:flex-row sm:items-center sm:justify-between">
-      <p className="text-sm text-slate-500">
-        {messages.page} {bundle.page}
-        {totalPages !== null ? ` ${messages.of} ${totalPages}` : ""}
-      </p>
-      <div className="flex gap-3">
-        {previousHref ? (
-          <Link
-            href={previousHref}
-            className="border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 transition hover:border-[#9adede] hover:text-slate-900"
-          >
-            {messages.previous}
-          </Link>
-        ) : null}
-        {nextHref ? (
-          <Link
-            href={nextHref}
-            className="border border-[#00b3b3] bg-[#00b3b3] px-4 py-2 text-sm font-medium text-white transition hover:bg-[#00989b]"
-          >
-            {messages.next}
-          </Link>
-        ) : null}
-      </div>
-    </div>
+    <PaginationBar
+      pageLabel={`${messages.page} ${bundle.page}${totalPages !== null ? ` ${messages.of} ${totalPages}` : ""}`}
+      previousLabel={messages.previous}
+      nextLabel={messages.next}
+      previousHref={previousHref}
+      nextHref={nextHref}
+      currentPage={bundle.page}
+      totalPages={totalPages}
+      totalCount={bundle.totalCount}
+      buildPageHref={(targetPage) =>
+        buildLegacySearchResultsPath(keyword, tab, {
+          page: targetPage,
+          sort,
+          includeCrawled,
+        })
+      }
+    />
   );
 }
 

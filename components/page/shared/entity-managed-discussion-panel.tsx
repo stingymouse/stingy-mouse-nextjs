@@ -1,6 +1,7 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { buildLoginHref } from "@/lib/auth-redirect";
 import React from "react";
 import { App as AntdApp } from "antd";
 
@@ -188,7 +189,10 @@ export function EntityManagedDiscussionPanel({
 }: EntityManagedDiscussionPanelProps) {
   const { message } = AntdApp.useApp();
   const auth = useAuth();
+  const pathname = usePathname();
   const router = useRouter();
+  const resolvedLoginHref =
+    loginHref === "/login" ? buildLoginHref(pathname) : loginHref;
 
   const [experiences, setExperiences] = React.useState<EntityExperienceBundle | null>(
     initialExperiences,
@@ -709,7 +713,7 @@ export function EntityManagedDiscussionPanel({
         !auth.profile && !auth.loading
           ? {
               bodyText: copy.signInCard,
-              href: loginHref,
+              href: resolvedLoginHref,
               ctaLabel: copy.goToLogin,
             }
           : null

@@ -1,6 +1,9 @@
+import type { Metadata } from "next";
+
 import { SearchPage } from "@/components/page/search/search-page";
 import { getRequestLocale } from "@/i18n/get-request-locale";
 import { parseLegacySearchSegments } from "@/lib/legacy-route";
+import { buildPageMetadata } from "@/lib/metadata";
 import {
   getSearchBrandResults,
   getSearchCounts,
@@ -13,6 +16,24 @@ type Props = {
   params: Promise<{ slug?: string[] }>;
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { slug } = await params;
+  const { keyword } = parseLegacySearchSegments(slug);
+  const cleaned = (keyword || "").trim();
+
+  if (cleaned) {
+    return buildPageMetadata(
+      `Search: ${cleaned}`,
+      `Search deals, items, stores, and brands matching "${cleaned}" on StingyMouse.`,
+    );
+  }
+
+  return buildPageMetadata(
+    "Search",
+    "Search deals, tracked items, stores, and brands across StingyMouse.",
+  );
+}
 
 function readString(value: string | string[] | undefined) {
   return Array.isArray(value) ? value[0] : value;
