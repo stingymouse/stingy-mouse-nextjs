@@ -32,6 +32,7 @@ vi.mock("antd", () => {
   const Table = <T extends Record<string, unknown>>({
     dataSource = [],
     columns = [],
+    rowKey,
     expandable,
     locale,
   }: {
@@ -42,6 +43,7 @@ vi.mock("antd", () => {
       render?: (value: unknown, record: T) => React.ReactNode;
       title?: React.ReactNode;
     }>;
+    rowKey?: string | ((record: T) => string);
     expandable?: {
       expandedRowRender?: (record: T) => React.ReactNode;
     };
@@ -53,19 +55,34 @@ vi.mock("antd", () => {
 
     return (
       <div>
-        {dataSource.map((record, rowIndex) => (
-          <div key={String(record.pkey ?? rowIndex)}>
-            {columns.map((column, columnIndex) => {
-              const value = column.dataIndex ? record[column.dataIndex] : undefined;
-              return (
-                <div key={column.key ?? column.dataIndex ?? columnIndex}>
-                  {column.render ? column.render(value, record) : value == null ? null : String(value)}
-                </div>
-              );
-            })}
-            {expandable?.expandedRowRender ? <div>{expandable.expandedRowRender(record)}</div> : null}
-          </div>
-        ))}
+        {dataSource.map((record, rowIndex) => {
+          const resolvedKey =
+            typeof rowKey === "function"
+              ? rowKey(record)
+              : typeof rowKey === "string" && record[rowKey] != null
+                ? String(record[rowKey])
+                : String(record.pkey ?? rowIndex);
+
+          return (
+            <div key={resolvedKey}>
+              {columns.map((column, columnIndex) => {
+                const value = column.dataIndex ? record[column.dataIndex] : undefined;
+                return (
+                  <div key={column.key ?? column.dataIndex ?? columnIndex}>
+                    {column.render
+                      ? column.render(value, record)
+                      : value == null
+                        ? null
+                        : String(value)}
+                  </div>
+                );
+              })}
+              {expandable?.expandedRowRender ? (
+                <div>{expandable.expandedRowRender(record)}</div>
+              ) : null}
+            </div>
+          );
+        })}
       </div>
     );
   };
@@ -150,12 +167,23 @@ vi.mock("antd", () => {
     ),
     Switch: ({
       checked,
+      disabled,
       onChange,
+      "aria-label": ariaLabel,
     }: {
       checked?: boolean;
+      disabled?: boolean;
       onChange?: (value: boolean) => void;
+      "aria-label"?: string;
     }) => (
-      <button type="button" onClick={() => onChange?.(!checked)}>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={Boolean(checked)}
+        aria-label={ariaLabel}
+        disabled={disabled}
+        onClick={() => onChange?.(!checked)}
+      >
         {checked ? "on" : "off"}
       </button>
     ),
@@ -266,6 +294,329 @@ describe("AdminPageClient", () => {
 
     await waitFor(() => {
       expect(fetchBackendWithAuthMock).toHaveBeenCalledWith("/admin/requests");
+    });
+  });
+
+  it("shows loading state while auth is resolving", () => {
+    useAuthMock.mockReturnValue({ profile: null, loading: true });
+
+    render(<AdminPageClient initialTab="" />);
+
+    expect(screen.getByText(/Loading moderation tools/i)).toBeInTheDocument();
+  });
+
+  it("manages unpublished news, items, events, and requests including publish/archive/complete actions and error states", async () => {
+    useAuthMock.mockReturnValue({
+      profile: { pkey: "admin-1", Permission: { type: "admin" } },
+      loading: false,
+    });
+
+    fetchBackendWithAuthMock.mockImplementation(async (path: string) => {
+      if (path === "/news/list-unpublished") {
+        return {
+          data: [
+            { pkey: "n-1", title: "Pending Deal", created_at: "2026-05-20T12:00:00.000Z" },
+            { title: "Nameless Date", created_at: "bad-date" },
+          ],
+        };
+      }
+      if (path === "/item/list-unpublished") {
+        return {
+          data: [
+            {
+              pkey: "i-1",
+              name: "Draft Mouse",
+              media: ["https://cdn.example.com/mouse.png"],
+              created_at: "2026-05-20T12:00:00.000Z",
+            },
+            {
+              pkey: "i-2",
+              name: "No Image Item",
+            },
+          ],
+        };
+      }
+      if (path === "/event/unpublished") {
+        return {
+          data: [
+            {
+              pkey: "e-1",
+              name: "Summer Sale",
+              start_time: "2026-06-01T10:00:00.000Z",
+              User: { pkey: "u-1", name: "Alice" },
+            },
+            {
+              start_time: null,
+            },
+          ],
+        };
+      }
+      if (path.startsWith("/admin/requests")) {
+        return {
+          data: [
+            {
+              pkey: "req-1",
+              type: "brand",
+              title: "Add Brand",
+              description: "Please add brand",
+              completed: false,
+              reviewer_comment: "first",
+              User: { pkey: "u-1", name: "Alice" },
+            },
+            {
+              pkey: "req-2",
+              type: "site",
+              title: "Completed Req",
+              completed: true,
+              User: { email: "bob@example.com" },
+            },
+            {
+              pkey: "req-3",
+              type: "item",
+              title: "No User Req",
+              completed: false,
+            },
+          ],
+        };
+      }
+      return { data: {} };
+    });
+
+    render(<AdminPageClient initialTab="" />);
+
+    // News tab loads by default
+    await waitFor(() => {
+      expect(screen.getByText("Pending Deal")).toBeInTheDocument();
+    });
+    expect(screen.getByText("N/A")).toBeInTheDocument();
+
+    // Toggle include archived
+    fireEvent.click(screen.getByLabelText("Include archived"));
+    await waitFor(() => {
+      expect(fetchBackendWithAuthMock).toHaveBeenCalledWith(
+        "/news/list-unpublished",
+        expect.objectContaining({
+          body: expect.stringContaining('"archived":true'),
+        }),
+      );
+    });
+
+    // Publish, archive, and action failure on news
+    fireEvent.click(screen.getAllByRole("button", { name: "Publish" })[0]);
+    await waitFor(() => {
+      expect(fetchBackendWithAuthMock).toHaveBeenCalledWith("/admin/publish-news/n-1");
+      expect(messageSuccessMock).toHaveBeenCalledWith("News published.");
+    });
+
+    fireEvent.click(screen.getAllByRole("button", { name: "Archive" })[0]);
+    await waitFor(() => {
+      expect(fetchBackendWithAuthMock).toHaveBeenCalledWith("/admin/archive-news/n-1");
+      expect(messageSuccessMock).toHaveBeenCalledWith("News archived.");
+    });
+
+    fetchBackendWithAuthMock.mockRejectedValueOnce(new Error("action failed"));
+    fireEvent.click(screen.getAllByRole("button", { name: "Publish" })[0]);
+    await waitFor(() => {
+      expect(messageErrorMock).toHaveBeenCalledWith("The action could not be completed.");
+    });
+
+    // Switch to Items tab
+    fireEvent.click(screen.getByRole("button", { name: "Reviewing Items" }));
+    await waitFor(() => {
+      expect(screen.getByText("Draft Mouse")).toBeInTheDocument();
+    });
+    expect(screen.getByText("No image")).toBeInTheDocument();
+    expect(screen.getByText("No timestamp")).toBeInTheDocument();
+
+    fireEvent.click(screen.getAllByRole("button", { name: "Publish" })[0]);
+    await waitFor(() => {
+      expect(fetchBackendWithAuthMock).toHaveBeenCalledWith("/admin/publish-item/i-1");
+      expect(messageSuccessMock).toHaveBeenCalledWith("Item published.");
+    });
+    fireEvent.click(screen.getAllByRole("button", { name: "Archive" })[0]);
+    await waitFor(() => {
+      expect(fetchBackendWithAuthMock).toHaveBeenCalledWith("/admin/archive-item/i-1");
+      expect(messageSuccessMock).toHaveBeenCalledWith("Item archived.");
+    });
+
+    // Switch to Events tab
+    fireEvent.click(screen.getByRole("button", { name: "Events" }));
+    await waitFor(() => {
+      expect(screen.getByText("Summer Sale")).toBeInTheDocument();
+    });
+    expect(screen.getByRole("link", { name: "Alice" })).toHaveAttribute("href", "/user/u-1");
+    expect(screen.getByText("Unknown")).toBeInTheDocument();
+
+    fireEvent.click(screen.getAllByRole("button", { name: "Publish" })[0]);
+    await waitFor(() => {
+      expect(fetchBackendWithAuthMock).toHaveBeenCalledWith("/admin/publish-event/e-1");
+      expect(messageSuccessMock).toHaveBeenCalledWith("Event published.");
+    });
+    fireEvent.click(screen.getAllByRole("button", { name: "Archive" })[0]);
+    await waitFor(() => {
+      expect(fetchBackendWithAuthMock).toHaveBeenCalledWith("/admin/archive-event/e-1");
+      expect(messageSuccessMock).toHaveBeenCalledWith("Event archived.");
+    });
+
+    // Switch to Requests tab: edit comment, complete request success & error
+    fireEvent.click(screen.getByRole("button", { name: "Requests" }));
+    await waitFor(() => {
+      expect(screen.getByText("Add Brand")).toBeInTheDocument();
+    });
+    expect(screen.getByText("Completed")).toBeInTheDocument();
+    expect(screen.getByText("bob@example.com")).toBeInTheDocument();
+    expect(screen.getAllByText("No request description.").length).toBeGreaterThan(0);
+
+    const textareas = screen.getAllByPlaceholderText("Reviewer comment");
+    fireEvent.change(textareas[0], { target: { value: "Approved note" } });
+
+    const completeButtons = screen.getAllByRole("button", { name: "Mark as complete" });
+    fireEvent.click(completeButtons[0]);
+    await waitFor(() => {
+      expect(fetchBackendWithAuthMock).toHaveBeenCalledWith(
+        "/admin/complete-request",
+        expect.objectContaining({
+          method: "POST",
+          body: JSON.stringify({ pkey: "req-1", comment: "Approved note" }),
+        }),
+      );
+      expect(messageSuccessMock).toHaveBeenCalledWith("Request marked complete.");
+    });
+
+    fetchBackendWithAuthMock.mockRejectedValueOnce(new Error("complete fail"));
+    fireEvent.click(completeButtons[0]);
+    await waitFor(() => {
+      expect(messageErrorMock).toHaveBeenCalledWith("We couldn't update that request.");
+    });
+  });
+
+  it("manages users tab for admins and enforces read-only controls for moderators", async () => {
+    useAuthMock.mockReturnValue({
+      profile: { pkey: "admin-1", Permission: { type: "admin" } },
+      loading: false,
+    });
+
+    fetchBackendWithAuthMock.mockImplementation(async (path: string) => {
+      if (path === "/permission") {
+        return {
+          data: [
+            { pkey: "p-user", name: "User", type: "user" },
+            { pkey: "p-mod", type: "moderator" },
+            { pkey: "p-raw" },
+          ],
+        };
+      }
+      if (path === "/user/list") {
+        return {
+          data: [
+            {
+              pkey: "u-1",
+              name: "Alex",
+              email: "alex@example.com",
+              last_signed_in_time: "2026-05-20T12:00:00.000Z",
+              Permission: { name: "User" },
+              active: true,
+            },
+            {
+              pkey: "u-2",
+              email: "no-name@example.com",
+              active: false,
+            },
+            {
+              active: false,
+            },
+          ],
+        };
+      }
+      return { data: {} };
+    });
+
+    const { rerender } = render(<AdminPageClient initialTab="user" />);
+
+    await waitFor(() => {
+      expect(fetchBackendWithAuthMock).toHaveBeenCalledWith("/permission");
+      expect(screen.getByText("Alex")).toBeInTheDocument();
+    });
+
+    // Update user permission: success & error
+    fireEvent.click(screen.getByRole("button", { name: "p-user" }));
+    await waitFor(() => {
+      expect(fetchBackendWithAuthMock).toHaveBeenCalledWith("/user/permission/u-1/p-mod");
+      expect(messageSuccessMock).toHaveBeenCalledWith("Permission updated.");
+    });
+
+    fetchBackendWithAuthMock.mockRejectedValueOnce(new Error("perm err"));
+    fireEvent.click(screen.getByRole("button", { name: "p-user" }));
+    await waitFor(() => {
+      expect(messageErrorMock).toHaveBeenCalledWith("We couldn't update that permission.");
+    });
+
+    // Deactivate active user & activate inactive user & error
+    fireEvent.click(screen.getByRole("switch", { name: "Active status for Alex" }));
+    await waitFor(() => {
+      expect(fetchBackendWithAuthMock).toHaveBeenCalledWith("/user/deactivate/u-1");
+      expect(messageSuccessMock).toHaveBeenCalledWith("User status updated.");
+    });
+
+    fireEvent.click(screen.getByRole("switch", { name: "Active status for no-name@example.com" }));
+    await waitFor(() => {
+      expect(fetchBackendWithAuthMock).toHaveBeenCalledWith("/user/activate/u-2");
+    });
+
+    fetchBackendWithAuthMock.mockRejectedValueOnce(new Error("status err"));
+    fireEvent.click(screen.getByRole("switch", { name: "Active status for Alex" }));
+    await waitFor(() => {
+      expect(messageErrorMock).toHaveBeenCalledWith("We couldn't update that user.");
+    });
+
+    // Re-render as non-admin moderator: plain permission label, disabled switches, no /permission call
+    fetchBackendWithAuthMock.mockClear();
+    useAuthMock.mockReturnValue({
+      profile: { pkey: "mod-1", Permission: { type: "moderator" } },
+      loading: false,
+    });
+    rerender(<AdminPageClient initialTab="user" />);
+
+    await waitFor(() => {
+      expect(screen.getByText("User")).toBeInTheDocument();
+    });
+    expect(fetchBackendWithAuthMock).not.toHaveBeenCalledWith("/permission");
+    expect(screen.getByRole("switch", { name: "Active status for Alex" })).toBeDisabled();
+  });
+
+  it("displays error toasts when tab data endpoints fail to load", async () => {
+    useAuthMock.mockReturnValue({
+      profile: { pkey: "admin-1", Permission: { type: "admin" } },
+      loading: false,
+    });
+    fetchBackendWithAuthMock.mockRejectedValue(new Error("backend down"));
+
+    render(<AdminPageClient initialTab="news" />);
+
+    await waitFor(() => {
+      expect(messageErrorMock).toHaveBeenCalledWith("We couldn't load unpublished news.");
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Reviewing Items" }));
+    await waitFor(() => {
+      expect(messageErrorMock).toHaveBeenCalledWith("We couldn't load unpublished items.");
+    });
+    expect(screen.getByText("No unpublished items.")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Events" }));
+    await waitFor(() => {
+      expect(messageErrorMock).toHaveBeenCalledWith("We couldn't load unpublished events.");
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Requests" }));
+    await waitFor(() => {
+      expect(messageErrorMock).toHaveBeenCalledWith("We couldn't load requests.");
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Users" }));
+    await waitFor(() => {
+      expect(messageErrorMock).toHaveBeenCalledWith("We couldn't load users.");
+      expect(messageErrorMock).toHaveBeenCalledWith("We couldn't load permission options.");
     });
   });
 });

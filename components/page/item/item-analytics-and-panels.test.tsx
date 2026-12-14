@@ -1,0 +1,575 @@
+import React from "react";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const { pushMock, capturedCharts } = vi.hoisted(() => ({
+  pushMock: vi.fn(),
+  capturedCharts: [] as Array<{
+    option: Record<string, unknown> | null;
+    emptyMessage?: string;
+    onPointClick?: (params: unknown) => void;
+  }>,
+}));
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({
+    push: pushMock,
+    replace: vi.fn(),
+    refresh: vi.fn(),
+    prefetch: vi.fn(),
+  }),
+}));
+
+vi.mock("next/image", () => ({
+  default: ({ alt, src, className }: { alt?: string; src?: string; className?: string }) => (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img alt={alt ?? ""} src={typeof src === "string" ? src : ""} className={className} />
+  ),
+}));
+
+vi.mock("next/link", () => ({
+  default: ({
+    href,
+    children,
+    scroll: _scroll,
+    replace: _replace,
+    ...rest
+  }: React.AnchorHTMLAttributes<HTMLAnchorElement> & {
+    href: string;
+    scroll?: boolean;
+    replace?: boolean;
+  }) => {
+    void _scroll;
+    void _replace;
+    return (
+      <a href={href} {...rest}>
+        {children}
+      </a>
+    );
+  },
+}));
+
+vi.mock("@/components/charts/echarts-surface", () => ({
+  EChartsSurface: ({
+    option,
+    emptyMessage,
+    onPointClick,
+  }: {
+    option: Record<string, unknown> | null;
+    emptyMessage?: string;
+    onPointClick?: (params: unknown) => void;
+  }) => {
+    capturedCharts.push({ option, emptyMessage, onPointClick });
+    return (
+      <div data-testid="echarts-surface">
+        {option ? "chart-rendered" : emptyMessage}
+      </div>
+    );
+  },
+}));
+
+vi.mock("antd", () => ({
+  Checkbox: ({
+    checked,
+    onChange,
+    children,
+  }: {
+    checked?: boolean;
+    onChange?: (event: { target: { checked: boolean } }) => void;
+    children?: React.ReactNode;
+  }) => (
+    <label>
+      <input
+        type="checkbox"
+        checked={Boolean(checked)}
+        onChange={(event) => onChange?.({ target: { checked: event.target.checked } })}
+      />
+      {children}
+    </label>
+  ),
+  Select: ({
+    value,
+    onChange,
+    options,
+    "aria-label": ariaLabel,
+  }: {
+    value?: string;
+    onChange?: (val: string) => void;
+    options?: Array<{ value: string; label: string }>;
+    "aria-label"?: string;
+  }) => (
+    <select
+      aria-label={ariaLabel}
+      value={value ?? ""}
+      onChange={(event) => onChange?.(event.target.value)}
+    >
+      {(options ?? []).map((opt) => (
+        <option key={opt.value} value={opt.value}>
+          {opt.label}
+        </option>
+      ))}
+    </select>
+  ),
+  Switch: ({
+    checked,
+    onChange,
+    "aria-label": ariaLabel,
+  }: {
+    checked?: boolean;
+    onChange?: (checked: boolean) => void;
+    "aria-label"?: string;
+  }) => (
+    <input
+      type="checkbox"
+      role="switch"
+      aria-label={ariaLabel}
+      checked={Boolean(checked)}
+      onChange={(event) => onChange?.(event.target.checked)}
+    />
+  ),
+}));
+
+import { ItemAnalyticsSection } from "./item-analytics-section";
+import {
+  ItemNewsPanel,
+  ItemResourcesPanel,
+  buildItemPath,
+} from "./item-detail-panels";
+
+describe("ItemAnalyticsSection", () => {
+  beforeEach(() => {
+    pushMock.mockReset();
+    capturedCharts.length = 0;
+  });
+
+  it("renders empty states when entity and analytics are empty", () => {
+    render(
+      <ItemAnalyticsSection
+        entity={null}
+        analytics={{
+          itemStats: null,
+          brandStats: null,
+          recentBrandNews: [],
+          pricingRecords: [],
+        }}
+      />,
+    );
+
+    expect(screen.getByText("Item Pricing")).toBeInTheDocument();
+    expect(
+      screen.getByText("Rating comparison is not available for this item yet."),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Recent brand updates are not available yet."),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Pricing analytics are not available for this item yet."),
+    ).toBeInTheDocument();
+  });
+
+  it("builds comparison, brand news, and pricing charts, handles clicks, and toggles average/prediction", () => {
+    render(
+      <ItemAnalyticsSection
+        entity={{
+          pkey: "item-1",
+          name: "MacBook Pro",
+          Brand: { pkey: "brand-1", name: "Apple" },
+        }}
+        analytics={{
+          itemStats: {
+            objective: { _avg: { rating: 8.8 } },
+            _count: 18,
+          },
+          brandStats: {
+            brand_avg_rating: {
+              _avg: { rating: 8.2 },
+              _count: 100,
+            },
+          },
+          recentBrandNews: [
+            {
+              pkey: "news-b1",
+              created_at: "2026-01-10T10:00:00.000Z",
+              rating: { _avg: { rating: 9 } },
+            },
+            {
+              pkey: "news-b2",
+              updated_at: "2026-01-12T10:00:00.000Z",
+              rating: null,
+            },
+            {
+              pkey: "news-b3",
+              created_at: "not-a-date",
+            },
+          ],
+          pricingRecords: [
+            {
+              pkey: "news-p2",
+              start_time: "2026-01-20T00:00:00.000Z",
+              price: "1899",
+              shipping: "20",
+              incentive_amount: 50,
+            },
+            {
+              pkey: "news-p1",
+              created_at: "2026-01-01T00:00:00.000Z",
+              price: 1999,
+              shipping: 0,
+              incentive_amount: "not-a-number",
+            },
+            {
+              pkey: "news-p3",
+              start_time: "2026-01-10T00:00:00.000Z",
+              price: 1950,
+            },
+            {
+              pkey: "news-p-invalid",
+              start_time: "bad-date",
+              price: 1000,
+            },
+          ],
+        }}
+      />,
+    );
+
+    expect(screen.getByRole("link", { name: "Apple" })).toHaveAttribute(
+      "href",
+      "/brand-detail/brand-1",
+    );
+    expect(screen.getByText("MacBook Pro Pricing")).toBeInTheDocument();
+
+    expect(capturedCharts).toHaveLength(3);
+
+    // 1. Rating comparison gauge
+    const comparisonOption = capturedCharts[0]?.option as {
+      series: Array<{
+        detail: { formatter: (val: number) => string };
+        data: Array<{ value: number; name: string }>;
+      }>;
+    };
+    expect(comparisonOption.series[0].detail.formatter(4.4)).toBe("4.40");
+    expect(comparisonOption.series[0].data[0].value).toBe(4.4);
+    expect(comparisonOption.series[0].data[1].value).toBe(4.1);
+
+    // 2. Recent brand news bar chart & click handler
+    const brandNewsOption = capturedCharts[1]?.option as {
+      xAxis: { data: string[] };
+      series: Array<{ data: Array<{ value: number }> }>;
+    };
+    expect(brandNewsOption.xAxis.data).toHaveLength(3);
+    expect(brandNewsOption.xAxis.data[2]).toBe("Unknown");
+    expect(brandNewsOption.series[0].data[0].value).toBe(4.5);
+    expect(brandNewsOption.series[0].data[1].value).toBe(0);
+
+    capturedCharts[1]?.onPointClick?.({ data: { entity: { pkey: "news-b1" } } });
+    expect(pushMock).toHaveBeenCalledWith("/news-detail/news-b1");
+    capturedCharts[1]?.onPointClick?.(null);
+    capturedCharts[1]?.onPointClick?.({ data: {} });
+    expect(pushMock).toHaveBeenCalledTimes(1);
+
+    // 3. Pricing scatter + markLine + prediction line
+    const initialPricing = capturedCharts[2]?.option as {
+      tooltip: { valueFormatter: (val: number) => string };
+      yAxis: { axisLabel: { formatter: (val: number) => string } };
+      series: Array<Record<string, unknown>>;
+    };
+    expect(initialPricing.tooltip.valueFormatter(1869)).toBe("$1869.00");
+    expect(initialPricing.yAxis.axisLabel.formatter(1900)).toBe("$1900");
+    expect(initialPricing.series).toHaveLength(2);
+    expect(initialPricing.series[0].markLine).toBeDefined();
+
+    capturedCharts[2]?.onPointClick?.({ data: { entity: { pkey: "news-p1" } } });
+    expect(pushMock).toHaveBeenCalledWith("/news-detail/news-p1");
+    capturedCharts[2]?.onPointClick?.({ data: { entity: null } });
+    expect(pushMock).toHaveBeenCalledTimes(2);
+
+    // Toggle average off
+    capturedCharts.length = 0;
+    fireEvent.click(screen.getByLabelText("Show average pricing"));
+    const noAveragePricing = capturedCharts[2]?.option as {
+      series: Array<Record<string, unknown>>;
+    };
+    expect(noAveragePricing.series[0].markLine).toBeUndefined();
+    expect(noAveragePricing.series).toHaveLength(2);
+
+    // Toggle prediction off
+    capturedCharts.length = 0;
+    fireEvent.click(screen.getByLabelText("Show price prediction"));
+    const noPredictionPricing = capturedCharts[2]?.option as {
+      series: Array<Record<string, unknown>>;
+    };
+    expect(noPredictionPricing.series).toHaveLength(1);
+  });
+
+  it("maps every score tier to the expected rating icon path and handles single pricing points", () => {
+    const ratings: Array<[number, string]> = [
+      [-1, "/assets/theme-mouse/score/a1.svg"],
+      [1.2, "/assets/theme-mouse/score/b1.svg"],
+      [2.2, "/assets/theme-mouse/score/c1.svg"],
+      [3.2, "/assets/theme-mouse/score/b2.svg"],
+      [4.2, "/assets/theme-mouse/score/c2.svg"],
+      [5.2, "/assets/theme-mouse/score/b3.svg"],
+      [6.2, "/assets/theme-mouse/score/c3.svg"],
+      [7.2, "/assets/theme-mouse/score/b4.svg"],
+      [8.2, "/assets/theme-mouse/score/c4.svg"],
+      [9.2, "/assets/theme-mouse/score/b5.svg"],
+      [10, "/assets/theme-mouse/score/c5.svg"],
+    ];
+
+    for (const [rawRating, expectedIcon] of ratings) {
+      capturedCharts.length = 0;
+      const { unmount } = render(
+        <ItemAnalyticsSection
+          entity={{ pkey: "item-1", name: "Gadget" }}
+          analytics={{
+            itemStats: { _avg: { rating: rawRating }, _count: Number.NaN },
+            brandStats: null,
+            recentBrandNews: [],
+            pricingRecords: [
+              { pkey: "p1", created_at: "2026-01-01T00:00:00.000Z", price: 50 },
+            ],
+          }}
+        />,
+      );
+
+      const comparisonOption = capturedCharts[0]?.option as {
+        series: Array<{
+          detail: { rich: { ratingIcon: { backgroundColor: { image: string } } } };
+        }>;
+      };
+      expect(comparisonOption.series[0].detail.rich.ratingIcon.backgroundColor.image).toBe(
+        expectedIcon,
+      );
+
+      // Single pricing point has scatter only (no prediction line)
+      const pricingOption = capturedCharts[2]?.option as {
+        series: Array<Record<string, unknown>>;
+      };
+      expect(pricingOption.series).toHaveLength(1);
+      unmount();
+    }
+  });
+});
+
+describe("buildItemPath", () => {
+  it("builds normalized overview, tab, and paginated news paths", () => {
+    expect(buildItemPath("item 1", "overview")).toBe("/item-detail/item%201");
+    expect(buildItemPath("item-1", "discussion")).toBe("/item-detail/item-1");
+    expect(buildItemPath("item-1", "analytics")).toBe("/item-detail/item-1/analytics");
+    expect(buildItemPath("item-1", "resources")).toBe("/item-detail/item-1/resources");
+    expect(buildItemPath("item-1", "news")).toBe("/item-detail/item-1/news");
+    expect(buildItemPath("item-1", "news", 3, "popular", true)).toBe(
+      "/item-detail/item-1/news?page=3&sort=popular&includeCrawled=1",
+    );
+  });
+});
+
+describe("ItemResourcesPanel", () => {
+  it("renders empty states when latestNews, resources, and ebayCards are empty", () => {
+    render(
+      <ItemResourcesPanel
+        entityId="item-1"
+        latestNews={null}
+        latestNewsId=""
+        latestNewsPrice={null}
+        latestNewsUpdated={null}
+        resources={[]}
+        ebayCards={[]}
+      />,
+    );
+
+    expect(
+      screen.getByText("No additional resources are attached to this item yet."),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Similar listings are not available right now."),
+    ).toBeInTheDocument();
+  });
+
+  it("renders latest news, useful links, and eBay listing cards with varied price/image shapes", () => {
+    render(
+      <ItemResourcesPanel
+        entityId="item-1"
+        latestNews={{ pkey: "news-1", title: "Holiday Discount" }}
+        latestNewsId="news-1"
+        latestNewsPrice="$199.00"
+        latestNewsUpdated="2 days ago"
+        resources={[
+          { title: "Official Spec Sheet", link: "https://example.com/specs" },
+        ]}
+        ebayCards={[
+          {
+            title: "Mint Condition",
+            itemWebUrl: "https://ebay.example/1",
+            image: { imageUrl: " https://cdn.ebay.example/1.jpg " },
+            price: { value: "120.00" },
+            shippingOptions: [{ shippingCost: { value: 0 } }],
+          },
+          {
+            title: "Open Box",
+            itemWebUrl: "https://ebay.example/2",
+            media: ["https://cdn.ebay.example/2.jpg"],
+            price: { value: 95 },
+            shippingOptions: [{ shippingCost: { value: "8.50" } }],
+          },
+          {
+            price: "$45",
+          },
+          {
+            title: "Unpriced Listing",
+            itemWebUrl: "https://ebay.example/4",
+          },
+        ]}
+      />,
+    );
+
+    expect(screen.getByRole("link", { name: "Holiday Discount" })).toHaveAttribute(
+      "href",
+      "/news-detail/news-1",
+    );
+    expect(screen.getByText("$199.00")).toBeInTheDocument();
+    expect(screen.getByText("2 days ago")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "More Related News..." })).toHaveAttribute(
+      "href",
+      "/item-detail/item-1/news",
+    );
+    expect(screen.getByRole("link", { name: "Official Spec Sheet" })).toHaveAttribute(
+      "href",
+      "https://example.com/specs",
+    );
+
+    expect(screen.getByAltText("Mint Condition")).toHaveAttribute(
+      "src",
+      "https://cdn.ebay.example/1.jpg",
+    );
+    expect(screen.getByText("120.00 + Free Shipping")).toBeInTheDocument();
+    expect(screen.getByText("95 + 8.50")).toBeInTheDocument();
+    expect(screen.getByText("$45")).toBeInTheDocument();
+    expect(screen.getAllByText("No image")).toHaveLength(2);
+    expect(screen.getByTitle("Listing 3")).toHaveAttribute("href", "#");
+  });
+});
+
+describe("ItemNewsPanel", () => {
+  beforeEach(() => {
+    pushMock.mockReset();
+  });
+
+  it("renders empty state when newsList is null", () => {
+    render(<ItemNewsPanel entityId="item-1" newsList={null} currentNewsPage={1} />);
+
+    expect(
+      screen.getByText("No related news is available for this item right now."),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Page 1")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Previous" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Next" })).not.toBeInTheDocument();
+  });
+
+  it("renders populated news items, controls, and totalCount pagination", () => {
+    render(
+      <ItemNewsPanel
+        entityId="item-1"
+        currentNewsPage={2}
+        newsList={{
+          sort: "popular",
+          includeCrawled: true,
+          totalCount: 25,
+          items: [
+            {
+              pkey: "news-1",
+              title: "Best Buy Flash Sale",
+              media: ["https://cdn.example/sale.jpg"],
+              created_at: new Date().toISOString(),
+              Site: { pkey: "site-1", name: "Best Buy" },
+              rating: { _avg: { rating: 8 }, _count: 10 },
+              price: 149.99,
+              shipping: 4.99,
+            },
+            {
+              Site: { name: "No ID Store" },
+              count: "88",
+            },
+            {
+              pkey: "news-3",
+              title: "Bare News",
+            },
+          ],
+        }}
+      />,
+    );
+
+    fireEvent.change(screen.getByLabelText("Sort"), {
+      target: { value: "/item-detail/item-1/news?includeCrawled=1" },
+    });
+    expect(pushMock).toHaveBeenCalledWith(
+      "/item-detail/item-1/news?includeCrawled=1",
+      { scroll: false },
+    );
+
+    fireEvent.click(screen.getByRole("switch", { name: "Auto posted" }));
+    expect(pushMock).toHaveBeenCalledWith(
+      "/item-detail/item-1/news?sort=popular",
+      { scroll: false },
+    );
+
+    expect(screen.getByRole("link", { name: "Best Buy" })).toHaveAttribute(
+      "href",
+      "/site-detail/site-1",
+    );
+    expect(screen.getByText("No ID Store")).toBeInTheDocument();
+    expect(screen.getByText("88 views")).toBeInTheDocument();
+    expect(screen.getByText("$149.99")).toBeInTheDocument();
+    expect(screen.getByText("Shipping $4.99")).toBeInTheDocument();
+    expect(screen.getByText("News")).toBeInTheDocument();
+    expect(screen.getByText("Page 2 of 3")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Previous" })).toHaveAttribute(
+      "href",
+      "/item-detail/item-1/news?sort=popular&includeCrawled=1",
+    );
+    expect(screen.getByRole("link", { name: "Next" })).toHaveAttribute(
+      "href",
+      "/item-detail/item-1/news?page=3&sort=popular&includeCrawled=1",
+    );
+  });
+
+  it("handles last page with totalCount and full-page fallback when totalCount is null", () => {
+    const { rerender } = render(
+      <ItemNewsPanel
+        entityId="item-1"
+        currentNewsPage={2}
+        newsList={{
+          sort: "created_at",
+          includeCrawled: false,
+          totalCount: 15,
+          items: [{ pkey: "n1", title: "Last Page Item" }],
+        }}
+      />,
+    );
+
+    expect(screen.getByRole("link", { name: "Previous" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Next" })).not.toBeInTheDocument();
+
+    rerender(
+      <ItemNewsPanel
+        entityId="item-1"
+        currentNewsPage={1}
+        newsList={{
+          sort: "created_at",
+          includeCrawled: false,
+          totalCount: null,
+          items: Array.from({ length: 10 }, (_, idx) => ({
+            pkey: `n-${idx}`,
+            title: `Deal ${idx}`,
+          })),
+        }}
+      />,
+    );
+
+    expect(screen.queryByRole("link", { name: "Previous" })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Next" })).toHaveAttribute(
+      "href",
+      "/item-detail/item-1/news?page=2",
+    );
+  });
+});
