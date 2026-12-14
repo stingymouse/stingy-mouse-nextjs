@@ -522,6 +522,19 @@ describe("EventCreatePanel", () => {
     selectFilterResults.length = 0;
     uploadManagedImagesMock.mockResolvedValue([]);
     consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.spyOn(Intl, "supportedValuesOf").mockReturnValue([
+      "UTC",
+      "America/Los_Angeles",
+      "America/Denver",
+      "America/Chicago",
+      "America/New_York",
+      "America/Anchorage",
+      "Pacific/Honolulu",
+      "Europe/London",
+      "Asia/Kolkata",
+      "Asia/Tokyo",
+      "Australia/Sydney",
+    ]);
   });
 
   afterEach(() => {
