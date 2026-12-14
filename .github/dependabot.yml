@@ -25,7 +25,6 @@ updates:
         patterns:
           - "antd"
           - "@ant-design/*"
-          - "@fortawesome/*"
           - "tailwindcss"
           - "@tailwindcss/*"
           - "tailwind-merge"
@@ -37,9 +36,8 @@ updates:
           - "react"
           - "react-dom"
           - "echarts"
-          - "firebase"
+          - "@firebase/*"
           - "@aws-sdk/*"
-          - "pg"
           - "react-markdown"
           - "remark-gfm"
           - "rehype-sanitize"
