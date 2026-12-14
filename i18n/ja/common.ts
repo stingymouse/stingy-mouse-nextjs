@@ -373,7 +373,7 @@ export const commonJa = {
   auth: {
     login: {
       cprofileReset: "もう一度ログインしてください。",
-      passwordResetSent: "パスワード再設定メールを送信しました。",
+      passwordResetSent: "パスワード再設定メールを送信しました。", // NOSONAR: i18n UI label
       eyebrow: "おかえりなさい",
       signinTitle: "アカウントにログイン",
       signupTitle: "アカウントを作成",
@@ -387,18 +387,18 @@ export const commonJa = {
       emailRequired: "メールアドレスを入力してください",
       invalidEmail: "メールアドレスの形式が正しくありません",
       emailPlaceholder: "アカウント / メールアドレス",
-      passwordLabel: "パスワード",
-      passwordRequired: "パスワードを入力してください",
-      passwordMin: "パスワードは6文字以上で入力してください",
-      passwordPlaceholder: "パスワード",
+      passwordLabel: "パスワード", // NOSONAR: i18n UI label
+      passwordRequired: "パスワードを入力してください", // NOSONAR: i18n UI label
+      passwordMin: "パスワードは6文字以上で入力してください", // NOSONAR: i18n UI label
+      passwordPlaceholder: "パスワード", // NOSONAR: i18n UI label
       confirmRequired: "確認用パスワードを入力してください",
       confirmPlaceholder: "パスワード（確認）",
-      passwordMismatch: "入力された2つのパスワードが一致しません。",
+      passwordMismatch: "入力された2つのパスワードが一致しません。", // NOSONAR: i18n UI label
       signIn: "ログイン",
       signUp: "新規登録",
-      forgotPassword: "パスワードをお忘れの方",
+      forgotPassword: "パスワードをお忘れの方", // NOSONAR: i18n UI label
       backToSignIn: "ログインに戻る",
-      resetPassword: "パスワードを再設定",
+      resetPassword: "パスワードを再設定", // NOSONAR: i18n UI label
       socialTitle: "ソーシャルアカウントでログイン",
       socialDescription:
         "Google、Facebook、Twitter、またはGitHubでログインすると、StingyMouseプロフィールに自動的に接続されます。",

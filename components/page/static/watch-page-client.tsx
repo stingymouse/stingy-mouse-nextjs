@@ -1,9 +1,8 @@
 "use client";
 
-import Link from "next/link";
-
 import { useLocale } from "@/components/providers/locale-provider";
 import { PageIntro } from "@/components/page/shared/page-intro";
+import { StaticCtaBanner } from "@/components/page/static/static-cta-banner";
 import { getAppMessages } from "@/i18n/get-app-messages";
 
 export function WatchPageClient() {
@@ -67,33 +66,15 @@ export function WatchPageClient() {
         </div>
       </div>
 
-      <div className="sm-cta-banner px-6 py-8 sm:px-9">
-        <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#7adcd8]">
-          {messages.ctaEyebrow}
-        </p>
-        <h2 className="mt-2 text-2xl font-bold tracking-tight text-white sm:text-3xl">
-          {messages.ctaTitle}
-        </h2>
-        <p className="mt-3 max-w-2xl text-sm leading-7 text-[#cde7e8]">
-          {messages.ctaBody}
-        </p>
-        <div className="mt-6 flex flex-wrap gap-3">
-          <Link
-            href="/settings/news"
-            style={{ color: "#052326" }}
-            className="inline-flex h-11 items-center justify-center rounded-[var(--sm-radius-md)] bg-[#5cd9d4] px-5 text-sm font-bold transition hover:bg-[#7ae5e0]"
-          >
-            {messages.primaryCta}
-          </Link>
-          <Link
-            href="/item-list"
-            style={{ color: "#ffffff" }}
-            className="inline-flex h-11 items-center justify-center rounded-[var(--sm-radius-md)] border border-white/25 bg-white/8 px-5 text-sm font-semibold transition hover:border-white/40 hover:bg-white/14"
-          >
-            {messages.secondaryCta}
-          </Link>
-        </div>
-      </div>
+      <StaticCtaBanner
+        eyebrow={messages.ctaEyebrow}
+        title={messages.ctaTitle}
+        body={messages.ctaBody}
+        primaryHref="/settings/news"
+        primaryLabel={messages.primaryCta}
+        secondaryHref="/item-list"
+        secondaryLabel={messages.secondaryCta}
+      />
     </section>
   );
 }

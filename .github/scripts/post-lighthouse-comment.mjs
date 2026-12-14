@@ -77,8 +77,11 @@ function extractMetrics(entry) {
 export function formatRouteLabel(rawUrl) {
   if (!rawUrl) return "Home (`/home`)";
   try {
-    const pathname = new URL(rawUrl).pathname.replace(/\/+$/, "") || "/";
-    return ROUTE_LABELS.get(pathname) ?? `\`${pathname}\``;
+    let pathname = new URL(rawUrl).pathname;
+    while (pathname.length > 1 && pathname.endsWith("/")) {
+      pathname = pathname.slice(0, -1);
+    }
+    return ROUTE_LABELS.get(pathname || "/") ?? `\`${pathname || "/"}\``;
   } catch {
     return `\`${rawUrl}\``;
   }

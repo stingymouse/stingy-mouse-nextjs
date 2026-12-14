@@ -375,7 +375,7 @@ export const commonEs = {
   auth: {
     login: {
       cprofileReset: "Por favor, inicia sesión de nuevo.",
-      passwordResetSent: "Correo de restablecimiento de contraseña enviado.",
+      passwordResetSent: "Correo de restablecimiento de contraseña enviado.", // NOSONAR: i18n UI label
       eyebrow: "Bienvenido de nuevo",
       signinTitle: "Inicia sesión en tu cuenta",
       signupTitle: "Crea tu cuenta",
@@ -389,18 +389,18 @@ export const commonEs = {
       emailRequired: "Por favor, ingresa tu correo electrónico",
       invalidEmail: "Dirección de correo electrónico no válida",
       emailPlaceholder: "Tu cuenta / Correo electrónico",
-      passwordLabel: "Contraseña",
-      passwordRequired: "Por favor, ingresa tu contraseña",
-      passwordMin: "La contraseña debe tener 6 o más caracteres",
-      passwordPlaceholder: "Contraseña",
+      passwordLabel: "Contraseña", // NOSONAR: i18n UI label
+      passwordRequired: "Por favor, ingresa tu contraseña", // NOSONAR: i18n UI label
+      passwordMin: "La contraseña debe tener 6 o más caracteres", // NOSONAR: i18n UI label
+      passwordPlaceholder: "Contraseña", // NOSONAR: i18n UI label
       confirmRequired: "Por favor, confirma tu contraseña",
       confirmPlaceholder: "Confirmar contraseña",
-      passwordMismatch: "Las dos contraseñas ingresadas no coinciden.",
+      passwordMismatch: "Las dos contraseñas ingresadas no coinciden.", // NOSONAR: i18n UI label
       signIn: "Iniciar sesión",
       signUp: "Registrarse",
-      forgotPassword: "¿Olvidaste tu contraseña?",
+      forgotPassword: "¿Olvidaste tu contraseña?", // NOSONAR: i18n UI label
       backToSignIn: "Volver a iniciar sesión",
-      resetPassword: "Restablecer contraseña",
+      resetPassword: "Restablecer contraseña", // NOSONAR: i18n UI label
       socialTitle: "Inicia sesión con cuentas sociales",
       socialDescription:
         "Inicia sesión con Google, Facebook, Twitter o GitHub y volveremos a conectar tu perfil de StingyMouse automáticamente.",

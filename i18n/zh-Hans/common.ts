@@ -372,7 +372,7 @@ export const commonZhHans = {
   auth: {
     login: {
       cprofileReset: "请重新登录。",
-      passwordResetSent: "密码重置邮件已发送。",
+      passwordResetSent: "密码重置邮件已发送。", // NOSONAR: i18n UI label
       eyebrow: "欢迎回来",
       signinTitle: "登录你的账号",
       signupTitle: "创建你的账号",
@@ -386,18 +386,18 @@ export const commonZhHans = {
       emailRequired: "请输入你的电子邮箱",
       invalidEmail: "电子邮箱格式无效",
       emailPlaceholder: "账号 / 电子邮箱",
-      passwordLabel: "密码",
-      passwordRequired: "请输入你的密码",
-      passwordMin: "密码长度至少为 6 个字符",
-      passwordPlaceholder: "密码",
+      passwordLabel: "密码", // NOSONAR: i18n UI label
+      passwordRequired: "请输入你的密码", // NOSONAR: i18n UI label
+      passwordMin: "密码长度至少为 6 个字符", // NOSONAR: i18n UI label
+      passwordPlaceholder: "密码", // NOSONAR: i18n UI label
       confirmRequired: "请再次确认你的密码",
       confirmPlaceholder: "确认密码",
-      passwordMismatch: "两次输入的密码不一致。",
+      passwordMismatch: "两次输入的密码不一致。", // NOSONAR: i18n UI label
       signIn: "登录",
       signUp: "注册",
-      forgotPassword: "忘记密码",
+      forgotPassword: "忘记密码", // NOSONAR: i18n UI label
       backToSignIn: "返回登录",
-      resetPassword: "重置密码",
+      resetPassword: "重置密码", // NOSONAR: i18n UI label
       socialTitle: "使用社交账号登录",
       socialDescription:
         "你可以使用 Google、Facebook、Twitter 或 GitHub 登录，我们会自动关联你的 StingyMouse 个人资料。",
