@@ -12,6 +12,7 @@ import {
 import React from "react";
 
 import { ItemDetailPage } from "@/components/page/item/item-detail-page";
+import { htmlToPlainText } from "@/components/page/item/item-save-page-client.helpers";
 import {
   ItemAssociationsSection,
   ItemBasicsSection,
@@ -159,23 +160,6 @@ function mergeLookupOptions(current: LookupOption[], incoming: LookupOption[]) {
 
 function looksLikeHtml(value: string) {
   return /<\/?[a-z][\s\S]*>/i.test(value);
-}
-
-function htmlToPlainText(value: string) {
-  const withBreaks = value
-    .replaceAll(/<br\s*\/?>/gi, "\n")
-    .replaceAll(/<\/p>\s*<p[^>]*>/gi, "\n\n")
-    .replaceAll(/<\/div>\s*<div[^>]*>/gi, "\n");
-  const withoutTags = withBreaks.replaceAll(/<[^>]+>/g, "");
-
-  return withoutTags
-    .replaceAll("&nbsp;", " ")
-    .replaceAll("&amp;", "&")
-    .replaceAll("&lt;", "<")
-    .replaceAll("&gt;", ">")
-    .replaceAll("&quot;", "\"")
-    .replaceAll("&#39;", "'")
-    .trim();
 }
 
 function sanitizeString(value: unknown) {
