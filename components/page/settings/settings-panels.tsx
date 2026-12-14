@@ -1111,10 +1111,7 @@ export function SettingsRequestsPanel({
               title: "Action",
               key: "action",
               render: (_value: unknown, record: RequestRecord) => (
-                <div
-                  className="flex items-center gap-2"
-                  onClick={(event) => event.stopPropagation()}
-                >
+                <div className="flex items-center gap-2">
                   <Tooltip title="Complete request">
                     <Button
                       type="text"
@@ -1122,11 +1119,14 @@ export function SettingsRequestsPanel({
                       icon={<CheckOutlined />}
                       disabled={String(record.status ?? "").trim().toLowerCase() !== "pending"}
                       loading={requestActionId === record.pkey}
-                      onClick={() => void onReviewRequestAction(
-                        record,
-                        "accepted",
-                        "Request marked as accepted.",
-                      )}
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        void onReviewRequestAction(
+                          record,
+                          "accepted",
+                          "Request marked as accepted.",
+                        );
+                      }}
                     />
                   </Tooltip>
                   <Popconfirm
@@ -1134,11 +1134,14 @@ export function SettingsRequestsPanel({
                     okText="Deny"
                     cancelText="Cancel"
                     disabled={String(record.status ?? "").trim().toLowerCase() !== "pending"}
-                    onConfirm={() => onReviewRequestAction(
-                      record,
-                      "denied",
-                      "Request denied.",
-                    )}
+                    onConfirm={(event) => {
+                      event?.stopPropagation();
+                      return onReviewRequestAction(
+                        record,
+                        "denied",
+                        "Request denied.",
+                      );
+                    }}
                   >
                     <Tooltip title="Deny request">
                       <Button
@@ -1148,6 +1151,7 @@ export function SettingsRequestsPanel({
                         icon={<CloseOutlined />}
                         disabled={String(record.status ?? "").trim().toLowerCase() !== "pending"}
                         loading={requestActionId === record.pkey}
+                        onClick={(event) => event.stopPropagation()}
                       />
                     </Tooltip>
                   </Popconfirm>
@@ -1311,20 +1315,19 @@ export function SettingsUsersPanel({
             title: "Action",
             key: "action",
             render: (_value: unknown, record) => (
-              <div onClick={(event) => event.stopPropagation()}>
-                <Select
-                  value={resolveCurrentPermissionPkey(record) ?? undefined}
-                  placeholder="Set permission"
-                  style={{ width: 180 }}
-                  loading={permissionActionId === record.pkey}
-                  disabled={isPermissionChangeDisabled(record)}
-                  options={permissionOptions.map((option) => ({
-                    label: option.name ?? option.type ?? option.pkey,
-                    value: option.pkey,
-                  }))}
-                  onChange={(value) => void onPermissionChange(record, value)}
-                />
-              </div>
+              <Select
+                value={resolveCurrentPermissionPkey(record) ?? undefined}
+                placeholder="Set permission"
+                style={{ width: 180 }}
+                loading={permissionActionId === record.pkey}
+                disabled={isPermissionChangeDisabled(record)}
+                options={permissionOptions.map((option) => ({
+                  label: option.name ?? option.type ?? option.pkey,
+                  value: option.pkey,
+                }))}
+                onClick={(event) => event.stopPropagation()}
+                onChange={(value) => void onPermissionChange(record, value)}
+              />
             ),
           },
         ]}

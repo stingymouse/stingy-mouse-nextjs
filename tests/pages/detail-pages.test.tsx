@@ -160,6 +160,14 @@ describe("Entity & user detail pages", () => {
       }),
     );
     expect(screen.getByRole("heading", { name: /sample item/i })).toBeInTheDocument();
+
+    renderWithShell(
+      await ItemDetailRoute({
+        params: Promise.resolve({ iid: "item-1" }),
+        searchParams: Promise.resolve({ page: "2" }),
+      }),
+    );
+    expect(screen.getAllByRole("heading", { name: /sample item/i })).toHaveLength(2);
   });
 
   it("renders /site-detail/[sid]", async () => {
@@ -170,6 +178,14 @@ describe("Entity & user detail pages", () => {
       }),
     );
     expect(screen.getByRole("heading", { name: /sample site/i })).toBeInTheDocument();
+
+    renderWithShell(
+      await SiteDetailRoute({
+        params: Promise.resolve({ sid: "site-1" }),
+        searchParams: Promise.resolve({ page: "2" }),
+      }),
+    );
+    expect(screen.getAllByRole("heading", { name: /sample site/i })).toHaveLength(2);
   });
 
   it("renders /brand-detail/[bid]", async () => {

@@ -113,7 +113,7 @@ function normalizeChartDateValue(value: string | null) {
   }
 
   const utcLikeValue =
-    /[zZ]|[+-]\d{2}:?\d{2}$/.test(mysqlLikeValue) ? mysqlLikeValue : `${mysqlLikeValue}Z`;
+    /(?:[zZ]|[+-]\d{2}:?\d{2})$/.test(mysqlLikeValue) ? mysqlLikeValue : `${mysqlLikeValue}Z`;
   const utcLikeDate = new Date(utcLikeValue);
   if (!Number.isNaN(utcLikeDate.getTime())) {
     return utcLikeDate.toISOString();

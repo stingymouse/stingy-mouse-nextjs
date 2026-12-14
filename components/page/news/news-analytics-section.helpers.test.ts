@@ -42,6 +42,8 @@ describe("news-analytics-section helpers", () => {
       /^2026-05-21T\d{2}:30:00\.000Z$/,
     );
     expect(normalizeChartDateValue("not-a-date")).toBeNull();
+    expect(normalizeChartDateValue("not-a-dateZ")).toBeNull();
+    expect(normalizeChartDateValue("not-a-date+08:00")).toBeNull();
     expect(formatCurrency(199)).toBe("$199");
     expect(formatCurrency(199.5)).toBe("$199.50");
     expect(formatCurrency(-15)).toBe("-$15");

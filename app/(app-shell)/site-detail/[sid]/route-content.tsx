@@ -23,7 +23,7 @@ function readString(value: string | string[] | undefined) {
 }
 
 function parsePositiveInt(value: string | undefined, fallback = 1) {
-  const parsed = value ? Number.parseInt(value, 10) : NaN;
+  const parsed = value ? Number.parseInt(value, 10) : Number.NaN;
   return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
 }
 

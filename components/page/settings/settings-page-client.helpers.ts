@@ -160,43 +160,80 @@ function inferRequestAction(request: RequestRecordLike) {
   return null;
 }
 
-function extractEntityDisplayName(description: string | undefined) {
+function readPrefixedLineValue(
+  description: string | undefined,
+  prefix: string,
+  caseInsensitive = false,
+): string | null {
   if (!description) {
     return null;
   }
 
-  const entityMatch = description.match(/^Entity:\s*(.+)$/m);
-  if (!entityMatch?.[1]?.trim()) {
-    return null;
+  const normalizedPrefix = caseInsensitive ? prefix.toLowerCase() : prefix;
+  for (const rawLine of description.split(/\r?\n/)) {
+    const candidate = caseInsensitive ? rawLine.toLowerCase() : rawLine;
+    if (candidate.startsWith(normalizedPrefix)) {
+      const value = rawLine.slice(prefix.length).trim();
+      if (value) {
+        return value;
+      }
+    }
   }
 
-  return entityMatch[1].trim();
+  return null;
+}
+
+function replacePrefixedLine(
+  description: string,
+  prefix: string,
+  replacement: string,
+): string {
+  const lines = description.split("\n");
+  for (let index = 0; index < lines.length; index += 1) {
+    const rawLine = lines[index];
+    const hasCarriageReturn = rawLine.endsWith("\r");
+    const line = hasCarriageReturn ? rawLine.slice(0, -1) : rawLine;
+    if (line.startsWith(prefix) && line.slice(prefix.length).trim().length > 0) {
+      lines[index] = hasCarriageReturn ? `${replacement}\r` : replacement;
+      break;
+    }
+  }
+
+  return lines.join("\n");
+}
+
+function extractEntityDisplayName(description: string | undefined) {
+  return readPrefixedLineValue(description, "Entity:");
 }
 
 function parseRequestKindLine(description: string | undefined) {
-  if (!description) {
+  const rawValue = readPrefixedLineValue(description, "Request kind:", true);
+  if (!rawValue) {
     return null;
   }
 
-  const match = description.match(/^Request kind:\s*(create|update)\s+([a-z_ -]+)$/im);
-  if (!match) {
+  const firstSpace = rawValue.search(/\s/);
+  if (firstSpace <= 0) {
+    return null;
+  }
+
+  const action = rawValue.slice(0, firstSpace).toLowerCase();
+  const entityType = rawValue.slice(firstSpace).trim().toLowerCase();
+  if (
+    (action !== "create" && action !== "update") ||
+    !/^[a-z_ -]+$/.test(entityType)
+  ) {
     return null;
   }
 
   return {
-    action: match[1].toLowerCase() as "create" | "update",
-    entityType: match[2].trim().toLowerCase(),
+    action: action as "create" | "update",
+    entityType,
   };
 }
 
 function readLabeledRequestValue(description: string | undefined, label: string) {
-  if (!description) {
-    return null;
-  }
-
-  const escapedLabel = label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const match = description.match(new RegExp(`^${escapedLabel}:\\s*(.+)$`, "m"));
-  return match?.[1]?.trim() || null;
+  return readPrefixedLineValue(description, `${label}:`);
 }
 
 function isRequestMetadataLine(line: string) {
@@ -296,10 +333,8 @@ export function parseRequestEntityReference(
     return null;
   }
 
-  const typeMatch = description.match(/^Entity type:\s*(.+)$/m);
-  const idMatch = description.match(/^Entity id:\s*(.+)$/m);
-  const rawKind = typeMatch?.[1]?.trim().toLowerCase();
-  const entityId = idMatch?.[1]?.trim();
+  const rawKind = readPrefixedLineValue(description, "Entity type:")?.toLowerCase();
+  const entityId = readPrefixedLineValue(description, "Entity id:");
 
   if (!rawKind || !entityId) {
     return null;
@@ -329,10 +364,27 @@ export function replaceRequestEntityReference(
     return description;
   }
 
-  return description.replace(
-    /^Entity type:\s*.+$\nEntity id:\s*.+$/m,
-    `Entity: ${entityTitle}`,
-  );
+  const lines = description.split("\n");
+  for (let index = 0; index < lines.length - 1; index += 1) {
+    const firstLine = lines[index].replace(/\r$/, "");
+    const secondLine = lines[index + 1].replace(/\r$/, "");
+    if (
+      firstLine.startsWith("Entity type:") &&
+      firstLine.slice("Entity type:".length).trim().length > 0 &&
+      secondLine.startsWith("Entity id:") &&
+      secondLine.slice("Entity id:".length).trim().length > 0
+    ) {
+      const hasCarriageReturn = lines[index + 1].endsWith("\r");
+      lines.splice(
+        index,
+        2,
+        hasCarriageReturn ? `Entity: ${entityTitle}\r` : `Entity: ${entityTitle}`,
+      );
+      return lines.join("\n");
+    }
+  }
+
+  return description;
 }
 
 export function parseRequestRelatedIds(description: string | undefined): RequestRelatedIds {
@@ -340,12 +392,9 @@ export function parseRequestRelatedIds(description: string | undefined): Request
     return { brandId: null, familyId: null };
   }
 
-  const brandMatch = description.match(/^Brand id:\s*(.+)$/m);
-  const familyMatch = description.match(/^Family id:\s*(.+)$/m);
-
   return {
-    brandId: brandMatch?.[1]?.trim() || null,
-    familyId: familyMatch?.[1]?.trim() || null,
+    brandId: readPrefixedLineValue(description, "Brand id:"),
+    familyId: readPrefixedLineValue(description, "Family id:"),
   };
 }
 
@@ -363,15 +412,17 @@ export function replaceRequestRelatedNames(
   let nextDescription = description;
 
   if (options.brandName) {
-    nextDescription = nextDescription.replace(
-      /^Brand id:\s*.+$/m,
+    nextDescription = replacePrefixedLine(
+      nextDescription,
+      "Brand id:",
       `Brand: ${options.brandName}`,
     );
   }
 
   if (options.familyName) {
-    nextDescription = nextDescription.replace(
-      /^Family id:\s*.+$/m,
+    nextDescription = replacePrefixedLine(
+      nextDescription,
+      "Family id:",
       `Family: ${options.familyName}`,
     );
   }
@@ -386,16 +437,15 @@ export function parseDirectRequestEntityReference(
     return null;
   }
 
-  const patterns: Array<{ kind: EntityKind; pattern: RegExp }> = [
-    { kind: "brand", pattern: /^Brand id:\s*(.+)$/m },
-    { kind: "site", pattern: /^Site id:\s*(.+)$/m },
-    { kind: "item", pattern: /^Item id:\s*(.+)$/m },
-    { kind: "news", pattern: /^News id:\s*(.+)$/m },
+  const prefixes: Array<{ kind: EntityKind; prefix: string }> = [
+    { kind: "brand", prefix: "Brand id:" },
+    { kind: "site", prefix: "Site id:" },
+    { kind: "item", prefix: "Item id:" },
+    { kind: "news", prefix: "News id:" },
   ];
 
-  for (const entry of patterns) {
-    const match = description.match(entry.pattern);
-    const entityId = match?.[1]?.trim();
+  for (const entry of prefixes) {
+    const entityId = readPrefixedLineValue(description, entry.prefix);
     if (entityId) {
       return {
         kind: entry.kind,
@@ -425,8 +475,9 @@ export function replaceDirectRequestEntityReference(
           ? "Item"
           : "News";
 
-  return description.replace(
-    new RegExp(`^${label} id:\\s*.+$`, "m"),
+  return replacePrefixedLine(
+    description,
+    `${label} id:`,
     `${label}: ${entityTitle}`,
   );
 }
