@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { getCommonMessages } from "@/i18n/get-common-messages";
 import {
@@ -9,6 +9,7 @@ import {
   buildSiteRequestDraft,
   canOpenRequestDraftEditor,
   classifyPermissionRecord,
+  enrichRequestsWithEntityNames,
   formatRequestDisplayTitle,
   formatRequestStatusLabel,
   formatTabLabel,
@@ -23,6 +24,7 @@ import {
   replaceDirectRequestEntityReference,
   replaceRequestEntityReference,
   replaceRequestRelatedNames,
+  resolvePermissionDisplayName,
   resolveRequestEditorInitialId,
   summarizeRequestRecord,
 } from "./settings-page-client.helpers";
@@ -297,6 +299,407 @@ describe("settings-page-client helpers", () => {
       action: null,
       entityType: null,
       entityName: null,
+    });
+  });
+
+  it("covers permission classification, display names, state matching, counts, and boolean parsing", () => {
+    expect(classifyPermissionRecord(null)).toBe("user");
+    expect(classifyPermissionRecord({ pkey: "role-moderator" })).toBe("moderator");
+    expect(classifyPermissionRecord({ type: "member", name: "Standard" })).toBe("user");
+
+    expect(resolvePermissionDisplayName({ name: "Moderator", type: "mod" })).toBe("Moderator");
+    expect(resolvePermissionDisplayName({ name: "   ", type: "reviewer" })).toBe("reviewer");
+    expect(resolvePermissionDisplayName(null)).toBe("User");
+    expect(resolvePermissionDisplayName({}, "Guest")).toBe("Guest");
+
+    const states = [
+      { pkey: "ca", name: "California" },
+      { pkey: "ny", name: "New York" },
+    ];
+    expect(normalizeStateValue(null, states)).toBeNull();
+    expect(normalizeStateValue("ny", states)).toBe("ny");
+    expect(normalizeStateValue("Texas", states)).toBe("Texas");
+
+    expect(readBooleanLike(null, "enabled")).toBe(false);
+    expect(readBooleanLike({ enabled: true }, "enabled")).toBe(true);
+    expect(readBooleanLike({ enabled: 1 }, "enabled")).toBe(true);
+    expect(readBooleanLike({ enabled: 0 }, "enabled")).toBe(false);
+
+    expect(readTotalCount(null)).toBeNull();
+    expect(readTotalCount({ totalCount: 15 })).toBe(15);
+    expect(readTotalCount({ totalCount: Number.POSITIVE_INFINITY })).toBeNull();
+    expect(readTotalCount({ totalCount: "not-a-number" })).toBeNull();
+    expect(readTotalCount({ totalCount: {} })).toBeNull();
+
+    expect(formatTabLabel("Requests", null)).toBe("Requests");
+    expect(formatTabLabel("Requests")).toBe("Requests");
+
+    expect(normalizeRequestEntityKind("news")).toBe("news");
+    expect(normalizeRequestEntityKind("item")).toBe("item");
+    expect(normalizeRequestEntityKind("site")).toBe("site");
+    expect(normalizeRequestEntityKind("event")).toBe("event");
+    expect(normalizeRequestEntityKind("other")).toBeNull();
+    expect(normalizeRequestEntityKind(null)).toBeNull();
+  });
+
+  it("covers all request summary, title formatting, href, status, and editor id branches", () => {
+    expect(
+      summarizeRequestRecord({
+        type: "brand",
+        title: "Request to create: Acme",
+      }),
+    ).toEqual({
+      action: "create",
+      entityType: "brand",
+      entityName: null,
+    });
+    expect(
+      summarizeRequestRecord({
+        type: "site",
+        title: "Request to change: Amazon",
+      }),
+    ).toEqual({
+      action: "change",
+      entityType: "site",
+      entityName: null,
+    });
+    expect(
+      summarizeRequestRecord({
+        type: "event",
+        target_id: "event-1",
+      }),
+    ).toEqual({
+      action: "change",
+      entityType: "event",
+      entityName: null,
+    });
+    expect(
+      summarizeRequestRecord({
+        description: "Request kind: update brand",
+      }),
+    ).toEqual({
+      action: "update",
+      entityType: "brand",
+      entityName: null,
+    });
+    expect(
+      summarizeRequestRecord({
+        description: "Request kind: create bad!type",
+      }),
+    ).toEqual({
+      action: null,
+      entityType: null,
+      entityName: null,
+    });
+    expect(
+      summarizeRequestRecord({
+        type: "custom",
+      }),
+    ).toEqual({
+      action: null,
+      entityType: "custom",
+      entityName: null,
+    });
+
+    expect(
+      formatRequestDisplayTitle(
+        {
+          type: "item",
+          entity_id: "item-1",
+        },
+        settingsMessages,
+      ),
+    ).toBe("Change item");
+    expect(
+      formatRequestDisplayTitle(
+        {
+          description: "Request kind: create brand",
+          title: "   ",
+        },
+        settingsMessages,
+      ),
+    ).toBe("Create brand");
+    expect(
+      formatRequestDisplayTitle(
+        {
+          description: "Request kind: create brand",
+          title: "Add Acme",
+        },
+        settingsMessages,
+      ),
+    ).toBe("Add Acme");
+    expect(
+      formatRequestDisplayTitle(
+        {
+          description: "Request kind: update site",
+        },
+        settingsMessages,
+      ),
+    ).toBe("Update site");
+    expect(
+      formatRequestDisplayTitle(
+        {
+          description: "Request kind: update site",
+          title: "Update Amazon",
+        },
+        settingsMessages,
+      ),
+    ).toBe("Update Amazon");
+    expect(formatRequestDisplayTitle({}, settingsMessages)).toBe(settingsMessages.requests.noTitle);
+    expect(formatRequestDisplayTitle({ title: "General note" }, settingsMessages)).toBe(
+      "General note",
+    );
+
+    expect(buildRequestEntityHref({ display_type: "item", entity_id: "i-1" })).toBe(
+      "/item-detail/i-1",
+    );
+    expect(buildRequestEntityHref({ display_type: "site", target_id: "s-1" })).toBe(
+      "/site-detail/s-1",
+    );
+    expect(buildRequestEntityHref({ type: "brand", entity_id: "b-1" })).toBe("/brand-detail/b-1");
+    expect(buildRequestEntityHref({ type: "event", entity_id: "e-1" })).toBe(
+      "/event-list/view/e-1",
+    );
+    expect(buildRequestEntityHref({ type: "other", entity_id: "x-1" })).toBeNull();
+    expect(buildRequestEntityHref({ type: "news" })).toBeNull();
+
+    expect(canOpenRequestDraftEditor({ display_type: "news", display_action: "update" })).toBe(true);
+    expect(canOpenRequestDraftEditor({ display_type: "item", display_action: "change" })).toBe(true);
+    expect(canOpenRequestDraftEditor({ display_type: "site", display_action: "create" })).toBe(true);
+    expect(canOpenRequestDraftEditor({ display_type: "event", display_action: "create" })).toBe(false);
+    expect(canOpenRequestDraftEditor({ display_type: "item", display_action: null })).toBe(false);
+
+    expect(formatRequestStatusLabel({ status: "accepted" }, settingsMessages)).toBe(
+      settingsMessages.requests.accepted,
+    );
+    expect(formatRequestStatusLabel({ status: null }, settingsMessages)).toBe(
+      settingsMessages.requests.pending,
+    );
+
+    expect(resolveRequestEditorInitialId({ entity_id: "e-1" }, "item")).toBe("e-1");
+    expect(resolveRequestEditorInitialId({ target_id: "t-1" }, "brand")).toBe("t-1");
+    expect(
+      resolveRequestEditorInitialId(
+        { raw_description: "Entity type: site\nEntity id: s-2" },
+        "site",
+      ),
+    ).toBe("s-2");
+    expect(
+      resolveRequestEditorInitialId(
+        { description: "Entity type: item\nEntity id: i-2" },
+        "brand",
+      ),
+    ).toBeNull();
+    expect(resolveRequestEditorInitialId({ description: "No ids here" }, "news")).toBeNull();
+  });
+
+  it("covers draft builders with fallback values, invalid resources, (none) placeholders, and inline bodies", () => {
+    const fallbackItemDraft = buildItemRequestDraft({
+      title: "Create item request: Fallback Item",
+      raw_description: [
+        "Rating: not-a-number",
+        "Year: 2025",
+        "Barcode type: UPC",
+        "Barcode: 0123456789",
+        "Images: (none)",
+        "Resources: {invalid json",
+        "Body line after metadata without blank separator",
+      ].join("\n"),
+    });
+    expect(fallbackItemDraft).toEqual({
+      name: "Fallback Item",
+      rating: 3,
+      year: 2025,
+      model: "",
+      scraping: false,
+      barcode_type: "UPC",
+      barcode: "0123456789",
+      description: "Body line after metadata without blank separator",
+      brand: undefined,
+      family: undefined,
+      resources: [],
+      images: [],
+    });
+
+    const noneItemDraft = buildItemRequestDraft({
+      title: "Plain title",
+      description: [
+        "Barcode type: (none)",
+        "Barcode: (none)",
+        'Resources: {"not":"an array"}',
+        "",
+        "   ",
+      ].join("\n"),
+    });
+    expect(noneItemDraft).toMatchObject({
+      name: "Plain title",
+      barcode_type: undefined,
+      barcode: undefined,
+      resources: [],
+      description: "",
+    });
+    expect(buildItemRequestDraft({}).name).toBe("");
+
+    expect(
+      buildSiteRequestDraft({
+        title: "Create site request: Target",
+        raw_description: [
+          "URL: (none)",
+          "Wiki query title: (none)",
+          "Image: (none)",
+        ].join("\n"),
+      }),
+    ).toEqual({
+      name: "Target",
+      url: "",
+      wiki_query_title: "",
+      image: null,
+    });
+
+    expect(
+      buildNewsRequestDraft({
+        title: "Create news request: Deal Title",
+        raw_description: [
+          "URL: https://example.com/fallback-url",
+          "Incentive details: (none)",
+        ].join("\n"),
+      }),
+    ).toMatchObject({
+      title: "Deal Title",
+      link: "https://example.com/fallback-url",
+      price: "",
+      shipping: "",
+      rating: 4,
+      timed: false,
+      incentive_amount: "0",
+      incentive_info: "",
+      images: [],
+      description: "",
+    });
+
+    expect(
+      buildNewsRequestDraft({
+        description: "Link: (none)",
+      }).link,
+    ).toBe("");
+
+    expect(
+      replaceRequestEntityReference("Entity type: news\nEntity id: n-1", null),
+    ).toBe("Entity type: news\nEntity id: n-1");
+    expect(
+      replaceDirectRequestEntityReference("Site id: s-1", null, "Amazon"),
+    ).toBe("Site id: s-1");
+    expect(
+      replaceRequestRelatedNames("Brand id: b-1\nFamily id: f-1", {}),
+    ).toBe("Brand id: b-1\nFamily id: f-1");
+    expect(parseRequestEntityReference("Entity type: event\nEntity id: ev-1")).toEqual({
+      kind: "event",
+      entityId: "ev-1",
+    });
+    expect(parseRequestEntityReference("Entity type: brand\nEntity id: br-1")).toEqual({
+      kind: "brand",
+      entityId: "br-1",
+    });
+    expect(parseRequestEntityReference("Entity type: site\nEntity id: st-1")).toEqual({
+      kind: "site",
+      entityId: "st-1",
+    });
+    expect(parseRequestEntityReference("Entity type: news\nEntity id: nw-1")).toEqual({
+      kind: "news",
+      entityId: "nw-1",
+    });
+  });
+
+  it("enriches requests across entity references, failed family lookups, empty lookups, and display title fallbacks", async () => {
+    const unwrapBackendData = <T,>(payload: T | { data?: T } | null): T | null =>
+      payload && typeof payload === "object" && "data" in payload
+        ? ((payload as { data?: T }).data ?? null)
+        : (payload as T | null);
+
+    const noLookupFetch = vi.fn();
+    const emptyLookupResult = await enrichRequestsWithEntityNames(
+      [
+        { pkey: "req-create-no-title", description: "Request kind: create item" },
+        { pkey: "req-update-no-title", description: "Request kind: update site" },
+        { pkey: "req-update-with-title", title: "Refresh Site", description: "Request kind: update site" },
+        { pkey: "req-plain-empty" },
+      ],
+      {
+        fetchBackendWithAuth: noLookupFetch,
+        unwrapBackendData,
+        resolveEntityId: (entity, fallback = "") =>
+          typeof entity.pkey === "string" ? entity.pkey : fallback,
+        resolveEntityTitle: (entity, fallback) =>
+          typeof entity.name === "string" ? entity.name : fallback,
+      },
+    );
+
+    expect(noLookupFetch).not.toHaveBeenCalled();
+    expect(emptyLookupResult.map((r) => r.display_title)).toEqual([
+      "Create item",
+      "Update site",
+      "Refresh Site",
+      "Untitled request",
+    ]);
+
+    const fetchWithEdgeCases = vi.fn().mockImplementation(async (path: string) => {
+      if (path === "/search/type-pkeys") {
+        return {
+          data: [
+            { type: "news", pkey: "news-1", entity: { pkey: "news-1", name: "Big Sale" } },
+            { type: "brand", pkey: "brand-missing", entity: null },
+            { type: undefined, pkey: "skip-me", entity: { pkey: "skip-me", name: "Skip" } },
+          ],
+        };
+      }
+      if (path === "/brand/families/brand-fail") {
+        throw new Error("families failed");
+      }
+      if (path === "/brand/families/brand-missing") {
+        return { data: [{ pkey: "other-family", name: "Other" }] };
+      }
+      return { data: [] };
+    });
+
+    const enriched = await enrichRequestsWithEntityNames(
+      [
+        {
+          pkey: "req-entity-ref",
+          description: "Entity type: news\nEntity id: news-1\nMore details",
+        },
+        {
+          pkey: "req-change-unresolved",
+          type: "brand",
+          target_id: "brand-missing",
+          description: "Brand id: brand-missing\nFamily id: fam-unknown",
+        },
+        {
+          pkey: "req-family-error",
+          description: "Brand id: brand-fail\nFamily id: fam-1",
+          title: "Custom Brand Request",
+        },
+      ],
+      {
+        fetchBackendWithAuth: fetchWithEdgeCases,
+        unwrapBackendData,
+        resolveEntityId: (entity, fallback = "") =>
+          typeof entity.pkey === "string" ? entity.pkey : fallback,
+        resolveEntityTitle: (entity, fallback) =>
+          typeof entity.name === "string" ? entity.name : fallback,
+      },
+    );
+
+    expect(enriched[0]).toMatchObject({
+      display_title: "Change news: Big Sale",
+      description: "Entity: Big Sale\nMore details",
+    });
+    expect(enriched[1]).toMatchObject({
+      display_title: "Change brand",
+      description: "Brand id: brand-missing\nFamily id: fam-unknown",
+    });
+    expect(enriched[2]).toMatchObject({
+      display_title: "Custom Brand Request",
+      description: "Brand id: brand-fail\nFamily id: fam-1",
     });
   });
 });

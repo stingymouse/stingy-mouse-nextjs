@@ -1,0 +1,688 @@
+import React from "react";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const { pushMock, capturedCharts, capturedFormRules, capturedSelectProps } = vi.hoisted(() => ({
+  pushMock: vi.fn(),
+  capturedCharts: [] as Array<{
+    option: Record<string, unknown> | null;
+    emptyMessage?: string;
+    onPointClick?: (params: unknown) => void;
+  }>,
+  capturedFormRules: new Map<
+    string,
+    Array<{
+      required?: boolean;
+      message?: string;
+      validator?: (_rule: unknown, value: string | undefined) => Promise<void>;
+    }>
+  >(),
+  capturedSelectProps: new Map<
+    string,
+    {
+      notFoundContent?: React.ReactNode;
+      onSearch?: (val: string) => void;
+      loading?: boolean;
+    }
+  >(),
+}));
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({
+    push: pushMock,
+    replace: vi.fn(),
+    refresh: vi.fn(),
+    prefetch: vi.fn(),
+  }),
+}));
+
+vi.mock("next/image", () => ({
+  default: ({ alt, src, className }: { alt?: string; src?: string; className?: string }) => (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img alt={alt ?? ""} src={typeof src === "string" ? src : ""} className={className} />
+  ),
+}));
+
+vi.mock("next/link", () => ({
+  default: ({
+    href,
+    children,
+    scroll: _scroll,
+    replace: _replace,
+    ...rest
+  }: React.AnchorHTMLAttributes<HTMLAnchorElement> & {
+    href: string;
+    scroll?: boolean;
+    replace?: boolean;
+  }) => {
+    void _scroll;
+    void _replace;
+    return (
+      <a href={href} {...rest}>
+        {children}
+      </a>
+    );
+  },
+}));
+
+vi.mock("@/components/providers/locale-provider", () => ({
+  useLocale: () => ({
+    locale: "en",
+    setLocale: vi.fn(),
+  }),
+}));
+
+vi.mock("@/components/charts/echarts-surface", () => ({
+  EChartsSurface: ({
+    option,
+    emptyMessage,
+    onPointClick,
+  }: {
+    option: Record<string, unknown> | null;
+    emptyMessage?: string;
+    onPointClick?: (params: unknown) => void;
+  }) => {
+    capturedCharts.push({ option, emptyMessage, onPointClick });
+    return (
+      <div data-testid="echarts-surface">
+        {option ? "chart-rendered" : emptyMessage}
+      </div>
+    );
+  },
+}));
+
+vi.mock("@/components/page/shared/entity-image-association-field", () => ({
+  EntityImageAssociationField: ({
+    label,
+    uploadButtonLabel,
+  }: {
+    label: string;
+    uploadButtonLabel: string;
+  }) => (
+    <div data-testid="entity-image-association-field">
+      <span>{label}</span>
+      <span>{uploadButtonLabel}</span>
+    </div>
+  ),
+}));
+
+vi.mock("@/components/page/shared/markdown-content", () => ({
+  MarkdownEditorPreview: ({
+    editor,
+    preview,
+  }: {
+    editor: React.ReactNode;
+    preview?: string;
+  }) => (
+    <div data-testid="markdown-editor-preview">
+      {editor}
+      <div data-testid="markdown-preview">{preview ?? ""}</div>
+    </div>
+  ),
+}));
+
+vi.mock("@/components/page/shared/mouse-rating-input", () => ({
+  MouseRatingInput: ({
+    value,
+    onChange,
+  }: {
+    value: number;
+    onChange: (next: number) => void;
+  }) => (
+    <button
+      type="button"
+      data-testid="mouse-rating-input"
+      onClick={() => onChange(5)}
+    >
+      Rating: {value}
+    </button>
+  ),
+}));
+
+vi.mock("antd", () => {
+  const FormItem = ({
+    name,
+    label,
+    rules,
+    children,
+  }: {
+    name?: string;
+    label?: React.ReactNode;
+    rules?: Array<{
+      required?: boolean;
+      message?: string;
+      validator?: (_rule: unknown, value: string | undefined) => Promise<void>;
+    }>;
+    children?: React.ReactNode;
+  }) => {
+    if (name && rules) {
+      capturedFormRules.set(name, rules);
+    }
+    return (
+      <div data-form-item={name ?? ""}>
+        {label ? <div data-form-label={name ?? ""}>{label}</div> : null}
+        {children}
+      </div>
+    );
+  };
+
+  const TextArea = ({
+    placeholder,
+    rows,
+  }: {
+    placeholder?: string;
+    rows?: number;
+  }) => <textarea placeholder={placeholder} rows={rows} />;
+
+  const InputMock = Object.assign(
+    ({
+      placeholder,
+      disabled,
+      type,
+      prefix,
+    }: {
+      placeholder?: string;
+      disabled?: boolean;
+      type?: string;
+      prefix?: string;
+    }) => (
+      <input
+        type={type ?? "text"}
+        placeholder={placeholder}
+        disabled={disabled}
+        data-prefix={prefix}
+      />
+    ),
+    { TextArea },
+  );
+
+  return {
+    Checkbox: ({
+      checked,
+      onChange,
+      children,
+    }: {
+      checked?: boolean;
+      onChange?: (event: { target: { checked: boolean } }) => void;
+      children?: React.ReactNode;
+    }) => (
+      <label>
+        <input
+          type="checkbox"
+          checked={Boolean(checked)}
+          onChange={(event) => onChange?.({ target: { checked: event.target.checked } })}
+        />
+        {children}
+      </label>
+    ),
+    Tooltip: ({
+      title,
+      children,
+    }: {
+      title?: React.ReactNode;
+      children?: React.ReactNode;
+    }) => (
+      <div data-testid="antd-tooltip">
+        <div data-testid="antd-tooltip-title">{title}</div>
+        {children}
+      </div>
+    ),
+    Form: { Item: FormItem },
+    Input: InputMock,
+    Select: ({
+      placeholder,
+      notFoundContent,
+      onSearch,
+      loading,
+      options,
+    }: {
+      placeholder?: string;
+      notFoundContent?: React.ReactNode;
+      onSearch?: (value: string) => void;
+      loading?: boolean;
+      options?: Array<{ value: string; label: string }>;
+    }) => {
+      if (placeholder) {
+        capturedSelectProps.set(placeholder, { notFoundContent, onSearch, loading });
+      }
+      return (
+        <div data-select-placeholder={placeholder ?? ""} data-loading={String(Boolean(loading))}>
+          <span>{notFoundContent}</span>
+          <span>{(options ?? []).map((opt) => opt.label).join(",")}</span>
+        </div>
+      );
+    },
+  };
+});
+
+import { NewsAnalyticsSection } from "./news-analytics-section";
+import {
+  NewsAssociationsSection,
+  NewsBasicsSection,
+  NewsExtrasSection,
+  NewsTimingSection,
+} from "./news-save-sections";
+
+describe("NewsAnalyticsSection", () => {
+  beforeEach(() => {
+    pushMock.mockReset();
+    capturedCharts.length = 0;
+  });
+
+  it("renders empty states and fallback titles when entity and analytics are empty", () => {
+    render(
+      <NewsAnalyticsSection
+        entity={null}
+        analytics={{
+          itemStats: null,
+          siteStats: null,
+          recentSiteNews: [],
+          pricingRecords: [],
+        }}
+      />,
+    );
+
+    expect(screen.getByText(/Pricing analytics are not available/i)).toBeInTheDocument();
+    expect(screen.getByText(/Rating comparison is not available/i)).toBeInTheDocument();
+    expect(screen.getByText(/Recent site news has not been returned/i)).toBeInTheDocument();
+    expect(screen.queryByTestId("antd-tooltip")).not.toBeInTheDocument();
+  });
+
+  it("builds pricing, rating comparison (with tooltip card), and recent site news charts and handles interactions", () => {
+    render(
+      <NewsAnalyticsSection
+        entity={{
+          pkey: "news-main",
+          Item: { pkey: "item-1", name: "Sony A7 IV" },
+          Site: { pkey: "site-1", name: "B&H Photo" },
+        }}
+        analytics={{
+          itemStats: {
+            objective: { _avg: { rating: 9.0 } },
+            _count: 42,
+            exp: [
+              { name: "Sharp Autofocus", _count: 15 },
+              { name: "Great Battery", _count: "invalid" },
+            ],
+          },
+          siteStats: {
+            site_avg_rating: {
+              _avg: { rating: 8.0 },
+              _count: 88,
+            },
+            site_top_exps: [],
+          },
+          recentSiteNews: [
+            {
+              pkey: "news-r1",
+              title: "Sony Lens Bundle",
+              created_at: "2026-01-10T00:00:00.000Z",
+              Item: { pkey: "item-2", name: "FE 24-70mm GM" },
+              Site: { pkey: "site-1", name: "B&H Photo" },
+              rating: { _avg: { rating: 9 }, _count: 7 },
+              price: 1999,
+              shipping: 0,
+              incentive_amount: 100,
+              condition: 1,
+            },
+            {
+              pkey: "news-r2",
+              updated_at: "2026-01-15T00:00:00.000Z",
+              rating: null,
+              price: 1850,
+            },
+          ],
+          pricingRecords: [
+            {
+              pkey: "news-p1",
+              title: "B&H Deal",
+              start_time: "2026-01-01T00:00:00.000Z",
+              Site: { name: "B&H Photo" },
+              rating: { _avg: { rating: 8 }, _count: 4 },
+              price: 2498,
+              shipping: 0,
+              incentive_amount: 200,
+            },
+            {
+              pkey: "news-p2",
+              start_time: "2026-01-15T00:00:00.000Z",
+              Site: { name: "B&H Photo" },
+              price: 2398,
+              shipping: 15,
+            },
+            {
+              pkey: "news-p3",
+              title: "Adorama Drop",
+              start_time: "2026-01-25T00:00:00.000Z",
+              Site: { name: "Adorama" },
+              price: 2298,
+              shipping: 0,
+            },
+          ],
+        }}
+      />,
+    );
+
+    expect(screen.getByRole("link", { name: "Sony A7 IV" })).toHaveAttribute(
+      "href",
+      "/item-detail/item-1",
+    );
+    expect(screen.getByRole("link", { name: /B&H Photo/ })).toHaveAttribute(
+      "href",
+      "/site-detail/site-1",
+    );
+
+    // ComparisonTooltipCard rendered inside Tooltip mock
+    expect(screen.getByTestId("antd-tooltip")).toBeInTheDocument();
+    expect(screen.getByText("Sharp Autofocus (15)")).toBeInTheDocument();
+    expect(screen.getByText("Great Battery (0)")).toBeInTheDocument();
+    expect(screen.getByText("4.50 (42)")).toBeInTheDocument();
+    expect(screen.getByText("4.00 (88)")).toBeInTheDocument();
+
+    expect(capturedCharts).toHaveLength(3);
+
+    // 1. Pricing option (first chart in DOM)
+    const pricingOption = capturedCharts[0]?.option as {
+      tooltip: {
+        formatter: (params: { data?: { entity?: Record<string, unknown> }; seriesType?: string }) => string;
+      };
+      yAxis: { axisLabel: { formatter: (val: number) => string } };
+      series: Array<{ name: string }>;
+    };
+    expect(pricingOption.yAxis.axisLabel.formatter(2200)).toBe("$2200");
+    expect(pricingOption.series.map((s) => s.name)).toContain("B&H Photo");
+    expect(pricingOption.series.map((s) => s.name)).toContain("Adorama");
+    expect(pricingOption.series.map((s) => s.name)).toContain("Average");
+    expect(pricingOption.series.map((s) => s.name)).toContain("Price Prediction");
+
+    const scatterTooltipHtml = pricingOption.tooltip.formatter({
+      seriesType: "scatter",
+      data: {
+        entity: {
+          title: "B&H Deal",
+          Site: { name: "B&H Photo" },
+          rating: { _avg: { rating: 8 }, _count: 4 },
+          price: 2498,
+          shipping: 0,
+          incentive_amount: 200,
+          start_time: "2026-01-01T00:00:00.000Z",
+        },
+      },
+    });
+    expect(scatterTooltipHtml).toContain("B&amp;H Deal");
+    expect(
+      pricingOption.tooltip.formatter({
+        seriesType: "scatter",
+        data: { entity: { price: 100 } },
+      }),
+    ).toContain("Sony A7 IV");
+    expect(
+      pricingOption.tooltip.formatter({ seriesType: "line", data: { entity: {} } }),
+    ).toBe("");
+    expect(pricingOption.tooltip.formatter({ seriesType: "scatter" })).toBe("");
+
+    capturedCharts[0]?.onPointClick?.({ data: { entity: { pkey: "news-p1" } } });
+    expect(pushMock).toHaveBeenCalledWith("/news-detail/news-p1");
+    capturedCharts[0]?.onPointClick?.(null);
+    expect(pushMock).toHaveBeenCalledTimes(1);
+
+    // 2. Rating comparison gauge (second chart in DOM)
+    const comparisonOption = capturedCharts[1]?.option as {
+      series: Array<{ detail: { formatter: (val: number) => string } }>;
+    };
+    expect(comparisonOption.series[0].detail.formatter(4.5)).toBe("4.50");
+
+    // 3. Recent site news bar chart (third chart in DOM)
+    const recentOption = capturedCharts[2]?.option as {
+      tooltip: {
+        formatter: (params: { data?: { entity?: Record<string, unknown> } }) => string;
+      };
+      xAxis: { axisLabel: { formatter: (val: string) => string } };
+      yAxis: { axisLabel: { formatter: (val: number) => string } };
+      series: Array<{
+        label?: {
+          formatter: (params: { data?: { entity?: Record<string, unknown> } }) => string;
+        };
+      }>;
+    };
+    expect(
+      recentOption.tooltip.formatter({
+        data: {
+          entity: {
+            title: "Sony Lens Bundle",
+            Item: { name: "FE 24-70mm GM" },
+            Site: { name: "B&H Photo" },
+            rating: { _avg: { rating: 9 }, _count: 7 },
+            created_at: "2026-01-10T00:00:00.000Z",
+            price: 1999,
+          },
+        },
+      }),
+    ).toContain("FE 24-70mm GM");
+    expect(recentOption.tooltip.formatter({ data: {} })).toBe("");
+
+    expect(recentOption.xAxis.axisLabel.formatter("2026-01-10T00:00:00.000Z")).toContain("2026");
+    expect(recentOption.yAxis.axisLabel.formatter(0)).toBe("");
+    expect(recentOption.yAxis.axisLabel.formatter(1)).toBe("{Rating1|}");
+    expect(recentOption.yAxis.axisLabel.formatter(2)).toBe("{Rating2|}");
+    expect(recentOption.yAxis.axisLabel.formatter(3)).toBe("{Rating3|}");
+    expect(recentOption.yAxis.axisLabel.formatter(4)).toBe("{Rating4|}");
+    expect(recentOption.yAxis.axisLabel.formatter(5)).toBe("{Rating5|}");
+
+    expect(
+      recentOption.series[1]?.label?.formatter({
+        data: { entity: { Item: { name: "FE 24-70mm GM" } } },
+      }),
+    ).toBe("FE 24-70mm GM");
+    expect(recentOption.series[1]?.label?.formatter({ data: {} })).toBe("Sony A7 IV");
+
+    capturedCharts[2]?.onPointClick?.({ data: { entity: { pkey: "news-r1" } } });
+    expect(pushMock).toHaveBeenCalledWith("/news-detail/news-r1");
+    capturedCharts[2]?.onPointClick?.({ data: {} });
+    expect(pushMock).toHaveBeenCalledTimes(2);
+
+    // Toggle average and prediction checkboxes off
+    capturedCharts.length = 0;
+    fireEvent.click(screen.getByLabelText(/Show average/i));
+    const afterAvgOff = capturedCharts[0]?.option as { series: Array<{ name: string }> };
+    expect(afterAvgOff.series.map((s) => s.name)).not.toContain("Average");
+
+    capturedCharts.length = 0;
+    fireEvent.click(screen.getByLabelText(/Show price prediction/i));
+    const afterPredOff = capturedCharts[0]?.option as { series: Array<{ name: string }> };
+    expect(afterPredOff.series.map((s) => s.name)).not.toContain("Price Prediction");
+  });
+});
+
+describe("news-save-sections", () => {
+  beforeEach(() => {
+    capturedFormRules.clear();
+    capturedSelectProps.clear();
+  });
+
+  it("renders NewsBasicsSection in create and edit modes and validates link URLs", async () => {
+    const onRatingChange = vi.fn();
+    const baseProps = {
+      titleLabel: "Deal Title",
+      titlePlaceholder: "Enter deal title",
+      titleRequired: "Title is required",
+      ratingLabel: "Rating",
+      ratingRequired: "Rating is required",
+      linkLabel: "Deal URL",
+      linkPlaceholder: "https://example.com",
+      linkRequired: "URL is required",
+      linkInvalid: "Invalid URL",
+      priceLabel: "Price",
+      priceRequired: "Price is required",
+      shippingLabel: "Shipping",
+      shippingRequired: "Shipping is required",
+      formalPriceLabel: "Regular Price",
+      formalShippingLabel: "Regular Shipping",
+      currentRating: undefined,
+      onRatingChange,
+      sectionTitle: "Basics",
+    };
+
+    const { rerender } = render(<NewsBasicsSection {...baseProps} isEditing={false} />);
+
+    expect(screen.getByText("Basics")).toBeInTheDocument();
+    expect(screen.getByTestId("mouse-rating-input")).toHaveTextContent("Rating: 4");
+    fireEvent.click(screen.getByTestId("mouse-rating-input"));
+    expect(onRatingChange).toHaveBeenCalledWith(5);
+
+    const linkValidator = capturedFormRules.get("link")?.[1]?.validator;
+    expect(linkValidator).toBeDefined();
+    await expect(linkValidator?.({}, undefined)).resolves.toBeUndefined();
+    await expect(linkValidator?.({}, "https://example.com/deal")).resolves.toBeUndefined();
+    await expect(linkValidator?.({}, "not-a-url")).rejects.toThrow("Invalid URL");
+
+    rerender(<NewsBasicsSection {...baseProps} isEditing currentRating={3} />);
+    expect(screen.queryByTestId("mouse-rating-input")).not.toBeInTheDocument();
+  });
+
+  it("renders NewsAssociationsSection with links, loading states, and search callbacks", () => {
+    const onSiteSearch = vi.fn();
+    const onItemSearch = vi.fn();
+    const onEventSearch = vi.fn();
+
+    const baseProps = {
+      sectionTitle: "Associations",
+      conditionLabel: "Condition",
+      conditionRequired: "Condition required",
+      conditionOptions: [{ value: "1", label: "New" }],
+      buyingConditionLabel: "Buying Condition",
+      buyingConditionPlaceholder: "Select conditions",
+      userTypeOptions: [{ value: "member", label: "Member" }],
+      siteLabel: "Site",
+      siteCreateLinkLabel: "Create site",
+      siteRequired: "Site required",
+      sitePlaceholder: "Search site",
+      itemLabel: "Item",
+      itemCreateLinkLabel: "Create item",
+      itemRequired: "Item required",
+      itemPlaceholder: "Search item",
+      eventLabel: "Event",
+      eventCreateLinkLabel: "Create event",
+      eventPlaceholder: "Search event",
+      siteOptions: [{ value: "s1", label: "Amazon" }],
+      itemOptions: [{ value: "i1", label: "Kindle" }],
+      eventOptions: [{ value: "e1", label: "Prime Day" }],
+      searchingLabel: "Searching...",
+      typeMoreToSearchLabel: "Type more...",
+      onSiteSearch,
+      onItemSearch,
+      onEventSearch,
+    };
+
+    const { rerender } = render(
+      <NewsAssociationsSection
+        {...baseProps}
+        siteSearchLoading={false}
+        itemSearchLoading={false}
+        eventSearchLoading={false}
+      />,
+    );
+
+    expect(screen.getByRole("link", { name: "Create site" })).toHaveAttribute(
+      "href",
+      "/entity-create/site",
+    );
+    expect(screen.getByRole("link", { name: "Create item" })).toHaveAttribute(
+      "href",
+      "/entity-create/item",
+    );
+    expect(screen.getByRole("link", { name: "Create event" })).toHaveAttribute(
+      "href",
+      "/entity-create/event",
+    );
+    expect(capturedSelectProps.get("Search site")?.notFoundContent).toBe("Type more...");
+    capturedSelectProps.get("Search site")?.onSearch?.("ama");
+    capturedSelectProps.get("Search item")?.onSearch?.("kin");
+    capturedSelectProps.get("Search event")?.onSearch?.("pri");
+    expect(onSiteSearch).toHaveBeenCalledWith("ama");
+    expect(onItemSearch).toHaveBeenCalledWith("kin");
+    expect(onEventSearch).toHaveBeenCalledWith("pri");
+
+    rerender(
+      <NewsAssociationsSection
+        {...baseProps}
+        siteSearchLoading
+        itemSearchLoading
+        eventSearchLoading
+      />,
+    );
+    expect(capturedSelectProps.get("Search site")?.notFoundContent).toBe("Searching...");
+    expect(capturedSelectProps.get("Search item")?.notFoundContent).toBe("Searching...");
+    expect(capturedSelectProps.get("Search event")?.notFoundContent).toBe("Searching...");
+  });
+
+  it("renders NewsTimingSection and validates start_time and end_time when untimed and timed", async () => {
+    const getStartValue = vi.fn<() => string | undefined>(() => "2026-02-10T10:00");
+    const baseProps = {
+      sectionTitle: "Timing",
+      startLabel: "Start Time",
+      timedLabel: "Timed Deal",
+      endLabel: "End Time",
+      startRequired: "Start required",
+      endRequired: "End required",
+      endAfterStart: "End must be after start",
+      getStartValue,
+    };
+
+    const { rerender } = render(<NewsTimingSection {...baseProps} timed={false} />);
+
+    let startValidator = capturedFormRules.get("start_time")?.[0]?.validator;
+    let endValidator = capturedFormRules.get("end_time")?.[0]?.validator;
+    await expect(startValidator?.({}, undefined)).resolves.toBeUndefined();
+    await expect(endValidator?.({}, undefined)).resolves.toBeUndefined();
+
+    rerender(<NewsTimingSection {...baseProps} timed />);
+
+    startValidator = capturedFormRules.get("start_time")?.[0]?.validator;
+    endValidator = capturedFormRules.get("end_time")?.[0]?.validator;
+    await expect(startValidator?.({}, undefined)).rejects.toThrow("Start required");
+    await expect(startValidator?.({}, "2026-02-10T10:00")).resolves.toBeUndefined();
+
+    await expect(endValidator?.({}, undefined)).rejects.toThrow("End required");
+    await expect(endValidator?.({}, "2026-02-09T10:00")).rejects.toThrow(
+      "End must be after start",
+    );
+    await expect(endValidator?.({}, "2026-02-11T10:00")).resolves.toBeUndefined();
+
+    getStartValue.mockReturnValue(undefined);
+    await expect(endValidator?.({}, "2026-02-11T10:00")).resolves.toBeUndefined();
+  });
+
+  it("renders NewsExtrasSection and toggles incentive_info disabled state from incentiveAmount", () => {
+    const onMediaChange = vi.fn();
+    const baseProps = {
+      sectionTitle: "Extras",
+      incentiveAmountLabel: "Incentive Amount",
+      ymmvLabel: "YMMV",
+      incentiveInfoLabel: "Incentive Info",
+      incentiveInfoPlaceholder: "Promo code details",
+      descriptionLabel: "Description",
+      descriptionRequired: "Description required",
+      descriptionPlaceholder: "Write markdown",
+      descriptionPreview: "Preview text",
+      imagesLabel: "Images",
+      uploadHint: "Upload up to 5 images",
+      uploadButton: "Add Image",
+      uploadTypeError: "Invalid type",
+      uploadSizeError: "Too large",
+      mediaFiles: [],
+      onMediaChange,
+    };
+
+    const { rerender } = render(
+      <NewsExtrasSection {...baseProps} incentiveAmount={undefined} />,
+    );
+
+    expect(screen.getByPlaceholderText("Promo code details")).toBeDisabled();
+    expect(screen.getByTestId("markdown-preview")).toHaveTextContent("Preview text");
+    expect(screen.getByTestId("entity-image-association-field")).toHaveTextContent("Add Image");
+
+    rerender(<NewsExtrasSection {...baseProps} incentiveAmount="15" />);
+    expect(screen.getByPlaceholderText("Promo code details")).not.toBeDisabled();
+  });
+});

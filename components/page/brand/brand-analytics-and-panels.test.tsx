@@ -1,0 +1,320 @@
+import React from "react";
+import { render, screen } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const { capturedCharts } = vi.hoisted(() => ({
+  capturedCharts: [] as Array<{
+    option: Record<string, unknown> | null;
+    emptyMessage?: string;
+  }>,
+}));
+
+vi.mock("next/image", () => ({
+  default: ({ alt, src, className }: { alt?: string; src?: string; className?: string }) => (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img alt={alt ?? ""} src={typeof src === "string" ? src : ""} className={className} />
+  ),
+}));
+
+vi.mock("next/link", () => ({
+  default: ({
+    href,
+    children,
+    scroll: _scroll,
+    replace: _replace,
+    ...rest
+  }: React.AnchorHTMLAttributes<HTMLAnchorElement> & {
+    href: string;
+    scroll?: boolean;
+    replace?: boolean;
+  }) => {
+    void _scroll;
+    void _replace;
+    return (
+      <a href={href} {...rest}>
+        {children}
+      </a>
+    );
+  },
+}));
+
+vi.mock("@/components/charts/echarts-surface", () => ({
+  EChartsSurface: ({
+    option,
+    emptyMessage,
+  }: {
+    option: Record<string, unknown> | null;
+    emptyMessage?: string;
+  }) => {
+    capturedCharts.push({ option, emptyMessage });
+    return (
+      <div data-testid="echarts-surface">
+        {option ? "chart-rendered" : emptyMessage}
+      </div>
+    );
+  },
+}));
+
+vi.mock("@/components/page/brand/brand-family-tree", () => ({
+  BrandFamilyTree: ({
+    entityId,
+    selectedFamilyId,
+  }: {
+    entityId: string;
+    selectedFamilyId: string | null;
+  }) => (
+    <div data-testid="brand-family-tree">
+      tree:{entityId}:{selectedFamilyId ?? "none"}
+    </div>
+  ),
+}));
+
+vi.mock("antd", () => ({
+  Collapse: ({
+    defaultActiveKey,
+    items,
+  }: {
+    defaultActiveKey?: string[];
+    items?: Array<{ key: string; label: React.ReactNode; children: React.ReactNode }>;
+  }) => (
+    <div data-testid="antd-collapse" data-active-key={(defaultActiveKey ?? []).join(",")}>
+      {(items ?? []).map((item) => (
+        <section key={item.key} data-collapse-key={item.key}>
+          <h4>{item.label}</h4>
+          <div>{item.children}</div>
+        </section>
+      ))}
+    </div>
+  ),
+}));
+
+import { BrandAnalyticsSection } from "./brand-analytics-section";
+import { BrandFamilyPanel } from "./brand-family-panel";
+import { BrandItemCardGrid } from "./brand-item-card-grid";
+
+describe("BrandAnalyticsSection", () => {
+  beforeEach(() => {
+    capturedCharts.length = 0;
+  });
+
+  it("renders N/A metrics and empty states when stats, views, and rated items are absent", () => {
+    render(
+      <BrandAnalyticsSection
+        title="Apple"
+        stats={null}
+        countData={null}
+        latestRatedItems={[]}
+      />,
+    );
+
+    expect(screen.getAllByText("N/A")).toHaveLength(2);
+    expect(screen.getAllByText("0")).toHaveLength(2);
+    expect(
+      screen.getByText("Brand comparison data is not available yet for this record."),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("No experience trend data is available for this brand yet."),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("No recently rated items are available for this brand yet."),
+    ).toBeInTheDocument();
+  });
+
+  it("renders populated KPIs, builds chart options, and renders the recently rated items table", () => {
+    render(
+      <BrandAnalyticsSection
+        title="Apple"
+        stats={{
+          brand_avg_rating: { _avg: { rating: 8.8 } },
+          brand_item_aggr_avg_rating: { _avg: { rating: "8.2" } },
+          brand_top_exps: [{ name: "Build Quality", _count: 14 }],
+          brand_item_top_exps: [
+            { name: "Build Quality", _count: { experience_id: 22 } },
+            { name: "Battery Life", _count: 11 },
+          ],
+        }}
+        countData={{ count: 12345 }}
+        latestRatedItems={[
+          {
+            pkey: "rate-1",
+            updated_at: "2026-01-15T00:00:00.000Z",
+            Entity: {
+              Item: {
+                pkey: "item-1",
+                name: "MacBook Air M4",
+                year: 2025,
+                Item_family: { name: "MacBook" },
+              },
+            },
+          },
+          {
+            Entity: {
+              Item: {
+                name: "iPad Mini",
+                year: "2024",
+              },
+            },
+          },
+          {
+            Entity: {},
+          },
+        ]}
+      />,
+    );
+
+    expect(screen.getByText("4.40")).toBeInTheDocument();
+    expect(screen.getByText("4.10")).toBeInTheDocument();
+    expect(screen.getByText("12,345")).toBeInTheDocument();
+    expect(screen.getByText("3")).toBeInTheDocument();
+
+    expect(capturedCharts).toHaveLength(2);
+    const comparisonOption = capturedCharts[0]?.option as {
+      series: Array<{
+        itemStyle: { color: (params: { dataIndex: number }) => string };
+        label: { formatter: (params: { value: number }) => string };
+      }>;
+    };
+    expect(comparisonOption.series[0].itemStyle.color({ dataIndex: 0 })).toBe("#00989b");
+    expect(comparisonOption.series[0].itemStyle.color({ dataIndex: 1 })).toBe("#7bc6c5");
+    expect(comparisonOption.series[0].label.formatter({ value: 4.4 })).toBe("4.40");
+
+    expect(capturedCharts[1]?.option).toBeTruthy();
+
+    expect(screen.getByRole("link", { name: "MacBook Air M4" })).toHaveAttribute(
+      "href",
+      "/item-detail/item-1",
+    );
+    expect(screen.getByText("MacBook")).toBeInTheDocument();
+    expect(screen.getByText("2025")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "iPad Mini" })).toHaveAttribute(
+      "href",
+      "/item-detail/item-2",
+    );
+    expect(screen.getByText("2024")).toBeInTheDocument();
+    expect(screen.getAllByText("Unknown").length).toBeGreaterThanOrEqual(2);
+    expect(screen.getAllByText("N/A").length).toBeGreaterThanOrEqual(3);
+  });
+});
+
+describe("BrandFamilyPanel", () => {
+  it("renders empty family state when no families exist", () => {
+    render(
+      <BrandFamilyPanel
+        entityId="brand-1"
+        families={[]}
+        selectedFamilyId={null}
+        selectedYear={null}
+        familyItems={[]}
+      />,
+    );
+
+    expect(
+      screen.getByText("No families are available for this brand yet."),
+    ).toBeInTheDocument();
+    expect(screen.queryByTestId("brand-family-tree")).not.toBeInTheDocument();
+    expect(screen.queryByText("Items")).not.toBeInTheDocument();
+  });
+
+  it("renders the family tree and empty items message when the active family has no items", () => {
+    render(
+      <BrandFamilyPanel
+        entityId="brand-1"
+        families={[{ pkey: "fam-1", name: "MacBook" }]}
+        selectedFamilyId={null}
+        selectedYear={null}
+        familyItems={[]}
+      />,
+    );
+
+    expect(screen.getByTestId("brand-family-tree")).toHaveTextContent("tree:brand-1:fam-1");
+    expect(
+      screen.getByText("No items are available for the selected family yet."),
+    ).toBeInTheDocument();
+  });
+
+  it("groups family items by year inside Collapse panels including Unknown year", () => {
+    render(
+      <BrandFamilyPanel
+        entityId="brand-1"
+        families={[
+          { pkey: "fam-1", name: "MacBook" },
+          { pkey: "fam-2", name: "iPhone" },
+        ]}
+        selectedFamilyId="fam-2"
+        selectedYear="2025"
+        familyItems={[
+          {
+            pkey: "item-2025",
+            name: "iPhone 17",
+            year: 2025,
+            media: ["https://cdn.example/iphone17.jpg"],
+          },
+          {
+            pkey: "item-unknown",
+            name: "iPhone Classic",
+          },
+        ]}
+      />,
+    );
+
+    expect(screen.getByTestId("brand-family-tree")).toHaveTextContent("tree:brand-1:fam-2");
+    expect(screen.getByTestId("antd-collapse")).toHaveAttribute("data-active-key", "2025");
+    expect(screen.getByRole("heading", { name: "Year 2025" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Unknown year" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /iPhone 17/ })).toHaveAttribute(
+      "href",
+      "/item-detail/item-2025",
+    );
+    expect(screen.getByRole("link", { name: /iPhone Classic/ })).toHaveAttribute(
+      "href",
+      "/item-detail/item-unknown",
+    );
+  });
+});
+
+describe("BrandItemCardGrid", () => {
+  it("renders the emptyMessage when items array is empty", () => {
+    render(<BrandItemCardGrid items={[]} emptyMessage="Nothing here yet." />);
+
+    expect(screen.getByText("Nothing here yet.")).toBeInTheDocument();
+  });
+
+  it("renders default and compact card variants with images, placeholders, and year labels", () => {
+    const sampleItems = [
+      {
+        pkey: "item 1",
+        name: "Studio Display",
+        media: ["https://cdn.example/display.jpg"],
+        year: 2025,
+      },
+      {
+        year: "2023",
+      },
+      {
+        pkey: "item-3",
+        name: "Magic Trackpad",
+      },
+    ];
+
+    const { rerender } = render(
+      <BrandItemCardGrid items={sampleItems} emptyMessage="Empty" />,
+    );
+
+    expect(screen.getByRole("link", { name: /Studio Display/ })).toHaveAttribute(
+      "href",
+      "/item-detail/item%201",
+    );
+    expect(screen.getByAltText("Studio Display")).toHaveAttribute(
+      "src",
+      "https://cdn.example/display.jpg",
+    );
+    expect(screen.getByText("Year 2025")).toBeInTheDocument();
+    expect(screen.getByText("Item 2")).toBeInTheDocument();
+    expect(screen.getByText("Year 2023")).toBeInTheDocument();
+    expect(screen.getAllByText("StingyMouse")).toHaveLength(2);
+    expect(screen.getByText("Magic Trackpad")).toBeInTheDocument();
+
+    rerender(<BrandItemCardGrid items={sampleItems} emptyMessage="Empty" compact />);
+    expect(screen.getByAltText("Studio Display")).toHaveClass("object-contain");
+  });
+});
