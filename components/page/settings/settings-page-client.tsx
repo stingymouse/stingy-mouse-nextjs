@@ -1827,15 +1827,21 @@ function handleNewsletterToggle(e: CheckboxChangeEvent) {
                           <table className="mt-1 text-xs">
                             <tbody>
                               <tr>
-                                <td>{profileFormMessages.stateTax}:</td>
+                                <th scope="row" className="pr-2 text-left font-normal">
+                                  {profileFormMessages.stateTax}:
+                                </th>
                                 <td>{targetState.state_rate}%</td>
                               </tr>
                               <tr>
-                                <td>{profileFormMessages.avgLocal}:</td>
+                                <th scope="row" className="pr-2 text-left font-normal">
+                                  {profileFormMessages.avgLocal}:
+                                </th>
                                 <td>{targetState.average_local_rate}%</td>
                               </tr>
                               <tr>
-                                <td>{profileFormMessages.total}:</td>
+                                <th scope="row" className="pr-2 text-left font-normal">
+                                  {profileFormMessages.total}:
+                                </th>
                                 <td>{(targetState.state_rate + targetState.average_local_rate)}%</td>
                               </tr>
                             </tbody>

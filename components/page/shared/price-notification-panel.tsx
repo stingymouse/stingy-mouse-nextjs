@@ -175,7 +175,7 @@ export function PriceNotificationPanel({
       clearNotificationFieldErrors(form);
       form.setFieldsValue(buildNotificationFormValues(record));
       setDirty(false);
-      Promise.resolve().then(() => {
+      void Promise.resolve().then(() => {
         syncingFormRef.current = false;
       });
     },
@@ -337,11 +337,12 @@ export function PriceNotificationPanel({
                     <Radio value="any">{messages.anyPriceChange}</Radio>
                   </label>
 
-                  <label className="block rounded-2xl border border-slate-100 bg-[#fbfefe] px-4 py-3 text-sm text-slate-700">
+                  <div className="block rounded-2xl border border-slate-100 bg-[#fbfefe] px-4 py-3 text-sm text-slate-700">
                     <div className="flex flex-wrap items-center gap-2">
                       <Radio value="percent">{messages.belowPercentLabel}</Radio>
                       <Form.Item name="percentValue" noStyle>
                         <InputNumber
+                          aria-label={messages.belowPercentLabel}
                           min={0.01}
                           disabled={
                             !notificationEnabled || criteriaType !== "percent"
@@ -352,6 +353,7 @@ export function PriceNotificationPanel({
                       <span>% {messages.ofItem}</span>
                       <Form.Item name="comparePercent" noStyle>
                         <Select
+                          aria-label={messages.compareLast}
                           disabled={
                             !notificationEnabled || criteriaType !== "percent"
                           }
@@ -364,14 +366,15 @@ export function PriceNotificationPanel({
                       </Form.Item>
                       <span>{messages.priceSuffix}</span>
                     </div>
-                  </label>
+                  </div>
 
-                  <label className="block rounded-2xl border border-slate-100 bg-[#fbfefe] px-4 py-3 text-sm text-slate-700">
+                  <div className="block rounded-2xl border border-slate-100 bg-[#fbfefe] px-4 py-3 text-sm text-slate-700">
                     <div className="flex flex-wrap items-center gap-2">
                       <Radio value="dollar">{messages.belowDollarLabel}</Radio>
                       <span>$</span>
                       <Form.Item name="dollarValue" noStyle>
                         <InputNumber
+                          aria-label={messages.belowDollarLabel}
                           min={0.01}
                           disabled={
                             !notificationEnabled || criteriaType !== "dollar"
@@ -382,6 +385,7 @@ export function PriceNotificationPanel({
                       <span>{messages.ofItem}</span>
                       <Form.Item name="compareDollar" noStyle>
                         <Select
+                          aria-label={messages.compareLast}
                           disabled={
                             !notificationEnabled || criteriaType !== "dollar"
                           }
@@ -394,14 +398,15 @@ export function PriceNotificationPanel({
                       </Form.Item>
                       <span>{messages.priceSuffix}</span>
                     </div>
-                  </label>
+                  </div>
 
-                  <label className="block rounded-2xl border border-slate-100 bg-[#fbfefe] px-4 py-3 text-sm text-slate-700">
+                  <div className="block rounded-2xl border border-slate-100 bg-[#fbfefe] px-4 py-3 text-sm text-slate-700">
                     <div className="flex flex-wrap items-center gap-2">
                       <Radio value="cost">{messages.exactPriceLabel}</Radio>
                       <span>$</span>
                       <Form.Item name="costValue" noStyle>
                         <InputNumber
+                          aria-label={messages.exactPriceLabel}
                           min={0.01}
                           disabled={
                             !notificationEnabled || criteriaType !== "cost"
@@ -410,7 +415,7 @@ export function PriceNotificationPanel({
                         />
                       </Form.Item>
                     </div>
-                  </label>
+                  </div>
                 </div>
               </Radio.Group>
             </Form.Item>

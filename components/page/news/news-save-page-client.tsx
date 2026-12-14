@@ -448,7 +448,9 @@ export function NewsSavePageClient({
           return;
         }
 
-        setMediaFiles((initialDraft.images ?? []).map(toRemoteUploadFile));
+        setMediaFiles(
+          (initialDraft.images ?? []).map((url, index) => toRemoteUploadFile(url, index)),
+        );
         form.setFieldsValue({
           title: initialDraft.title ?? "",
           link: initialDraft.link ?? "",
@@ -552,7 +554,7 @@ export function NewsSavePageClient({
             setEventOptions((current) => mergeLookupOptions(current, [toLookupOption(event, "event")]));
           }
 
-          setMediaFiles(images.map(toRemoteUploadFile));
+          setMediaFiles(images.map((url, index) => toRemoteUploadFile(url, index)));
           form.setFieldsValue({
             pkey: readString(detail, ["pkey"]) ?? undefined,
             title: readString(detail, ["title"]) ?? "",

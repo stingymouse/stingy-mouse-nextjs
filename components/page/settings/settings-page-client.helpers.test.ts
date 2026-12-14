@@ -218,4 +218,85 @@ describe("settings-page-client helpers", () => {
     expect(formatTabLabel("Requests", 1200)).toBe("Requests (1,200)");
     expect(normalizeRequestEntityKind(" Brand ")).toBe("brand");
   });
+
+  it("handles CRLF, missing values, invalid kinds, and no-op replacements safely", () => {
+    expect(parseRequestEntityReference(undefined)).toBeNull();
+    expect(parseRequestEntityReference("Entity type: unknown\nEntity id: 1")).toBeNull();
+    expect(parseRequestEntityReference("Entity type: item")).toBeNull();
+    expect(parseRequestRelatedIds(undefined)).toEqual({ brandId: null, familyId: null });
+    expect(parseDirectRequestEntityReference(undefined)).toBeNull();
+    expect(parseDirectRequestEntityReference("Unrelated: value")).toBeNull();
+
+    expect(replaceRequestEntityReference(undefined, "Title")).toBeUndefined();
+    expect(replaceRequestEntityReference("No matching lines", "Title")).toBe("No matching lines");
+    expect(
+      replaceRequestEntityReference("Entity type: item\nEntity id: item-1\nBody", "Widget"),
+    ).toBe("Entity: Widget\nBody");
+    expect(
+      replaceRequestEntityReference("Entity type:   \nEntity id: item-1", "Widget"),
+    ).toBe("Entity type:   \nEntity id: item-1");
+    expect(
+      replaceRequestEntityReference("Entity type: item\nEntity id:   ", "Widget"),
+    ).toBe("Entity type: item\nEntity id:   ");
+    expect(
+      replaceRequestEntityReference("Entity type: item\r\nEntity id: item-1\r\nBody", "Widget"),
+    ).toBe("Entity: Widget\r\nBody");
+
+    expect(
+      replaceRequestRelatedNames("Brand id:   \nOther", { brandName: "Acme" }),
+    ).toBe("Brand id:   \nOther");
+    expect(parseRequestEntityReference("Entity type:   \nEntity id: 1")).toBeNull();
+
+    expect(replaceRequestRelatedNames(undefined, { brandName: "Acme" })).toBeUndefined();
+    expect(
+      replaceRequestRelatedNames("Brand id: b-1\r\nFamily id: f-1\r\nBody", {
+        brandName: "Acme",
+        familyName: "Pro",
+      }),
+    ).toBe("Brand: Acme\r\nFamily: Pro\r\nBody");
+
+    expect(
+      replaceDirectRequestEntityReference(undefined, { kind: "brand", entityId: "b-1" }, "Acme"),
+    ).toBeUndefined();
+    expect(
+      replaceDirectRequestEntityReference("Brand id: b-1", { kind: "brand", entityId: "b-1" }, "Acme"),
+    ).toBe("Brand: Acme");
+    expect(
+      replaceDirectRequestEntityReference("Item id: i-1", { kind: "item", entityId: "i-1" }, "Cam"),
+    ).toBe("Item: Cam");
+    expect(
+      replaceDirectRequestEntityReference("News id: n-1", { kind: "news", entityId: "n-1" }, "Deal"),
+    ).toBe("News: Deal");
+
+    expect(
+      summarizeRequestRecord({
+        title: "Custom",
+        description: "Request kind: create item\nEntity: Camera",
+      }),
+    ).toEqual({
+      action: "create",
+      entityType: "item",
+      entityName: null,
+    });
+    expect(
+      summarizeRequestRecord({
+        title: "Custom",
+        description: "Request kind: invalid\nBody",
+      }),
+    ).toEqual({
+      action: null,
+      entityType: null,
+      entityName: null,
+    });
+    expect(
+      summarizeRequestRecord({
+        title: "Custom",
+        description: "Request kind: delete item",
+      }),
+    ).toEqual({
+      action: null,
+      entityType: null,
+      entityName: null,
+    });
+  });
 });

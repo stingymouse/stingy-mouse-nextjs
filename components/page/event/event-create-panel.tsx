@@ -425,7 +425,7 @@ export function EventCreatePanel({
         const images = Array.isArray(detail.media)
           ? detail.media.filter((entry): entry is string => typeof entry === "string" && entry.trim().length > 0)
           : [];
-        setMediaFiles(images.map(toRemoteUploadFile));
+        setMediaFiles(images.map((url, index) => toRemoteUploadFile(url, index)));
       } catch (error) {
         console.error(error);
         if (!cancelled) {

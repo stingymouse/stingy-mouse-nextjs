@@ -196,7 +196,7 @@ describe("Catalog & discovery pages (zero-backend resilient)", () => {
     renderWithShell(
       await SearchRoute({
         params: Promise.resolve({ slug: ["keyword", "laptop"] }),
-        searchParams: Promise.resolve({}),
+        searchParams: Promise.resolve({ page: "2" }),
       }),
     );
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(/laptop/i);

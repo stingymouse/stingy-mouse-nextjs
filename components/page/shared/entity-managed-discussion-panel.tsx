@@ -393,11 +393,11 @@ export function EntityManagedDiscussionPanel({
       const tagsChanged =
         normalizedSelected
           .map((entry) => normalizeExperienceName(entry))
-          .sort()
+          .sort((left, right) => left.localeCompare(right))
           .join("|") !==
         currentSelfExperienceNames
           .map((entry) => normalizeExperienceName(entry))
-          .sort()
+          .sort((left, right) => left.localeCompare(right))
           .join("|");
 
       return {

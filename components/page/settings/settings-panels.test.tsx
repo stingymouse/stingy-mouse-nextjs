@@ -124,18 +124,21 @@ vi.mock("antd", () => {
     placeholder,
     disabled,
     options = [],
+    onClick,
     onChange,
   }: {
     value?: string;
     placeholder?: string;
     disabled?: boolean;
     options?: Array<{ label: string; value: string }>;
+    onClick?: React.MouseEventHandler<HTMLButtonElement>;
     onChange?: (value: string) => void;
   }) => (
     <button
       type="button"
       disabled={disabled}
-      onClick={() => {
+      onClick={(event) => {
+        onClick?.(event);
         const next = options.find((option) => option.value !== value) ?? options[0];
         if (next) {
           onChange?.(next.value);
@@ -160,7 +163,7 @@ vi.mock("antd", () => {
       icon,
     }: {
       children?: React.ReactNode;
-      onClick?: () => void;
+      onClick?: React.MouseEventHandler<HTMLButtonElement>;
       disabled?: boolean;
       icon?: React.ReactNode;
     }) => (
@@ -174,7 +177,7 @@ vi.mock("antd", () => {
       onConfirm,
     }: {
       children?: React.ReactNode;
-      onConfirm?: () => void;
+      onConfirm?: React.MouseEventHandler<HTMLButtonElement>;
     }) => (
       <div>
         {children}
@@ -315,6 +318,7 @@ describe("SettingsMessagesPanel", () => {
   it("forwards request status filter changes and admin reviewer comment edits", () => {
     const setRequestStatusFilters = vi.fn();
     const onRequestCommentDraftChange = vi.fn();
+    const onReviewRequestAction = vi.fn();
     const onSaveReviewerComment = vi.fn();
 
     render(
@@ -342,13 +346,28 @@ describe("SettingsMessagesPanel", () => {
         requestActionId={null}
         requestCommentDrafts={{ "request-1": "Existing draft" }}
         onRequestCommentDraftChange={onRequestCommentDraftChange}
-        onReviewRequestAction={() => {}}
+        onReviewRequestAction={onReviewRequestAction}
         onSaveReviewerComment={onSaveReviewerComment}
       />,
     );
 
     fireEvent.click(screen.getByTestId("table-filter-change"));
     expect(setRequestStatusFilters).toHaveBeenCalledWith(["accepted", "pending"]);
+
+    fireEvent.click(screen.getByRole("button", { name: "check" }));
+    expect(onReviewRequestAction).toHaveBeenCalledWith(
+      expect.objectContaining({ pkey: "request-1" }),
+      "accepted",
+      "Request marked as accepted.",
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "close" }));
+    fireEvent.click(screen.getByRole("button", { name: "confirm" }));
+    expect(onReviewRequestAction).toHaveBeenCalledWith(
+      expect.objectContaining({ pkey: "request-1" }),
+      "denied",
+      "Request denied.",
+    );
 
     fireEvent.change(screen.getByPlaceholderText("Add reviewer comment"), {
       target: { value: "Updated draft" },
@@ -411,6 +430,11 @@ describe("SettingsMessagesPanel", () => {
             email: "alex@example.com",
             Permission: { pkey: "perm-default", type: "default", name: "Default" },
           },
+          {
+            pkey: "user-2",
+            name: "Taylor",
+            email: "taylor@example.com",
+          },
         ]}
         locale="en"
         formatDate={() => "May 21"}
@@ -418,18 +442,22 @@ describe("SettingsMessagesPanel", () => {
         onSearchDraftChange={onSearchDraftChange}
         onSearch={onSearch}
         currentPage={1}
-        totalUsers={1}
+        totalUsers={2}
         permissionFilters={[{ text: "Default", value: "default" }]}
         resolvePermissionLabel={(record) =>
           typeof record?.name === "string" ? record.name : "User"
         }
         resolvePermissionFilterValue={() => "default"}
-        resolveCurrentPermissionPkey={() => "perm-default"}
+        resolveCurrentPermissionPkey={(record) =>
+          record.pkey === "user-1" ? "perm-default" : null
+        }
         isPermissionChangeDisabled={() => false}
         permissionActionId={null}
         permissionOptions={[
           { pkey: "perm-default", name: "Default", type: "default" },
           { pkey: "perm-moderator", name: "Moderator", type: "moderator" },
+          { pkey: "perm-type", name: null, type: "reviewer" },
+          { pkey: "perm-raw", name: null, type: null },
         ]}
         onPermissionChange={onPermissionChange}
         onPageChange={() => {}}

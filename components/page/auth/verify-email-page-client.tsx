@@ -23,7 +23,7 @@ export function VerifyEmailPageClient() {
 
   useEffect(() => {
     if (!auth) {
-      Promise.resolve().then(() => {
+      void Promise.resolve().then(() => {
         setError(messages.firebaseNotConfigured);
         setLoading(false);
       });
@@ -31,7 +31,7 @@ export function VerifyEmailPageClient() {
     }
 
     if (!oobCode) {
-      Promise.resolve().then(() => {
+      void Promise.resolve().then(() => {
         setError(messages.missingCode);
         setLoading(false);
       });

@@ -127,11 +127,15 @@ import { EventListPage } from "@/components/page/event/event-list-page";
 import GlobalFooter from "@/components/page/footer";
 import GlobalHeader from "@/components/page/header";
 import { HomeAnalyticsSection } from "@/components/page/home/home-analytics-section";
+import { ItemAnalyticsSection } from "@/components/page/item/item-analytics-section";
+import { LogoutPageClient } from "@/components/page/auth/logout-page-client";
+import { normalizeChartDateValue } from "@/components/page/news/news-analytics-section.helpers";
 import { ItemListControls } from "@/components/page/item/item-list-controls";
 import { NewsListControls } from "@/components/page/news/news-list-controls";
 import { NewsListPage } from "@/components/page/news/news-list-page";
 import { SearchHeroForm, SearchUpdateToggle } from "@/components/page/search/search-client";
 import { SearchPage } from "@/components/page/search/search-page";
+import { EntityDiscussionSection } from "@/components/page/shared/entity-discussion-thread";
 
 function renderWithShell(ui: React.ReactElement) {
   return render(
@@ -327,7 +331,11 @@ describe("Shell, home, search, controls, events, and login interactive workflows
               rating: { _avg: { rating: 9 } },
             },
           ],
-          items: [{ id: "item-1", name: "OLED Monitor (27 in)", count: 310 }],
+          items: [
+            { id: "item-1", name: "OLED Monitor (27 in)", count: 310 },
+            { id: "item-2", name: "USB-C / HDMI Hub", count: 150 },
+            { id: "item-3", name: "Model X)", count: 80 },
+          ],
           sites: [{ id: "site-1", name: "TechOutlet Long Storefront Name", count: 220, rating: { _avg: { rating: 8 } } }],
           brands: [{ id: "brand-1", name: "ApexDisplay", count: 500 }],
           events: [
@@ -512,7 +520,7 @@ describe("Shell, home, search, controls, events, and login interactive workflows
     });
   });
 
-  it("renders NewsListPage with deals, LoginPageClient redirect when signed in, and GlobalHeader loading state", () => {
+  it("renders NewsListPage with deals, LoginPageClient redirect when signed in, and GlobalHeader loading state", async () => {
     authState.current = {
       user: { uid: "u-2" },
       profile: { email: "buyer@stingymouse.com" },
@@ -573,5 +581,63 @@ describe("Shell, home, search, controls, events, and login interactive workflows
       </ThemeProvider>,
     );
     expect(screen.getByText("...")).toBeInTheDocument();
+
+    // Exercise chart date UTC regex branches, discussion thread entries, and LogoutPageClient error fallback
+    expect(normalizeChartDateValue("2026-01-01 10:00:00Z")).toBe("2026-01-01T10:00:00.000Z");
+    expect(normalizeChartDateValue("2026-01-01 10:00:00+02:00")).toBe("2026-01-01T08:00:00.000Z");
+    expect(normalizeChartDateValue("not a valid date")).toBeNull();
+    expect(normalizeChartDateValue("not a valid dateZ")).toBeNull();
+
+    renderWithShell(
+      <div>
+        <ItemAnalyticsSection
+          entity={{ pkey: "item-1", name: "Alpha A7" }}
+          analytics={{
+            itemStats: null,
+            brandStats: null,
+            recentBrandNews: [],
+            pricingRecords: [
+              { start_time: "not-a-date", price: 100 },
+              { start_time: "not-a-dateZ", price: 120 },
+              { start_time: "2026-05-01 10:00:00", price: 90 },
+            ],
+          }}
+        />
+        <EntityDiscussionSection
+          topExperiences={[]}
+          experienceFallback={(index) => `Tag ${index + 1}`}
+          discussionFeed={[
+            {
+              id: "c-1",
+              pkey: "c-1",
+              kind: "comment",
+              content: "Solid deal!",
+              timestamp: "2026-05-01T10:00:00.000Z",
+              user: { name: "Alex" },
+            },
+            {
+              id: "c-2",
+              pkey: "c-2",
+              kind: "review",
+              content: null,
+              user: { name: "Sam" },
+            },
+          ]}
+          loading={false}
+          loadingText="Loading..."
+          noTagsText="No tags"
+          noFeedText="No discussions"
+          fallbackUserText="Member"
+          communityTagsLabel="Community tags"
+        />
+      </div>,
+    );
+    expect(screen.getByText("Solid deal!")).toBeInTheDocument();
+
+    signoutMock.mockRejectedValueOnce(new Error("network"));
+    renderWithShell(<LogoutPageClient />);
+    await waitFor(() => {
+      expect(replaceMock).toHaveBeenCalledWith("/login");
+    });
   });
 });

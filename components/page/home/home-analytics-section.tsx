@@ -167,14 +167,30 @@ function sortByCount(items: EntityRecord[]) {
   return [...items].sort((left, right) => toNumber(right.count) - toNumber(left.count));
 }
 
+function stripTrailingParenthetical(title: string) {
+  const trimmed = title.trimEnd();
+  if (!trimmed.endsWith(")")) {
+    return trimmed;
+  }
+
+  const openIndex = trimmed.lastIndexOf("(");
+  if (openIndex === -1) {
+    return trimmed;
+  }
+
+  return trimmed.slice(0, openIndex).trimEnd();
+}
+
 function buildCompactPieLabel(title: string) {
-  const withoutTrailingParens = title.replace(/\s*\([^)]*\)\s*$/, "").trim();
+  const withoutTrailingParens = stripTrailingParenthetical(title).trim();
   const compact =
     withoutTrailingParens.length > 0 ? withoutTrailingParens : title.trim();
 
   return compact
-    .replace(/\s*\/\s*/g, "/")
-    .replace(/\s+/g, " ")
+    .split("/")
+    .map((part) => part.trim())
+    .join("/")
+    .replaceAll(/\s+/g, " ")
     .trim();
 }
 

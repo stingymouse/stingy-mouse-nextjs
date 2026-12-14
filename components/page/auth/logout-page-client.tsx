@@ -15,9 +15,12 @@ export function LogoutPageClient() {
   const messages = getCommonMessages(locale).auth.logout;
 
   useEffect(() => {
-    auth.signout().finally(() => {
-      router.replace("/login");
-    });
+    void auth
+      .signout()
+      .catch(() => undefined)
+      .finally(() => {
+        router.replace("/login");
+      });
   }, [auth, router]);
 
   return (

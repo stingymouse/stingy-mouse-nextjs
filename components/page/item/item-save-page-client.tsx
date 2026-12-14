@@ -449,7 +449,9 @@ export function ItemSavePageClient({
           html: "",
           text: initialDraft.description ?? "",
         });
-        setMediaFiles((initialDraft.images ?? []).map(toRemoteUploadFile));
+        setMediaFiles(
+          (initialDraft.images ?? []).map((url, index) => toRemoteUploadFile(url, index)),
+        );
         form.setFieldsValue({
           name: initialDraft.name ?? "",
           rating: initialDraft.rating ?? 3,
@@ -515,7 +517,7 @@ export function ItemSavePageClient({
             text: descriptionText,
           });
           setFamilyOptions(families);
-          setMediaFiles(images.map(toRemoteUploadFile));
+          setMediaFiles(images.map((url, index) => toRemoteUploadFile(url, index)));
 
           const brandOption = resolveLookupOption(brand);
           if (brandOption) {

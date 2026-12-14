@@ -229,17 +229,10 @@ function EntityDiscussionThread({
                       ) : null}
                     </div>
 
-                    {entry.kind === "review" ? (
-                      <MarkdownContent
-                        content={entry.content ?? ""}
-                        className="mt-3 text-sm text-[#40686f]"
-                      />
-                    ) : (
-                      <MarkdownContent
-                        content={entry.content ?? ""}
-                        className="mt-3 text-sm text-[#40686f]"
-                      />
-                    )}
+                    <MarkdownContent
+                      content={entry.content ?? ""}
+                      className="mt-3 text-sm text-[#40686f]"
+                    />
 
                     {onReact ? (
                       <div className="mt-3 flex flex-wrap items-center gap-3">
