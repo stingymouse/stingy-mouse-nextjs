@@ -56,7 +56,8 @@ export default function GlobalFooter() {
               <span className="flex h-9 w-9 items-center justify-center rounded-[var(--sm-radius-md)] border border-white/15 bg-white/95">
                 <Image
                   src="/assets/theme-mouse/logo.svg"
-                  alt="StingyMouse"
+                  alt=""
+                  aria-hidden="true"
                   width={28}
                   height={28}
                   className="h-6 w-6 object-contain"

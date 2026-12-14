@@ -447,6 +447,7 @@ export default function GlobalHeader() {
           <Link
             href="/home"
             data-nav-link="true"
+            aria-label="StingyMouse"
             className="group flex shrink-0 items-center gap-2.5 text-[var(--sm-text)] no-underline"
           >
             <span
@@ -459,7 +460,8 @@ export default function GlobalHeader() {
             >
               <Image
                 src="/assets/theme-mouse/logo.svg"
-                alt="StingyMouse"
+                alt=""
+                aria-hidden="true"
                 width={32}
                 height={32}
                 className="h-7 w-7 object-contain"
@@ -619,7 +621,8 @@ export default function GlobalHeader() {
             <span className="flex h-7 w-7 items-center justify-center rounded-[var(--sm-radius-sm)] border border-[var(--sm-border)] bg-[var(--sm-brand-50)]">
               <Image
                 src="/assets/theme-mouse/logo.svg"
-                alt="StingyMouse"
+                alt=""
+                aria-hidden="true"
                 width={20}
                 height={20}
                 className="h-5 w-5 object-contain"
