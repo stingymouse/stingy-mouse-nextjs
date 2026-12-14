@@ -36,16 +36,23 @@ jobs:
       - name: Build Next.js production bundle
         run: npm run build
 
+      - name: Install Lighthouse CI CLI
+        run: npm install --global --ignore-scripts @lhci/cli@0.17.0
+
       - name: Run Lighthouse CI Audit
         run: >-
-          npx --yes @lhci/cli@0.17.0 autorun
+          lhci autorun
           --config=./lighthouserc.json
           --collect.settings.chromeFlags="--no-sandbox --disable-dev-shm-usage"
+
+      - name: Write Lighthouse filesystem manifest
+        if: always()
+        run: lhci upload --target=filesystem --outputDir=.lighthouseci-report
 
       - name: Post Lighthouse Score Table PR Comment
         if: github.event_name == 'pull_request' && always()
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           LHCI_LINKS: .lighthouseci/links.json
-          LHCI_MANIFEST_PATH: .lighthouseci/manifest.json
+          LHCI_MANIFEST_PATH: .lighthouseci-report/manifest.json
         run: node .github/scripts/post-lighthouse-comment.mjs

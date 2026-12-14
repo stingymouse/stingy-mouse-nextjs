@@ -1,0 +1,577 @@
+import React from "react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const {
+  pushMock,
+  replaceMock,
+  refreshMock,
+  signoutMock,
+  signinWithProviderMock,
+  searchParamsValue,
+  authState,
+  lastChartOptions,
+  lastPointClicks,
+} = vi.hoisted(() => ({
+  pushMock: vi.fn(),
+  replaceMock: vi.fn(),
+  refreshMock: vi.fn(),
+  signoutMock: vi.fn(async () => {}),
+  signinWithProviderMock: vi.fn(async () => {}),
+  searchParamsValue: { current: new URLSearchParams() },
+  authState: {
+    current: {
+      user: null as unknown,
+      profile: null as Record<string, unknown> | null,
+      profileError: false,
+      loading: false,
+      configured: true,
+    },
+  },
+  lastChartOptions: [] as Array<Record<string, unknown>>,
+  lastPointClicks: [] as Array<(params: unknown) => void>,
+}));
+
+vi.mock("next/image", () => ({
+  default: ({ alt, src, className }: { alt?: string; src?: string; className?: string }) => (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img alt={alt ?? ""} src={typeof src === "string" ? src : ""} className={className} />
+  ),
+}));
+
+vi.mock("next/link", () => ({
+  default: ({
+    href,
+    children,
+    scroll: _scroll,
+    replace: _replace,
+    ...rest
+  }: React.AnchorHTMLAttributes<HTMLAnchorElement> & {
+    href: string;
+    scroll?: boolean;
+    replace?: boolean;
+  }) => {
+    void _scroll;
+    void _replace;
+    return (
+      <a href={href} {...rest}>
+        {children}
+      </a>
+    );
+  },
+}));
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({
+    push: pushMock,
+    replace: replaceMock,
+    refresh: refreshMock,
+    prefetch: vi.fn(),
+  }),
+  usePathname: () => "/search/keyword/camera",
+  useSearchParams: () => searchParamsValue.current,
+}));
+
+vi.mock("@/components/charts/echarts-surface", () => ({
+  EChartsSurface: ({
+    option,
+    emptyMessage,
+    onPointClick,
+  }: {
+    option: Record<string, unknown> | null;
+    emptyMessage?: string;
+    onPointClick?: (params: unknown) => void;
+  }) => {
+    if (option) {
+      lastChartOptions.push(option);
+    }
+    if (onPointClick) {
+      lastPointClicks.push(onPointClick);
+    }
+    return <div data-testid="echarts-surface">{option ? "chart-ready" : emptyMessage}</div>;
+  },
+}));
+
+vi.mock("@/components/providers/auth-provider", () => ({
+  useAuth: () => ({
+    ...authState.current,
+    refreshProfile: vi.fn(),
+    signin: vi.fn(),
+    signup: vi.fn(),
+    signinWithProvider: signinWithProviderMock,
+    signout: signoutMock,
+    sendPasswordReset: vi.fn(),
+    resendVerification: vi.fn(),
+  }),
+}));
+
+vi.mock("@/lib/stingy-mouse-api", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/stingy-mouse-api")>();
+  return {
+    ...actual,
+    getSearchAutocomplete: vi.fn(async () => ({
+      brands: { items: [{ id: 1, name: "Sony" }], totalCount: 1 },
+      news: { items: [{ id: 2, title: "Sony Camera Deal" }], totalCount: 1 },
+      items: { items: [{ id: 3, name: "Alpha A7" }], totalCount: 1 },
+      sites: { items: [{ id: 4, name: "BestStore" }], totalCount: 1 },
+    })),
+  };
+});
+
+import AntdProvider from "@/components/providers/antd-provider";
+import { LocaleProvider } from "@/components/providers/locale-provider";
+import { ThemeProvider } from "@/components/providers/theme-provider";
+import { LoginPageClient } from "@/components/page/auth/login-page-client";
+import { BrandListControls } from "@/components/page/brand/brand-list-controls";
+import { EventListPage } from "@/components/page/event/event-list-page";
+import GlobalFooter from "@/components/page/footer";
+import GlobalHeader from "@/components/page/header";
+import { HomeAnalyticsSection } from "@/components/page/home/home-analytics-section";
+import { ItemListControls } from "@/components/page/item/item-list-controls";
+import { NewsListControls } from "@/components/page/news/news-list-controls";
+import { NewsListPage } from "@/components/page/news/news-list-page";
+import { SearchHeroForm, SearchUpdateToggle } from "@/components/page/search/search-client";
+import { SearchPage } from "@/components/page/search/search-page";
+
+function renderWithShell(ui: React.ReactElement) {
+  return render(
+    <ThemeProvider initialPreference="light" initialResolved="light">
+      <LocaleProvider initialLocale="en">
+        <AntdProvider>{ui}</AntdProvider>
+      </LocaleProvider>
+    </ThemeProvider>,
+  );
+}
+
+describe("Shell, home, search, controls, events, and login interactive workflows", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    lastChartOptions.length = 0;
+    lastPointClicks.length = 0;
+    window.localStorage.clear();
+    document.documentElement.lang = "";
+    document.cookie = "stingymouse.locale=; path=/; max-age=0";
+    document.cookie = "stingymouse.theme=; path=/; max-age=0";
+    searchParamsValue.current = new URLSearchParams();
+    authState.current = {
+      user: null,
+      profile: null,
+      profileError: false,
+      loading: false,
+      configured: true,
+    };
+  });
+
+  it("handles GlobalHeader mobile drawer, search submit, autocomplete, logged-in avatar, and GlobalFooter switchers", async () => {
+    authState.current = {
+      user: { uid: "u-1" },
+      profile: { name: "Alex", icon: "https://example.com/avatar.png" },
+      profileError: false,
+      loading: false,
+      configured: true,
+    };
+
+    renderWithShell(
+      <div>
+        <GlobalHeader />
+        <GlobalFooter />
+      </div>,
+    );
+
+    expect(screen.getByAltText("Alex")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /open navigation menu/i }));
+    const mobileNav = screen.getByRole("navigation", { name: /mobile navigation/i });
+    expect(mobileNav).toBeInTheDocument();
+    const drawerLinks = mobileNav.querySelectorAll("a");
+    if (drawerLinks[0]) {
+      fireEvent.click(drawerLinks[0]);
+    }
+
+    fireEvent.click(screen.getByRole("button", { name: /toggle search/i }));
+    const searchForms = screen.getAllByRole("search");
+    expect(searchForms.length).toBeGreaterThanOrEqual(2);
+
+    const desktopInput = searchForms[0].querySelector("input");
+    if (desktopInput) {
+      fireEvent.change(desktopInput, { target: { value: "sony" } });
+      fireEvent.submit(searchForms[0]);
+      expect(pushMock).toHaveBeenCalledWith("/search/keyword/sony");
+    }
+
+    await waitFor(
+      () => {
+        expect(pushMock).toHaveBeenCalled();
+      },
+      { timeout: 1000 },
+    );
+
+    fireEvent.keyDown(window, { key: "/" });
+    fireEvent.keyDown(window, { key: "k", ctrlKey: true });
+
+    const spanishButtons = screen.getAllByRole("button", { name: "Español" });
+    fireEvent.click(spanishButtons[spanishButtons.length - 1]);
+    expect(refreshMock).toHaveBeenCalled();
+
+    const darkButtons = screen.getAllByRole("button", { name: /oscuro|dark/i });
+    fireEvent.click(darkButtons[darkButtons.length - 1]);
+    expect(document.documentElement.dataset.theme).toBe("dark");
+  });
+
+  it("validates SearchHeroForm, toggles SearchUpdateToggle, and renders SearchPage results across tabs", () => {
+    renderWithShell(
+      <div>
+        <SearchHeroForm
+          placeholder="Search deals..."
+          submitLabel="Search"
+          minimumLength={3}
+          shortHint="Enter at least 3 characters"
+        />
+        <SearchUpdateToggle
+          keyword="camera"
+          currentPage={1}
+          sort=""
+          includeCrawled={false}
+          label="Updates"
+          onLabel="On"
+          offLabel="Off"
+        />
+        <SearchPage
+          keyword="camera"
+          activeTab="news"
+          newsResults={{
+            items: [
+              {
+                id: "n-1",
+                title: "Camera Flash Sale",
+                price: 499.5,
+                shipping: 0,
+                created_at: "2026-10-01T00:00:00Z",
+                Site: { id: "s-1", name: "PhotoMart" },
+                Item: { id: "i-1", name: "Mirrorless Kit" },
+              },
+            ],
+            totalCount: 25,
+            page: 2,
+          }}
+          itemResults={{ items: [{ id: "i-1", name: "Mirrorless Kit" }], totalCount: 1, page: 1 }}
+          siteResults={{ items: [{ id: "s-1", name: "PhotoMart" }], totalCount: 1, page: 1 }}
+          brandResults={{ items: [{ id: "b-1", name: "Sony" }], totalCount: 1, page: 1 }}
+          counts={{ news: 25, items: 1, sites: 1, brands: 1 }}
+          newsSort=""
+          includeCrawled={false}
+          minimumLength={3}
+          locale="en"
+        />
+        <SearchPage
+          keyword="camera"
+          activeTab="items"
+          newsResults={null}
+          itemResults={{ items: [{ id: "i-1", name: "Mirrorless Kit" }], totalCount: 1, page: 1 }}
+          siteResults={null}
+          brandResults={null}
+          counts={{ news: 0, items: 1, sites: 0, brands: 0 }}
+          newsSort=""
+          includeCrawled={false}
+          minimumLength={3}
+          locale="en"
+        />
+      </div>,
+    );
+
+    const searchInputs = screen.getAllByRole("searchbox");
+    fireEvent.change(searchInputs[0], { target: { value: "ab" } });
+    fireEvent.submit(searchInputs[0].closest("form")!);
+    expect(screen.getByRole("alert")).toHaveTextContent("Enter at least 3 characters");
+
+    fireEvent.change(searchInputs[0], { target: { value: "camera" } });
+    fireEvent.submit(searchInputs[0].closest("form")!);
+    expect(pushMock).toHaveBeenCalledWith("/search/keyword/camera");
+
+    fireEvent.click(screen.getByRole("button", { name: /updates off/i }));
+    expect(pushMock).toHaveBeenCalledTimes(2);
+    expect(screen.getByText("Camera Flash Sale")).toBeInTheDocument();
+  });
+
+  it("renders HomeAnalyticsSection in populated and fallback/negative modes and exercises chart interactions", () => {
+    const inflationRows = Array.from({ length: 14 }, (_, idx) => ({
+      year: idx < 12 ? "2025" : "2026",
+      periodName: [
+        "January",
+        "February",
+        "March",
+        "April",
+        "May",
+        "June",
+        "July",
+        "August",
+        "September",
+        "October",
+        "November",
+        "December",
+      ][idx % 12],
+      value: String(300 + idx * 2),
+    })).reverse();
+
+    const { rerender } = renderWithShell(
+      <HomeAnalyticsSection
+        data={{
+          news: [
+            {
+              id: "news-1",
+              title: "OLED Monitor Drop",
+              count: 420,
+              price: 699,
+              shipping: 15,
+              created_at: new Date().toISOString(),
+              rating: { _avg: { rating: 9 } },
+            },
+          ],
+          items: [{ id: "item-1", name: "OLED Monitor (27 in)", count: 310 }],
+          sites: [{ id: "site-1", name: "TechOutlet Long Storefront Name", count: 220, rating: { _avg: { rating: 8 } } }],
+          brands: [{ id: "brand-1", name: "ApexDisplay", count: 500 }],
+          events: [
+            {
+              id: "evt-1",
+              title: "Winter Tech Expo",
+              start_time: "2026-12-10T00:00:00Z",
+              end_time: "2026-12-20T00:00:00Z",
+            },
+          ],
+          newsUpdatedCount: [{ count: 120 }, { count: 80 }],
+          itemUpdatedCount: [{ count: 60 }, { count: 40 }],
+          ratingUpdatedCount: [{ count: 90 }, { count: 60 }],
+          inflationSeries: [
+            {
+              name: "US CPI",
+              data: { Results: { series: [{ data: inflationRows }] } },
+            },
+          ],
+        }}
+      />,
+    );
+
+    expect(screen.getAllByText("ApexDisplay").length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByText("TechOutlet Long Storefront Name")).toBeInTheDocument();
+    expect(screen.getAllByText("Winter Tech Expo").length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByText("OLED Monitor Drop")).toBeInTheDocument();
+
+    // Exercise chart tooltip formatters & point click callbacks
+    for (const opt of lastChartOptions) {
+      const tooltip = opt.tooltip as
+        | { formatter?: (arg: unknown) => string; valueFormatter?: (v: number) => string }
+        | undefined;
+      if (tooltip?.formatter) {
+        tooltip.formatter({ data: { fullName: "OLED", value: 12 } });
+        tooltip.formatter([{ data: { value: 220, entity: { id: "s1", name: "TechOutlet", rating: { _avg: { rating: 8 } } } } }]);
+      }
+      if (tooltip?.valueFormatter) {
+        tooltip.valueFormatter(2.5);
+      }
+    }
+    for (const handler of lastPointClicks) {
+      handler({ data: { entity: { id: "item-1" } } });
+    }
+
+    // Switch entity tab to stores and toggle YoY % switch
+    const storesTab = screen.queryByRole("button", { name: /stores/i });
+    if (storesTab) {
+      fireEvent.click(storesTab);
+    }
+    const switches = screen.getAllByRole("switch");
+    if (switches.length > 0) {
+      fireEvent.click(switches[0]);
+    }
+
+    // Also render negative-change and recent-news fallback state
+    rerender(
+      <ThemeProvider initialPreference="light" initialResolved="light">
+        <LocaleProvider initialLocale="en">
+          <AntdProvider>
+            <HomeAnalyticsSection
+              data={{
+                news: [{ id: "n-fallback", title: "Fresh News Without Views" }],
+                items: [],
+                sites: [],
+                brands: [],
+                events: [{ id: "e-2", title: "Single Start Event", start_time: "2026-12-10T00:00:00Z" }],
+                newsUpdatedCount: [{ count: 10 }, { count: 20 }],
+                itemUpdatedCount: [{ count: 5 }, { count: 15 }],
+                ratingUpdatedCount: [{ count: 10 }, { count: 25 }],
+                inflationSeries: [],
+              }}
+            />
+          </AntdProvider>
+        </LocaleProvider>
+      </ThemeProvider>,
+    );
+    expect(screen.getByText("Fresh News Without Views")).toBeInTheDocument();
+  });
+
+  it("toggles NewsListControls, BrandListControls, ItemListControls, and EventListPage views & drawer", () => {
+    const sampleEvent = {
+      id: "evt-42",
+      title: "Holiday Deal Drop",
+      description: "Big seasonal event",
+      start_time: "2026-12-15T12:00:00Z",
+      end_time: "2026-12-16T12:00:00Z",
+      User: { pkey: "u-9", name: "Curator" },
+    };
+
+    renderWithShell(
+      <div>
+        <NewsListControls
+          sortOptions={[
+            { label: "Latest", href: "/news-list", active: true },
+            { label: "Popular", href: "/news-list/sort/count", active: false },
+          ]}
+          groupLabel="Sort deals"
+          updatesLabel="Crawled updates"
+          onLabel="On"
+          offLabel="Off"
+          toggleHref="/news-list?includeCrawled=1"
+          includeCrawled={false}
+        />
+        <BrandListControls
+          sortOptions={[
+            { label: "Popular", href: "/brand-list", active: true },
+            { label: "A-Z", href: "/brand-list/sort/name", active: false },
+          ]}
+          groupLabel="Sort brands"
+        />
+        <ItemListControls
+          sortOptions={[
+            { label: "Popular", href: "/item-list", active: true },
+            { label: "Latest", href: "/item-list/sort/created_at", active: false },
+          ]}
+          groupLabel="Sort items"
+          baseHref="/item-list"
+          brandLabel="Filter by brand"
+          brandPlaceholder="Search brands..."
+          brandHint="Type 2+ chars"
+          brandLoadingText="Loading..."
+          brandEmptyText="No brands"
+          brandClearLabel="Clear brand"
+        />
+        <EventListPage
+          monthDateIso="2026-12-15T12:00:00Z"
+          events={[sampleEvent]}
+          selectedEvent={sampleEvent}
+        />
+      </div>,
+    );
+
+    const crawledSwitch = screen.getByRole("switch", { name: "Crawled updates" });
+    fireEvent.click(crawledSwitch);
+    expect(pushMock).toHaveBeenCalledWith("/news-list?includeCrawled=1", { scroll: false });
+
+    // Switch EventListPage to list mode and back to calendar mode
+    fireEvent.click(screen.getByRole("button", { name: /^list$/i }));
+    expect(screen.getAllByText("Holiday Deal Drop").length).toBeGreaterThanOrEqual(1);
+    fireEvent.click(screen.getByRole("button", { name: /^calendar$/i }));
+  });
+
+  it("handles LoginPageClient mode switching, social sign-in, unconfigured warning, and cprofile reset", async () => {
+    searchParamsValue.current = new URLSearchParams("cprofile=1&redirect=/settings");
+    authState.current = {
+      user: null,
+      profile: null,
+      profileError: false,
+      loading: false,
+      configured: false,
+    };
+
+    renderWithShell(<LoginPageClient />);
+
+    await waitFor(() => {
+      expect(signoutMock).toHaveBeenCalledTimes(1);
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: /forgot password/i }));
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(/reset/i);
+
+    fireEvent.click(screen.getByRole("button", { name: /back to sign in/i }));
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(/sign in/i);
+
+    fireEvent.click(screen.getByRole("button", { name: /sign up →/i }));
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(/create|sign up/i);
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: /google/i }));
+    });
+    expect(signinWithProviderMock).toHaveBeenCalledWith("google");
+
+    // Verify error handling when social sign-in fails
+    searchParamsValue.current = new URLSearchParams();
+    signinWithProviderMock.mockRejectedValueOnce(new Error("Popup blocked"));
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: /github/i }));
+    });
+    await waitFor(() => {
+      expect(screen.getByText("Popup blocked")).toBeInTheDocument();
+    });
+  });
+
+  it("renders NewsListPage with deals, LoginPageClient redirect when signed in, and GlobalHeader loading state", () => {
+    authState.current = {
+      user: { uid: "u-2" },
+      profile: { email: "buyer@stingymouse.com" },
+      profileError: false,
+      loading: false,
+      configured: true,
+    };
+
+    const { rerender } = renderWithShell(
+      <div>
+        <GlobalHeader />
+        <LoginPageClient />
+        <NewsListPage
+          items={[
+            {
+              id: "deal-1",
+              title: "4K Projector Special",
+              price: 899,
+              shipping: 25,
+              created_at: "2026-12-01T00:00:00Z",
+              Site: { id: "s-1", name: "CinemaHub" },
+              Item: { id: "i-1", name: "4K Laser Projector" },
+            },
+            {
+              id: "deal-2",
+              title: "Budget Cable Deal",
+              price: 9.99,
+              shipping: 0,
+            },
+          ]}
+          page={1}
+          totalCount={25}
+          sort="created_at"
+          includeCrawled={true}
+          locale="en"
+        />
+      </div>,
+    );
+
+    expect(replaceMock).toHaveBeenCalledWith("/home");
+    expect(screen.getByText("4K Projector Special")).toBeInTheDocument();
+    expect(screen.getByText("Budget Cable Deal")).toBeInTheDocument();
+
+    authState.current = {
+      user: null,
+      profile: null,
+      profileError: false,
+      loading: true,
+      configured: true,
+    };
+    rerender(
+      <ThemeProvider initialPreference="dark" initialResolved="dark">
+        <LocaleProvider initialLocale="en">
+          <AntdProvider>
+            <GlobalHeader />
+          </AntdProvider>
+        </LocaleProvider>
+      </ThemeProvider>,
+    );
+    expect(screen.getByText("...")).toBeInTheDocument();
+  });
+});

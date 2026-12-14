@@ -190,9 +190,11 @@ export function EChartsSurface({
     }
 
     let cleanupResize: (() => void) | undefined;
-    setup().then((cleanup) => {
-      cleanupResize = cleanup;
-    });
+    void setup()
+      .then((cleanup) => {
+        cleanupResize = cleanup;
+      })
+      .catch(() => undefined);
 
     return () => {
       disposed = true;

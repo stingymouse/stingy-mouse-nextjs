@@ -42,9 +42,12 @@ export function LoginPageClient() {
 
   useEffect(() => {
     if (shouldResetCprofile) {
-      auth.signout().finally(() => {
-        setError(messages.cprofileReset);
-      });
+      void auth
+        .signout()
+        .catch(() => undefined)
+        .finally(() => {
+          setError(messages.cprofileReset);
+        });
     }
   }, [auth, messages.cprofileReset, shouldResetCprofile]);
 
