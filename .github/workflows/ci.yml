@@ -1,0 +1,94 @@
+name: CI Pipeline
+
+on:
+  push:
+    branches:
+      - master
+  pull_request:
+    branches:
+      - master
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test-and-build:
+    name: Node ${{ matrix.node-version }} (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: read
+      pull-requests: write
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: [22, 24]
+        os: [ubuntu-latest]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Node.js ${{ matrix.node-version }}
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+
+      - name: Run ESLint
+        run: npm run lint
+
+      - name: Run TypeScript typecheck
+        run: npm run typecheck
+
+      - name: Test CI helper scripts
+        if: matrix.node-version == 24
+        run: node --test .github/scripts/*.test.mjs
+
+      - name: Run unit and page tests with coverage
+        if: matrix.node-version == 24
+        run: npm run test:coverage
+
+      - name: Run unit and page tests
+        if: matrix.node-version != 24
+        run: npm test
+
+      - name: Audit production dependencies for security issues
+        if: matrix.node-version == 24
+        run: npm audit --omit=dev --audit-level=high
+
+      - name: Build Next.js application
+        run: npm run build
+
+  dependency-review:
+    name: Dependency Security Review
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Run GitHub Dependency Review
+        uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: high
+          comment-summary-in-pr: always
+          allow-dependencies-licenses: >-
+            pkg:githubactions/actions/checkout,
+            pkg:githubactions/actions/setup-node,
+            pkg:githubactions/actions/stale,
+            pkg:githubactions/actions/dependency-review-action,
+            pkg:githubactions/github/codeql-action,
+            pkg:githubactions/github/codeql-action/init,
+            pkg:githubactions/github/codeql-action/analyze,
+            pkg:githubactions/SonarSource/sonarqube-auth-action,
+            pkg:githubactions/SonarSource/sonarqube-scan-action

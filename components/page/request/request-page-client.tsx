@@ -231,7 +231,7 @@ export function RequestPageClient({
             <div className="mt-6 rounded-[1.25rem] border border-dashed border-[#b8dddd] bg-[#f6fbfb] p-5 text-sm leading-7 text-slate-600">
               {messages.signInPrompt}
               {" "}
-              <Link href="/login" className="font-medium text-[#007c83] underline">
+              <Link href="/login" className="font-semibold text-[var(--sm-link)] underline">
                 {messages.openLogin}
               </Link>
             </div>

@@ -361,7 +361,7 @@ export function EntityManagementPanel({
         {canDelete ? (
           <Popconfirm
             title={`Remove ${entityTitle}?`}
-            description="This action will try the existing backend removal workflow for this record."
+            description="This action will permanently remove this record from the catalog."
             okText={removeLabel}
             okButtonProps={{ danger: true, loading: deleting }}
             onConfirm={() => void handleDelete()}
@@ -479,7 +479,7 @@ export function EntityManagementPanel({
                     <div className="flex items-center gap-3 text-sm font-medium text-slate-700">
                       <span>Expired</span>
                       <Form.Item name="expired" valuePropName="checked" noStyle>
-                        <Switch />
+                        <Switch aria-label="Expired" />
                       </Form.Item>
                     </div>
                   ) : null}

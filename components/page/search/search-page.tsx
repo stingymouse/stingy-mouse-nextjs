@@ -1,14 +1,19 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
-
 import { NewsListControls } from "@/components/page/news/news-list-controls";
-import { SearchHeroForm, SearchPreferenceSync } from "@/components/page/search/search-client";
+import {
+  SearchCatalogIcon,
+  SearchHeroForm,
+  SearchPreferenceSync,
+  type SearchCatalogIconKind,
+} from "@/components/page/search/search-client";
+import { EmptyStateCard } from "@/components/page/shared/empty-state-card";
 import { EntityImage } from "@/components/page/shared/entity-image";
 import { PageIntro } from "@/components/page/shared/page-intro";
 import { PaginationBar } from "@/components/page/shared/pagination-bar";
 import { getAppMessages } from "@/i18n/get-app-messages";
-import type { SupportedLocale } from "@/i18n/locale";
+import { getIntlLocale, type SupportedLocale } from "@/i18n/locale";
 import { buildLegacySearchPath, buildLegacySearchResultsPath } from "@/lib/legacy-route";
 import {
   EntityRecord,
@@ -40,7 +45,7 @@ function formatPrice(value: unknown, locale: SupportedLocale) {
     return null;
   }
 
-  return new Intl.NumberFormat(locale === "zh-Hant" ? "zh-TW" : "en-US", {
+  return new Intl.NumberFormat(getIntlLocale(locale), {
     style: "currency",
     currency: "USD",
     maximumFractionDigits: value % 1 === 0 ? 0 : 2,
@@ -62,52 +67,54 @@ function SearchLanding({
   locale: SupportedLocale;
 }) {
   const messages = getAppMessages(locale).search;
-  const isZh = locale === "zh-Hant";
-  const catalogGroups = [
+  const catalogGroups: Array<{
+    label: string;
+    description: string;
+    href: string;
+    icon: SearchCatalogIconKind;
+  }> = [
     {
       label: messages.tabs.news,
       description: messages.catalog.news,
       href: "/news-list",
+      icon: "news",
     },
     {
       label: messages.tabs.items,
       description: messages.catalog.items,
       href: "/item-list",
+      icon: "items",
     },
     {
       label: messages.tabs.sites,
       description: messages.catalog.sites,
       href: "/site-list",
+      icon: "sites",
     },
     {
       label: messages.tabs.brands,
       description: messages.catalog.brands,
       href: "/brand-list",
+      icon: "brands",
     },
   ];
 
   return (
-    <div className="rounded-[2rem] border border-[#d9eeee] bg-[linear-gradient(135deg,#f6ffff,#ffffff_48%,#f4fbfb)] p-6 shadow-[0_24px_60px_rgba(15,23,42,0.08)] sm:p-8">
-      <div className="relative grid gap-6 xl:grid-cols-[minmax(0,1fr)_14rem_minmax(0,1fr)] xl:items-center">
-        <div className="rounded-[1.6rem] border border-[#cfe9e9] bg-white/90 p-6 shadow-[0_16px_40px_rgba(0,179,179,0.08)]">
-          <p className="text-xs font-semibold uppercase tracking-[0.24em] text-[#007c83]">
-            {messages.heroEyebrow}
-          </p>
-          <h2 className="mt-3 text-3xl font-semibold tracking-tight text-slate-900">
-            {messages.heroTitle}
-          </h2>
-          <p className="mt-4 text-base leading-8 text-slate-600">
+    <div className="space-y-6">
+      <div className="sm-hero px-6 py-8 sm:px-10 sm:py-12">
+        <div className="mx-auto max-w-2xl text-center">
+          <p className="sm-eyebrow-pill">{messages.heroEyebrow}</p>
+          <h1 className="mt-4 text-3xl font-bold tracking-[-0.025em] text-[var(--sm-text)] sm:text-4xl">
+            {messages.title}
+          </h1>
+          <p className="mt-3 text-base leading-7 text-[var(--sm-text-secondary)]">
             {messages.intro}
           </p>
 
-          <div className="mt-6">
+          <div className="mt-7 text-left">
             <SearchHeroForm
-              placeholder={
-                isZh
-                  ? "搜尋優惠、商品、商家或品牌…"
-                  : "Search deals, items, stores, or brands…"
-              }
-              submitLabel={isZh ? "搜尋" : "Search"}
+              placeholder={messages.inputPlaceholder}
+              submitLabel={messages.submit}
               minimumLength={minimumLength}
               shortHint={messages.signals.minimum.replace(
                 "{minimum}",
@@ -116,59 +123,54 @@ function SearchLanding({
             />
           </div>
 
-          <div className="mt-6 grid gap-3 sm:grid-cols-3">
+          <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
             {[
               messages.signals.minimum.replace("{minimum}", String(minimumLength)),
               messages.signals.live,
               messages.signals.scope,
             ].map((signal) => (
-              <div
+              <span
                 key={signal}
-                className="rounded-[1.1rem] border border-[#dceff0] bg-[#f8fdfd] px-4 py-4 text-sm leading-6 text-slate-600"
+                className="rounded-[var(--sm-radius-pill)] border border-[var(--sm-border)] bg-[var(--sm-surface)] px-3 py-1 text-xs font-medium text-[var(--sm-text-secondary)]"
               >
                 {signal}
-              </div>
+              </span>
             ))}
           </div>
         </div>
+      </div>
 
-        <div className="relative flex items-center justify-center py-3 xl:py-0">
-          <div className="absolute h-44 w-44 rounded-full bg-[radial-gradient(circle,rgba(0,179,179,0.2),rgba(0,179,179,0.03)_42%,rgba(0,179,179,0))]" />
-          <div className="absolute h-32 w-32 rounded-full border border-[#d6f1f0] bg-white/50 blur-sm" />
-          <div className="relative flex h-36 w-36 items-center justify-center rounded-full border border-[#bfe8e6] bg-white shadow-[0_24px_60px_rgba(0,179,179,0.2)]">
-            <Image
-              src="/assets/theme-mouse/logo.svg"
-              alt="StingyMouse"
-              width={128}
-              height={92}
-              className="h-24 w-24 object-contain sm:h-28 sm:w-28"
-              priority
-            />
+      <div className="sm-card p-6 sm:p-7">
+        <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--sm-link)]">
+              {messages.catalogEyebrow}
+            </p>
+            <h2 className="mt-1 text-xl font-bold tracking-tight text-[var(--sm-text)]">
+              {messages.catalogTitle}
+            </h2>
           </div>
         </div>
 
-        <div className="rounded-[1.6rem] border border-[#d7ecec] bg-[linear-gradient(180deg,#ffffff,#f8fdfd)] p-6 shadow-[0_16px_40px_rgba(15,23,42,0.06)]">
-          <p className="text-xs font-semibold uppercase tracking-[0.24em] text-slate-500">
-            {messages.catalogEyebrow}
-          </p>
-          <h2 className="mt-3 text-2xl font-semibold text-slate-900">
-            {messages.catalogTitle}
-          </h2>
-          <div className="mt-6 grid gap-3">
-            {catalogGroups.map((group) => (
-              <Link
-                key={group.label}
-                href={group.href}
-                data-nav-link="true"
-                className="block rounded-[1.15rem] border border-slate-100 bg-white px-4 py-4 transition hover:border-[#9adede] hover:bg-[#fbffff]"
-              >
-                <p className="text-sm font-semibold uppercase tracking-[0.18em] text-[#007c83]">
-                  {group.label}
-                </p>
-                <p className="mt-2 text-sm leading-6 text-slate-600">{group.description}</p>
-              </Link>
-            ))}
-          </div>
+        <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {catalogGroups.map((group) => (
+            <Link
+              key={group.label}
+              href={group.href}
+              data-nav-link="true"
+              className="group flex flex-col rounded-[var(--sm-radius-lg)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-5 transition duration-200 hover:-translate-y-0.5 hover:border-[var(--sm-border-strong)] hover:bg-[var(--sm-surface)] hover:shadow-[var(--sm-shadow-hover)]"
+            >
+              <span className="flex h-10 w-10 items-center justify-center rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] text-[var(--sm-link)] transition group-hover:border-[var(--sm-brand-300)] group-hover:bg-[var(--sm-surface-tint)]">
+                <SearchCatalogIcon kind={group.icon} />
+              </span>
+              <p className="mt-4 text-sm font-bold text-[var(--sm-text)] group-hover:text-[var(--sm-link)]">
+                {group.label} →
+              </p>
+              <p className="mt-1.5 text-sm leading-6 text-[var(--sm-text-secondary)]">
+                {group.description}
+              </p>
+            </Link>
+          ))}
         </div>
       </div>
     </div>
@@ -191,26 +193,25 @@ function SearchResultsHeader({
   locale: SupportedLocale;
 }) {
   const messages = getAppMessages(locale).search;
-  const isZh = locale === "zh-Hant";
 
   return (
-    <div className="rounded-[2rem] border border-[#d9eeee] bg-[linear-gradient(135deg,#f8ffff,#ffffff_52%,#f3fbfb)] p-6 shadow-[0_20px_50px_rgba(15,23,42,0.07)]">
-      <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex items-center gap-4">
-          <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full border border-[#c9e8e7] bg-white shadow-[0_12px_30px_rgba(0,179,179,0.12)]">
+    <div className="sm-card p-5 sm:p-6">
+      <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex items-center gap-3.5">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-tint)]">
             <Image
               src="/assets/theme-mouse/favicon.png"
               alt="StingyMouse"
-              width={28}
-              height={28}
-              className="h-7 w-7 object-contain"
+              width={22}
+              height={22}
+              className="h-5 w-5 object-contain"
             />
           </div>
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[#007c83]">
+            <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--sm-link)]">
               {messages.resultsEyebrow}
             </p>
-            <p className="mt-2 text-sm leading-6 text-slate-600">
+            <p className="mt-0.5 text-sm text-[var(--sm-text-secondary)]">
               {messages.resultsDescription}
             </p>
           </div>
@@ -221,41 +222,50 @@ function SearchResultsHeader({
             key={decodedKeyword}
             initialKeyword={decodedKeyword}
             activeTab={activeTab}
-            placeholder={
-              isZh
-                ? "搜尋優惠、商品、商家或品牌…"
-                : "Search deals, items, stores, or brands…"
-            }
-            submitLabel={isZh ? "搜尋" : "Search"}
+            placeholder={messages.inputPlaceholder}
+            submitLabel={messages.submit}
             minimumLength={3}
             shortHint={messages.signals.minimum.replace("{minimum}", "3")}
           />
         </div>
       </div>
 
-      <div className="mt-6 flex flex-wrap gap-3">
+      <div className="mt-5 flex flex-wrap gap-2 border-t border-[var(--sm-border-subtle)] pt-4">
         {[
           { label: messages.tabs.news, value: "news", count: counts.news },
           { label: messages.tabs.items, value: "items", count: counts.items },
           { label: messages.tabs.sites, value: "sites", count: counts.sites },
           { label: messages.tabs.brands, value: "brands", count: counts.brands },
-        ].map((tab) => (
-          <Link
-            key={tab.value}
-            href={buildTabHref(decodedKeyword, tab.value, {
-              ...(tab.value === "news" && newsSort ? { sort: newsSort } : {}),
-              ...(tab.value === "news" && includeCrawled ? { includeCrawled: "1" } : {}),
-            })}
-            className={[
-              "rounded-full border px-4 py-2 text-sm font-medium transition",
-              activeTab === tab.value
-                ? "border-[#00b3b3] bg-[#00b3b3] text-white shadow-[0_10px_24px_rgba(0,179,179,0.2)]"
-                : "border-slate-200 bg-white text-slate-700 hover:border-[#9adede] hover:text-slate-900",
-            ].join(" ")}
-          >
-            {tab.label} ({tab.count.toLocaleString()})
-          </Link>
-        ))}
+        ].map((tab) => {
+          const isActive = activeTab === tab.value;
+          return (
+            <Link
+              key={tab.value}
+              href={buildTabHref(decodedKeyword, tab.value, {
+                ...(tab.value === "news" && newsSort ? { sort: newsSort } : {}),
+                ...(tab.value === "news" && includeCrawled ? { includeCrawled: "1" } : {}),
+              })}
+              className={[
+                "inline-flex items-center gap-2 rounded-[var(--sm-radius-md)] border px-3.5 py-2 text-sm font-semibold transition",
+                isActive
+                  ? "border-[var(--sm-primary)] bg-[var(--sm-primary)] text-[var(--sm-primary-contrast)]"
+                  : "border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] text-[var(--sm-text-secondary)] hover:border-[var(--sm-border-strong)] hover:text-[var(--sm-text)]",
+              ].join(" ")}
+            >
+              <span>{tab.label}</span>
+              <span
+                className={[
+                  "sm-numeral rounded-[var(--sm-radius-xs)] px-1.5 py-0.5 text-xs",
+                  isActive
+                    ? "bg-white/20 text-current"
+                    : "bg-[var(--sm-surface)] text-[var(--sm-text-muted)]",
+                ].join(" ")}
+              >
+                {tab.count.toLocaleString()}
+              </span>
+            </Link>
+          );
+        })}
       </div>
     </div>
   );
@@ -312,6 +322,10 @@ function Pagination({
           })
         : null;
 
+  if (bundle.items.length === 0 && !previousHref && !nextHref) {
+    return null;
+  }
+
   return (
     <PaginationBar
       pageLabel={`${messages.page} ${bundle.page}${totalPages !== null ? ` ${messages.of} ${totalPages}` : ""}`}
@@ -358,8 +372,8 @@ function renderNewsResults(
   }));
 
   return (
-    <div className="rounded-[2rem] border border-[#d9eeee] bg-white p-6 shadow-[0_20px_50px_rgba(15,23,42,0.07)]">
-      <div className="flex flex-col gap-4 border-b border-slate-100 pb-6 lg:flex-row lg:items-center lg:justify-between">
+    <div className="sm-card p-5 sm:p-6">
+      <div className="flex flex-col gap-4 border-b border-[var(--sm-border)] pb-5 lg:flex-row lg:items-center lg:justify-between">
         <div className="w-full max-w-2xl">
           <NewsListControls
             sortOptions={sortOptions}
@@ -375,13 +389,13 @@ function renderNewsResults(
             })}
           />
         </div>
-        <p className="text-sm text-slate-500">
+        <p className="sm-numeral text-sm text-[var(--sm-text-muted)]">
           {bundle?.totalCount?.toLocaleString() ?? items.length.toLocaleString()} {messages.results}
         </p>
       </div>
 
       {items.length ? (
-        <div className="divide-y divide-slate-100">
+        <div className="divide-y divide-[var(--sm-border-subtle)]">
           {items.map((item) => {
             const id = resolveEntityId(item);
             const image = resolveEntityImage(item);
@@ -398,45 +412,45 @@ function renderNewsResults(
               <Link
                 key={id}
                 href={`/news-detail/${encodeURIComponent(id)}`}
-                className="grid gap-5 py-5 transition hover:bg-[#fbffff] lg:grid-cols-[9rem_1fr_auto]"
+                className="grid gap-4 rounded-[var(--sm-radius-md)] px-2 py-4 transition hover:bg-[var(--sm-surface-subtle)] lg:grid-cols-[8rem_1fr_auto]"
               >
-                <div className="h-28 overflow-hidden border border-slate-100 bg-slate-50">
+                <div className="h-24 overflow-hidden rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)]">
                   {image ? (
                     <EntityImage
                       src={image}
                       alt={title}
                       width={288}
                       height={224}
-                      sizes="(max-width: 1024px) 100vw, 9rem"
+                      sizes="(max-width: 1024px) 100vw, 8rem"
                       className="h-full w-full object-cover"
                     />
                   ) : (
-                    <div className="flex h-full items-center justify-center text-xs uppercase tracking-[0.18em] text-slate-400">
+                    <div className="flex h-full items-center justify-center text-xs uppercase tracking-[0.16em] text-[var(--sm-text-muted)]">
                       {messages.noImage}
                     </div>
                   )}
                 </div>
 
                 <div className="min-w-0">
-                  <h2 className="text-lg font-semibold leading-7 text-slate-900">{title}</h2>
-                  <div className="mt-2 flex flex-wrap gap-x-4 gap-y-2 text-sm text-slate-600">
-                    {siteName ? <span>{siteName}</span> : null}
+                  <h2 className="text-base font-semibold leading-6 text-[var(--sm-text)]">{title}</h2>
+                  <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-xs text-[var(--sm-text-muted)]">
+                    {siteName ? <span className="font-medium text-[var(--sm-link)]">{siteName}</span> : null}
                     {itemName ? <span>{itemName}</span> : null}
                     {created ? <span>{created}</span> : null}
                   </div>
                 </div>
 
-                <div className="flex flex-col items-start gap-2 text-sm lg:items-end">
-                  {price ? <span className="font-semibold text-slate-900">{price}</span> : null}
-                  {shipping ? <span className="text-slate-500">{messages.shipping} {shipping}</span> : null}
+                <div className="sm-numeral flex flex-col items-start gap-1 text-sm lg:items-end">
+                  {price ? <span className="font-bold text-[var(--sm-text)]">{price}</span> : null}
+                  {shipping ? <span className="text-xs text-[var(--sm-text-muted)]">{messages.shipping} {shipping}</span> : null}
                 </div>
               </Link>
             );
           })}
         </div>
       ) : (
-        <div className="py-12 text-center text-sm leading-7 text-slate-600">
-          {messages.noMatchingNews}
+        <div className="mt-5">
+          <EmptyStateCard>{messages.noMatchingNews}</EmptyStateCard>
         </div>
       )}
 
@@ -465,7 +479,7 @@ function renderGridResults(
   const items = bundle?.items ?? [];
 
   return (
-    <div className="rounded-[2rem] border border-[#d9eeee] bg-white p-6 shadow-[0_20px_50px_rgba(15,23,42,0.07)]">
+    <div className="sm-card p-5 sm:p-6">
       {items.length ? (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
           {items.map((item, index) => {
@@ -477,9 +491,9 @@ function renderGridResults(
               <Link
                 key={id}
                 href={`${detailBase}/${encodeURIComponent(id)}`}
-                className="group overflow-hidden border border-slate-200 bg-[linear-gradient(180deg,#ffffff,#fbffff)] transition hover:-translate-y-1 hover:border-[#b1e7e7] hover:shadow-[0_18px_45px_rgba(0,179,179,0.12)]"
+                className="group overflow-hidden rounded-[var(--sm-radius-lg)] border border-[var(--sm-border)] bg-[var(--sm-surface)] transition duration-200 hover:-translate-y-0.5 hover:border-[var(--sm-border-strong)] hover:shadow-[var(--sm-shadow-hover)]"
               >
-                <div className="flex aspect-[1.15/1] items-center justify-center bg-[linear-gradient(135deg,#d8f5f5,#f5fbfb)] p-6">
+                <div className="flex aspect-[1.15/1] items-center justify-center bg-[var(--sm-surface-tint)] p-6">
                   {image ? (
                     <EntityImage
                       src={image}
@@ -491,22 +505,22 @@ function renderGridResults(
                     />
                   ) : (
                     <div className="text-center">
-                      <p className="text-xs font-semibold uppercase tracking-[0.25em] text-[#007c83]">
+                      <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[var(--sm-link)]">
                         {messages.stingyMouse}
                       </p>
-                      <p className="mt-3 text-lg font-semibold text-slate-900">{title}</p>
+                      <p className="mt-2 text-base font-semibold text-[var(--sm-text)]">{title}</p>
                     </div>
                   )}
                 </div>
-                <div className="p-5">
-                  <h2 className="text-lg font-semibold text-slate-900">{title}</h2>
+                <div className="p-4">
+                  <h2 className="text-base font-semibold text-[var(--sm-text)]">{title}</h2>
                 </div>
               </Link>
             );
           })}
         </div>
       ) : (
-        <div className="py-12 text-center text-sm leading-7 text-slate-600">{emptyText}</div>
+        <EmptyStateCard>{emptyText}</EmptyStateCard>
       )}
 
       <Pagination
@@ -538,19 +552,14 @@ export function SearchPage({
 
   if (!decodedKeyword || decodedKeyword.length < minimumLength) {
     return (
-      <section className="space-y-8">
-        <PageIntro
-          eyebrow={messages.eyebrow}
-          title={messages.title}
-          description={messages.description.replace("{minimum}", String(minimumLength))}
-        />
+      <section className="space-y-6">
         <SearchLanding minimumLength={minimumLength} locale={locale} />
       </section>
     );
   }
 
   return (
-    <section className="space-y-8">
+    <section className="space-y-6">
       <Suspense fallback={null}>
         <SearchPreferenceSync includeCrawled={includeCrawled} />
       </Suspense>
@@ -558,6 +567,7 @@ export function SearchPage({
         eyebrow={messages.eyebrow}
         title={messages.resultsTitle.replace("{keyword}", decodedKeyword)}
         description={messages.resultsDescription}
+        compact
       />
       <SearchResultsHeader
         decodedKeyword={decodedKeyword}

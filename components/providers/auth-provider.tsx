@@ -14,7 +14,7 @@ import {
   signInWithEmailAndPassword,
   signInWithPopup,
   signOut,
-} from "firebase/auth";
+} from "@firebase/auth";
 import React from "react";
 
 import { fetchBackendWithAuth } from "@/lib/auth-backend-client";

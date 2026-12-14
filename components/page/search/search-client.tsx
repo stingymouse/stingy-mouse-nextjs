@@ -2,8 +2,13 @@
 
 import { useEffect, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faMagnifyingGlass } from "@fortawesome/free-solid-svg-icons";
+import {
+  InboxOutlined,
+  ReadOutlined,
+  SearchOutlined,
+  ShopOutlined,
+  TagOutlined,
+} from "@ant-design/icons";
 
 import { startGlobalLoading } from "@/lib/global-loading-events";
 import { buildLegacySearchPath, buildLegacySearchResultsPath } from "@/lib/legacy-route";
@@ -98,16 +103,31 @@ export function SearchUpdateToggle({
         );
       }}
       className={[
-        "border px-4 py-2 text-sm font-medium transition",
+        "cursor-pointer rounded-[var(--sm-radius-md)] border px-4 py-2 text-sm font-semibold transition",
         includeCrawled
-          ? "border-[#0f3f47] bg-[#0f3f47] text-white"
-          : "border-slate-200 text-slate-700 hover:border-[#9adede] hover:text-slate-900",
+          ? "border-[var(--sm-primary)] bg-[var(--sm-primary)] text-[var(--sm-primary-contrast)]"
+          : "border-[var(--sm-border)] bg-[var(--sm-surface)] text-[var(--sm-text-secondary)] hover:border-[var(--sm-border-strong)] hover:text-[var(--sm-text)]",
       ].join(" ")}
       aria-pressed={includeCrawled}
     >
       {label} {includeCrawled ? onLabel : offLabel}
     </button>
   );
+}
+
+export type SearchCatalogIconKind = "news" | "items" | "sites" | "brands";
+
+export function SearchCatalogIcon({ kind }: { kind: SearchCatalogIconKind }) {
+  switch (kind) {
+    case "news":
+      return <ReadOutlined aria-hidden="true" className="text-sm" />;
+    case "items":
+      return <InboxOutlined aria-hidden="true" className="text-sm" />;
+    case "sites":
+      return <ShopOutlined aria-hidden="true" className="text-sm" />;
+    case "brands":
+      return <TagOutlined aria-hidden="true" className="text-sm" />;
+  }
 }
 
 type SearchHeroFormProps = {
@@ -148,10 +168,9 @@ export function SearchHeroForm({
     <form onSubmit={handleSubmit} role="search" className="w-full">
       <div className="flex flex-col gap-2.5 sm:flex-row">
         <div className="relative flex-1">
-          <FontAwesomeIcon
-            icon={faMagnifyingGlass}
+          <SearchOutlined
             aria-hidden="true"
-            className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-sm text-[#007c83]/70"
+            className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-sm text-[var(--sm-text-muted)]"
           />
           <input
             type="search"
@@ -164,18 +183,18 @@ export function SearchHeroForm({
             }}
             placeholder={placeholder}
             aria-label={placeholder}
-            className="h-12 w-full rounded-xl border border-[#bfe6e6] bg-white pr-4 pl-10 text-base text-slate-900 shadow-xs transition placeholder:text-slate-400 focus:border-[#00b3b3] focus:outline-none"
+            className="h-12 w-full rounded-[var(--sm-radius-md)] border border-[var(--sm-border-strong)] bg-[var(--sm-surface)] pr-4 pl-11 text-[0.98rem] text-[var(--sm-text)] shadow-xs transition placeholder:text-[var(--sm-text-muted)] focus:border-[var(--sm-brand-500)] focus:outline-none"
           />
         </div>
         <button
           type="submit"
-          className="h-12 shrink-0 cursor-pointer rounded-xl border border-[#00b3b3] bg-[#00b3b3] px-6 text-sm font-semibold text-white transition hover:border-[#00989b] hover:bg-[#00989b]"
+          className="h-12 shrink-0 cursor-pointer rounded-[var(--sm-radius-md)] border border-[var(--sm-primary)] bg-[var(--sm-primary)] px-6 text-sm font-semibold text-[var(--sm-primary-contrast)] transition hover:border-[var(--sm-primary-hover)] hover:bg-[var(--sm-primary-hover)]"
         >
           {submitLabel}
         </button>
       </div>
       {validationMessage ? (
-        <p role="alert" className="mt-2 text-xs font-medium text-[#b44949]">
+        <p role="alert" className="mt-2 text-xs font-medium text-[var(--sm-accent-coral)]">
           {validationMessage}
         </p>
       ) : null}

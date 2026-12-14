@@ -43,6 +43,7 @@ import { WatchItemManagementPanel } from "@/components/page/settings/watch-item-
 import { getCommonMessages } from "@/i18n/get-common-messages";
 import {
   SUPPORTED_LOCALES,
+  getIntlLocale,
   type SupportedLocale,
 } from "@/i18n/locale";
 import { fetchBackendWithAuth, unwrapBackendData } from "@/lib/auth-backend-client";
@@ -259,7 +260,7 @@ function formatDate(
     return null;
   }
 
-  return new Intl.DateTimeFormat(locale === "zh-Hant" ? "zh-TW" : "en-US", options ?? {
+  return new Intl.DateTimeFormat(getIntlLocale(locale), options ?? {
     month: "short",
     day: "numeric",
     year: "numeric",
@@ -1899,6 +1900,7 @@ function handleNewsletterToggle(e: CheckboxChangeEvent) {
                     <Switch
                       checked={notificationEnabled}
                       checkedChildren={settingsMessages.on}
+                      aria-label={settingsMessages.notifications}
                       onChange={(checked) => void saveNotification(checked)}
                       className="settings-switch"
                       unCheckedChildren={settingsMessages.off}
@@ -2360,8 +2362,8 @@ function handleNewsletterToggle(e: CheckboxChangeEvent) {
   );
 
   return (
-    <section className="space-y-8">
-      {(watchOnly || auth.profile || auth.loading) ? (
+    <section className="space-y-6">
+      {(watchOnly || auth.profile) ? (
         <PageIntro
           eyebrow={watchOnly ? settingsMessages.watchEyebrow : settingsMessages.introTitle}
           title={watchOnly ? settingsMessages.watchTitle : undefined}
@@ -2375,12 +2377,12 @@ function handleNewsletterToggle(e: CheckboxChangeEvent) {
       {!auth.profile && !auth.loading ? (
         <SettingsSignInPrompt settingsMessages={settingsMessages} />
       ) : auth.loading ? (
-        <div className="rounded-[1.5rem] border border-[#d9eeee] bg-white px-6 py-10 text-sm text-slate-600 shadow-[0_20px_50px_rgba(15,23,42,0.07)]">
+        <div className="sm-hero min-h-[12rem] px-6 py-8 text-sm text-[var(--sm-text-secondary)] sm:px-8">
           {settingsMessages.loading}
         </div>
       ) : (
         <div className="grid gap-4 lg:grid-cols-[18rem_1fr]">
-          <div className="rounded-[1.25rem] border border-slate-100 bg-[#fbfefe]">
+          <div className="sm-card-subtle overflow-hidden">
             <nav className="flex flex-col">
               {visibleTabItems.map((tab) => (
                 <button
@@ -2388,19 +2390,19 @@ function handleNewsletterToggle(e: CheckboxChangeEvent) {
                   type="button"
                   onClick={() => setActiveTab(tab.key)}
                   className={[
-                    "flex items-center gap-2 border-b border-transparent px-4 py-3 text-left transition-last",
+                    "flex cursor-pointer items-center gap-2 border-b border-[var(--sm-border-subtle)] px-4 py-3 text-left transition",
                     resolvedActiveTab === tab.key
-                      ? "border-[#1890ff] bg-white text-[#1890ff] shadow-sm"
-                      : "hover:border-slate-200 hover:bg-white/50 text-slate-700",
+                      ? "bg-[var(--sm-surface-tint)] font-semibold text-[var(--sm-link)]"
+                      : "text-[var(--sm-text-secondary)] hover:bg-[var(--sm-surface)] hover:text-[var(--sm-text)]",
                   ].join(" ")}
                 >
-                  <span className="text-sm font-medium">{tab.label}</span>
+                  <span className="text-sm">{tab.label}</span>
                 </button>
               ))}
             </nav>
           </div>
 
-          <div className="rounded-[1.5rem] border border-[#d9eeee] bg-white p-6 shadow-[0_20px_50px_rgba(15,23,42,0.07)]">
+          <div className="sm-card p-6">
             {visibleTabItems.find((tab) => tab.key === resolvedActiveTab)?.children}
           </div>
         </div>

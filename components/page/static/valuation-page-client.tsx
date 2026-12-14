@@ -1,9 +1,8 @@
 "use client";
 
-import Link from "next/link";
-
 import { useLocale } from "@/components/providers/locale-provider";
 import { PageIntro } from "@/components/page/shared/page-intro";
+import { StaticCtaBanner } from "@/components/page/static/static-cta-banner";
 import { getAppMessages } from "@/i18n/get-app-messages";
 
 export function ValuationPageClient() {
@@ -11,81 +10,72 @@ export function ValuationPageClient() {
   const messages = getAppMessages(locale).valuationOverview;
 
   return (
-    <section className="space-y-8">
+    <section className="space-y-6">
       <PageIntro
         eyebrow={messages.eyebrow}
         title={messages.title}
         description={messages.description}
       />
 
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-        <div className="rounded-[1.75rem] border border-[#d9eeee] bg-white p-6 shadow-[0_20px_50px_rgba(15,23,42,0.07)]">
-          <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[#007c83]">
+      <div className="grid gap-6 xl:grid-cols-2">
+        <div className="sm-card p-6 sm:p-7">
+          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[var(--sm-link)]">
             {messages.frameworkEyebrow}
           </p>
-          <h2 className="mt-3 text-2xl font-semibold text-slate-900">
+          <h2 className="mt-1.5 text-2xl font-bold tracking-tight text-[var(--sm-text)]">
             {messages.frameworkTitle}
           </h2>
-          <div className="mt-6 space-y-4">
-            {messages.frameworkCards.map((card) => (
+          <div className="mt-6 space-y-3.5">
+            {messages.frameworkCards.map((card, index) => (
               <div
                 key={card.title}
-                className="rounded-[1.25rem] border border-slate-100 bg-[linear-gradient(180deg,#ffffff,#fbffff)] px-5 py-4"
+                className="rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-5 py-4"
               >
-                <h3 className="text-lg font-semibold text-slate-900">{card.title}</h3>
-                <p className="mt-2 text-sm leading-6 text-slate-600">{card.body}</p>
+                <div className="flex items-baseline gap-2.5">
+                  <span className="sm-numeral text-xs font-bold text-[var(--sm-link)]">
+                    {String(index + 1).padStart(2, "0")}
+                  </span>
+                  <h3 className="text-base font-bold text-[var(--sm-text)]">{card.title}</h3>
+                </div>
+                <p className="mt-2 text-sm leading-6 text-[var(--sm-text-secondary)]">{card.body}</p>
               </div>
             ))}
           </div>
         </div>
 
-        <div className="rounded-[1.75rem] border border-[#d9eeee] bg-[linear-gradient(135deg,#eefaf9,#ffffff)] p-6 shadow-[0_20px_50px_rgba(15,23,42,0.07)]">
-          <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[#007c83]">
+        <div className="sm-card p-6 sm:p-7">
+          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[var(--sm-link)]">
             {messages.inputsEyebrow}
           </p>
-          <h2 className="mt-3 text-2xl font-semibold text-slate-900">
+          <h2 className="mt-1.5 text-2xl font-bold tracking-tight text-[var(--sm-text)]">
             {messages.inputsTitle}
           </h2>
-          <div className="mt-6 grid gap-3 sm:grid-cols-2">
+          <div className="mt-6 grid gap-3.5 sm:grid-cols-2">
             {messages.inputs.map((entry) => (
               <div
                 key={entry.title}
-                className="rounded-[1.2rem] border border-white/70 bg-white/80 px-5 py-4"
+                className="rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-4 py-4"
               >
-                <h3 className="text-base font-semibold text-slate-900">{entry.title}</h3>
-                <p className="mt-2 text-sm leading-6 text-slate-600">{entry.body}</p>
+                <h3 className="text-base font-bold text-[var(--sm-text)]">{entry.title}</h3>
+                <p className="mt-1.5 text-sm leading-6 text-[var(--sm-text-secondary)]">{entry.body}</p>
               </div>
             ))}
           </div>
-          <div className="mt-6 rounded-[1.2rem] border border-dashed border-[#b9dede] bg-white/60 px-5 py-4 text-sm leading-7 text-slate-600">
+          <div className="mt-5 rounded-[var(--sm-radius-md)] border border-[var(--sm-border-strong)] bg-[var(--sm-surface-tint)] px-4 py-3.5 text-sm leading-6 text-[var(--sm-text-secondary)]">
             {messages.note}
           </div>
         </div>
       </div>
 
-      <div className="rounded-[1.75rem] border border-[#1e293b] bg-[linear-gradient(135deg,#0f172a,#163047)] px-6 py-7 text-white shadow-[0_24px_60px_rgba(15,23,42,0.2)] sm:px-8">
-        <p className="text-xs font-semibold uppercase tracking-[0.24em] text-[#8be3df]">
-          {messages.nextEyebrow}
-        </p>
-        <h2 className="mt-3 text-3xl font-semibold tracking-tight">{messages.nextTitle}</h2>
-        <p className="mt-4 max-w-3xl text-sm leading-7 text-slate-200">
-          {messages.nextBody}
-        </p>
-        <div className="mt-6 flex flex-wrap gap-3">
-          <Link
-            href="/search"
-            className="border border-[#8be3df] bg-[#8be3df] px-5 py-3 text-sm font-semibold text-[#072a34] transition hover:bg-[#9debea]"
-          >
-            {messages.primaryCta}
-          </Link>
-          <Link
-            href="/analytics"
-            className="border border-white/20 px-5 py-3 text-sm font-semibold text-white transition hover:border-white/40 hover:bg-white/5"
-          >
-            {messages.secondaryCta}
-          </Link>
-        </div>
-      </div>
+      <StaticCtaBanner
+        eyebrow={messages.nextEyebrow}
+        title={messages.nextTitle}
+        body={messages.nextBody}
+        primaryHref="/search"
+        primaryLabel={messages.primaryCta}
+        secondaryHref="/analytics"
+        secondaryLabel={messages.secondaryCta}
+      />
     </section>
   );
 }

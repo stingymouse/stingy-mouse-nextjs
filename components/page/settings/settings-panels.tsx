@@ -575,26 +575,31 @@ export function SettingsPostedNewsTable({
       pagination={false}
       dataSource={items}
       locale={{ emptyText: <Empty description="No posted news yet." /> }}
-      onRow={(record) => ({
-        className: "cursor-pointer",
-        onClick: () => {
-          const id = resolveEntityId(record, "");
-          if (id) {
-            window.location.href = `/news-detail/${encodeURIComponent(id)}`;
-          }
-        },
-      })}
       columns={[
         {
           title: "Title",
           key: "title",
-          render: (_value, record) => (
-            <div className="min-w-0">
-              <p className="m-0 truncate text-sm font-medium leading-6 text-slate-700">
-                {resolveEntityTitle(record, "Untitled news")}
-              </p>
-            </div>
-          ),
+          render: (_value, record) => {
+            const id = resolveEntityId(record, "");
+            const title = resolveEntityTitle(record, "Untitled news");
+
+            return (
+              <div className="min-w-0">
+                {id ? (
+                  <Link
+                    href={`/news-detail/${encodeURIComponent(id)}`}
+                    className="block truncate text-sm font-medium leading-6 text-[var(--sm-text)] no-underline transition hover:text-[var(--sm-primary)]"
+                  >
+                    {title}
+                  </Link>
+                ) : (
+                  <p className="m-0 truncate text-sm font-medium leading-6 text-[var(--sm-text)]">
+                    {title}
+                  </p>
+                )}
+              </div>
+            );
+          },
         },
         {
           title: "Last updated",
@@ -850,13 +855,9 @@ export function SettingsSignInPrompt({
 }) {
   return (
     <div className="flex justify-center">
-      <div className="relative w-full max-w-2xl overflow-hidden rounded-[2rem] border border-[#cfe8e7] bg-[radial-gradient(circle_at_top,_rgba(255,255,255,0.96),_rgba(232,248,247,0.94)_52%,_rgba(217,241,239,0.92)_100%)] px-6 py-12 text-center shadow-[0_28px_70px_rgba(0,96,107,0.12)] sm:px-10">
-        <div
-          aria-hidden="true"
-          className="absolute inset-x-10 top-0 h-24 rounded-full bg-white/50 blur-3xl"
-        />
+      <div className="sm-hero relative w-full max-w-2xl overflow-hidden px-6 py-12 text-center sm:px-10">
         <div className="relative flex flex-col items-center">
-          <div className="mb-6 rounded-full border border-white/80 bg-white/85 p-4 shadow-[0_16px_40px_rgba(0,96,107,0.12)]">
+          <div className="mb-6 rounded-full border border-[var(--sm-border)] bg-[var(--sm-surface)] p-4 shadow-[var(--sm-shadow-card)]">
             <Image
               src="/assets/theme-mouse/logo.svg"
               alt="StingyMouse"
@@ -866,21 +867,21 @@ export function SettingsSignInPrompt({
               priority
             />
           </div>
-          <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[#007c83]/80">
+          <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[var(--sm-link)]">
             {settingsMessages.introEyebrow}
           </p>
-          <h2 className="mt-3 text-3xl font-semibold tracking-tight text-slate-900">
+          <h1 className="mt-3 text-3xl font-semibold tracking-tight text-[var(--sm-text)]">
             {settingsMessages.signinPromptTitle}
-          </h2>
-          <p className="mt-4 max-w-xl text-base leading-7 text-slate-600">
+          </h1>
+          <p className="mt-4 max-w-xl text-base leading-7 text-[var(--sm-text-secondary)]">
             {settingsMessages.signinPromptDescription}
           </p>
           <AppButtonLink
-            href="/login"
+            href="/login?redirect=%2Fsettings"
             type="primary"
             size="large"
             loadingOnNavigate
-            className="mt-8 !h-12 !rounded-full !border-0 !bg-[#007c83] px-8 font-semibold shadow-[0_14px_30px_rgba(0,124,131,0.24)] hover:!bg-[#006970]"
+            className="mt-8 !h-12 !rounded-[var(--sm-radius-md)] px-8 font-semibold"
           >
             {settingsMessages.signinPromptCta}
           </AppButtonLink>

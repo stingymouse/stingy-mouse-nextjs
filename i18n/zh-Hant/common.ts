@@ -1,5 +1,17 @@
 export const commonZhHant = {
   header: {
+    skipToContent: "跳至主要內容",
+    primaryNav: "主導覽",
+    mobileNav: "行動版導覽",
+    openMenu: "開啟導覽選單",
+    toggleSearch: "切換搜尋列",
+    home: "首頁",
+    search: "搜尋",
+    searching: "搜尋中…",
+    viewAllResults: "查看所有搜尋結果：",
+    shortQueryHint: "請至少輸入 {minimum} 個字元以顯示建議",
+    language: "語言",
+    switchLanguage: "切換語言",
     searchPlaceholder: "搜尋 StingyMouse",
     searchGroups: {
       brands: "品牌",
@@ -15,8 +27,24 @@ export const commonZhHant = {
     openUserSettings: "開啟使用者設定",
     openLogin: "開啟登入頁",
   },
+  theme: {
+    label: "外觀",
+    light: "淺色",
+    dark: "深色",
+    system: "跟隨系統",
+    switchToDark: "切換為深色模式",
+    switchToLight: "切換為淺色模式",
+  },
+  error: {
+    eyebrow: "發生錯誤",
+    title: "無法載入這個頁面",
+    description:
+      "連線後端資料時發生暫時性問題。你可以重新嘗試載入，或返回首頁繼續瀏覽。",
+    retry: "重試",
+    backHome: "返回首頁",
+  },
   footer: {
-    copyright: "版權所有 © 2022 StingyMouse。保留所有權利。",
+    copyright: "版權所有 © 2026 StingyMouse。保留所有權利。",
     sections: [
       {
         title: "使用情境",
@@ -348,13 +376,14 @@ export const commonZhHant = {
       resetTitle: "重設你的密碼",
       description:
         "登入後即可使用 StingyMouse 的追蹤清單、通知提醒、訊息與帳號設定。",
+      redirectNotice: "登入後將自動帶你回到先前的頁面。",
       firebaseNotConfigured: "這個 Next app 尚未設定 Firebase。",
       firebaseEnvHint: "使用登入功能前，請先加入 NEXT_PUBLIC_FIREBASE_* 環境變數。",
-      emailLabel: "帳號／電子郵件：",
+      emailLabel: "電子郵件",
       emailRequired: "請輸入你的電子郵件",
       invalidEmail: "電子郵件格式無效",
       emailPlaceholder: "帳號／電子郵件",
-      passwordLabel: "密碼：",
+      passwordLabel: "密碼",
       passwordRequired: "請輸入你的密碼",
       passwordMin: "密碼至少需要 6 個字元",
       passwordPlaceholder: "密碼",
@@ -371,7 +400,7 @@ export const commonZhHant = {
         "你可以使用 Google、Facebook、Twitter 或 GitHub 登入，我們會自動連回你的 StingyMouse 個人資料。",
       googleSignIn: "使用 Google 繼續",
       facebookSignIn: "使用 Facebook 繼續",
-      twitterSignIn: "使用 Twitter 繼續",
+      twitterSignIn: "使用 X 繼續",
       githubSignIn: "使用 GitHub 繼續",
     },
     logout: {

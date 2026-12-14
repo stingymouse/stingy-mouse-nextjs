@@ -52,17 +52,7 @@ export function FilterSortPopover({
           value: option.href,
           label: option.label,
         }))}
-        className={[
-          inline && inlineRow ? "mt-2 w-full" : "mt-3 w-full",
-          "[&_.ant-select-selector]:!h-10",
-          "[&_.ant-select-selector]:!border-slate-200",
-          "[&_.ant-select-selector]:!bg-[#f7fbfb]",
-          "[&_.ant-select-selector]:!px-3",
-          "[&_.ant-select-selector]:!shadow-none",
-          "[&_.ant-select-selection-item]:!self-center",
-          "[&_.ant-select-selection-item]:!text-sm",
-          "[&_.ant-select-selection-item]:!text-slate-700",
-        ].join(" ")}
+        className={inline && inlineRow ? "mt-2 w-full" : "mt-3 w-full"}
         popupMatchSelectWidth
       />
     </div>
@@ -84,7 +74,7 @@ export function FilterSortPopover({
     return (
       <div
         data-component="FilterSortPopover"
-        className="w-full rounded-xl border border-slate-200 bg-white/85 p-4 shadow-[0_16px_40px_rgba(15,23,42,0.08)] backdrop-blur sm:min-w-[16rem]"
+        className="w-full rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] p-4 shadow-[var(--sm-shadow-card)] sm:min-w-[16rem]"
       >
         {content}
       </div>
@@ -98,12 +88,14 @@ export function FilterSortPopover({
       trigger="click"
       placement="bottomRight"
       content={content}
-      overlayClassName="[&_.ant-popover-inner]:rounded-none [&_.ant-popover-inner]:border [&_.ant-popover-inner]:border-slate-200 [&_.ant-popover-inner]:p-4 [&_.ant-popover-inner]:shadow-[0_16px_40px_rgba(15,23,42,0.12)]"
+      classNames={{
+        root: "[&_.ant-popover-inner]:rounded-[var(--sm-radius-md)] [&_.ant-popover-inner]:border [&_.ant-popover-inner]:border-[var(--sm-border)] [&_.ant-popover-inner]:p-4",
+      }}
     >
       <button
         type="button"
         data-component="FilterSortPopover"
-        className="flex h-10 cursor-pointer items-center justify-between gap-3 border border-slate-200 bg-[#f7fbfb] px-4 text-sm font-medium text-slate-700 transition hover:border-[#9adede] hover:text-slate-900"
+        className="flex h-10 cursor-pointer items-center justify-between gap-3 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-4 text-sm font-medium text-[var(--sm-text-secondary)] transition hover:border-[var(--sm-border-strong)] hover:text-[var(--sm-text)]"
       >
         <span>{buttonLabel}</span>
         <span className={["text-xs transition", open ? "rotate-180" : ""].join(" ")}>▼</span>

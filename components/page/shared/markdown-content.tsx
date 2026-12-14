@@ -36,7 +36,7 @@ export function MarkdownContent({
         "break-words",
         "[&_a]:font-medium [&_a]:text-inherit [&_a]:underline [&_a]:decoration-[#00b3b3]/60 [&_a]:underline-offset-[3px]",
         "[&_blockquote]:my-4 [&_blockquote]:border-l-2 [&_blockquote]:border-[#bfe7e8] [&_blockquote]:pl-4 [&_blockquote]:italic [&_blockquote]:text-[#567f86]",
-        "[&_code]:rounded-none [&_code]:bg-[#eef8f8] [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-[0.95em] [&_code]:text-[#19474d]",
+        "[&_code]:rounded-[var(--sm-radius-sm)] [&_code]:bg-[#eef8f8] [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-[0.95em] [&_code]:text-[#19474d]",
         "[&_h1]:mt-5 [&_h1]:text-2xl [&_h1]:font-semibold [&_h1]:leading-tight [&_h1]:text-[#0a3940]",
         "[&_h2]:mt-5 [&_h2]:text-xl [&_h2]:font-semibold [&_h2]:leading-tight [&_h2]:text-[#0a3940]",
         "[&_h3]:mt-4 [&_h3]:text-lg [&_h3]:font-semibold [&_h3]:leading-snug [&_h3]:text-[#0a3940]",

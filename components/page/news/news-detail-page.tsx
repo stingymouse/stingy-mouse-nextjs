@@ -53,7 +53,6 @@ export function NewsDetailPage({
   isPreview = false,
 }: NewsDetailPageProps) {
   const { locale } = useLocale();
-  const isZh = locale === "zh-Hant";
   const messages = getNewsDetailMessages(locale);
   const title =
     entity && typeof entity.title === "string" ? entity.title : messages.page.titleFallback;
@@ -147,8 +146,8 @@ export function NewsDetailPage({
       {!isPublished ? (
         <div className="pointer-events-none absolute inset-0 z-20 overflow-hidden">
           <div className="absolute inset-0 bg-[repeating-linear-gradient(135deg,rgba(180,68,73,0.08)_0,rgba(180,68,73,0.08)_18px,rgba(255,255,255,0.04)_18px,rgba(255,255,255,0.04)_36px)]" />
-          <div className="sticky top-6 mx-auto flex w-fit max-w-[calc(100%-2rem)] items-center gap-3 rounded-lg border border-[#efb6ba] bg-[rgba(255,244,244,0.94)] px-5 py-3 text-sm font-semibold uppercase tracking-[0.18em] text-[#a53d45] shadow-[0_18px_40px_rgba(165,61,69,0.16)] backdrop-blur">
-            <span>{isZh ? "此優惠尚未發佈" : "This news is unpublished"}</span>
+          <div className="sticky top-6 mx-auto flex w-fit max-w-[calc(100%-2rem)] items-center gap-3 rounded-[var(--sm-radius-md)] border border-[#efb6ba] bg-[rgba(255,244,244,0.94)] px-5 py-3 text-sm font-semibold uppercase tracking-[0.18em] text-[#a53d45] shadow-[0_18px_40px_rgba(165,61,69,0.16)] backdrop-blur">
+            <span>{messages.page.unpublishedBanner}</span>
           </div>
         </div>
       ) : null}
@@ -181,9 +180,9 @@ export function NewsDetailPage({
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1.1fr)_24rem] xl:items-stretch">
         <div className="min-w-0">
-          <div className="flex h-full flex-col overflow-hidden border border-[#bfecec] bg-[linear-gradient(180deg,#ffffff,#f6fdfd)] shadow-[0_24px_60px_rgba(0,179,179,0.10)]">
+          <div className="sm-card flex h-full flex-col overflow-hidden">
             <div className="flex flex-1 flex-col gap-6 p-6">
-              <div className="grid gap-px overflow-hidden border border-[#cceff0] bg-[#cceff0] md:grid-cols-4">
+              <div className="grid gap-px overflow-hidden rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-border)] md:grid-cols-4">
                 <div className="bg-[linear-gradient(180deg,#f8ffff,#eefbfb)] px-5 py-4 text-sm leading-7 text-[#2a5960] md:col-span-1">
                   <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#5f99a0]">
                     {messages.page.meta.brand}
@@ -304,7 +303,7 @@ export function NewsDetailPage({
         </div>
 
         <div className="min-w-0">
-          <div className="flex h-full flex-col overflow-hidden border border-[#bfecec] bg-[linear-gradient(180deg,#ffffff,#f6fdfd)] shadow-[0_24px_60px_rgba(0,179,179,0.10)]">
+          <div className="sm-card flex h-full flex-col overflow-hidden">
             <div>
               {showInteractivePanels ? (
                 <EntitySocialActions
@@ -339,7 +338,7 @@ export function NewsDetailPage({
                       borderColor: "rgba(0, 179, 179, 0.95)",
                       color: "#ffffff",
                     }}
-                    className="flex w-full items-center justify-center border border-[#00b3b3] bg-[#00b3b3]/95 px-4 py-3 text-base font-semibold !text-white transition hover:border-[#00989b] hover:bg-[#00989b]"
+                    className="flex w-full items-center justify-center rounded-[var(--sm-radius-md)] border border-[#00b3b3] bg-[#00b3b3]/95 px-4 py-3 text-base font-semibold !text-white transition hover:border-[#00989b] hover:bg-[#00989b]"
                   >
                     {messages.page.cta.goToDeal}
                   </a>
@@ -396,7 +395,7 @@ export function NewsDetailPage({
                         variant="inline"
                         editorMode="modal"
                         actionSize="small"
-                        requestActionLabel={isZh ? "回報問題" : "Report issue"}
+                        requestActionLabel={messages.page.reportIssue}
                         showExpiredToggle
                       />
                     ) : null}
@@ -409,7 +408,7 @@ export function NewsDetailPage({
       </div>
 
       {showInteractivePanels ? (
-        <div className="border border-[#bfecec] bg-[linear-gradient(180deg,#ffffff,#f6fdfd)] p-6 shadow-[0_24px_60px_rgba(0,179,179,0.10)]">
+        <div className="sm-card p-6">
           <NewsDetailTabs
             entityId={entityId}
             activeTab={activeTab}

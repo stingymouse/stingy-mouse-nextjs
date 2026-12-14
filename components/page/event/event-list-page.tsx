@@ -1,19 +1,20 @@
 "use client";
 
 import Link from "next/link";
-import { Drawer, Switch, Table } from "antd";
+import { Drawer, Table } from "antd";
 import type { TableProps } from "antd";
 import { usePathname, useRouter } from "next/navigation";
 import React from "react";
 
 import { EventCreateAction, EventListControls } from "@/components/page/event/event-list-controls";
 import { useLocale } from "@/components/providers/locale-provider";
+import { EmptyStateCard } from "@/components/page/shared/empty-state-card";
 import { EntityImageCarousel } from "@/components/page/shared/entity-image-carousel";
 import { EntityManagementPanel } from "@/components/page/shared/entity-management-panel";
 import { MarkdownContent } from "@/components/page/shared/markdown-content";
 import { PageIntro } from "@/components/page/shared/page-intro";
 import { getAppMessages } from "@/i18n/get-app-messages";
-import type { SupportedLocale } from "@/i18n/locale";
+import { getIntlLocale, type SupportedLocale } from "@/i18n/locale";
 import {
   EntityRecord,
   resolveEntityDescription,
@@ -86,15 +87,15 @@ function EventDetailDrawer({
                 images={images}
                 alt={resolveEntityTitle(event, messages.table.fallbackEvent)}
                 fit="contain"
-                frameClassName="h-[18rem] overflow-hidden rounded-[1.25rem] border border-[#d9eeee] bg-white"
-                imageClassName="bg-white"
+                frameClassName="h-[18rem] overflow-hidden rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)]"
+                imageClassName="bg-[var(--sm-surface)]"
               />
             </div>
           ) : null}
           <div data-edit-dim={dimTargetId ?? undefined}>
             <MarkdownContent
               content={resolveEntityDescription(event) ?? messages.drawer.noDescription}
-              className="text-sm leading-7 text-slate-600"
+              className="text-sm leading-7 text-[var(--sm-text-secondary)]"
             />
           </div>
           <EntityManagementPanel
@@ -105,21 +106,24 @@ function EventDetailDrawer({
             onDeleted={onClose}
             dimTargetId={dimTargetId ?? undefined}
           />
-          <div data-edit-dim={dimTargetId ?? undefined} className="space-y-3 text-sm text-slate-600">
+          <div
+            data-edit-dim={dimTargetId ?? undefined}
+            className="space-y-2.5 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-4 text-sm text-[var(--sm-text-secondary)]"
+          >
             <p>
-              <span className="font-semibold text-slate-900">{messages.drawer.starts}</span>{" "}
+              <span className="font-semibold text-[var(--sm-text)]">{messages.drawer.starts}</span>{" "}
               {formatEventDate(event.start_time, locale) ?? messages.table.notAvailable}
             </p>
             <p>
-              <span className="font-semibold text-slate-900">{messages.drawer.ends}</span>{" "}
+              <span className="font-semibold text-[var(--sm-text)]">{messages.drawer.ends}</span>{" "}
               {formatEventDate(event.end_time, locale) ?? messages.table.notAvailable}
             </p>
             {selectedUserId ? (
               <p>
-                <span className="font-semibold text-slate-900">{messages.drawer.postedBy}</span>{" "}
+                <span className="font-semibold text-[var(--sm-text)]">{messages.drawer.postedBy}</span>{" "}
                 <Link
                   href={`/user/${encodeURIComponent(selectedUserId)}`}
-                  className="text-[#007c83] underline"
+                  className="font-semibold text-[var(--sm-link)] hover:underline"
                 >
                   {selectedUserName}
                 </Link>
@@ -128,9 +132,7 @@ function EventDetailDrawer({
           </div>
         </div>
       ) : (
-        <div className="rounded-[1.25rem] border border-dashed border-[#b8dddd] bg-[#f6fbfb] px-5 py-10 text-sm leading-7 text-slate-600">
-          {messages.drawer.empty}
-        </div>
+        <EmptyStateCard>{messages.drawer.empty}</EmptyStateCard>
       )}
     </Drawer>
   );
@@ -152,6 +154,14 @@ export function EventListPage({
   const [dismissedServerEventId, setDismissedServerEventId] = React.useState<string | null>(null);
   const dayEvents = buildDayEvents(events);
   const calendarDays = buildCalendarDays(monthDate);
+  const monthLabel = React.useMemo(
+    () =>
+      new Intl.DateTimeFormat(getIntlLocale(locale), {
+        month: "long",
+        year: "numeric",
+      }).format(monthDate),
+    [locale, monthDate],
+  );
   const previousMonth = new Date(monthDate.getFullYear(), monthDate.getMonth() - 1, 1);
   const nextMonth = new Date(monthDate.getFullYear(), monthDate.getMonth() + 1, 1);
   const currentMonthEvents = React.useMemo(
@@ -188,7 +198,9 @@ export function EventListPage({
         title: messages.table.columns.event,
         dataIndex: "title",
         key: "title",
-        render: (value: string) => <span className="font-medium text-slate-900">{value}</span>,
+        render: (value: string) => (
+          <span className="font-semibold text-[var(--sm-text)]">{value}</span>
+        ),
       },
       {
         title: messages.table.columns.start,
@@ -233,13 +245,14 @@ export function EventListPage({
   }, [monthDate, pathname, router, selectedEventId]);
 
   return (
-    <section className="space-y-8">
+    <section className="space-y-6">
       <PageIntro
         eyebrow={messages.eyebrow}
         title={messages.title}
+        compact
         aside={
           <div className="flex flex-col items-stretch gap-3 lg:items-end">
-            <div className="flex w-full flex-wrap items-center gap-3">
+            <div className="flex w-full flex-wrap items-center gap-2.5">
               <EventListControls
                 previousMonthHref={formatMonthPath(previousMonth)}
                 currentMonthHref="/event-list"
@@ -249,87 +262,114 @@ export function EventListPage({
                 <EventCreateAction />
               </div>
             </div>
-            <div className="inline-flex items-center gap-3 self-end rounded-full border border-[#d7eeee] bg-white/85 px-4 py-2 text-sm text-slate-600 shadow-[0_10px_24px_rgba(15,23,42,0.05)]">
-              <span className={listMode ? "text-slate-400" : "font-semibold text-slate-900"}>
+            <div className="inline-flex self-end rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-0.5 text-xs font-semibold">
+              <button
+                type="button"
+                onClick={() => setListMode(false)}
+                aria-pressed={!listMode}
+                className={[
+                  "cursor-pointer rounded-[var(--sm-radius-sm)] px-3 py-1.5 transition",
+                  !listMode
+                    ? "bg-[var(--sm-primary)] text-[var(--sm-primary-contrast)]"
+                    : "text-[var(--sm-text-secondary)] hover:text-[var(--sm-text)]",
+                ].join(" ")}
+              >
                 {messages.controls.calendar}
-              </span>
-              <Switch checked={listMode} onChange={setListMode} />
-              <span className={listMode ? "font-semibold text-slate-900" : "text-slate-400"}>
+              </button>
+              <button
+                type="button"
+                onClick={() => setListMode(true)}
+                aria-pressed={listMode}
+                className={[
+                  "cursor-pointer rounded-[var(--sm-radius-sm)] px-3 py-1.5 transition",
+                  listMode
+                    ? "bg-[var(--sm-primary)] text-[var(--sm-primary-contrast)]"
+                    : "text-[var(--sm-text-secondary)] hover:text-[var(--sm-text)]",
+                ].join(" ")}
+              >
                 {messages.controls.list}
-              </span>
+              </button>
             </div>
           </div>
         }
       />
 
       {!listMode ? (
-        <div className="space-y-6">
-          <div className="rounded-[1.5rem] border border-[#d9eeee] bg-white p-6 shadow-[0_20px_50px_rgba(15,23,42,0.07)]">
-            <div className="overflow-hidden rounded-[1.25rem] border border-slate-200">
-              <div className="grid grid-cols-7 border-b border-slate-200 bg-[#f7fbfb] text-center text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
-                {messages.weekdays.map((label) => (
-                  <div key={label} className="px-2 py-2.5">
-                    {label}
-                  </div>
-                ))}
-              </div>
-              <div className="grid grid-cols-7">
-                {calendarDays.map((day) => {
-                  const key = day.toISOString().slice(0, 10);
-                  const items = dayEvents[key] ?? [];
-                  const inMonth = day.getMonth() === monthDate.getMonth();
-                  const isToday = isSameCalendarDay(day, today);
+        <div className="sm-card p-4 sm:p-6">
+          <div className="mb-4 flex items-center justify-between gap-3">
+            <h2 className="text-lg font-bold tracking-tight text-[var(--sm-text)] sm:text-xl">
+              {monthLabel}
+            </h2>
+            <span className="sm-numeral text-xs font-semibold text-[var(--sm-text-muted)]">
+              {currentMonthEvents.length}
+            </span>
+          </div>
+          <div className="overflow-hidden rounded-[var(--sm-radius-md)] border border-[var(--sm-border)]">
+            <div className="grid grid-cols-7 border-b border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] text-center text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--sm-text-muted)]">
+              {messages.weekdays.map((label) => (
+                <div key={label} className="px-2 py-2.5">
+                  {label}
+                </div>
+              ))}
+            </div>
+            <div className="grid grid-cols-7">
+              {calendarDays.map((day) => {
+                const key = day.toISOString().slice(0, 10);
+                const items = dayEvents[key] ?? [];
+                const inMonth = day.getMonth() === monthDate.getMonth();
+                const isToday = isSameCalendarDay(day, today);
 
-                  return (
-                    <div
-                      key={key}
-                      className={[
-                        "min-h-[6.75rem] border-b border-r border-slate-200 p-2.5",
-                        isToday
-                          ? "bg-[linear-gradient(180deg,#ecfffd,#f8ffff)] ring-2 ring-inset ring-[#00a7a7]"
-                          : inMonth
-                            ? "bg-white"
-                            : "bg-slate-50/70 text-slate-400",
-                      ].join(" ")}
-                    >
-                      <div className="flex items-center justify-between">
-                        <span
-                          className={[
-                            "text-xs font-medium sm:text-sm",
-                            isToday
-                              ? "rounded-full bg-[#00a7a7] px-2 py-0.5 font-semibold text-white"
-                              : "",
-                          ].join(" ")}
-                        >
-                          {day.getDate()}
-                        </span>
-                      </div>
-                      <div className="mt-2 space-y-1.5">
-                        {items.slice(0, 2).map((event) => {
-                          const id = resolveEntityId(event);
-                          return (
-                            <button
-                              key={id}
-                              type="button"
-                              onClick={() => handleOpenEvent(event)}
-                              className="block w-full cursor-pointer rounded-lg bg-[#f6fbfb] px-2 py-1.5 text-left text-[0.7rem] leading-4 text-slate-700 transition hover:bg-[#ecf8f8]"
-                            >
-                              {resolveEntityTitle(event, messages.table.fallbackEvent)}
-                            </button>
-                          );
-                        })}
-                      </div>
+                return (
+                  <div
+                    key={key}
+                    className={[
+                      "min-h-[6.5rem] border-b border-r border-[var(--sm-border-subtle)] p-2.5",
+                      isToday
+                        ? "bg-[var(--sm-surface-tint)] ring-2 ring-inset ring-[var(--sm-brand-500)]"
+                        : inMonth
+                          ? "bg-[var(--sm-surface)]"
+                          : "bg-[var(--sm-surface-subtle)] text-[var(--sm-text-muted)]",
+                    ].join(" ")}
+                  >
+                    <div className="flex items-center justify-between">
+                      <span
+                        className={[
+                          "sm-numeral text-xs font-semibold sm:text-sm",
+                          isToday
+                            ? "inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-[var(--sm-primary)] px-1.5 text-[var(--sm-primary-contrast)]"
+                            : inMonth
+                              ? "text-[var(--sm-text)]"
+                              : "text-[var(--sm-text-muted)]",
+                        ].join(" ")}
+                      >
+                        {day.getDate()}
+                      </span>
                     </div>
-                  );
-                })}
-              </div>
+                    <div className="mt-2 space-y-1.5">
+                      {items.slice(0, 2).map((event) => {
+                        const id = resolveEntityId(event);
+                        return (
+                          <button
+                            key={id}
+                            type="button"
+                            onClick={() => handleOpenEvent(event)}
+                            className="block w-full cursor-pointer truncate rounded-[var(--sm-radius-sm)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-2 py-1 text-left text-[0.72rem] font-medium leading-4 text-[var(--sm-text)] transition hover:border-[var(--sm-border-strong)] hover:bg-[var(--sm-surface-tint)]"
+                          >
+                            {resolveEntityTitle(event, messages.table.fallbackEvent)}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           </div>
         </div>
       ) : (
-        <div className="rounded-[1.5rem] border border-[#d9eeee] bg-white p-6 shadow-[0_20px_50px_rgba(15,23,42,0.07)]">
-          <h2 className="text-xl font-semibold text-slate-900">{messages.table.title}</h2>
-          <div className="mt-6">
+        <div className="sm-card p-5 sm:p-6">
+          <h2 className="text-lg font-bold text-[var(--sm-text)]">{messages.table.title}</h2>
+          <div className="mt-5">
             {tableRows.length > 0 ? (
               <Table<EventTableRow>
                 rowKey="key"
@@ -343,9 +383,7 @@ export function EventListPage({
                 scroll={{ x: 860 }}
               />
             ) : (
-              <div className="rounded-[1.25rem] border border-dashed border-[#b8dddd] bg-[#f6fbfb] px-5 py-10 text-sm leading-7 text-slate-600">
-                {messages.table.empty}
-              </div>
+              <EmptyStateCard>{messages.table.empty}</EmptyStateCard>
             )}
           </div>
         </div>

@@ -647,7 +647,11 @@ export function EventCreatePanel({
                   <div className="flex items-center justify-between gap-3">
                     <span>Timezone</span>
                     <Form.Item name="ignore_timezone" valuePropName="checked" noStyle>
-                      <Switch checkedChildren="Ignore" unCheckedChildren="Use" />
+                      <Switch
+                        aria-label="Ignore timezone"
+                        checkedChildren="Ignore"
+                        unCheckedChildren="Use"
+                      />
                     </Form.Item>
                   </div>
                 )}
@@ -685,7 +689,7 @@ export function EventCreatePanel({
                   <div className="flex min-h-[40px] items-center justify-between gap-3 rounded-md border border-slate-200 px-3">
                     <span className="text-sm font-medium text-slate-700">All day</span>
                     <Form.Item name="allday" valuePropName="checked" noStyle>
-                      <Switch />
+                      <Switch aria-label="All day" />
                     </Form.Item>
                   </div>
                 </Form.Item>

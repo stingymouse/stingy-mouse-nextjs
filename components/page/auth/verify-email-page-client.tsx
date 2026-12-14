@@ -1,7 +1,7 @@
 "use client";
 
 import { Alert, Button, Spin, Statistic } from "antd";
-import { applyActionCode } from "firebase/auth";
+import { applyActionCode } from "@firebase/auth";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 

@@ -1,13 +1,13 @@
 "use client";
 
 import { Alert, Button, Form, Input, message } from "antd";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
-  faFacebookF,
-  faGithub,
-  faGoogle,
-  faTwitter,
-} from "@fortawesome/free-brands-svg-icons";
+  FacebookFilled,
+  GithubOutlined,
+  GoogleOutlined,
+  XOutlined,
+} from "@ant-design/icons";
+import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 
@@ -33,7 +33,6 @@ export function LoginPageClient() {
   const [resetForm] = Form.useForm();
   const shouldResetCprofile = Boolean(searchParams?.get("cprofile"));
   const redirectTarget = sanitizeRedirectPath(searchParams?.get("redirect"), "/home");
-  const isZh = locale === "zh-Hant";
 
   useEffect(() => {
     if (!auth.loading && auth.profile) {
@@ -43,9 +42,12 @@ export function LoginPageClient() {
 
   useEffect(() => {
     if (shouldResetCprofile) {
-      auth.signout().finally(() => {
-        setError(messages.cprofileReset);
-      });
+      void auth
+        .signout()
+        .catch(() => undefined)
+        .finally(() => {
+          setError(messages.cprofileReset);
+        });
     }
   }, [auth, messages.cprofileReset, shouldResetCprofile]);
 
@@ -116,201 +118,298 @@ export function LoginPageClient() {
   const socialProviders = [
     {
       key: "google" as const,
-      icon: faGoogle,
+      icon: <GoogleOutlined aria-hidden="true" className="text-sm" />,
       label: messages.googleSignIn,
     },
     {
-      key: "facebook" as const,
-      icon: faFacebookF,
-      label: messages.facebookSignIn,
+      key: "github" as const,
+      icon: <GithubOutlined aria-hidden="true" className="text-sm" />,
+      label: messages.githubSignIn,
     },
     {
       key: "twitter" as const,
-      icon: faTwitter,
+      icon: <XOutlined aria-hidden="true" className="text-sm" />,
       label: messages.twitterSignIn,
     },
     {
-      key: "github" as const,
-      icon: faGithub,
-      label: messages.githubSignIn,
+      key: "facebook" as const,
+      icon: <FacebookFilled aria-hidden="true" className="text-sm" />,
+      label: messages.facebookSignIn,
     },
   ];
 
   return (
-    <section className="grid gap-6 xl:grid-cols-[0.95fr_0.65fr]">
-      <div className="border border-[#d9eeee] bg-white p-8 shadow-[0_20px_50px_rgba(15,23,42,0.07)]">
-        <p className="text-xs font-semibold uppercase tracking-[0.24em] text-[#007c83]">
-          {messages.eyebrow}
-        </p>
-        <h1 className="mt-3 text-3xl font-semibold text-slate-900">
-          {mode === "signin"
-            ? messages.signinTitle
-            : mode === "signup"
-              ? messages.signupTitle
-              : messages.resetTitle}
-        </h1>
-        <p className="mt-3 max-w-2xl text-sm leading-7 text-slate-600">
-          {messages.description}
-        </p>
-
-        {redirectTarget !== "/home" ? (
-          <Alert
-            className="mt-5"
-            type="info"
-            title={
-              isZh
-                ? "登入後將自動帶你回到先前的頁面。"
-                : "Sign in to return right where you left off."
-            }
-            showIcon
-          />
-        ) : null}
-
-        {!auth.configured ? (
-          <Alert
-            className="mt-6"
-            type="warning"
-            title={messages.firebaseNotConfigured}
-            description={messages.firebaseEnvHint}
-            showIcon
-          />
-        ) : null}
-
-        {error ? (
-          <Alert className="mt-6" type="error" title={error} showIcon />
-        ) : null}
-
-        <div className="mt-8" style={{ display: mode === "signin" ? "block" : "none" }}>
-          <Form form={loginForm} layout="vertical" onFinish={onEmailSignin}>
-            <Form.Item
-              name="email"
-              label={messages.emailLabel}
-              rules={[
-                { required: true, message: messages.emailRequired },
-                { type: "email", message: messages.invalidEmail },
-              ]}
-            >
-              <Input size="large" placeholder={messages.emailPlaceholder} />
-            </Form.Item>
-            <Form.Item
-              name="password"
-              label={messages.passwordLabel}
-              rules={[
-                { required: true, message: messages.passwordRequired },
-                { min: 6, message: messages.passwordMin },
-              ]}
-            >
-              <Input.Password size="large" placeholder={messages.passwordPlaceholder} />
-            </Form.Item>
-            <div className="flex flex-wrap gap-3">
-              <Button type="primary" htmlType="submit" size="large" loading={loading}>
-                {messages.signIn}
-              </Button>
-              <Button size="large" onClick={() => setMode("signup")}>
-                {messages.signUp}
-              </Button>
-              <Button size="large" onClick={() => setMode("reset")}>
-                {messages.forgotPassword}
-              </Button>
+    <section className="mx-auto max-w-4xl">
+      <div className="sm-card overflow-hidden">
+        <div className="grid lg:grid-cols-[1.15fr_0.85fr]">
+          <div className="p-6 sm:p-9">
+            <div className="flex items-center gap-2.5">
+              <span className="flex h-8 w-8 items-center justify-center rounded-[var(--sm-radius-md)] border border-[var(--sm-brand-200)] bg-[var(--sm-brand-50)]">
+                <Image
+                  src="/assets/theme-mouse/logo.svg"
+                  alt="StingyMouse"
+                  width={22}
+                  height={22}
+                  className="h-5 w-5 object-contain"
+                />
+              </span>
+              <span className="text-xs font-bold uppercase tracking-[0.18em] text-[var(--sm-link)]">
+                {messages.eyebrow}
+              </span>
             </div>
-          </Form>
-        </div>
 
-        <div className="mt-8" style={{ display: mode === "signup" ? "block" : "none" }}>
-          <Form form={signupForm} layout="vertical" onFinish={onEmailSignup}>
-            <Form.Item
-              name="email"
-              label={messages.emailLabel}
-              rules={[
-                { required: true, message: messages.emailRequired },
-                { type: "email", message: messages.invalidEmail },
-              ]}
-            >
-              <Input size="large" placeholder={messages.emailPlaceholder} />
-            </Form.Item>
-            <Form.Item
-              name="password"
-              label={messages.passwordLabel}
-              rules={[
-                { required: true, message: messages.passwordRequired },
-                { min: 6, message: messages.passwordMin },
-              ]}
-            >
-              <Input.Password size="large" placeholder={messages.passwordPlaceholder} />
-            </Form.Item>
-            <Form.Item
-              name="confirm"
-              dependencies={["password"]}
-              rules={[
-                { required: true, message: messages.confirmRequired },
-                ({ getFieldValue }) => ({
-                  validator(_, value) {
-                    if (!value || getFieldValue("password") === value) {
-                      return Promise.resolve();
-                    }
+            <h1 className="mt-4 text-2xl font-bold tracking-tight text-[var(--sm-text)] sm:text-3xl">
+              {mode === "signin"
+                ? messages.signinTitle
+                : mode === "signup"
+                  ? messages.signupTitle
+                  : messages.resetTitle}
+            </h1>
+            <p className="mt-2 text-sm leading-6 text-[var(--sm-text-secondary)]">
+              {messages.description}
+            </p>
 
-                    return Promise.reject(
-                      new Error(messages.passwordMismatch),
-                    );
-                  },
-                }),
-              ]}
-            >
-              <Input.Password size="large" placeholder={messages.confirmPlaceholder} />
-            </Form.Item>
-            <div className="flex flex-wrap gap-3">
-              <Button type="primary" htmlType="submit" size="large" loading={loading}>
-                {messages.signUp}
-              </Button>
-              <Button size="large" onClick={() => setMode("signin")}>
-                {messages.backToSignIn}
-              </Button>
+            {redirectTarget !== "/home" ? (
+              <Alert
+                className="mt-5"
+                type="info"
+                title={messages.redirectNotice}
+                showIcon
+              />
+            ) : null}
+
+            {!auth.configured ? (
+              <Alert
+                className="mt-5"
+                type="warning"
+                title={messages.firebaseNotConfigured}
+                description={messages.firebaseEnvHint}
+                showIcon
+              />
+            ) : null}
+
+            {error ? (
+              <Alert className="mt-5" type="error" title={error} showIcon />
+            ) : null}
+
+            <div className="mt-6 [&_.ant-form-item-label>label]:w-full" style={{ display: mode === "signin" ? "block" : "none" }}>
+              <Form
+                form={loginForm}
+                layout="vertical"
+                requiredMark={false}
+                onFinish={onEmailSignin}
+              >
+                <Form.Item
+                  name="email"
+                  label={
+                    <span className="text-xs font-semibold text-[var(--sm-text-secondary)]">
+                      {messages.emailLabel}
+                    </span>
+                  }
+                  rules={[
+                    { required: true, message: messages.emailRequired },
+                    { type: "email", message: messages.invalidEmail },
+                  ]}
+                >
+                  <Input size="large" placeholder={messages.emailPlaceholder} />
+                </Form.Item>
+                <Form.Item
+                  name="password"
+                  label={
+                    <div className="flex w-full items-center justify-between gap-4">
+                      <span className="text-xs font-semibold text-[var(--sm-text-secondary)]">
+                        {messages.passwordLabel}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setMode("reset")}
+                        className="cursor-pointer text-xs font-semibold text-[var(--sm-link)] hover:underline"
+                      >
+                        {messages.forgotPassword}
+                      </button>
+                    </div>
+                  }
+                  rules={[
+                    { required: true, message: messages.passwordRequired },
+                    { min: 6, message: messages.passwordMin },
+                  ]}
+                >
+                  <Input.Password size="large" placeholder={messages.passwordPlaceholder} />
+                </Form.Item>
+
+                <Button
+                  type="primary"
+                  htmlType="submit"
+                  size="large"
+                  block
+                  loading={loading}
+                  className="mt-2"
+                >
+                  {messages.signIn}
+                </Button>
+
+                <div className="mt-5 flex items-center justify-between border-t border-[var(--sm-border-subtle)] pt-4 text-sm">
+                  <span className="text-[var(--sm-text-muted)]">{messages.signupTitle}?</span>
+                  <button
+                    type="button"
+                    onClick={() => setMode("signup")}
+                    className="cursor-pointer font-semibold text-[var(--sm-link)] hover:underline"
+                  >
+                    {messages.signUp} →
+                  </button>
+                </div>
+              </Form>
             </div>
-          </Form>
-        </div>
 
-        <div className="mt-8" style={{ display: mode === "reset" ? "block" : "none" }}>
-          <Form form={resetForm} layout="vertical" onFinish={onResetPassword}>
-            <Form.Item
-              name="email"
-              label={messages.emailLabel}
-              rules={[
-                { required: true, message: messages.emailRequired },
-                { type: "email", message: messages.invalidEmail },
-              ]}
-            >
-              <Input size="large" placeholder={messages.emailPlaceholder} />
-            </Form.Item>
-            <div className="flex flex-wrap gap-3">
-              <Button type="primary" htmlType="submit" size="large" loading={loading}>
-                {messages.resetPassword}
-              </Button>
-              <Button size="large" onClick={() => setMode("signin")}>
-                {messages.backToSignIn}
-              </Button>
+            <div className="mt-6" style={{ display: mode === "signup" ? "block" : "none" }}>
+              <Form
+                form={signupForm}
+                layout="vertical"
+                requiredMark={false}
+                onFinish={onEmailSignup}
+              >
+                <Form.Item
+                  name="email"
+                  label={
+                    <span className="text-xs font-semibold text-[var(--sm-text-secondary)]">
+                      {messages.emailLabel}
+                    </span>
+                  }
+                  rules={[
+                    { required: true, message: messages.emailRequired },
+                    { type: "email", message: messages.invalidEmail },
+                  ]}
+                >
+                  <Input size="large" placeholder={messages.emailPlaceholder} />
+                </Form.Item>
+                <Form.Item
+                  name="password"
+                  label={
+                    <span className="text-xs font-semibold text-[var(--sm-text-secondary)]">
+                      {messages.passwordLabel}
+                    </span>
+                  }
+                  rules={[
+                    { required: true, message: messages.passwordRequired },
+                    { min: 6, message: messages.passwordMin },
+                  ]}
+                >
+                  <Input.Password size="large" placeholder={messages.passwordPlaceholder} />
+                </Form.Item>
+                <Form.Item
+                  name="confirm"
+                  dependencies={["password"]}
+                  rules={[
+                    { required: true, message: messages.confirmRequired },
+                    ({ getFieldValue }) => ({
+                      validator(_, value) {
+                        if (!value || getFieldValue("password") === value) {
+                          return Promise.resolve();
+                        }
+
+                        return Promise.reject(
+                          new Error(messages.passwordMismatch),
+                        );
+                      },
+                    }),
+                  ]}
+                >
+                  <Input.Password size="large" placeholder={messages.confirmPlaceholder} />
+                </Form.Item>
+
+                <Button
+                  type="primary"
+                  htmlType="submit"
+                  size="large"
+                  block
+                  loading={loading}
+                >
+                  {messages.signUp}
+                </Button>
+
+                <div className="mt-5 flex items-center justify-end border-t border-[var(--sm-border-subtle)] pt-4 text-sm">
+                  <button
+                    type="button"
+                    onClick={() => setMode("signin")}
+                    className="cursor-pointer font-semibold text-[var(--sm-link)] hover:underline"
+                  >
+                    ← {messages.backToSignIn}
+                  </button>
+                </div>
+              </Form>
             </div>
-          </Form>
-        </div>
 
-      </div>
+            <div className="mt-6" style={{ display: mode === "reset" ? "block" : "none" }}>
+              <Form
+                form={resetForm}
+                layout="vertical"
+                requiredMark={false}
+                onFinish={onResetPassword}
+              >
+                <Form.Item
+                  name="email"
+                  label={
+                    <span className="text-xs font-semibold text-[var(--sm-text-secondary)]">
+                      {messages.emailLabel}
+                    </span>
+                  }
+                  rules={[
+                    { required: true, message: messages.emailRequired },
+                    { type: "email", message: messages.invalidEmail },
+                  ]}
+                >
+                  <Input size="large" placeholder={messages.emailPlaceholder} />
+                </Form.Item>
 
-      <div className="border border-[#d9eeee] bg-white p-8 shadow-[0_20px_50px_rgba(15,23,42,0.07)]">
-        <h2 className="text-xl font-semibold text-slate-900">{messages.socialTitle}</h2>
-        <p className="mt-3 text-sm leading-7 text-slate-600">
-          {messages.socialDescription}
-        </p>
-        <div className="mt-6 flex flex-col gap-3">
-          {socialProviders.map((provider) => (
-            <Button
-              key={provider.key}
-              size="large"
-              loading={loading}
-              onClick={() => onSocialSignin(provider.key)}
-              icon={<FontAwesomeIcon icon={provider.icon} />}
-            >
-              {provider.label}
-            </Button>
-          ))}
+                <Button
+                  type="primary"
+                  htmlType="submit"
+                  size="large"
+                  block
+                  loading={loading}
+                >
+                  {messages.resetPassword}
+                </Button>
+
+                <div className="mt-5 flex items-center justify-end border-t border-[var(--sm-border-subtle)] pt-4 text-sm">
+                  <button
+                    type="button"
+                    onClick={() => setMode("signin")}
+                    className="cursor-pointer font-semibold text-[var(--sm-link)] hover:underline"
+                  >
+                    ← {messages.backToSignIn}
+                  </button>
+                </div>
+              </Form>
+            </div>
+          </div>
+
+          <div className="flex flex-col justify-center border-t border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-6 sm:p-9 lg:border-t-0 lg:border-l">
+            <div>
+              <h2 className="text-lg font-bold text-[var(--sm-text)]">
+                {messages.socialTitle}
+              </h2>
+              <p className="mt-2 text-sm leading-6 text-[var(--sm-text-secondary)]">
+                {messages.socialDescription}
+              </p>
+
+              <div className="mt-6 flex flex-col gap-2.5">
+                {socialProviders.map((provider) => (
+                  <Button
+                    key={provider.key}
+                    size="large"
+                    block
+                    loading={loading}
+                    onClick={() => onSocialSignin(provider.key)}
+                    icon={provider.icon}
+                    className="!justify-start !px-4"
+                  >
+                    {provider.label}
+                  </Button>
+                ))}
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </section>

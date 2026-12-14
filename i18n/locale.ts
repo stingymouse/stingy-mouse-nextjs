@@ -3,14 +3,24 @@ export const LOCALE_COOKIE_KEY = "stingymouse.locale";
 export const DEFAULT_LOCALE = "en";
 
 export const SUPPORTED_LOCALES = [
-  { value: "en", label: "English" },
-  { value: "zh-Hant", label: "繁體中文" },
+  { value: "en", label: "English", shortLabel: "EN", intlLocale: "en-US" },
+  { value: "es", label: "Español", shortLabel: "ES", intlLocale: "es-ES" },
+  { value: "zh-Hant", label: "繁體中文", shortLabel: "繁中", intlLocale: "zh-TW" },
+  { value: "zh-Hans", label: "简体中文", shortLabel: "简中", intlLocale: "zh-CN" },
+  { value: "ja", label: "日本語", shortLabel: "日本語", intlLocale: "ja-JP" },
 ] as const;
 
 export type SupportedLocale = (typeof SUPPORTED_LOCALES)[number]["value"];
 
 function isSupportedLocale(value: string | null | undefined): value is SupportedLocale {
   return SUPPORTED_LOCALES.some((entry) => entry.value === value);
+}
+
+export function getIntlLocale(locale?: SupportedLocale | string | null): string {
+  const resolved = normalizeLocale(locale) ?? DEFAULT_LOCALE;
+  return (
+    SUPPORTED_LOCALES.find((entry) => entry.value === resolved)?.intlLocale ?? "en-US"
+  );
 }
 
 export function normalizeLocale(value: string | null | undefined): SupportedLocale | null {
@@ -31,6 +41,23 @@ export function normalizeLocale(value: string | null | undefined): SupportedLoca
     normalized.startsWith("zh-mo")
   ) {
     return "zh-Hant";
+  }
+
+  if (
+    normalized.startsWith("zh-hans") ||
+    normalized.startsWith("zh-cn") ||
+    normalized.startsWith("zh-sg") ||
+    normalized === "zh"
+  ) {
+    return "zh-Hans";
+  }
+
+  if (normalized.startsWith("es")) {
+    return "es";
+  }
+
+  if (normalized.startsWith("ja")) {
+    return "ja";
   }
 
   if (normalized.startsWith("en")) {

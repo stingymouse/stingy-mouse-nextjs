@@ -34,26 +34,30 @@ export function ListPageShell({
   buildPageHref,
   children,
 }: ListPageShellProps) {
+  const showPagination = !empty || Boolean(previousHref || nextHref);
+
   return (
-    <div className="rounded-2xl border border-[#d9eeee] bg-white p-5 shadow-[0_20px_50px_rgba(15,23,42,0.07)] sm:p-6">
+    <div className="sm-card p-5 sm:p-6">
       {empty ? (
-        <EmptyStateCard className="px-6 py-12 text-center">{emptyMessage}</EmptyStateCard>
+        <EmptyStateCard>{emptyMessage}</EmptyStateCard>
       ) : (
         children
       )}
 
-      <PaginationBar
-        pageLabel={pageLabel}
-        previousLabel={previousLabel}
-        nextLabel={nextLabel}
-        previousHref={previousHref}
-        nextHref={nextHref}
-        currentPage={currentPage}
-        totalPages={totalPages}
-        totalCount={totalCount}
-        totalCountLabel={totalCountLabel}
-        buildPageHref={buildPageHref}
-      />
+      {showPagination ? (
+        <PaginationBar
+          pageLabel={pageLabel}
+          previousLabel={previousLabel}
+          nextLabel={nextLabel}
+          previousHref={previousHref}
+          nextHref={nextHref}
+          currentPage={currentPage}
+          totalPages={totalPages}
+          totalCount={totalCount}
+          totalCountLabel={totalCountLabel}
+          buildPageHref={buildPageHref}
+        />
+      ) : null}
     </div>
   );
 }

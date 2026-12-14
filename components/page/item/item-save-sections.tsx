@@ -204,7 +204,7 @@ export function ItemBasicsSection({
           className="mb-0"
         >
           <Form.Item name="scraping" valuePropName="checked" className="mb-0" noStyle>
-            <Switch />
+            <Switch aria-label={scrapingLabel} />
           </Form.Item>
         </Form.Item>
       </div>

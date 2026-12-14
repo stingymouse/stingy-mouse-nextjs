@@ -181,10 +181,10 @@ export function EntitySocialActions({
               loading={savingWatch}
               onClick={() => void toggleWatch()}
               className={[
-                "!flex !h-11 !items-center !justify-center !gap-2 !rounded-none !border !px-4 !text-sm !font-medium !leading-none [&_.ant-btn-icon]:!inline-flex [&_.ant-btn-icon]:!items-center [&_.ant-btn-icon]:!justify-center [&_.ant-btn-icon+span]:!inline-flex [&_.ant-btn-icon+span]:!items-center",
+                "!flex !h-11 !items-center !justify-center !gap-2 !rounded-[var(--sm-radius-md)] !border !px-4 !text-sm !font-medium !leading-none [&_.ant-btn-icon]:!inline-flex [&_.ant-btn-icon]:!items-center [&_.ant-btn-icon]:!justify-center [&_.ant-btn-icon+span]:!inline-flex [&_.ant-btn-icon+span]:!items-center",
                 watching
-                  ? "!border-[#00b3b3] !bg-[#e8f9f9] !text-[#007c83]"
-                  : "!border-[#d6f0f0] !bg-white !text-[#41686f] hover:!border-[#00b3b3] hover:!text-[#0a3940]",
+                  ? "!border-[var(--sm-brand-500)] !bg-[var(--sm-surface-tint)] !text-[var(--sm-link)]"
+                  : "!border-[var(--sm-border)] !bg-[var(--sm-surface)] !text-[var(--sm-text-secondary)] hover:!border-[var(--sm-border-strong)] hover:!text-[var(--sm-text)]",
               ].join(" ")}
             >
               {watching
@@ -196,7 +196,7 @@ export function EntitySocialActions({
               href={loginHref}
               block
               size="large"
-              className="!flex !h-11 !items-center !justify-center !border-[#d6f0f0] !bg-white !px-4 !text-sm !font-medium !text-[#41686f] !shadow-none hover:!border-[#00b3b3] hover:!text-[#0a3940]"
+              className="h-11"
             >
               <span className="inline-flex items-center gap-2">
                 <span aria-hidden="true">👀</span>
@@ -223,8 +223,8 @@ export function EntitySocialActions({
               className={[
                 "!flex !h-11 !items-center !justify-center !gap-2 !border !px-4 !text-sm !font-medium !leading-none [&_.ant-btn-icon]:!inline-flex [&_.ant-btn-icon]:!items-center [&_.ant-btn-icon]:!justify-center [&_.ant-btn-icon+span]:!inline-flex [&_.ant-btn-icon+span]:!items-center",
                 liking
-                  ? "!border-[#ffccd5] !bg-[#fff3f5] !text-[#c2415c]"
-                  : "!border-[#d6f0f0] !bg-white !text-[#41686f] hover:!border-[#00b3b3] hover:!text-[#0a3940]",
+                  ? "!border-[var(--sm-accent-coral)] !bg-[var(--sm-surface-tint)] !text-[var(--sm-accent-coral)]"
+                  : "!border-[var(--sm-border)] !bg-[var(--sm-surface)] !text-[var(--sm-text-secondary)] hover:!border-[var(--sm-border-strong)] hover:!text-[var(--sm-text)]",
               ].join(" ")}
             >
               {liking
@@ -236,7 +236,7 @@ export function EntitySocialActions({
               href={loginHref}
               block
               size="large"
-              className="!flex !h-11 !items-center !justify-center !border-[#d6f0f0] !bg-white !px-4 !text-sm !font-medium !text-[#41686f] !shadow-none hover:!border-[#00b3b3] hover:!text-[#0a3940]"
+              className="h-11"
             >
               <span className="inline-flex items-center gap-2">
                 <HeartIcon />

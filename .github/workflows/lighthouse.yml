@@ -1,0 +1,58 @@
+name: Lighthouse CI Audit
+
+on:
+  push:
+    branches:
+      - master
+  pull_request:
+    branches:
+      - master
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: lighthouse-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lighthouse:
+    name: Lighthouse Performance & Quality Audit
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+
+      - name: Build Next.js production bundle
+        run: npm run build
+
+      - name: Install Lighthouse CI CLI
+        run: npm install --global --ignore-scripts @lhci/cli@0.17.0
+
+      - name: Run Lighthouse CI Audit
+        run: >-
+          lhci autorun
+          --config=./lighthouserc.json
+          --collect.settings.chromeFlags="--no-sandbox --disable-dev-shm-usage"
+
+      - name: Write Lighthouse filesystem manifest
+        if: always()
+        run: lhci upload --target=filesystem --outputDir=.lighthouseci-report
+
+      - name: Post Lighthouse Score Table PR Comment
+        if: github.event_name == 'pull_request' && always()
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          LHCI_LINKS: .lighthouseci/links.json
+          LHCI_MANIFEST_PATH: .lighthouseci-report/manifest.json
+        run: node .github/scripts/post-lighthouse-comment.mjs

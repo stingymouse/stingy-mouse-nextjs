@@ -11,6 +11,7 @@ import {
 import { MouseRatingInput } from "@/components/page/shared/mouse-rating-input";
 import { useLocale } from "@/components/providers/locale-provider";
 import { getEntityDetailMessages } from "@/i18n/get-entity-detail-messages";
+import { getIntlLocale, type SupportedLocale } from "@/i18n/locale";
 import { EntityRecord } from "@/lib/stingy-mouse-api";
 
 export type EntityDiscussionUser = {
@@ -111,7 +112,7 @@ function readExperienceCount(entry: EntityRecord) {
   return 0;
 }
 
-function formatDateTime(value: string | null | undefined, locale: string) {
+function formatDateTime(value: string | null | undefined, locale: SupportedLocale) {
   if (!value) {
     return null;
   }
@@ -121,7 +122,7 @@ function formatDateTime(value: string | null | undefined, locale: string) {
     return null;
   }
 
-  return new Intl.DateTimeFormat(locale === "zh-Hant" ? "zh-TW" : "en-US", {
+  return new Intl.DateTimeFormat(getIntlLocale(locale), {
     month: "short",
     day: "numeric",
     year: "numeric",
@@ -387,7 +388,7 @@ function EntityDiscussionComposer({
               value={textValue}
               onChange={(event) => onTextChange(event.target.value)}
               placeholder={textPlaceholder}
-              className="[&_textarea]:!rounded-none [&_textarea]:!border-[#d0f0f0] [&_textarea]:!bg-white"
+              className="[&_textarea]:!rounded-[var(--sm-radius-md)]"
             />
           )}
         />
@@ -398,7 +399,6 @@ function EntityDiscussionComposer({
           type="primary"
           loading={submitting}
           onClick={onSubmit}
-          className="!border-[#00b3b3] !bg-[#00b3b3] hover:!border-[#008f95] hover:!bg-[#008f95]"
         >
           {activeSubmitLabel}
         </Button>

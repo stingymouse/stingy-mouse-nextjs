@@ -355,7 +355,7 @@ export const appEn = {
     eyebrow: "Request",
     title: "Request a new item family or send other feedback",
     description:
-      "This route now restores the legacy StingyMouse request flow. Signed-in users can submit catalog gaps or other feedback directly to the existing backend.",
+      "Signed-in members can request missing catalog items, new product families, or share feedback directly with our moderation team.",
     newRequest: "Send other requests",
     newRequestDescription:
       "Tell us what is missing and include any links, names, or context that would help moderation review it quickly.",
@@ -403,6 +403,13 @@ export const appEn = {
   },
   home: {
     title: "StingyMouse",
+    subtitle:
+      "Track live deals, compare historical pricing, and follow your favorite items, stores, and brands.",
+    ctaBrowseDeals: "Browse All Deals",
+    ctaPostDeal: "Post a Deal",
+    ctaPriceWatch: "Price Watch",
+    viewAll: "View all",
+    viewCalendar: "View calendar",
     liveLeaders: "Live Leaders",
     topBrand: "Top Brand",
     upcomingEvent: "Upcoming Event",
@@ -643,9 +650,13 @@ export const appEn = {
     tabs: {
       news: "Post News",
       item: "Add Item",
+      brand: "Setup Brand",
+      site: "Create Site",
       event: "Share Event",
       request: "Send other requests",
     },
+    requestModeNotice:
+      "Standard and prime users can use the same item, brand, site, and event editors here. Their submissions are sent as requests for moderator review instead of being published directly.",
     item: {
       title: "Add Item",
       description:
@@ -770,14 +781,16 @@ export const appEn = {
   search: {
     eyebrow: "Search",
     title: "Search Deals, Items, Stores, and Brands",
+    inputPlaceholder: "Search deals, items, stores, or brands…",
+    submit: "Search",
     description: "Enter at least {minimum} characters to search across news, items, stores, and brands.",
     heroEyebrow: "Catalog Search",
     heroTitle: "Start with one keyword, then fan out across the whole catalog",
     intro:
-      "Search the full StingyMouse catalog from one place. Once your keyword is long enough, we query news, items, stores, and brands directly from the existing backend.",
+      "Search across the entire StingyMouse catalog from one place. Enter a keyword to surface matching deals, items, stores, and brands instantly.",
     signals: {
       minimum: "Needs at least {minimum} characters",
-      live: "Queries the live StingyMouse backend",
+      live: "Live deal & catalog indexing",
       scope: "Searches four entity types at once",
     },
     catalogEyebrow: "Search Scope",
@@ -887,7 +900,7 @@ export const appEn = {
     statsEyebrow: "By The Numbers",
     statsTitle: "StingyMouse at a glance",
     statsDescription:
-      "The original about page leaned on milestones and inventory scale. We kept that spirit here but presented it in a clearer, more editorial format.",
+      "Key milestones and catalog scale showing how shoppers and contributors track pricing across StingyMouse.",
     stats: [
       { label: "Year Founded", value: "2018" },
       { label: "Active Users", value: "10k+" },
@@ -900,7 +913,7 @@ export const appEn = {
     valuesEyebrow: "Company Values",
     valuesTitle: "Principles that shape the product",
     valuesDescription:
-      "These ideas were already present in the legacy page. The new version turns them into a cleaner grid so they scan well on mobile and desktop without feeling like a static document.",
+      "The core principles that guide how we surface price signals, verify community insights, and keep shopping transparent.",
     values: [
       {
         title: "Customers First",

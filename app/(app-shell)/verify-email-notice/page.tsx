@@ -18,33 +18,33 @@ function VerifyEmailNoticePageContent() {
 
   return (
     <div className="mx-auto max-w-4xl">
-      <div className="overflow-hidden rounded-[2rem] border border-[#d9eeee] bg-white shadow-[0_20px_50px_rgba(15,23,42,0.07)]">
-        <div className="border-b border-[#e4f2f2] bg-[linear-gradient(135deg,#effbfb,#ffffff)] px-8 py-7">
-          <div className="flex items-center gap-3">
-            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#e6fbfb] text-[#007c83]">
+      <div className="sm-card overflow-hidden">
+        <div className="sm-hero rounded-none border-0 border-b border-[var(--sm-border)] px-6 py-7 sm:px-8">
+          <div className="flex items-center gap-3.5">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-[var(--sm-border-strong)] bg-[var(--sm-surface-tint)] text-[var(--sm-link)]">
               <MailOutlined className="text-xl" />
             </div>
             <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.24em] text-[#007c83]">
+              <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[var(--sm-link)]">
                 {messages.eyebrow}
               </p>
-              <h1 className="mt-2 text-3xl font-semibold text-slate-900">
+              <h1 className="mt-1 text-2xl font-bold tracking-tight text-[var(--sm-text)] sm:text-3xl">
                 {messages.title}
               </h1>
             </div>
           </div>
         </div>
 
-        <div className="space-y-6 px-8 py-8">
-          <p className="max-w-2xl text-sm leading-7 text-slate-600">
+        <div className="space-y-6 px-6 py-7 sm:px-8">
+          <p className="max-w-2xl text-sm leading-7 text-[var(--sm-text-secondary)]">
             {messages.description}
           </p>
 
-          <div className="rounded-[1.5rem] border border-[#d9eeee] bg-[#f6fdfd] p-5">
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">
+          <div className="rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-5">
+            <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--sm-text-muted)]">
               {messages.sentLabel}
             </p>
-            <p className="mt-2 break-all text-base font-semibold text-slate-900">
+            <p className="mt-1.5 break-all text-base font-semibold text-[var(--sm-text)]">
               {email || messages.genericInbox}
             </p>
           </div>
@@ -53,12 +53,12 @@ function VerifyEmailNoticePageContent() {
             {steps.map((step, index) => (
               <div
                 key={step}
-                className="rounded-[1.5rem] border border-[#d9eeee] bg-white p-5 shadow-[0_12px_30px_rgba(15,23,42,0.05)]"
+                className="rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-5"
               >
-                <p className="text-sm font-semibold text-[#007c83]">
+                <span className="sm-numeral inline-flex h-7 w-7 items-center justify-center rounded-[var(--sm-radius-sm)] bg-[var(--sm-surface-tint)] text-xs font-bold text-[var(--sm-link)]">
                   {String(index + 1).padStart(2, "0")}
-                </p>
-                <p className="mt-3 text-sm leading-6 text-slate-700">{step}</p>
+                </span>
+                <p className="mt-3 text-sm leading-6 text-[var(--sm-text-secondary)]">{step}</p>
               </div>
             ))}
           </div>

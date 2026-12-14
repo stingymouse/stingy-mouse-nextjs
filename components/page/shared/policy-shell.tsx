@@ -29,33 +29,33 @@ export function PolicyShell({
   ];
 
   return (
-    <section data-component="PolicyShell" className="space-y-8">
+    <section data-component="PolicyShell" className="space-y-6">
       <div className="grid gap-6 lg:grid-cols-[1.15fr_0.85fr]">
-        <div className="border border-[#cfe8e8] bg-[linear-gradient(135deg,#ffffff,#f4fbfb)] px-6 py-8 shadow-[0_20px_50px_rgba(15,23,42,0.06)] sm:px-8">
-          <p className="text-xs font-semibold uppercase tracking-[0.28em] text-[#007c83]">
+        <div className="sm-hero px-6 py-7 sm:px-8">
+          <p className="text-xs font-semibold uppercase tracking-[0.24em] text-[var(--sm-link)]">
             {eyebrow}
           </p>
-          <h1 className="mt-3 max-w-3xl text-4xl font-semibold tracking-tight text-slate-900">
+          <h1 className="mt-2.5 max-w-3xl text-3xl font-semibold tracking-tight text-[var(--sm-text)] sm:text-4xl">
             {title}
           </h1>
-          <p className="mt-4 max-w-3xl text-base leading-8 text-slate-600">
+          <p className="mt-3.5 max-w-3xl text-base leading-7 text-[var(--sm-text-secondary)]">
             {description}
           </p>
         </div>
 
-        <aside className="border border-[#cfe8e8] bg-white px-6 py-8 shadow-[0_20px_50px_rgba(15,23,42,0.06)]">
-          <p className="text-xs font-semibold uppercase tracking-[0.22em] text-slate-400">
+        <aside className="sm-card px-6 py-7">
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[var(--sm-text-muted)]">
             {messages.centerTitle}
           </p>
-          <p className="mt-3 text-sm leading-7 text-slate-600">
+          <p className="mt-2.5 text-sm leading-6 text-[var(--sm-text-secondary)]">
             {messages.lastUpdated} {updatedAt}
           </p>
-          <div className="mt-6 flex flex-col gap-3">
+          <div className="mt-5 flex flex-col gap-2.5">
             {policyLinks.map((link) => (
               <Link
                 key={link.href}
                 href={link.href}
-                className="border border-slate-200 px-4 py-3 text-sm font-medium text-slate-700 transition hover:border-[#9adede] hover:text-slate-900"
+                className="rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-4 py-2.5 text-sm font-medium text-[var(--sm-text-secondary)] transition hover:border-[var(--sm-border-strong)] hover:text-[var(--sm-text)]"
               >
                 {link.label}
               </Link>
@@ -64,7 +64,7 @@ export function PolicyShell({
         </aside>
       </div>
 
-      <article className="border border-[#cfe8e8] bg-white px-6 py-8 shadow-[0_20px_50px_rgba(15,23,42,0.06)] sm:px-8">
+      <article className="sm-card px-6 py-7 sm:px-8">
         <div className="policy-prose max-w-none">{children}</div>
       </article>
     </section>

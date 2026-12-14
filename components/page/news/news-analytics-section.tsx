@@ -10,6 +10,7 @@ import { EChartsSurface } from "@/components/charts/echarts-surface";
 import { renderEntityPricingTooltipCard } from "@/components/page/shared/entity-pricing-tooltip-card";
 import { useLocale } from "@/components/providers/locale-provider";
 import { getNewsDetailMessages } from "@/i18n/get-news-detail-messages";
+import { getIntlLocale } from "@/i18n/locale";
 import {
   EntityRecord,
   NewsAnalyticsBundle,
@@ -84,7 +85,7 @@ function buildPricingTooltip(itemName: string, record: EntityRecord, locale: str
   const total = price + shipping - incentive;
   const date = readDateValue(record, "start_time", "created_at");
   const dateLabel = date
-    ? new Intl.DateTimeFormat(locale === "zh-Hant" ? "zh-TW" : "en-US", {
+    ? new Intl.DateTimeFormat(getIntlLocale(locale), {
         month: "long",
         day: "numeric",
         year: "numeric",
@@ -293,7 +294,7 @@ function ComparisonTooltipCard({
   );
 
   return (
-    <div className="grid w-[470px] grid-cols-2 overflow-hidden rounded-none border border-[#d5e8ea] bg-white shadow-[0_24px_48px_rgba(15,23,42,0.14)]">
+    <div className="grid w-[470px] grid-cols-2 overflow-hidden rounded-[var(--sm-radius-md)] border border-[#d5e8ea] bg-white shadow-[0_24px_48px_rgba(15,23,42,0.14)]">
       {renderColumn(itemName, itemRating, itemCount, itemExperiences)}
       {renderColumn(siteName, siteRating, siteCount, siteExperiences)}
     </div>
@@ -335,7 +336,7 @@ function buildRecentNewsOption(records: EntityRecord[], fallbackItemName: string
         width: 140,
         overflow: "truncate",
         formatter: (value: string) =>
-          new Intl.DateTimeFormat(locale === "zh-Hant" ? "zh-TW" : "en-US", {
+          new Intl.DateTimeFormat(getIntlLocale(locale), {
             month: "short",
             day: "numeric",
             year: "numeric",

@@ -4,14 +4,27 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Carousel, Switch } from "antd";
+import {
+  BellOutlined,
+  CalendarOutlined,
+  InboxOutlined,
+  PlusOutlined,
+  ReadOutlined,
+  RiseOutlined,
+  ShopOutlined,
+  StarOutlined,
+  TagOutlined,
+} from "@ant-design/icons";
 import { useState } from "react";
 
 import { EChartsSurface } from "@/components/charts/echarts-surface";
 import { AppButtonLink } from "@/components/page/shared/app-button-link";
-import { useLocale } from "@/components/providers/locale-provider";
+import { EmptyStateCard } from "@/components/page/shared/empty-state-card";
 import { PageIntro } from "@/components/page/shared/page-intro";
+import { useLocale } from "@/components/providers/locale-provider";
 import { getAppMessages } from "@/i18n/get-app-messages";
-import type { SupportedLocale } from "@/i18n/locale";
+import { getIntlLocale, type SupportedLocale } from "@/i18n/locale";
+import { CHART_COLOR_SEQUENCE, STINGYMOUSE_PALETTE } from "@/lib/theme-tokens";
 import {
   type EntityRecord,
   type HomeDashboardData,
@@ -27,13 +40,6 @@ const NEARING_EVENTS_RANGE = {
   start_time: new Date(Date.now() - 14 * 24 * 60 * 60 * 1000).toISOString(),
   end_time: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString(),
 } as EntityRecord;
-
-const HOME_HERO_BACKGROUNDS = [
-  "border-[#cfe9df] bg-[radial-gradient(circle_at_top_left,rgba(255,255,255,0.96),transparent_32%),radial-gradient(circle_at_82%_18%,rgba(255,214,165,0.34),transparent_26%),linear-gradient(135deg,#e8fff4,#eefcf5_42%,#fff6df)] shadow-[0_24px_60px_rgba(62,120,84,0.14)]",
-  "border-[#d9e1f6] bg-[radial-gradient(circle_at_top_left,rgba(255,255,255,0.96),transparent_34%),radial-gradient(circle_at_78%_14%,rgba(255,199,153,0.3),transparent_24%),linear-gradient(135deg,#eef4ff,#edf8ff_44%,#fff2e4)] shadow-[0_24px_60px_rgba(72,102,156,0.14)]",
-  "border-[#d6ece9] bg-[radial-gradient(circle_at_top_left,rgba(255,255,255,0.95),transparent_34%),radial-gradient(circle_at_84%_22%,rgba(255,231,176,0.32),transparent_22%),linear-gradient(135deg,#f2fffd,#e8fbfb_46%,#ecf5ff)] shadow-[0_24px_60px_rgba(0,114,128,0.14)]",
-  "border-[#e6dbef] bg-[radial-gradient(circle_at_top_left,rgba(255,255,255,0.96),transparent_35%),radial-gradient(circle_at_80%_16%,rgba(255,207,128,0.28),transparent_22%),linear-gradient(135deg,#f8f1ff,#eef7ff_44%,#fff7eb)] shadow-[0_24px_60px_rgba(114,88,154,0.14)]",
-];
 
 type HomeAnalyticsSectionProps = {
   data: HomeDashboardData;
@@ -51,7 +57,8 @@ type MetricCardProps = {
   label: string;
   value: string;
   detail?: string;
-  accent?: "teal" | "lime" | "blue";
+  icon: React.ReactNode;
+  accent?: "brand" | "emerald" | "ocean" | "amber";
 };
 
 function toNumber(value: unknown) {
@@ -104,7 +111,7 @@ function formatPrice(value: unknown, locale: SupportedLocale) {
     return null;
   }
 
-  return new Intl.NumberFormat(locale, {
+  return new Intl.NumberFormat(getIntlLocale(locale), {
     style: "currency",
     currency: "USD",
     maximumFractionDigits: value % 1 === 0 ? 0 : 2,
@@ -124,7 +131,7 @@ function formatRelativeDate(value: unknown, locale: SupportedLocale) {
   const diffMs = date.getTime() - Date.now();
   const diffDays = Math.round(diffMs / (1000 * 60 * 60 * 24));
   const absDays = Math.abs(diffDays);
-  const formatter = new Intl.RelativeTimeFormat(locale, { numeric: "auto" });
+  const formatter = new Intl.RelativeTimeFormat(getIntlLocale(locale), { numeric: "auto" });
 
   if (absDays >= 365) {
     return formatter.format(Math.round(diffDays / 365), "year");
@@ -186,7 +193,7 @@ function buildPopularPieOption(
   }
 
   return {
-    color: ["#00a7a7", "#5d74d8", "#f3c259", "#eb7672", "#7ecad5", "#a48ad4"],
+    color: [...CHART_COLOR_SEQUENCE],
     tooltip: {
       trigger: "item",
       formatter: (params: {
@@ -212,31 +219,32 @@ function buildPopularPieOption(
         right: 0,
         top: 0,
         bottom: 0,
-        radius: "50%",
+        radius: ["36%", "62%"],
         center: ["50%", "50%"],
         avoidLabelOverlap: true,
         minShowLabelAngle: 0,
         itemStyle: {
           borderColor: "#ffffff",
           borderWidth: 2,
+          borderRadius: 4,
         },
         label: {
           position: "outer",
           alignTo: "edge",
-          edgeDistance: 0,
+          edgeDistance: 4,
           bleedMargin: 6,
           distanceToLabelLine: 6,
-          width: 120,
+          width: 112,
           overflow: "break",
           lineHeight: 16,
-          fontSize: 10,
-          color: "#334155",
+          fontSize: 11,
+          color: "#345158",
         },
         labelLine: {
-          length: 48,
-          length2: 48,
+          length: 24,
+          length2: 24,
           maxSurfaceAngle: 80,
-          smooth: 0.10,
+          smooth: 0.15,
         },
         labelLayout: {
           hideOverlap: true,
@@ -254,7 +262,7 @@ function buildPopularPieOption(
 }
 
 function buildPopularBarOption(
-  title: string,
+  _title: string,
   items: EntityRecord[],
   locale: SupportedLocale,
   messages: {
@@ -293,8 +301,8 @@ function buildPopularBarOption(
     grid: { top: 8, right: 20, bottom: 20, left: 108, containLabel: false },
     xAxis: {
       type: "value",
-      axisLabel: { color: "#64748b", fontSize: 11 },
-      splitLine: { lineStyle: { color: "#e5f2f1" } },
+      axisLabel: { color: "#536d73", fontSize: 11 },
+      splitLine: { lineStyle: { color: "#e5f0f0" } },
     },
     yAxis: {
       type: "category",
@@ -302,14 +310,14 @@ function buildPopularBarOption(
         const label = resolveEntityTitle(item, messages.fallbackEntity);
         return label.length > 16 ? `${label.slice(0, 15)}…` : label;
       }),
-      axisLabel: { color: "#334155", fontSize: 12, fontWeight: 500 },
+      axisLabel: { color: "#345158", fontSize: 12, fontWeight: 500 },
       axisTick: { show: false },
-      axisLine: { lineStyle: { color: "#d8eded" } },
+      axisLine: { lineStyle: { color: "#d5e4e5" } },
     },
     series: [
       {
         type: "bar",
-        barMaxWidth: 22,
+        barMaxWidth: 20,
         data: ordered.map((item) => ({
           value: toNumber(item.count),
           entity: item,
@@ -317,12 +325,12 @@ function buildPopularBarOption(
         })),
         showBackground: true,
         backgroundStyle: {
-          color: "rgba(180, 214, 214, 0.18)",
-          borderRadius: [0, 6, 6, 0],
+          color: "rgba(0, 179, 179, 0.08)",
+          borderRadius: [0, 4, 4, 0],
         },
         itemStyle: {
-          color: "#00a3a8",
-          borderRadius: [0, 6, 6, 0],
+          color: STINGYMOUSE_PALETTE.brand500,
+          borderRadius: [0, 4, 4, 0],
         },
       },
     ],
@@ -426,7 +434,7 @@ function buildInflationLineOption(
   }
 
   return {
-    color: ["#00a7a7", "#5d74d8", "#f3c259", "#eb7672"],
+    color: [...CHART_COLOR_SEQUENCE.slice(0, 4)],
     tooltip: {
       trigger: "axis",
       valueFormatter: (value: number) =>
@@ -435,22 +443,22 @@ function buildInflationLineOption(
     legend: {
       top: 0,
       data: lines.map((line) => line.name),
-      textStyle: { color: "#6b7280" },
+      textStyle: { color: "#536d73" },
     },
     grid: { top: "24%", right: 12, bottom: 24, left: 36 },
     xAxis: {
       type: "time",
-      axisLabel: { color: "#64748b" },
-      splitLine: { lineStyle: { color: "#eef7f6" } },
+      axisLabel: { color: "#536d73" },
+      splitLine: { lineStyle: { color: "#edf5f5" } },
     },
     yAxis: {
       type: "value",
       scale: true,
       axisLabel: {
-        color: "#64748b",
+        color: "#536d73",
         formatter: (value: number) => (percentMode ? `${value}%` : `${value}`),
       },
-      splitLine: { lineStyle: { color: "#e5f2f1" } },
+      splitLine: { lineStyle: { color: "#e5f0f0" } },
     },
     series: lines,
   };
@@ -467,7 +475,7 @@ function buildEventDateRange(event: EntityRecord, locale: SupportedLocale) {
       return null;
     }
 
-    return new Intl.DateTimeFormat(locale, {
+    return new Intl.DateTimeFormat(getIntlLocale(locale), {
       month: "short",
       day: "numeric",
     }).format(date);
@@ -477,7 +485,7 @@ function buildEventDateRange(event: EntityRecord, locale: SupportedLocale) {
   const end = formatShortDate(event.end_time);
 
   if (start && end) {
-    return `${start} - ${end}`;
+    return `${start} – ${end}`;
   }
 
   return start ?? end;
@@ -491,18 +499,18 @@ function SectionCard({
   children,
 }: SectionCardProps) {
   return (
-    <div className="overflow-visible rounded-[2rem] border border-[#d5eded] bg-[linear-gradient(180deg,#ffffff,#f8fcfc)] shadow-[0_24px_60px_rgba(0,96,107,0.08)]">
-      <div className="border-b border-[#e6f4f4] px-6 py-5">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-          <div>
-            <p className="text-[0.68rem] font-semibold uppercase tracking-[0.2em] text-[#007c83]">
+    <div className="sm-card flex h-full flex-col overflow-visible">
+      <div className="border-b border-[var(--sm-border)] px-6 py-4">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+          <div className="min-w-0">
+            <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--sm-link)]">
               {eyebrow}
             </p>
-            <h2 className="mt-2 text-[1.35rem] font-semibold text-slate-900">
+            <h2 className="mt-1 text-lg font-bold tracking-tight text-[var(--sm-text)]">
               {title}
             </h2>
             {description ? (
-              <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">
+              <p className="mt-1 max-w-2xl text-sm leading-6 text-[var(--sm-text-secondary)]">
                 {description}
               </p>
             ) : null}
@@ -510,7 +518,7 @@ function SectionCard({
           {action ? <div className="shrink-0">{action}</div> : null}
         </div>
       </div>
-      <div className="px-6 py-6">{children}</div>
+      <div className="flex flex-1 flex-col justify-center p-5 sm:p-6">{children}</div>
     </div>
   );
 }
@@ -519,36 +527,42 @@ function MetricCard({
   label,
   value,
   detail,
-  accent = "teal",
+  icon,
+  accent = "brand",
 }: MetricCardProps) {
-  const accentClasses =
-    accent === "lime"
-      ? "from-[#ebf9d7] to-[#f7fff0] text-[#4f7b18]"
-      : accent === "blue"
-        ? "from-[#e6eeff] to-[#f7f9ff] text-[#3652a4]"
-        : "from-[#dbf8f6] to-[#f8ffff] text-[#007c83]";
+  const accentColor =
+    accent === "emerald"
+      ? "var(--sm-accent-emerald)"
+      : accent === "ocean"
+        ? "var(--sm-accent-ocean)"
+        : accent === "amber"
+          ? "var(--sm-accent-amber)"
+          : "var(--sm-link)";
 
   return (
-    <div className="rounded-[1.5rem] border border-[#d8eeee] bg-[linear-gradient(180deg,#ffffff,#fbffff)] p-5 shadow-[0_18px_44px_rgba(15,23,42,0.05)]">
-      <p className="text-[0.68rem] font-semibold uppercase tracking-[0.18em] text-slate-500">
-        {label}
-      </p>
-      <div className={`mt-4 inline-flex rounded-full bg-[linear-gradient(135deg,var(--tw-gradient-stops))] px-4 py-2 text-[1.8rem] font-semibold leading-none ${accentClasses}`}>
-        {value}
+    <div className="sm-card flex flex-col justify-between p-5 transition duration-200 hover:-translate-y-0.5 hover:border-[var(--sm-border-strong)] hover:shadow-[var(--sm-shadow-hover)]">
+      <div className="flex items-center justify-between gap-3">
+        <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--sm-text-muted)]">
+          {label}
+        </p>
+        <span
+          style={{ color: accentColor }}
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)]"
+        >
+          {icon}
+        </span>
       </div>
+      <p
+        style={{ color: accentColor }}
+        className="sm-numeral mt-3 truncate text-2xl font-bold tracking-tight sm:text-[1.65rem]"
+      >
+        {value}
+      </p>
       {detail ? (
-        <p className="mt-4 text-[0.72rem] font-semibold uppercase tracking-[0.16em] text-slate-400">
+        <p className="mt-2 text-xs font-medium text-[var(--sm-text-muted)]">
           {detail}
         </p>
       ) : null}
-    </div>
-  );
-}
-
-function EmptyState({ message }: { message: string }) {
-  return (
-    <div className="rounded-[1.5rem] border border-dashed border-[#b8dddd] bg-[#f6fbfb] px-5 py-10 text-sm leading-7 text-slate-600">
-      {message}
     </div>
   );
 }
@@ -580,17 +594,6 @@ export function HomeAnalyticsSection({ data }: HomeAnalyticsSectionProps) {
   const topBrand = rankedBrands[0] ?? null;
   const topSite = rankedSites[0] ?? null;
   const featuredEvent = data.events[0] ?? null;
-  const heroBackgroundClass =
-    HOME_HERO_BACKGROUNDS[
-      (
-        combinedCurrent +
-        combinedPrevious +
-        rankedBrands.length +
-        rankedSites.length +
-        rankedNews.length +
-        data.events.length
-      ) % HOME_HERO_BACKGROUNDS.length
-    ] ?? HOME_HERO_BACKGROUNDS[0];
 
   const itemOption = buildPopularPieOption(data.items, locale, {
     fallbackItem: messages.itemPulse.fallbackItem,
@@ -610,81 +613,113 @@ export function HomeAnalyticsSection({ data }: HomeAnalyticsSectionProps) {
     messages.macroContext.seriesFallback,
   );
 
-  const isZh = locale === "zh-Hant";
-
   return (
-    <section className="space-y-8">
+    <section className="space-y-6">
       <PageIntro
         title={messages.title}
-        subtitle={
-          <div className="mt-4 flex flex-wrap items-center gap-3">
+        description={messages.subtitle}
+        actions={
+          <>
             <AppButtonLink href="/news-list" type="primary" size="large">
-              {isZh ? "瀏覽全部優惠" : "Browse All Deals"}
+              {messages.ctaBrowseDeals}
             </AppButtonLink>
-            <AppButtonLink href="/entity-create" size="large">
-              {isZh ? "發佈優惠" : "Post a Deal"}
+            <AppButtonLink
+              href="/entity-create"
+              size="large"
+              icon={<PlusOutlined aria-hidden="true" className="text-xs" />}
+            >
+              {messages.ctaPostDeal}
             </AppButtonLink>
-            <AppButtonLink href="/watch" size="large">
-              {isZh ? "價格追蹤" : "Price Watch"}
+            <AppButtonLink
+              href="/watch"
+              size="large"
+              icon={<BellOutlined aria-hidden="true" className="text-xs text-[var(--sm-link)]" />}
+            >
+              {messages.ctaPriceWatch}
             </AppButtonLink>
-          </div>
+          </>
         }
-        className={`rounded-2xl ${heroBackgroundClass}`}
         aside={
-          <div className="w-full max-w-sm rounded-[1.5rem] border border-[#cceceb] bg-[radial-gradient(circle_at_top_left,rgba(255,255,255,0.98),rgba(220,248,245,0.98)_45%,rgba(214,239,255,0.98))] p-5 shadow-[0_22px_50px_rgba(0,96,107,0.12)]">
-            <p className="text-[0.68rem] font-semibold uppercase tracking-[0.22em] text-[#007c83]">
-              {messages.liveLeaders}
-            </p>
-            <div className="mt-4 grid gap-4 sm:grid-cols-2">
-              <div className="rounded-[1.25rem] border border-white/80 bg-white/70 px-4 py-3 shadow-[0_10px_24px_rgba(15,23,42,0.05)]">
-                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-400">
-                  {messages.topBrand}
-                </p>
-                {topBrand ? (
-                  <Link
-                    href={`/brand-detail/${resolveEntityId(topBrand)}`}
-                    className="mt-1 block text-lg font-semibold text-slate-900 transition hover:text-[#007c83]"
-                  >
-                    {resolveEntityTitle(topBrand, messages.topBrand)}
-                  </Link>
-                ) : (
-                  <p className="mt-1 text-sm text-slate-500">{messages.noBrandActivity}</p>
-                )}
-              </div>
-              <div className="rounded-[1.25rem] border border-white/80 bg-white/70 px-4 py-3 shadow-[0_10px_24px_rgba(15,23,42,0.05)]">
-                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-400">
-                  {messages.upcomingEvent}
-                </p>
-                {featuredEvent ? (
-                  <Link
-                    href="/event-list"
-                    className="mt-1 block text-lg font-semibold text-slate-900 transition hover:text-[#007c83]"
-                  >
-                    {resolveEntityTitle(featuredEvent, messages.upcomingEvent)}
-                  </Link>
-                ) : (
-                  <p className="mt-1 text-sm text-slate-500">{messages.noEventScheduled}</p>
-                )}
-                {featuredEvent && buildEventDateRange(featuredEvent, locale) ? (
-                  <p className="mt-1 text-xs font-semibold uppercase tracking-[0.16em] text-[#007c83]">
-                    {buildEventDateRange(featuredEvent, locale)}
+          <div className="w-full max-w-sm rounded-[var(--sm-radius-lg)] border border-[var(--sm-border)] bg-[var(--sm-surface)] p-4 shadow-xs">
+            <div className="flex items-center justify-between border-b border-[var(--sm-border-subtle)] pb-2.5">
+              <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--sm-link)]">
+                {messages.liveLeaders}
+              </p>
+              <span className="inline-flex h-2 w-2 rounded-full bg-[var(--sm-brand-500)]" />
+            </div>
+            <div className="mt-3 divide-y divide-[var(--sm-border-subtle)]">
+              <div className="flex items-center gap-3 py-2.5 first:pt-0">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--sm-radius-md)] bg-[var(--sm-surface-tint)] text-[var(--sm-link)]">
+                  <TagOutlined aria-hidden="true" className="text-xs" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--sm-text-muted)]">
+                    {messages.topBrand}
                   </p>
-                ) : null}
+                  {topBrand ? (
+                    <Link
+                      href={`/brand-detail/${resolveEntityId(topBrand)}`}
+                      className="block truncate text-sm font-semibold text-[var(--sm-text)] transition hover:text-[var(--sm-link)]"
+                    >
+                      {resolveEntityTitle(topBrand, messages.topBrand)}
+                    </Link>
+                  ) : (
+                    <p className="truncate text-xs text-[var(--sm-text-muted)]">
+                      {messages.noBrandActivity}
+                    </p>
+                  )}
+                </div>
               </div>
-              <div className="rounded-[1.25rem] border border-white/80 bg-white/70 px-4 py-3 shadow-[0_10px_24px_rgba(15,23,42,0.05)] sm:col-span-2">
-                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-400">
-                  {messages.topStore}
-                </p>
-                {topSite ? (
-                  <Link
-                    href={`/site-detail/${resolveEntityId(topSite)}`}
-                    className="mt-1 block text-lg font-semibold text-slate-900 transition hover:text-[#007c83]"
-                  >
-                    {resolveEntityTitle(topSite, messages.topStore)}
-                  </Link>
-                ) : (
-                  <p className="mt-1 text-sm text-slate-500">{messages.noSiteActivity}</p>
-                )}
+
+              <div className="flex items-center gap-3 py-2.5">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--sm-radius-md)] bg-[var(--sm-surface-tint)] text-[var(--sm-link)]">
+                  <ShopOutlined aria-hidden="true" className="text-xs" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--sm-text-muted)]">
+                    {messages.topStore}
+                  </p>
+                  {topSite ? (
+                    <Link
+                      href={`/site-detail/${resolveEntityId(topSite)}`}
+                      className="block truncate text-sm font-semibold text-[var(--sm-text)] transition hover:text-[var(--sm-link)]"
+                    >
+                      {resolveEntityTitle(topSite, messages.topStore)}
+                    </Link>
+                  ) : (
+                    <p className="truncate text-xs text-[var(--sm-text-muted)]">
+                      {messages.noSiteActivity}
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              <div className="flex items-center gap-3 py-2.5 last:pb-0">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--sm-radius-md)] bg-[var(--sm-surface-tint)] text-[var(--sm-link)]">
+                  <CalendarOutlined aria-hidden="true" className="text-xs" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--sm-text-muted)]">
+                    {messages.upcomingEvent}
+                  </p>
+                  {featuredEvent ? (
+                    <Link
+                      href="/event-list"
+                      className="block truncate text-sm font-semibold text-[var(--sm-text)] transition hover:text-[var(--sm-link)]"
+                    >
+                      {resolveEntityTitle(featuredEvent, messages.upcomingEvent)}
+                    </Link>
+                  ) : (
+                    <p className="truncate text-xs text-[var(--sm-text-muted)]">
+                      {messages.noEventScheduled}
+                    </p>
+                  )}
+                  {featuredEvent && buildEventDateRange(featuredEvent, locale) ? (
+                    <p className="mt-0.5 text-[11px] font-semibold text-[var(--sm-link)]">
+                      {buildEventDateRange(featuredEvent, locale)}
+                    </p>
+                  ) : null}
+                </div>
               </div>
             </div>
           </div>
@@ -696,19 +731,22 @@ export function HomeAnalyticsSection({ data }: HomeAnalyticsSectionProps) {
           label={messages.metrics.ratingsActivity}
           value={`${ratingPercent >= 0 ? "↑" : "↓"} ${formatSignedPercent(ratingPercent)}`}
           detail={messages.metrics.ratingsComparison}
-          accent="lime"
+          icon={<RiseOutlined aria-hidden="true" className="text-xs" />}
+          accent="emerald"
         />
         <MetricCard
           label={messages.metrics.newsUpdates}
           value={newsUpdates.current.toLocaleString()}
           detail={`${combinedPercent >= 0 ? messages.metrics.up : messages.metrics.down} ${formatSignedPercent(Math.abs(combinedPercent))}`}
-          accent="teal"
+          icon={<ReadOutlined aria-hidden="true" className="text-xs" />}
+          accent="brand"
         />
         <MetricCard
           label={messages.metrics.itemUpdates}
           value={itemUpdates.current.toLocaleString()}
           detail={messages.metrics.last30d}
-          accent="blue"
+          icon={<InboxOutlined aria-hidden="true" className="text-xs" />}
+          accent="ocean"
         />
         <MetricCard
           label={messages.metrics.mostViewedBrand}
@@ -718,215 +756,223 @@ export function HomeAnalyticsSection({ data }: HomeAnalyticsSectionProps) {
               ? `${toNumber(topBrand.count).toLocaleString()} ${messages.metrics.views}`
               : messages.metrics.noActivity
           }
-          accent="teal"
+          icon={<StarOutlined aria-hidden="true" className="text-xs" />}
+          accent="amber"
         />
       </div>
 
-      <div className="grid gap-8 xl:grid-cols-[minmax(0,1.15fr)_minmax(21rem,0.85fr)]">
-        <div className="space-y-8">
-          <SectionCard
-            eyebrow={messages.attentionBoard.eyebrow}
-            title={
-              usingRecentNewsFallback
-                ? messages.attentionBoard.latestNewsTitle
-                : messages.attentionBoard.popularNewsTitle
-            }
-            description={
-              usingRecentNewsFallback
-                ? messages.attentionBoard.latestNewsDescription
-                : messages.attentionBoard.popularNewsDescription
-            }
-            action={
-              <Link
-                href="/news-list"
-                data-nav-link="true"
-                className="inline-flex items-center gap-1 rounded-lg border border-[#d5ece9] bg-[#f5fbfb] px-3.5 py-2 text-xs font-semibold uppercase tracking-[0.14em] text-[#007c83] transition hover:border-[#9adede] hover:bg-[#eaf8f8]"
-              >
-                {isZh ? "查看全部 →" : "View all →"}
-              </Link>
-            }
-          >
-            {rankedNews.length > 0 ? (
-              <div className="divide-y divide-slate-100">
-                {rankedNews.slice(0, 6).map((item, index) => {
-                  const id = resolveEntityId(item, `news-${index + 1}`);
-                  const title = resolveEntityTitle(item, `News ${index + 1}`);
-                  const date = formatRelativeDate(resolveEntityDate(item), locale);
-                  const image = resolveEntityImage(item);
-                  const price = formatPrice(item.price, locale);
-                  const shipping = formatPrice(item.shipping, locale);
-                  const rating = toRating(item.rating);
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1.15fr)_minmax(21rem,0.85fr)] xl:items-stretch">
+        <SectionCard
+          eyebrow={messages.attentionBoard.eyebrow}
+          title={
+            usingRecentNewsFallback
+              ? messages.attentionBoard.latestNewsTitle
+              : messages.attentionBoard.popularNewsTitle
+          }
+          description={
+            usingRecentNewsFallback
+              ? messages.attentionBoard.latestNewsDescription
+              : messages.attentionBoard.popularNewsDescription
+          }
+          action={
+            <Link
+              href="/news-list"
+              data-nav-link="true"
+              className="inline-flex items-center gap-1 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-3 py-1.5 text-xs font-semibold text-[var(--sm-link)] transition hover:border-[var(--sm-border-strong)] hover:bg-[var(--sm-surface-tint)]"
+            >
+              {messages.viewAll} →
+            </Link>
+          }
+        >
+          {rankedNews.length > 0 ? (
+            <div className="divide-y divide-[var(--sm-border-subtle)]">
+              {rankedNews.slice(0, 6).map((item, index) => {
+                const id = resolveEntityId(item, `news-${index + 1}`);
+                const title = resolveEntityTitle(item, `News ${index + 1}`);
+                const date = formatRelativeDate(resolveEntityDate(item), locale);
+                const image = resolveEntityImage(item);
+                const price = formatPrice(item.price, locale);
+                const shipping = formatPrice(item.shipping, locale);
+                const rating = toRating(item.rating);
 
-                  return (
-                    <Link
-                      key={id}
-                      href={`/news-detail/${encodeURIComponent(id)}`}
-                      className="grid gap-4 py-4 transition hover:bg-[#fbffff] md:grid-cols-[3.5rem_minmax(0,1fr)_auto]"
-                    >
-                      <div className="flex h-14 w-14 items-center justify-center overflow-hidden rounded-2xl border border-slate-100 bg-slate-50">
-                        {image ? (
-                          <Image
-                            src={image}
-                            alt={title}
-                            width={56}
-                            height={56}
-                            unoptimized
-                            className="h-full w-full object-cover"
-                          />
-                        ) : (
-                          <span className="text-[0.65rem] uppercase tracking-[0.1em] text-slate-400">
-                            {messages.attentionBoard.noImage}
-                          </span>
-                        )}
-                      </div>
-                      <div className="min-w-0">
-                        <h3 className="text-[1.02rem] font-semibold text-slate-800">
-                          {title}
-                        </h3>
-                        <div className="mt-1 flex flex-wrap items-center gap-3 text-sm text-slate-500">
-                          {date ? <span>{messages.attentionBoard.postedPrefix} {date}</span> : null}
-                          {rating !== null ? (
-                            <span className="text-[#77c7cd]">
-                              {"◔".repeat(Math.max(1, Math.min(5, Math.round(rating))))}
-                            </span>
-                          ) : null}
-                        </div>
-                      </div>
-                      <div className="text-right text-[1rem] font-medium text-slate-700">
-                        {price ? (
-                          <span>
-                            {price}
-                            {shipping ? ` + ${shipping}` : ""}
-                          </span>
-                        ) : (
-                          <span className="text-sm text-slate-400">{messages.attentionBoard.noPrice}</span>
-                        )}
-                      </div>
-                    </Link>
-                  );
-                })}
-              </div>
-            ) : (
-              <EmptyState message={messages.attentionBoard.noData} />
-            )}
-          </SectionCard>
-
-          <SectionCard
-            eyebrow={messages.trafficSplit.eyebrow}
-            title={entityTab === "brands" ? messages.trafficSplit.brandsTitle : messages.trafficSplit.sitesTitle}
-            description={messages.trafficSplit.description}
-            action={
-              <div className="inline-flex rounded-full border border-[#d5ece9] bg-[#f5fbfb] p-1">
-                {[
-                  { key: "brands", label: messages.trafficSplit.tabs.brands },
-                  { key: "sites", label: messages.trafficSplit.tabs.sites },
-                ].map((option) => (
-                  <button
-                    key={option.key}
-                    type="button"
-                    onClick={() => setEntityTab(option.key as "sites" | "brands")}
-                    className={[
-                      "cursor-pointer rounded-full px-4 py-2 text-sm font-semibold transition",
-                      entityTab === option.key
-                        ? "bg-[#007c83] text-white shadow-[0_10px_24px_rgba(0,124,131,0.22)]"
-                        : "text-slate-600 hover:text-slate-900",
-                    ].join(" ")}
+                return (
+                  <Link
+                    key={id}
+                    href={`/news-detail/${encodeURIComponent(id)}`}
+                    className="grid gap-4 rounded-[var(--sm-radius-md)] px-2 py-3.5 transition hover:bg-[var(--sm-surface-subtle)] md:grid-cols-[3.5rem_minmax(0,1fr)_auto]"
                   >
-                    {option.label}
-                  </button>
-                ))}
-              </div>
-            }
-          >
-            <EChartsSurface
-              option={entityTab === "brands" ? brandOption : siteOption}
-              height={320}
-              emptyMessage={
-                entityTab === "brands"
-                  ? messages.trafficSplit.noBrandData
-                  : messages.trafficSplit.noSiteData
-              }
-              onPointClick={(params) => {
-                const target =
-                  typeof params === "object" &&
-                  params &&
-                  "data" in params &&
-                  typeof params.data === "object" &&
-                  params.data &&
-                  "entity" in params.data
-                    ? ((params.data as { entity?: EntityRecord }).entity ?? null)
-                    : null;
-
-                if (!target) {
-                  return;
-                }
-
-                router.push(
-                  entityTab === "brands"
-                    ? `/brand-detail/${resolveEntityId(target)}`
-                    : `/site-detail/${resolveEntityId(target)}`,
+                    <div className="flex h-14 w-14 items-center justify-center overflow-hidden rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)]">
+                      {image ? (
+                        <Image
+                          src={image}
+                          alt={title}
+                          width={56}
+                          height={56}
+                          unoptimized
+                          className="h-full w-full object-cover"
+                        />
+                      ) : (
+                        <span className="text-[0.65rem] uppercase tracking-[0.1em] text-[var(--sm-text-muted)]">
+                          {messages.attentionBoard.noImage}
+                        </span>
+                      )}
+                    </div>
+                    <div className="min-w-0">
+                      <h3 className="text-[0.98rem] font-semibold text-[var(--sm-text)]">
+                        {title}
+                      </h3>
+                      <div className="mt-1 flex flex-wrap items-center gap-3 text-xs text-[var(--sm-text-muted)]">
+                        {date ? <span>{messages.attentionBoard.postedPrefix} {date}</span> : null}
+                        {rating !== null ? (
+                          <span className="text-[var(--sm-link)]">
+                            {"◔".repeat(Math.max(1, Math.min(5, Math.round(rating))))}
+                          </span>
+                        ) : null}
+                      </div>
+                    </div>
+                    <div className="sm-numeral text-right text-sm font-semibold text-[var(--sm-text)]">
+                      {price ? (
+                        <span>
+                          {price}
+                          {shipping ? ` + ${shipping}` : ""}
+                        </span>
+                      ) : (
+                        <span className="text-xs font-normal text-[var(--sm-text-muted)]">
+                          {messages.attentionBoard.noPrice}
+                        </span>
+                      )}
+                    </div>
+                  </Link>
                 );
-              }}
-            />
-          </SectionCard>
-        </div>
+              })}
+            </div>
+          ) : (
+            <EmptyStateCard>{messages.attentionBoard.noData}</EmptyStateCard>
+          )}
+        </SectionCard>
 
-        <div className="space-y-8">
-          <SectionCard
-            eyebrow={messages.itemPulse.eyebrow}
-            title={messages.itemPulse.title}
-            description={messages.itemPulse.description}
-          >
-            <EChartsSurface
-              option={itemOption}
-              height={360}
-              emptyMessage={messages.itemPulse.noData}
-              onPointClick={(params) => {
-                const target =
-                  typeof params === "object" &&
-                  params &&
-                  "data" in params &&
-                  typeof params.data === "object" &&
-                  params.data &&
-                  "entity" in params.data
-                    ? ((params.data as { entity?: EntityRecord }).entity ?? null)
-                    : null;
+        <SectionCard
+          eyebrow={messages.itemPulse.eyebrow}
+          title={messages.itemPulse.title}
+          description={messages.itemPulse.description}
+        >
+          <EChartsSurface
+            option={itemOption}
+            height={320}
+            emptyMessage={messages.itemPulse.noData}
+            onPointClick={(params) => {
+              const target =
+                typeof params === "object" &&
+                params &&
+                "data" in params &&
+                typeof params.data === "object" &&
+                params.data &&
+                "entity" in params.data
+                  ? ((params.data as { entity?: EntityRecord }).entity ?? null)
+                  : null;
 
-                if (target) {
-                  router.push(`/item-detail/${resolveEntityId(target)}`);
-                }
-              }}
-            />
-          </SectionCard>
+              if (target) {
+                router.push(`/item-detail/${resolveEntityId(target)}`);
+              }
+            }}
+          />
+        </SectionCard>
+      </div>
 
-          <SectionCard
-            eyebrow={messages.macroContext.eyebrow}
-            title={messages.macroContext.title}
-            description={messages.macroContext.description}
-            action={
-              <div className="flex items-center gap-3 text-sm text-slate-500">
-                <div className="flex items-center gap-2 rounded-full border border-[#d8eded] bg-[#f6fbfb] px-3 py-2">
-                  <Switch checked={percentMode} onChange={setPercentMode} />
-                  <span>{percentMode ? messages.macroContext.percent : messages.macroContext.value}</span>
-                </div>
-                <a
-                  href="https://www.bls.gov/"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="font-medium text-[#007c83] underline"
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1.15fr)_minmax(21rem,0.85fr)] xl:items-stretch">
+        <SectionCard
+          eyebrow={messages.trafficSplit.eyebrow}
+          title={entityTab === "brands" ? messages.trafficSplit.brandsTitle : messages.trafficSplit.sitesTitle}
+          description={messages.trafficSplit.description}
+          action={
+            <div className="inline-flex rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-0.5">
+              {[
+                { key: "brands", label: messages.trafficSplit.tabs.brands },
+                { key: "sites", label: messages.trafficSplit.tabs.sites },
+              ].map((option) => (
+                <button
+                  key={option.key}
+                  type="button"
+                  onClick={() => setEntityTab(option.key as "sites" | "brands")}
+                  className={[
+                    "cursor-pointer rounded-[var(--sm-radius-sm)] px-3.5 py-1.5 text-xs font-semibold transition",
+                    entityTab === option.key
+                      ? "bg-[var(--sm-primary)] text-[var(--sm-primary-contrast)]"
+                      : "text-[var(--sm-text-secondary)] hover:text-[var(--sm-text)]",
+                  ].join(" ")}
                 >
-                  {messages.macroContext.blsSource}
-                </a>
-              </div>
+                  {option.label}
+                </button>
+              ))}
+            </div>
+          }
+        >
+          <EChartsSurface
+            option={entityTab === "brands" ? brandOption : siteOption}
+            height={300}
+            emptyMessage={
+              entityTab === "brands"
+                ? messages.trafficSplit.noBrandData
+                : messages.trafficSplit.noSiteData
             }
-          >
-            <EChartsSurface
-              option={inflationOption}
-              height={300}
-              emptyMessage={messages.macroContext.noData}
-            />
-          </SectionCard>
-        </div>
+            onPointClick={(params) => {
+              const target =
+                typeof params === "object" &&
+                params &&
+                "data" in params &&
+                typeof params.data === "object" &&
+                params.data &&
+                "entity" in params.data
+                  ? ((params.data as { entity?: EntityRecord }).entity ?? null)
+                  : null;
+
+              if (!target) {
+                return;
+              }
+
+              router.push(
+                entityTab === "brands"
+                  ? `/brand-detail/${resolveEntityId(target)}`
+                  : `/site-detail/${resolveEntityId(target)}`,
+              );
+            }}
+          />
+        </SectionCard>
+
+        <SectionCard
+          eyebrow={messages.macroContext.eyebrow}
+          title={messages.macroContext.title}
+          description={messages.macroContext.description}
+          action={
+            <div className="flex items-center gap-3 text-xs text-[var(--sm-text-secondary)]">
+              <div className="flex items-center gap-2 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-2.5 py-1.5">
+                <Switch
+                  size="small"
+                  checked={percentMode}
+                  onChange={setPercentMode}
+                  aria-label={`${messages.macroContext.title}: ${percentMode ? messages.macroContext.percent : messages.macroContext.value}`}
+                />
+                <span className="font-medium">
+                  {percentMode ? messages.macroContext.percent : messages.macroContext.value}
+                </span>
+              </div>
+              <a
+                href="https://www.bls.gov/"
+                target="_blank"
+                rel="noreferrer"
+                className="font-semibold text-[var(--sm-link)] hover:underline"
+              >
+                {messages.macroContext.blsSource}
+              </a>
+            </div>
+          }
+        >
+          <EChartsSurface
+            option={inflationOption}
+            height={280}
+            emptyMessage={messages.macroContext.noData}
+          />
+        </SectionCard>
       </div>
 
       <SectionCard
@@ -937,14 +983,14 @@ export function HomeAnalyticsSection({ data }: HomeAnalyticsSectionProps) {
           <Link
             href="/event-list"
             data-nav-link="true"
-            className="inline-flex items-center gap-1 rounded-lg border border-[#d5ece9] bg-[#f5fbfb] px-3.5 py-2 text-xs font-semibold uppercase tracking-[0.14em] text-[#007c83] transition hover:border-[#9adede] hover:bg-[#eaf8f8]"
+            className="inline-flex items-center gap-1 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-3 py-1.5 text-xs font-semibold text-[var(--sm-link)] transition hover:border-[var(--sm-border-strong)] hover:bg-[var(--sm-surface-tint)]"
           >
-            {isZh ? "查看行事曆 →" : "View calendar →"}
+            {messages.viewCalendar} →
           </Link>
         }
       >
         {data.events.length > 0 ? (
-          <div className="relative overflow-hidden rounded-[1.5rem] border border-[#e3f2f1] bg-white">
+          <div className="relative overflow-hidden rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)]">
             <Carousel
               autoplay={data.events.length > 1}
               autoplaySpeed={8000}
@@ -963,19 +1009,19 @@ export function HomeAnalyticsSection({ data }: HomeAnalyticsSectionProps) {
                   <Link
                     key={id}
                     href="/event-list"
-                    className="flex min-h-72 flex-col justify-center bg-[radial-gradient(circle_at_top,rgba(232,250,249,0.9),transparent_46%),linear-gradient(180deg,#ffffff,#f8fcfc)] px-8 py-10 text-center transition hover:bg-[#f7fbfb]"
+                    className="flex min-h-64 flex-col justify-center px-8 py-9 text-center transition hover:bg-[var(--sm-surface-tint)]"
                   >
-                    <p className="text-[0.68rem] font-semibold uppercase tracking-[0.22em] text-[#007c83]">
+                    <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[var(--sm-link)]">
                       {messages.calendarWatch.eventBadge}
                     </p>
-                    <h3 className="mt-3 text-3xl font-semibold text-slate-800">
+                    <h3 className="mt-2.5 text-2xl font-bold text-[var(--sm-text)] sm:text-3xl">
                       {title}
                     </h3>
-                    <p className="mx-auto mt-4 max-w-3xl text-sm leading-7 text-slate-600">
+                    <p className="mx-auto mt-3 max-w-2xl text-sm leading-7 text-[var(--sm-text-secondary)]">
                       {summary}
                     </p>
                     {dateRange ? (
-                      <p className="mt-6 text-xs font-semibold uppercase tracking-[0.18em] text-[#007c83]">
+                      <p className="mt-5 text-xs font-bold uppercase tracking-[0.16em] text-[var(--sm-link)]">
                         {dateRange}
                       </p>
                     ) : null}
@@ -985,15 +1031,14 @@ export function HomeAnalyticsSection({ data }: HomeAnalyticsSectionProps) {
             </Carousel>
           </div>
         ) : (
-          <EmptyState
-            message={`${messages.calendarWatch.noEventsActivePrefix} (${buildEventDateRange(
+          <EmptyStateCard>
+            {`${messages.calendarWatch.noEventsActivePrefix} (${buildEventDateRange(
               NEARING_EVENTS_RANGE,
               locale,
             )}).`}
-          />
+          </EmptyStateCard>
         )}
       </SectionCard>
-
     </section>
   );
 }
