@@ -112,15 +112,33 @@ function loadManifest(env) {
   return null;
 }
 
-export function buildLighthouseMarkdown(env = process.env) {
-  let linksObj = {};
-  if (env.LHCI_LINKS) {
+function loadLinks(env) {
+  const rawLinksEnv = (env.LHCI_LINKS || "").trim();
+  const defaultLinksPath = ".lighthouseci/links.json";
+
+  if (rawLinksEnv.startsWith("{")) {
     try {
-      linksObj = JSON.parse(env.LHCI_LINKS) || {};
+      return JSON.parse(rawLinksEnv) || {};
     } catch {
-      linksObj = {};
+      return {};
     }
   }
+
+  for (const candidate of [rawLinksEnv, defaultLinksPath]) {
+    if (candidate && existsSync(candidate)) {
+      try {
+        return JSON.parse(readFileSync(candidate, "utf8")) || {};
+      } catch {
+        return {};
+      }
+    }
+  }
+
+  return {};
+}
+
+export function buildLighthouseMarkdown(env = process.env) {
+  const linksObj = loadLinks(env);
 
   const manifest = loadManifest(env);
   const entries = Array.isArray(manifest)

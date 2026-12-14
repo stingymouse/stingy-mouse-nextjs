@@ -2,19 +2,18 @@
 
 import * as React from "react";
 import { AutoComplete, Drawer, Dropdown, Input, Tooltip, type InputRef } from "antd";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
-  faBars,
-  faChartColumn,
-  faChevronDown,
-  faGlobe,
-  faMagnifyingGlass,
-  faMoon,
-  faPlus,
-  faSun,
-  faUser,
-  faXmark,
-} from "@fortawesome/free-solid-svg-icons";
+  BarChartOutlined,
+  CloseOutlined,
+  DownOutlined,
+  GlobalOutlined,
+  MenuOutlined,
+  MoonOutlined,
+  PlusOutlined,
+  SearchOutlined,
+  SunOutlined,
+  UserOutlined,
+} from "@ant-design/icons";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -93,7 +92,7 @@ function renderSearchGroupLabel(title: string, count: number) {
     <div className="flex items-center justify-between gap-4 px-1 text-[0.72rem] font-semibold uppercase tracking-[0.14em] text-[var(--sm-text-muted)]">
       <span>{title}</span>
       <span className="flex items-center gap-1 text-[0.72rem] text-[var(--sm-link)]">
-        <FontAwesomeIcon icon={faChartColumn} className="text-[10px]" />
+        <BarChartOutlined aria-hidden="true" className="text-[10px]" />
         {count}
       </span>
     </div>
@@ -150,7 +149,7 @@ function createSearchOptions(
           href: buildLegacySearchPath(keyword),
           label: (
             <div className="flex items-center gap-2 font-semibold text-[var(--sm-link)]">
-              <FontAwesomeIcon icon={faMagnifyingGlass} className="text-xs" />
+              <SearchOutlined aria-hidden="true" className="text-xs" />
               <span className="truncate">
                 {labels.viewAllPrefix} &ldquo;{keyword}&rdquo;
               </span>
@@ -379,8 +378,8 @@ export default function GlobalHeader() {
           allowClear
           aria-label={messages.header.searchPlaceholder}
           prefix={
-            <FontAwesomeIcon
-              icon={faMagnifyingGlass}
+            <SearchOutlined
+              aria-hidden="true"
               className="mr-1 text-[13px] text-[var(--sm-text-muted)]"
             />
           }
@@ -441,7 +440,7 @@ export default function GlobalHeader() {
             aria-expanded={mobileMenuOpen}
             className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] text-[var(--sm-text)] transition hover:border-[var(--sm-border-strong)] hover:bg-[var(--sm-surface-subtle)] lg:hidden"
           >
-            <FontAwesomeIcon icon={faBars} className="text-sm" />
+            <MenuOutlined aria-hidden="true" className="text-sm" />
           </button>
 
           <Link
@@ -518,10 +517,11 @@ export default function GlobalHeader() {
             aria-expanded={mobileSearchOpen}
             className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] text-[var(--sm-text-secondary)] transition hover:border-[var(--sm-border-strong)] hover:text-[var(--sm-text)] lg:hidden"
           >
-            <FontAwesomeIcon
-              icon={mobileSearchOpen ? faXmark : faMagnifyingGlass}
-              className="text-sm"
-            />
+            {mobileSearchOpen ? (
+              <CloseOutlined aria-hidden="true" className="text-sm" />
+            ) : (
+              <SearchOutlined aria-hidden="true" className="text-sm" />
+            )}
           </button>
 
           <Tooltip
@@ -535,10 +535,11 @@ export default function GlobalHeader() {
               }
               className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] text-[var(--sm-text-secondary)] transition hover:border-[var(--sm-border-strong)] hover:bg-[var(--sm-surface-subtle)] hover:text-[var(--sm-text)]"
             >
-              <FontAwesomeIcon
-                icon={isDark ? faSun : faMoon}
-                className="text-[13px]"
-              />
+              {isDark ? (
+                <SunOutlined aria-hidden="true" className="text-[13px]" />
+              ) : (
+                <MoonOutlined aria-hidden="true" className="text-[13px]" />
+              )}
             </button>
           </Tooltip>
 
@@ -552,9 +553,9 @@ export default function GlobalHeader() {
               aria-label={messages.header.switchLanguage}
               className="hidden h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] px-2.5 text-xs font-semibold text-[var(--sm-text-secondary)] transition hover:border-[var(--sm-border-strong)] hover:bg-[var(--sm-surface-subtle)] hover:text-[var(--sm-text)] sm:inline-flex"
             >
-              <FontAwesomeIcon icon={faGlobe} className="text-[12px] text-[var(--sm-link)]" />
+              <GlobalOutlined aria-hidden="true" className="text-[12px] text-[var(--sm-link)]" />
               <span>{currentLocaleMeta.shortLabel}</span>
-              <FontAwesomeIcon icon={faChevronDown} className="text-[9px] opacity-65" />
+              <DownOutlined aria-hidden="true" className="text-[9px] opacity-65" />
             </button>
           </Dropdown>
 
@@ -564,7 +565,7 @@ export default function GlobalHeader() {
               type="primary"
               size="middle"
               aria-label={messages.header.create}
-              icon={<FontAwesomeIcon icon={faPlus} className="text-[12px]" />}
+              icon={<PlusOutlined aria-hidden="true" className="text-[12px]" />}
               className="h-9 w-9 px-0 xl:w-auto xl:px-3"
             >
               <span className="hidden xl:inline">{messages.header.create}</span>
@@ -585,7 +586,7 @@ export default function GlobalHeader() {
                   />
                 </span>
               ) : (
-                <FontAwesomeIcon icon={faUser} className="text-[12px]" />
+                <UserOutlined aria-hidden="true" className="text-[12px]" />
               )
             }
             className={

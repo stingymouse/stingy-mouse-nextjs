@@ -4,18 +4,17 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Carousel, Switch } from "antd";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
-  faArrowTrendUp,
-  faBell,
-  faBoxOpen,
-  faCalendarDays,
-  faNewspaper,
-  faPlus,
-  faStar,
-  faStore,
-  faTag,
-} from "@fortawesome/free-solid-svg-icons";
+  BellOutlined,
+  CalendarOutlined,
+  InboxOutlined,
+  PlusOutlined,
+  ReadOutlined,
+  RiseOutlined,
+  ShopOutlined,
+  StarOutlined,
+  TagOutlined,
+} from "@ant-design/icons";
 import { useState } from "react";
 
 import { EChartsSurface } from "@/components/charts/echarts-surface";
@@ -58,7 +57,7 @@ type MetricCardProps = {
   label: string;
   value: string;
   detail?: string;
-  icon: typeof faStar;
+  icon: React.ReactNode;
   accent?: "brand" | "emerald" | "ocean" | "amber";
 };
 
@@ -550,7 +549,7 @@ function MetricCard({
           style={{ color: accentColor }}
           className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)]"
         >
-          <FontAwesomeIcon icon={icon} className="text-xs" />
+          {icon}
         </span>
       </div>
       <p
@@ -627,14 +626,14 @@ export function HomeAnalyticsSection({ data }: HomeAnalyticsSectionProps) {
             <AppButtonLink
               href="/entity-create"
               size="large"
-              icon={<FontAwesomeIcon icon={faPlus} className="text-xs" />}
+              icon={<PlusOutlined aria-hidden="true" className="text-xs" />}
             >
               {messages.ctaPostDeal}
             </AppButtonLink>
             <AppButtonLink
               href="/watch"
               size="large"
-              icon={<FontAwesomeIcon icon={faBell} className="text-xs text-[var(--sm-link)]" />}
+              icon={<BellOutlined aria-hidden="true" className="text-xs text-[var(--sm-link)]" />}
             >
               {messages.ctaPriceWatch}
             </AppButtonLink>
@@ -651,7 +650,7 @@ export function HomeAnalyticsSection({ data }: HomeAnalyticsSectionProps) {
             <div className="mt-3 divide-y divide-[var(--sm-border-subtle)]">
               <div className="flex items-center gap-3 py-2.5 first:pt-0">
                 <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--sm-radius-md)] bg-[var(--sm-surface-tint)] text-[var(--sm-link)]">
-                  <FontAwesomeIcon icon={faTag} className="text-xs" />
+                  <TagOutlined aria-hidden="true" className="text-xs" />
                 </span>
                 <div className="min-w-0 flex-1">
                   <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--sm-text-muted)]">
@@ -674,7 +673,7 @@ export function HomeAnalyticsSection({ data }: HomeAnalyticsSectionProps) {
 
               <div className="flex items-center gap-3 py-2.5">
                 <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--sm-radius-md)] bg-[var(--sm-surface-tint)] text-[var(--sm-link)]">
-                  <FontAwesomeIcon icon={faStore} className="text-xs" />
+                  <ShopOutlined aria-hidden="true" className="text-xs" />
                 </span>
                 <div className="min-w-0 flex-1">
                   <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--sm-text-muted)]">
@@ -697,7 +696,7 @@ export function HomeAnalyticsSection({ data }: HomeAnalyticsSectionProps) {
 
               <div className="flex items-center gap-3 py-2.5 last:pb-0">
                 <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--sm-radius-md)] bg-[var(--sm-surface-tint)] text-[var(--sm-link)]">
-                  <FontAwesomeIcon icon={faCalendarDays} className="text-xs" />
+                  <CalendarOutlined aria-hidden="true" className="text-xs" />
                 </span>
                 <div className="min-w-0 flex-1">
                   <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--sm-text-muted)]">
@@ -732,21 +731,21 @@ export function HomeAnalyticsSection({ data }: HomeAnalyticsSectionProps) {
           label={messages.metrics.ratingsActivity}
           value={`${ratingPercent >= 0 ? "↑" : "↓"} ${formatSignedPercent(ratingPercent)}`}
           detail={messages.metrics.ratingsComparison}
-          icon={faArrowTrendUp}
+          icon={<RiseOutlined aria-hidden="true" className="text-xs" />}
           accent="emerald"
         />
         <MetricCard
           label={messages.metrics.newsUpdates}
           value={newsUpdates.current.toLocaleString()}
           detail={`${combinedPercent >= 0 ? messages.metrics.up : messages.metrics.down} ${formatSignedPercent(Math.abs(combinedPercent))}`}
-          icon={faNewspaper}
+          icon={<ReadOutlined aria-hidden="true" className="text-xs" />}
           accent="brand"
         />
         <MetricCard
           label={messages.metrics.itemUpdates}
           value={itemUpdates.current.toLocaleString()}
           detail={messages.metrics.last30d}
-          icon={faBoxOpen}
+          icon={<InboxOutlined aria-hidden="true" className="text-xs" />}
           accent="ocean"
         />
         <MetricCard
@@ -757,7 +756,7 @@ export function HomeAnalyticsSection({ data }: HomeAnalyticsSectionProps) {
               ? `${toNumber(topBrand.count).toLocaleString()} ${messages.metrics.views}`
               : messages.metrics.noActivity
           }
-          icon={faStar}
+          icon={<StarOutlined aria-hidden="true" className="text-xs" />}
           accent="amber"
         />
       </div>

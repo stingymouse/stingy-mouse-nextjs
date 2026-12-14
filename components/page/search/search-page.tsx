@@ -1,16 +1,13 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import {
-  faBoxOpen,
-  faNewspaper,
-  faStore,
-  faTag,
-} from "@fortawesome/free-solid-svg-icons";
-
 import { NewsListControls } from "@/components/page/news/news-list-controls";
-import { SearchHeroForm, SearchPreferenceSync } from "@/components/page/search/search-client";
+import {
+  SearchCatalogIcon,
+  SearchHeroForm,
+  SearchPreferenceSync,
+  type SearchCatalogIconKind,
+} from "@/components/page/search/search-client";
 import { EmptyStateCard } from "@/components/page/shared/empty-state-card";
 import { EntityImage } from "@/components/page/shared/entity-image";
 import { PageIntro } from "@/components/page/shared/page-intro";
@@ -70,30 +67,35 @@ function SearchLanding({
   locale: SupportedLocale;
 }) {
   const messages = getAppMessages(locale).search;
-  const catalogGroups = [
+  const catalogGroups: Array<{
+    label: string;
+    description: string;
+    href: string;
+    icon: SearchCatalogIconKind;
+  }> = [
     {
       label: messages.tabs.news,
       description: messages.catalog.news,
       href: "/news-list",
-      icon: faNewspaper,
+      icon: "news",
     },
     {
       label: messages.tabs.items,
       description: messages.catalog.items,
       href: "/item-list",
-      icon: faBoxOpen,
+      icon: "items",
     },
     {
       label: messages.tabs.sites,
       description: messages.catalog.sites,
       href: "/site-list",
-      icon: faStore,
+      icon: "sites",
     },
     {
       label: messages.tabs.brands,
       description: messages.catalog.brands,
       href: "/brand-list",
-      icon: faTag,
+      icon: "brands",
     },
   ];
 
@@ -159,7 +161,7 @@ function SearchLanding({
               className="group flex flex-col rounded-[var(--sm-radius-lg)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-5 transition duration-200 hover:-translate-y-0.5 hover:border-[var(--sm-border-strong)] hover:bg-[var(--sm-surface)] hover:shadow-[var(--sm-shadow-hover)]"
             >
               <span className="flex h-10 w-10 items-center justify-center rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] text-[var(--sm-link)] transition group-hover:border-[var(--sm-brand-300)] group-hover:bg-[var(--sm-surface-tint)]">
-                <FontAwesomeIcon icon={group.icon} className="text-sm" />
+                <SearchCatalogIcon kind={group.icon} />
               </span>
               <p className="mt-4 text-sm font-bold text-[var(--sm-text)] group-hover:text-[var(--sm-link)]">
                 {group.label} →

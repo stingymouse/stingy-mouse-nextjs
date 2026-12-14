@@ -37,17 +37,15 @@ jobs:
         run: npm run build
 
       - name: Run Lighthouse CI Audit
-        id: lhci
-        uses: treosh/lighthouse-ci-action@3e7e23fb74242897f95c0ba9cabad3d0227b9b18 # 12.6.2
-        with:
-          configPath: './lighthouserc.json'
-          temporaryPublicStorage: true
-          uploadArtifacts: true
+        run: >-
+          npx --yes @lhci/cli@0.17.0 autorun
+          --config=./lighthouserc.json
+          --collect.settings.chromeFlags="--no-sandbox --disable-dev-shm-usage"
 
       - name: Post Lighthouse Score Table PR Comment
         if: github.event_name == 'pull_request' && always()
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          LHCI_LINKS: ${{ steps.lhci.outputs.links }}
-          LHCI_MANIFEST_PATH: ${{ steps.lhci.outputs.manifest }}
+          LHCI_LINKS: .lighthouseci/links.json
+          LHCI_MANIFEST_PATH: .lighthouseci/manifest.json
         run: node .github/scripts/post-lighthouse-comment.mjs

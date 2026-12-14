@@ -2,8 +2,13 @@
 
 import { useEffect, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faMagnifyingGlass } from "@fortawesome/free-solid-svg-icons";
+import {
+  InboxOutlined,
+  ReadOutlined,
+  SearchOutlined,
+  ShopOutlined,
+  TagOutlined,
+} from "@ant-design/icons";
 
 import { startGlobalLoading } from "@/lib/global-loading-events";
 import { buildLegacySearchPath, buildLegacySearchResultsPath } from "@/lib/legacy-route";
@@ -110,6 +115,21 @@ export function SearchUpdateToggle({
   );
 }
 
+export type SearchCatalogIconKind = "news" | "items" | "sites" | "brands";
+
+export function SearchCatalogIcon({ kind }: { kind: SearchCatalogIconKind }) {
+  switch (kind) {
+    case "news":
+      return <ReadOutlined aria-hidden="true" className="text-sm" />;
+    case "items":
+      return <InboxOutlined aria-hidden="true" className="text-sm" />;
+    case "sites":
+      return <ShopOutlined aria-hidden="true" className="text-sm" />;
+    case "brands":
+      return <TagOutlined aria-hidden="true" className="text-sm" />;
+  }
+}
+
 type SearchHeroFormProps = {
   initialKeyword?: string;
   activeTab?: string;
@@ -148,8 +168,7 @@ export function SearchHeroForm({
     <form onSubmit={handleSubmit} role="search" className="w-full">
       <div className="flex flex-col gap-2.5 sm:flex-row">
         <div className="relative flex-1">
-          <FontAwesomeIcon
-            icon={faMagnifyingGlass}
+          <SearchOutlined
             aria-hidden="true"
             className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-sm text-[var(--sm-text-muted)]"
           />

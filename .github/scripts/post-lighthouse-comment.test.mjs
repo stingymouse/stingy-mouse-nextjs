@@ -80,6 +80,45 @@ test("buildLighthouseMarkdown formats multi-page score table with Core Web Vital
   }
 });
 
+test("buildLighthouseMarkdown reads manifest and links from file paths", () => {
+  const dir = mkdtempSync(join(tmpdir(), "sm-lhci-files-"));
+  try {
+    const manifestPath = join(dir, "manifest.json");
+    const linksPath = join(dir, "links.json");
+    writeFileSync(
+      manifestPath,
+      JSON.stringify([
+        {
+          url: "http://localhost:3000/home",
+          isRepresentativeRun: true,
+          summary: {
+            performance: 0.91,
+            accessibility: 1,
+            "best-practices": 1,
+            seo: 1,
+          },
+        },
+      ]),
+    );
+    writeFileSync(
+      linksPath,
+      JSON.stringify({
+        "http://localhost:3000/home": "https://storage.example.com/file-link-report",
+      }),
+    );
+
+    const markdown = buildLighthouseMarkdown({
+      LHCI_MANIFEST_PATH: manifestPath,
+      LHCI_LINKS: linksPath,
+    });
+
+    assert.match(markdown, /\[View\]\(https:\/\/storage\.example\.com\/file-link-report\)/);
+    assert.match(markdown, /🟢 \*\*100\*\*/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test("buildLighthouseMarkdown handles missing manifest gracefully", () => {
   const markdown = buildLighthouseMarkdown({
     LHCI_MANIFEST_PATH: "/nonexistent/lhci-manifest.json",

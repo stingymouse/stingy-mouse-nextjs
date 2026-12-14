@@ -1,13 +1,12 @@
 "use client";
 
 import { Alert, Button, Form, Input, message } from "antd";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
-  faFacebookF,
-  faGithub,
-  faGoogle,
-  faXTwitter,
-} from "@fortawesome/free-brands-svg-icons";
+  FacebookFilled,
+  GithubOutlined,
+  GoogleOutlined,
+  XOutlined,
+} from "@ant-design/icons";
 import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -116,22 +115,22 @@ export function LoginPageClient() {
   const socialProviders = [
     {
       key: "google" as const,
-      icon: faGoogle,
+      icon: <GoogleOutlined aria-hidden="true" className="text-sm" />,
       label: messages.googleSignIn,
     },
     {
       key: "github" as const,
-      icon: faGithub,
+      icon: <GithubOutlined aria-hidden="true" className="text-sm" />,
       label: messages.githubSignIn,
     },
     {
       key: "twitter" as const,
-      icon: faXTwitter,
+      icon: <XOutlined aria-hidden="true" className="text-sm" />,
       label: messages.twitterSignIn,
     },
     {
       key: "facebook" as const,
-      icon: faFacebookF,
+      icon: <FacebookFilled aria-hidden="true" className="text-sm" />,
       label: messages.facebookSignIn,
     },
   ];
@@ -399,7 +398,7 @@ export function LoginPageClient() {
                     block
                     loading={loading}
                     onClick={() => onSocialSignin(provider.key)}
-                    icon={<FontAwesomeIcon icon={provider.icon} className="text-sm" />}
+                    icon={provider.icon}
                     className="!justify-start !px-4"
                   >
                     {provider.label}

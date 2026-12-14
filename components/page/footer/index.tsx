@@ -1,7 +1,6 @@
 "use client";
 
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faGlobe, faMoon, faSun } from "@fortawesome/free-solid-svg-icons";
+import { GlobalOutlined, MoonOutlined, SunOutlined } from "@ant-design/icons";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -98,7 +97,7 @@ export default function GlobalFooter() {
           <div className="flex flex-wrap items-center gap-4">
             <div className="flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#9ec7c9]">
-                <FontAwesomeIcon icon={faGlobe} className="text-xs text-[#5cd9d4]" />
+                <GlobalOutlined aria-hidden="true" className="text-xs text-[#5cd9d4]" />
                 {messages.header.language}
               </span>
               <div className="inline-flex flex-wrap gap-0.5 rounded-[var(--sm-radius-md)] border border-white/15 bg-white/8 p-0.5 text-xs font-semibold">
@@ -125,10 +124,11 @@ export default function GlobalFooter() {
 
             <div className="flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#9ec7c9]">
-                <FontAwesomeIcon
-                  icon={isDark ? faMoon : faSun}
-                  className="text-xs text-[#5cd9d4]"
-                />
+                {isDark ? (
+                  <MoonOutlined aria-hidden="true" className="text-xs text-[#5cd9d4]" />
+                ) : (
+                  <SunOutlined aria-hidden="true" className="text-xs text-[#5cd9d4]" />
+                )}
                 {messages.theme.label}
               </span>
               <div className="inline-flex gap-0.5 rounded-[var(--sm-radius-md)] border border-white/15 bg-white/8 p-0.5 text-xs font-semibold">
