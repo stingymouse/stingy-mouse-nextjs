@@ -182,9 +182,6 @@ function buildTimeScatterOption(records: EntityRecord[]): ModernChartOption | nu
       }
 
       const timestamp = Date.parse(date);
-      if (Number.isNaN(timestamp)) {
-        return null;
-      }
 
       return {
         x: timestamp,

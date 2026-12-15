@@ -182,17 +182,12 @@ function buildRecentNewsOption(
     return null;
   }
 
-  const formatDate = (value: string) => {
-    const date = new Date(value);
-    if (Number.isNaN(date.getTime())) {
-      return value;
-    }
-    return new Intl.DateTimeFormat(getIntlLocale(locale), {
+  const formatDate = (value: string) =>
+    new Intl.DateTimeFormat(getIntlLocale(locale), {
       month: "short",
       day: "numeric",
       year: "numeric",
-    }).format(date);
-  };
+    }).format(new Date(value));
 
   return {
     chart: "bar",
@@ -220,13 +215,8 @@ function buildPricingOption(
   }
 
   const firstDate = Date.parse(sorted[0].date);
-  const toDayOffset = (value: string) => {
-    const timestamp = Date.parse(value);
-    if (Number.isNaN(timestamp) || Number.isNaN(firstDate)) {
-      return null;
-    }
-    return Number(((timestamp - firstDate) / 86400000).toFixed(1));
-  };
+  const toDayOffset = (value: string) =>
+    Number(((Date.parse(value) - firstDate) / 86400000).toFixed(1));
 
   const averagePrice =
     sorted.reduce((sum, entry) => sum + entry.value, 0) / sorted.length;
@@ -244,13 +234,9 @@ function buildPricingOption(
   >();
 
   for (const entry of sorted) {
-    const day = toDayOffset(entry.date);
-    if (day === null) {
-      continue;
-    }
     const current = groupedByVendor.get(entry.siteLabel) ?? [];
     current.push({
-      x: day,
+      x: toDayOffset(entry.date),
       y: Number(entry.value.toFixed(2)),
       entity: entry.record,
     });
@@ -266,18 +252,10 @@ function buildPricingOption(
   }));
 
   if (showPrediction) {
-    const prediction = buildPricingPredictionSeries(sorted)
-      .map(([date, value]) => {
-        const timestamp = Date.parse(date);
-        if (Number.isNaN(timestamp) || Number.isNaN(firstDate)) {
-          return null;
-        }
-        return {
-          x: Number(((timestamp - firstDate) / 86400000).toFixed(1)),
-          y: Number(Number(value).toFixed(2)),
-        };
-      })
-      .filter((point): point is { x: number; y: number } => Boolean(point));
+    const prediction = buildPricingPredictionSeries(sorted).map(([date, value]) => ({
+      x: toDayOffset(date),
+      y: Number(Number(value).toFixed(2)),
+    }));
     if (prediction.length) {
       series.push({ id: "Price Prediction", color: "#5aaee0", data: prediction });
     }

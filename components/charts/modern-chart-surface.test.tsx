@@ -102,6 +102,79 @@ describe("ModernChartSurface", () => {
     });
   });
 
+  it("mounts line and radar web components with their configs", async () => {
+    const { unmount: unmountLine } = render(
+      <ModernChartSurface
+        option={{
+          chart: "line",
+          enableArea: true,
+          yTitle: "CPI",
+          data: [
+            {
+              id: "CPI",
+              data: [
+                { x: "2026-01-01", y: 3.1 },
+                { x: "2026-02-01", y: 3.4 },
+              ],
+            },
+          ],
+        }}
+      />,
+    );
+
+    await waitFor(() => {
+      expect(document.getElementsByTagName("mc-line-chart")).toHaveLength(1);
+    });
+
+    const [lineConfig] = readChartConfigs("mc-line-chart");
+    expect(lineConfig).toMatchObject({ enableArea: true, yTitle: "CPI" });
+    unmountLine();
+
+    render(
+      <ModernChartSurface
+        option={{
+          chart: "radar",
+          title: "Keywords",
+          indexBy: "metric",
+          keys: ["count"],
+          data: [{ metric: "Fast", count: 4 }],
+        }}
+      />,
+    );
+
+    await waitFor(() => {
+      expect(document.getElementsByTagName("mc-radar-chart")).toHaveLength(1);
+    });
+
+    const [radarConfig] = readChartConfigs("mc-radar-chart");
+    expect(radarConfig).toMatchObject({
+      title: "Keywords",
+      indexBy: "metric",
+      keys: ["count"],
+    });
+  });
+
+  it("ignores mc-click events without a usable detail payload", async () => {
+    const onPointClick = vi.fn();
+    const { container } = render(
+      <ModernChartSurface
+        option={{ chart: "pie", data: [{ id: "a", value: 1 }] }}
+        onPointClick={onPointClick}
+      />,
+    );
+
+    await waitFor(() => {
+      expect(document.getElementsByTagName("mc-pie-chart")).toHaveLength(1);
+    });
+
+    const surface = container.firstElementChild as HTMLElement;
+    surface.dispatchEvent(new CustomEvent("mc-click"));
+    surface.dispatchEvent(
+      new CustomEvent("mc-click", { detail: "not-an-object" }),
+    );
+    expect(onPointClick).not.toHaveBeenCalled();
+  });
+
   it("calls onPointClick only for click events and cleans up on unmount", async () => {
     const onPointClick = vi.fn();
     const { container, unmount } = render(

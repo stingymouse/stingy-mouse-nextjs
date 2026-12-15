@@ -175,25 +175,11 @@ function buildPricingOption(
   }
 
   const firstDate = Date.parse(sorted[0].date ?? "");
-  const scatter = sorted
-    .map((entry) => {
-      const day = (Date.parse(entry.date ?? "") - firstDate) / 86400000;
-      return Number.isFinite(day)
-        ? {
-            x: Number(day.toFixed(1)),
-            y: Number(entry.value.toFixed(2)),
-            entity: entry.record,
-          }
-        : null;
-    })
-    .filter(
-      (point): point is { x: number; y: number; entity: EntityRecord } =>
-        Boolean(point),
-    );
-
-  if (!scatter.length) {
-    return null;
-  }
+  const scatter = sorted.map((entry) => ({
+    x: Number(((Date.parse(entry.date ?? "") - firstDate) / 86400000).toFixed(1)),
+    y: Number(entry.value.toFixed(2)),
+    entity: entry.record,
+  }));
 
   const series: ModernChartScatterSeries[] = [
     { id: "Price history", color: "#00989b", data: scatter },
