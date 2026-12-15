@@ -726,6 +726,34 @@ describe("AdminPageClient", () => {
       expect(fetchBackendWithAuthMock).toHaveBeenCalledWith("/admin/delete-brand/brand-1");
       expect(messageSuccessMock).toHaveBeenCalledWith("Brand deleted.");
     });
+
+    await waitFor(() => {
+      expect(screen.getAllByRole("button", { name: "confirm" })).toHaveLength(2);
+    });
+    act(() => {
+      fireEvent.click(screen.getAllByRole("button", { name: "confirm" })[1]);
+    });
+
+    await waitFor(() => {
+      expect(fetchBackendWithAuthMock).toHaveBeenCalledWith("/admin/delete-site/site-1");
+      expect(messageSuccessMock).toHaveBeenCalledWith("Site deleted.");
+    });
+  });
+
+  it("reports a load failure for the brands and sites tab", async () => {
+    useAuthMock.mockReturnValue({
+      profile: { pkey: "admin-1", Permission: { type: "admin" } },
+      loading: false,
+    });
+    fetchBackendWithAuthMock.mockRejectedValue(new Error("offline"));
+
+    render(<AdminPageClient initialTab="catalog" />);
+
+    await waitFor(() => {
+      expect(messageErrorMock).toHaveBeenCalledWith("We couldn't load brands and sites.");
+    });
+    expect(screen.getByText("No brands.")).toBeInTheDocument();
+    expect(screen.getByText("No sites.")).toBeInTheDocument();
   });
 
   it("hides the catalog tab from moderators", async () => {

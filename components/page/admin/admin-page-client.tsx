@@ -318,6 +318,71 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
     [reloadCurrentTab],
   );
 
+  const renderCatalogSection = React.useCallback(
+    (options: {
+      heading: string;
+      columnTitle: string;
+      emptyText: string;
+      detailPath: string;
+      deletePath: (id: string) => string;
+      deleteConfirmTitle: string;
+      deleteSuccess: string;
+      fallbackTitle: string;
+      records: Record<string, unknown>[];
+    }) => (
+      <div>
+        <h3 className="mb-3 text-sm font-semibold uppercase tracking-[0.14em] text-slate-500">
+          {options.heading}
+        </h3>
+        <Table<Record<string, unknown>>
+          rowKey={(record) => readString(record, "pkey") ?? Math.random().toString()}
+          loading={loading.catalog}
+          dataSource={options.records}
+          locale={{ emptyText: <Empty description={options.emptyText} /> }}
+          columns={[
+            {
+              title: options.columnTitle,
+              render: (_, record) => {
+                const id = readString(record, "pkey") ?? "";
+                return (
+                  <Link
+                    href={`${options.detailPath}/${encodeURIComponent(id)}`}
+                    className="font-medium text-slate-900"
+                  >
+                    {resolveEntityTitle(record, options.fallbackTitle)}
+                  </Link>
+                );
+              },
+            },
+            {
+              title: "Created",
+              render: (_, record) => formatDate(record.created_at) ?? "N/A",
+            },
+            {
+              title: "Actions",
+              render: (_, record) => {
+                const id = readString(record, "pkey") ?? "";
+                return (
+                  <Popconfirm
+                    title={options.deleteConfirmTitle}
+                    onConfirm={() =>
+                      void runAdminAction(options.deletePath(id), options.deleteSuccess)
+                    }
+                  >
+                    <Button size="small" danger>
+                      {`Delete ${options.columnTitle.toLowerCase()}`}
+                    </Button>
+                  </Popconfirm>
+                );
+              },
+            },
+          ]}
+        />
+      </div>
+    ),
+    [loading.catalog, runAdminAction],
+  );
+
   const completeRequest = React.useCallback(
     async (requestId: string) => {
       try {
@@ -693,104 +758,30 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
                   label: "Brands & Sites",
                   children: (
                     <div className="space-y-8">
-                      <div>
-                        <h3 className="mb-3 text-sm font-semibold uppercase tracking-[0.14em] text-slate-500">
-                          Brands
-                        </h3>
-                        <Table<Record<string, unknown>>
-                          rowKey={(record) => readString(record, "pkey") ?? Math.random().toString()}
-                          loading={loading.catalog}
-                          dataSource={brands}
-                          locale={{ emptyText: <Empty description="No brands." /> }}
-                          columns={[
-                            {
-                              title: "Brand",
-                              render: (_, record) => {
-                                const id = readString(record, "pkey") ?? "";
-                                return (
-                                  <Link href={`/brand-detail/${encodeURIComponent(id)}`} className="font-medium text-slate-900">
-                                    {resolveEntityTitle(record, "Brand")}
-                                  </Link>
-                                );
-                              },
-                            },
-                            {
-                              title: "Created",
-                              render: (_, record) => formatDate(record.created_at) ?? "N/A",
-                            },
-                            {
-                              title: "Actions",
-                              render: (_, record) => {
-                                const id = readString(record, "pkey") ?? "";
-                                return (
-                                  <Popconfirm
-                                    title="Delete this brand with all related items, families, and news?"
-                                    onConfirm={() =>
-                                      void runAdminAction(
-                                        `/admin/delete-brand/${encodeURIComponent(id)}`,
-                                        "Brand deleted.",
-                                      )
-                                    }
-                                  >
-                                    <Button size="small" danger>
-                                      Delete brand
-                                    </Button>
-                                  </Popconfirm>
-                                );
-                              },
-                            },
-                          ]}
-                        />
-                      </div>
-                      <div>
-                        <h3 className="mb-3 text-sm font-semibold uppercase tracking-[0.14em] text-slate-500">
-                          Sites
-                        </h3>
-                        <Table<Record<string, unknown>>
-                          rowKey={(record) => readString(record, "pkey") ?? Math.random().toString()}
-                          loading={loading.catalog}
-                          dataSource={sites}
-                          locale={{ emptyText: <Empty description="No sites." /> }}
-                          columns={[
-                            {
-                              title: "Site",
-                              render: (_, record) => {
-                                const id = readString(record, "pkey") ?? "";
-                                return (
-                                  <Link href={`/site-detail/${encodeURIComponent(id)}`} className="font-medium text-slate-900">
-                                    {resolveEntityTitle(record, "Site")}
-                                  </Link>
-                                );
-                              },
-                            },
-                            {
-                              title: "Created",
-                              render: (_, record) => formatDate(record.created_at) ?? "N/A",
-                            },
-                            {
-                              title: "Actions",
-                              render: (_, record) => {
-                                const id = readString(record, "pkey") ?? "";
-                                return (
-                                  <Popconfirm
-                                    title="Delete this site with all its news and categories?"
-                                    onConfirm={() =>
-                                      void runAdminAction(
-                                        `/admin/delete-site/${encodeURIComponent(id)}`,
-                                        "Site deleted.",
-                                      )
-                                    }
-                                  >
-                                    <Button size="small" danger>
-                                      Delete site
-                                    </Button>
-                                  </Popconfirm>
-                                );
-                              },
-                            },
-                          ]}
-                        />
-                      </div>
+                      {renderCatalogSection({
+                        heading: "Brands",
+                        columnTitle: "Brand",
+                        emptyText: "No brands.",
+                        detailPath: "/brand-detail",
+                        deletePath: (id) => `/admin/delete-brand/${encodeURIComponent(id)}`,
+                        deleteConfirmTitle:
+                          "Delete this brand with all related items, families, and news?",
+                        deleteSuccess: "Brand deleted.",
+                        fallbackTitle: "Brand",
+                        records: brands,
+                      })}
+                      {renderCatalogSection({
+                        heading: "Sites",
+                        columnTitle: "Site",
+                        emptyText: "No sites.",
+                        detailPath: "/site-detail",
+                        deletePath: (id) => `/admin/delete-site/${encodeURIComponent(id)}`,
+                        deleteConfirmTitle:
+                          "Delete this site with all its news and categories?",
+                        deleteSuccess: "Site deleted.",
+                        fallbackTitle: "Site",
+                        records: sites,
+                      })}
                     </div>
                   ),
                 },
