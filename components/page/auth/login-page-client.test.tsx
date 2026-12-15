@@ -27,12 +27,82 @@ vi.mock("antd", () => {
 
   function createMockForm() {
     let values: Record<string, unknown> = {};
+    const rulesMap = new Map<
+      string,
+      Array<
+        | { required?: boolean; message?: string }
+        | ((api: { getFieldValue: (name: string) => unknown }) => {
+            validator: (
+              _rule: unknown,
+              value: unknown,
+            ) => Promise<unknown>;
+          })
+      >
+    >();
+
     return {
       getFieldValue: (name: string) => values[name],
       setFieldValue: (name: string, value: unknown) => {
         values = { ...values, [name]: value };
       },
-      validateFields: async () => ({ ...values }),
+      __registerRule: (
+        name: string,
+        rules?: Array<
+          | { required?: boolean; message?: string }
+          | ((api: { getFieldValue: (name: string) => unknown }) => {
+              validator: (
+                _rule: unknown,
+                value: unknown,
+              ) => Promise<unknown>;
+            })
+        >,
+      ) => {
+        if (rules && rules.length > 0) {
+          rulesMap.set(name, rules);
+        }
+        return () => rulesMap.delete(name);
+      },
+      validateFields: async () => {
+        const errors: Array<{ name: string[]; errors: string[] }> = [];
+
+        for (const [field, rules] of rulesMap.entries()) {
+          const value = values[field];
+          for (const rule of rules) {
+            if (typeof rule === "function") {
+              try {
+                await rule({ getFieldValue: (name) => values[name] }).validator(
+                  null,
+                  value,
+                );
+              } catch (error) {
+                errors.push({
+                  name: [field],
+                  errors: [error instanceof Error ? error.message : String(error)],
+                });
+              }
+              continue;
+            }
+
+            if (
+              rule.required &&
+              (value === undefined ||
+                value === null ||
+                String(value).trim() === "")
+            ) {
+              errors.push({
+                name: [field],
+                errors: [rule.message ?? `${field} is required`],
+              });
+            }
+          }
+        }
+
+        if (errors.length > 0) {
+          throw { errorFields: errors };
+        }
+
+        return { ...values };
+      },
     };
   }
 
@@ -68,13 +138,30 @@ vi.mock("antd", () => {
   const FormItem = ({
     name,
     label,
+    rules,
     children,
   }: {
     name?: string;
     label?: React.ReactNode;
+    rules?: Array<
+      | { required?: boolean; message?: string }
+      | ((api: { getFieldValue: (fieldName: string) => unknown }) => {
+          validator: (
+            _rule: unknown,
+            value: unknown,
+          ) => Promise<unknown>;
+        })
+    >;
     children?: React.ReactNode;
   }) => {
     const { form } = React.useContext(FormContext);
+
+    React.useEffect(() => {
+      if (!form || !name || !rules) {
+        return;
+      }
+      return form.__registerRule(name, rules);
+    }, [form, name, rules]);
 
     if (name && form && React.isValidElement<Record<string, unknown>>(children)) {
       return (
@@ -348,9 +435,13 @@ describe("LoginPageClient", () => {
     expect(screen.getByRole("button", { name: "Sign In" })).toBeInTheDocument();
   });
 
-  it("signs out once and shows the cprofile notice", async () => {
+  it("signs out once and shows the cprofile notice even when signout fails", async () => {
     searchParamsHolder.current = new URLSearchParams("cprofile=1");
-    const auth = buildAuthMock();
+    const auth = buildAuthMock({
+      signout: vi.fn(async () => {
+        throw new Error("signout boom");
+      }),
+    });
     useAuthMock.mockReturnValue(auth);
 
     const { rerender } = render(<LoginPageClient />);
@@ -360,6 +451,96 @@ describe("LoginPageClient", () => {
       expect(auth.signout).toHaveBeenCalledTimes(1);
     });
     expect(screen.getByText("Please log in again.")).toBeInTheDocument();
+  });
+
+  it("blocks signup when the confirm password does not match", async () => {
+    const auth = buildAuthMock();
+    useAuthMock.mockReturnValue(auth);
+
+    render(<LoginPageClient />);
+
+    fireEvent.click(screen.getByRole("button", { name: /Sign Up →/ }));
+
+    fireEvent.change(screen.getAllByTestId("input-email")[1], {
+      target: { value: "new@example.com" },
+    });
+    fireEvent.change(screen.getAllByTestId("input-password")[1], {
+      target: { value: "secret123" },
+    });
+    fireEvent.change(screen.getAllByTestId("input-confirm")[0], {
+      target: { value: "different123" },
+    });
+    fireEvent.click(screen.getAllByRole("button", { name: "Sign Up" })[0]);
+
+    await waitFor(() => {
+      expect(auth.signup).not.toHaveBeenCalled();
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: /Back to Sign In/ }));
+    expect(
+      screen.getByRole("heading", { name: "Sign in to your account" }),
+    ).toBeInTheDocument();
+  });
+
+  it("shows a localized message when signup fails", async () => {
+    const auth = buildAuthMock({
+      signup: vi.fn(async () => {
+        throw Object.assign(
+          new Error("Firebase: Error (auth/email-already-in-use)."),
+          { code: "auth/email-already-in-use" },
+        );
+      }),
+    });
+    useAuthMock.mockReturnValue(auth);
+
+    render(<LoginPageClient />);
+
+    fireEvent.click(screen.getByRole("button", { name: /Sign Up →/ }));
+
+    fireEvent.change(screen.getAllByTestId("input-email")[1], {
+      target: { value: "taken@example.com" },
+    });
+    fireEvent.change(screen.getAllByTestId("input-password")[1], {
+      target: { value: "secret123" },
+    });
+    fireEvent.change(screen.getAllByTestId("input-confirm")[0], {
+      target: { value: "secret123" },
+    });
+    fireEvent.click(screen.getAllByRole("button", { name: "Sign Up" })[0]);
+
+    await waitFor(() => {
+      expect(
+        screen.getByText("An account already exists for that email."),
+      ).toBeInTheDocument();
+    });
+    expect(pushMock).not.toHaveBeenCalled();
+  });
+
+  it("shows a localized message when the password reset fails", async () => {
+    const auth = buildAuthMock({
+      sendPasswordReset: vi.fn(async () => {
+        throw Object.assign(new Error("Firebase: Error (auth/user-not-found)."), {
+          code: "auth/user-not-found",
+        });
+      }),
+    });
+    useAuthMock.mockReturnValue(auth);
+
+    render(<LoginPageClient />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Forgot Password" }));
+
+    fireEvent.change(screen.getAllByTestId("input-email")[2], {
+      target: { value: "missing@example.com" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Reset Password" }));
+
+    await waitFor(() => {
+      expect(
+        screen.getByText("No account found for that email."),
+      ).toBeInTheDocument();
+    });
+    expect(messageSuccessMock).not.toHaveBeenCalled();
   });
 
   it("maps social sign-in failures to localized messages", async () => {
