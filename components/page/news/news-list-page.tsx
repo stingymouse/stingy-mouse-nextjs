@@ -1,5 +1,4 @@
-/* eslint-disable @next/next/no-img-element */
-
+import Image from "next/image";
 import Link from "next/link";
 
 import { NewsListControls } from "@/components/page/news/news-list-controls";
@@ -225,9 +224,11 @@ export function NewsListPage({
 
                   <div className="relative h-20 overflow-hidden rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)]">
                     {image ? (
-                      <img
+                      <Image
                         src={image}
                         alt={title}
+                        fill
+                        sizes="112px"
                         className="h-full w-full object-cover"
                       />
                     ) : (
