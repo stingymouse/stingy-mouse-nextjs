@@ -1,5 +1,4 @@
-/* eslint-disable @next/next/no-img-element */
-
+import Image from "next/image";
 import Link from "next/link";
 
 import { NewsListControls } from "@/components/page/news/news-list-controls";
@@ -235,11 +234,13 @@ export function ItemResourcesPanel({
                     className="border border-[#d7e8e8] bg-white text-center transition hover:border-[#b1e7e7] hover:bg-[#fbffff]"
                     title={titleText}
                   >
-                    <div className="aspect-square overflow-hidden border-b border-[#d7e8e8] bg-slate-50">
+                    <div className="relative aspect-square overflow-hidden border-b border-[#d7e8e8] bg-slate-50">
                       {image ? (
-                        <img
+                        <Image
                           src={image}
                           alt={titleText}
+                          fill
+                          sizes="(max-width: 640px) 50vw, 280px"
                           className="h-full w-full object-cover"
                         />
                       ) : (
@@ -356,7 +357,13 @@ export function ItemNewsPanel({
 
                 <div className="relative h-20 overflow-hidden border border-slate-100 bg-slate-50">
                   {image ? (
-                    <img src={image} alt={title} className="h-full w-full object-cover" />
+                    <Image
+                      src={image}
+                      alt={title}
+                      fill
+                      sizes="112px"
+                      className="h-full w-full object-cover"
+                    />
                   ) : (
                     <div className="flex h-full items-center justify-center text-xs uppercase tracking-[0.18em] text-slate-400">
                       No image
