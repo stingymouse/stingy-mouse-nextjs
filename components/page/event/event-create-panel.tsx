@@ -10,7 +10,12 @@ import {
 } from "@/components/page/shared/markdown-content";
 import { PageIntro } from "@/components/page/shared/page-intro";
 import { useAuth } from "@/components/providers/auth-provider";
-import { unwrapBackendData, fetchBackendWithAuth } from "@/lib/auth-backend-client";
+import {
+  fetchBackendWithAuth,
+  getBackendErrorMessage,
+  isBackendHttpError,
+  unwrapBackendData,
+} from "@/lib/auth-backend-client";
 import {
   toRemoteUploadFile,
   uploadManagedImages,
@@ -271,6 +276,12 @@ type EventCreateValues = {
   allday: boolean;
   ignore_timezone: boolean;
   tz: string;
+  related_news?: string[];
+};
+
+type DealOption = {
+  label: string;
+  value: string;
 };
 
 type EventCreatePanelProps = {
@@ -317,6 +328,10 @@ export function EventCreatePanel({
   const [submittedId, setSubmittedId] = React.useState<string | null>(null);
   const [mediaFiles, setMediaFiles] = React.useState<UploadFile[]>([]);
   const [browserTimezone, setBrowserTimezone] = React.useState(DEFAULT_TIMEZONE);
+  const [recentDealOptions, setRecentDealOptions] = React.useState<DealOption[]>([]);
+  const [linkedDealOptions, setLinkedDealOptions] = React.useState<DealOption[]>([]);
+  const [dealsLoading, setDealsLoading] = React.useState(false);
+  const submitInFlightRef = React.useRef(false);
   const descriptionPreview = Form.useWatch("description", form);
   const allDay = Form.useWatch("allday", form);
   const startTime = Form.useWatch("start_time", form);
@@ -362,6 +377,56 @@ export function EventCreatePanel({
       tz: DEFAULT_TIMEZONE,
     });
   }, [form]);
+
+  const dealOptions = React.useMemo(() => {
+    const merged = new Map<string, DealOption>();
+    for (const option of [...linkedDealOptions, ...recentDealOptions]) {
+      merged.set(option.value, option);
+    }
+    return Array.from(merged.values()).sort((left, right) => left.label.localeCompare(right.label));
+  }, [linkedDealOptions, recentDealOptions]);
+
+  const loadRecentDeals = React.useCallback(async () => {
+    setDealsLoading(true);
+
+    try {
+      const response = await fetchBackendWithAuth<{ data?: unknown }>("/news/list", {
+        method: "POST",
+        body: JSON.stringify({ offset: 0, num: 30 }),
+      });
+      const data = unwrapBackendData(response);
+      if (!Array.isArray(data)) {
+        return;
+      }
+
+      setRecentDealOptions(
+        data
+          .map((entry) => {
+            const record = typeof entry === "object" && entry ? (entry as Record<string, unknown>) : null;
+            const pkey = typeof record?.pkey === "string" ? record.pkey.trim() : "";
+            const title = typeof record?.title === "string" ? record.title.trim() : "";
+            return pkey && title ? { label: title, value: pkey } : null;
+          })
+          .filter((option): option is DealOption => Boolean(option)),
+      );
+    } catch (error) {
+      console.error(error);
+    } finally {
+      setDealsLoading(false);
+    }
+  }, []);
+
+  React.useEffect(() => {
+    if (requestMode || initialId) {
+      return;
+    }
+
+    const timer = window.setTimeout(() => {
+      void loadRecentDeals();
+    });
+
+    return () => window.clearTimeout(timer);
+  }, [initialId, loadRecentDeals, requestMode]);
 
   React.useEffect(() => {
     const detectedTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -426,6 +491,23 @@ export function EventCreatePanel({
           ? detail.media.filter((entry): entry is string => typeof entry === "string" && entry.trim().length > 0)
           : [];
         setMediaFiles(images.map((url, index) => toRemoteUploadFile(url, index)));
+        const linkedNewsEntries = Array.isArray(detail.News)
+          ? detail.News
+              .map((entry) => {
+                const record = typeof entry === "object" && entry ? (entry as Record<string, unknown>) : null;
+                const pkey = typeof record?.pkey === "string" ? record.pkey.trim() : "";
+                const title = typeof record?.title === "string" ? record.title.trim() : "";
+                return pkey && title ? { label: title, value: pkey } : null;
+              })
+              .filter((option): option is DealOption => Boolean(option))
+          : [];
+        setLinkedDealOptions(linkedNewsEntries);
+        form.setFieldsValue({
+          related_news: linkedNewsEntries.map((option) => option.value),
+        });
+        if (!requestMode) {
+          void loadRecentDeals();
+        }
       } catch (error) {
         console.error(error);
         if (!cancelled) {
@@ -443,7 +525,7 @@ export function EventCreatePanel({
     return () => {
       cancelled = true;
     };
-  }, [form, initialId, message]);
+  }, [form, initialId, loadRecentDeals, message, requestMode]);
 
   React.useEffect(() => {
     const startTime = form.getFieldValue("start_time");
@@ -490,7 +572,19 @@ export function EventCreatePanel({
   }, [allDay, endTime, form, startTime]);
 
   const onSubmit = React.useCallback(async () => {
-    const values = await form.validateFields();
+    if (submitInFlightRef.current) {
+      return;
+    }
+
+    let values: EventCreateValues;
+    try {
+      values = await form.validateFields();
+    } catch {
+      // antd renders per-field validation errors inline; nothing else to do.
+      return;
+    }
+
+    submitInFlightRef.current = true;
     setSubmitting(true);
 
     try {
@@ -561,6 +655,24 @@ export function EventCreatePanel({
         if (nextId && onSubmitted) {
           onSubmitted(nextId);
         }
+
+        const relatedNewsPkeys = Array.isArray(values.related_news)
+          ? values.related_news.filter(
+              (pkey): pkey is string => typeof pkey === "string" && Boolean(pkey.trim()),
+            )
+          : null;
+        if (nextId && relatedNewsPkeys) {
+          try {
+            await fetchBackendWithAuth(`/event/${encodeURIComponent(nextId)}/links`, {
+              method: "PUT",
+              body: JSON.stringify({ news_pkeys: relatedNewsPkeys }),
+            });
+          } catch (linkError) {
+            console.error(linkError);
+            message.error("We couldn't link the selected deals to this event.");
+          }
+        }
+
         message.success(values.pkey ? "Event updated." : "Event created.");
       }
       if (!values.pkey) {
@@ -574,9 +686,14 @@ export function EventCreatePanel({
         });
       }
     } catch (error) {
+      if (isBackendHttpError(error) && error.status < 500) {
+        message.error(getBackendErrorMessage(error, "We couldn't save that event."));
+        return;
+      }
       console.error(error);
       message.error("We couldn't save that event.");
     } finally {
+      submitInFlightRef.current = false;
       setSubmitting(false);
     }
   }, [browserTimezone, form, mediaFiles, message, onSubmitted, requestMode]);
@@ -727,6 +844,28 @@ export function EventCreatePanel({
                   externalUrlPlaceholder="https://cdn.example.com/event-banner.jpg"
                 />
               </div>
+
+              {!requestMode ? (
+                <Form.Item
+                  name="related_news"
+                  label="Related deals"
+                  className="md:col-span-2"
+                  extra="Link existing deal news to this event so shoppers can jump from the event page to each deal and its item."
+                >
+                  <Select
+                    mode="multiple"
+                    size="large"
+                    options={dealOptions}
+                    loading={dealsLoading}
+                    placeholder="Search deals by title"
+                    optionFilterProp="label"
+                    showSearch
+                    filterOption={(input, option) =>
+                      String(option?.label ?? "").toLowerCase().includes(input.trim().toLowerCase())
+                    }
+                  />
+                </Form.Item>
+              ) : null}
 
             </Form>
 

@@ -507,6 +507,8 @@ export const appEn = {
       starts: "Starts:",
       ends: "Ends:",
       postedBy: "Posted by:",
+      relatedDeals: "Related deals",
+      dealItem: "View item",
       empty: "Pick an event to inspect it more closely.",
       unknownUser: "Unknown",
     },
