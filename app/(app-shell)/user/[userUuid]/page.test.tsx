@@ -1,7 +1,7 @@
 import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { getUserDetail } from "@/lib/stingy-mouse-api";
+import { getUserDetailOrThrow } from "@/lib/stingy-mouse-api";
 
 const { notFoundMock } = vi.hoisted(() => ({
   notFoundMock: vi.fn(() => {
@@ -14,7 +14,7 @@ vi.mock("next/navigation", () => ({
 }));
 
 vi.mock("@/lib/stingy-mouse-api", () => ({
-  getUserDetail: vi.fn(),
+  getUserDetailOrThrow: vi.fn(),
 }));
 
 vi.mock("@/components/page/user/user-profile-page", () => ({
@@ -27,24 +27,24 @@ import UserPage from "./page";
 
 describe("UserPage route", () => {
   beforeEach(() => {
-    vi.mocked(getUserDetail).mockReset();
+    vi.mocked(getUserDetailOrThrow).mockReset();
     notFoundMock.mockClear();
   });
 
   it("renders the profile page for a known user", async () => {
-    vi.mocked(getUserDetail).mockResolvedValue({ pkey: "user-1", name: "Alice" });
+    vi.mocked(getUserDetailOrThrow).mockResolvedValue({ pkey: "user-1", name: "Alice" });
 
     const element = await UserPage({
       params: Promise.resolve({ userUuid: "user-1" }),
     });
 
-    expect(getUserDetail).toHaveBeenCalledWith("user-1");
+    expect(getUserDetailOrThrow).toHaveBeenCalledWith("user-1");
     expect(notFoundMock).not.toHaveBeenCalled();
     expect(React.isValidElement(element)).toBe(true);
   });
 
   it("triggers notFound for an unknown user instead of a ghost profile", async () => {
-    vi.mocked(getUserDetail).mockResolvedValue(null);
+    vi.mocked(getUserDetailOrThrow).mockResolvedValue(null);
 
     await expect(
       UserPage({ params: Promise.resolve({ userUuid: "missing-user" }) }),
