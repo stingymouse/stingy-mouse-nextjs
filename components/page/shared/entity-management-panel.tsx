@@ -53,7 +53,7 @@ async function tryDeleteEntity(kind: ManagedEntityKind, entityId: string) {
   };
 
   try {
-    await fetchBackendWithAuth(deletePathByKind[kind]);
+    await fetchBackendWithAuth(deletePathByKind[kind], { method: "POST" });
     return true;
   } catch {
     return false;
