@@ -6,6 +6,7 @@ import {
   Checkbox,
   Empty,
   Input,
+  Popconfirm,
   Select,
   Switch,
   Table,
@@ -50,6 +51,11 @@ function readString(record: Record<string, unknown> | null, key: string) {
   return typeof value === "string" && value.trim() ? value.trim() : null;
 }
 
+function readAuthorName(record: Record<string, unknown>, key: string) {
+  const author = asRecord(asRecord(record[key]));
+  return readString(author, "name") ?? readString(author, "email") ?? "Unknown";
+}
+
 function formatDate(value: unknown) {
   if (typeof value !== "string") {
     return null;
@@ -83,6 +89,8 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
   const [events, setEvents] = React.useState<Record<string, unknown>[]>([]);
   const [requests, setRequests] = React.useState<AdminRequestRecord[]>([]);
   const [users, setUsers] = React.useState<Record<string, unknown>[]>([]);
+  const [brands, setBrands] = React.useState<Record<string, unknown>[]>([]);
+  const [sites, setSites] = React.useState<Record<string, unknown>[]>([]);
   const [permissions, setPermissions] = React.useState<PermissionRecord[]>([]);
   const [loading, setLoading] = React.useState<Record<string, boolean>>({});
   const [requestComments, setRequestComments] = React.useState<Record<string, string>>({});
@@ -223,6 +231,40 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
     }
   }, [setTabLoading]);
 
+  const loadBrandsAndSites = React.useCallback(async () => {
+    if (!isAdmin) {
+      return;
+    }
+
+    setTabLoading("catalog", true);
+    try {
+      const listBody = JSON.stringify({
+        offset: 0,
+        num: 30,
+        orderField: "created_at",
+        orderBy: "desc",
+        getTotalCount: false,
+      });
+      const [brandResponse, siteResponse] = await Promise.all([
+        fetchBackendWithAuth<{ data?: Record<string, unknown>[] }>("/brand/list", {
+          method: "POST",
+          body: listBody,
+        }),
+        fetchBackendWithAuth<{ data?: Record<string, unknown>[] }>("/site/list", {
+          method: "POST",
+          body: listBody,
+        }),
+      ]);
+      setBrands(unwrapBackendData(brandResponse) ?? []);
+      setSites(unwrapBackendData(siteResponse) ?? []);
+    } catch (error) {
+      console.error(error);
+      message.error("We couldn't load brands and sites.");
+    } finally {
+      setTabLoading("catalog", false);
+    }
+  }, [isAdmin, setTabLoading]);
+
   React.useEffect(() => {
     if (!canModerate) {
       return;
@@ -237,12 +279,14 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
         void loadUsers();
         void loadPermissions();
       }
+      if (activeTab === "catalog") void loadBrandsAndSites();
     }, 0);
 
     return () => window.clearTimeout(timeoutId);
   }, [
     activeTab,
     canModerate,
+    loadBrandsAndSites,
     loadEvents,
     loadItems,
     loadNews,
@@ -257,7 +301,8 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
     if (activeTab === "event") void loadEvents();
     if (activeTab === "request") void loadRequests();
     if (activeTab === "user") void loadUsers();
-  }, [activeTab, loadEvents, loadItems, loadNews, loadRequests, loadUsers]);
+    if (activeTab === "catalog") void loadBrandsAndSites();
+  }, [activeTab, loadBrandsAndSites, loadEvents, loadItems, loadNews, loadRequests, loadUsers]);
 
   const runAdminAction = React.useCallback(
     async (path: string, successMessage: string) => {
@@ -271,6 +316,71 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
       }
     },
     [reloadCurrentTab],
+  );
+
+  const renderCatalogSection = React.useCallback(
+    (options: {
+      heading: string;
+      columnTitle: string;
+      emptyText: string;
+      detailPath: string;
+      deletePath: (id: string) => string;
+      deleteConfirmTitle: string;
+      deleteSuccess: string;
+      fallbackTitle: string;
+      records: Record<string, unknown>[];
+    }) => (
+      <div>
+        <h3 className="mb-3 text-sm font-semibold uppercase tracking-[0.14em] text-slate-500">
+          {options.heading}
+        </h3>
+        <Table<Record<string, unknown>>
+          rowKey={(record) => readString(record, "pkey") ?? Math.random().toString()}
+          loading={loading.catalog}
+          dataSource={options.records}
+          locale={{ emptyText: <Empty description={options.emptyText} /> }}
+          columns={[
+            {
+              title: options.columnTitle,
+              render: (_, record) => {
+                const id = readString(record, "pkey") ?? "";
+                return (
+                  <Link
+                    href={`${options.detailPath}/${encodeURIComponent(id)}`}
+                    className="font-medium text-slate-900"
+                  >
+                    {resolveEntityTitle(record, options.fallbackTitle)}
+                  </Link>
+                );
+              },
+            },
+            {
+              title: "Created",
+              render: (_, record) => formatDate(record.created_at) ?? "N/A",
+            },
+            {
+              title: "Actions",
+              render: (_, record) => {
+                const id = readString(record, "pkey") ?? "";
+                return (
+                  <Popconfirm
+                    title={options.deleteConfirmTitle}
+                    onConfirm={() =>
+                      void runAdminAction(options.deletePath(id), options.deleteSuccess)
+                    }
+                  >
+                    <Button size="small" danger>
+                      {`Delete ${options.columnTitle.toLowerCase()}`}
+                    </Button>
+                  </Popconfirm>
+                );
+              },
+            },
+          ]}
+        />
+      </div>
+    ),
+    [loading.catalog, runAdminAction],
   );
 
   const completeRequest = React.useCallback(
@@ -397,6 +507,11 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
                     render: (_, record) => formatDate(record.created_at) ?? "N/A",
                   },
                   {
+                    title: "Submitted by",
+                    render: (_, record) =>
+                      readAuthorName(record, "User_News_user_idToUser"),
+                  },
+                  {
                     title: "Actions",
                     render: (_, record) => {
                       const id = readString(record, "pkey") ?? "";
@@ -442,6 +557,9 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
                             </Link>
                             <p className="mt-2 text-sm text-slate-500">
                               {formatDate(item.created_at) ?? "No timestamp"}
+                            </p>
+                            <p className="mt-1 text-xs text-slate-500">
+                              {`Submitted by ${readAuthorName(item, "User_Item_user_idToUser")}`}
                             </p>
                           </div>
                         </div>
@@ -633,6 +751,42 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
               />
             ),
           },
+          ...(isAdmin
+            ? [
+                {
+                  key: "catalog",
+                  label: "Brands & Sites",
+                  children: (
+                    <div className="space-y-8">
+                      {renderCatalogSection({
+                        heading: "Brands",
+                        columnTitle: "Brand",
+                        emptyText: "No brands.",
+                        detailPath: "/brand-detail",
+                        deletePath: (id) => `/admin/delete-brand/${encodeURIComponent(id)}`,
+                        deleteConfirmTitle:
+                          "Delete this brand with all related items, families, and news?",
+                        deleteSuccess: "Brand deleted.",
+                        fallbackTitle: "Brand",
+                        records: brands,
+                      })}
+                      {renderCatalogSection({
+                        heading: "Sites",
+                        columnTitle: "Site",
+                        emptyText: "No sites.",
+                        detailPath: "/site-detail",
+                        deletePath: (id) => `/admin/delete-site/${encodeURIComponent(id)}`,
+                        deleteConfirmTitle:
+                          "Delete this site with all its news and categories?",
+                        deleteSuccess: "Site deleted.",
+                        fallbackTitle: "Site",
+                        records: sites,
+                      })}
+                    </div>
+                  ),
+                },
+              ]
+            : []),
         ]}
       />
     </div>
