@@ -1,5 +1,5 @@
 import React from "react";
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 
 import { UserDirectMessagePanel } from "./user-direct-message-panel";
@@ -144,5 +144,76 @@ describe("UserDirectMessagePanel", () => {
     expect(link).toHaveAttribute("href", "https://example.com");
     expect(link).toHaveAttribute("target", "_blank");
     expect(messageErrorMock).not.toHaveBeenCalled();
+  });
+
+  it("persists the draft per conversation and restores it on remount", async () => {
+    useAuthMock.mockReturnValue({
+      profile: { pkey: "self-1" },
+      loading: false,
+    });
+    fetchBackendWithAuthMock.mockResolvedValue({ data: [] });
+    window.localStorage.removeItem("StingyMouse-dm-draft-user-3");
+
+    const first = render(
+      <UserDirectMessagePanel userId="user-3" userName="Casey" />,
+    );
+    await waitFor(() => {
+      expect(fetchBackendWithAuthMock).toHaveBeenCalled();
+    });
+
+    fireEvent.change(screen.getByPlaceholderText(/Send a message to Casey/), {
+      target: { value: "half-written note" },
+    });
+    expect(window.localStorage.getItem("StingyMouse-dm-draft-user-3")).toBe(
+      "half-written note",
+    );
+    first.unmount();
+
+    render(<UserDirectMessagePanel userId="user-3" userName="Casey" />);
+    await waitFor(() => {
+      expect(
+        (screen.getByPlaceholderText(/Send a message to Casey/) as HTMLTextAreaElement)
+          .value,
+      ).toBe("half-written note");
+    });
+    expect(screen.getByText("Draft restored from your last visit.")).toBeTruthy();
+
+    window.localStorage.removeItem("StingyMouse-dm-draft-user-3");
+  });
+
+  it("offers quick emoji buttons and clears the draft after sending", async () => {
+    useAuthMock.mockReturnValue({
+      profile: { pkey: "self-1" },
+      loading: false,
+    });
+    fetchBackendWithAuthMock.mockResolvedValue({ data: [] });
+    window.localStorage.removeItem("StingyMouse-dm-draft-user-4");
+
+    render(<UserDirectMessagePanel userId="user-4" userName="Dana" />);
+    await waitFor(() => {
+      expect(fetchBackendWithAuthMock).toHaveBeenCalled();
+    });
+
+    // Picker trigger plus the six quick-pick buttons share the insert label.
+    expect(screen.getAllByLabelText("Insert emoji").length).toBeGreaterThanOrEqual(7);
+
+    fireEvent.click(screen.getByTitle("👍"));
+    const composer = screen.getByPlaceholderText(
+      /Send a message to Dana/,
+    ) as HTMLTextAreaElement;
+    expect(composer.value).toBe("👍");
+    expect(window.localStorage.getItem("StingyMouse-dm-draft-user-4")).toBe("👍");
+
+    fetchBackendWithAuthMock.mockResolvedValue({ data: [] });
+    fireEvent.click(screen.getByRole("button", { name: /send/i }));
+    await waitFor(() => {
+      expect(messageSuccessMock).toHaveBeenCalledWith("Message sent.");
+    });
+    expect(
+      window.localStorage.getItem("StingyMouse-dm-draft-user-4"),
+    ).toBeNull();
+    expect(screen.queryByText("Draft restored from your last visit.")).toBeNull();
+
+    window.localStorage.removeItem("StingyMouse-dm-draft-user-4");
   });
 });

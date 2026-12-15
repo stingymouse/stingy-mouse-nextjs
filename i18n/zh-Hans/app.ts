@@ -584,6 +584,7 @@ export const appZhHans = {
       empty: "暂无消息，从下方开始对话吧。",
       placeholder: "向 {name} 发送消息（支持 Markdown）",
       preview: "预览",
+      draftRestored: "已恢复上次访问时的草稿。",
       send: "发送",
     },
   },

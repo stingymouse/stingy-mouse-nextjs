@@ -580,6 +580,7 @@ export const appZhHant = {
       empty: "目前還沒有訊息，從下方開始對話吧。",
       placeholder: "傳送訊息給 {name}（支援 Markdown）",
       preview: "預覽",
+      draftRestored: "已恢復上次拜訪時的草稿。",
       send: "送出",
     },
   },

@@ -5,7 +5,7 @@ import {
   unwrapBackendData,
 } from "@/lib/auth-backend-client";
 
-export type NotificationKind = "news" | "item" | "brand" | "site";
+export type NotificationKind = "news" | "item" | "brand" | "site" | "user";
 
 export type NotificationRecord = {
   id: string;
@@ -29,6 +29,7 @@ const DETAIL_ROUTES: Record<NotificationKind, string> = {
   item: "/item-detail",
   brand: "/brand-detail",
   site: "/site-detail",
+  user: "/user",
 };
 
 export function resolveNotificationHref(notification: NotificationRecord) {

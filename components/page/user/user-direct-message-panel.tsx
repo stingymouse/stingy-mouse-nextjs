@@ -24,6 +24,8 @@ type MessageRecord = {
   sender_id?: string;
 };
 
+const DM_QUICK_EMOJIS = ["👍", "❤️", "😂", "🎉", "🔥", "🙏"];
+
 function formatTimestamp(value: string | undefined, locale: SupportedLocale) {
   if (!value) {
     return null;
@@ -53,6 +55,41 @@ export function UserDirectMessagePanel({
   const [text, setText] = React.useState("");
   const [loading, setLoading] = React.useState(false);
   const [sending, setSending] = React.useState(false);
+  const [draftRestored, setDraftRestored] = React.useState(false);
+  const draftKey = `StingyMouse-dm-draft-${userId}`;
+  const draftHydratedRef = React.useRef(false);
+
+  React.useEffect(() => {
+    if (!draftHydratedRef.current) {
+      draftHydratedRef.current = true;
+      const timeoutId = window.setTimeout(() => {
+        try {
+          const saved = window.localStorage.getItem(draftKey);
+          if (saved) {
+            setText(saved);
+            setDraftRestored(true);
+          }
+        } catch {
+          // Storage unavailable; the composer simply starts empty.
+        }
+      }, 0);
+      return () => window.clearTimeout(timeoutId);
+    }
+
+    if (!auth.profile) {
+      return;
+    }
+
+    try {
+      if (text.trim()) {
+        window.localStorage.setItem(draftKey, text);
+      } else {
+        window.localStorage.removeItem(draftKey);
+      }
+    } catch {
+      // Storage unavailable; drafts simply do not persist.
+    }
+  }, [text, draftKey, auth.profile]);
 
   const loadMessages = React.useCallback(async () => {
     if (!auth.profile) {
@@ -109,6 +146,7 @@ export function UserDirectMessagePanel({
       });
 
       setText("");
+      setDraftRestored(false);
       void loadMessages();
       message.success(copy.sendSuccess);
     } catch (error) {
@@ -181,11 +219,17 @@ export function UserDirectMessagePanel({
           </div>
 
           <div className="mt-4">
+            {draftRestored && text.trim() ? (
+              <p className="mb-2 text-xs text-[var(--sm-text-muted)]">
+                {copy.draftRestored}
+              </p>
+            ) : null}
             <EmojiTextArea
               rows={5}
               value={text}
               onValueChange={setText}
               placeholder={copy.placeholder.replace("{name}", userName)}
+              quickPickChars={DM_QUICK_EMOJIS}
             />
             {text.trim() ? (
               <div className="mt-2 rounded-[1.25rem] border border-[#d9eeee] bg-[#fbffff] p-4">
