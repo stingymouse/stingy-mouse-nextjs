@@ -1,3 +1,4 @@
+import { ModernChartOption } from "@/components/charts/modern-chart-surface";
 import { EntityRecord, StatsRecord } from "@/lib/stingy-mouse-api";
 
 export function readNumber(value: unknown) {
@@ -42,7 +43,10 @@ export function readExperienceCount(entry: EntityRecord) {
   return 0;
 }
 
-export function buildComparisonOption(title: string, stats: StatsRecord | null) {
+export function buildComparisonOption(
+  title: string,
+  stats: StatsRecord | null,
+): ModernChartOption | null {
   const brandRating = readAverageRating(stats, "brand_avg_rating");
   const itemRating = readAverageRating(stats, "brand_item_aggr_avg_rating");
 
@@ -50,48 +54,19 @@ export function buildComparisonOption(title: string, stats: StatsRecord | null) 
     return null;
   }
 
-  const values = [
-    { name: title, value: brandRating ?? 0 },
-    { name: "Related Items", value: itemRating ?? 0 },
-  ];
-
   return {
-    grid: { top: 18, right: 18, bottom: 18, left: 110 },
-    xAxis: {
-      type: "value",
-      min: 0,
-      max: 5,
-      axisLabel: { color: "#64748b" },
-      splitLine: { lineStyle: { color: "#e5f2f1" } },
-    },
-    yAxis: {
-      type: "category",
-      data: values.map((entry) => entry.name),
-      axisLabel: { color: "#0f172a" },
-      axisTick: { show: false },
-    },
-    tooltip: { trigger: "axis", axisPointer: { type: "shadow" } },
-    series: [
-      {
-        type: "bar",
-        data: values.map((entry) => entry.value),
-        barWidth: 28,
-        itemStyle: {
-          color: (params: { dataIndex: number }) =>
-            params.dataIndex === 0 ? "#00989b" : "#7bc6c5",
-        },
-        label: {
-          show: true,
-          position: "right",
-          color: "#0f172a",
-          formatter: (params: { value: number }) => params.value.toFixed(2),
-        },
-      },
+    chart: "bar",
+    indexBy: "name",
+    keys: ["rating"],
+    yTitle: "Rating",
+    data: [
+      { name: title, rating: Number((brandRating ?? 0).toFixed(2)) },
+      { name: "Related Items", rating: Number((itemRating ?? 0).toFixed(2)) },
     ],
   };
 }
 
-export function buildExperienceOption(stats: StatsRecord | null) {
+export function buildExperienceOption(stats: StatsRecord | null): ModernChartOption | null {
   const brandExperiences = Array.isArray(stats?.brand_top_exps) ? stats.brand_top_exps : [];
   const itemExperiences = Array.isArray(stats?.brand_item_top_exps)
     ? stats.brand_item_top_exps
@@ -109,43 +84,19 @@ export function buildExperienceOption(stats: StatsRecord | null) {
   }
 
   return {
-    grid: { top: 18, right: 18, bottom: 40, left: 88 },
-    tooltip: { trigger: "axis", axisPointer: { type: "shadow" } },
-    legend: {
-      bottom: 0,
-      textStyle: { color: "#64748b" },
-    },
-    xAxis: {
-      type: "value",
-      axisLabel: { color: "#64748b" },
-      splitLine: { lineStyle: { color: "#e5f2f1" } },
-    },
-    yAxis: {
-      type: "category",
-      data: labels,
-      axisLabel: { color: "#0f172a" },
-      axisTick: { show: false },
-    },
-    series: [
-      {
-        name: "Brand",
-        type: "bar",
-        data: labels.map((label) => {
-          const target = brandExperiences.find((entry) => entry.name === label);
-          return target ? readExperienceCount(target) : 0;
-        }),
-        itemStyle: { color: "#00989b" },
-      },
-      {
-        name: "Items",
-        type: "bar",
-        data: labels.map((label) => {
-          const target = itemExperiences.find((entry) => entry.name === label);
-          return target ? readExperienceCount(target) : 0;
-        }),
-        itemStyle: { color: "#94a3b8" },
-      },
-    ],
+    chart: "bar",
+    indexBy: "label",
+    keys: ["Brand", "Items"],
+    groupMode: "grouped",
+    data: labels.map((label) => {
+      const brandTarget = brandExperiences.find((entry) => entry.name === label);
+      const itemTarget = itemExperiences.find((entry) => entry.name === label);
+      return {
+        label,
+        Brand: brandTarget ? readExperienceCount(brandTarget) : 0,
+        Items: itemTarget ? readExperienceCount(itemTarget) : 0,
+      };
+    }),
   };
 }
 

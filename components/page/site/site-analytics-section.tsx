@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 
-import { EChartsSurface } from "@/components/charts/echarts-surface";
+import { ModernChartSurface, type ModernChartOption } from "@/components/charts/modern-chart-surface";
 import { MouseRatingDisplay } from "@/components/page/shared/mouse-rating-display";
 import {
   EntityExperienceBundle,
@@ -109,180 +109,70 @@ function getScoreIcon(value: number) {
   return "/assets/theme-mouse/score/c5.svg";
 }
 
-function buildComparisonGaugeOption(title: string, stats: StatsRecord | null) {
+function buildComparisonGaugeOption(
+  title: string,
+  stats: StatsRecord | null,
+): ModernChartOption | null {
   const siteRating = readAverageRating(stats, "site_avg_rating");
-  const siteCount = readObject(stats, "site_avg_rating")
-    ? readNumber(readObject(stats, "site_avg_rating")?._count) ?? 0
-    : 0;
   const newsRating = readAverageRating(stats, "site_news_aggr_avg_rating");
-  const newsCount = readObject(stats, "site_news_aggr_avg_rating")
-    ? readNumber(readObject(stats, "site_news_aggr_avg_rating")?._count) ?? 0
-    : 0;
 
   if (siteRating === null && newsRating === null) {
     return null;
   }
 
   return {
-    series: [
-      {
-        min: 0,
-        max: 5,
-        startAngle: 90,
-        endAngle: -270,
-        radius: "88%",
-        axisTick: { show: false },
-        splitLine: { show: false },
-        axisLabel: { show: false },
-        pointer: { show: false },
-        axisLine: {
-          lineStyle: {
-            width: 28,
-            color: [[1, "#edf7f7"]],
-          },
-        },
-        progress: {
-          show: true,
-          overlap: false,
-          roundCap: false,
-          clip: false,
-          itemStyle: {
-            borderWidth: 1,
-            borderColor: "#ffffff",
-          },
-        },
-        type: "gauge",
-        center: ["50%", "50%"],
-        data: [
-          {
-            value: siteRating ?? 0,
-            name: title,
-            title: { offsetCenter: ["0%", "-34%"] },
-            detail: { offsetCenter: ["0%", "-10%"] },
-          },
-          {
-            value: newsRating ?? 0,
-            name: "Related News",
-            title: { offsetCenter: ["0%", "20%"] },
-            detail: { offsetCenter: ["0%", "44%"] },
-          },
-        ],
-        title: {
-          fontSize: 15,
-          color: "#274f56",
-        },
-        detail: {
-          fontSize: 14,
-          color: "#0f172a",
-          formatter: (value: number) => {
-            const isSite = Math.abs(value - (siteRating ?? 0)) < 0.001;
-            const count = isSite ? siteCount : newsCount;
-            return `{scoreIcon|} ${value.toFixed(2)} (${count})`;
-          },
-          rich: {
-            scoreIcon: {
-              height: 28,
-              width: 28,
-              align: "center",
-              backgroundColor: {
-                image: "/assets/theme-mouse/score/c4.svg",
-              },
-            },
-          },
-        },
-        itemStyle: {
-          color: (params: { dataIndex: number }) =>
-            params.dataIndex === 0 ? "#31b8bb" : "#7ea3a9",
-        },
-      },
+    chart: "gauge",
+    min: 0,
+    max: 5,
+    data: [
+      { value: Number((siteRating ?? 0).toFixed(2)), label: title },
+      { value: Number((newsRating ?? 0).toFixed(2)), label: "Related News" },
     ],
-  } satisfies Record<string, unknown>;
+  };
 }
 
-function buildRatingDistributionOption(scoreGroup: StatsRecord | null, title: string) {
+const RATING_DISTRIBUTION_COLORS: Record<string, string> = {
+  "1": "#ebf9f9",
+  "2": "#a7e5e5",
+  "3": "#3dc5c5",
+  "4": "#00989b",
+  "5": "#00606b",
+};
+
+function buildRatingDistributionOption(
+  scoreGroup: StatsRecord | null,
+  title: string,
+): ModernChartOption | null {
   const groups = Array.isArray(scoreGroup?.group) ? scoreGroup.group : [];
   if (!groups.length) {
     return null;
   }
 
-  const total = groups.reduce((acc, cur) => acc + (readNumber(cur._count) ?? 0), 0);
+  const data = groups
+    .map((entry) => {
+      const score = String((readNumber(entry.rating) ?? 0) / 2);
+      return {
+        id: `score-${score}`,
+        label: score,
+        value: readNumber(entry._count) ?? 0,
+        color: RATING_DISTRIBUTION_COLORS[score] ?? "#94a3b8",
+      };
+    })
+    .filter((entry) => entry.value > 0);
+
+  if (!data.length) {
+    return null;
+  }
 
   return {
-    title: {
-      text: `${title} Rating Distribution`,
-      subtext: "Based on all submitted ratings",
-      left: 10,
-      top: 10,
-      textStyle: { fontSize: 16, fontWeight: 600, color: "#0f172a" },
-      subtextStyle: { color: "#64748b" },
-    },
-    legend: {
-      bottom: "6%",
-      right: "4%",
-      orient: "vertical",
-      data: ["1", "2", "3", "4", "5"],
-      formatter: (value: string) => `{score${value}|}`,
-      textStyle: {
-        rich: {
-          score1: { height: 36, width: 36, backgroundColor: { image: "/assets/theme-mouse/score/c1.svg" } },
-          score2: { height: 36, width: 36, backgroundColor: { image: "/assets/theme-mouse/score/c2.svg" } },
-          score3: { height: 36, width: 36, backgroundColor: { image: "/assets/theme-mouse/score/c3.svg" } },
-          score4: { height: 36, width: 36, backgroundColor: { image: "/assets/theme-mouse/score/c4.svg" } },
-          score5: { height: 36, width: 36, backgroundColor: { image: "/assets/theme-mouse/score/c5.svg" } },
-        },
-      },
-    },
-    tooltip: { trigger: "item" },
-    series: [
-      {
-        top: "24%",
-        right: "24%",
-        bottom: "4%",
-        type: "pie",
-        radius: ["24%", "66%"],
-        avoidLabelOverlap: false,
-        itemStyle: {
-          borderRadius: 0,
-          borderColor: "#ffffff",
-          borderWidth: 2,
-          color: (param: { data: { name: string } }) => {
-            switch (param.data.name) {
-              case "1":
-                return "#ebf9f9";
-              case "2":
-                return "#a7e5e5";
-              case "3":
-                return "#3dc5c5";
-              case "4":
-                return "#00989b";
-              case "5":
-                return "#00606b";
-              default:
-                return "#94a3b8";
-            }
-          },
-        },
-        label: { show: false },
-        emphasis: {
-          label: {
-            show: true,
-            fontSize: 28,
-            fontWeight: 700,
-            formatter: (param: { value: number }) =>
-              total > 0 ? `${Math.round((param.value / total) * 100)}%` : "0%",
-          },
-        },
-        labelLine: { show: false },
-        data: groups.map((entry) => ({
-          value: readNumber(entry._count) ?? 0,
-          name: String((readNumber(entry.rating) ?? 0) / 2),
-        })),
-      },
-    ],
-  } satisfies Record<string, unknown>;
+    chart: "pie",
+    innerRadius: 0.36,
+    title: `${title} Rating Distribution`,
+    data,
+  };
 }
 
-function buildTimeScatterOption(records: EntityRecord[]) {
+function buildTimeScatterOption(records: EntityRecord[]): ModernChartOption | null {
   const points = records
     .map((record) => {
       const date = readDateValue(record, "updated_at", "created_at");
@@ -291,199 +181,83 @@ function buildTimeScatterOption(records: EntityRecord[]) {
         return null;
       }
 
+      const timestamp = Date.parse(date);
+      if (Number.isNaN(timestamp)) {
+        return null;
+      }
+
       return {
-        name: typeof record.title === "string" ? record.title : "News",
-        value: [date, rating, record],
+        x: timestamp,
+        y: rating,
+        label: typeof record.title === "string" ? record.title : "News",
+        entity: record,
       };
     })
-    .filter((entry): entry is { name: string; value: [string, number, EntityRecord] } => Boolean(entry));
+    .filter(
+      (point): point is { x: number; y: number; label: string; entity: EntityRecord } =>
+        Boolean(point),
+    );
 
   if (!points.length) {
     return null;
   }
 
   return {
-    title: {
-      text: "All Related News Rating by Time Posted",
-      subtext: "See how ratings change over time",
-      left: "center",
-      textStyle: { fontSize: 16, fontWeight: 600, color: "#0f172a" },
-      subtextStyle: { color: "#64748b" },
-    },
-    grid: {
-      left: 76,
-      bottom: 36,
-      right: 28,
-      top: 72,
-    },
-    tooltip: { trigger: "item" },
-    xAxis: {
-      type: "time",
-      splitLine: { show: true, lineStyle: { color: "#e8f4f4" } },
-      axisLabel: { color: "#64748b" },
-    },
-    yAxis: {
-      type: "value",
-      min: 0.5,
-      max: 5,
-      splitLine: { show: true, lineStyle: { color: "#e8f4f4" } },
-      axisLabel: {
-        formatter: (value: number) => `{score${Math.round(value)}|}`,
-        rich: {
-          score1: { height: 36, width: 36, backgroundColor: { image: "/assets/theme-mouse/score/c1.svg" } },
-          score2: { height: 36, width: 36, backgroundColor: { image: "/assets/theme-mouse/score/c2.svg" } },
-          score3: { height: 36, width: 36, backgroundColor: { image: "/assets/theme-mouse/score/c3.svg" } },
-          score4: { height: 36, width: 36, backgroundColor: { image: "/assets/theme-mouse/score/c4.svg" } },
-          score5: { height: 36, width: 36, backgroundColor: { image: "/assets/theme-mouse/score/c5.svg" } },
-        },
-      },
-    },
-    series: [
-      {
-        type: "scatter",
-        symbolSize: 18,
-        itemStyle: {
-          shadowBlur: 4,
-          shadowColor: "#00b3b3",
-          shadowOffsetY: 3,
-          color: {
-            type: "linear",
-            x: 0,
-            y: 0,
-            x2: 0.5,
-            y2: 1,
-            colorStops: [
-              { offset: 0, color: "#3dc5c5" },
-              { offset: 1, color: "#00989b" },
-            ],
-          },
-        },
-        data: points,
-      },
-    ],
-  } satisfies Record<string, unknown>;
+    chart: "scatter",
+    title: "All Related News Rating by Time Posted",
+    data: [{ id: "Ratings", color: "#0f766e", data: points }],
+  };
 }
 
-function buildExperienceRadarOption(experiences: EntityExperienceBundle | null) {
+function buildExperienceRadarOption(
+  experiences: EntityExperienceBundle | null,
+): ModernChartOption | null {
   const keywords = Array.isArray(experiences?.all) ? experiences.all.slice(0, 8) : [];
   if (!keywords.length) {
     return null;
   }
 
   return {
-    title: {
-      text: "Top keywords",
-      subtext: "User Experience",
-      left: "center",
-      top: 10,
-      textStyle: { fontSize: 16, fontWeight: 600, color: "#0f172a" },
-      subtextStyle: { color: "#64748b" },
-    },
-    tooltip: { trigger: "item" },
-    radar: {
-      indicator: keywords.map((entry) => ({
-        name: typeof entry.name === "string" ? entry.name : "Experience",
-        max: Math.max(...keywords.map((item) => readExperienceCount(item)), 1),
-      })),
-      startAngle: 90,
-      splitNumber: 4,
-      name: {
-        textStyle: {
-          color: "#72acd1",
-        },
-      },
-      splitArea: {
-        areaStyle: {
-          color: [
-            "rgba(114, 172, 209, 0.18)",
-            "rgba(114, 172, 209, 0.32)",
-            "rgba(114, 172, 209, 0.5)",
-            "rgba(114, 172, 209, 0.68)",
-          ],
-        },
-      },
-      axisLine: { lineStyle: { color: "rgba(255,255,255,0.55)" } },
-      splitLine: { lineStyle: { color: "rgba(255,255,255,0.55)" } },
-    },
-    series: [
-      {
-        type: "radar",
-        data: [
-          {
-            value: keywords.map((entry) => readExperienceCount(entry)),
-            name: "Site Keywords",
-            symbol: "rect",
-            symbolSize: 5,
-            lineStyle: { type: "dashed", color: "#0f766e" },
-            itemStyle: { color: "#0f766e" },
-            areaStyle: { color: "rgba(15,118,110,0.18)" },
-          },
-        ],
-      },
-    ],
-  } satisfies Record<string, unknown>;
+    chart: "radar",
+    title: "Top keywords",
+    indexBy: "metric",
+    keys: ["count"],
+    data: keywords.map((entry) => ({
+      metric: typeof entry.name === "string" ? entry.name : "Experience",
+      count: readExperienceCount(entry),
+    })),
+  };
 }
 
-function buildInterestVsFeedbackOption(records: EntityRecord[]) {
-  const points = records.map((record) => {
-    const ratingCount =
-      typeof record.rating === "object" && record.rating && "_count" in record.rating
-        ? readNumber((record.rating as { _count?: unknown })._count) ?? 0
-        : 0;
-    const views = readNumber(record.page_view) ?? 0;
-    const rating = readRatingValue(record) ?? 0;
+function buildInterestVsFeedbackOption(records: EntityRecord[]): ModernChartOption | null {
+  const points = records
+    .map((record) => {
+      const ratingCount =
+        typeof record.rating === "object" && record.rating && "_count" in record.rating
+          ? readNumber((record.rating as { _count?: unknown })._count) ?? 0
+          : 0;
+      const views = readNumber(record.page_view) ?? 0;
 
-    return {
-      name: typeof record.title === "string" ? record.title : "News",
-      value: [ratingCount, views, record],
-      symbol: `image://${getScoreIcon(rating)}`,
-    };
-  });
+      return {
+        x: ratingCount,
+        y: views,
+        label: typeof record.title === "string" ? record.title : "News",
+        entity: record,
+      };
+    })
+    .filter((point) => point.x > 0 || point.y > 0);
 
   if (!points.length) {
     return null;
   }
 
   return {
-    title: {
-      text: "All Related News Interest Vs. Feedback",
-      subtext: "Compare rating activity with page views",
-      left: "center",
-      textStyle: { fontSize: 16, fontWeight: 600, color: "#0f172a" },
-      subtextStyle: { color: "#64748b" },
-    },
-    grid: {
-      left: 60,
-      bottom: 48,
-      right: 60,
-      top: 72,
-    },
-    tooltip: { trigger: "item" },
-    xAxis: {
-      type: "value",
-      name: "Feedback (Rating Count)",
-      nameLocation: "center",
-      nameTextStyle: { padding: [12, 0, 0, 0], color: "#64748b" },
-      splitLine: { lineStyle: { type: "dashed", color: "#dceeee" } },
-      axisLabel: { color: "#64748b" },
-    },
-    yAxis: {
-      type: "value",
-      name: "Interest (Page Views)",
-      nameTextStyle: { color: "#64748b" },
-      splitLine: { lineStyle: { type: "dashed", color: "#dceeee" } },
-      axisLabel: { color: "#64748b" },
-    },
-    series: [
-      {
-        type: "scatter",
-        symbolSize: 42,
-        symbol: (value: [number, number, EntityRecord], params: { dataIndex: number }) =>
-          points[params.dataIndex]?.symbol ?? "circle",
-        data: points,
-      },
-    ],
-  } satisfies Record<string, unknown>;
+    chart: "scatter",
+    title: "All Related News Interest Vs. Feedback",
+    xTitle: "Feedback (Rating Count)",
+    yTitle: "Interest (Page Views)",
+    data: [{ id: "News", color: "#0f766e", data: points }],
+  };
 }
 
 function buildScoreRows(scoreGroup: StatsRecord | null) {
@@ -521,9 +295,8 @@ export function SiteAnalyticsSection({
       "data" in params &&
       typeof params.data === "object" &&
       params.data &&
-      "value" in params.data &&
-      Array.isArray(params.data.value)
-        ? params.data.value[2]
+      "entity" in params.data
+        ? ((params.data as { entity?: EntityRecord }).entity ?? null)
         : null;
 
     if (target && typeof target === "object") {
@@ -539,7 +312,7 @@ export function SiteAnalyticsSection({
             {title} vs. all related news rating
           </h3>
           <div className="mt-4">
-            <EChartsSurface
+            <ModernChartSurface
               option={comparisonOption}
               height={280}
               emptyMessage="Comparison data is not available right now."
@@ -576,7 +349,7 @@ export function SiteAnalyticsSection({
         </div>
 
         <div className="border border-[#d9eeee] bg-white p-5 shadow-[0_16px_40px_rgba(15,23,42,0.06)]">
-          <EChartsSurface
+          <ModernChartSurface
             option={distributionOption}
             height={280}
             emptyMessage="Rating distribution is not available right now."
@@ -586,7 +359,7 @@ export function SiteAnalyticsSection({
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_24rem]">
         <div className="border border-[#d9eeee] bg-white p-5 shadow-[0_16px_40px_rgba(15,23,42,0.06)]">
-          <EChartsSurface
+          <ModernChartSurface
             option={timeOption}
             height={360}
             emptyMessage="News rating activity over time is not available right now."
@@ -595,7 +368,7 @@ export function SiteAnalyticsSection({
         </div>
 
         <div className="border border-[#d9eeee] bg-white p-5 shadow-[0_16px_40px_rgba(15,23,42,0.06)]">
-          <EChartsSurface
+          <ModernChartSurface
             option={radarOption}
             height={360}
             emptyMessage="Top experience themes are not available right now."
@@ -604,7 +377,7 @@ export function SiteAnalyticsSection({
       </div>
 
       <div className="border border-[#d9eeee] bg-white p-5 shadow-[0_16px_40px_rgba(15,23,42,0.06)]">
-        <EChartsSurface
+        <ModernChartSurface
           option={interestOption}
           height={360}
           emptyMessage="Interest and feedback data is not available right now."

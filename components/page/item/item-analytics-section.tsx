@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import regression from "regression";
 
-import { EChartsSurface } from "@/components/charts/echarts-surface";
+import { ModernChartSurface, type ModernChartOption, type ModernChartScatterSeries } from "@/components/charts/modern-chart-surface";
 import {
   ItemAnalyticsBundle,
   EntityRecord,
@@ -35,34 +35,6 @@ function readAverageRating(stats: Record<string, unknown> | null) {
   return average && typeof average.rating === "number"
     ? average.rating / 2
     : null;
-}
-
-function readRatingCount(stats: Record<string, unknown> | null) {
-  const root =
-    stats && typeof stats.brand_avg_rating === "object" && stats.brand_avg_rating
-      ? (stats.brand_avg_rating as Record<string, unknown>)
-      : stats;
-
-  if (!root) {
-    return 0;
-  }
-
-  const count = root._count;
-  return typeof count === "number" && Number.isFinite(count) ? count : 0;
-}
-
-function getRatingIconPath(value: number) {
-  if (value === 0) return "/assets/theme-mouse/score/a1.svg";
-  if (value <= 0.8) return "/assets/theme-mouse/score/b1.svg";
-  if (value <= 1.2) return "/assets/theme-mouse/score/c1.svg";
-  if (value <= 1.8) return "/assets/theme-mouse/score/b2.svg";
-  if (value <= 2.2) return "/assets/theme-mouse/score/c2.svg";
-  if (value <= 2.8) return "/assets/theme-mouse/score/b3.svg";
-  if (value <= 3.2) return "/assets/theme-mouse/score/c3.svg";
-  if (value <= 3.8) return "/assets/theme-mouse/score/b4.svg";
-  if (value <= 4.2) return "/assets/theme-mouse/score/c4.svg";
-  if (value <= 4.8) return "/assets/theme-mouse/score/b5.svg";
-  return "/assets/theme-mouse/score/c5.svg";
 }
 
 function getNestedEntity(entity: EntityRecord | null, key: string) {
@@ -126,104 +98,26 @@ function buildRatingComparisonOption(
   itemName: string,
   brandName: string,
   analytics: ItemAnalyticsBundle,
-) {
+): ModernChartOption | null {
   const itemRating = readAverageRating(analytics.itemStats);
   const brandRating = readAverageRating(analytics.brandStats);
-  const itemCount = readRatingCount(analytics.itemStats);
-  const brandCount = readRatingCount(analytics.brandStats);
 
   if (!itemRating && !brandRating) {
     return null;
   }
 
   return {
-    color: ["#5c78d6", "#84c65a"],
-    tooltip: { show: false },
-    series: [
-      {
-        type: "gauge",
-        min: 0,
-        max: 5,
-        startAngle: 90,
-        endAngle: -270,
-        center: ["50%", "54%"],
-        radius: "88%",
-        pointer: { show: false },
-        axisTick: { show: false },
-        splitLine: { show: false },
-        axisLabel: { show: false },
-        progress: {
-          show: true,
-          overlap: false,
-          roundCap: true,
-          clip: false,
-          width: 18,
-          itemStyle: {
-            borderWidth: 1,
-            borderColor: "#4a5568",
-          },
-        },
-        axisLine: {
-          lineStyle: {
-            width: 42,
-            color: [[1, "#dfe5f4"]],
-          },
-        },
-        detail: {
-          show: true,
-          color: "#0f172a",
-          fontSize: 13,
-          formatter: (value: number) => value.toFixed(2),
-          rich: {
-            ratingIcon: {
-              width: 30,
-              height: 30,
-              align: "center",
-              backgroundColor: {
-                image: getRatingIconPath(Math.max(itemRating ?? 0, brandRating ?? 0)),
-              },
-            },
-          },
-        },
-        title: {
-          fontSize: 13,
-          color: "#5b6470",
-          width: 124,
-          overflow: "truncate",
-          backgroundColor: "#e8edf7",
-          borderRadius: 4,
-          padding: [4, 8],
-        },
-        data: [
-          {
-            value: itemRating ?? 0,
-            name: itemName,
-            title: {
-              offsetCenter: ["0%", "-24%"],
-            },
-            detail: {
-              offsetCenter: ["0%", "-6%"],
-              formatter: `{ratingIcon|} ${(itemRating ?? 0).toFixed(2)} (${itemCount})`,
-            },
-          },
-          {
-            value: brandRating ?? 0,
-            name: brandName,
-            title: {
-              offsetCenter: ["0%", "16%"],
-            },
-            detail: {
-              offsetCenter: ["0%", "34%"],
-              formatter: `{ratingIcon|} ${(brandRating ?? 0).toFixed(2)} (${brandCount})`,
-            },
-          },
-        ],
-      },
+    chart: "gauge",
+    min: 0,
+    max: 5,
+    data: [
+      { value: Number((itemRating ?? 0).toFixed(2)), label: itemName },
+      { value: Number((brandRating ?? 0).toFixed(2)), label: brandName },
     ],
   };
 }
 
-function buildRecentBrandNewsOption(records: EntityRecord[]) {
+function buildRecentBrandNewsOption(records: EntityRecord[]): ModernChartOption | null {
   const points = records
     .map((record) => {
       const date = readDateValue(record, "created_at", "updated_at");
@@ -244,31 +138,15 @@ function buildRecentBrandNewsOption(records: EntityRecord[]) {
   }
 
   return {
-    grid: { top: 18, right: 18, bottom: 40, left: 48 },
-    tooltip: { trigger: "axis", axisPointer: { type: "shadow" } },
-    xAxis: {
-      type: "category",
-      data: points.map((entry) => entry.label),
-      axisLabel: { color: "#475569", rotate: 24 },
-      axisTick: { show: false },
-    },
-    yAxis: {
-      type: "value",
-      min: 0,
-      max: 5,
-      axisLabel: { color: "#64748b" },
-      splitLine: { lineStyle: { color: "#e5f2f1" } },
-    },
-    series: [
-      {
-        type: "bar",
-        data: points.map((entry) => ({
-          value: entry.value,
-          entity: entry.entity,
-        })),
-        itemStyle: { color: "#0f766e" },
-      },
-    ],
+    chart: "bar",
+    indexBy: "label",
+    keys: ["rating"],
+    yTitle: "Rating",
+    data: points.map((entry) => ({
+      label: entry.label,
+      rating: entry.value,
+      entity: entry.entity,
+    })),
   };
 }
 
@@ -276,7 +154,7 @@ function buildPricingOption(
   records: EntityRecord[],
   showAverage: boolean,
   showPrediction: boolean,
-) {
+): ModernChartOption | null {
   const sorted = [...records]
     .map((record) => {
       const date = normalizeChartDateValue(readDateValue(record, "start_time", "created_at"));
@@ -296,14 +174,32 @@ function buildPricingOption(
     return null;
   }
 
-  const scatter = sorted.map((entry) => ({
-    value: [entry.date, Number(entry.value.toFixed(2))],
-    entity: entry.record,
-  }));
+  const firstDate = Date.parse(sorted[0].date ?? "");
+  const scatter = sorted
+    .map((entry) => {
+      const day = (Date.parse(entry.date ?? "") - firstDate) / 86400000;
+      return Number.isFinite(day)
+        ? {
+            x: Number(day.toFixed(1)),
+            y: Number(entry.value.toFixed(2)),
+            entity: entry.record,
+          }
+        : null;
+    })
+    .filter(
+      (point): point is { x: number; y: number; entity: EntityRecord } =>
+        Boolean(point),
+    );
 
-  let prediction: Array<[string, number]> = [];
+  if (!scatter.length) {
+    return null;
+  }
+
+  const series: ModernChartScatterSeries[] = [
+    { id: "Price history", color: "#00989b", data: scatter },
+  ];
+
   if (showPrediction && sorted.length > 1) {
-    const firstDate = Date.parse(sorted[0].date ?? "");
     const points = sorted
       .map((entry) => [
         (Date.parse(entry.date ?? "") - firstDate) / 86400000,
@@ -314,66 +210,45 @@ function buildPricingOption(
     if (points.length) {
       const result = regression.logarithmic(points);
       const spanDays = Math.max(points[points.length - 1][0], 1);
-      prediction = Array.from({ length: 8 }, (_, index) => {
+      const prediction = Array.from({ length: 8 }, (_, index) => {
         const day = (spanDays / 8) * (index + 1);
         const predictedValue = result.predict(day)[1];
-        return [
-          new Date(firstDate + day * 86400000).toISOString(),
-          Number(Math.max(predictedValue, 0).toFixed(2)),
-        ] as [string, number];
-      }).filter((entry): entry is [string, number] => Number.isFinite(entry[1]));
+        return Number.isFinite(predictedValue)
+          ? {
+              x: Number(day.toFixed(1)),
+              y: Number(Math.max(predictedValue, 0).toFixed(2)),
+            }
+          : null;
+      }).filter((point): point is { x: number; y: number } => Boolean(point));
+
+      if (prediction.length) {
+        series.push({ id: "Price Prediction", color: "#334155", data: prediction });
+      }
     }
   }
 
+  const averageValue =
+    scatter.reduce((sum, point) => sum + point.y, 0) / scatter.length;
+
   return {
-    grid: { top: 18, right: 24, bottom: 44, left: 58 },
-    tooltip: {
-      trigger: "item",
-      valueFormatter: (value: number) => `$${value.toFixed(2)}`,
-    },
-    xAxis: {
-      type: "time",
-      axisLabel: { color: "#64748b" },
-      splitLine: { lineStyle: { color: "#eef7f6" } },
-    },
-    yAxis: {
-      type: "value",
-      axisLabel: {
-        color: "#64748b",
-        formatter: (value: number) => `$${value}`,
-      },
-      splitLine: { lineStyle: { color: "#e5f2f1" } },
-    },
-    series: [
-      {
-        type: "scatter",
-        symbolSize: 16,
-        data: scatter,
-        itemStyle: { color: "#00989b" },
-        ...(showAverage
-          ? {
-              markLine: {
-                silent: true,
-                symbol: "none",
-                lineStyle: { color: "#f97316", type: "dashed" },
-                label: { color: "#c2410c", formatter: "Average" },
-                data: [{ type: "average", name: "Average" }],
-              },
-            }
-          : {}),
-      },
-      ...(prediction.length
-        ? [
+    chart: "scatter",
+    data: series,
+    xTitle: "Days from first update",
+    yTitle: "$",
+    ...(showAverage
+      ? {
+          markers: [
             {
+              id: "average",
               type: "line",
-              data: prediction,
-              smooth: true,
-              symbol: "none",
-              lineStyle: { color: "#334155", width: 2, type: "dashed" },
+              axis: "y",
+              value: Number(averageValue.toFixed(2)),
+              label: "Average",
+              stroke: "#f97316",
             },
-          ]
-        : []),
-    ],
+          ],
+        }
+      : {}),
   };
 }
 
@@ -429,7 +304,7 @@ export function ItemAnalyticsSection({
               Compare objective item and brand ratings side by side for this item.
             </p>
             <div className="mt-5">
-              <EChartsSurface
+              <ModernChartSurface
                 option={comparisonOption}
                 height={240}
                 emptyMessage="Rating comparison is not available for this item yet."
@@ -445,7 +320,7 @@ export function ItemAnalyticsSection({
               Click a bar to open the related news record.
             </p>
             <div className="mt-5">
-              <EChartsSurface
+              <ModernChartSurface
                 option={recentBrandNewsOption}
                 height={280}
                 emptyMessage="Recent brand updates are not available yet."
@@ -487,7 +362,7 @@ export function ItemAnalyticsSection({
             </div>
           </div>
           <div className="mt-5">
-            <EChartsSurface
+            <ModernChartSurface
               option={pricingOption}
               height={620}
               emptyMessage="Pricing analytics are not available for this item yet."
