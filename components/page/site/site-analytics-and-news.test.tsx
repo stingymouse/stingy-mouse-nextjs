@@ -49,8 +49,8 @@ vi.mock("next/link", () => ({
   },
 }));
 
-vi.mock("@/components/charts/echarts-surface", () => ({
-  EChartsSurface: ({
+vi.mock("@/components/charts/modern-chart-surface", () => ({
+  ModernChartSurface: ({
     option,
     emptyMessage,
     onPointClick,
@@ -61,7 +61,7 @@ vi.mock("@/components/charts/echarts-surface", () => ({
   }) => {
     capturedCharts.push({ option, emptyMessage, onPointClick });
     return (
-      <div data-testid="echarts-surface">
+      <div data-testid="modern-chart-surface">
         {option ? "chart-rendered" : emptyMessage}
       </div>
     );
@@ -224,82 +224,69 @@ describe("SiteAnalyticsSection", () => {
 
     // 1. Comparison gauge option
     const gaugeOption = capturedCharts[0]?.option as {
-      series: Array<{
-        detail: { formatter: (value: number) => string };
-        itemStyle: { color: (params: { dataIndex: number }) => string };
-      }>;
+      chart: string;
+      data: Array<{ value: number; label: string }>;
     };
-    expect(gaugeOption).toBeTruthy();
-    expect(gaugeOption.series[0].detail.formatter(4.2)).toBe("{scoreIcon|} 4.20 (12)");
-    expect(gaugeOption.series[0].detail.formatter(3.5)).toBe("{scoreIcon|} 3.50 (34)");
-    expect(gaugeOption.series[0].itemStyle.color({ dataIndex: 0 })).toBe("#31b8bb");
-    expect(gaugeOption.series[0].itemStyle.color({ dataIndex: 1 })).toBe("#7ea3a9");
+    expect(gaugeOption.chart).toBe("gauge");
+    expect(gaugeOption.data).toHaveLength(2);
+    expect(gaugeOption.data[0].value).toBe(4.2);
+    expect(gaugeOption.data[1].value).toBe(3.5);
 
     // 2. Rating distribution pie option
     const distOption = capturedCharts[1]?.option as {
-      legend: { formatter: (value: string) => string };
-      series: Array<{
-        itemStyle: { color: (param: { data: { name: string } }) => string };
-        emphasis: { label: { formatter: (param: { value: number }) => string } };
-      }>;
+      chart: string;
+      data: Array<{ label: string; value: number; color?: string }>;
     };
-    expect(distOption).toBeTruthy();
-    expect(distOption.legend.formatter("4")).toBe("{score4|}");
-    expect(distOption.series[0].itemStyle.color({ data: { name: "1" } })).toBe("#ebf9f9");
-    expect(distOption.series[0].itemStyle.color({ data: { name: "2" } })).toBe("#a7e5e5");
-    expect(distOption.series[0].itemStyle.color({ data: { name: "3" } })).toBe("#3dc5c5");
-    expect(distOption.series[0].itemStyle.color({ data: { name: "4" } })).toBe("#00989b");
-    expect(distOption.series[0].itemStyle.color({ data: { name: "5" } })).toBe("#00606b");
-    expect(distOption.series[0].itemStyle.color({ data: { name: "6" } })).toBe("#94a3b8");
-    expect(distOption.series[0].emphasis.label.formatter({ value: 10 })).toBe("50%");
+    expect(distOption.chart).toBe("pie");
+    const colorByScore = Object.fromEntries(
+      distOption.data.map((entry) => [entry.label, entry.color]),
+    );
+    expect(colorByScore["1"]).toBe("#ebf9f9");
+    expect(colorByScore["2"]).toBe("#a7e5e5");
+    expect(colorByScore["3"]).toBe("#3dc5c5");
+    expect(colorByScore["4"]).toBe("#00989b");
+    expect(colorByScore["5"]).toBe("#00606b");
 
     // 3. Time scatter option + click handler
     const timeOption = capturedCharts[2]?.option as {
-      yAxis: { axisLabel: { formatter: (value: number) => string } };
-      series: Array<{ data: Array<{ name: string; value: [string, number, Record<string, unknown>] }> }>;
+      chart: string;
+      data: Array<{ data: Array<{ x: number; y: number; entity?: unknown }> }>;
     };
-    expect(timeOption).toBeTruthy();
-    expect(timeOption.yAxis.axisLabel.formatter(3.6)).toBe("{score4|}");
-    expect(timeOption.series[0].data).toHaveLength(5);
+    expect(timeOption.chart).toBe("scatter");
+    expect(timeOption.data[0].data).toHaveLength(5);
 
     // Invoke point click with valid and invalid payloads
     capturedCharts[2]?.onPointClick?.({
-      data: { value: ["2026-01-10", 5, { pkey: "news 1" }] },
+      data: { entity: { pkey: "news 1" } },
     });
     expect(pushMock).toHaveBeenCalledWith("/news-detail/news%201");
 
     capturedCharts[2]?.onPointClick?.(null);
-    capturedCharts[2]?.onPointClick?.({ data: { value: ["x", 1, null] } });
+    capturedCharts[2]?.onPointClick?.({ data: { entity: null } });
     expect(pushMock).toHaveBeenCalledTimes(1);
 
     // 4. Radar option
     const radarOption = capturedCharts[3]?.option as {
-      radar: { indicator: Array<{ name: string; max: number }> };
-      series: Array<{ data: Array<{ value: number[] }> }>;
+      chart: string;
+      indexBy: string;
+      data: Array<Record<string, unknown>>;
     };
-    expect(radarOption).toBeTruthy();
-    expect(radarOption.radar.indicator.map((entry) => entry.name)).toEqual([
+    expect(radarOption.chart).toBe("radar");
+    expect(radarOption.data.map((row) => row.metric)).toEqual([
       "Fast Shipping",
       "Easy Return",
       "Good Price",
       "Experience",
     ]);
-    expect(radarOption.series[0].data[0].value).toEqual([14, 9, 7, 0]);
+    expect(radarOption.data.map((row) => row.count)).toEqual([14, 9, 7, 0]);
 
     // 5. Interest vs Feedback option
     const interestOption = capturedCharts[4]?.option as {
-      series: Array<{
-        symbol: (value: [number, number, Record<string, unknown>], params: { dataIndex: number }) => string;
-        data: Array<{ symbol: string }>;
-      }>;
+      chart: string;
+      data: Array<{ data: Array<{ x: number; y: number }> }>;
     };
-    expect(interestOption).toBeTruthy();
-    expect(
-      interestOption.series[0].symbol([9, 320, {}], { dataIndex: 0 }),
-    ).toBe("image:///assets/theme-mouse/score/c5.svg");
-    expect(
-      interestOption.series[0].symbol([0, 0, {}], { dataIndex: 999 }),
-    ).toBe("circle");
+    expect(interestOption.chart).toBe("scatter");
+    expect(interestOption.data[0].data.length).toBeGreaterThan(0);
   });
 
   it("handles partial stats and zero-total rating distribution safely", () => {
@@ -320,21 +307,15 @@ describe("SiteAnalyticsSection", () => {
     );
 
     const gaugeOption = capturedCharts[0]?.option as {
-      series: Array<{
-        data: Array<{ value: number }>;
-        detail: { formatter: (value: number) => string };
-      }>;
+      chart: string;
+      data: Array<{ value: number }>;
     };
-    expect(gaugeOption.series[0].data[0].value).toBe(3);
-    expect(gaugeOption.series[0].data[1].value).toBe(0);
-    expect(gaugeOption.series[0].detail.formatter(0)).toBe("{scoreIcon|} 0.00 (0)");
+    expect(gaugeOption.chart).toBe("gauge");
+    expect(gaugeOption.data[0].value).toBe(3);
+    expect(gaugeOption.data[1].value).toBe(0);
 
-    const distOption = capturedCharts[1]?.option as {
-      series: Array<{
-        emphasis: { label: { formatter: (param: { value: number }) => string } };
-      }>;
-    };
-    expect(distOption.series[0].emphasis.label.formatter({ value: 0 })).toBe("0%");
+    // Zero-count rating tiers produce no pie slices
+    expect(capturedCharts[1]?.option).toBeNull();
 
     // Time scatter has no valid dated+rated points so it is null
     expect(capturedCharts[2]?.option).toBeNull();
