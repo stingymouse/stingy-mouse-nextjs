@@ -27,6 +27,11 @@ export const commonEs = {
     openUserSettings: "Abrir configuración de usuario",
     openLogin: "Abrir inicio de sesión",
   },
+  notifications: {
+    badge: "{count} notificaciones nuevas",
+    title: "Notificaciones",
+    hoverHint: "Pasa el cursor sobre una notificación para descartarla, o haz clic para abrir la entidad.",
+  },
   theme: {
     label: "Tema",
     light: "Claro",

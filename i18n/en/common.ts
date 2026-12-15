@@ -27,6 +27,11 @@ export const commonEn = {
     openUserSettings: "Open user settings",
     openLogin: "Open login",
   },
+  notifications: {
+    badge: "{count} new notifications",
+    title: "Notifications",
+    hoverHint: "Hover a notification to dismiss it, or click it to open the entity.",
+  },
   theme: {
     label: "Theme",
     light: "Light",
