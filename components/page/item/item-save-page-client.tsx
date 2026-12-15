@@ -771,15 +771,18 @@ export function ItemSavePageClient({
       }
       setCurrentStep(2);
     } catch (error) {
-      if (error && typeof error === "object" && "errorFields" in error) {
-        return;
+      const isValidationError = Boolean(
+        error && typeof error === "object" && "errorFields" in error,
+      );
+
+      if (!isValidationError) {
+        if (isBackendHttpError(error) && error.status < 500) {
+          message.error(getBackendErrorMessage(error, messages.submitError));
+        } else {
+          console.error(error);
+          message.error(messages.submitError);
+        }
       }
-      if (isBackendHttpError(error) && error.status < 500) {
-        message.error(getBackendErrorMessage(error, messages.submitError));
-        return;
-      }
-      console.error(error);
-      message.error(messages.submitError);
     } finally {
       submitInFlightRef.current = false;
       setSubmitting(false);

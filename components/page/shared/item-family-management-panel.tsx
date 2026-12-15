@@ -272,18 +272,22 @@ export function ItemFamilyManagementPanel({
     if (submitInFlightRef.current) {
       return;
     }
+    // Set synchronously so rapid double-clicks cannot slip through the
+    // await below.
+    submitInFlightRef.current = true;
+    setSubmitting(true);
 
     let values: FamilyFormValues;
     try {
       values = await form.validateFields();
     } catch {
       // antd renders per-field validation errors inline; nothing else to do.
+      submitInFlightRef.current = false;
+      setSubmitting(false);
       return;
     }
 
     const effectivePkey = editingFamilyId ?? null;
-    submitInFlightRef.current = true;
-    setSubmitting(true);
 
     try {
       if (mode === "draft") {

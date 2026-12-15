@@ -796,13 +796,9 @@ export function NewsSavePageClient({
       return;
     }
 
-    let values: NewsFormValues;
-    try {
-      values = previewValues ?? ((await form.validateFields(), form.getFieldsValue(true)) as NewsFormValues);
-    } catch {
-      // antd renders per-field validation errors inline; nothing else to do.
-      return;
-    }
+    // handleNext validates before advancing, so preview values are the
+    // source of truth by the time submit is reachable.
+    const values = previewValues ?? (form.getFieldsValue(true) as NewsFormValues);
 
     const normalizedLink = sanitizeString(values.link);
     const normalizedTitle = sanitizeString(values.title);
@@ -869,15 +865,18 @@ export function NewsSavePageClient({
       message.success(values.pkey ? messages.updateSuccess : messages.submitSuccess);
       setCurrentStep(2);
     } catch (error) {
-      if (error && typeof error === "object" && "errorFields" in error) {
-        return;
+      const isValidationError = Boolean(
+        error && typeof error === "object" && "errorFields" in error,
+      );
+
+      if (!isValidationError) {
+        if (isBackendHttpError(error) && error.status < 500) {
+          message.error(getBackendErrorMessage(error, messages.submitError));
+        } else {
+          console.error(error);
+          message.error(messages.submitError);
+        }
       }
-      if (isBackendHttpError(error) && error.status < 500) {
-        message.error(getBackendErrorMessage(error, messages.submitError));
-        return;
-      }
-      console.error(error);
-      message.error(messages.submitError);
     } finally {
       submitInFlightRef.current = false;
       setSubmitting(false);
