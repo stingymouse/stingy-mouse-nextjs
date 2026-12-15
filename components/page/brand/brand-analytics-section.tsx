@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 
-import { EChartsSurface } from "@/components/charts/echarts-surface";
+import { ModernChartSurface } from "@/components/charts/modern-chart-surface";
 import { EntityRecord, StatsRecord, formatDateLabel, resolveEntityId } from "@/lib/stingy-mouse-api";
 import {
   buildComparisonOption,
@@ -77,7 +77,7 @@ export function BrandAnalyticsSection({
             Compare the brand&apos;s rating with ratings across related items.
           </p>
           <div className="mt-5">
-            <EChartsSurface
+            <ModernChartSurface
               option={comparisonOption}
               height={300}
               emptyMessage="Brand comparison data is not available yet for this record."
@@ -93,7 +93,7 @@ export function BrandAnalyticsSection({
             Comparing direct brand tags with experience tags from related items.
           </p>
           <div className="mt-5">
-            <EChartsSurface
+            <ModernChartSurface
               option={experienceOption}
               height={300}
               emptyMessage="No experience trend data is available for this brand yet."

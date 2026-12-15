@@ -72,8 +72,8 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => searchParamsValue.current,
 }));
 
-vi.mock("@/components/charts/echarts-surface", () => ({
-  EChartsSurface: ({
+vi.mock("@/components/charts/modern-chart-surface", () => ({
+  ModernChartSurface: ({
     option,
     emptyMessage,
     onPointClick,
@@ -88,7 +88,7 @@ vi.mock("@/components/charts/echarts-surface", () => ({
     if (onPointClick) {
       lastPointClicks.push(onPointClick);
     }
-    return <div data-testid="echarts-surface">{option ? "chart-ready" : emptyMessage}</div>;
+    return <div data-testid="modern-chart-surface">{option ? "chart-ready" : emptyMessage}</div>;
   },
 }));
 
@@ -364,19 +364,7 @@ describe("Shell, home, search, controls, events, and login interactive workflows
     expect(screen.getAllByText("Winter Tech Expo").length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText("OLED Monitor Drop")).toBeInTheDocument();
 
-    // Exercise chart tooltip formatters & point click callbacks
-    for (const opt of lastChartOptions) {
-      const tooltip = opt.tooltip as
-        | { formatter?: (arg: unknown) => string; valueFormatter?: (v: number) => string }
-        | undefined;
-      if (tooltip?.formatter) {
-        tooltip.formatter({ data: { fullName: "OLED", value: 12 } });
-        tooltip.formatter([{ data: { value: 220, entity: { id: "s1", name: "TechOutlet", rating: { _avg: { rating: 8 } } } } }]);
-      }
-      if (tooltip?.valueFormatter) {
-        tooltip.valueFormatter(2.5);
-      }
-    }
+    // Exercise point click callbacks
     for (const handler of lastPointClicks) {
       handler({ data: { entity: { id: "item-1" } } });
     }

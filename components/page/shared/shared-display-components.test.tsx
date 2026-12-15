@@ -2,6 +2,8 @@ import React from "react";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { ModernChartOption } from "@/components/charts/modern-chart-surface";
+
 const { pushMock, startGlobalLoadingMock, hasBackendOriginMock } = vi.hoisted(() => ({
   pushMock: vi.fn(),
   startGlobalLoadingMock: vi.fn(),
@@ -809,14 +811,13 @@ describe("entity-detail-format helpers and uncovered branches", () => {
           { formattedTime: recentDateB, formattedValue: ["88%"] },
         ],
       },
-    }) as {
-      xAxis: { data: string[] };
-      series: Array<{ data: number[] }>;
-    };
+    }) as ModernChartOption | null;
 
     expect(option).not.toBeNull();
-    expect(option.xAxis.data).toEqual([recentDateA, recentDateB]);
-    expect(option.series[0].data).toEqual([75, 88]);
+    expect(option?.chart).toBe("bar");
+    const trendRows = option && option.chart === "bar" ? option.data : [];
+    expect(trendRows.map((row) => row.label)).toEqual([recentDateA, recentDateB]);
+    expect(trendRows.map((row) => row.value)).toEqual([75, 88]);
   });
 
   it("covers readKeywordArticles with valid, missing, and non-array payloads", () => {
