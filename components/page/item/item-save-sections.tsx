@@ -12,6 +12,7 @@ import {
   TreeSelect,
   type UploadFile,
 } from "antd";
+import { EmojiTextArea } from "@/components/page/shared/emoji-text-area";
 import {
   MinusCircleOutlined,
   PlusOutlined,
@@ -242,7 +243,7 @@ export function ItemBasicsSection({
               rules={[{ required: true, message: descriptionRequired }]}
               className="mb-0"
             >
-              <Input.TextArea rows={10} placeholder={descriptionPlaceholder} />
+              <EmojiTextArea rows={10} placeholder={descriptionPlaceholder} />
             </Form.Item>
           )}
         />

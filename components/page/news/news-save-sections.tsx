@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { Checkbox, Form, Input, Select } from "antd";
+import { EmojiTextArea } from "@/components/page/shared/emoji-text-area";
 
 import { EntityImageAssociationField } from "@/components/page/shared/entity-image-association-field";
 import { MarkdownEditorPreview } from "@/components/page/shared/markdown-content";
@@ -470,7 +471,7 @@ export function NewsExtrasSection({
               rules={[{ required: true, message: descriptionRequired }]}
               className="mb-0"
             >
-              <Input.TextArea rows={6} placeholder={descriptionPlaceholder} />
+              <EmojiTextArea rows={6} placeholder={descriptionPlaceholder} />
             </Form.Item>
           )}
         />

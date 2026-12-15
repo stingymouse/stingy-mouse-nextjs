@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { Button, Input, message } from "antd";
+import { Button, message } from "antd";
+import { EmojiTextArea } from "@/components/page/shared/emoji-text-area";
 import React from "react";
 
 import { useAuth } from "@/components/providers/auth-provider";
@@ -180,10 +181,10 @@ export function UserDirectMessagePanel({
           </div>
 
           <div className="mt-4">
-            <Input.TextArea
+            <EmojiTextArea
               rows={5}
               value={text}
-              onChange={(event) => setText(event.target.value)}
+              onValueChange={setText}
               placeholder={copy.placeholder.replace("{name}", userName)}
             />
             {text.trim() ? (

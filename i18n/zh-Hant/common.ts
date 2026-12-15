@@ -32,6 +32,12 @@ export const commonZhHant = {
     title: "通知",
     hoverHint: "滑鼠移入通知即可消失，點擊則開啟對應內容。",
   },
+  emoji: {
+    open: "插入表情符號",
+    search: "搜尋表情符號",
+    noResults: "沒有相符的表情符號",
+
+  },
   theme: {
     label: "外觀",
     light: "淺色",
