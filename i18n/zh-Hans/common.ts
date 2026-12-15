@@ -32,6 +32,12 @@ export const commonZhHans = {
     title: "通知",
     hoverHint: "将鼠标悬停在通知上即可消失，点击可打开对应内容。",
   },
+  emoji: {
+    open: "插入表情符号",
+    search: "搜索表情符号",
+    noResults: "没有匹配的表情符号",
+
+  },
   theme: {
     label: "外观",
     light: "浅色",

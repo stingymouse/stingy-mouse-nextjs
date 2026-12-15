@@ -1,7 +1,8 @@
 "use client";
 
 import React from "react";
-import { Avatar, Button, Empty, Input, Pagination, Select } from "antd";
+import { Avatar, Button, Empty, Pagination, Select } from "antd";
+import { EmojiTextArea } from "@/components/page/shared/emoji-text-area";
 
 import { AppButtonLink } from "@/components/page/shared/app-button-link";
 import {
@@ -376,10 +377,10 @@ function EntityDiscussionComposer({
           preview={textValue}
           previewLabel={null}
           editor={(
-            <Input.TextArea
+            <EmojiTextArea
               rows={5}
               value={textValue}
-              onChange={(event) => onTextChange(event.target.value)}
+              onValueChange={onTextChange}
               placeholder={textPlaceholder}
               className="[&_textarea]:!rounded-[var(--sm-radius-md)]"
             />

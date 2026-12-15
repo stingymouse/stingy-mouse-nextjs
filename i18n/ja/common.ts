@@ -32,6 +32,12 @@ export const commonJa = {
     title: "通知",
     hoverHint: "通知にカーソルを合わせると削除され、クリックすると対象が開きます。",
   },
+  emoji: {
+    open: "Emoji を挿入",
+    search: "Emoji を検索",
+    noResults: "該当する Emoji はありません",
+
+  },
   theme: {
     label: "テーマ",
     light: "ライト",

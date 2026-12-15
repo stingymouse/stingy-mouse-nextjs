@@ -32,6 +32,12 @@ export const commonEs = {
     title: "Notificaciones",
     hoverHint: "Pasa el cursor sobre una notificación para descartarla, o haz clic para abrir la entidad.",
   },
+  emoji: {
+    open: "Insertar emoji",
+    search: "Buscar emoji",
+    noResults: "Ningún emoji coincide",
+
+  },
   theme: {
     label: "Tema",
     light: "Claro",

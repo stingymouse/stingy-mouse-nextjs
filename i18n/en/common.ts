@@ -32,6 +32,12 @@ export const commonEn = {
     title: "Notifications",
     hoverHint: "Hover a notification to dismiss it, or click it to open the entity.",
   },
+  emoji: {
+    open: "Insert emoji",
+    search: "Search emoji",
+    noResults: "No emojis match",
+
+  },
   theme: {
     label: "Theme",
     light: "Light",
