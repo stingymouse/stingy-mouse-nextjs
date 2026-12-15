@@ -1,0 +1,122 @@
+import { renderHook, act, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const { messageErrorMock } = vi.hoisted(() => ({
+  messageErrorMock: vi.fn(),
+}));
+
+vi.mock("antd", () => ({
+  App: {
+    useApp: () => ({ message: { error: messageErrorMock } }),
+  },
+}));
+
+import { BackendHttpError } from "@/lib/auth-backend-client";
+import {
+  isFormFieldsValid,
+  isFormValidationError,
+  useEntityFormSubmit,
+} from "@/lib/entity-form-submit";
+
+describe("entity form submit helpers", () => {
+  let consoleErrorSpy: ReturnType<typeof vi.spyOn>;
+
+  beforeEach(() => {
+    messageErrorMock.mockReset();
+    consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    consoleErrorSpy.mockRestore();
+  });
+
+  it("detects antd validation errors and validates form fields", async () => {
+    expect(isFormValidationError({ errorFields: [] })).toBe(true);
+    expect(isFormValidationError(new Error("boom"))).toBe(false);
+
+    await expect(
+      isFormFieldsValid({ validateFields: async () => undefined }),
+    ).resolves.toBe(true);
+    await expect(
+      isFormFieldsValid({
+        validateFields: async () => {
+          throw new Error("invalid");
+        },
+      }),
+    ).resolves.toBe(false);
+  });
+
+  it("runs the action once and ignores concurrent submissions", async () => {
+    const { result } = renderHook(() => useEntityFormSubmit("fallback"));
+    let calls = 0;
+    let release: (() => void) | undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+
+    const first = act(async () => {
+      await result.current.runSubmit(async () => {
+        calls += 1;
+        await gate;
+      });
+    });
+    await act(async () => {
+      await result.current.runSubmit(async () => {
+        calls += 1;
+      });
+    });
+    release?.();
+    await first;
+
+    expect(calls).toBe(1);
+    expect(result.current.submitting).toBe(false);
+    expect(messageErrorMock).not.toHaveBeenCalled();
+  });
+
+  it("surfaces backend messages for 4xx without console noise", async () => {
+    const { result } = renderHook(() => useEntityFormSubmit("fallback"));
+
+    await act(async () => {
+      await result.current.runSubmit(async () => {
+        throw new BackendHttpError({
+          status: 409,
+          statusText: "Conflict",
+          path: "/brand",
+          payload: { message: "Brand already exists" },
+        });
+      });
+    });
+
+    expect(messageErrorMock).toHaveBeenCalledWith("Brand already exists");
+    expect(consoleErrorSpy).not.toHaveBeenCalled();
+  });
+
+  it("reports unknown errors with the fallback and logs them", async () => {
+    const { result } = renderHook(() => useEntityFormSubmit("save failed"));
+
+    await act(async () => {
+      await result.current.runSubmit(async () => {
+        throw { detail: "no Error instance here" };
+      });
+    });
+
+    await waitFor(() => {
+      expect(messageErrorMock).toHaveBeenCalledWith("save failed");
+    });
+    expect(consoleErrorSpy).toHaveBeenCalled();
+    expect(result.current.submitting).toBe(false);
+  });
+
+  it("stays silent for antd validation errors", async () => {
+    const { result } = renderHook(() => useEntityFormSubmit("save failed"));
+
+    await act(async () => {
+      await result.current.runSubmit(async () => {
+        throw { errorFields: [{ name: ["name"] }] };
+      });
+    });
+
+    expect(messageErrorMock).not.toHaveBeenCalled();
+    expect(consoleErrorSpy).not.toHaveBeenCalled();
+  });
+});
