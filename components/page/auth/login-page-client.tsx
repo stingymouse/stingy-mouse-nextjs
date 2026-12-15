@@ -35,6 +35,7 @@ export function LoginPageClient() {
   const shouldResetCprofile = Boolean(searchParams?.get("cprofile"));
   const redirectTarget = sanitizeRedirectPath(searchParams?.get("redirect"), "/home");
   const cprofileResetHandledRef = useRef(false);
+  const submitInFlightRef = useRef(false);
 
   useEffect(() => {
     if (!auth.loading && auth.profile) {
@@ -55,84 +56,92 @@ export function LoginPageClient() {
       });
   }, [auth, messages.cprofileReset, shouldResetCprofile]);
 
-  async function onEmailSignin() {
-    if (loading) {
+  async function runGuardedSubmit(action: () => Promise<void>) {
+    if (submitInFlightRef.current) {
       return;
     }
+    submitInFlightRef.current = true;
     try {
-      const values = await loginForm.validateFields();
-      setLoading(true);
-      setError("");
-      await auth.signin(values.email, values.password);
-      router.replace(redirectTarget);
-    } catch (error) {
-      const resolvedMessage = resolveAuthErrorMessage(error, messages);
-      if (resolvedMessage) {
-        setError(resolvedMessage);
-      }
+      await action();
     } finally {
-      setLoading(false);
+      submitInFlightRef.current = false;
     }
+  }
+
+  async function onEmailSignin() {
+    await runGuardedSubmit(async () => {
+      try {
+        const values = await loginForm.validateFields();
+        setLoading(true);
+        setError("");
+        await auth.signin(values.email, values.password);
+        router.replace(redirectTarget);
+      } catch (error) {
+        const resolvedMessage = resolveAuthErrorMessage(error, messages);
+        if (resolvedMessage) {
+          setError(resolvedMessage);
+        }
+      } finally {
+        setLoading(false);
+      }
+    });
   }
 
   async function onEmailSignup() {
-    if (loading) {
-      return;
-    }
-    try {
-      const values = await signupForm.validateFields();
-      setLoading(true);
-      setError("");
-      await auth.signup(values.email, values.password);
-      router.push(`/verify-email-notice?email=${encodeURIComponent(values.email)}`);
-    } catch (error) {
-      const resolvedMessage = resolveAuthErrorMessage(error, messages);
-      if (resolvedMessage) {
-        setError(resolvedMessage);
+    await runGuardedSubmit(async () => {
+      try {
+        const values = await signupForm.validateFields();
+        setLoading(true);
+        setError("");
+        await auth.signup(values.email, values.password);
+        router.push(`/verify-email-notice?email=${encodeURIComponent(values.email)}`);
+      } catch (error) {
+        const resolvedMessage = resolveAuthErrorMessage(error, messages);
+        if (resolvedMessage) {
+          setError(resolvedMessage);
+        }
+      } finally {
+        setLoading(false);
       }
-    } finally {
-      setLoading(false);
-    }
+    });
   }
 
   async function onResetPassword() {
-    if (loading) {
-      return;
-    }
-    try {
-      const values = await resetForm.validateFields();
-      setLoading(true);
-      setError("");
-      await auth.sendPasswordReset(values.email);
-      message.success(messages.passwordResetSent);
-      setMode("signin");
-    } catch (error) {
-      const resolvedMessage = resolveAuthErrorMessage(error, messages);
-      if (resolvedMessage) {
-        setError(resolvedMessage);
+    await runGuardedSubmit(async () => {
+      try {
+        const values = await resetForm.validateFields();
+        setLoading(true);
+        setError("");
+        await auth.sendPasswordReset(values.email);
+        message.success(messages.passwordResetSent);
+        setMode("signin");
+      } catch (error) {
+        const resolvedMessage = resolveAuthErrorMessage(error, messages);
+        if (resolvedMessage) {
+          setError(resolvedMessage);
+        }
+      } finally {
+        setLoading(false);
       }
-    } finally {
-      setLoading(false);
-    }
+    });
   }
 
   async function onSocialSignin(providerName: SocialProviderName) {
-    if (loading) {
-      return;
-    }
-    try {
-      setLoading(true);
-      setError("");
-      await auth.signinWithProvider(providerName);
-      router.replace(redirectTarget);
-    } catch (error) {
-      const resolvedMessage = resolveAuthErrorMessage(error, messages);
-      if (resolvedMessage) {
-        setError(resolvedMessage);
+    await runGuardedSubmit(async () => {
+      try {
+        setLoading(true);
+        setError("");
+        await auth.signinWithProvider(providerName);
+        router.replace(redirectTarget);
+      } catch (error) {
+        const resolvedMessage = resolveAuthErrorMessage(error, messages);
+        if (resolvedMessage) {
+          setError(resolvedMessage);
+        }
+      } finally {
+        setLoading(false);
       }
-    } finally {
-      setLoading(false);
-    }
+    });
   }
 
   const socialProviders = [
