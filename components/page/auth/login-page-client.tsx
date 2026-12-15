@@ -9,12 +9,13 @@ import {
 } from "@ant-design/icons";
 import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { useAuth } from "@/components/providers/auth-provider";
 import { useLocale } from "@/components/providers/locale-provider";
 import { getCommonMessages } from "@/i18n/get-common-messages";
 import { sanitizeRedirectPath } from "@/lib/auth-redirect";
+import { resolveAuthErrorMessage } from "@/lib/auth-error-messages";
 
 type Mode = "signin" | "signup" | "reset";
 type SocialProviderName = "google" | "facebook" | "twitter" | "github";
@@ -33,6 +34,7 @@ export function LoginPageClient() {
   const [resetForm] = Form.useForm();
   const shouldResetCprofile = Boolean(searchParams?.get("cprofile"));
   const redirectTarget = sanitizeRedirectPath(searchParams?.get("redirect"), "/home");
+  const cprofileResetHandledRef = useRef(false);
 
   useEffect(() => {
     if (!auth.loading && auth.profile) {
@@ -41,17 +43,22 @@ export function LoginPageClient() {
   }, [auth.loading, auth.profile, redirectTarget, router]);
 
   useEffect(() => {
-    if (shouldResetCprofile) {
-      void auth
-        .signout()
-        .catch(() => undefined)
-        .finally(() => {
-          setError(messages.cprofileReset);
-        });
+    if (!shouldResetCprofile || cprofileResetHandledRef.current) {
+      return;
     }
+    cprofileResetHandledRef.current = true;
+    void auth
+      .signout()
+      .catch(() => undefined)
+      .finally(() => {
+        setError(messages.cprofileReset);
+      });
   }, [auth, messages.cprofileReset, shouldResetCprofile]);
 
   async function onEmailSignin() {
+    if (loading) {
+      return;
+    }
     try {
       const values = await loginForm.validateFields();
       setLoading(true);
@@ -59,8 +66,9 @@ export function LoginPageClient() {
       await auth.signin(values.email, values.password);
       router.replace(redirectTarget);
     } catch (error) {
-      if (error instanceof Error) {
-        setError(error.message);
+      const resolvedMessage = resolveAuthErrorMessage(error, messages);
+      if (resolvedMessage) {
+        setError(resolvedMessage);
       }
     } finally {
       setLoading(false);
@@ -68,6 +76,9 @@ export function LoginPageClient() {
   }
 
   async function onEmailSignup() {
+    if (loading) {
+      return;
+    }
     try {
       const values = await signupForm.validateFields();
       setLoading(true);
@@ -75,8 +86,9 @@ export function LoginPageClient() {
       await auth.signup(values.email, values.password);
       router.push(`/verify-email-notice?email=${encodeURIComponent(values.email)}`);
     } catch (error) {
-      if (error instanceof Error) {
-        setError(error.message);
+      const resolvedMessage = resolveAuthErrorMessage(error, messages);
+      if (resolvedMessage) {
+        setError(resolvedMessage);
       }
     } finally {
       setLoading(false);
@@ -84,6 +96,9 @@ export function LoginPageClient() {
   }
 
   async function onResetPassword() {
+    if (loading) {
+      return;
+    }
     try {
       const values = await resetForm.validateFields();
       setLoading(true);
@@ -92,8 +107,9 @@ export function LoginPageClient() {
       message.success(messages.passwordResetSent);
       setMode("signin");
     } catch (error) {
-      if (error instanceof Error) {
-        setError(error.message);
+      const resolvedMessage = resolveAuthErrorMessage(error, messages);
+      if (resolvedMessage) {
+        setError(resolvedMessage);
       }
     } finally {
       setLoading(false);
@@ -101,14 +117,18 @@ export function LoginPageClient() {
   }
 
   async function onSocialSignin(providerName: SocialProviderName) {
+    if (loading) {
+      return;
+    }
     try {
       setLoading(true);
       setError("");
       await auth.signinWithProvider(providerName);
       router.replace(redirectTarget);
     } catch (error) {
-      if (error instanceof Error) {
-        setError(error.message);
+      const resolvedMessage = resolveAuthErrorMessage(error, messages);
+      if (resolvedMessage) {
+        setError(resolvedMessage);
       }
     } finally {
       setLoading(false);

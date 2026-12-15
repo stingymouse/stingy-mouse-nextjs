@@ -76,6 +76,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [profile, setProfile] = React.useState<AuthProfile>(null);
   const [profileError, setProfileError] = React.useState(false);
   const [loading, setLoading] = React.useState(configured);
+  const authStateEpochRef = React.useRef(0);
 
   const refreshProfile = React.useCallback(async () => {
     const nextProfile = await ensureProfile();
@@ -90,6 +91,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
 
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
+      const epoch = ++authStateEpochRef.current;
       if (!firebaseUser) {
         setUser(null);
         setProfile(null);
@@ -107,6 +109,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         ) {
           await sendEmailVerification(firebaseUser);
           await signOut(auth);
+          if (epoch !== authStateEpochRef.current) {
+            return;
+          }
           setUser(null);
           setProfile(null);
           setProfileError(false);
@@ -117,17 +122,25 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         const formattedUser = formatUser(firebaseUser);
         setUser(formattedUser);
         const nextProfile = await ensureProfile();
+        if (epoch !== authStateEpochRef.current) {
+          return;
+        }
         setProfile(nextProfile);
         setProfileError(false);
       } catch (error) {
         console.error(error);
+        if (epoch !== authStateEpochRef.current) {
+          return;
+        }
         message.warning(
           "We couldn't reach your StingyMouse profile right now. Your session is still active — try refreshing in a moment.",
         );
         setProfile(null);
         setProfileError(true);
       } finally {
-        setLoading(false);
+        if (epoch === authStateEpochRef.current) {
+          setLoading(false);
+        }
       }
     });
 
