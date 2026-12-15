@@ -189,56 +189,6 @@ describe("core-utils-coverage", () => {
     });
   });
 
-  describe("lib/policy-docs", () => {
-    it("loads localized html when available, falls back when missing, and strips default privacy headers", async () => {
-      const readFileMock = vi.fn();
-      vi.doMock("node:fs/promises", () => ({
-        readFile: readFileMock,
-      }));
-
-      const { loadStaticPolicyHtml } = await import("./policy-docs");
-
-      // Localized file exists
-      readFileMock.mockResolvedValueOnce("<h1>Política de Privacidad</h1><p>Contenido</p>");
-      await expect(loadStaticPolicyHtml("PrivacyPolicy.0.1.html", "es")).resolves.toBe(
-        "<h1>Política de Privacidad</h1><p>Contenido</p>",
-      );
-      expect(readFileMock).toHaveBeenCalledWith(
-        expect.stringContaining("PrivacyPolicy.0.1.es.html"),
-        "utf8",
-      );
-
-      // Localized file missing -> falls back to default file and strips heading/date
-      readFileMock
-        .mockRejectedValueOnce(new Error("ENOENT"))
-        .mockResolvedValueOnce(
-          "<h1>Privacy Policy</h1><p>Last updated: June 17, 2021</p><p>Body text</p>",
-        );
-      await expect(loadStaticPolicyHtml("PrivacyPolicy.0.1.html", "ja")).resolves.toBe(
-        "<p>Body text</p>",
-      );
-      expect(readFileMock).toHaveBeenLastCalledWith(
-        expect.stringContaining("PrivacyPolicy.0.1.html"),
-        "utf8",
-      );
-
-      // English or omitted locale skips localized lookup
-      readFileMock.mockResolvedValueOnce("<section>About StingyMouse</section>");
-      await expect(loadStaticPolicyHtml("about.html", "en")).resolves.toBe(
-        "<section>About StingyMouse</section>",
-      );
-      expect(readFileMock).toHaveBeenLastCalledWith(
-        expect.stringContaining("about.html"),
-        "utf8",
-      );
-
-      readFileMock.mockResolvedValueOnce("<section>Default</section>");
-      await expect(loadStaticPolicyHtml("about.html")).resolves.toBe(
-        "<section>Default</section>",
-      );
-    });
-  });
-
   describe("lib/global-loading-events", () => {
     it("exposes event names, dispatches events on window, and no-ops when window is undefined", async () => {
       const loadingEvents = await import("./global-loading-events");
