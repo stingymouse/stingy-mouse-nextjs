@@ -17,7 +17,14 @@ import {
   SaveEditorNotices,
   SaveEditorSteps,
 } from "@/components/page/shared/save-editor-chrome";
-import { fetchBackendWithAuth, unwrapBackendData } from "@/lib/auth-backend-client";
+import {
+  fetchBackendWithAuth,
+  unwrapBackendData,
+} from "@/lib/auth-backend-client";
+import {
+  isFormFieldsValid,
+  useEntityFormSubmit,
+} from "@/lib/entity-form-submit";
 import {
   buildPreviewImageUrls,
   toRemoteUploadFile,
@@ -121,7 +128,9 @@ export function BrandSavePageClient({
   const { message } = AntdApp.useApp();
   const [form] = Form.useForm<BrandFormValues>();
   const [loading, setLoading] = React.useState(Boolean(initialId));
-  const [submitting, setSubmitting] = React.useState(false);
+  const { submitting, runSubmit } = useEntityFormSubmit(
+    "We couldn't save that brand.",
+  );
   const [currentStep, setCurrentStep] = React.useState(0);
   const [submittedId, setSubmittedId] = React.useState<string | null>(null);
   const [mediaFiles, setMediaFiles] = React.useState<UploadFile[]>([]);
@@ -191,17 +200,17 @@ export function BrandSavePageClient({
   }, [form, initialId, message]);
 
   const handleNext = React.useCallback(async () => {
-    await form.validateFields();
+    if (!(await isFormFieldsValid(form))) {
+      return;
+    }
     setPreviewValues(form.getFieldsValue(true) as BrandFormValues);
     setCurrentStep(1);
   }, [form]);
 
   const handleSubmit = React.useCallback(async () => {
-    const values = previewValues ?? ((await form.validateFields(), form.getFieldsValue(true)) as BrandFormValues);
-    const effectivePkey = values.pkey?.trim() || initialId || null;
-    setSubmitting(true);
-
-    try {
+    await runSubmit(async () => {
+      const values = previewValues ?? ((await form.validateFields(), form.getFieldsValue(true)) as BrandFormValues);
+      const effectivePkey = values.pkey?.trim() || initialId || null;
       const images = await uploadManagedImages({
         endpoint: "/brand/image-upload-url",
         files: mediaFiles,
@@ -286,12 +295,7 @@ export function BrandSavePageClient({
         message.success(effectivePkey ? "Brand updated." : "Brand created.");
       }
       setCurrentStep(2);
-    } catch (error) {
-      console.error(error);
-      message.error("We couldn't save that brand.");
-    } finally {
-      setSubmitting(false);
-    }
+    });
   }, [
     autoPublishOnCreate,
     canManage,
@@ -303,6 +307,7 @@ export function BrandSavePageClient({
     onSubmitted,
     previewValues,
     requestMode,
+    runSubmit,
     submissionMode,
   ]);
 

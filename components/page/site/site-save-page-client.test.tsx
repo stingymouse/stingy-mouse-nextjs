@@ -1,5 +1,5 @@
 import React from "react";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { UploadFile } from "antd";
 
@@ -716,5 +716,46 @@ describe("SiteSavePageClient", () => {
       (call) => call[0] === "/site" && (call[1] as RequestInit).method === "PUT",
     );
     expect(JSON.parse(String((putCall?.[1] as RequestInit).body)).published).toBe(true);
+  });
+
+  it("ignores duplicate submit clicks while a submission is in flight", async () => {
+    useAuthMock.mockReturnValue({ profile: moderatorProfile, loading: false });
+    fetchBackendWithAuthMock.mockResolvedValue({ data: { pkey: "site-dup" } });
+
+    render(<SiteSavePageClient showIntro={false} />);
+
+    fireEvent.change(screen.getByTestId("input-name"), { target: { value: "Dup Site" } });
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Create site" })).toBeInTheDocument();
+    });
+
+    const submitButton = screen.getByRole("button", { name: "Create site" });
+    fireEvent.click(submitButton);
+    fireEvent.click(submitButton);
+
+    await waitFor(() => {
+      expect(messageSuccessMock).toHaveBeenCalledWith("Site created.");
+    });
+
+    const siteCalls = fetchBackendWithAuthMock.mock.calls.filter(
+      (call) => call[0] === "/site",
+    );
+    expect(siteCalls).toHaveLength(1);
+  });
+
+  it("stays on the form when required fields fail validation", async () => {
+    useAuthMock.mockReturnValue({ profile: moderatorProfile, loading: false });
+    render(<SiteSavePageClient showIntro={false} />);
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    });
+
+    expect(screen.getByTestId("input-name")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Create site" })).not.toBeInTheDocument();
+    expect(fetchBackendWithAuthMock).not.toHaveBeenCalled();
+    expect(messageErrorMock).not.toHaveBeenCalled();
+    expect(messageSuccessMock).not.toHaveBeenCalled();
   });
 });
