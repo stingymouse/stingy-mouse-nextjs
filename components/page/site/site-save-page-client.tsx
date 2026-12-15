@@ -15,10 +15,12 @@ import {
 } from "@/components/page/shared/save-editor-chrome";
 import {
   fetchBackendWithAuth,
-  getBackendErrorMessage,
-  isBackendHttpError,
   unwrapBackendData,
 } from "@/lib/auth-backend-client";
+import {
+  isFormFieldsValid,
+  useEntityFormSubmit,
+} from "@/lib/entity-form-submit";
 import { buildPreviewImageUrls, toRemoteUploadFile, uploadManagedImages } from "@/lib/entity-image-files";
 import {
   asRecord,
@@ -114,11 +116,12 @@ export function SiteSavePageClient({
   const { message } = AntdApp.useApp();
   const [form] = Form.useForm<SiteFormValues>();
   const [loading, setLoading] = React.useState(Boolean(initialId));
-  const [submitting, setSubmitting] = React.useState(false);
+  const { submitting, runSubmit } = useEntityFormSubmit(
+    "We couldn't save that site.",
+  );
   const [currentStep, setCurrentStep] = React.useState(0);
   const [submittedId, setSubmittedId] = React.useState<string | null>(null);
   const [previewValues, setPreviewValues] = React.useState<SiteFormValues | null>(null);
-  const submitInFlightRef = React.useRef(false);
   const [mediaFiles, setMediaFiles] = React.useState<UploadFile[]>(
     () => (!initialId && initialDraft?.image ? [toRemoteUploadFile(initialDraft.image)] : []),
   );
@@ -197,23 +200,15 @@ export function SiteSavePageClient({
   }, [form, initialId, message]);
 
   const handleNext = React.useCallback(async () => {
-    try {
-      await form.validateFields();
-      setPreviewValues(form.getFieldsValue(true) as SiteFormValues);
-      setCurrentStep(1);
-    } catch {
-      // antd renders per-field validation errors inline; nothing else to do.
+    if (!(await isFormFieldsValid(form))) {
+      return;
     }
+    setPreviewValues(form.getFieldsValue(true) as SiteFormValues);
+    setCurrentStep(1);
   }, [form]);
 
   const handleSubmit = React.useCallback(async () => {
-    if (submitInFlightRef.current) {
-      return;
-    }
-    submitInFlightRef.current = true;
-    setSubmitting(true);
-
-    try {
+    await runSubmit(async () => {
       const values = previewValues ?? ((await form.validateFields(), form.getFieldsValue(true)) as SiteFormValues);
       const effectivePkey = values.pkey?.trim() || initialId || null;
       const images = await uploadManagedImages({
@@ -275,19 +270,7 @@ export function SiteSavePageClient({
         message.success(effectivePkey ? "Site updated." : "Site created.");
       }
       setCurrentStep(2);
-    } catch (error) {
-      if (error && typeof error === "object" && "errorFields" in error) {
-        return;
-      }
-      const fallbackMessage = "We couldn't save that site.";
-      if (!isBackendHttpError(error) || error.status >= 500) {
-        console.error(error);
-      }
-      message.error(getBackendErrorMessage(error, fallbackMessage));
-    } finally {
-      submitInFlightRef.current = false;
-      setSubmitting(false);
-    }
+    });
   }, [
     autoPublishOnCreate,
     autoPublishOnUpdate,
@@ -299,6 +282,7 @@ export function SiteSavePageClient({
     onSubmitted,
     previewValues,
     requestMode,
+    runSubmit,
     submissionMode,
   ]);
 

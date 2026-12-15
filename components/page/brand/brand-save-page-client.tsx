@@ -19,10 +19,12 @@ import {
 } from "@/components/page/shared/save-editor-chrome";
 import {
   fetchBackendWithAuth,
-  getBackendErrorMessage,
-  isBackendHttpError,
   unwrapBackendData,
 } from "@/lib/auth-backend-client";
+import {
+  isFormFieldsValid,
+  useEntityFormSubmit,
+} from "@/lib/entity-form-submit";
 import {
   buildPreviewImageUrls,
   toRemoteUploadFile,
@@ -126,13 +128,14 @@ export function BrandSavePageClient({
   const { message } = AntdApp.useApp();
   const [form] = Form.useForm<BrandFormValues>();
   const [loading, setLoading] = React.useState(Boolean(initialId));
-  const [submitting, setSubmitting] = React.useState(false);
+  const { submitting, runSubmit } = useEntityFormSubmit(
+    "We couldn't save that brand.",
+  );
   const [currentStep, setCurrentStep] = React.useState(0);
   const [submittedId, setSubmittedId] = React.useState<string | null>(null);
   const [mediaFiles, setMediaFiles] = React.useState<UploadFile[]>([]);
   const [draftFamilies, setDraftFamilies] = React.useState<DraftItemFamily[]>([]);
   const [previewValues, setPreviewValues] = React.useState<BrandFormValues | null>(null);
-  const submitInFlightRef = React.useRef(false);
   const isEditing = Boolean(initialId);
   const canManage = canModerateEntities(auth.profile);
   const requestMode = submissionMode === "request" && !canManage;
@@ -197,23 +200,15 @@ export function BrandSavePageClient({
   }, [form, initialId, message]);
 
   const handleNext = React.useCallback(async () => {
-    try {
-      await form.validateFields();
-      setPreviewValues(form.getFieldsValue(true) as BrandFormValues);
-      setCurrentStep(1);
-    } catch {
-      // antd renders per-field validation errors inline; nothing else to do.
+    if (!(await isFormFieldsValid(form))) {
+      return;
     }
+    setPreviewValues(form.getFieldsValue(true) as BrandFormValues);
+    setCurrentStep(1);
   }, [form]);
 
   const handleSubmit = React.useCallback(async () => {
-    if (submitInFlightRef.current) {
-      return;
-    }
-    submitInFlightRef.current = true;
-    setSubmitting(true);
-
-    try {
+    await runSubmit(async () => {
       const values = previewValues ?? ((await form.validateFields(), form.getFieldsValue(true)) as BrandFormValues);
       const effectivePkey = values.pkey?.trim() || initialId || null;
       const images = await uploadManagedImages({
@@ -300,19 +295,7 @@ export function BrandSavePageClient({
         message.success(effectivePkey ? "Brand updated." : "Brand created.");
       }
       setCurrentStep(2);
-    } catch (error) {
-      if (error && typeof error === "object" && "errorFields" in error) {
-        return;
-      }
-      const fallbackMessage = "We couldn't save that brand.";
-      if (!isBackendHttpError(error) || error.status >= 500) {
-        console.error(error);
-      }
-      message.error(getBackendErrorMessage(error, fallbackMessage));
-    } finally {
-      submitInFlightRef.current = false;
-      setSubmitting(false);
-    }
+    });
   }, [
     autoPublishOnCreate,
     canManage,
@@ -324,6 +307,7 @@ export function BrandSavePageClient({
     onSubmitted,
     previewValues,
     requestMode,
+    runSubmit,
     submissionMode,
   ]);
 
