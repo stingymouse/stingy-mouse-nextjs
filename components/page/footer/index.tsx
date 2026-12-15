@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
+import { AppVersionIndicator } from "@/components/page/footer/app-version-indicator";
 import { useLocale } from "@/components/providers/locale-provider";
 import { useTheme } from "@/components/providers/theme-provider";
 import { getAppMessages } from "@/i18n/get-app-messages";
@@ -154,6 +155,7 @@ export default function GlobalFooter() {
             </div>
           </div>
 
+          <AppVersionIndicator />
           <p className="text-xs text-[#9ec7c9]">
             {messages.footer.copyright}
           </p>
