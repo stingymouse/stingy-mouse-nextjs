@@ -74,4 +74,34 @@ describe("EmojiTextArea", () => {
       }),
     );
   });
+
+  it("filters the panel by keyword and shows the empty state", () => {
+    render(<EmojiTextArea value="" onValueChange={vi.fn()} placeholder="Write" />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Insert emoji" }));
+    expect(screen.getByRole("dialog", { name: "Insert emoji" })).toBeTruthy();
+    expect(screen.getAllByRole("button", { name: "thumbs-up" }).length).toBeGreaterThan(0);
+
+    fireEvent.change(screen.getByLabelText("Search emoji"), {
+      target: { value: "shipping" },
+    });
+    expect(screen.queryByRole("button", { name: "thumbs-up" })).toBeNull();
+    expect(screen.getByRole("button", { name: "package" })).toBeTruthy();
+
+    fireEvent.change(screen.getByLabelText("Search emoji"), {
+      target: { value: "zzzzz" },
+    });
+    expect(screen.getByText("No emojis match")).toBeTruthy();
+  });
+
+  it("closes the panel on outside click without picking", () => {
+    const onValueChange = vi.fn();
+    render(<EmojiTextArea value="" onValueChange={onValueChange} placeholder="Write" />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Insert emoji" }));
+    fireEvent.mouseDown(document.body);
+
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(onValueChange).not.toHaveBeenCalled();
+  });
 });
