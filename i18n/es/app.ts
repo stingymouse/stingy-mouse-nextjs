@@ -101,8 +101,51 @@ export const appEs = {
     eyebrow: "Políticas",
     title: "Política de privacidad",
     description:
-      "Una versión nativa y legible del documento de privacidad de StingyMouse. Reemplaza la antigua página estática incrustada con un diseño más fácil de recorrer en escritorio y móvil.",
-    updatedAt: "17 de junio de 2021",
+      "Cómo StingyMouse recopila, usa, comparte y protege tu información en el sitio y sus funciones.",
+    updatedAt: "15 de diciembre de 2026",
+    collectionTitle: "Información que recopilamos",
+    collectionBody:
+      "Recopilamos la mínima información necesaria para operar StingyMouse: los datos de tu cuenta al registrarte, el contenido que publicas y datos básicos de uso que mantienen el sitio seguro y funcional.",
+    collectionList: [
+      "Información de la cuenta como tu correo, nombre visible y proveedor de inicio de sesión.",
+      "Contenido que envías, incluidas noticias, valoraciones, reseñas, comentarios y solicitudes de seguimiento.",
+      "Datos técnicos básicos como el tipo de navegador y las páginas visitadas, usados para seguridad y mejora del producto.",
+    ],
+    useTitle: "Cómo usamos la información",
+    useBody:
+      "Tu información se usa para operar el servicio, no se vende a anunciantes. La usamos para:",
+    useList: [
+      "Proporcionar cuentas, alertas de precio, listas de seguimiento y otras funciones que actives.",
+      "Mostrar a otros miembros el contenido que hayas decidido compartir.",
+      "Vigilar abusos, aplicar nuestras condiciones y mantener el servicio confiable.",
+    ],
+    sharingTitle: "Compartición y divulgación",
+    sharingBody:
+      "No vendemos tu información personal. Solo compartimos datos con proveedores que nos ayudan a operar el sitio (como alojamiento y autenticación), cuando la ley lo exige, o para proteger nuestros derechos y los de los usuarios.",
+    retentionTitle: "Conservación de datos",
+    retentionBody:
+      "Conservamos tu cuenta y tu contenido mientras tu cuenta esté activa. Puedes solicitar la eliminación de tu cuenta y su contenido contactándonos, salvo los registros limitados que debemos conservar por motivos legales o de seguridad.",
+    rightsTitle: "Tus derechos",
+    rightsBody:
+      "Dependiendo de donde vivas, puedes tener derecho a acceder, corregir o eliminar tu información personal. Puedes ejercerlos directamente en el sitio o contactándonos:",
+    rightsList: [
+      "Accede y edita tu perfil y preferencias en cualquier momento.",
+      "Elimina el contenido que hayas publicado en tu cuenta.",
+      "Solicita la eliminación de tu cuenta desde la página Contáctanos.",
+      "Desactiva las cookies no esenciales desde la configuración de tu navegador.",
+    ],
+    securityTitle: "Seguridad",
+    securityBody:
+      "Usamos medidas estándar del sector como conexiones cifradas (HTTPS), autenticación gestionada y controles de acceso. Ningún sistema es perfectamente seguro, por lo que recomendamos contraseñas fuertes y únicas.",
+    childrenTitle: "Privacidad de los menores",
+    childrenBody:
+      "StingyMouse no está dirigido a menores de 13 años y no recopilamos conscientemente su información personal. Si crees que un menor nos ha dado datos, contáctanos para que podamos eliminarlos.",
+    changesTitle: "Cambios en esta política",
+    changesBody:
+      "Podemos actualizar esta política a medida que evoluciona el producto. Los cambios importantes se reflejarán en la fecha de actualización de arriba, y el uso continuado del servicio implica aceptar la política revisada.",
+    contactTitle: "Contacto",
+    contactBody:
+      "¿Preguntas sobre privacidad? Escríbenos desde la página Contáctanos y responderemos lo antes posible.",
   },
   cookies: {
     eyebrow: "Políticas",

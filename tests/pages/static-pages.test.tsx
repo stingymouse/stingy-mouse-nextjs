@@ -33,10 +33,6 @@ vi.mock("@/i18n/get-request-locale", () => ({
   getRequestLocale: vi.fn(async () => "en" as const),
 }));
 
-vi.mock("@/lib/policy-docs", () => ({
-  loadStaticPolicyHtml: vi.fn(async () => "<p>Mock policy document content</p>"),
-}));
-
 import { LocaleProvider } from "@/components/providers/locale-provider";
 import { ThemeProvider } from "@/components/providers/theme-provider";
 import AboutUsPage from "@/app/(static-shell)/about-us/page";
@@ -100,9 +96,16 @@ describe("Static shell pages", () => {
     ).toBeInTheDocument();
   });
 
-  it("renders /privacy page", async () => {
-    renderWithShell(await PrivacyPage());
+  it("renders /privacy page", () => {
+    renderWithShell(<PrivacyPage />);
     expect(screen.getByRole("heading", { name: /privacy policy/i })).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: /information we collect/i }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: /your rights/i }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/My Company/i)).not.toBeInTheDocument();
   });
 
   it("renders /terms page", () => {

@@ -17,14 +17,14 @@ import {
 } from "@ant-design/icons";
 import { useState } from "react";
 
-import { EChartsSurface } from "@/components/charts/echarts-surface";
+import { ModernChartSurface, type ModernChartOption } from "@/components/charts/modern-chart-surface";
 import { AppButtonLink } from "@/components/page/shared/app-button-link";
 import { EmptyStateCard } from "@/components/page/shared/empty-state-card";
 import { PageIntro } from "@/components/page/shared/page-intro";
 import { useLocale } from "@/components/providers/locale-provider";
 import { getAppMessages } from "@/i18n/get-app-messages";
 import { getIntlLocale, type SupportedLocale } from "@/i18n/locale";
-import { CHART_COLOR_SEQUENCE, STINGYMOUSE_PALETTE } from "@/lib/theme-tokens";
+
 import {
   type EntityRecord,
   type HomeDashboardData,
@@ -196,12 +196,12 @@ function buildCompactPieLabel(title: string) {
 
 function buildPopularPieOption(
   items: EntityRecord[],
-  locale: SupportedLocale,
+  _locale: SupportedLocale,
   messages: {
     fallbackItem: string;
     viewsSuffix: string;
   },
-) {
+): ModernChartOption | null {
   const ranked = sortByCount(items).slice(0, 10);
 
   if (!ranked.length) {
@@ -209,147 +209,49 @@ function buildPopularPieOption(
   }
 
   return {
-    color: [...CHART_COLOR_SEQUENCE],
-    tooltip: {
-      trigger: "item",
-      formatter: (params: {
-        data?: { fullName?: string; value?: number };
-        name?: string;
-        value?: number;
-      }) => {
-        const label = params.data?.fullName ?? params.name ?? messages.fallbackItem;
-        const value =
-          typeof params.data?.value === "number"
-            ? params.data.value
-            : typeof params.value === "number"
-              ? params.value
-              : 0;
-
-        return `<strong>${label}</strong><br/>${value.toLocaleString(locale)} ${messages.viewsSuffix}`;
-      },
-    },
-    series: [
-      {
-        type: "pie",
-        left: 0,
-        right: 0,
-        top: 0,
-        bottom: 0,
-        radius: ["36%", "62%"],
-        center: ["50%", "50%"],
-        avoidLabelOverlap: true,
-        minShowLabelAngle: 0,
-        itemStyle: {
-          borderColor: "#ffffff",
-          borderWidth: 2,
-          borderRadius: 4,
-        },
-        label: {
-          position: "outer",
-          alignTo: "edge",
-          edgeDistance: 4,
-          bleedMargin: 6,
-          distanceToLabelLine: 6,
-          width: 112,
-          overflow: "break",
-          lineHeight: 16,
-          fontSize: 11,
-          color: "#345158",
-        },
-        labelLine: {
-          length: 24,
-          length2: 24,
-          maxSurfaceAngle: 80,
-          smooth: 0.15,
-        },
-        labelLayout: {
-          hideOverlap: true,
-          moveOverlap: "shiftY",
-        },
-        data: ranked.map((item) => ({
-          name: buildCompactPieLabel(resolveEntityTitle(item, messages.fallbackItem)),
-          fullName: resolveEntityTitle(item, messages.fallbackItem),
-          value: toNumber(item.count),
-          entity: item,
-        })),
-      },
-    ],
+    chart: "pie",
+    innerRadius: 0.58,
+    data: ranked.map((item, index) => ({
+      id: resolveEntityId(item, `popular-item-${index}`),
+      label: buildCompactPieLabel(resolveEntityTitle(item, messages.fallbackItem)),
+      fullName: resolveEntityTitle(item, messages.fallbackItem),
+      value: toNumber(item.count),
+      entity: item,
+    })),
   };
 }
 
 function buildPopularBarOption(
   _title: string,
   items: EntityRecord[],
-  locale: SupportedLocale,
+  _locale: SupportedLocale,
   messages: {
     fallbackEntity: string;
     viewsSuffix: string;
   },
-) {
+): ModernChartOption | null {
   const ranked = sortByCount(items).slice(0, 8);
 
   if (!ranked.length) {
     return null;
   }
 
-  const ordered = [...ranked].reverse();
-
   return {
-    tooltip: {
-      trigger: "axis",
-      axisPointer: { type: "shadow" },
-      formatter: (params: Array<{ data: { value: number; entity: EntityRecord } }>) => {
-        const first = params[0];
-        const entity = first?.data.entity;
-        if (!entity) {
-          return "";
-        }
-        const rating = toRating(entity.rating);
-        return [
-          `<strong>${resolveEntityTitle(entity, messages.fallbackEntity)}</strong>`,
-          `${first.data.value.toLocaleString(locale)} ${messages.viewsSuffix}`,
-          rating !== null ? `Rating: ${rating.toFixed(2)}` : null,
-        ]
-          .filter(Boolean)
-          .join("<br/>");
-      },
-    },
-    grid: { top: 8, right: 20, bottom: 20, left: 108, containLabel: false },
-    xAxis: {
-      type: "value",
-      axisLabel: { color: "#536d73", fontSize: 11 },
-      splitLine: { lineStyle: { color: "#e5f0f0" } },
-    },
-    yAxis: {
-      type: "category",
-      data: ordered.map((item) => {
-        const label = resolveEntityTitle(item, messages.fallbackEntity);
-        return label.length > 16 ? `${label.slice(0, 15)}…` : label;
-      }),
-      axisLabel: { color: "#345158", fontSize: 12, fontWeight: 500 },
-      axisTick: { show: false },
-      axisLine: { lineStyle: { color: "#d5e4e5" } },
-    },
-    series: [
-      {
-        type: "bar",
-        barMaxWidth: 20,
-        data: ordered.map((item) => ({
-          value: toNumber(item.count),
-          entity: item,
-          name: resolveEntityTitle(item, messages.fallbackEntity),
-        })),
-        showBackground: true,
-        backgroundStyle: {
-          color: "rgba(0, 179, 179, 0.08)",
-          borderRadius: [0, 4, 4, 0],
-        },
-        itemStyle: {
-          color: STINGYMOUSE_PALETTE.brand500,
-          borderRadius: [0, 4, 4, 0],
-        },
-      },
-    ],
+    chart: "bar",
+    layout: "horizontal",
+    indexBy: "name",
+    keys: ["views"],
+    data: ranked.map((item) => {
+      const label = resolveEntityTitle(item, messages.fallbackEntity);
+      const rating = toRating(item.rating);
+
+      return {
+        name: label.length > 16 ? `${label.slice(0, 15)}…` : label,
+        views: toNumber(item.count),
+        rating: rating ?? 0,
+        entity: item,
+      };
+    }),
   };
 }
 
@@ -357,7 +259,7 @@ function buildInflationLineOption(
   series: EntityRecord[],
   percentMode: boolean,
   fallbackName: string,
-) {
+): ModernChartOption | null {
   const lines = series
     .map((entry) => {
       const result =
@@ -427,10 +329,7 @@ function buildInflationLineOption(
           typeof entry.name === "string" && entry.name.trim()
             ? entry.name.trim()
             : fallbackName,
-        type: "line",
-        smooth: true,
-        showSymbol: false,
-        data: values,
+        values,
       };
     })
     .filter(
@@ -438,10 +337,7 @@ function buildInflationLineOption(
         line,
       ): line is {
         name: string;
-        type: string;
-        smooth: boolean;
-        showSymbol: boolean;
-        data: Array<[string, number]>;
+        values: Array<[string, number]>;
       } => Boolean(line),
     );
 
@@ -450,33 +346,12 @@ function buildInflationLineOption(
   }
 
   return {
-    color: [...CHART_COLOR_SEQUENCE.slice(0, 4)],
-    tooltip: {
-      trigger: "axis",
-      valueFormatter: (value: number) =>
-        percentMode ? `${value.toFixed(2)}%` : value.toFixed(2),
-    },
-    legend: {
-      top: 0,
-      data: lines.map((line) => line.name),
-      textStyle: { color: "#536d73" },
-    },
-    grid: { top: "24%", right: 12, bottom: 24, left: 36 },
-    xAxis: {
-      type: "time",
-      axisLabel: { color: "#536d73" },
-      splitLine: { lineStyle: { color: "#edf5f5" } },
-    },
-    yAxis: {
-      type: "value",
-      scale: true,
-      axisLabel: {
-        color: "#536d73",
-        formatter: (value: number) => (percentMode ? `${value}%` : `${value}`),
-      },
-      splitLine: { lineStyle: { color: "#e5f0f0" } },
-    },
-    series: lines,
+    chart: "line",
+    data: lines.map((line) => ({
+      id: line.name,
+      data: line.values.map(([date, value]) => ({ x: date, y: value })),
+    })),
+    ...(percentMode ? { yTitle: "%" } : {}),
   };
 }
 
@@ -872,7 +747,7 @@ export function HomeAnalyticsSection({ data }: HomeAnalyticsSectionProps) {
           title={messages.itemPulse.title}
           description={messages.itemPulse.description}
         >
-          <EChartsSurface
+          <ModernChartSurface
             option={itemOption}
             height={320}
             emptyMessage={messages.itemPulse.noData}
@@ -923,7 +798,7 @@ export function HomeAnalyticsSection({ data }: HomeAnalyticsSectionProps) {
             </div>
           }
         >
-          <EChartsSurface
+          <ModernChartSurface
             option={entityTab === "brands" ? brandOption : siteOption}
             height={300}
             emptyMessage={
@@ -983,7 +858,7 @@ export function HomeAnalyticsSection({ data }: HomeAnalyticsSectionProps) {
             </div>
           }
         >
-          <EChartsSurface
+          <ModernChartSurface
             option={inflationOption}
             height={280}
             emptyMessage={messages.macroContext.noData}
