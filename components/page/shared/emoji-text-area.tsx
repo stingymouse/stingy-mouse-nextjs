@@ -15,6 +15,7 @@ type Props = Omit<TextAreaProps, "value" | "onChange" | "onBlur"> & {
   onChange?: TextAreaProps["onChange"];
   onValueChange?: (next: string) => void;
   onBlur?: TextAreaProps["onBlur"];
+  quickPickChars?: string[];
 };
 
 function makeSyntheticChangeEvent(value: string) {
@@ -91,6 +92,7 @@ export function EmojiTextArea({
   onChange,
   onValueChange,
   onBlur,
+  quickPickChars,
   ...rest
 }: Props) {
   const { locale } = useLocale();
@@ -162,34 +164,52 @@ export function EmojiTextArea({
   };
 
   return (
-    <div ref={wrapperRef} className="flex items-start gap-2">
-      <Input.TextArea
-        {...rest}
-        value={value}
-        onChange={(event) => {
-          onChange?.(event);
-          onValueChange?.(event.target.value);
-        }}
-        onBlur={handleBlur}
-      />
-      <div className="relative">
-        <button
-          type="button"
-          aria-label={messages.open}
-          aria-expanded={pickerOpen}
-          onClick={() => setPickerOpen((prev) => !prev)}
-          className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-[var(--sm-radius-sm)] border border-[var(--sm-border)] bg-[var(--sm-surface)] text-sm transition hover:border-[var(--sm-border-strong)] hover:bg-[var(--sm-surface-subtle)]"
-        >
-          <span aria-hidden="true">😀</span>
-        </button>
-        {pickerOpen ? (
-          <EmojiPickerPanel
-            query={query}
-            onQueryChange={setQuery}
-            onPick={handlePick}
-          />
-        ) : null}
+    <div ref={wrapperRef} className="flex flex-col gap-1.5">
+      <div className="flex items-start gap-2">
+        <Input.TextArea
+          {...rest}
+          value={value}
+          onChange={(event) => {
+            onChange?.(event);
+            onValueChange?.(event.target.value);
+          }}
+          onBlur={handleBlur}
+        />
+        <div className="relative">
+          <button
+            type="button"
+            aria-label={messages.open}
+            aria-expanded={pickerOpen}
+            onClick={() => setPickerOpen((prev) => !prev)}
+            className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-[var(--sm-radius-sm)] border border-[var(--sm-border)] bg-[var(--sm-surface)] text-sm transition hover:border-[var(--sm-border-strong)] hover:bg-[var(--sm-surface-subtle)]"
+          >
+            <span aria-hidden="true">😀</span>
+          </button>
+          {pickerOpen ? (
+            <EmojiPickerPanel
+              query={query}
+              onQueryChange={setQuery}
+              onPick={handlePick}
+            />
+          ) : null}
+        </div>
       </div>
+      {quickPickChars && quickPickChars.length > 0 ? (
+        <div className="flex flex-wrap gap-1">
+          {quickPickChars.map((char) => (
+            <button
+              key={char}
+              type="button"
+              title={char}
+              aria-label={messages.open}
+              onClick={() => handlePick(char)}
+              className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-[var(--sm-radius-xs)] border border-transparent text-base transition hover:border-[var(--sm-border)] hover:bg-[var(--sm-surface-subtle)]"
+            >
+              <span aria-hidden="true">{char}</span>
+            </button>
+          ))}
+        </div>
+      ) : null}
     </div>
   );
 }

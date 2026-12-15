@@ -107,4 +107,20 @@ describe("EmojiTextArea", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(onValueChange).not.toHaveBeenCalled();
   });
+
+  it("inserts quick-pick emoji at the caret", () => {
+    const onValueChange = vi.fn();
+    const { textarea } = renderTextArea({
+      value: "ab",
+      onValueChange,
+      quickPickChars: ["👍", "🔥"],
+    });
+
+    textarea.focus();
+    textarea.setSelectionRange(1, 1);
+
+    fireEvent.click(screen.getByTitle("🔥"));
+
+    expect(onValueChange).toHaveBeenCalledWith("a🔥b");
+  });
 });

@@ -585,6 +585,7 @@ export const appEs = {
       empty: "Aún no hay mensajes. Inicia la conversación a continuación.",
       placeholder: "Envía un mensaje a {name} (compatible con Markdown)",
       preview: "Vista previa",
+      draftRestored: "Borrador restaurado de tu última visita.",
       send: "Enviar",
     },
   },

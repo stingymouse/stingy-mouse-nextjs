@@ -584,6 +584,7 @@ export const appJa = {
       empty: "メッセージはまだありません。下から会話を始めましょう。",
       placeholder: "{name}へメッセージを送信（Markdown対応）",
       preview: "プレビュー",
+      draftRestored: "前回の訪問からの下書きを復元しました。",
       send: "送信",
     },
   },

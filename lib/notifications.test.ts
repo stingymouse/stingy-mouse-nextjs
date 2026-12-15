@@ -126,6 +126,14 @@ describe("notifications store", () => {
     expect(
       store.resolveNotificationHref({
         id: "1",
+        kind: "user",
+        entityId: "u-9",
+        title: "t",
+      }),
+    ).toBe("/user/u-9");
+    expect(
+      store.resolveNotificationHref({
+        id: "1",
         kind: "event",
         entityId: "e-1",
         title: "t",
