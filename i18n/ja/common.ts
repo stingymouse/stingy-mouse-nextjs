@@ -27,6 +27,11 @@ export const commonJa = {
     openUserSettings: "ユーザー設定を開く",
     openLogin: "ログイン画面を開く",
   },
+  notifications: {
+    badge: "新着通知 {count} 件",
+    title: "通知",
+    hoverHint: "通知にカーソルを合わせると削除され、クリックすると対象が開きます。",
+  },
   theme: {
     label: "テーマ",
     light: "ライト",
