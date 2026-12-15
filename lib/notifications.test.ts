@@ -1,0 +1,135 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+describe("notifications store", () => {
+  const originalBackendOrigin = process.env.NEXT_PUBLIC_BACKEND_ORIGIN;
+  const fetchMock = vi.fn();
+
+  beforeEach(() => {
+    vi.resetModules();
+    vi.stubGlobal("fetch", fetchMock);
+    window.localStorage.clear();
+    process.env.NEXT_PUBLIC_BACKEND_ORIGIN = "https://test-backend";
+  });
+
+  afterEach(() => {
+    process.env.NEXT_PUBLIC_BACKEND_ORIGIN = originalBackendOrigin;
+    vi.unstubAllGlobals();
+  });
+
+  async function loadStore() {
+    return await import("./notifications");
+  }
+
+  function jsonResponse(status: number, body: unknown) {
+    return {
+      ok: status >= 200 && status < 300,
+      status,
+      json: vi.fn().mockResolvedValue(body),
+    };
+  }
+
+  it("loads, normalizes, and exposes notifications with resolved hrefs", async () => {
+    fetchMock.mockResolvedValue(
+      jsonResponse(200, {
+        data: [
+          {
+            pkey: "n-1",
+            kind: "news",
+            entity_id: "e-1",
+            title: "New deal",
+            created_at: "2026-01-02T03:04:05Z",
+          },
+          { pkey: "bad", kind: "news" },
+        ],
+      }),
+    );
+    const store = await loadStore();
+
+    await store.ensureNotificationsLoaded();
+
+    const snapshot = store.getNotificationSnapshot();
+    expect(snapshot.loaded).toBe(true);
+    expect(snapshot.notifications).toHaveLength(1);
+    expect(store.resolveNotificationHref(snapshot.notifications[0])).toBe(
+      "/news-detail/e-1",
+    );
+    expect(store.selectVisibleNotifications(snapshot)).toHaveLength(1);
+  });
+
+  it("persists dismissals, filters them out, and reports the read mark", async () => {
+    fetchMock.mockResolvedValue(
+      jsonResponse(200, {
+        data: [
+          { pkey: "n-1", kind: "item", entity_id: "e-1", title: "Price drop" },
+          { pkey: "n-2", kind: "site", entity_id: "e-2", title: "New site" },
+        ],
+      }),
+    );
+    const store = await loadStore();
+    await store.ensureNotificationsLoaded();
+
+    store.dismissNotification("n-1");
+
+    expect(store.selectVisibleNotifications(store.getNotificationSnapshot())).toHaveLength(1);
+    expect(JSON.parse(window.localStorage.getItem("StingyMouse-notifications-read") ?? "[]")).toEqual([
+      "n-1",
+    ]);
+    await vi.waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith(
+        "https://test-backend/notification/read/n-1",
+        expect.objectContaining({ method: "PUT" }),
+      );
+    });
+  });
+
+  it("restores dismissed ids from localStorage on load", async () => {
+    window.localStorage.setItem(
+      "StingyMouse-notifications-read",
+      JSON.stringify(["n-2"]),
+    );
+    fetchMock.mockResolvedValue(
+      jsonResponse(200, {
+        data: [
+          { pkey: "n-1", kind: "item", entity_id: "e-1", title: "Price drop" },
+          { pkey: "n-2", kind: "site", entity_id: "e-2", title: "New site" },
+        ],
+      }),
+    );
+    const store = await loadStore();
+    await store.ensureNotificationsLoaded();
+
+    expect(store.selectVisibleNotifications(store.getNotificationSnapshot())).toHaveLength(1);
+  });
+
+  it("degrades to an empty list when the endpoint is unavailable", async () => {
+    fetchMock.mockResolvedValue(jsonResponse(501, {}));
+    const store = await loadStore();
+
+    await store.ensureNotificationsLoaded();
+
+    const snapshot = store.getNotificationSnapshot();
+    expect(snapshot.loaded).toBe(true);
+    expect(store.selectVisibleNotifications(snapshot)).toHaveLength(0);
+  });
+
+  it("maps known kinds to detail routes and rejects unknown ones", async () => {
+    const store = await loadStore();
+
+    expect(
+      store.resolveNotificationHref({
+        id: "1",
+        kind: "brand",
+        entityId: "b 1",
+        title: "t",
+      }),
+    ).toBe("/brand-detail/b%201");
+    expect(
+      store.resolveNotificationHref({
+        id: "1",
+        kind: "event",
+        entityId: "e-1",
+        title: "t",
+      }),
+    ).toBeNull();
+  });
+});

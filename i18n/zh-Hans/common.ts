@@ -27,6 +27,11 @@ export const commonZhHans = {
     openUserSettings: "打开用户设置",
     openLogin: "打开登录页",
   },
+  notifications: {
+    badge: "{count} 条新通知",
+    title: "通知",
+    hoverHint: "将鼠标悬停在通知上即可消失，点击可打开对应内容。",
+  },
   theme: {
     label: "外观",
     light: "浅色",

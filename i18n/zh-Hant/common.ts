@@ -27,6 +27,11 @@ export const commonZhHant = {
     openUserSettings: "開啟使用者設定",
     openLogin: "開啟登入頁",
   },
+  notifications: {
+    badge: "{count} 則新通知",
+    title: "通知",
+    hoverHint: "滑鼠移入通知即可消失，點擊則開啟對應內容。",
+  },
   theme: {
     label: "外觀",
     light: "淺色",
