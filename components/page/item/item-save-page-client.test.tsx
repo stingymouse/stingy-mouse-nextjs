@@ -2,6 +2,8 @@ import React from "react";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { BackendHttpError } from "@/lib/auth-backend-client";
+
 const {
   useAuthMock,
   useLocaleMock,
@@ -190,10 +192,16 @@ vi.mock("@/components/providers/locale-provider", () => ({
   useLocale: () => useLocaleMock(),
 }));
 
-vi.mock("@/lib/auth-backend-client", () => ({
-  fetchBackendWithAuth: (...args: unknown[]) => fetchBackendWithAuthMock(...args),
-  unwrapBackendData: (payload: unknown) => unwrapBackendDataMock(payload),
-}));
+vi.mock("@/lib/auth-backend-client", async () => {
+  const actual = await vi.importActual<typeof import("@/lib/auth-backend-client")>(
+    "@/lib/auth-backend-client",
+  );
+  return {
+    ...actual,
+    fetchBackendWithAuth: (...args: unknown[]) => fetchBackendWithAuthMock(...args),
+    unwrapBackendData: (payload: unknown) => unwrapBackendDataMock(payload),
+  };
+});
 
 vi.mock("@/components/page/shared/page-intro", () => ({
   PageIntro: ({ title, description }: { title?: React.ReactNode; description?: React.ReactNode }) => (
@@ -735,5 +743,95 @@ describe("ItemSavePageClient", () => {
     await waitFor(() => {
       expect(messageErrorMock).toHaveBeenCalledWith(itemMessages.loadError);
     });
+  });
+
+  it("guards double submits and surfaces 4xx backend messages on item submit", async () => {
+    useAuthMock.mockReturnValue({
+      profile: { pkey: "mod-1", Permission: { type: "moderator" } },
+      loading: false,
+    });
+
+    fetchBackendWithAuthMock.mockImplementation(async (path: string) => {
+      if (path === "/brand/families/brand-1") {
+        return { data: [{ pkey: "fam-child", name: "MacBook Pro" }] };
+      }
+      if (path === "/item") {
+        return { data: { pkey: "item-created-1" } };
+      }
+      return { data: [] };
+    });
+
+    globalThis.fetch = vi.fn().mockResolvedValue({ ok: true, status: 200, statusText: "OK" });
+
+    render(<ItemSavePageClient initialType="item" />);
+    await waitFor(() => {
+      expect(screen.getByTestId("item-basics")).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "set-item-rating" }));
+    fireEvent.click(screen.getByRole("button", { name: "select-brand-1" }));
+    await waitFor(() => {
+      expect(screen.getByTestId("family-tree")).toHaveTextContent("MacBook Pro");
+    });
+    act(() => {
+      latestFormRef.current?.setFieldsValue({
+        name: "MacBook Pro 14",
+        year: 2026,
+        model: "M4",
+        brand: "brand-1",
+        family: "fam-child",
+      });
+    });
+    fireEvent.click(screen.getByRole("button", { name: "action-next" }));
+    await waitFor(() => {
+      expect(screen.getByTestId("item-preview")).toBeInTheDocument();
+    });
+
+    const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    // 4xx backend error: backend message shown, no console noise
+    fetchBackendWithAuthMock.mockRejectedValueOnce(
+      new BackendHttpError({
+        status: 400,
+        statusText: "Bad Request",
+        path: "/item",
+        payload: { message: "Name is taken" },
+      }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: itemMessages.actions.submit }));
+    await waitFor(() => {
+      expect(messageErrorMock).toHaveBeenCalledWith("Name is taken");
+    });
+    expect(consoleErrorSpy).not.toHaveBeenCalled();
+
+    // Double submit while a create is in flight: only one request goes out
+    const createCallsBefore = fetchBackendWithAuthMock.mock.calls.filter(
+      ([path]) => path === "/item",
+    ).length;
+    let releaseCreate: ((value: unknown) => void) | undefined;
+    fetchBackendWithAuthMock.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          releaseCreate = resolve;
+        }),
+    );
+    const submitButton = screen.getByRole("button", { name: itemMessages.actions.submit });
+    fireEvent.click(submitButton);
+    fireEvent.click(submitButton);
+    await waitFor(() => {
+      expect(releaseCreate).toBeDefined();
+    });
+    act(() => {
+      releaseCreate?.({ data: { pkey: "item-created-2" } });
+    });
+    await waitFor(() => {
+      expect(messageSuccessMock).toHaveBeenCalledWith(itemMessages.submitSuccess);
+    });
+    const createCallsAfter = fetchBackendWithAuthMock.mock.calls.filter(
+      ([path]) => path === "/item",
+    ).length;
+    expect(createCallsAfter).toBe(createCallsBefore + 1);
+
+    consoleErrorSpy.mockRestore();
   });
 });

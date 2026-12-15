@@ -28,7 +28,11 @@ import {
 import { useAuth } from "@/components/providers/auth-provider";
 import { useLocale } from "@/components/providers/locale-provider";
 import { getAppMessages } from "@/i18n/get-app-messages";
-import { fetchBackendWithAuth, unwrapBackendData } from "@/lib/auth-backend-client";
+import {
+  fetchBackendWithAuth,
+  unwrapBackendData,
+} from "@/lib/auth-backend-client";
+import { reportSubmitError } from "@/lib/report-submit-error";
 import {
   buildPreviewImageUrls,
   toRemoteUploadFile,
@@ -359,6 +363,7 @@ export function ItemSavePageClient({
   const [familyOptions, setFamilyOptions] = React.useState<FamilyRecord[]>([]);
   const [mediaFiles, setMediaFiles] = React.useState<UploadFile[]>([]);
   const [previewValues, setPreviewValues] = React.useState<ItemFormValues | null>(null);
+  const submitInFlightRef = React.useRef(false);
   const [submittedItemId, setSubmittedItemId] = React.useState<string | null>(null);
   const [initialDescriptionState, setInitialDescriptionState] = React.useState({
     html: "",
@@ -667,19 +672,27 @@ export function ItemSavePageClient({
   }, [initialDescriptionState.html, initialDescriptionState.text, isEditing]);
 
   const handleNext = React.useCallback(async () => {
-    await form.validateFields();
-    setPreviewValues(form.getFieldsValue(true) as ItemFormValues);
-    setCurrentStep(1);
+    try {
+      await form.validateFields();
+      setPreviewValues(form.getFieldsValue(true) as ItemFormValues);
+      setCurrentStep(1);
+    } catch {
+      // antd renders per-field validation errors inline; nothing else to do.
+    }
   }, [form]);
 
   const handleSubmit = React.useCallback(async () => {
-    const values = previewValues ?? ((await form.validateFields(), form.getFieldsValue(true)) as ItemFormValues);
-    const normalizedName = sanitizeString(values.name);
-    const normalizedModel = sanitizeString(values.model);
-    const normalizedDescription = sanitizeString(values.description);
+    if (submitInFlightRef.current) {
+      return;
+    }
+    submitInFlightRef.current = true;
     setSubmitting(true);
 
     try {
+      const values = previewValues ?? ((await form.validateFields(), form.getFieldsValue(true)) as ItemFormValues);
+      const normalizedName = sanitizeString(values.name);
+      const normalizedModel = sanitizeString(values.model);
+      const normalizedDescription = sanitizeString(values.description);
       const images = await uploadLocalImages();
       const payload: Record<string, unknown> = {
         name: normalizedName,
@@ -757,9 +770,9 @@ export function ItemSavePageClient({
       }
       setCurrentStep(2);
     } catch (error) {
-      console.error(error);
-      message.error(messages.submitError);
+      reportSubmitError(error, message, messages.submitError);
     } finally {
+      submitInFlightRef.current = false;
       setSubmitting(false);
     }
   }, [

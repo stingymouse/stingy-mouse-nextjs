@@ -550,6 +550,8 @@ export const appJa = {
       starts: "開始:",
       ends: "終了:",
       postedBy: "投稿者:",
+      relatedDeals: "関連するセール",
+      dealItem: "アイテムを見る",
       empty: "イベントを選択すると詳細を確認できます。",
       unknownUser: "不明",
     },

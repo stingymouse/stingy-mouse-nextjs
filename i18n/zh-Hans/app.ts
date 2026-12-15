@@ -548,6 +548,8 @@ export const appZhHans = {
       starts: "开始：",
       ends: "结束：",
       postedBy: "发布者：",
+      relatedDeals: "相关优惠",
+      dealItem: "查看商品",
       empty: "选择一个活动以查看更多详情。",
       unknownUser: "未知",
     },
