@@ -187,6 +187,21 @@ vi.mock("antd", () => {
         {checked ? "on" : "off"}
       </button>
     ),
+    Popconfirm: ({
+      onConfirm,
+      children,
+    }: {
+      title?: React.ReactNode;
+      onConfirm?: () => void;
+      children?: React.ReactNode;
+    }) => (
+      <span>
+        {children}
+        <button type="button" aria-label="confirm" onClick={() => onConfirm?.()}>
+          confirm
+        </button>
+      </span>
+    ),
     Table,
     Tabs: ({
       activeKey,
@@ -618,5 +633,141 @@ describe("AdminPageClient", () => {
       expect(messageErrorMock).toHaveBeenCalledWith("We couldn't load users.");
       expect(messageErrorMock).toHaveBeenCalledWith("We couldn't load permission options.");
     });
+  });
+
+  it("shows who submitted unpublished news and items", async () => {
+    useAuthMock.mockReturnValue({
+      profile: { pkey: "admin-1", Permission: { type: "admin" } },
+      loading: false,
+    });
+
+    fetchBackendWithAuthMock.mockImplementation(async (path: string) => {
+      if (path === "/news/list-unpublished") {
+        return {
+          data: [
+            {
+              pkey: "news-1",
+              title: "Great deal",
+              created_at: "2026-02-01T10:00:00.000Z",
+              User_News_user_idToUser: { name: "Casey", email: "casey@example.com" },
+            },
+          ],
+        };
+      }
+      if (path === "/item/list-unpublished") {
+        return {
+          data: [
+            {
+              pkey: "item-1",
+              name: "Toy",
+              created_at: "2026-02-02T10:00:00.000Z",
+              User_Item_user_idToUser: { email: "dana@example.com" },
+            },
+          ],
+        };
+      }
+      return { data: {} };
+    });
+
+    render(<AdminPageClient initialTab="news" />);
+
+    await waitFor(() => {
+      expect(screen.getByText("Casey")).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Reviewing Items" }));
+
+    await waitFor(() => {
+      expect(screen.getByText("Submitted by dana@example.com")).toBeInTheDocument();
+    });
+  });
+
+  it("lists brands and sites for admins and deletes through the cascade endpoints", async () => {
+    useAuthMock.mockReturnValue({
+      profile: { pkey: "admin-1", Permission: { type: "admin" } },
+      loading: false,
+    });
+
+    fetchBackendWithAuthMock.mockImplementation(async (path: string) => {
+      if (path === "/brand/list") {
+        return {
+          data: [
+            { pkey: "brand-1", name: "Nike", created_at: "2026-01-01T00:00:00.000Z" },
+          ],
+        };
+      }
+      if (path === "/site/list") {
+        return {
+          data: [
+            { pkey: "site-1", name: "Acme", created_at: "2026-01-02T00:00:00.000Z" },
+          ],
+        };
+      }
+      return { data: { deleted: true } };
+    });
+
+    render(<AdminPageClient initialTab="catalog" />);
+
+    await waitFor(() => {
+      expect(fetchBackendWithAuthMock).toHaveBeenCalledWith(
+        "/brand/list",
+        expect.objectContaining({ method: "POST" }),
+      );
+      expect(screen.getByText("Nike")).toBeInTheDocument();
+      expect(screen.getByText("Acme")).toBeInTheDocument();
+    });
+
+    const confirmButtons = screen.getAllByRole("button", { name: "confirm" });
+    act(() => {
+      fireEvent.click(confirmButtons[0]);
+    });
+
+    await waitFor(() => {
+      expect(fetchBackendWithAuthMock).toHaveBeenCalledWith("/admin/delete-brand/brand-1");
+      expect(messageSuccessMock).toHaveBeenCalledWith("Brand deleted.");
+    });
+
+    await waitFor(() => {
+      expect(screen.getAllByRole("button", { name: "confirm" })).toHaveLength(2);
+    });
+    act(() => {
+      fireEvent.click(screen.getAllByRole("button", { name: "confirm" })[1]);
+    });
+
+    await waitFor(() => {
+      expect(fetchBackendWithAuthMock).toHaveBeenCalledWith("/admin/delete-site/site-1");
+      expect(messageSuccessMock).toHaveBeenCalledWith("Site deleted.");
+    });
+  });
+
+  it("reports a load failure for the brands and sites tab", async () => {
+    useAuthMock.mockReturnValue({
+      profile: { pkey: "admin-1", Permission: { type: "admin" } },
+      loading: false,
+    });
+    fetchBackendWithAuthMock.mockRejectedValue(new Error("offline"));
+
+    render(<AdminPageClient initialTab="catalog" />);
+
+    await waitFor(() => {
+      expect(messageErrorMock).toHaveBeenCalledWith("We couldn't load brands and sites.");
+    });
+    expect(screen.getByText("No brands.")).toBeInTheDocument();
+    expect(screen.getByText("No sites.")).toBeInTheDocument();
+  });
+
+  it("hides the catalog tab from moderators", async () => {
+    useAuthMock.mockReturnValue({
+      profile: { pkey: "mod-1", Permission: { type: "moderator" } },
+      loading: false,
+    });
+    fetchBackendWithAuthMock.mockResolvedValue({ data: [] });
+
+    render(<AdminPageClient initialTab="news" />);
+
+    await waitFor(() => {
+      expect(fetchBackendWithAuthMock).toHaveBeenCalled();
+    });
+    expect(screen.queryByRole("button", { name: "Brands & Sites" })).toBeNull();
   });
 });

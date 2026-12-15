@@ -1,5 +1,7 @@
+import { notFound } from "next/navigation";
+
 import { UserProfilePage } from "@/components/page/user/user-profile-page";
-import { getUserDetail } from "@/lib/stingy-mouse-api";
+import { getUserDetailOrThrow } from "@/lib/stingy-mouse-api";
 
 type Props = {
   params: Promise<{ userUuid: string }>;
@@ -7,7 +9,11 @@ type Props = {
 
 export default async function UserPage({ params }: Props) {
   const { userUuid } = await params;
-  const user = await getUserDetail(userUuid);
+  const user = await getUserDetailOrThrow(userUuid);
+
+  if (!user) {
+    notFound();
+  }
 
   return <UserProfilePage userId={userUuid} user={user} />;
 }

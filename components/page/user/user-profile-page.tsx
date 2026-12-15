@@ -4,6 +4,7 @@ import React from "react";
 import { Statistic, Tooltip } from "antd";
 
 import { UserDirectMessagePanel } from "@/components/page/user/user-direct-message-panel";
+import { UserNotificationsPanel } from "@/components/page/user/user-notifications-panel";
 import { useAuth } from "@/components/providers/auth-provider";
 import { useLocale } from "@/components/providers/locale-provider";
 import { PageIntro } from "@/components/page/shared/page-intro";
@@ -96,6 +97,12 @@ export function UserProfilePage({ userId, user }: UserProfilePageProps) {
     <section className="space-y-8">
       <PageIntro
         title={<span className="block -mt-1 text-[1.6rem] sm:text-[1.85rem]">{appMessages.title}</span>}
+      />
+
+      <UserNotificationsPanel
+        enabled={
+          typeof auth.profile?.pkey === "string" && auth.profile.pkey === userId
+        }
       />
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">

@@ -241,6 +241,20 @@ async function fetchFromBackend<T>(path: string, init?: RequestInit) {
   }
 }
 
+async function fetchFromBackendStrict<T>(path: string, init?: RequestInit) {
+  if (!backendOrigin) {
+    return null;
+  }
+
+  const response = await fetch(`${backendOrigin}${path}`, withDefaultHeaders(init));
+
+  if (!response.ok) {
+    throw new Error(`StingyMouse backend responded with ${response.status} for ${path}`);
+  }
+
+  return (await response.json()) as T;
+}
+
 function unwrapData<T>(payload: T | ApiEnvelope<T> | null) {
   if (!payload) {
     return null;
@@ -1051,6 +1065,14 @@ export async function getEventDetail(id: string) {
 
 export async function getUserDetail(id: string) {
   const response = await fetchFromBackend<ApiEnvelope<EntityRecord> | EntityRecord>(
+    `/user/detail/${id}`,
+  );
+
+  return unwrapData(response);
+}
+
+export async function getUserDetailOrThrow(id: string) {
+  const response = await fetchFromBackendStrict<ApiEnvelope<EntityRecord> | EntityRecord>(
     `/user/detail/${id}`,
   );
 

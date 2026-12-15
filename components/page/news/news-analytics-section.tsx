@@ -6,8 +6,7 @@ import { useRouter } from "next/navigation";
 import { Checkbox, Tooltip } from "antd";
 import { ReactNode, useState } from "react";
 
-import { EChartsSurface } from "@/components/charts/echarts-surface";
-import { renderEntityPricingTooltipCard } from "@/components/page/shared/entity-pricing-tooltip-card";
+import { ModernChartSurface, type ModernChartOption, type ModernChartScatterSeries } from "@/components/charts/modern-chart-surface";
 import { useLocale } from "@/components/providers/locale-provider";
 import { getNewsDetailMessages } from "@/i18n/get-news-detail-messages";
 import { getIntlLocale } from "@/i18n/locale";
@@ -21,18 +20,12 @@ import {
   buildPricingHistoryEntries,
   buildPricingPredictionSeries,
   buildRecentNewsPoints,
-  formatCurrency,
   getComparisonGuidance,
   getNestedEntity,
   getRatingIconPath,
   readAverageRating,
-  readConditionLabel,
-  readDateValue,
-  readNumberValue,
   readRatingCount,
-  readSiteLabel,
   readTopExperiences,
-  resolveEntityTitleOrFallback,
 } from "./news-analytics-section.helpers";
 
 type NewsAnalyticsSectionProps = {
@@ -66,151 +59,29 @@ function AnalyticsCardHeader({
   );
 }
 
-function buildPricingTooltip(itemName: string, record: EntityRecord, locale: string, unknownDateLabel: string) {
-  const siteLabel = readSiteLabel(record);
-  const title = typeof record.title === "string" ? record.title : itemName;
-  const subtitle = `${siteLabel} - ${itemName}`;
-  const ratingValue =
-    record.rating && typeof record.rating === "object"
-      ? readAverageRating(record.rating as Record<string, unknown>) ?? 0
-      : 0;
-  const ratingCount =
-    record.rating && typeof record.rating === "object"
-      ? readRatingCount(record.rating as Record<string, unknown>)
-      : 0;
-  const conditionLabel = readConditionLabel(record);
-  const price = readNumberValue(record, "price");
-  const shipping = readNumberValue(record, "shipping");
-  const incentive = readNumberValue(record, "incentive_amount");
-  const total = price + shipping - incentive;
-  const date = readDateValue(record, "start_time", "created_at");
-  const dateLabel = date
-    ? new Intl.DateTimeFormat(getIntlLocale(locale), {
-        month: "long",
-        day: "numeric",
-        year: "numeric",
-      }).format(new Date(date))
-    : unknownDateLabel;
 
-  return renderEntityPricingTooltipCard({
-    title: `[${siteLabel}] - ${title}`,
-    subtitle,
-    ratingIconPath: getRatingIconPath(ratingValue),
-    ratingValue: ratingValue.toFixed(0),
-    ratingCount,
-    conditionLabel,
-    priceLabel: formatCurrency(price),
-    shippingLabel: formatCurrency(shipping),
-    incentiveLabel: formatCurrency(-incentive),
-    totalLabel: formatCurrency(total),
-    dateLabel,
-  });
-}
 
-function buildRecentNewsTooltip(record: EntityRecord, fallbackItemName: string, locale: string, unknownDateLabel: string) {
-  const item =
-    typeof record.Item === "object" && record.Item ? (record.Item as EntityRecord) : null;
-  const nextItemName = resolveEntityTitleOrFallback(item, fallbackItemName);
-  return buildPricingTooltip(nextItemName, record, locale, unknownDateLabel);
-}
+
 
 function buildRatingComparisonOption(
   itemName: string,
   siteName: string,
   analytics: NewsAnalyticsBundle,
-) {
+): ModernChartOption | null {
   const itemRating = readAverageRating(analytics.itemStats);
   const siteRating = readAverageRating(analytics.siteStats);
-  const itemCount = readRatingCount(analytics.itemStats);
-  const siteCount = readRatingCount(analytics.siteStats);
 
   if (!itemRating && !siteRating) {
     return null;
   }
 
   return {
-    color: ["#5c78d6", "#84c65a"],
-    tooltip: { show: false },
-    series: [
-      {
-        type: "gauge",
-        min: 0,
-        max: 5,
-        startAngle: 90,
-        endAngle: -270,
-        center: ["50%", "54%"],
-        radius: "88%",
-        pointer: { show: false },
-        axisTick: { show: false },
-        splitLine: { show: false },
-        axisLabel: { show: false },
-        progress: {
-          show: true,
-          overlap: false,
-          roundCap: true,
-          clip: false,
-          width: 18,
-          itemStyle: {
-            borderWidth: 1,
-            borderColor: "#4a5568",
-          },
-        },
-        axisLine: {
-          lineStyle: {
-            width: 42,
-            color: [[1, "#dfe5f4"]],
-          },
-        },
-        detail: {
-          show: true,
-          color: "#0f172a",
-          fontSize: 13,
-          formatter: (value: number) => value.toFixed(2),
-          rich: {
-            ratingIcon: {
-              width: 30,
-              height: 30,
-              align: "center",
-              backgroundColor: {
-                image: "/assets/theme-mouse/score/c4.svg",
-              },
-            },
-          },
-        },
-        title: {
-          fontSize: 13,
-          color: "#5b6470",
-          width: 124,
-          overflow: "truncate",
-          backgroundColor: "#e8edf7",
-          borderRadius: 4,
-          padding: [4, 8],
-        },
-        data: [
-          {
-            value: itemRating ?? 0,
-            name: itemName,
-            title: {
-              offsetCenter: ["0%", "-24%"],
-            },
-            detail: {
-              offsetCenter: ["0%", "-6%"],
-              formatter: `{ratingIcon|} ${(itemRating ?? 0).toFixed(2)} (${itemCount})`,
-            },
-          },
-          {
-            value: siteRating ?? 0,
-            name: siteName,
-            title: {
-              offsetCenter: ["0%", "16%"],
-            },
-            detail: {
-              offsetCenter: ["0%", "34%"],
-              formatter: `{ratingIcon|} ${(siteRating ?? 0).toFixed(2)} (${siteCount})`,
-            },
-          },
-        ],
-      },
+    chart: "gauge",
+    min: 0,
+    max: 5,
+    data: [
+      { value: Number((itemRating ?? 0).toFixed(2)), label: itemName },
+      { value: Number((siteRating ?? 0).toFixed(2)), label: siteName },
     ],
   };
 }
@@ -301,170 +172,51 @@ function ComparisonTooltipCard({
   );
 }
 
-function buildRecentNewsOption(records: EntityRecord[], fallbackItemName: string, locale: string, unknownDateLabel: string) {
-  const points = buildRecentNewsPoints(records, unknownDateLabel);
+function buildRecentNewsOption(
+  records: EntityRecord[],
+  locale: string,
+): ModernChartOption | null {
+  const points = buildRecentNewsPoints(records);
 
   if (!points.length) {
     return null;
   }
 
-  return {
-    grid: { top: 18, right: 18, bottom: 48, left: 62 },
-    tooltip: {
-      trigger: "item",
-      backgroundColor: "transparent",
-      borderWidth: 0,
-      padding: 0,
-      extraCssText: "box-shadow:none;",
-      formatter: (params: { data?: { entity?: EntityRecord } }) => {
-        const entity =
-          params.data &&
-          typeof params.data === "object" &&
-          "entity" in params.data
-            ? params.data.entity
-            : null;
+  const formatDate = (value: string) =>
+    new Intl.DateTimeFormat(getIntlLocale(locale), {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+    }).format(new Date(value));
 
-        return entity ? buildRecentNewsTooltip(entity, fallbackItemName, locale, unknownDateLabel) : "";
-      },
-    },
-    xAxis: {
-      type: "category",
-      data: points.map((entry) => entry.label),
-      axisLabel: {
-        color: "#64748b",
-        rotate: 20,
-        width: 140,
-        overflow: "truncate",
-        formatter: (value: string) =>
-          new Intl.DateTimeFormat(getIntlLocale(locale), {
-            month: "short",
-            day: "numeric",
-            year: "numeric",
-          }).format(new Date(value)),
-      },
-      axisTick: { show: false },
-    },
-    yAxis: {
-      type: "value",
-      min: 0,
-      max: 5,
-      interval: 1,
-      axisLabel: {
-        formatter: (value: number) => {
-          if (value === 1) return "{Rating1|}";
-          if (value === 2) return "{Rating2|}";
-          if (value === 3) return "{Rating3|}";
-          if (value === 4) return "{Rating4|}";
-          if (value === 5) return "{Rating5|}";
-          return "";
-        },
-        rich: {
-          Rating1: {
-            width: 42,
-            height: 42,
-            align: "left",
-            backgroundColor: { image: "/assets/theme-mouse/score/c1.svg" },
-          },
-          Rating2: {
-            width: 42,
-            height: 42,
-            align: "left",
-            backgroundColor: { image: "/assets/theme-mouse/score/c2.svg" },
-          },
-          Rating3: {
-            width: 42,
-            height: 42,
-            align: "left",
-            backgroundColor: { image: "/assets/theme-mouse/score/c3.svg" },
-          },
-          Rating4: {
-            width: 42,
-            height: 42,
-            align: "left",
-            backgroundColor: { image: "/assets/theme-mouse/score/c4.svg" },
-          },
-          Rating5: {
-            width: 42,
-            height: 42,
-            align: "left",
-            backgroundColor: { image: "/assets/theme-mouse/score/c5.svg" },
-          },
-        },
-      },
-      splitLine: { lineStyle: { color: "#e5f2f1" } },
-    },
-    series: [
-      {
-        type: "bar",
-        data: points.map((entry) => ({
-          value: 5,
-          label: entry.label,
-          entity: entry.entity,
-        })),
-        barGap: "-100%",
-        itemStyle: { color: "rgba(92,120,214,0.001)" },
-        emphasis: {
-          itemStyle: { color: "rgba(92,120,214,0.04)" },
-        },
-        z: 1,
-      },
-      {
-        type: "bar",
-        showBackground: true,
-        data: points.map((entry) => ({
-          value: entry.value,
-          label: entry.label,
-          entity: entry.entity,
-        })),
-        backgroundStyle: { color: "rgba(180, 180, 180, 0.2)" },
-        itemStyle: { color: "#5c78d6" },
-        label: {
-          show: true,
-          rotate: 90,
-          width: 200,
-          overflow: "truncate",
-          position: "insideBottom",
-          align: "left",
-          verticalAlign: "middle",
-          fontSize: 14,
-          distance: 15,
-          color: "#e7edff",
-          textBorderColor: "#4f69c2",
-          textBorderWidth: 2,
-          formatter: (params: { data?: { entity?: EntityRecord } }) => {
-            const entity =
-              params.data &&
-              typeof params.data === "object" &&
-              "entity" in params.data
-                ? params.data.entity
-                : null;
-            const item =
-              entity && typeof entity.Item === "object" && entity.Item
-                ? (entity.Item as EntityRecord)
-                : null;
-            return resolveEntityTitleOrFallback(item, fallbackItemName);
-          },
-        },
-        z: 2,
-      },
-    ],
+  return {
+    chart: "bar",
+    indexBy: "label",
+    keys: ["rating"],
+    yTitle: "Rating",
+    data: points.map((entry) => ({
+      label: formatDate(entry.label),
+      rating: entry.value,
+      entity: entry.entity,
+    })),
   };
 }
 
 function buildPricingOption(
-  itemName: string,
   records: EntityRecord[],
   showAverage: boolean,
   showPrediction: boolean,
-  locale: string,
-  unknownDateLabel: string,
   messages: ReturnType<typeof getNewsDetailMessages>,
-) {
+): ModernChartOption | null {
   const sorted = buildPricingHistoryEntries(records);
 
   if (!sorted.length) {
     return null;
   }
+
+  const firstDate = Date.parse(sorted[0].date);
+  const toDayOffset = (value: string) =>
+    Number(((Date.parse(value) - firstDate) / 86400000).toFixed(1));
 
   const averagePrice =
     sorted.reduce((sum, entry) => sum + entry.value, 0) / sorted.length;
@@ -478,110 +230,56 @@ function buildPricingOption(
   ];
   const groupedByVendor = new Map<
     string,
-    Array<{ value: [string | null, number]; entity: EntityRecord }>
+    Array<{ x: number; y: number; entity: EntityRecord }>
   >();
 
   for (const entry of sorted) {
     const current = groupedByVendor.get(entry.siteLabel) ?? [];
     current.push({
-      value: [entry.date, Number(entry.value.toFixed(2))],
+      x: toDayOffset(entry.date),
+      y: Number(entry.value.toFixed(2)),
       entity: entry.record,
     });
     groupedByVendor.set(entry.siteLabel, current);
   }
 
-  const prediction = showPrediction ? buildPricingPredictionSeries(sorted) : [];
-
-  const vendorSeries = Array.from(groupedByVendor.entries()).map(([siteLabel, data], index) => ({
-    name: siteLabel,
-    type: "scatter" as const,
-    symbolSize: 14,
+  const series: ModernChartScatterSeries[] = Array.from(
+    groupedByVendor.entries(),
+  ).map(([siteLabel, data], index) => ({
+    id: siteLabel,
+    color: vendorPalette[index % vendorPalette.length],
     data,
-    itemStyle: { color: vendorPalette[index % vendorPalette.length] },
   }));
 
-  return {
-    grid: { top: 18, right: 36, bottom: 64, left: 58 },
-    legend: {
-      bottom: 8,
-      icon: "circle",
-      itemWidth: 10,
-      itemHeight: 10,
-      textStyle: { color: "#475569" },
-    },
-    tooltip: {
-      trigger: "item",
-      backgroundColor: "transparent",
-      borderWidth: 0,
-      padding: 0,
-      extraCssText: "box-shadow:none;",
-      formatter: (params: { data?: { entity?: EntityRecord }; seriesType?: string }) => {
-        if (
-          params.seriesType !== "scatter" ||
-          !params.data ||
-          typeof params.data !== "object" ||
-          !("entity" in params.data) ||
-          !params.data.entity
-        ) {
-          return "";
-        }
+  if (showPrediction) {
+    const prediction = buildPricingPredictionSeries(sorted).map(([date, value]) => ({
+      x: toDayOffset(date),
+      y: Number(Number(value).toFixed(2)),
+    }));
+    if (prediction.length) {
+      series.push({ id: "Price Prediction", color: "#5aaee0", data: prediction });
+    }
+  }
 
-        return buildPricingTooltip(itemName, params.data.entity, locale, unknownDateLabel);
-      },
-    },
-    xAxis: {
-      type: "time",
-      axisLabel: { color: "#64748b" },
-      splitLine: { lineStyle: { color: "#eef7f6" } },
-    },
-    yAxis: {
-      type: "value",
-      axisLabel: {
-        color: "#64748b",
-        formatter: (value: number) => `$${value}`,
-      },
-      splitLine: { lineStyle: { color: "#e5f2f1" } },
-    },
-    series: [
-      ...vendorSeries,
-      ...(showAverage
-        ? [
+  return {
+    chart: "scatter",
+    data: series,
+    xTitle: "Days from first update",
+    yTitle: "$",
+    ...(showAverage
+      ? {
+          markers: [
             {
-              name: messages.analytics.averageLabel,
-              type: "line" as const,
-              data: [] as Array<[string, number]>,
-              symbol: "none",
-              lineStyle: { opacity: 0 },
-              emphasis: { disabled: true },
-              tooltip: { show: false },
-              markLine: {
-                silent: true,
-                symbol: ["none", "none"],
-                lineStyle: { color: "#8b909a", type: "dashed", width: 1.5 },
-                label: {
-                  show: true,
-                  color: "#4b5563",
-                  position: "insideEndTop",
-                  formatter: `${messages.analytics.averageLabel}: $${averagePrice.toFixed(0)}`,
-                },
-                data: [{ yAxis: Number(averagePrice.toFixed(2)) }],
-              },
-            },
-          ]
-        : []),
-      ...(prediction.length
-        ? [
-            {
-              name: "Price Prediction",
+              id: "average",
               type: "line",
-              data: prediction,
-              smooth: true,
-              symbol: "none",
-              lineStyle: { color: "#5aaee0", width: 2, type: "dashed" },
+              axis: "y",
+              value: Number(averagePrice.toFixed(2)),
+              label: `${messages.analytics.averageLabel}: $${averagePrice.toFixed(0)}`,
+              stroke: "#8b909a",
             },
-          ]
-        : []),
-    ],
+          ],
+        }
+      : {}),
   };
 }
 
@@ -603,14 +301,11 @@ export function NewsAnalyticsSection({
 
   const comparisonOption = buildRatingComparisonOption(itemName, siteName, analytics);
   const comparisonGuidance = getComparisonGuidance(analytics, messages);
-  const recentNewsOption = buildRecentNewsOption(analytics.recentSiteNews, itemName, locale, messages.analytics.unknownDate);
+  const recentNewsOption = buildRecentNewsOption(analytics.recentSiteNews, locale);
   const pricingOption = buildPricingOption(
-    itemName,
     analytics.pricingRecords,
     showAverage,
     showPrediction,
-    locale,
-    messages.analytics.unknownDate,
     messages,
   );
 
@@ -656,7 +351,7 @@ export function NewsAnalyticsSection({
           </div>
         </div>
         <div className="mt-5">
-          <EChartsSurface
+          <ModernChartSurface
             option={pricingOption}
             height={300}
             emptyMessage={messages.analytics.pricingEmpty}
@@ -703,7 +398,7 @@ export function NewsAnalyticsSection({
                 styles={{ container: { padding: 0, boxShadow: "none" } }}
               >
                 <div>
-                  <EChartsSurface
+                  <ModernChartSurface
                     option={comparisonOption}
                     height={300}
                     emptyMessage={messages.analytics.comparisonEmpty}
@@ -711,7 +406,7 @@ export function NewsAnalyticsSection({
                 </div>
               </Tooltip>
             ) : (
-              <EChartsSurface
+              <ModernChartSurface
                 option={comparisonOption}
                 height={300}
                 emptyMessage={messages.analytics.comparisonEmpty}
@@ -737,7 +432,7 @@ export function NewsAnalyticsSection({
             description={messages.analytics.recentDescription}
           />
           <div className="mt-5 flex-1">
-            <EChartsSurface
+            <ModernChartSurface
               option={recentNewsOption}
               height={300}
               emptyMessage={messages.analytics.recentEmpty}

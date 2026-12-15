@@ -124,6 +124,10 @@ vi.mock("@/lib/stingy-mouse-api", async (importOriginal) => {
       pkey: id,
       name: "Sample User",
     })),
+    getUserDetailOrThrow: vi.fn(async (id: string) => ({
+      pkey: id,
+      name: "Sample User",
+    })),
   };
 });
 
