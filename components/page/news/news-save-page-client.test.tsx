@@ -194,10 +194,16 @@ vi.mock("@/components/providers/locale-provider", () => ({
   useLocale: () => useLocaleMock(),
 }));
 
-vi.mock("@/lib/auth-backend-client", () => ({
-  fetchBackendWithAuth: (...args: unknown[]) => fetchBackendWithAuthMock(...args),
-  unwrapBackendData: (payload: unknown) => unwrapBackendDataMock(payload),
-}));
+vi.mock("@/lib/auth-backend-client", async () => {
+  const actual = await vi.importActual<typeof import("@/lib/auth-backend-client")>(
+    "@/lib/auth-backend-client",
+  );
+  return {
+    ...actual,
+    fetchBackendWithAuth: (...args: unknown[]) => fetchBackendWithAuthMock(...args),
+    unwrapBackendData: (payload: unknown) => unwrapBackendDataMock(payload),
+  };
+});
 
 vi.mock("@/components/page/shared/page-intro", () => ({
   PageIntro: ({ title, description }: { title?: React.ReactNode; description?: React.ReactNode }) => (

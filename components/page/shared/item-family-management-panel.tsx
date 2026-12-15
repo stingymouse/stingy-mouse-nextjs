@@ -214,6 +214,7 @@ export function ItemFamilyManagementPanel({
   const [form] = Form.useForm<FamilyFormValues>();
   const [editorOpen, setEditorOpen] = React.useState(false);
   const [submitting, setSubmitting] = React.useState(false);
+  const submitInFlightRef = React.useRef(false);
   const [deletingId, setDeletingId] = React.useState<string | null>(null);
   const [editingFamilyId, setEditingFamilyId] = React.useState<string | null>(null);
   const canManage = mode === "draft" ? Boolean(auth.profile) : canModerateEntities(auth.profile);
@@ -268,8 +269,20 @@ export function ItemFamilyManagementPanel({
   }, [form]);
 
   const handleSubmit = React.useCallback(async () => {
-    const values = await form.validateFields();
+    if (submitInFlightRef.current) {
+      return;
+    }
+
+    let values: FamilyFormValues;
+    try {
+      values = await form.validateFields();
+    } catch {
+      // antd renders per-field validation errors inline; nothing else to do.
+      return;
+    }
+
     const effectivePkey = editingFamilyId ?? null;
+    submitInFlightRef.current = true;
     setSubmitting(true);
 
     try {
@@ -307,6 +320,7 @@ export function ItemFamilyManagementPanel({
       }
       message.error(getBackendErrorMessage(error, "We couldn't save that product family."));
     } finally {
+      submitInFlightRef.current = false;
       setSubmitting(false);
     }
   }, [brandId, closeEditor, editingFamilyId, families, form, message, mode, onDraftFamiliesChange, router]);
