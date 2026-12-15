@@ -7,6 +7,7 @@ import {
   formatEventDate,
   formatMonthPath,
   isSameCalendarDay,
+  readEventRelatedDeals,
   readEventUser,
   startOfGrid,
 } from "./event-list-page.helpers";
@@ -74,5 +75,28 @@ describe("event-list-page helpers", () => {
       pkey: "user-1",
       name: "Alice",
     });
+  });
+
+  it("normalizes linked news with item info and skips invalid entries", () => {
+    expect(
+      readEventRelatedDeals({
+        News: [
+          { pkey: " news-1 ", title: " TV Deal ", Item: { pkey: "item-1", name: " TV " } },
+          { pkey: "", title: "Bad" },
+          { title: "No id" },
+          "junk",
+          { pkey: "news-2", title: "No item" },
+        ],
+      }),
+    ).toEqual([
+      { id: "news-1", title: "TV Deal", itemId: "item-1", itemName: "TV" },
+      { id: "news-2", title: "No item", itemId: null, itemName: null },
+    ]);
+  });
+
+  it("returns an empty list for missing or malformed News payloads", () => {
+    expect(readEventRelatedDeals(null)).toEqual([]);
+    expect(readEventRelatedDeals({ News: "nope" })).toEqual([]);
+    expect(readEventRelatedDeals({})).toEqual([]);
   });
 });

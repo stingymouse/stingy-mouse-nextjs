@@ -551,6 +551,8 @@ export const appEs = {
       starts: "Comienza:",
       ends: "Termina:",
       postedBy: "Publicado por:",
+      relatedDeals: "Ofertas relacionadas",
+      dealItem: "Ver artículo",
       empty: "Elige un evento para inspeccionarlo más de cerca.",
       unknownUser: "Desconocido",
     },
