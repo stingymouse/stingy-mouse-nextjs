@@ -289,51 +289,80 @@ vi.mock("antd", () => {
     onChange,
     options = [],
     disabled,
+    mode,
     filterOption,
     "data-field": dataField,
   }: {
-    value?: string;
-    onChange?: (val: string) => void;
+    value?: string | string[];
+    onChange?: (val: never) => void;
     options?: Array<{ label: string; value: string; searchText?: string }>;
     disabled?: boolean;
+    mode?: string;
     filterOption?: (input: string, option?: { label: string; value: string; searchText?: string }) => boolean;
     "data-field"?: string;
-  }) => (
-    <div>
-      <select
-        id={dataField}
-        data-testid={dataField ? `select-${dataField}` : undefined}
-        value={value ?? ""}
-        disabled={disabled}
-        onChange={(event) => onChange?.(event.target.value)}
-      >
-        {options.map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.label}
-          </option>
-        ))}
-      </select>
-      {filterOption ? (
-        <button
-          type="button"
-          data-testid={`filter-${dataField ?? "select"}`}
-          onClick={() => {
-            const la = options.find((opt) => opt.value === "America/Los_Angeles") ?? options[0];
-            selectFilterResults.push({
-              input: "los angeles",
-              matched: filterOption("los angeles", la),
-            });
-            selectFilterResults.push({
-              input: "nomatch",
-              matched: filterOption("zzz-no-match", la),
-            });
-          }}
+  }) => {
+    if (mode === "multiple") {
+      const selected = Array.isArray(value) ? value : [];
+      return (
+        <div data-testid={dataField ? `select-${dataField}` : undefined}>
+          {options.map((option) => (
+            <label key={option.value}>
+              <input
+                type="checkbox"
+                data-testid={`deal-option-${option.value}`}
+                checked={selected.includes(option.value)}
+                disabled={disabled}
+                onChange={(event) => {
+                  const next = event.target.checked
+                    ? [...selected, option.value]
+                    : selected.filter((entry) => entry !== option.value);
+                  onChange?.(next as never);
+                }}
+              />
+              {option.label}
+            </label>
+          ))}
+        </div>
+      );
+    }
+
+    return (
+      <div>
+        <select
+          id={dataField}
+          data-testid={dataField ? `select-${dataField}` : undefined}
+          value={typeof value === "string" ? value : ""}
+          disabled={disabled}
+          onChange={(event) => onChange?.(event.target.value as never)}
         >
-          run-filter
-        </button>
-      ) : null}
-    </div>
-  );
+          {options.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+        {filterOption ? (
+          <button
+            type="button"
+            data-testid={`filter-${dataField ?? "select"}`}
+            onClick={() => {
+              const la = options.find((opt) => opt.value === "America/Los_Angeles") ?? options[0];
+              selectFilterResults.push({
+                input: "los angeles",
+                matched: filterOption("los angeles", la),
+              });
+              selectFilterResults.push({
+                input: "nomatch",
+                matched: filterOption("zzz-no-match", la),
+              });
+            }}
+          >
+            run-filter
+          </button>
+        ) : null}
+      </div>
+    );
+  };
 
   const Switch = ({
     checked,
@@ -876,6 +905,96 @@ describe("EventCreatePanel", () => {
     expect(changeReqBody.title).toBe("Request to change: Existing Event");
     expect(changeReqBody.description).toContain("Event id: evt-99");
     expect(changeReqBody.description).toContain("Images: https://cdn.example.com/flyer.png");
+  });
+
+  it("syncs selected related deals through the links endpoint on update", async () => {
+    useAuthMock.mockReturnValue({ profile: moderatorProfile, loading: false });
+    fetchBackendWithAuthMock
+      .mockResolvedValueOnce({
+        data: {
+          pkey: "evt-77",
+          name: "Walmart Black Friday",
+          description: "Doorbusters",
+          event_type: "sale",
+          allday: true,
+          ignore_timezone: false,
+          tz: "America/New_York",
+          start_time: "2026-11-20",
+          end_time: "2026-11-30",
+          media: [],
+          News: [{ pkey: "news-1", title: "TV Deal" }],
+        },
+      })
+      .mockResolvedValueOnce({ data: [{ pkey: "news-2", title: "Laptop Deal" }] })
+      .mockResolvedValueOnce({});
+
+    render(<EventCreatePanel initialId="evt-77" />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId("input-name")).toHaveValue("Walmart Black Friday");
+    });
+
+    // Linked deals are pre-checked and recent deals are offered as extra options
+    await waitFor(() => {
+      expect(screen.getByTestId("deal-option-news-1")).toBeChecked();
+    });
+    expect(screen.getByTestId("deal-option-news-2")).not.toBeChecked();
+    fireEvent.click(screen.getByTestId("deal-option-news-2"));
+
+    fireEvent.click(screen.getByRole("button", { name: "Update event" }));
+
+    await waitFor(() => {
+      expect(fetchBackendWithAuthMock).toHaveBeenCalledWith(
+        "/event/evt-77/links",
+        expect.objectContaining({ method: "PUT" }),
+      );
+    });
+
+    const linksCall = fetchBackendWithAuthMock.mock.calls.find(
+      (call) => call[0] === "/event/evt-77/links",
+    );
+    expect(JSON.parse(String((linksCall?.[1] as RequestInit).body))).toEqual({
+      news_pkeys: ["news-1", "news-2"],
+    });
+    expect(messageSuccessMock).toHaveBeenCalledWith("Event updated.");
+  });
+
+  it("keeps the event save successful when deal linking fails", async () => {
+    useAuthMock.mockReturnValue({ profile: moderatorProfile, loading: false });
+    fetchBackendWithAuthMock
+      .mockResolvedValueOnce({
+        data: {
+          pkey: "evt-78",
+          name: "Target Deal Days",
+          description: "Big savings",
+          event_type: "sale",
+          allday: true,
+          ignore_timezone: false,
+          tz: "UTC",
+          start_time: "2026-10-08",
+          end_time: "2026-10-10",
+          media: [],
+          News: [],
+        },
+      })
+      .mockResolvedValueOnce({ data: [] })
+      .mockResolvedValueOnce({ pkey: "evt-78" })
+      .mockRejectedValueOnce(new Error("Links boom"));
+
+    render(<EventCreatePanel initialId="evt-78" />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId("input-name")).toHaveValue("Target Deal Days");
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Update event" }));
+
+    await waitFor(() => {
+      expect(messageSuccessMock).toHaveBeenCalledWith("Event updated.");
+    });
+    expect(messageErrorMock).toHaveBeenCalledWith(
+      "We couldn't link the selected deals to this event.",
+    );
   });
 
   it("shows an error toast when saving fails and handles fallback timezone lists", async () => {

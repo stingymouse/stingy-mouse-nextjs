@@ -29,6 +29,7 @@ import {
   formatEventDate,
   formatMonthPath,
   isSameCalendarDay,
+  readEventRelatedDeals,
   readEventUser,
 } from "./event-list-page.helpers";
 
@@ -61,6 +62,7 @@ function EventDetailDrawer({
 }) {
   const messages = getAppMessages(locale).eventsPage;
   const selectedUser = readEventUser(event);
+  const relatedDeals = React.useMemo(() => readEventRelatedDeals(event), [event]);
   const dimTargetId = event ? `event-detail-content-${resolveEntityId(event, "event")}` : null;
   const selectedUserId =
     selectedUser && typeof selectedUser.pkey === "string" ? selectedUser.pkey : null;
@@ -130,6 +132,37 @@ function EventDetailDrawer({
               </p>
             ) : null}
           </div>
+          {relatedDeals.length ? (
+            <div
+              data-testid="event-related-deals"
+              data-edit-dim={dimTargetId ?? undefined}
+              className="space-y-2 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] p-4"
+            >
+              <p className="text-sm font-bold text-[var(--sm-text)]">
+                {messages.drawer.relatedDeals}
+              </p>
+              <ul className="space-y-1.5 text-sm">
+                {relatedDeals.map((deal) => (
+                  <li key={deal.id} className="flex flex-wrap items-center gap-2">
+                    <Link
+                      href={`/news-detail/${encodeURIComponent(deal.id)}`}
+                      className="font-semibold text-[var(--sm-link)] hover:underline"
+                    >
+                      {deal.title}
+                    </Link>
+                    {deal.itemId ? (
+                      <Link
+                        href={`/item-detail/${encodeURIComponent(deal.itemId)}`}
+                        className="text-xs font-medium text-[var(--sm-text-secondary)] hover:underline"
+                      >
+                        {deal.itemName ?? messages.drawer.dealItem}
+                      </Link>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
         </div>
       ) : (
         <EmptyStateCard>{messages.drawer.empty}</EmptyStateCard>

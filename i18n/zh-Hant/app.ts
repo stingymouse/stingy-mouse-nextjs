@@ -544,6 +544,8 @@ export const appZhHant = {
       starts: "開始：",
       ends: "結束：",
       postedBy: "發布者：",
+      relatedDeals: "相關優惠",
+      dealItem: "查看商品",
       empty: "請選擇一個活動來查看更多內容。",
       unknownUser: "未知",
     },

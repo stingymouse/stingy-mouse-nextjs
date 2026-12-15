@@ -84,6 +84,47 @@ export function readEventUser(event: EntityRecord | null) {
     : null;
 }
 
+export type EventRelatedDeal = {
+  id: string;
+  title: string;
+  itemId: string | null;
+  itemName: string | null;
+};
+
+function readDealItem(record: Record<string, unknown>) {
+  const item =
+    typeof record.Item === "object" && record.Item
+      ? (record.Item as Record<string, unknown>)
+      : null;
+  const itemId = typeof item?.pkey === "string" && item.pkey.trim() ? item.pkey.trim() : null;
+  const itemName = typeof item?.name === "string" && item.name.trim() ? item.name.trim() : null;
+  return { itemId, itemName };
+}
+
+export function readEventRelatedDeals(event: EntityRecord | null): EventRelatedDeal[] {
+  const news = Array.isArray((event as Record<string, unknown> | null)?.News)
+    ? ((event as Record<string, unknown>).News as unknown[])
+    : [];
+
+  return news
+    .map((entry): EventRelatedDeal | null => {
+      if (typeof entry !== "object" || !entry) {
+        return null;
+      }
+
+      const record = entry as Record<string, unknown>;
+      const id = typeof record.pkey === "string" ? record.pkey.trim() : "";
+      const title = typeof record.title === "string" ? record.title.trim() : "";
+      if (!id || !title) {
+        return null;
+      }
+
+      const { itemId, itemName } = readDealItem(record);
+      return { id, title, itemId, itemName };
+    })
+    .filter((deal): deal is EventRelatedDeal => Boolean(deal));
+}
+
 export function buildCurrentMonthEvents(events: EntityRecord[], monthDate: Date) {
   const currentMonthStart = startOfMonth(monthDate);
   const currentMonthEnd = endOfMonth(monthDate);
