@@ -22,6 +22,18 @@ vi.mock("antd", () => {
       getFieldValue: (name: string) => unknown;
       setFieldValue: (name: string, value: unknown) => void;
       validateFields: () => Promise<Record<string, unknown>>;
+      __registerRule: (
+        name: string,
+        rules?: Array<
+          | { required?: boolean; message?: string }
+          | ((api: { getFieldValue: (name: string) => unknown }) => {
+              validator: (
+                _rule: unknown,
+                value: unknown,
+              ) => Promise<unknown>;
+            })
+        >,
+      ) => () => void;
     } | null;
   }>({ form: null });
 
