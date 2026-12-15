@@ -11,28 +11,36 @@ function getTextarea(container: HTMLElement) {
   return container.querySelector("textarea") as HTMLTextAreaElement;
 }
 
+function renderTextArea(
+  props: Partial<React.ComponentProps<typeof EmojiTextArea>> = {},
+) {
+  const utils = render(<EmojiTextArea placeholder="Write" {...props} />);
+  return { ...utils, textarea: getTextarea(utils.container) };
+}
+
+function openPicker() {
+  fireEvent.click(screen.getByRole("button", { name: "Insert emoji" }));
+}
+
 describe("EmojiTextArea", () => {
   it("forwards typing and inserts picked emoji at the caret", () => {
     const onValueChange = vi.fn();
-    const { container, rerender } = render(
-      <EmojiTextArea
-        value="ab"
-        onValueChange={onValueChange}
-        placeholder="Write"
-      />,
-    );
+    const { rerender, textarea } = renderTextArea({
+      value: "ab",
+      onValueChange,
+    });
 
-    fireEvent.change(getTextarea(container), { target: { value: "abc" } });
+    fireEvent.change(textarea, { target: { value: "abc" } });
     expect(onValueChange).toHaveBeenLastCalledWith("abc");
 
     rerender(
       <EmojiTextArea value="abc" onValueChange={onValueChange} placeholder="Write" />,
     );
-    const textarea = getTextarea(container);
-    textarea.focus();
-    textarea.setSelectionRange(1, 1);
+    const current = getTextarea(document.body);
+    current.focus();
+    current.setSelectionRange(1, 1);
 
-    fireEvent.click(screen.getByRole("button", { name: "Insert emoji" }));
+    openPicker();
     fireEvent.click(screen.getByRole("button", { name: "fire" }));
 
     expect(onValueChange).toHaveBeenLastCalledWith("a🔥bc");
@@ -41,15 +49,13 @@ describe("EmojiTextArea", () => {
   it("expands typed shortcodes on blur and forwards the blur event", () => {
     const onValueChange = vi.fn();
     const onBlur = vi.fn();
-    const { container } = render(
-      <EmojiTextArea
-        value="great :fire: deal :nope:"
-        onValueChange={onValueChange}
-        onBlur={onBlur}
-      />,
-    );
+    const { textarea } = renderTextArea({
+      value: "great :fire: deal :nope:",
+      onValueChange,
+      onBlur,
+    });
 
-    fireEvent.blur(getTextarea(container));
+    fireEvent.blur(textarea);
 
     expect(onValueChange).toHaveBeenCalledWith("great 🔥 deal :nope:");
     expect(onBlur).toHaveBeenCalled();
@@ -57,15 +63,12 @@ describe("EmojiTextArea", () => {
 
   it("supports antd Form mode via onChange with a synthetic event", () => {
     const onChange = vi.fn();
-    const { container } = render(
-      <EmojiTextArea value="ok" onChange={onChange} placeholder="Write" />,
-    );
+    const { textarea } = renderTextArea({ value: "ok", onChange });
 
-    const textarea = getTextarea(container);
     textarea.focus();
     textarea.setSelectionRange(2, 2);
 
-    fireEvent.click(screen.getByRole("button", { name: "Insert emoji" }));
+    openPicker();
     fireEvent.click(screen.getByRole("button", { name: "check" }));
 
     expect(onChange).toHaveBeenCalledWith(
@@ -76,9 +79,9 @@ describe("EmojiTextArea", () => {
   });
 
   it("filters the panel by keyword and shows the empty state", () => {
-    render(<EmojiTextArea value="" onValueChange={vi.fn()} placeholder="Write" />);
+    renderTextArea({ value: "", onValueChange: vi.fn() });
 
-    fireEvent.click(screen.getByRole("button", { name: "Insert emoji" }));
+    openPicker();
     expect(screen.getByRole("dialog", { name: "Insert emoji" })).toBeTruthy();
     expect(screen.getAllByRole("button", { name: "thumbs-up" }).length).toBeGreaterThan(0);
 
@@ -96,9 +99,9 @@ describe("EmojiTextArea", () => {
 
   it("closes the panel on outside click without picking", () => {
     const onValueChange = vi.fn();
-    render(<EmojiTextArea value="" onValueChange={onValueChange} placeholder="Write" />);
+    renderTextArea({ value: "", onValueChange });
 
-    fireEvent.click(screen.getByRole("button", { name: "Insert emoji" }));
+    openPicker();
     fireEvent.mouseDown(document.body);
 
     expect(screen.queryByRole("dialog")).toBeNull();
