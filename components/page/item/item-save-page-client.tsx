@@ -30,10 +30,9 @@ import { useLocale } from "@/components/providers/locale-provider";
 import { getAppMessages } from "@/i18n/get-app-messages";
 import {
   fetchBackendWithAuth,
-  getBackendErrorMessage,
-  isBackendHttpError,
   unwrapBackendData,
 } from "@/lib/auth-backend-client";
+import { reportSubmitError } from "@/lib/report-submit-error";
 import {
   buildPreviewImageUrls,
   toRemoteUploadFile,
@@ -771,18 +770,7 @@ export function ItemSavePageClient({
       }
       setCurrentStep(2);
     } catch (error) {
-      const isValidationError = Boolean(
-        error && typeof error === "object" && "errorFields" in error,
-      );
-
-      if (!isValidationError) {
-        if (isBackendHttpError(error) && error.status < 500) {
-          message.error(getBackendErrorMessage(error, messages.submitError));
-        } else {
-          console.error(error);
-          message.error(messages.submitError);
-        }
-      }
+      reportSubmitError(error, message, messages.submitError);
     } finally {
       submitInFlightRef.current = false;
       setSubmitting(false);
