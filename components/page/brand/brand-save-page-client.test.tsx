@@ -1,10 +1,11 @@
 import React from "react";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { UploadFile } from "antd";
 
 import type { DraftItemFamily } from "@/components/page/shared/item-family-management-panel";
 import type { EntityRecord } from "@/lib/stingy-mouse-api";
+import { BackendHttpError } from "@/lib/auth-backend-client";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { BrandSavePageClient } from "./brand-save-page-client";
 
 type FormRule = {
@@ -732,7 +733,14 @@ describe("BrandSavePageClient", () => {
     useAuthMock.mockReturnValue({ profile: regularProfile, loading: false });
     fetchBackendWithAuthMock
       .mockResolvedValueOnce({ id: "brand-auto" })
-      .mockRejectedValueOnce(new Error("Save error"));
+      .mockRejectedValueOnce(
+        new BackendHttpError({
+          status: 400,
+          statusText: "Bad Request",
+          path: "/brand",
+          payload: { message: "Brand already exists" },
+        }),
+      );
 
     render(<BrandSavePageClient autoPublishOnCreate />);
 
@@ -761,7 +769,49 @@ describe("BrandSavePageClient", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Create brand" }));
     await waitFor(() => {
-      expect(messageErrorMock).toHaveBeenCalledWith("We couldn't save that brand.");
+      expect(messageErrorMock).toHaveBeenCalledWith("Brand already exists");
     });
+    expect(consoleErrorSpy).not.toHaveBeenCalled();
+  });
+
+  it("ignores duplicate submit clicks while a submission is in flight", async () => {
+    useAuthMock.mockReturnValue({ profile: moderatorProfile, loading: false });
+    fetchBackendWithAuthMock.mockResolvedValue({ data: { pkey: "brand-dup" } });
+
+    render(<BrandSavePageClient showIntro={false} />);
+
+    fireEvent.change(screen.getByTestId("input-name"), { target: { value: "Dup Brand" } });
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Create brand" })).toBeInTheDocument();
+    });
+
+    const submitButton = screen.getByRole("button", { name: "Create brand" });
+    fireEvent.click(submitButton);
+    fireEvent.click(submitButton);
+
+    await waitFor(() => {
+      expect(messageSuccessMock).toHaveBeenCalledWith("Brand created.");
+    });
+
+    const brandCalls = fetchBackendWithAuthMock.mock.calls.filter(
+      (call) => call[0] === "/brand",
+    );
+    expect(brandCalls).toHaveLength(1);
+  });
+
+  it("stays on the form when required fields fail validation", async () => {
+    useAuthMock.mockReturnValue({ profile: moderatorProfile, loading: false });
+    render(<BrandSavePageClient showIntro={false} />);
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    });
+
+    expect(screen.getByTestId("input-name")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Create brand" })).not.toBeInTheDocument();
+    expect(fetchBackendWithAuthMock).not.toHaveBeenCalled();
+    expect(messageErrorMock).not.toHaveBeenCalled();
+    expect(messageSuccessMock).not.toHaveBeenCalled();
   });
 });

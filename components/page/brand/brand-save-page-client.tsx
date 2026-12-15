@@ -17,7 +17,12 @@ import {
   SaveEditorNotices,
   SaveEditorSteps,
 } from "@/components/page/shared/save-editor-chrome";
-import { fetchBackendWithAuth, unwrapBackendData } from "@/lib/auth-backend-client";
+import {
+  fetchBackendWithAuth,
+  getBackendErrorMessage,
+  isBackendHttpError,
+  unwrapBackendData,
+} from "@/lib/auth-backend-client";
 import {
   buildPreviewImageUrls,
   toRemoteUploadFile,
@@ -127,6 +132,7 @@ export function BrandSavePageClient({
   const [mediaFiles, setMediaFiles] = React.useState<UploadFile[]>([]);
   const [draftFamilies, setDraftFamilies] = React.useState<DraftItemFamily[]>([]);
   const [previewValues, setPreviewValues] = React.useState<BrandFormValues | null>(null);
+  const submitInFlightRef = React.useRef(false);
   const isEditing = Boolean(initialId);
   const canManage = canModerateEntities(auth.profile);
   const requestMode = submissionMode === "request" && !canManage;
@@ -191,17 +197,25 @@ export function BrandSavePageClient({
   }, [form, initialId, message]);
 
   const handleNext = React.useCallback(async () => {
-    await form.validateFields();
-    setPreviewValues(form.getFieldsValue(true) as BrandFormValues);
-    setCurrentStep(1);
+    try {
+      await form.validateFields();
+      setPreviewValues(form.getFieldsValue(true) as BrandFormValues);
+      setCurrentStep(1);
+    } catch {
+      // antd renders per-field validation errors inline; nothing else to do.
+    }
   }, [form]);
 
   const handleSubmit = React.useCallback(async () => {
-    const values = previewValues ?? ((await form.validateFields(), form.getFieldsValue(true)) as BrandFormValues);
-    const effectivePkey = values.pkey?.trim() || initialId || null;
+    if (submitInFlightRef.current) {
+      return;
+    }
+    submitInFlightRef.current = true;
     setSubmitting(true);
 
     try {
+      const values = previewValues ?? ((await form.validateFields(), form.getFieldsValue(true)) as BrandFormValues);
+      const effectivePkey = values.pkey?.trim() || initialId || null;
       const images = await uploadManagedImages({
         endpoint: "/brand/image-upload-url",
         files: mediaFiles,
@@ -287,9 +301,16 @@ export function BrandSavePageClient({
       }
       setCurrentStep(2);
     } catch (error) {
-      console.error(error);
-      message.error("We couldn't save that brand.");
+      if (error && typeof error === "object" && "errorFields" in error) {
+        return;
+      }
+      const fallbackMessage = "We couldn't save that brand.";
+      if (!isBackendHttpError(error) || error.status >= 500) {
+        console.error(error);
+      }
+      message.error(getBackendErrorMessage(error, fallbackMessage));
     } finally {
+      submitInFlightRef.current = false;
       setSubmitting(false);
     }
   }, [

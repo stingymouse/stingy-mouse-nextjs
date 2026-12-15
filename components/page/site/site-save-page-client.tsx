@@ -118,6 +118,7 @@ export function SiteSavePageClient({
   const [currentStep, setCurrentStep] = React.useState(0);
   const [submittedId, setSubmittedId] = React.useState<string | null>(null);
   const [previewValues, setPreviewValues] = React.useState<SiteFormValues | null>(null);
+  const submitInFlightRef = React.useRef(false);
   const [mediaFiles, setMediaFiles] = React.useState<UploadFile[]>(
     () => (!initialId && initialDraft?.image ? [toRemoteUploadFile(initialDraft.image)] : []),
   );
@@ -196,17 +197,25 @@ export function SiteSavePageClient({
   }, [form, initialId, message]);
 
   const handleNext = React.useCallback(async () => {
-    await form.validateFields();
-    setPreviewValues(form.getFieldsValue(true) as SiteFormValues);
-    setCurrentStep(1);
+    try {
+      await form.validateFields();
+      setPreviewValues(form.getFieldsValue(true) as SiteFormValues);
+      setCurrentStep(1);
+    } catch {
+      // antd renders per-field validation errors inline; nothing else to do.
+    }
   }, [form]);
 
   const handleSubmit = React.useCallback(async () => {
-    const values = previewValues ?? ((await form.validateFields(), form.getFieldsValue(true)) as SiteFormValues);
-    const effectivePkey = values.pkey?.trim() || initialId || null;
+    if (submitInFlightRef.current) {
+      return;
+    }
+    submitInFlightRef.current = true;
     setSubmitting(true);
 
     try {
+      const values = previewValues ?? ((await form.validateFields(), form.getFieldsValue(true)) as SiteFormValues);
+      const effectivePkey = values.pkey?.trim() || initialId || null;
       const images = await uploadManagedImages({
         endpoint: "/site/image-upload-url",
         files: mediaFiles,
@@ -267,12 +276,16 @@ export function SiteSavePageClient({
       }
       setCurrentStep(2);
     } catch (error) {
+      if (error && typeof error === "object" && "errorFields" in error) {
+        return;
+      }
       const fallbackMessage = "We couldn't save that site.";
       if (!isBackendHttpError(error) || error.status >= 500) {
         console.error(error);
       }
       message.error(getBackendErrorMessage(error, fallbackMessage));
     } finally {
+      submitInFlightRef.current = false;
       setSubmitting(false);
     }
   }, [
