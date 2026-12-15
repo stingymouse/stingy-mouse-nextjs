@@ -38,8 +38,8 @@ vi.mock("next/link", () => ({
   },
 }));
 
-vi.mock("@/components/charts/echarts-surface", () => ({
-  EChartsSurface: ({
+vi.mock("@/components/charts/modern-chart-surface", () => ({
+  ModernChartSurface: ({
     option,
     emptyMessage,
   }: {
@@ -48,7 +48,7 @@ vi.mock("@/components/charts/echarts-surface", () => ({
   }) => {
     capturedCharts.push({ option, emptyMessage });
     return (
-      <div data-testid="echarts-surface">
+      <div data-testid="modern-chart-surface">
         {option ? "chart-rendered" : emptyMessage}
       </div>
     );
@@ -169,14 +169,15 @@ describe("BrandAnalyticsSection", () => {
 
     expect(capturedCharts).toHaveLength(2);
     const comparisonOption = capturedCharts[0]?.option as {
-      series: Array<{
-        itemStyle: { color: (params: { dataIndex: number }) => string };
-        label: { formatter: (params: { value: number }) => string };
-      }>;
+      chart: string;
+      data: Array<{ name: string; rating: number }>;
     };
-    expect(comparisonOption.series[0].itemStyle.color({ dataIndex: 0 })).toBe("#00989b");
-    expect(comparisonOption.series[0].itemStyle.color({ dataIndex: 1 })).toBe("#7bc6c5");
-    expect(comparisonOption.series[0].label.formatter({ value: 4.4 })).toBe("4.40");
+    expect(comparisonOption.chart).toBe("bar");
+    expect(comparisonOption.data.map((row) => row.name)).toEqual([
+      "Apple",
+      "Related Items",
+    ]);
+    expect(comparisonOption.data.map((row) => row.rating)).toEqual([4.4, 4.1]);
 
     expect(capturedCharts[1]?.option).toBeTruthy();
 

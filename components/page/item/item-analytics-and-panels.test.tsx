@@ -49,8 +49,8 @@ vi.mock("next/link", () => ({
   },
 }));
 
-vi.mock("@/components/charts/echarts-surface", () => ({
-  EChartsSurface: ({
+vi.mock("@/components/charts/modern-chart-surface", () => ({
+  ModernChartSurface: ({
     option,
     emptyMessage,
     onPointClick,
@@ -61,7 +61,7 @@ vi.mock("@/components/charts/echarts-surface", () => ({
   }) => {
     capturedCharts.push({ option, emptyMessage, onPointClick });
     return (
-      <div data-testid="echarts-surface">
+      <div data-testid="modern-chart-surface">
         {option ? "chart-rendered" : emptyMessage}
       </div>
     );
@@ -242,24 +242,23 @@ describe("ItemAnalyticsSection", () => {
 
     // 1. Rating comparison gauge
     const comparisonOption = capturedCharts[0]?.option as {
-      series: Array<{
-        detail: { formatter: (val: number) => string };
-        data: Array<{ value: number; name: string }>;
-      }>;
+      chart: string;
+      data: Array<{ value: number; label: string }>;
     };
-    expect(comparisonOption.series[0].detail.formatter(4.4)).toBe("4.40");
-    expect(comparisonOption.series[0].data[0].value).toBe(4.4);
-    expect(comparisonOption.series[0].data[1].value).toBe(4.1);
+    expect(comparisonOption.chart).toBe("gauge");
+    expect(comparisonOption.data[0].value).toBe(4.4);
+    expect(comparisonOption.data[1].value).toBe(4.1);
 
     // 2. Recent brand news bar chart & click handler
     const brandNewsOption = capturedCharts[1]?.option as {
-      xAxis: { data: string[] };
-      series: Array<{ data: Array<{ value: number }> }>;
+      chart: string;
+      data: Array<{ label: string; rating: number }>;
     };
-    expect(brandNewsOption.xAxis.data).toHaveLength(3);
-    expect(brandNewsOption.xAxis.data[2]).toBe("Unknown");
-    expect(brandNewsOption.series[0].data[0].value).toBe(4.5);
-    expect(brandNewsOption.series[0].data[1].value).toBe(0);
+    expect(brandNewsOption.chart).toBe("bar");
+    expect(brandNewsOption.data).toHaveLength(3);
+    expect(brandNewsOption.data[2].label).toBe("Unknown");
+    expect(brandNewsOption.data[0].rating).toBe(4.5);
+    expect(brandNewsOption.data[1].rating).toBe(0);
 
     capturedCharts[1]?.onPointClick?.({ data: { entity: { pkey: "news-b1" } } });
     expect(pushMock).toHaveBeenCalledWith("/news-detail/news-b1");
@@ -267,16 +266,15 @@ describe("ItemAnalyticsSection", () => {
     capturedCharts[1]?.onPointClick?.({ data: {} });
     expect(pushMock).toHaveBeenCalledTimes(1);
 
-    // 3. Pricing scatter + markLine + prediction line
+    // 3. Pricing scatter + average marker + prediction series
     const initialPricing = capturedCharts[2]?.option as {
-      tooltip: { valueFormatter: (val: number) => string };
-      yAxis: { axisLabel: { formatter: (val: number) => string } };
-      series: Array<Record<string, unknown>>;
+      chart: string;
+      markers?: Array<{ id: string }>;
+      data: Array<{ id: string }>;
     };
-    expect(initialPricing.tooltip.valueFormatter(1869)).toBe("$1869.00");
-    expect(initialPricing.yAxis.axisLabel.formatter(1900)).toBe("$1900");
-    expect(initialPricing.series).toHaveLength(2);
-    expect(initialPricing.series[0].markLine).toBeDefined();
+    expect(initialPricing.chart).toBe("scatter");
+    expect(initialPricing.data).toHaveLength(2);
+    expect(initialPricing.markers?.map((m) => m.id)).toContain("average");
 
     capturedCharts[2]?.onPointClick?.({ data: { entity: { pkey: "news-p1" } } });
     expect(pushMock).toHaveBeenCalledWith("/news-detail/news-p1");
@@ -287,21 +285,22 @@ describe("ItemAnalyticsSection", () => {
     capturedCharts.length = 0;
     fireEvent.click(screen.getByLabelText("Show average pricing"));
     const noAveragePricing = capturedCharts[2]?.option as {
-      series: Array<Record<string, unknown>>;
+      markers?: Array<{ id: string }>;
+      data: Array<{ id: string }>;
     };
-    expect(noAveragePricing.series[0].markLine).toBeUndefined();
-    expect(noAveragePricing.series).toHaveLength(2);
+    expect(noAveragePricing.markers ?? []).toHaveLength(0);
+    expect(noAveragePricing.data).toHaveLength(2);
 
     // Toggle prediction off
     capturedCharts.length = 0;
     fireEvent.click(screen.getByLabelText("Show price prediction"));
     const noPredictionPricing = capturedCharts[2]?.option as {
-      series: Array<Record<string, unknown>>;
+      data: Array<{ id: string }>;
     };
-    expect(noPredictionPricing.series).toHaveLength(1);
+    expect(noPredictionPricing.data).toHaveLength(1);
   });
 
-  it("maps every score tier to the expected rating icon path and handles single pricing points", () => {
+  it("renders gauge dials for every rating tier and handles single pricing points", () => {
     const ratings: Array<[number, string]> = [
       [-1, "/assets/theme-mouse/score/a1.svg"],
       [1.2, "/assets/theme-mouse/score/b1.svg"],
@@ -316,7 +315,7 @@ describe("ItemAnalyticsSection", () => {
       [10, "/assets/theme-mouse/score/c5.svg"],
     ];
 
-    for (const [rawRating, expectedIcon] of ratings) {
+    for (const [rawRating] of ratings) {
       capturedCharts.length = 0;
       const { unmount } = render(
         <ItemAnalyticsSection
@@ -333,19 +332,20 @@ describe("ItemAnalyticsSection", () => {
       );
 
       const comparisonOption = capturedCharts[0]?.option as {
-        series: Array<{
-          detail: { rich: { ratingIcon: { backgroundColor: { image: string } } } };
-        }>;
+        chart: string;
+        data: Array<{ value: number }>;
       };
-      expect(comparisonOption.series[0].detail.rich.ratingIcon.backgroundColor.image).toBe(
-        expectedIcon,
-      );
+      expect(comparisonOption.chart).toBe("gauge");
+      expect(comparisonOption.data).toHaveLength(2);
+      expect(
+        comparisonOption.data.every((entry) => Number.isFinite(entry.value)),
+      ).toBe(true);
 
-      // Single pricing point has scatter only (no prediction line)
+      // Single pricing point has scatter only (no prediction series)
       const pricingOption = capturedCharts[2]?.option as {
-        series: Array<Record<string, unknown>>;
+        data: Array<{ id: string }>;
       };
-      expect(pricingOption.series).toHaveLength(1);
+      expect(pricingOption.data).toHaveLength(1);
       unmount();
     }
   });

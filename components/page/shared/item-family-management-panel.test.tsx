@@ -1,5 +1,5 @@
 import React from "react";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { BackendHttpError } from "@/lib/auth-backend-client";
@@ -651,5 +651,54 @@ describe("ItemFamilyManagementPanel", () => {
       ]);
     });
     expect(messageSuccessMock).toHaveBeenCalledWith("Product family removed.");
+  });
+
+  it("stays silent on validation failure and guards double submits", async () => {
+    useAuthMock.mockReturnValue({ profile: moderatorProfile });
+    fetchBackendWithAuthMock.mockResolvedValue({
+      data: { pkey: "fam-new", name: "Speakers" },
+    });
+
+    render(
+      <ItemFamilyManagementPanel brandId="brand-1" families={[]} />,
+    );
+
+    // Empty name: validation rejects, no request goes out, editor stays open
+    fireEvent.click(screen.getByRole("button", { name: "Add family" }));
+    fireEvent.click(screen.getByRole("button", { name: "Create family" }));
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 30));
+    });
+    expect(
+      fetchBackendWithAuthMock.mock.calls.filter(([path]) => path === "/family"),
+    ).toHaveLength(0);
+    expect(screen.getByRole("dialog", { name: "Add product family" })).toBeInTheDocument();
+
+    // Valid name with a slow request: the second OK click is ignored
+    fireEvent.change(screen.getByTestId("input-name"), {
+      target: { value: "Speakers" },
+    });
+    let releaseCreate: ((value: unknown) => void) | undefined;
+    fetchBackendWithAuthMock.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          releaseCreate = resolve;
+        }),
+    );
+    const okButton = screen.getByRole("button", { name: "Create family" });
+    fireEvent.click(okButton);
+    fireEvent.click(okButton);
+    await waitFor(() => {
+      expect(releaseCreate).toBeDefined();
+    });
+    act(() => {
+      releaseCreate?.({ data: { pkey: "fam-new", name: "Speakers" } });
+    });
+    await waitFor(() => {
+      expect(messageSuccessMock).toHaveBeenCalledWith("Product family created.");
+    });
+    expect(
+      fetchBackendWithAuthMock.mock.calls.filter(([path]) => path === "/family"),
+    ).toHaveLength(1);
   });
 });

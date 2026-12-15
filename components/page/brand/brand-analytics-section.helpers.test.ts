@@ -50,11 +50,17 @@ describe("brand-analytics-section helpers", () => {
     const comparison = buildComparisonOption("Apple", stats);
     const experiences = buildExperienceOption(stats);
 
-    expect(comparison?.yAxis.data).toEqual(["Apple", "Related Items"]);
-    expect(comparison?.series[0]?.data).toEqual([4, 3.5]);
-    expect(experiences?.yAxis.data).toEqual(["Reliable", "Premium", "Expensive"]);
-    expect(experiences?.series[0]?.data).toEqual([4, 2, 0]);
-    expect(experiences?.series[1]?.data).toEqual([1, 0, 3]);
+    expect(comparison?.chart).toBe("bar");
+    const comparisonRows =
+      comparison && comparison.chart === "bar" ? comparison.data : [];
+    expect(comparisonRows.map((row) => row.name)).toEqual(["Apple", "Related Items"]);
+    expect(comparisonRows.map((row) => row.rating)).toEqual([4, 3.5]);
+    expect(experiences?.chart).toBe("bar");
+    const experienceRows =
+      experiences && experiences.chart === "bar" ? experiences.data : [];
+    expect(experienceRows.map((row) => row.label)).toEqual(["Reliable", "Premium", "Expensive"]);
+    expect(experienceRows.map((row) => row.Brand)).toEqual([4, 2, 0]);
+    expect(experienceRows.map((row) => row.Items)).toEqual([1, 0, 3]);
   });
 
   it("reads nested names and returns null for empty chart inputs", () => {

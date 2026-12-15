@@ -2,6 +2,8 @@ import React from "react";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { BackendHttpError } from "@/lib/auth-backend-client";
+
 const {
   useAuthMock,
   useLocaleMock,
@@ -194,10 +196,16 @@ vi.mock("@/components/providers/locale-provider", () => ({
   useLocale: () => useLocaleMock(),
 }));
 
-vi.mock("@/lib/auth-backend-client", () => ({
-  fetchBackendWithAuth: (...args: unknown[]) => fetchBackendWithAuthMock(...args),
-  unwrapBackendData: (payload: unknown) => unwrapBackendDataMock(payload),
-}));
+vi.mock("@/lib/auth-backend-client", async () => {
+  const actual = await vi.importActual<typeof import("@/lib/auth-backend-client")>(
+    "@/lib/auth-backend-client",
+  );
+  return {
+    ...actual,
+    fetchBackendWithAuth: (...args: unknown[]) => fetchBackendWithAuthMock(...args),
+    unwrapBackendData: (payload: unknown) => unwrapBackendDataMock(payload),
+  };
+});
 
 vi.mock("@/components/page/shared/page-intro", () => ({
   PageIntro: ({ title, description }: { title?: React.ReactNode; description?: React.ReactNode }) => (
@@ -790,5 +798,87 @@ describe("NewsSavePageClient", () => {
     await waitFor(() => {
       expect(messageErrorMock).toHaveBeenCalledWith(newsMessages.loadError);
     });
+  });
+
+  it("guards double submits and surfaces 4xx backend messages on news submit", async () => {
+    useAuthMock.mockReturnValue({
+      profile: { pkey: "mod-1", Permission: { type: "moderator" } },
+      loading: false,
+    });
+
+    fetchBackendWithAuthMock.mockImplementation(async (path: string) => {
+      if (path === "/news") {
+        return { data: { pkey: "created-news-1" } };
+      }
+      return { data: [] };
+    });
+
+    globalThis.fetch = vi.fn().mockResolvedValue({ ok: true, status: 200, statusText: "OK" });
+
+    render(<NewsSavePageClient initialType="news" />);
+    await waitFor(() => {
+      expect(screen.getByTestId("news-basics")).toBeInTheDocument();
+    });
+
+    act(() => {
+      latestFormRef.current?.setFieldsValue({
+        title: "MacBook Deal",
+        link: "https://example.com/deal",
+        description: "Awesome price drop!",
+        price: "999",
+        shipping: "0",
+      });
+    });
+    fireEvent.click(screen.getByRole("button", { name: "action-next" }));
+    await waitFor(() => {
+      expect(screen.getByTestId("news-preview")).toBeInTheDocument();
+    });
+
+    const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    // 4xx backend error: backend message shown, no console noise
+    fetchBackendWithAuthMock.mockRejectedValueOnce(
+      new BackendHttpError({
+        status: 409,
+        statusText: "Conflict",
+        path: "/news",
+        payload: { message: "Link already used" },
+      }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: newsMessages.actions.submit }));
+    await waitFor(() => {
+      expect(messageErrorMock).toHaveBeenCalledWith("Link already used");
+    });
+    expect(consoleErrorSpy).not.toHaveBeenCalled();
+
+    // Double submit while a create is in flight: only one request goes out
+    const createCallsBefore = fetchBackendWithAuthMock.mock.calls.filter(
+      ([path]) => path === "/news",
+    ).length;
+    let releaseCreate: ((value: unknown) => void) | undefined;
+    fetchBackendWithAuthMock.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          releaseCreate = resolve;
+        }),
+    );
+    const submitButton = screen.getByRole("button", { name: newsMessages.actions.submit });
+    fireEvent.click(submitButton);
+    fireEvent.click(submitButton);
+    await waitFor(() => {
+      expect(releaseCreate).toBeDefined();
+    });
+    act(() => {
+      releaseCreate?.({ data: { pkey: "created-news-2" } });
+    });
+    await waitFor(() => {
+      expect(messageSuccessMock).toHaveBeenCalledWith(newsMessages.submitSuccess);
+    });
+    const createCallsAfter = fetchBackendWithAuthMock.mock.calls.filter(
+      ([path]) => path === "/news",
+    ).length;
+    expect(createCallsAfter).toBe(createCallsBefore + 1);
+
+    consoleErrorSpy.mockRestore();
   });
 });

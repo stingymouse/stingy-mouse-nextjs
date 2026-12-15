@@ -72,8 +72,8 @@ vi.mock("@/components/providers/locale-provider", () => ({
   }),
 }));
 
-vi.mock("@/components/charts/echarts-surface", () => ({
-  EChartsSurface: ({
+vi.mock("@/components/charts/modern-chart-surface", () => ({
+  ModernChartSurface: ({
     option,
     emptyMessage,
     onPointClick,
@@ -84,7 +84,7 @@ vi.mock("@/components/charts/echarts-surface", () => ({
   }) => {
     capturedCharts.push({ option, emptyMessage, onPointClick });
     return (
-      <div data-testid="echarts-surface">
+      <div data-testid="modern-chart-surface">
         {option ? "chart-rendered" : emptyMessage}
       </div>
     );
@@ -383,43 +383,15 @@ describe("NewsAnalyticsSection", () => {
 
     // 1. Pricing option (first chart in DOM)
     const pricingOption = capturedCharts[0]?.option as {
-      tooltip: {
-        formatter: (params: { data?: { entity?: Record<string, unknown> }; seriesType?: string }) => string;
-      };
-      yAxis: { axisLabel: { formatter: (val: number) => string } };
-      series: Array<{ name: string }>;
+      chart: string;
+      markers?: Array<{ id: string; value: number }>;
+      data: Array<{ id: string; data: Array<{ x: number; y: number }> }>;
     };
-    expect(pricingOption.yAxis.axisLabel.formatter(2200)).toBe("$2200");
-    expect(pricingOption.series.map((s) => s.name)).toContain("B&H Photo");
-    expect(pricingOption.series.map((s) => s.name)).toContain("Adorama");
-    expect(pricingOption.series.map((s) => s.name)).toContain("Average");
-    expect(pricingOption.series.map((s) => s.name)).toContain("Price Prediction");
-
-    const scatterTooltipHtml = pricingOption.tooltip.formatter({
-      seriesType: "scatter",
-      data: {
-        entity: {
-          title: "B&H Deal",
-          Site: { name: "B&H Photo" },
-          rating: { _avg: { rating: 8 }, _count: 4 },
-          price: 2498,
-          shipping: 0,
-          incentive_amount: 200,
-          start_time: "2026-01-01T00:00:00.000Z",
-        },
-      },
-    });
-    expect(scatterTooltipHtml).toContain("B&amp;H Deal");
-    expect(
-      pricingOption.tooltip.formatter({
-        seriesType: "scatter",
-        data: { entity: { price: 100 } },
-      }),
-    ).toContain("Sony A7 IV");
-    expect(
-      pricingOption.tooltip.formatter({ seriesType: "line", data: { entity: {} } }),
-    ).toBe("");
-    expect(pricingOption.tooltip.formatter({ seriesType: "scatter" })).toBe("");
+    expect(pricingOption.chart).toBe("scatter");
+    expect(pricingOption.data.map((s) => s.id)).toContain("B&H Photo");
+    expect(pricingOption.data.map((s) => s.id)).toContain("Adorama");
+    expect(pricingOption.data.map((s) => s.id)).toContain("Price Prediction");
+    expect(pricingOption.markers?.map((m) => m.id)).toContain("average");
 
     capturedCharts[0]?.onPointClick?.({ data: { entity: { pkey: "news-p1" } } });
     expect(pushMock).toHaveBeenCalledWith("/news-detail/news-p1");
@@ -428,53 +400,25 @@ describe("NewsAnalyticsSection", () => {
 
     // 2. Rating comparison gauge (second chart in DOM)
     const comparisonOption = capturedCharts[1]?.option as {
-      series: Array<{ detail: { formatter: (val: number) => string } }>;
+      chart: string;
+      data: Array<{ value: number; label: string }>;
     };
-    expect(comparisonOption.series[0].detail.formatter(4.5)).toBe("4.50");
+    expect(comparisonOption.chart).toBe("gauge");
+    expect(comparisonOption.data).toHaveLength(2);
+    expect(comparisonOption.data.every((entry) => typeof entry.value === "number")).toBe(true);
 
     // 3. Recent site news bar chart (third chart in DOM)
     const recentOption = capturedCharts[2]?.option as {
-      tooltip: {
-        formatter: (params: { data?: { entity?: Record<string, unknown> } }) => string;
-      };
-      xAxis: { axisLabel: { formatter: (val: string) => string } };
-      yAxis: { axisLabel: { formatter: (val: number) => string } };
-      series: Array<{
-        label?: {
-          formatter: (params: { data?: { entity?: Record<string, unknown> } }) => string;
-        };
-      }>;
+      chart: string;
+      data: Array<{ label: string; rating: number; entity?: Record<string, unknown> }>;
     };
+    expect(recentOption.chart).toBe("bar");
+    expect(recentOption.data.length).toBeGreaterThan(0);
     expect(
-      recentOption.tooltip.formatter({
-        data: {
-          entity: {
-            title: "Sony Lens Bundle",
-            Item: { name: "FE 24-70mm GM" },
-            Site: { name: "B&H Photo" },
-            rating: { _avg: { rating: 9 }, _count: 7 },
-            created_at: "2026-01-10T00:00:00.000Z",
-            price: 1999,
-          },
-        },
-      }),
-    ).toContain("FE 24-70mm GM");
-    expect(recentOption.tooltip.formatter({ data: {} })).toBe("");
-
-    expect(recentOption.xAxis.axisLabel.formatter("2026-01-10T00:00:00.000Z")).toContain("2026");
-    expect(recentOption.yAxis.axisLabel.formatter(0)).toBe("");
-    expect(recentOption.yAxis.axisLabel.formatter(1)).toBe("{Rating1|}");
-    expect(recentOption.yAxis.axisLabel.formatter(2)).toBe("{Rating2|}");
-    expect(recentOption.yAxis.axisLabel.formatter(3)).toBe("{Rating3|}");
-    expect(recentOption.yAxis.axisLabel.formatter(4)).toBe("{Rating4|}");
-    expect(recentOption.yAxis.axisLabel.formatter(5)).toBe("{Rating5|}");
-
-    expect(
-      recentOption.series[1]?.label?.formatter({
-        data: { entity: { Item: { name: "FE 24-70mm GM" } } },
-      }),
-    ).toBe("FE 24-70mm GM");
-    expect(recentOption.series[1]?.label?.formatter({ data: {} })).toBe("Sony A7 IV");
+      recentOption.data.every(
+        (row) => typeof row.rating === "number" && Boolean(row.entity),
+      ),
+    ).toBe(true);
 
     capturedCharts[2]?.onPointClick?.({ data: { entity: { pkey: "news-r1" } } });
     expect(pushMock).toHaveBeenCalledWith("/news-detail/news-r1");
@@ -484,13 +428,15 @@ describe("NewsAnalyticsSection", () => {
     // Toggle average and prediction checkboxes off
     capturedCharts.length = 0;
     fireEvent.click(screen.getByLabelText(/Show average/i));
-    const afterAvgOff = capturedCharts[0]?.option as { series: Array<{ name: string }> };
-    expect(afterAvgOff.series.map((s) => s.name)).not.toContain("Average");
+    const afterAvgOff = capturedCharts[0]?.option as { markers?: Array<{ id: string }> };
+    expect((afterAvgOff.markers ?? []).map((m) => m.id)).not.toContain("average");
 
     capturedCharts.length = 0;
     fireEvent.click(screen.getByLabelText(/Show price prediction/i));
-    const afterPredOff = capturedCharts[0]?.option as { series: Array<{ name: string }> };
-    expect(afterPredOff.series.map((s) => s.name)).not.toContain("Price Prediction");
+    const afterPredOff = capturedCharts[0]?.option as {
+      data: Array<{ id: string }>;
+    };
+    expect(afterPredOff.data.map((s) => s.id)).not.toContain("Price Prediction");
   });
 });
 

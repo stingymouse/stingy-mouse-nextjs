@@ -101,8 +101,51 @@ export const appEn = {
     eyebrow: "Policy",
     title: "Privacy Policy",
     description:
-      "A native, readable version of the privacy document for StingyMouse. This replaces the old embedded static page with a layout that is easier to scan on both desktop and mobile.",
-    updatedAt: "June 17, 2021",
+      "How StingyMouse collects, uses, shares, and protects your information across the site and its features.",
+    updatedAt: "December 15, 2026",
+    collectionTitle: "Information We Collect",
+    collectionBody:
+      "We collect the minimum information needed to run StingyMouse: account details you provide when you sign up, content you publish, and basic usage data that keeps the site secure and functional.",
+    collectionList: [
+      "Account information such as your email address, display name, and sign-in provider.",
+      "Content you submit, including news posts, ratings, reviews, comments, and watch requests.",
+      "Basic technical data such as browser type and pages visited, used for security and product improvement.",
+    ],
+    useTitle: "How We Use Information",
+    useBody:
+      "Your information is used to operate the service, not sold to advertisers. We use it to:",
+    useList: [
+      "Provide accounts, price alerts, watchlists, and other features you enable.",
+      "Display content you contribute to other members where you have chosen to share it.",
+      "Monitor abuse, enforce our terms, and keep the service reliable.",
+    ],
+    sharingTitle: "Sharing and Disclosure",
+    sharingBody:
+      "We do not sell your personal information. We only share data with service providers that help us operate the site (such as hosting and authentication providers), when required by law, or to protect our rights and users.",
+    retentionTitle: "Data Retention",
+    retentionBody:
+      "We keep your account and content for as long as your account is active. You can request deletion of your account and associated content by contacting us, subject to limited records we must retain for legal or security reasons.",
+    rightsTitle: "Your Rights",
+    rightsBody:
+      "Depending on where you live, you may have the right to access, correct, or delete your personal information. You can exercise these rights directly on the site or by contacting us:",
+    rightsList: [
+      "Access and edit your profile and preferences at any time.",
+      "Remove content you have posted from your account.",
+      "Request account deletion through the Contact Us page.",
+      "Opt out of non-essential cookies through your browser settings.",
+    ],
+    securityTitle: "Security",
+    securityBody:
+      "We use industry-standard safeguards such as encrypted connections (HTTPS), managed authentication, and access controls. No system is perfectly secure, so we encourage strong, unique passwords.",
+    childrenTitle: "Children's Privacy",
+    childrenBody:
+      "StingyMouse is not intended for children under 13, and we do not knowingly collect their personal information. If you believe a child has provided us data, please contact us so we can remove it.",
+    changesTitle: "Changes to This Policy",
+    changesBody:
+      "We may update this policy as the product evolves. Material changes will be reflected by the updated date above, and continued use of the service means you accept the revised policy.",
+    contactTitle: "Contact",
+    contactBody:
+      "Questions about privacy? Reach us through the Contact Us page and we will respond as soon as we can.",
   },
   cookies: {
     eyebrow: "Policy",

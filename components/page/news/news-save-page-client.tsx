@@ -27,7 +27,11 @@ import {
   SaveEditorSteps,
 } from "@/components/page/shared/save-editor-chrome";
 import { getAppMessages } from "@/i18n/get-app-messages";
-import { fetchBackendWithAuth, unwrapBackendData } from "@/lib/auth-backend-client";
+import {
+  fetchBackendWithAuth,
+  unwrapBackendData,
+} from "@/lib/auth-backend-client";
+import { reportSubmitError } from "@/lib/report-submit-error";
 import {
   buildPreviewImageUrls,
   isHttpUrl,
@@ -350,6 +354,7 @@ export function NewsSavePageClient({
   const [eventSearchLoading, setEventSearchLoading] = React.useState(false);
   const [mediaFiles, setMediaFiles] = React.useState<UploadFile[]>([]);
   const [previewValues, setPreviewValues] = React.useState<NewsFormValues | null>(null);
+  const submitInFlightRef = React.useRef(false);
   const [submittedNewsId, setSubmittedNewsId] = React.useState<string | null>(null);
   const [loadedEntity, setLoadedEntity] = React.useState<OptionRecord | null>(null);
   const isEditing = initialType === "news" && Boolean(initialId);
@@ -776,13 +781,24 @@ export function NewsSavePageClient({
   }, [mediaFiles, messages.uploadUrlError]);
 
   const handleNext = React.useCallback(async () => {
-    await form.validateFields();
-    setPreviewValues(form.getFieldsValue(true) as NewsFormValues);
-    setCurrentStep(1);
+    try {
+      await form.validateFields();
+      setPreviewValues(form.getFieldsValue(true) as NewsFormValues);
+      setCurrentStep(1);
+    } catch {
+      // antd renders per-field validation errors inline; nothing else to do.
+    }
   }, [form]);
 
   const handleSubmit = React.useCallback(async () => {
-    const values = previewValues ?? ((await form.validateFields(), form.getFieldsValue(true)) as NewsFormValues);
+    if (submitInFlightRef.current) {
+      return;
+    }
+
+    // handleNext validates before advancing, so preview values are the
+    // source of truth by the time submit is reachable.
+    const values = previewValues ?? (form.getFieldsValue(true) as NewsFormValues);
+
     const normalizedLink = sanitizeString(values.link);
     const normalizedTitle = sanitizeString(values.title);
     const normalizedDescription = sanitizeString(values.description);
@@ -807,6 +823,7 @@ export function NewsSavePageClient({
       return;
     }
 
+    submitInFlightRef.current = true;
     setSubmitting(true);
 
     try {
@@ -847,9 +864,9 @@ export function NewsSavePageClient({
       message.success(values.pkey ? messages.updateSuccess : messages.submitSuccess);
       setCurrentStep(2);
     } catch (error) {
-      console.error(error);
-      message.error(messages.submitError);
+      reportSubmitError(error, message, messages.submitError);
     } finally {
+      submitInFlightRef.current = false;
       setSubmitting(false);
     }
   }, [

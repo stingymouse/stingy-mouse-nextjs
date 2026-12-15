@@ -1,3 +1,4 @@
+import { ModernChartOption } from "@/components/charts/modern-chart-surface";
 import { EntityRecord } from "@/lib/stingy-mouse-api";
 
 export function readNumber(value: unknown) {
@@ -185,34 +186,14 @@ export function buildTrendOption(payload: EntityRecord | null) {
   }
 
   return {
-    grid: {
-      top: 16,
-      left: 24,
-      right: 12,
-      bottom: 24,
-      containLabel: true,
-    },
-    tooltip: { trigger: "axis" },
-    xAxis: {
-      type: "category",
-      boundaryGap: false,
-      data: labels,
-      axisLabel: { color: "#5f99a0" },
-    },
-    yAxis: {
-      type: "value",
-      axisLabel: { color: "#5f99a0" },
-      splitLine: { lineStyle: { color: "#d9f0f0" } },
-    },
-    series: [
-      {
-        data: values,
-        type: "bar",
-        barMaxWidth: 28,
-        itemStyle: { color: "#4dbfc5" },
-      },
-    ],
-  } satisfies Record<string, unknown>;
+    chart: "bar",
+    indexBy: "label",
+    keys: ["value"],
+    data: labels.map((label, index) => ({
+      label,
+      value: values[index],
+    })),
+  } satisfies ModernChartOption;
 }
 
 export function readKeywordArticles(payload: EntityRecord | null) {
