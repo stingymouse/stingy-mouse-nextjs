@@ -21,10 +21,22 @@ jobs:
         run: |
           : "${CLOUDFLARE_ACCOUNT_ID:?Set the CLOUDFLARE_ACCOUNT_ID Actions variable or secret}"
           : "${CLOUDFLARE_API_TOKEN:?Set the CLOUDFLARE_API_TOKEN Actions secret}"
-          endpoint="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/workers/stingy-mouse-nextjs/previews?per_page=1"
+          if [[ ! "$CLOUDFLARE_ACCOUNT_ID" =~ ^[[:xdigit:]]{32}$ ]]; then
+            echo 'The Cloudflare account ID must be 32 hexadecimal characters.'
+            exit 1
+          fi
+          worker_url="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/workers/stingy-mouse-nextjs"
+          authorization="Authorization: Bearer $CLOUDFLARE_API_TOKEN"
           if ! response=$(curl --silent --show-error --fail-with-body --max-time 20 \
-            --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$endpoint"); then
-            jq -r '.errors[]? | "Cloudflare API error \(.code): \(.message)"' <<< "$response"
+            --header "$authorization" "$worker_url/previews?per_page=1"); then
+            jq -r '.errors[]? | "Cloudflare Preview API: \(.message)"' <<< "$response"
+            if worker=$(curl --silent --show-error --fail --max-time 20 \
+              --header "$authorization" "$worker_url") &&
+              jq -e '.success == true' <<< "$worker" >/dev/null; then
+              echo 'The same credentials can read the Worker itself.'
+            else
+              echo 'Cloudflare also rejected access to the Worker itself. Verify the token and account ID.'
+            fi
             exit 1
           fi
           jq -e '.success == true' <<< "$response" >/dev/null
