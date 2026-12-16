@@ -85,6 +85,21 @@ export const appEs = {
           answer:
             "Puedes seguir noticias, artículos, marcas y sitios. La ruta de seguimiento del pie de página explica el flujo, mientras que el área de configuración de cuenta gestiona tus listas personalizadas.",
         },
+        {
+          question: "¿Cómo funcionan las notificaciones?",
+          answer:
+            "StingyMouse te avisa sobre la actividad de lo que sigues: noticias relacionadas, cambios de precios y respuestas de la comunidad. El ícono de campana del encabezado reúne tus notificaciones, y la configuración de tu cuenta controla qué recibes.",
+        },
+        {
+          question: "¿Qué son los eventos?",
+          answer:
+            "Los eventos agrupan la actividad de ofertas por período o tema. El área de eventos lista los próximos y recientes, y la página de inicio destaca el siguiente evento.",
+        },
+        {
+          question: "¿Cómo puedo aportar noticias, calificaciones o comentarios?",
+          answer:
+            "Los miembros con sesión iniciada pueden publicar ofertas de noticias desde el área de noticias y calificar o comentar artículos, marcas y sitios desde sus páginas. Los artículos faltantes del catálogo pueden sugerirse con el flujo de solicitudes, que revisa el equipo de moderación.",
+        },
       ],
     },
   },
@@ -390,7 +405,7 @@ export const appEs = {
     ctaEyebrow: "Vista personal",
     ctaTitle: "Las listas de seguimiento activas siguen en el área de tu cuenta",
     ctaBody:
-      "Esta ruta del pie de página es ahora una guía estática. Para ver tus seguimientos guardados vinculados a tu perfil, abre la configuración después de iniciar sesión.",
+      "Esta página es una guía estática de cómo funciona el seguimiento. Para ver tus seguimientos guardados, abre la configuración después de iniciar sesión.",
     primaryCta: "Abrir listas de seguimiento",
     secondaryCta: "Explorar artículos",
   },
@@ -1007,7 +1022,7 @@ export const appEs = {
     visionEyebrow: "Nuestra visión",
     visionTitle: "Acercar al comprador y al vendedor con más contexto",
     vision: [
-      "La página de misión anterior hablaba de una plataforma unificada para la compra moderna y el análisis. Esa idea sigue vigente. Ya sea que alguien siga precios, compare inventario, evalúe marcas o comparta su experiencia, el producto debe hacer esas decisiones más visibles y menos fragmentadas.",
+      "StingyMouse se construye como una plataforma unificada para la compra moderna y el análisis. Ya sea que alguien siga precios, compare inventario, evalúe marcas o comparta su experiencia, el producto debe hacer esas decisiones más visibles y menos fragmentadas.",
       "Una mejor experiencia de compra nace de señales más claras, comparaciones más amplias y un ciclo de retroalimentación más sólido entre los datos y la comunidad.",
     ],
     valueEyebrow: "Nuestro valor",

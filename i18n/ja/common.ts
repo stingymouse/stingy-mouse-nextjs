@@ -85,6 +85,7 @@ export const commonJa = {
         links: [
           { label: "よくある質問", href: "/faq" },
           { label: "お問い合わせ", href: "/contact" },
+          { label: "リクエストを送る", href: "/request" },
         ],
       },
     ],

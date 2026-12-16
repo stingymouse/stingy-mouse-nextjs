@@ -85,6 +85,7 @@ export const commonEs = {
         links: [
           { label: "Preguntas frecuentes", href: "/faq" },
           { label: "Contáctanos", href: "/contact" },
+          { label: "Enviar una solicitud", href: "/request" },
         ],
       },
     ],
