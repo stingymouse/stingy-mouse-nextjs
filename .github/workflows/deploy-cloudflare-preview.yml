@@ -43,27 +43,16 @@ jobs:
           echo 'Cloudflare accepted the configured credentials for reading Worker Previews.'
 
   merged-pr:
-    name: Resolve preview pull request
-    if: >-
-      github.event_name == 'push' ||
-      (github.event_name == 'pull_request' &&
-       github.event.pull_request.number == 39 &&
-       github.event.pull_request.head.repo.full_name == github.repository &&
-       github.head_ref == 'ci/cloudflare-github-deployments')
+    name: Find merged pull request
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     permissions:
       pull-requests: read
     outputs:
-      number: ${{ steps.smoke-test.outputs.number || steps.lookup.outputs.number }}
+      number: ${{ steps.lookup.outputs.number }}
     steps:
-      - name: Select PR 39 for the one-off deployment test
-        id: smoke-test
-        if: github.event_name == 'pull_request'
-        run: echo 'number=39' >> "$GITHUB_OUTPUT"
-
       - name: Match the pushed commit to its PR merge
         id: lookup
-        if: github.event_name == 'push'
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -82,7 +71,6 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      checks: read
     concurrency:
       group: cloudflare-preview-${{ needs.merged-pr.outputs.number }}
       cancel-in-progress: false
@@ -116,31 +104,6 @@ jobs:
           npm run cf-build
           test -s .open-next/worker.js
 
-      - name: Dry-run Worker upload
-        if: github.event_name == 'pull_request'
-        run: npm exec -- wrangler deploy --dry-run
-
-      - name: Verify the test Worker account
-        if: github.event_name == 'pull_request'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: |
-          build_url=$(gh api "repos/$GITHUB_REPOSITORY/commits/33cc51c6356e34bcc319f03530d8b980f32eb3fd/check-runs" --jq '
-            [.check_runs[] | select(.app.slug == "cloudflare-workers-and-pages" and .name == "Workers Builds: stingy-mouse-nextjs") | .details_url]
-            | first // empty
-          ')
-          if [[ "$build_url" =~ ^https://dash\.cloudflare\.com/([0-9a-f]{32})/workers/ ]]; then
-            if [[ "$CLOUDFLARE_ACCOUNT_ID" != "${BASH_REMATCH[1]}" ]]; then
-              echo 'The Actions account ID differs from the account in the Worker build check.'
-              exit 1
-            fi
-            echo 'The Actions account ID matches the existing Worker.'
-          else
-            echo 'The Worker build check could not confirm the account ID.'
-            exit 1
-          fi
-
       - name: Deploy Worker Preview
         id: wrangler
         uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4.1.3
@@ -148,23 +111,6 @@ jobs:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ vars.CLOUDFLARE_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
           command: preview --name pr-${{ needs.merged-pr.outputs.number }} --json
-
-      - name: Diagnose Preview API rejection
-        if: failure() && github.event_name == 'pull_request' && steps.wrangler.outcome == 'failure'
-        env:
-          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-        run: |
-          api="https://api.cloudflare.com/client/v4"
-          authorization="Authorization: Bearer $CLOUDFLARE_API_TOKEN"
-          user_status=$(curl --silent --show-error --max-time 15 --header "$authorization" "$api/user/tokens/verify" |
-            jq -r '.result.status // "unverified"')
-          account_status=$(curl --silent --show-error --max-time 15 --header "$authorization" "$api/accounts/$CLOUDFLARE_ACCOUNT_ID/tokens/verify" |
-            jq -r '.result.status // "unverified"')
-          worker_status=$(curl --silent --show-error --max-time 15 --output /dev/null --write-out '%{http_code}' \
-            --header "$authorization" "$api/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts/stingy-mouse-nextjs/settings")
-          printf 'User token verification: %s\nAccount token verification: %s\nWorker settings HTTP status: %s\n' \
-            "$user_status" "$account_status" "$worker_status"
 
       - name: Publish preview URLs
         env:
@@ -177,7 +123,7 @@ jobs:
           ' <<< "$PREVIEW_RESULT")
           {
             printf '## Cloudflare preview for PR #%s\n\n' "$PR_NUMBER"
-            printf 'Commit `%s`\n\n' "$GITHUB_SHA"
+            printf 'Merged commit `%s`\n\n' "$GITHUB_SHA"
             while IFS= read -r url; do
               printf -- '- <%s>\n' "$url"
             done <<< "$urls"
