@@ -69,6 +69,8 @@ jobs:
     needs: merged-pr
     if: needs.merged-pr.outputs.number != ''
     runs-on: ubuntu-latest
+    outputs:
+      urls: ${{ steps.report.outputs.urls }}
     permissions:
       contents: read
     concurrency:
@@ -113,18 +115,61 @@ jobs:
           command: preview --name pr-${{ needs.merged-pr.outputs.number }} --json
 
       - name: Publish preview URLs
+        id: report
         env:
           PREVIEW_RESULT: ${{ steps.wrangler.outputs.command-output }}
           PR_NUMBER: ${{ needs.merged-pr.outputs.number }}
         run: |
-          urls=$(jq -er '
-            .preview.urls | if length > 0 then .[]
+          preview_urls=$(jq -ce '
+            .preview.urls | if type == "array" and length > 0 then .
             else error("Cloudflare returned no preview URLs. Enable a preview domain for the Worker.") end
           ' <<< "$PREVIEW_RESULT")
+          printf 'urls=%s\n' "$preview_urls" >> "$GITHUB_OUTPUT"
           {
             printf '## Cloudflare preview for PR #%s\n\n' "$PR_NUMBER"
             printf 'Merged commit `%s`\n\n' "$GITHUB_SHA"
             while IFS= read -r url; do
               printf -- '- <%s>\n' "$url"
-            done <<< "$urls"
+            done < <(jq -r '.[]' <<< "$preview_urls")
           } >> "$GITHUB_STEP_SUMMARY"
+
+  update-wiki:
+    name: Update the Preview Deployments wiki
+    needs: [merged-pr, preview]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Publish the preview to the wiki
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ needs.merged-pr.outputs.number }}
+          PREVIEW_URLS: ${{ needs.preview.outputs.urls }}
+          DEPLOYED_SHA: ${{ github.sha }}
+          DEPLOYMENT_RUN_ID: ${{ github.run_id }}
+        run: |
+          gh auth setup-git --hostname github.com
+          work_directory=$(mktemp -d)
+          for attempt in 1 2 3; do
+            wiki_directory="$work_directory/$attempt"
+            git clone --depth 1 "https://github.com/$GITHUB_REPOSITORY.wiki.git" "$wiki_directory"
+            node .github/scripts/update-preview-wiki.mjs "$wiki_directory"
+            git -C "$wiki_directory" add -- Preview-Deployments.md
+            if git -C "$wiki_directory" diff --cached --quiet; then
+              exit 0
+            fi
+            git -C "$wiki_directory" \
+              -c user.name='github-actions[bot]' \
+              -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+              commit -m "Update Cloudflare preview for PR #$PR_NUMBER"
+            if git -C "$wiki_directory" push; then
+              exit 0
+            fi
+            sleep "$attempt"
+          done
+          echo 'Could not update the Preview Deployments wiki after three attempts.'
+          exit 1
