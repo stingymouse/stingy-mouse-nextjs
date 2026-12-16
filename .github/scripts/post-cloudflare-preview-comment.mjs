@@ -10,7 +10,7 @@ const body = [
   "",
   ...links.map((link) => `- ${link}`),
   "",
-  "Cloudflare allows 100 previews per Worker on Free or 500 on Paid, with 100 deployments per preview. At the preview limit, Cloudflare removes the preview that was deployed to least recently. [Cloudflare preview limits](https://developers.cloudflare.com/workers/previews/#limits)",
+  "100 previews max.",
   "",
   "[Deployments Wiki](https://github.com/stingymouse/stingy-mouse-nextjs/wiki/Deployments)",
 ].join("\n");

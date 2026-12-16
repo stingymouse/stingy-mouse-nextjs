@@ -20,8 +20,9 @@ test("the preview comment contains both published links, the limits, and the Wik
   });
   assert.match(body, /\[Staging\]\(https:\/\/pr-43\.staging\.stingymouse\.com\)/);
   assert.match(body, /\[workers\.dev\]\(https:\/\/pr-43-stingy-mouse-nextjs\.jingcai86\.workers\.dev\)/);
-  assert.match(body, /100 previews per Worker on Free or 500 on Paid, with 100 deployments per preview/);
+  assert.match(body, /^100 previews max\.$/m);
   assert.match(body, /\/wiki\/Deployments\)/);
+  assert.doesNotMatch(body, /developers\.cloudflare\.com/);
   assert.doesNotMatch(body, /example\.com/);
   assert.throws(() => getPreviewLinks("43", '["https://pr-42.staging.stingymouse.com"]'), /no recognized preview URLs/);
 });
