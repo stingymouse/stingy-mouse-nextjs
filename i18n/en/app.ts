@@ -85,6 +85,21 @@ export const appEn = {
           answer:
             "You can watch news, items, brands, and sites. The watch route in the footer explains the workflow, while the account settings area handles the personalized lists.",
         },
+        {
+          question: "How do notifications work?",
+          answer:
+            "StingyMouse notifies you about activity around what you watch — new related news, price movement, and community responses. The bell in the header collects your notifications, and account settings control what you receive.",
+        },
+        {
+          question: "What are events?",
+          answer:
+            "Events group deal activity around a timeframe or theme. The events area lists upcoming and recent events, and the home page highlights the next upcoming one.",
+        },
+        {
+          question: "How do I contribute news, ratings, or comments?",
+          answer:
+            "Signed-in members can post deal news from the news area and rate or comment on items, brands, and sites from their pages. Missing catalog items can be suggested through the request flow, which the moderation team reviews.",
+        },
       ],
     },
   },
@@ -390,7 +405,7 @@ export const appEn = {
     ctaEyebrow: "Personal View",
     ctaTitle: "The live watchlists still belong in your account area",
     ctaBody:
-      "This footer route is now a static explainer. For the actual saved watches tied to your profile, open the settings area after signing in.",
+      "This page is a static explainer of how watching works. For your actual saved watches, open the settings area after signing in.",
     primaryCta: "Open watchlists",
     secondaryCta: "Browse items",
   },
@@ -1004,7 +1019,7 @@ export const appEn = {
     visionEyebrow: "Our Vision",
     visionTitle: "Bringing buyer and seller together with more context",
     vision: [
-      "The legacy mission page talked about a unified platform for modern purchase and analysis. That idea still works. Whether someone is watching prices, comparing inventory, evaluating brands, or sharing experience, the product should make those decisions more visible and less fragmented.",
+      "StingyMouse is built as one unified platform for modern purchase and analysis. Whether someone is watching prices, comparing inventory, evaluating brands, or sharing experience, the product should make those decisions more visible and less fragmented.",
       "A better buying experience comes from clearer signals, broader comparison, and a stronger feedback loop between data and community.",
     ],
     valueEyebrow: "Our Value",

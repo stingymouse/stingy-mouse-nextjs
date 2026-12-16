@@ -85,6 +85,7 @@ export const commonZhHans = {
         links: [
           { label: "常见问题", href: "/faq" },
           { label: "联系我们", href: "/contact" },
+          { label: "提交请求", href: "/request" },
         ],
       },
     ],

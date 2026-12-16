@@ -85,6 +85,7 @@ export const commonEn = {
         links: [
           { label: "FAQ", href: "/faq" },
           { label: "Contact Us", href: "/contact" },
+          { label: "Submit a Request", href: "/request" },
         ],
       },
     ],
