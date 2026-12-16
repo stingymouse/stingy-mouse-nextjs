@@ -60,6 +60,9 @@
     "wrangler": "^4.173.1"
   },
   "overrides": {
+    "@node-minify/terser@10.5.0": {
+      "terser": "5.51.4"
+    },
     "eslint-config-next@16.5.1": {
       "eslint-plugin-import@2.32.0": {
         "eslint": "$eslint"
