@@ -157,7 +157,7 @@ jobs:
           for attempt in 1 2 3; do
             wiki_directory="$work_directory/$attempt"
             git clone --depth 1 "https://github.com/$GITHUB_REPOSITORY.wiki.git" "$wiki_directory"
-            node .github/scripts/update-preview-wiki.mjs "$wiki_directory"
+            (cd "$wiki_directory" && node "$GITHUB_WORKSPACE/.github/scripts/update-preview-wiki.mjs")
             git -C "$wiki_directory" add -- Preview-Deployments.md
             if git -C "$wiki_directory" diff --cached --quiet; then
               exit 0

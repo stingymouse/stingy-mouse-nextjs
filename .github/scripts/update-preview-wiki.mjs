@@ -1,15 +1,14 @@
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import path from "node:path";
+import { lstatSync, readFileSync, writeFileSync } from "node:fs";
 
-const wikiDirectory = process.argv[2];
 const { PR_NUMBER, PREVIEW_URLS, DEPLOYED_SHA, DEPLOYMENT_RUN_ID, GITHUB_REPOSITORY } = process.env;
 
-if (!wikiDirectory ||
-    !/^[1-9]\d*$/.test(PR_NUMBER ?? "") ||
-    !/^[1-9]\d*$/.test(DEPLOYMENT_RUN_ID ?? "") ||
-    !/^[a-f0-9]{40}$/.test(DEPLOYED_SHA ?? "") ||
-    !/^[a-z0-9_.-]+\/[a-z0-9_.-]+$/i.test(GITHUB_REPOSITORY ?? "")) {
-  throw new Error("Valid Wiki directory and deployment metadata are required.");
+if (
+  !/^[1-9]\d*$/.test(PR_NUMBER ?? "") ||
+  !/^[1-9]\d*$/.test(DEPLOYMENT_RUN_ID ?? "") ||
+  !/^[a-f0-9]{40}$/.test(DEPLOYED_SHA ?? "") ||
+  !/^[a-z0-9_.-]+\/[a-z0-9_.-]+$/i.test(GITHUB_REPOSITORY ?? "")
+) {
+  throw new Error("Valid deployment metadata is required.");
 }
 
 const reportedUrls = JSON.parse(PREVIEW_URLS ?? "[]");
@@ -37,7 +36,11 @@ const initialPage = [
   "",
 ].join("\n");
 
-const pagePath = path.join(wikiDirectory, "Preview-Deployments.md");
+const pagePath = "Preview-Deployments.md";
+const page = lstatSync(pagePath, { throwIfNoEntry: false });
+if (page && !page.isFile()) {
+  throw new Error("The Preview Deployments page must be a regular file.");
+}
 const repository = `https://github.com/${GITHUB_REPOSITORY}`;
 const rowStart = `| [#${PR_NUMBER}](${repository}/pull/${PR_NUMBER}) |`;
 const row = [
@@ -47,7 +50,7 @@ const row = [
   `[View run](${repository}/actions/runs/${DEPLOYMENT_RUN_ID}) |`,
 ].join(" ");
 
-const existingPage = existsSync(pagePath) ? readFileSync(pagePath, "utf8") : initialPage;
+const existingPage = page ? readFileSync(pagePath, "utf8") : initialPage;
 const lines = existingPage.split("\n").filter((line) => !line.startsWith(rowStart));
 const tableStart = lines.indexOf(separator);
 if (tableStart === -1) {
