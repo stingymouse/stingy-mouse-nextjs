@@ -207,11 +207,10 @@ describe("UserDirectMessagePanel", () => {
     fetchBackendWithAuthMock.mockResolvedValue({ data: [] });
     fireEvent.click(screen.getByRole("button", { name: /send/i }));
     await waitFor(() => {
-      expect(messageSuccessMock).toHaveBeenCalledWith("Message sent.");
+      expect(window.localStorage.getItem("StingyMouse-dm-draft-user-4")).toBeNull();
     });
-    expect(
-      window.localStorage.getItem("StingyMouse-dm-draft-user-4"),
-    ).toBeNull();
+    expect(composer).toHaveValue("");
+    expect(messageSuccessMock).toHaveBeenCalledWith("Message sent.");
     expect(screen.queryByText("Draft restored from your last visit.")).toBeNull();
 
     window.localStorage.removeItem("StingyMouse-dm-draft-user-4");

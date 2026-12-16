@@ -14,6 +14,7 @@ jobs:
       pull-requests: read
     outputs:
       number: ${{ steps.lookup.outputs.number }}
+      bump: ${{ steps.changeset.outputs.bump }}
     steps:
       - name: Match the pushed commit to its PR merge
         id: lookup
@@ -37,10 +38,54 @@ jobs:
           echo 'No merged pull request matched this commit after 60 seconds.' >> "$GITHUB_STEP_SUMMARY"
           printf 'number=\n' >> "$GITHUB_OUTPUT"
 
-  preview:
-    name: Deploy preview for PR #${{ needs.merged-pr.outputs.number }}
+      - name: Read version declarations added by the pull request
+        id: changeset
+        if: steps.lookup.outputs.number != ''
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ steps.lookup.outputs.number }}
+        run: |
+          bump=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/files?per_page=100" |
+            jq -rs '[.[][] | select(.status == "added") | .filename
+              | capture("^\\.changeset/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\\.(?<bump>patch|minor|major)\\.md$").bump]
+              | if index("major") != null then "major"
+                elif index("minor") != null then "minor"
+                else "patch" end')
+          printf 'bump=%s\n' "$bump" >> "$GITHUB_OUTPUT"
+
+  version:
+    name: Reserve the preview version
     needs: merged-pr
     if: needs.merged-pr.outputs.number != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: cloudflare-deployment-versions
+      queue: max
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Reserve the version tag
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEPLOYMENT_KEY: preview-pr:${{ needs.merged-pr.outputs.number }}
+          VERSION_BUMP: ${{ needs.merged-pr.outputs.bump }}
+        run: |
+          gh auth setup-git --hostname github.com
+          version=$(node .github/scripts/deployment-version.mjs)
+          printf 'version=%s\n' "$version" >> "$GITHUB_OUTPUT"
+          printf 'Reserved deployment version `%s`.\n' "$version" >> "$GITHUB_STEP_SUMMARY"
+
+  preview:
+    name: Deploy preview for PR #${{ needs.merged-pr.outputs.number }}
+    needs: [merged-pr, version]
     runs-on: ubuntu-latest
     outputs:
       urls: ${{ steps.report.outputs.urls }}
@@ -64,6 +109,7 @@ jobs:
 
       - name: Build Worker bundle with OpenNext
         env:
+          DEPLOYMENT_VERSION: ${{ needs.version.outputs.version }}
           NEXT_PUBLIC_BACKEND_ORIGIN: ${{ vars.NEXT_PUBLIC_BACKEND_ORIGIN }}
           NEXT_PUBLIC_FIREBASE_API_KEY: ${{ vars.NEXT_PUBLIC_FIREBASE_API_KEY }}
           NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: ${{ vars.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN }}
@@ -73,6 +119,7 @@ jobs:
           NEXT_PUBLIC_FIREBASE_APP_ID: ${{ vars.NEXT_PUBLIC_FIREBASE_APP_ID }}
           NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID: ${{ vars.NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID }}
         run: |
+          : "${DEPLOYMENT_VERSION:?Missing deployment version}"
           if [[ -z "$NEXT_PUBLIC_BACKEND_ORIGIN" ]]; then
             unset NEXT_PUBLIC_BACKEND_ORIGIN
           fi
@@ -92,6 +139,7 @@ jobs:
         env:
           PREVIEW_RESULT: ${{ steps.wrangler.outputs.command-output }}
           PR_NUMBER: ${{ needs.merged-pr.outputs.number }}
+          DEPLOYMENT_VERSION: ${{ needs.version.outputs.version }}
         run: |
           preview_urls=$(jq -ce '
             .preview.urls | if type == "array" and length > 0 then .
@@ -100,6 +148,7 @@ jobs:
           printf 'urls=%s\n' "$preview_urls" >> "$GITHUB_OUTPUT"
           {
             printf '## Cloudflare preview for PR #%s\n\n' "$PR_NUMBER"
+            printf 'Version `%s`\n\n' "$DEPLOYMENT_VERSION"
             printf 'Merged commit `%s`\n\n' "$GITHUB_SHA"
             while IFS= read -r url; do
               printf -- '- <%s>\n' "$url"

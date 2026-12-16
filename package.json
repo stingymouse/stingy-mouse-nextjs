@@ -20,6 +20,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
+    "changeset": "node .github/scripts/create-changeset.mjs",
     "cf-build": "opennextjs-cloudflare build"
   },
   "dependencies": {
