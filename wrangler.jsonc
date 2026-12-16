@@ -1,0 +1,22 @@
+// Wrangler configuration for Cloudflare Workers Builds (git integration).
+// Production settings live at the top level; the `previews` block (required
+// by `npx wrangler preview`) configures per-branch Worker Previews. Preview
+// secrets are NOT stored here — set them once with:
+//   npx wrangler preview base-config secret put BACKEND_ORIGIN
+// (or import from production via the dashboard's "Previews Base" toggles).
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "stingy-mouse-nextjs",
+  "main": ".open-next/worker.js",
+  "upload_source_maps": true,
+  "compatibility_date": "2026-12-16",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "observability": {
+    "enabled": true
+  },
+  "previews": {}
+}
