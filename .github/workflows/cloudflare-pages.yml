@@ -1,0 +1,171 @@
+name: Cloudflare Pages
+
+# Cloudflare Pages' git integration performs the actual builds. This workflow
+# observes them: on every push it waits for the preview deployment Cloudflare
+# creates and reports its unique URL (job summary, job outputs, PR comment);
+# on manual dispatch it triggers a production build through a Deploy Hook and
+# reports the production URL once live.
+#
+# One-time setup (documented in the PR description):
+#   Secrets:  CLOUDFLARE_API_TOKEN (Pages Read), CLOUDFLARE_ACCOUNT_ID,
+#             CF_DEPLOY_HOOK_URL (deploy hook that builds the production branch)
+#   Variable: CF_PAGES_PROJECT (Pages project name)
+#   Dashboard: Settings > Build > Branch control > turn OFF "Enable automatic
+#   production branch deployments" so production only moves via this workflow.
+
+on:
+  push:
+    branches-ignore:
+      - master
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: cloudflare-pages-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+  CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+  CF_DEPLOY_HOOK_URL: ${{ secrets.CF_DEPLOY_HOOK_URL }}
+  CF_PAGES_PROJECT: ${{ vars.CF_PAGES_PROJECT }}
+
+jobs:
+  preview:
+    name: Report preview URL
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    outputs:
+      preview-url: ${{ steps.wait.outputs.url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate Cloudflare configuration
+        run: |
+          missing=0
+          for var in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID CF_PAGES_PROJECT; do
+            if [[ -z "${!var:-}" ]]; then
+              echo "::error::Missing ${var}. Add it under Settings > Secrets and variables > Actions."
+              missing=1
+            fi
+          done
+          exit "$missing"
+
+      - name: Compute polling window start
+        id: window
+        env:
+          COMMIT_TS: ${{ github.event.head_commit.timestamp }}
+        run: |
+          TS="${COMMIT_TS:-$(date -u +%Y-%m-%dT%H:%M:%SZ)}"
+          echo "since=$(date -u -d "${TS} -2 minutes" +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
+
+      - name: Wait for the Cloudflare preview deployment
+        id: wait
+        env:
+          BRANCH: ${{ github.ref_name }}
+          SINCE: ${{ steps.window.outputs.since }}
+        run: |
+          URL=$(bash scripts/cf-wait-deployment.sh --branch "$BRANCH" --since "$SINCE" --timeout-sec 1200)
+          echo "url=$URL" >> "$GITHUB_OUTPUT"
+          {
+            echo "## Cloudflare Pages preview"
+            echo ""
+            echo "**Preview URL:** ${URL}"
+            echo ""
+            echo "- Branch: \`${BRANCH}\`"
+            echo "- Commit: \`${GITHUB_SHA}\`"
+            echo "- Built by: Cloudflare Pages git integration (this workflow only reports the URL)"
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "Preview URL: ${URL}"
+
+      - name: Comment preview URL on the open PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.ref_name }}
+          URL: ${{ steps.wait.outputs.url }}
+        run: |
+          PR=$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number // empty')
+          if [[ -n "$PR" ]]; then
+            gh pr comment "$PR" --body "Cloudflare Pages preview ready: ${URL} (commit $(echo "$GITHUB_SHA" | cut -c1-7))"
+            echo "Commented preview URL on PR #${PR}."
+          else
+            echo "No open PR for branch ${BRANCH}; the URL is in the job summary and job outputs."
+          fi
+
+  production:
+    name: Manual production deploy
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    outputs:
+      production-url: ${{ steps.wait.outputs.url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate Cloudflare configuration
+        run: |
+          missing=0
+          for var in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID CF_PAGES_PROJECT CF_DEPLOY_HOOK_URL; do
+            if [[ -z "${!var:-}" ]]; then
+              echo "::error::Missing ${var}. Add it under Settings > Secrets and variables > Actions. CF_DEPLOY_HOOK_URL is the Deploy Hook URL for the production branch (dashboard > project > Settings > Build > Deploy hooks)."
+              missing=1
+            fi
+          done
+          exit "$missing"
+
+      - name: Read project settings
+        id: project
+        run: |
+          RESP=$(curl -sf --max-time 30 \
+            -H "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" \
+            "https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/pages/projects/${CF_PAGES_PROJECT}") || {
+            echo "::error::Could not read Pages project '${CF_PAGES_PROJECT}'. Check CF_PAGES_PROJECT, CLOUDFLARE_ACCOUNT_ID, and token permissions."
+            exit 1
+          }
+          echo "production_branch=$(echo "$RESP" | jq -r '.result.production_branch // "master"')" >> "$GITHUB_OUTPUT"
+          echo "domain=$(echo "$RESP" | jq -r '.result.domains[0] // empty')" >> "$GITHUB_OUTPUT"
+
+      - name: Trigger production build via deploy hook
+        id: trigger
+        run: |
+          echo "since=$(date -u -d '-1 minute' +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
+          CODE=$(curl -s -o /tmp/hook-response.json -w '%{http_code}' --max-time 60 -X POST "$CF_DEPLOY_HOOK_URL") || CODE=000
+          echo "Deploy hook responded with HTTP ${CODE}:"
+          cat /tmp/hook-response.json 2>/dev/null || true
+          echo
+          if [[ ! "$CODE" =~ ^2 ]]; then
+            echo "::error::Deploy hook trigger failed (HTTP ${CODE}). Verify the CF_DEPLOY_HOOK_URL secret and that the hook builds the production branch."
+            exit 1
+          fi
+
+      - name: Wait for the production deployment
+        id: wait
+        env:
+          BRANCH: ${{ steps.project.outputs.production_branch }}
+          SINCE: ${{ steps.trigger.outputs.since }}
+        run: |
+          URL=$(bash scripts/cf-wait-deployment.sh --branch "$BRANCH" --since "$SINCE" --timeout-sec 1500)
+          echo "url=$URL" >> "$GITHUB_OUTPUT"
+
+      - name: Report production URL
+        env:
+          URL: ${{ steps.wait.outputs.url }}
+          DOMAIN: ${{ steps.project.outputs.domain }}
+        run: |
+          CANONICAL=$(curl -sf --max-time 30 \
+            -H "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" \
+            "https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/pages/projects/${CF_PAGES_PROJECT}" \
+            | jq -r '.result.canonical_deployment.url // empty') || CANONICAL=""
+          {
+            echo "## Cloudflare Pages production deploy"
+            echo ""
+            echo "**Production URL:** ${DOMAIN:-$URL}"
+            echo ""
+            echo "- Deployment URL: ${CANONICAL:-$URL}"
+            echo "- Commit: \`${GITHUB_SHA}\`"
+            echo "- Triggered by: @${GITHUB_ACTOR} via Deploy Hook"
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "Production URL: ${DOMAIN:-$URL}"
