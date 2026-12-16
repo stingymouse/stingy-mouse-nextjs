@@ -109,10 +109,11 @@ if (DEPLOYMENT_KIND === "preview") {
   if (!utcTimestamp.test(DEPLOYED_AT ?? "") || Number.isNaN(Date.parse(DEPLOYED_AT))) {
     throw new Error("A valid production deployment timestamp is required.");
   }
-  const site = "[stingymouse.com](https://stingymouse.com)";
-  const productionRow = `| ${site} | ${commitLink} | ${runLink} | ${DEPLOYED_AT} |`;
+  const customDomain = "[stingymouse.com](https://stingymouse.com)";
+  const workersDev = "[workers.dev](https://stingy-mouse-nextjs.jingcai86.workers.dev)";
+  const productionRow = `| ${customDomain} · ${workersDev} | ${commitLink} | ${runLink} | ${DEPLOYED_AT} |`;
   updateTable(lines, productionHeader, (rows) => {
-    const current = rows.find((row) => row.startsWith(`| ${site} |`));
+    const current = rows.find((row) => row.startsWith(`| ${customDomain}`));
     const currentTime = current?.match(/\| (\S+) \|$/)?.[1] ?? "";
     return currentTime > DEPLOYED_AT ? rows : [productionRow, ...rows.filter((row) => row !== current)];
   });

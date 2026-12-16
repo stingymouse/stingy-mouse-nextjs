@@ -9,6 +9,7 @@ import { fileURLToPath } from "node:url";
 const publisher = fileURLToPath(new URL("./update-deployments-wiki.mjs", import.meta.url));
 const oldPublisher = "Preview-Deployments.md";
 const repo = "https://github.com/stingymouse/stingy-mouse-nextjs";
+const productionWorkersDev = "[workers.dev](https://stingy-mouse-nextjs.jingcai86.workers.dev)";
 
 function previewFixture(pr, run) {
   return `| [#${pr}](${repo}/pull/${pr}) | [Staging](https://pr-${pr}.staging.stingymouse.com) | [aaaaaaa](${repo}/commit/${"a".repeat(40)}) | [View run](${repo}/actions/runs/${run}) |`;
@@ -45,6 +46,7 @@ test("migrates legacy previews and updates the two tables independently", (t) =>
   };
   const migrated = publish(production);
   assert.match(migrated, /## Production[\s\S]*\/actions\/runs\/120\)/);
+  assert.ok(migrated.includes(productionWorkersDev));
   assert.ok(migrated.includes(previewFixture(39, 100)));
   assert.ok(migrated.includes(previewFixture(40, 110)));
   assert.match(readFileSync(legacy, "utf8"), /\[Deployments\]\(Deployments\)/);
@@ -65,8 +67,11 @@ test("migrates legacy previews and updates the two tables independently", (t) =>
   assert.ok(!updated.includes(previewFixture(40, 110)));
   assert.equal(publish(preview), updated);
 
+  writeFileSync(join(directory, "Deployments.md"), updated.replace(` · ${productionWorkersDev}`, ""));
   const newer = publish({ ...production, DEPLOYMENT_RUN_ID: "140", DEPLOYED_AT: "2026-12-16T07:00:00Z" });
   assert.match(newer, /\/actions\/runs\/140\)/);
+  assert.doesNotMatch(newer, /\/actions\/runs\/120\)/);
+  assert.ok(newer.includes(productionWorkersDev));
   assert.equal(newer.split("## PR previews")[1], updated.split("## PR previews")[1]);
   assert.equal(publish(production), newer);
 });
