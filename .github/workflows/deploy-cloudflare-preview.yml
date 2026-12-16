@@ -1,0 +1,139 @@
+name: Cloudflare Preview
+
+on:
+  push:
+    branches: [master]
+
+permissions: {}
+
+jobs:
+  merged-pr:
+    name: Find merged pull request
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: read
+    outputs:
+      number: ${{ steps.lookup.outputs.number }}
+    steps:
+      - name: Match the pushed commit to its PR merge
+        id: lookup
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          pr_number=$(gh api --paginate "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls" |
+            jq -rs --arg sha "$GITHUB_SHA" --arg branch "$GITHUB_REF_NAME" '
+              [.[][] | select(.merged_at and .merge_commit_sha == $sha and .base.ref == $branch)]
+              | first | .number // empty
+            ')
+          printf 'number=%s\n' "$pr_number" >> "$GITHUB_OUTPUT"
+
+  preview:
+    name: Deploy preview for PR #${{ needs.merged-pr.outputs.number }}
+    needs: merged-pr
+    if: needs.merged-pr.outputs.number != ''
+    runs-on: ubuntu-latest
+    outputs:
+      urls: ${{ steps.report.outputs.urls }}
+    permissions:
+      contents: read
+    concurrency:
+      group: cloudflare-preview-${{ needs.merged-pr.outputs.number }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+
+      - name: Build Worker bundle with OpenNext
+        env:
+          NEXT_PUBLIC_BACKEND_ORIGIN: ${{ vars.NEXT_PUBLIC_BACKEND_ORIGIN }}
+          NEXT_PUBLIC_FIREBASE_API_KEY: ${{ vars.NEXT_PUBLIC_FIREBASE_API_KEY }}
+          NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: ${{ vars.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN }}
+          NEXT_PUBLIC_FIREBASE_PROJECT_ID: ${{ vars.NEXT_PUBLIC_FIREBASE_PROJECT_ID }}
+          NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET: ${{ vars.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET }}
+          NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID: ${{ vars.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID }}
+          NEXT_PUBLIC_FIREBASE_APP_ID: ${{ vars.NEXT_PUBLIC_FIREBASE_APP_ID }}
+          NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID: ${{ vars.NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID }}
+        run: |
+          if [[ -z "$NEXT_PUBLIC_BACKEND_ORIGIN" ]]; then
+            unset NEXT_PUBLIC_BACKEND_ORIGIN
+          fi
+          npm run cf-build
+          test -s .open-next/worker.js
+
+      - name: Deploy Worker Preview
+        id: wrangler
+        uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4.1.3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ vars.CLOUDFLARE_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: preview --name pr-${{ needs.merged-pr.outputs.number }} --json
+
+      - name: Publish preview URLs
+        id: report
+        env:
+          PREVIEW_RESULT: ${{ steps.wrangler.outputs.command-output }}
+          PR_NUMBER: ${{ needs.merged-pr.outputs.number }}
+        run: |
+          preview_urls=$(jq -ce '
+            .preview.urls | if type == "array" and length > 0 then .
+            else error("Cloudflare returned no preview URLs. Enable a preview domain for the Worker.") end
+          ' <<< "$PREVIEW_RESULT")
+          printf 'urls=%s\n' "$preview_urls" >> "$GITHUB_OUTPUT"
+          {
+            printf '## Cloudflare preview for PR #%s\n\n' "$PR_NUMBER"
+            printf 'Merged commit `%s`\n\n' "$GITHUB_SHA"
+            while IFS= read -r url; do
+              printf -- '- <%s>\n' "$url"
+            done < <(jq -r '.[]' <<< "$preview_urls")
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  update-wiki:
+    name: Update the Preview Deployments wiki
+    needs: [merged-pr, preview]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Publish the preview to the wiki
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ needs.merged-pr.outputs.number }}
+          PREVIEW_URLS: ${{ needs.preview.outputs.urls }}
+          DEPLOYED_SHA: ${{ github.sha }}
+          DEPLOYMENT_RUN_ID: ${{ github.run_id }}
+        run: |
+          gh auth setup-git --hostname github.com
+          work_directory=$(mktemp -d)
+          for attempt in 1 2 3; do
+            wiki_directory="$work_directory/$attempt"
+            git clone --depth 1 "https://github.com/$GITHUB_REPOSITORY.wiki.git" "$wiki_directory"
+            (cd "$wiki_directory" && node "$GITHUB_WORKSPACE/.github/scripts/update-preview-wiki.mjs")
+            git -C "$wiki_directory" add -- Preview-Deployments.md
+            if git -C "$wiki_directory" diff --cached --quiet; then
+              exit 0
+            fi
+            git -C "$wiki_directory" \
+              -c user.name='github-actions[bot]' \
+              -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+              commit -m "Update Cloudflare preview for PR #$PR_NUMBER"
+            if git -C "$wiki_directory" push; then
+              exit 0
+            fi
+            sleep "$attempt"
+          done
+          echo 'Could not update the Preview Deployments wiki after three attempts.'
+          exit 1
