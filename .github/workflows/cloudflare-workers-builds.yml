@@ -1,0 +1,198 @@
+name: Cloudflare Workers Builds
+
+# Cloudflare Workers Builds (git integration) performs the actual builds:
+# pushes to the production branch deploy production; pushes to other branches
+# update that branch's Worker Preview (same branch => same preview URL).
+# This workflow is the reporting/orchestration layer:
+#   - on push: resolves the branch's preview URL (preferring the one Cloudflare
+#     posts in its own PR comment) and reports it in the job summary, job
+#     outputs, and a PR comment once it responds.
+#   - on manual dispatch: triggers a production build via a Deploy Hook,
+#     optionally waits for build completion through the Builds API, and
+#     reports the production URL.
+#
+# One-time setup (documented in the PR description):
+#   Secret CF_DEPLOY_HOOK_URL  Deploy Hook that builds the production branch
+#                              (dashboard > Worker > Settings > Builds > Deploy Hooks)
+#   Optional secret CF_BUILDS_TOKEN  USER-owned token with "Workers Builds
+#     Configuration: Edit" (account-owned tokens are rejected by this API)
+#   Optional variable CF_WORKER_TAG  immutable script tag (pairs with CF_BUILDS_TOKEN)
+#   Optional variables CF_WORKER_NAME / CF_WORKERS_SUBDOMAIN (defaults below)
+
+on:
+  push:
+    branches-ignore:
+      - master
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: cloudflare-workers-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  CF_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+  CF_DEPLOY_HOOK_URL: ${{ secrets.CF_DEPLOY_HOOK_URL }}
+  CF_BUILDS_TOKEN: ${{ secrets.CF_BUILDS_TOKEN }}
+  CF_WORKER_TAG: ${{ vars.CF_WORKER_TAG }}
+  CF_WORKER_NAME: ${{ vars.CF_WORKER_NAME || 'stingy-mouse-nextjs' }}
+  CF_WORKERS_SUBDOMAIN: ${{ vars.CF_WORKERS_SUBDOMAIN || 'jingcai86' }}
+
+jobs:
+  preview:
+    name: Report preview URL
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    outputs:
+      preview-url: ${{ steps.wait.outputs.url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Resolve and wait for the branch preview URL
+        id: wait
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.ref_name }}
+          WORKER: ${{ env.CF_WORKER_NAME }}
+          SUBDOMAIN: ${{ env.CF_WORKERS_SUBDOMAIN }}
+        run: |
+          # One stable preview URL per branch. Prefer the URL from Cloudflare's
+          # own PR comment (authoritative); fall back to the conventional
+          # <branch-slug>-<worker>.<subdomain>.workers.dev host.
+          SLUG=$(echo "$BRANCH" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9]+/-/g; s/^-+//; s/-+$//')
+          CANDIDATE="https://${SLUG}-${WORKER}.${SUBDOMAIN}.workers.dev"
+          PR=$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number // empty' 2>/dev/null || true)
+          COMMENT_URL=""
+          if [[ -n "$PR" ]]; then
+            COMMENT_URL=$(gh api "repos/${GITHUB_REPOSITORY}/issues/${PR}/comments" --paginate --jq '.[].body' 2>/dev/null \
+              | grep -oE 'https://[A-Za-z0-9._-]+\.workers\.dev' | tail -1 || true)
+          fi
+          if [[ -n "$COMMENT_URL" ]]; then
+            echo "Using preview URL from Cloudflare PR comment: ${COMMENT_URL}"
+            URL="$COMMENT_URL"
+          else
+            URL="$CANDIDATE"
+          fi
+          bash scripts/cf-wait-url.sh --url "$URL" --timeout-sec 1200 --poll-sec 30
+          echo "url=$URL" >> "$GITHUB_OUTPUT"
+          {
+            echo "## Cloudflare Worker preview"
+            echo ""
+            echo "**Preview URL:** ${URL}"
+            echo ""
+            echo "- Branch: \`${BRANCH}\`"
+            echo "- Commit: \`${GITHUB_SHA}\`"
+            echo "- The same branch keeps the same preview URL; it refreshes when the Workers Builds build finishes. If this times out, check that Preview Builds are enabled and that the latest branch build succeeded (dashboard > Worker > Builds)."
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "Preview URL: ${URL}"
+
+      - name: Comment preview URL on the open PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.ref_name }}
+          URL: ${{ steps.wait.outputs.url }}
+        run: |
+          PR=$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number // empty')
+          if [[ -n "$PR" ]]; then
+            gh pr comment "$PR" --body "Worker preview: ${URL} (commit $(echo "$GITHUB_SHA" | cut -c1-7)) — refreshes when the build completes"
+            echo "Commented preview URL on PR #${PR}."
+          else
+            echo "No open PR for branch ${BRANCH}; the URL is in the job summary and job outputs."
+          fi
+
+  production:
+    name: Manual production deploy
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    outputs:
+      build-uuid: ${{ steps.trigger.outputs.build_uuid }}
+      production-url: ${{ steps.report.outputs.url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate deploy hook configuration
+        run: |
+          if [[ -z "${CF_DEPLOY_HOOK_URL:-}" ]]; then
+            echo "::error::Missing CF_DEPLOY_HOOK_URL secret. Create a Deploy Hook for the production branch (dashboard > Worker > Settings > Builds > Deploy Hooks) and add its URL as a repository secret."
+            exit 1
+          fi
+
+      - name: Trigger production build via deploy hook
+        id: trigger
+        run: |
+          RESPONSE=$(curl -s --max-time 60 -X POST "$CF_DEPLOY_HOOK_URL") || {
+            echo "::error::Deploy hook request failed (network error)."
+            exit 1
+          }
+          echo "Deploy hook response: ${RESPONSE}"
+          BUILD_UUID=$(echo "$RESPONSE" | jq -r '.result.build_uuid // empty')
+          HOOK_BRANCH=$(echo "$RESPONSE" | jq -r '.result.branch // empty')
+          if [[ -z "$BUILD_UUID" ]]; then
+            echo "::error::Deploy hook did not return a build_uuid; see the response above."
+            exit 1
+          fi
+          echo "build_uuid=$BUILD_UUID" >> "$GITHUB_OUTPUT"
+          echo "hook_branch=$HOOK_BRANCH" >> "$GITHUB_OUTPUT"
+          echo "Triggered build ${BUILD_UUID} for branch ${HOOK_BRANCH}."
+
+      - name: Wait for build completion (optional Builds API)
+        id: wait-build
+        env:
+          BUILD_UUID: ${{ steps.trigger.outputs.build_uuid }}
+        run: |
+          if [[ -z "${CF_BUILDS_TOKEN:-}" || -z "${CF_WORKER_TAG:-}" ]]; then
+            echo "Skipping build-status polling (set CF_BUILDS_TOKEN secret + CF_WORKER_TAG variable to enable)."
+            echo "status=not-polled" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          DEADLINE=$(( $(date +%s) + 1500 ))
+          while true; do
+            NOW=$(date +%s)
+            if [[ "$NOW" -ge "$DEADLINE" ]]; then
+              echo "::error::Timed out waiting for build ${BUILD_UUID}. Track it under dashboard > Worker > Builds."
+              exit 1
+            fi
+            PAYLOAD=$(curl -sf --max-time 30 \
+              -H "Authorization: Bearer ${CF_BUILDS_TOKEN}" \
+              "https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT_ID}/builds/workers/${CF_WORKER_TAG}/builds") || PAYLOAD=""
+            LINE=$(echo "$PAYLOAD" | jq -r --arg u "$BUILD_UUID" '.result[]? | select(.build_uuid == $u) | "\(.status // "")/\(.build_outcome // "")"' | head -1)
+            LOWER=$(echo "$LINE" | tr '[:upper:]' '[:lower:]')
+            if [[ -n "$LINE" && "$LOWER" =~ complete|success|finish|fail|error|cancel ]]; then
+              echo "status=$LINE" >> "$GITHUB_OUTPUT"
+              if [[ "$LOWER" =~ fail|error|cancel ]]; then
+                echo "::error::Production build ${BUILD_UUID} finished with status: ${LINE}. See build logs in the dashboard."
+                exit 1
+              fi
+              echo "Production build finished: ${LINE}"
+              break
+            fi
+            echo "Build ${BUILD_UUID} status: ${LINE:-<not listed yet>}; waiting..."
+            sleep 30
+          done
+
+      - name: Report production URL
+        id: report
+        env:
+          WORKER: ${{ env.CF_WORKER_NAME }}
+          SUBDOMAIN: ${{ env.CF_WORKERS_SUBDOMAIN }}
+          BUILD_UUID: ${{ steps.trigger.outputs.build_uuid }}
+          HOOK_BRANCH: ${{ steps.trigger.outputs.hook_branch }}
+          STATUS: ${{ steps.wait-build.outputs.status }}
+        run: |
+          URL="https://${WORKER}.${SUBDOMAIN}.workers.dev"
+          echo "url=$URL" >> "$GITHUB_OUTPUT"
+          {
+            echo "## Cloudflare production deploy"
+            echo ""
+            echo "**Production URL:** ${URL}"
+            echo ""
+            echo "- Build UUID: \`${BUILD_UUID}\`"
+            echo "- Hook branch: \`${HOOK_BRANCH}\`"
+            echo "- Build status: ${STATUS:-unknown}"
+            echo "- Triggered by: @${GITHUB_ACTOR} via Deploy Hook"
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "Production URL: ${URL}"
