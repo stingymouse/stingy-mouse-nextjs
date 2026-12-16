@@ -2,16 +2,6 @@ name: Cloudflare Production
 
 on:
   workflow_dispatch:
-    inputs:
-      version-bump:
-        description: Release version bump
-        required: true
-        type: choice
-        default: patch
-        options:
-          - patch
-          - minor
-          - major
 
 permissions:
   contents: read
@@ -21,25 +11,18 @@ concurrency:
   queue: max
 
 jobs:
-  version:
-    name: Reserve the production release version
-    if: github.ref == 'refs/heads/master'
-    permissions:
-      contents: write
-    uses: ./.github/workflows/reserve-deployment-version.yml
-    with:
-      deployment-key: production-run:${{ github.run_id }}
-      version-bump: ${{ inputs.version-bump }}
-
   deploy:
     name: Deploy production Worker
-    needs: version
+    if: github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
     outputs:
       deployed-at: ${{ steps.report.outputs.deployed-at }}
+      deployed-sha: ${{ steps.version.outputs.sha }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: refs/heads/master
+          fetch-depth: 0
           persist-credentials: false
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -47,13 +30,19 @@ jobs:
           node-version: 24
           cache: npm
 
-      - name: Set the production build version
-        env:
-          DEPLOYMENT_VERSION: ${{ needs.version.outputs.version }}
-        run: npm version "${DEPLOYMENT_VERSION:?Missing deployment version}" --no-git-tag-version --allow-same-version --ignore-scripts
-
       - name: Install dependencies
         run: npm ci --ignore-scripts
+
+      - name: Read the latest version for this master checkout
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh auth setup-git --hostname github.com
+          sha=$(/usr/bin/git rev-parse HEAD)
+          version=$(node .github/scripts/deployment-version.mjs --current)
+          npm version "$version" --no-git-tag-version --allow-same-version --ignore-scripts
+          printf 'version=%s\nsha=%s\n' "$version" "$sha" >> "$GITHUB_OUTPUT"
 
       - name: Build Worker bundle with OpenNext
         env:
@@ -84,11 +73,12 @@ jobs:
       - name: Publish production URL
         id: report
         env:
-          DEPLOYMENT_VERSION: ${{ needs.version.outputs.version }}
+          DEPLOYMENT_VERSION: ${{ steps.version.outputs.version }}
+          DEPLOYED_SHA: ${{ steps.version.outputs.sha }}
         run: |
           printf 'deployed-at=%s\n' "$(date -u +'%Y-%m-%dT%H:%M:%SZ')" >> "$GITHUB_OUTPUT"
           printf 'Deployed version `%s` from commit `%s` to <https://stingymouse.com>.\n' \
-            "$DEPLOYMENT_VERSION" "$GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
+            "$DEPLOYMENT_VERSION" "$DEPLOYED_SHA" >> "$GITHUB_STEP_SUMMARY"
 
   update-wiki:
     name: Record the production deployment
@@ -99,3 +89,4 @@ jobs:
     with:
       kind: production
       deployed-at: ${{ needs.deploy.outputs.deployed-at }}
+      deployed-sha: ${{ needs.deploy.outputs.deployed-sha }}

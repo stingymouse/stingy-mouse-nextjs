@@ -2,14 +2,11 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 
 const { DEPLOYMENT_KEY, VERSION_BUMP } = process.env;
+const currentOnly = process.argv[2] === "--current";
 const bumpIndex = ["major", "minor", "patch"].indexOf(VERSION_BUMP);
 const versionPattern = /^(?:0|[1-9]\d*)(?:\.(?:0|[1-9]\d*)){2}$/;
 const tagPrefix = "deploy-v";
 const tagPattern = `refs/tags/${tagPrefix}*`;
-
-if (!/^(?:preview-pr|production-run):[1-9]\d*$/.test(DEPLOYMENT_KEY ?? "") || bumpIndex === -1) {
-  throw new Error("A deployment key and a patch, minor, or major version bump are required.");
-}
 
 function git(...args) {
   return execFileSync("/usr/bin/git", args, { encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] }).trimEnd();
@@ -17,9 +14,12 @@ function git(...args) {
 
 function listDeploymentTags() {
   // Fetch the default branch as well, so the first run works before any tags exist.
-  git("fetch", "--depth=1", "--no-tags", "origin", "HEAD", `${tagPattern}:${tagPattern}`);
+  const depth = currentOnly ? [] : ["--depth=1"];
+  git("fetch", ...depth, "--no-tags", "origin", "HEAD", `${tagPattern}:${tagPattern}`);
+  const reachable = currentOnly ? ["--merged=HEAD"] : [];
   return git(
     "for-each-ref",
+    ...reachable,
     "--sort=-version:refname",
     "--format=%(refname:lstrip=2)%09%(subject)%09%(*objectname)",
     tagPattern,
@@ -32,10 +32,15 @@ function listDeploymentTags() {
     .filter(({ version }) => versionPattern.test(version));
 }
 
-function nextVersion(currentVersion) {
-  if (typeof currentVersion !== "string" || !versionPattern.test(currentVersion)) {
+function readBaseVersion() {
+  const version = JSON.parse(readFileSync("package.json", "utf8")).version;
+  if (typeof version !== "string" || !versionPattern.test(version)) {
     throw new Error("The deployment version must be a major.minor.patch version.");
   }
+  return version;
+}
+
+function nextVersion(currentVersion) {
   const parts = currentVersion.split(".").map((part) => BigInt(part));
   parts[bumpIndex] += 1n;
   parts.fill(0n, bumpIndex + 1);
@@ -43,8 +48,10 @@ function nextVersion(currentVersion) {
 }
 
 function reserveVersion() {
+  if (!/^preview-pr:[1-9]\d*$/.test(DEPLOYMENT_KEY ?? "") || bumpIndex === -1) {
+    throw new Error("A preview PR key and a patch, minor, or major version bump are required.");
+  }
   const commit = git("rev-parse", "HEAD");
-  const baseVersion = JSON.parse(readFileSync("package.json", "utf8")).version;
   for (let attempt = 0; attempt < 3; attempt += 1) {
     const tags = listDeploymentTags();
     const existing = tags.find(({ key }) => key === DEPLOYMENT_KEY);
@@ -55,7 +62,7 @@ function reserveVersion() {
       return existing.version;
     }
 
-    const version = nextVersion(tags[0]?.version ?? baseVersion);
+    const version = nextVersion(tags[0]?.version ?? readBaseVersion());
     const tag = `${tagPrefix}${version}`;
     const tagRef = `refs/tags/${tag}`;
     git(
@@ -74,4 +81,7 @@ function reserveVersion() {
   throw new Error("Could not reserve a deployment version after three attempts.");
 }
 
-console.log(reserveVersion());
+const version = currentOnly
+  ? (listDeploymentTags()[0]?.version ?? readBaseVersion())
+  : reserveVersion();
+console.log(version);

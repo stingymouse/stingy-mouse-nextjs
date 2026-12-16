@@ -12,6 +12,8 @@ on:
         type: string
       deployed-at:
         type: string
+      deployed-sha:
+        type: string
 
 permissions: {}
 
@@ -33,7 +35,7 @@ jobs:
           PR_NUMBER: ${{ inputs.pr-number }}
           PREVIEW_URLS: ${{ inputs.preview-urls }}
           DEPLOYED_AT: ${{ inputs.deployed-at }}
-          DEPLOYED_SHA: ${{ github.sha }}
+          DEPLOYED_SHA: ${{ inputs.deployed-sha || github.sha }}
           DEPLOYMENT_RUN_ID: ${{ github.run_id }}
         run: |
           gh auth setup-git --hostname github.com

@@ -38,6 +38,6 @@ jobs:
           VERSION_BUMP: ${{ inputs.version-bump }}
         run: |
           gh auth setup-git --hostname github.com
-          version=$(node .github/scripts/reserve-deployment-version.mjs)
+          version=$(node .github/scripts/deployment-version.mjs)
           printf 'version=%s\n' "$version" >> "$GITHUB_OUTPUT"
           printf 'Reserved deployment version `%s`.\n' "$version" >> "$GITHUB_STEP_SUMMARY"

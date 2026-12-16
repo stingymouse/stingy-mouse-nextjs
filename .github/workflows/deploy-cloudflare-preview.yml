@@ -14,6 +14,7 @@ jobs:
       pull-requests: read
     outputs:
       number: ${{ steps.lookup.outputs.number }}
+      bump: ${{ steps.changeset.outputs.bump }}
     steps:
       - name: Match the pushed commit to its PR merge
         id: lookup
@@ -37,8 +38,24 @@ jobs:
           echo 'No merged pull request matched this commit after 60 seconds.' >> "$GITHUB_STEP_SUMMARY"
           printf 'number=\n' >> "$GITHUB_OUTPUT"
 
+      - name: Read version declarations added by the pull request
+        id: changeset
+        if: steps.lookup.outputs.number != ''
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ steps.lookup.outputs.number }}
+        run: |
+          bump=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/files?per_page=100" |
+            jq -rs '[.[][] | select(.status == "added") | .filename
+              | capture("^\\.changeset/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\\.(?<bump>patch|minor|major)\\.md$").bump]
+              | if index("major") != null then "major"
+                elif index("minor") != null then "minor"
+                else "patch" end')
+          printf 'bump=%s\n' "$bump" >> "$GITHUB_OUTPUT"
+
   version:
-    name: Reserve the preview patch version
+    name: Reserve the preview version
     needs: merged-pr
     if: needs.merged-pr.outputs.number != ''
     permissions:
@@ -46,7 +63,7 @@ jobs:
     uses: ./.github/workflows/reserve-deployment-version.yml
     with:
       deployment-key: preview-pr:${{ needs.merged-pr.outputs.number }}
-      version-bump: patch
+      version-bump: ${{ needs.merged-pr.outputs.bump }}
 
   preview:
     name: Deploy preview for PR #${{ needs.merged-pr.outputs.number }}
