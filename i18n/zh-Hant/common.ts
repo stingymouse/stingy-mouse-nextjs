@@ -85,6 +85,7 @@ export const commonZhHant = {
         links: [
           { label: "常見問題", href: "/faq" },
           { label: "聯絡我們", href: "/contact" },
+          { label: "提交請求", href: "/request" },
         ],
       },
     ],

@@ -11,7 +11,7 @@ describe("AppVersionIndicator", () => {
     vi.restoreAllMocks();
   });
 
-  it("shows the frontend version and the backend version when the API responds", async () => {
+  it("shows the app version and the backend version when the API responds", async () => {
     vi.stubEnv("NEXT_PUBLIC_APP_VERSION", "1.2.3");
     vi.stubEnv("NEXT_PUBLIC_BACKEND_ORIGIN", "https://api.example.com/");
     const fetchMock = vi.fn(async () => ({
@@ -22,9 +22,7 @@ describe("AppVersionIndicator", () => {
 
     render(<AppVersionIndicator />);
 
-    expect(screen.getByTestId("app-version-indicator")).toHaveTextContent(
-      "Frontend v1.2.3",
-    );
+    expect(screen.getByTestId("app-version")).toHaveTextContent("v1.2.3");
 
     await waitFor(() => {
       expect(screen.getByTestId("backend-version")).toHaveTextContent(
@@ -34,7 +32,7 @@ describe("AppVersionIndicator", () => {
     expect(fetchMock).toHaveBeenCalledWith("https://api.example.com/version");
   });
 
-  it("shows only the frontend version when the API is unreachable", async () => {
+  it("shows only the app version when the API is unreachable", async () => {
     vi.stubEnv("NEXT_PUBLIC_APP_VERSION", "1.2.3");
     vi.stubEnv("NEXT_PUBLIC_BACKEND_ORIGIN", "https://api.example.com");
     vi.stubGlobal(
@@ -49,9 +47,7 @@ describe("AppVersionIndicator", () => {
     await waitFor(() => {
       expect(screen.getByTestId("app-version-indicator")).toBeInTheDocument();
     });
-    expect(screen.getByTestId("app-version-indicator")).toHaveTextContent(
-      "Frontend v1.2.3",
-    );
+    expect(screen.getByTestId("app-version")).toHaveTextContent("v1.2.3");
     expect(screen.queryByTestId("backend-version")).not.toBeInTheDocument();
   });
 
@@ -64,9 +60,7 @@ describe("AppVersionIndicator", () => {
 
     render(<AppVersionIndicator />);
 
-    expect(screen.getByTestId("app-version-indicator")).toHaveTextContent(
-      "Frontend v0.0.0",
-    );
+    expect(screen.getByTestId("app-version")).toHaveTextContent("v0.0.0");
     expect(fetchMock).not.toHaveBeenCalled();
     expect(screen.queryByTestId("backend-version")).not.toBeInTheDocument();
   });
