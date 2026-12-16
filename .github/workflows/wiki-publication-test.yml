@@ -1,0 +1,48 @@
+name: Wiki publication test
+
+on:
+  push:
+    branches: [ci/cloudflare-github-deployments]
+
+permissions: {}
+
+jobs:
+  update-wiki:
+    name: Update the Preview Deployments wiki
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Publish the preview to the wiki
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: "39"
+          PREVIEW_URLS: '["https://pr-39.staging.stingymouse.com","https://pr-39-stingy-mouse-nextjs.jingcai86.workers.dev"]'
+          DEPLOYED_SHA: 3e5f5d83564125adca6c8bab4ca75a61850fd106
+          DEPLOYMENT_RUN_ID: "49728311497"
+        run: |
+          gh auth setup-git --hostname github.com
+          work_directory=$(mktemp -d)
+          for attempt in 1 2 3; do
+            wiki_directory="$work_directory/$attempt"
+            git clone --depth 1 "https://github.com/$GITHUB_REPOSITORY.wiki.git" "$wiki_directory"
+            node .github/scripts/update-preview-wiki.mjs "$wiki_directory"
+            git -C "$wiki_directory" add -- Preview-Deployments.md
+            if git -C "$wiki_directory" diff --cached --quiet; then
+              exit 0
+            fi
+            git -C "$wiki_directory" \
+              -c user.name='github-actions[bot]' \
+              -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+              commit -m "Update Cloudflare preview for PR #$PR_NUMBER"
+            if git -C "$wiki_directory" push; then
+              exit 0
+            fi
+            sleep "$attempt"
+          done
+          echo 'Could not update the Preview Deployments wiki after three attempts.'
+          exit 1
