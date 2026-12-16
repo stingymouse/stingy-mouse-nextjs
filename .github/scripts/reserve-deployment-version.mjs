@@ -1,4 +1,4 @@
-import { execFileSync, spawnSync } from "node:child_process";
+import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 
 const { DEPLOYMENT_KEY, VERSION_BUMP } = process.env;
@@ -12,7 +12,7 @@ if (!/^(?:preview-pr|production-run):[1-9]\d*$/.test(DEPLOYMENT_KEY ?? "") || bu
 }
 
 function git(...args) {
-  return execFileSync("git", args, { encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] }).trimEnd();
+  return execFileSync("/usr/bin/git", args, { encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] }).trimEnd();
 }
 
 function listDeploymentTags() {
@@ -63,12 +63,13 @@ function reserveVersion() {
       "-c", "user.email=41898282+github-actions[bot]@users.noreply.github.com",
       "tag", "--annotate", "--message", DEPLOYMENT_KEY, tag, commit,
     );
-    const push = spawnSync("git", ["push", "origin", tagRef], { stdio: ["ignore", "ignore", "inherit"] });
-    if (push.status === 0) {
+    try {
+      git("push", "origin", tagRef);
       return version;
+    } catch {
+      // Another writer may have reserved the same version. Refresh from origin before retrying.
+      git("tag", "--delete", tag);
     }
-    // Another writer may have reserved the same version. Refresh from origin before retrying.
-    git("tag", "--delete", tag);
   }
   throw new Error("Could not reserve a deployment version after three attempts.");
 }

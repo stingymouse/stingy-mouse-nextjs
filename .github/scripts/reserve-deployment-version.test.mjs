@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { delimiter, join } from "node:path";
 import test from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -12,11 +12,11 @@ function git(cwd, ...args) {
   return execFileSync("git", args, { cwd, encoding: "utf8" }).trim();
 }
 
-function reserve(cwd, key, bump) {
+function reserve(cwd, key, bump, env = process.env) {
   return execFileSync(process.execPath, [script], {
     cwd,
     encoding: "utf8",
-    env: { ...process.env, DEPLOYMENT_KEY: key, VERSION_BUMP: bump },
+    env: { ...env, DEPLOYMENT_KEY: key, VERSION_BUMP: bump },
   }).trim();
 }
 
@@ -39,7 +39,9 @@ test("preview and production share a persistent version sequence and reruns reus
   git(directory, "clone", "--depth=1", "--no-tags", originUrl, preview);
   git(directory, "clone", "--depth=1", "--no-tags", originUrl, production);
 
-  assert.equal(reserve(preview, "preview-pr:101", "patch"), "0.1.1");
+  writeFileSync(join(directory, "git"), "#!/bin/sh\nexit 99\n", { mode: 0o755 });
+  const shadowedPath = { ...process.env, PATH: `${directory}${delimiter}${process.env.PATH}` };
+  assert.equal(reserve(preview, "preview-pr:101", "patch", shadowedPath), "0.1.1");
   assert.equal(reserve(production, "production-run:201", "minor"), "0.2.0");
   assert.equal(reserve(production, "production-run:202", "patch"), "0.2.1");
   assert.equal(reserve(preview, "preview-pr:102", "patch"), "0.2.2");
