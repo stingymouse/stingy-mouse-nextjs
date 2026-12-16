@@ -51,3 +51,14 @@ Open http://localhost:3000 in your browser (with the NestJS backend running on p
 - `npm run start` — Start the production server
 - `npm run lint` — Run ESLint
 - `npm test` — Run the Vitest test suite
+
+## Cloudflare Workers deployments
+
+- **Cloudflare Preview** deploys the commit produced by each PR merge to `master`. The Actions run summary links to the resulting preview, such as `https://pr-38.staging.stingymouse.com`. PRs from branches in this repository also run a read-only check of the Preview API before merge.
+- **Cloudflare Production** deploys to `https://stingymouse.com`. In GitHub, open **Actions → Cloudflare Production → Run workflow** and select `master`.
+
+Both workflows run `npm run cf-build` to create `.open-next/worker.js` before running Wrangler. Set `CLOUDFLARE_ACCOUNT_ID` as a repository Actions variable or secret and store the Workers Editor token as the `CLOUDFLARE_API_TOKEN` secret. If both account ID settings exist, the variable takes precedence. [Cloudflare Workers permissions](https://developers.cloudflare.com/workers/authorization/workers/)
+
+Add the app's [`NEXT_PUBLIC_` build settings](#2-configure-environment-variables) as GitHub Actions repository variables. The production workflow requires the backend origin and the Firebase API key, auth domain, project ID, and app ID.
+
+To use GitHub Actions for deployments, disconnect the Worker's Git integration in **Cloudflare → Worker → Settings → Builds** before merging. That integration runs its own deployments, and a dashboard build command of `npm run build` produces only the Next.js output. If testing the dashboard integration, use `npm run cf-build` as its build command. [Cloudflare Workers Builds configuration](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/)
