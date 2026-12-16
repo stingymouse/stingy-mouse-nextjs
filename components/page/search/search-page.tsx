@@ -183,6 +183,7 @@ function SearchResultsHeader({
   counts,
   newsSort,
   includeCrawled,
+  minimumLength,
   locale,
 }: {
   decodedKeyword: string;
@@ -190,6 +191,7 @@ function SearchResultsHeader({
   counts: SearchCountsBundle;
   newsSort: "" | "created_at";
   includeCrawled: boolean;
+  minimumLength: number;
   locale: SupportedLocale;
 }) {
   const messages = getAppMessages(locale).search;
@@ -224,8 +226,11 @@ function SearchResultsHeader({
             activeTab={activeTab}
             placeholder={messages.inputPlaceholder}
             submitLabel={messages.submit}
-            minimumLength={3}
-            shortHint={messages.signals.minimum.replace("{minimum}", "3")}
+            minimumLength={minimumLength}
+            shortHint={messages.signals.minimum.replace(
+              "{minimum}",
+              String(minimumLength),
+            )}
           />
         </div>
       </div>
@@ -575,6 +580,7 @@ export function SearchPage({
         counts={counts}
         newsSort={newsSort}
         includeCrawled={includeCrawled}
+        minimumLength={minimumLength}
         locale={locale}
       />
 

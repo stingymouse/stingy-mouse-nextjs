@@ -246,7 +246,7 @@ export default function GlobalHeader() {
   const submitSearch = React.useCallback(
     (rawValue?: string) => {
       const cleaned = (rawValue ?? query).trim();
-      if (!cleaned) {
+      if (!cleaned || cleaned.length < MIN_SEARCH_LENGTH) {
         return;
       }
 
