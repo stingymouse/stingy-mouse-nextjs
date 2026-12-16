@@ -15,6 +15,8 @@ jobs:
     name: Deploy production Worker
     if: github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
+    outputs:
+      deployed-at: ${{ steps.report.outputs.deployed-at }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -55,5 +57,17 @@ jobs:
           command: deploy --keep-vars
 
       - name: Publish production URL
+        id: report
         run: |
+          printf 'deployed-at=%s\n' "$(date -u +'%Y-%m-%dT%H:%M:%SZ')" >> "$GITHUB_OUTPUT"
           printf 'Deployed commit `%s` to <https://stingymouse.com>.\n' "$GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
+
+  update-wiki:
+    name: Record the production deployment
+    needs: deploy
+    permissions:
+      contents: write
+    uses: ./.github/workflows/update-deployments-wiki.yml
+    with:
+      kind: production
+      deployed-at: ${{ needs.deploy.outputs.deployed-at }}
