@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import path from "node:path";
 import type { NextConfig } from "next";
 
@@ -40,6 +41,17 @@ const remotePatterns = [
   buildRemotePattern(process.env.BACKEND_ORIGIN),
 ].filter((pattern): pattern is NonNullable<typeof pattern> => Boolean(pattern));
 
+// The picker ESM locale repeats shared defaults that Next.js inlines as duplicate keys.
+// Use the equivalent CommonJS locale so Next.js preserves the shared defaults spread.
+const pickerLocale = "@rc-component/picker/locale/en_US";
+const requireFromApp = createRequire(path.join(process.cwd(), "package.json"));
+const requireFromAntd = createRequire(requireFromApp.resolve("antd"));
+const pickerLocalePath = requireFromAntd.resolve(pickerLocale);
+const pickerLocaleRelativePath = path
+  .relative(process.cwd(), pickerLocalePath)
+  .split(path.sep)
+  .join("/");
+
 const nextConfig: NextConfig = {
   env: {
     NEXT_PUBLIC_APP_VERSION: appVersion,
@@ -47,6 +59,15 @@ const nextConfig: NextConfig = {
   images: {
     remotePatterns,
     formats: ["image/avif", "image/webp"],
+  },
+  turbopack: {
+    resolveAlias: {
+      [pickerLocale]: `./${pickerLocaleRelativePath}`,
+    },
+  },
+  webpack(config) {
+    config.resolve.alias[`${pickerLocale}$`] = pickerLocalePath;
+    return config;
   },
 };
 
