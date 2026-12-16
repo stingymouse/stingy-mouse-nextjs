@@ -41,11 +41,11 @@ jobs:
           gh auth setup-git --hostname github.com
           sha=$(/usr/bin/git rev-parse HEAD)
           version=$(node .github/scripts/deployment-version.mjs --current)
-          npm version "$version" --no-git-tag-version --allow-same-version --ignore-scripts
           printf 'version=%s\nsha=%s\n' "$version" "$sha" >> "$GITHUB_OUTPUT"
 
       - name: Build Worker bundle with OpenNext
         env:
+          DEPLOYMENT_VERSION: ${{ steps.version.outputs.version }}
           NEXT_PUBLIC_BACKEND_ORIGIN: ${{ vars.NEXT_PUBLIC_BACKEND_ORIGIN }}
           NEXT_PUBLIC_FIREBASE_API_KEY: ${{ vars.NEXT_PUBLIC_FIREBASE_API_KEY }}
           NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: ${{ vars.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN }}
@@ -55,6 +55,7 @@ jobs:
           NEXT_PUBLIC_FIREBASE_APP_ID: ${{ vars.NEXT_PUBLIC_FIREBASE_APP_ID }}
           NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID: ${{ vars.NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID }}
         run: |
+          : "${DEPLOYMENT_VERSION:?Missing deployment version}"
           : "${NEXT_PUBLIC_BACKEND_ORIGIN:?Set the NEXT_PUBLIC_BACKEND_ORIGIN Actions variable}"
           : "${NEXT_PUBLIC_FIREBASE_API_KEY:?Set the NEXT_PUBLIC_FIREBASE_API_KEY Actions variable}"
           : "${NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN:?Set the NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN Actions variable}"
