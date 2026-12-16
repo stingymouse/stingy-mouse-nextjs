@@ -57,7 +57,7 @@ Open http://localhost:3000 in your browser (with the NestJS backend running on p
 - **Cloudflare Preview** runs after a PR merges into `master`, the repository's default branch. The Actions run summary links to that PR's preview, such as `https://pr-38.staging.stingymouse.com` and `https://pr-38-stingy-mouse-nextjs.jingcai86.workers.dev` when both hosts are enabled in Cloudflare.
 - **Cloudflare Production** deploys to `https://stingymouse.com`. In GitHub, open **Actions → Cloudflare Production → Run workflow** and select `master`.
 
-Keep `CLOUDFLARE_ACCOUNT_ID` as a GitHub Actions repository variable and `CLOUDFLARE_API_TOKEN` as an Actions repository secret. The token needs [Workers Editor access](https://developers.cloudflare.com/workers/authorization/workers/) to `stingy-mouse-nextjs` in that account. The preview workflow uses GitHub's built-in token to look up the merged PR.
+Set `CLOUDFLARE_ACCOUNT_ID` as a GitHub Actions repository variable or secret. If both are set, the variable takes precedence. Store `CLOUDFLARE_API_TOKEN` as an Actions repository secret. The token needs Workers Editor access to `stingy-mouse-nextjs` in that account. The preview workflow uses GitHub's built-in token to look up the merged PR. [Cloudflare Workers permissions](https://developers.cloudflare.com/workers/authorization/workers/)
 
 Add the `NEXT_PUBLIC_` values from [Configure environment variables](#2-configure-environment-variables) to GitHub Actions repository variables. Next.js reads them during the build. For production, the backend origin and Firebase API key, auth domain, project ID, and app ID must be set.
 
