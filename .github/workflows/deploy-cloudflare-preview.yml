@@ -64,7 +64,11 @@ jobs:
           NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID: ${{ vars.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID }}
           NEXT_PUBLIC_FIREBASE_APP_ID: ${{ vars.NEXT_PUBLIC_FIREBASE_APP_ID }}
           NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID: ${{ vars.NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID }}
-        run: npm run cf-build
+        run: |
+          if [[ -z "$NEXT_PUBLIC_BACKEND_ORIGIN" ]]; then
+            unset NEXT_PUBLIC_BACKEND_ORIGIN
+          fi
+          npm run cf-build
 
       - name: Deploy Worker preview
         id: preview
@@ -79,7 +83,10 @@ jobs:
           PREVIEW_RESULT: ${{ steps.preview.outputs.command-output }}
           PR_NUMBER: ${{ needs.merged-pr.outputs.number }}
         run: |
-          urls=$(jq -er '.preview.urls[]' <<< "$PREVIEW_RESULT")
+          urls=$(jq -er '
+            .preview.urls | if length > 0 then .[]
+            else error("Cloudflare returned no preview URLs. Enable a preview domain for the Worker.") end
+          ' <<< "$PREVIEW_RESULT")
           {
             printf '## Cloudflare preview for PR #%s\n\n' "$PR_NUMBER"
             printf 'Merged commit `%s`\n\n' "$GITHUB_SHA"
