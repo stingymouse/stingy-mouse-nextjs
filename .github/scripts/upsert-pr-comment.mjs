@@ -1,14 +1,15 @@
 import { existsSync, readFileSync } from "node:fs";
 
-export async function upsertPrComment(marker, body, env = process.env) {
+export async function upsertPrComment(marker, body, env = process.env, pullRequestNumber) {
   const { GITHUB_TOKEN: token, GITHUB_REPOSITORY: repo, GITHUB_EVENT_PATH: eventPath } = env;
-  if (!token || !repo || !eventPath || !existsSync(eventPath)) {
+  if (!token || !repo || (pullRequestNumber === undefined && (!eventPath || !existsSync(eventPath)))) {
     console.log(body);
     return;
   }
 
-  const event = JSON.parse(readFileSync(eventPath, "utf8"));
-  const prNumber = event.pull_request?.number;
+  const prNumber = pullRequestNumber === undefined
+    ? JSON.parse(readFileSync(eventPath, "utf8")).pull_request?.number
+    : pullRequestNumber;
   if (!Number.isSafeInteger(prNumber) || prNumber <= 0) return;
 
   const match = /^([a-z\d-]+)\/([a-z\d_.-]+)$/i.exec(repo);
@@ -23,21 +24,26 @@ export async function upsertPrComment(marker, body, env = process.env) {
   };
   const commentsUrl = new URL(`issues/${prNumber}/comments`, base);
   const listUrl = new URL(commentsUrl);
-  listUrl.searchParams.set("per_page", "100");
-  const listed = await fetch(listUrl, { headers, redirect: "error" });
-  if (!listed.ok) throw new Error("Could not list pull request comments.");
+  const pageSize = 100;
+  listUrl.searchParams.set("per_page", String(pageSize));
+  let existing;
+  for (let page = 1; ; page += 1) {
+    listUrl.searchParams.set("page", String(page));
+    const listed = await fetch(listUrl, { headers, redirect: "error" });
+    if (!listed.ok) throw new Error("Could not list pull request comments.");
 
-  const comments = await listed.json();
-  const existing = Array.isArray(comments)
-    ? comments.find(
-        (comment) =>
-          comment?.user?.login === "github-actions[bot]" &&
-          typeof comment.body === "string" &&
-          comment.body.startsWith(marker) &&
-          Number.isSafeInteger(comment.id) &&
-          comment.id > 0,
-      )
-    : undefined;
+    const comments = await listed.json();
+    if (!Array.isArray(comments)) throw new Error("Expected an array of pull request comments.");
+    existing = comments.find(
+      (comment) =>
+        comment?.user?.login === "github-actions[bot]" &&
+        typeof comment.body === "string" &&
+        comment.body.startsWith(marker) &&
+        Number.isSafeInteger(comment.id) &&
+        comment.id > 0,
+    );
+    if (existing || comments.length < pageSize) break;
+  }
   const endpoint = existing
     ? new URL(`issues/comments/${Number(existing.id)}`, base)
     : commentsUrl;

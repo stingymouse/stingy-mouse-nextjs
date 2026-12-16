@@ -1,4 +1,5 @@
 import { lstatSync, readFileSync, writeFileSync } from "node:fs";
+import { getPreviewLinks } from "./cloudflare-preview-links.mjs";
 
 const {
   DEPLOYMENT_KIND,
@@ -69,24 +70,7 @@ function updateTable(lines, header, updateRows) {
 }
 
 function createPreviewRow() {
-  if (!positiveInteger.test(PR_NUMBER ?? "")) {
-    throw new Error("A valid preview pull request number is required.");
-  }
-  const reportedUrls = JSON.parse(PREVIEW_URLS ?? "[]");
-  if (!Array.isArray(reportedUrls)) {
-    throw new Error("Expected an array of Cloudflare preview URLs.");
-  }
-  const knownPreviews = [
-    ["Staging", `https://pr-${PR_NUMBER}.staging.stingymouse.com`],
-    ["workers.dev", `https://pr-${PR_NUMBER}-stingy-mouse-nextjs.jingcai86.workers.dev`],
-  ];
-  const links = knownPreviews
-    .filter(([, url]) => reportedUrls.includes(url) || reportedUrls.includes(`${url}/`))
-    .map(([label, url]) => `[${label}](${url})`);
-  if (links.length === 0) {
-    throw new Error("Cloudflare returned no recognized preview URLs for this PR.");
-  }
-
+  const links = getPreviewLinks(PR_NUMBER, PREVIEW_URLS);
   return `| [#${PR_NUMBER}](${repository}/pull/${PR_NUMBER}) | ${links.join(" · ")} | ${commitLink} | ${runLink} |`;
 }
 

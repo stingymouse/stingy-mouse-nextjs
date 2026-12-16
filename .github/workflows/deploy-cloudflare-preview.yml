@@ -116,3 +116,25 @@ jobs:
       kind: preview
       pr-number: ${{ needs.merged-pr.outputs.number }}
       preview-urls: ${{ needs.preview.outputs.urls }}
+
+  comment-preview:
+    name: Comment on the merged pull request
+    needs: [merged-pr, preview, update-wiki]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    concurrency:
+      group: cloudflare-preview-comment-${{ needs.merged-pr.outputs.number }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Post preview links and limits
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ needs.merged-pr.outputs.number }}
+          PREVIEW_URLS: ${{ needs.preview.outputs.urls }}
+        run: node .github/scripts/post-cloudflare-preview-comment.mjs
