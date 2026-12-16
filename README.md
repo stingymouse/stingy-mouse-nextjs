@@ -54,7 +54,7 @@ Open http://localhost:3000 in your browser (with the NestJS backend running on p
 
 ## Cloudflare Workers deployments
 
-- **Cloudflare Preview** deploys the commit produced by each PR merge to `master`. The [Preview Deployments wiki](https://github.com/stingymouse/stingy-mouse-nextjs/wiki/Preview-Deployments) lists the latest preview, commit, and Actions run for each PR. Preview links also appear in the Actions run summary. PRs from branches in this repository also run a read-only check of the Preview API before merge.
+- **Cloudflare Preview** deploys the commit produced by each PR merge to `master`. The [Preview Deployments wiki](https://github.com/stingymouse/stingy-mouse-nextjs/wiki/Preview-Deployments) lists the latest preview, commit, and Actions run for each PR. Preview links also appear in the Actions run summary.
 - **Cloudflare Production** deploys to `https://stingymouse.com`. In GitHub, open **Actions → Cloudflare Production → Run workflow** and select `master`.
 
 Both workflows run `npm run cf-build` to create `.open-next/worker.js` before running Wrangler. Set `CLOUDFLARE_ACCOUNT_ID` as a repository Actions variable or secret and store the Workers Editor token as the `CLOUDFLARE_API_TOKEN` secret. If both account ID settings exist, the variable takes precedence. [Cloudflare Workers permissions](https://developers.cloudflare.com/workers/authorization/workers/)
