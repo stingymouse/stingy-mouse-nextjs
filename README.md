@@ -54,8 +54,10 @@ Open http://localhost:3000 in your browser (with the NestJS backend running on p
 
 ## Cloudflare Workers deployments
 
-- **Cloudflare Preview** deploys the commit produced by each PR merge to `master`. Preview links also appear in the Actions run summary.
-- **Cloudflare Production** deploys to `https://stingymouse.com`. In GitHub, open **Actions → Cloudflare Production → Run workflow** and select `master`.
+- **Cloudflare Preview** deploys the commit produced by each PR merge to `master` with a patch version bump. Preview links and the version appear in the Actions run summary.
+- **Cloudflare Production** deploys to `https://stingymouse.com`. In GitHub, open **Actions → Cloudflare Production → Run workflow**, select `master`, and choose a patch, minor, or major bump. Patch is the default.
+
+Both workflows share a version sequence. The first deployment starts from the version in `package.json`. Git tags such as `deploy-v0.1.1` record the version assigned before each build. Rerunning the same merged PR preview or production workflow run reuses its assigned version. The deployed app shows the version in its footer.
 
 The [Deployments wiki](https://github.com/stingymouse/stingy-mouse-nextjs/wiki/Deployments) lists the latest successful production deployment and the preview for each PR, with links to their commits and Actions runs.
 
