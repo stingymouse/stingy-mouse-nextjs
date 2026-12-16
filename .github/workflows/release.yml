@@ -1,0 +1,79 @@
+name: Release version
+
+# Manual production version bump for the frontend.
+#
+# Runs `npm version` (patch/minor/major chosen at dispatch time) on master,
+# bumping package.json + package-lock.json, and pushes a release commit
+# (`chore(release): vX.Y.Z [skip ci]`) plus the `vX.Y.Z` tag. Cloudflare's
+# git integration then builds and deploys the pushed commit automatically —
+# no deploy hook needed. The app shows its version via NEXT_PUBLIC_APP_VERSION,
+# baked from package.json at build time by next.config.ts.
+#
+# Note: this workflow declares `permissions: contents: write`. If the repo's
+# Settings > Actions > General > Default workflow permissions is Read and the
+# push step fails with 403, flip that setting to Read and write.
+
+on:
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: 'Version bump type for the production release'
+        type: choice
+        options:
+          - patch
+          - minor
+          - major
+        default: patch
+
+permissions:
+  contents: write
+
+concurrency:
+  group: master-version-bump
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Bump and release
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.bump.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: master
+          fetch-depth: 0
+
+      - name: Bump version
+        id: bump
+        env:
+          BUMP: ${{ inputs.bump }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          npm version "$BUMP" -m "chore(release): %s [skip ci]"
+          NEW_VERSION=$(node -p "require('./package.json').version")
+          echo "version=$NEW_VERSION" >> "$GITHUB_OUTPUT"
+          echo "Bumped to v${NEW_VERSION} (${BUMP})."
+
+      - name: Push release commit and tag
+        env:
+          VERSION: ${{ steps.bump.outputs.version }}
+        run: |
+          git push origin HEAD:master --follow-tags
+          echo "Pushed v${VERSION} to master. Cloudflare's git integration will build and deploy it."
+
+      - name: Report
+        env:
+          VERSION: ${{ steps.bump.outputs.version }}
+          BUMP: ${{ inputs.bump }}
+        run: |
+          {
+            echo "## Version release"
+            echo ""
+            echo "**New version:** v${VERSION} (${BUMP} bump)"
+            echo ""
+            echo "- Pushed release commit + \`v${VERSION}\` tag to \`master\`"
+            echo "- Cloudflare builds and deploys the pushed commit automatically"
+            echo "- The app reports this version via NEXT_PUBLIC_APP_VERSION (baked in at build time)"
+          } >> "$GITHUB_STEP_SUMMARY"
