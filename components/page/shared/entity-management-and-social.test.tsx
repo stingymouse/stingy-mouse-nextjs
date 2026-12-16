@@ -834,7 +834,7 @@ describe("EntityManagementPanel", () => {
     fetchBackendWithAuthMock.mockResolvedValueOnce({ ok: true });
     fireEvent.click(screen.getByRole("button", { name: "confirm-Remove Holiday Deal?" }));
     await waitFor(() => {
-      expect(fetchBackendWithAuthMock).toHaveBeenCalledWith("/admin/archive-news/news-1");
+      expect(fetchBackendWithAuthMock).toHaveBeenCalledWith("/admin/archive-news/news-1", { method: "POST" });
     });
     expect(messageSuccessMock).toHaveBeenCalledWith("Holiday Deal was removed.");
     expect(routerPushMock).toHaveBeenCalledWith("/news-list");

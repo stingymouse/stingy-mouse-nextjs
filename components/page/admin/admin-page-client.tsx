@@ -307,7 +307,7 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
   const runAdminAction = React.useCallback(
     async (path: string, successMessage: string) => {
       try {
-        await fetchBackendWithAuth(path);
+        await fetchBackendWithAuth(path, { method: "POST" });
         message.success(successMessage);
         reloadCurrentTab();
       } catch (error) {

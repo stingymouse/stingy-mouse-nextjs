@@ -419,13 +419,13 @@ describe("AdminPageClient", () => {
     // Publish, archive, and action failure on news
     fireEvent.click(screen.getAllByRole("button", { name: "Publish" })[0]);
     await waitFor(() => {
-      expect(fetchBackendWithAuthMock).toHaveBeenCalledWith("/admin/publish-news/n-1");
+      expect(fetchBackendWithAuthMock).toHaveBeenCalledWith("/admin/publish-news/n-1", { method: "POST" });
       expect(messageSuccessMock).toHaveBeenCalledWith("News published.");
     });
 
     fireEvent.click(screen.getAllByRole("button", { name: "Archive" })[0]);
     await waitFor(() => {
-      expect(fetchBackendWithAuthMock).toHaveBeenCalledWith("/admin/archive-news/n-1");
+      expect(fetchBackendWithAuthMock).toHaveBeenCalledWith("/admin/archive-news/n-1", { method: "POST" });
       expect(messageSuccessMock).toHaveBeenCalledWith("News archived.");
     });
 
@@ -445,12 +445,12 @@ describe("AdminPageClient", () => {
 
     fireEvent.click(screen.getAllByRole("button", { name: "Publish" })[0]);
     await waitFor(() => {
-      expect(fetchBackendWithAuthMock).toHaveBeenCalledWith("/admin/publish-item/i-1");
+      expect(fetchBackendWithAuthMock).toHaveBeenCalledWith("/admin/publish-item/i-1", { method: "POST" });
       expect(messageSuccessMock).toHaveBeenCalledWith("Item published.");
     });
     fireEvent.click(screen.getAllByRole("button", { name: "Archive" })[0]);
     await waitFor(() => {
-      expect(fetchBackendWithAuthMock).toHaveBeenCalledWith("/admin/archive-item/i-1");
+      expect(fetchBackendWithAuthMock).toHaveBeenCalledWith("/admin/archive-item/i-1", { method: "POST" });
       expect(messageSuccessMock).toHaveBeenCalledWith("Item archived.");
     });
 
@@ -464,12 +464,12 @@ describe("AdminPageClient", () => {
 
     fireEvent.click(screen.getAllByRole("button", { name: "Publish" })[0]);
     await waitFor(() => {
-      expect(fetchBackendWithAuthMock).toHaveBeenCalledWith("/admin/publish-event/e-1");
+      expect(fetchBackendWithAuthMock).toHaveBeenCalledWith("/admin/publish-event/e-1", { method: "POST" });
       expect(messageSuccessMock).toHaveBeenCalledWith("Event published.");
     });
     fireEvent.click(screen.getAllByRole("button", { name: "Archive" })[0]);
     await waitFor(() => {
-      expect(fetchBackendWithAuthMock).toHaveBeenCalledWith("/admin/archive-event/e-1");
+      expect(fetchBackendWithAuthMock).toHaveBeenCalledWith("/admin/archive-event/e-1", { method: "POST" });
       expect(messageSuccessMock).toHaveBeenCalledWith("Event archived.");
     });
 
@@ -723,7 +723,7 @@ describe("AdminPageClient", () => {
     });
 
     await waitFor(() => {
-      expect(fetchBackendWithAuthMock).toHaveBeenCalledWith("/admin/delete-brand/brand-1");
+      expect(fetchBackendWithAuthMock).toHaveBeenCalledWith("/admin/delete-brand/brand-1", { method: "POST" });
       expect(messageSuccessMock).toHaveBeenCalledWith("Brand deleted.");
     });
 
@@ -735,7 +735,7 @@ describe("AdminPageClient", () => {
     });
 
     await waitFor(() => {
-      expect(fetchBackendWithAuthMock).toHaveBeenCalledWith("/admin/delete-site/site-1");
+      expect(fetchBackendWithAuthMock).toHaveBeenCalledWith("/admin/delete-site/site-1", { method: "POST" });
       expect(messageSuccessMock).toHaveBeenCalledWith("Site deleted.");
     });
   });
