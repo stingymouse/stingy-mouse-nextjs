@@ -17,9 +17,9 @@ import {
 import { useState } from "react";
 
 import { ModernChartSurface, type ModernChartOption } from "@/components/charts/modern-chart-surface";
-import { NewsThumbnail } from "@/components/page/news/news-thumbnail";
 import { AppButtonLink } from "@/components/page/shared/app-button-link";
 import { EmptyStateCard } from "@/components/page/shared/empty-state-card";
+import { EntityImage } from "@/components/page/shared/entity-image";
 import { PageIntro } from "@/components/page/shared/page-intro";
 import { useLocale } from "@/components/providers/locale-provider";
 import { getAppMessages } from "@/i18n/get-app-messages";
@@ -693,9 +693,12 @@ export function HomeAnalyticsSection({ data }: HomeAnalyticsSectionProps) {
                     className="grid gap-4 rounded-[var(--sm-radius-md)] px-2 py-3.5 transition hover:bg-[var(--sm-surface-subtle)] md:grid-cols-[3.5rem_minmax(0,1fr)_auto]"
                   >
                     <div className="relative flex h-14 w-14 items-center justify-center overflow-hidden rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)]">
-                      <NewsThumbnail
+                      <EntityImage
                         src={image}
                         alt={title}
+                        fill
+                        unoptimized
+                        className="object-cover"
                         fallback={
                           <span className="text-[0.65rem] uppercase tracking-[0.1em] text-[var(--sm-text-muted)]">
                             {messages.attentionBoard.noImage}

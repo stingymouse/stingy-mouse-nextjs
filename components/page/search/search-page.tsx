@@ -420,20 +420,19 @@ function renderNewsResults(
                 className="grid gap-4 rounded-[var(--sm-radius-md)] px-2 py-4 transition hover:bg-[var(--sm-surface-subtle)] lg:grid-cols-[8rem_1fr_auto]"
               >
                 <div className="h-24 overflow-hidden rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)]">
-                  {image ? (
-                    <EntityImage
-                      src={image}
-                      alt={title}
-                      width={288}
-                      height={224}
-                      sizes="(max-width: 1024px) 100vw, 8rem"
-                      className="h-full w-full object-cover"
-                    />
-                  ) : (
-                    <div className="flex h-full items-center justify-center text-xs uppercase tracking-[0.16em] text-[var(--sm-text-muted)]">
-                      {messages.noImage}
-                    </div>
-                  )}
+                  <EntityImage
+                    src={image}
+                    alt={title}
+                    width={288}
+                    height={224}
+                    sizes="(max-width: 1024px) 100vw, 8rem"
+                    className="h-full w-full object-cover"
+                    fallback={
+                      <div className="flex h-full items-center justify-center text-xs uppercase tracking-[0.16em] text-[var(--sm-text-muted)]">
+                        {messages.noImage}
+                      </div>
+                    }
+                  />
                 </div>
 
                 <div className="min-w-0">
@@ -499,23 +498,19 @@ function renderGridResults(
                 className="group overflow-hidden rounded-[var(--sm-radius-lg)] border border-[var(--sm-border)] bg-[var(--sm-surface)] transition duration-200 hover:-translate-y-0.5 hover:border-[var(--sm-border-strong)] hover:shadow-[var(--sm-shadow-hover)]"
               >
                 <div className="flex aspect-[1.15/1] items-center justify-center bg-[var(--sm-surface-tint)] p-6">
-                  {image ? (
-                    <EntityImage
-                      src={image}
-                      alt={title}
-                      width={420}
-                      height={365}
-                      sizes="(max-width: 640px) 100vw, (max-width: 1536px) 50vw, 25vw"
-                      className="h-full w-full object-contain transition duration-500 group-hover:scale-105"
-                    />
-                  ) : (
-                    <div className="text-center">
-                      <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[var(--sm-link)]">
-                        {messages.stingyMouse}
-                      </p>
-                      <p className="mt-2 text-base font-semibold text-[var(--sm-text)]">{title}</p>
-                    </div>
-                  )}
+                  <EntityImage
+                    src={image}
+                    alt={title}
+                    width={420}
+                    height={365}
+                    sizes="(max-width: 640px) 100vw, (max-width: 1536px) 50vw, 25vw"
+                    className="h-full w-full object-contain transition duration-500 group-hover:scale-105"
+                    fallback={
+                      <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-[var(--sm-link)]">
+                        {messages.noImage}
+                      </span>
+                    }
+                  />
                 </div>
                 <div className="p-4">
                   <h2 className="text-base font-semibold text-[var(--sm-text)]">{title}</h2>

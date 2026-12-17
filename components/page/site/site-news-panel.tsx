@@ -1,8 +1,8 @@
 import Link from "next/link";
 
 import { NewsListControls } from "@/components/page/news/news-list-controls";
-import { NewsThumbnail } from "@/components/page/news/news-thumbnail";
 import { AppButtonLink } from "@/components/page/shared/app-button-link";
+import { EntityImage, EntityImagePlaceholder } from "@/components/page/shared/entity-image";
 import { MouseRatingDisplay } from "@/components/page/shared/mouse-rating-display";
 import {
   formatPrice,
@@ -114,13 +114,14 @@ export function SiteNewsPanel({
                 />
 
                 <div className="relative h-20 overflow-hidden border border-slate-100 bg-slate-50">
-                  <NewsThumbnail
+                  <EntityImage
                     src={image}
                     alt={title}
+                    fill
+                    unoptimized
+                    className="object-cover"
                     fallback={
-                      <div className="flex h-full items-center justify-center text-xs uppercase tracking-[0.18em] text-slate-400">
-                        No image
-                      </div>
+                      <EntityImagePlaceholder className="flex h-full items-center justify-center text-xs uppercase tracking-[0.18em] text-slate-400" />
                     }
                   />
                 </div>

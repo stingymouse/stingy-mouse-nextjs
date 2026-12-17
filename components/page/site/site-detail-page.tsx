@@ -115,7 +115,6 @@ export function SiteDetailPage({
                       frameClassName="flex min-h-[25rem] items-center justify-center border border-[#d4f1f1] bg-white p-5"
                       imageClassName="max-h-[23rem]"
                       emptyClassName="min-h-[25rem] border border-dashed border-[#d4f1f1] bg-[#f7fcfc]"
-                      emptyLabel="Site"
                     />
                     <div className="space-y-3">
                       {href ? (

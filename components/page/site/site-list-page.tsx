@@ -77,7 +77,7 @@ export function SiteListPage({
           buildLegacyListPath(config.basePath, targetPage, sort)
         }
       >
-        <EntityRatingListGrid items={items} kind="site" emptyImageLabel={messages.site} />
+        <EntityRatingListGrid items={items} kind="site" emptyImageLabel={appMessages.search.noImage} />
       </ListPageShell>
     </section>
   );

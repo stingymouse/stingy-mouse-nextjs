@@ -6,6 +6,7 @@ import { AppButtonLink } from "@/components/page/shared/app-button-link";
 import { Empty, Table, Tag, Tooltip, Avatar, Input, Button, Popconfirm, Select } from "antd";
 import { CheckOutlined, CloseOutlined, InfoCircleOutlined } from "@ant-design/icons";
 
+import { EntityImage } from "@/components/page/shared/entity-image";
 import { MarkdownContent } from "@/components/page/shared/markdown-content";
 import { getCommonMessages } from "@/i18n/get-common-messages";
 import type { SupportedLocale } from "@/i18n/locale";
@@ -438,20 +439,19 @@ export function SettingsEntityListPanel({
             <Link href={`${detailBase}/${encodeURIComponent(id)}`} className="block">
               <div className="flex gap-4">
                 <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-[#eef7f7]">
-                  {image ? (
-                    <Image
-                      src={image}
-                      alt={title}
-                      width={80}
-                      height={80}
-                      className="h-full w-full object-cover"
-                      unoptimized
-                    />
-                  ) : (
-                    <span className="text-xs uppercase tracking-[0.18em] text-slate-400">
-                      {settingsMessages.watchList.noImage}
-                    </span>
-                  )}
+                  <EntityImage
+                    src={image}
+                    alt={title}
+                    width={80}
+                    height={80}
+                    className="h-full w-full object-cover"
+                    unoptimized
+                    fallback={
+                      <span className="text-xs uppercase tracking-[0.18em] text-slate-400">
+                        {settingsMessages.watchList.noImage}
+                      </span>
+                    }
+                  />
                 </div>
                 <div className="min-w-0 flex-1">
                   <h3 className="text-base font-semibold text-slate-900">{title}</h3>
@@ -522,20 +522,19 @@ export function SettingsWatchItemsPanel({
             <Link href={overviewHref} className="block">
               <div className="flex gap-4">
                 <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-[#eef7f7]">
-                  {image ? (
-                    <Image
-                      src={image}
-                      alt={title}
-                      width={80}
-                      height={80}
-                      className="h-full w-full object-cover"
-                      unoptimized
-                    />
-                  ) : (
-                    <span className="text-xs uppercase tracking-[0.18em] text-slate-400">
-                      {settingsMessages.watchList.noImage}
-                    </span>
-                  )}
+                  <EntityImage
+                    src={image}
+                    alt={title}
+                    width={80}
+                    height={80}
+                    className="h-full w-full object-cover"
+                    unoptimized
+                    fallback={
+                      <span className="text-xs uppercase tracking-[0.18em] text-slate-400">
+                        {settingsMessages.watchList.noImage}
+                      </span>
+                    }
+                  />
                 </div>
                 <div className="min-w-0 flex-1">
                   <h3 className="text-base font-semibold text-slate-900">{title}</h3>
