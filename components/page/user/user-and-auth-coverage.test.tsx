@@ -79,7 +79,7 @@ vi.mock("@/components/page/user/user-direct-message-panel", () => ({
 }));
 
 vi.mock("antd", () => {
-  const Countdown = ({
+  const Timer = ({
     onFinish,
   }: {
     value?: number;
@@ -97,7 +97,7 @@ vi.mock("antd", () => {
         <span>{title}</span>:<span>{String(value)}</span>
       </div>
     ),
-    { Countdown },
+    { Timer },
   );
 
   const AutoComplete = ({

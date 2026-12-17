@@ -251,7 +251,7 @@ export function NewsAssociationsSection({
         label={conditionLabel}
         rules={[{ required: true, message: conditionRequired }]}
       >
-        <Select size="large" options={conditionOptions} optionFilterProp="label" showSearch />
+        <Select size="large" options={conditionOptions} showSearch={{ optionFilterProp: "label" }} />
       </Form.Item>
 
       <Form.Item name="buying_condition" label={buyingConditionLabel}>
@@ -261,7 +261,7 @@ export function NewsAssociationsSection({
           size="large"
           options={userTypeOptions}
           placeholder={buyingConditionPlaceholder}
-          optionFilterProp="label"
+          showSearch={{ optionFilterProp: "label" }}
         />
       </Form.Item>
 
@@ -279,13 +279,11 @@ export function NewsAssociationsSection({
       >
         <Select
           allowClear
-          showSearch
-          filterOption={false}
+          showSearch={{ filterOption: false, onSearch: onSiteSearch }}
           size="large"
           options={siteOptions}
           placeholder={sitePlaceholder}
           notFoundContent={siteSearchLoading ? searchingLabel : typeMoreToSearchLabel}
-          onSearch={onSiteSearch}
           loading={siteSearchLoading}
         />
       </Form.Item>
@@ -304,13 +302,11 @@ export function NewsAssociationsSection({
       >
         <Select
           allowClear
-          showSearch
-          filterOption={false}
+          showSearch={{ filterOption: false, onSearch: onItemSearch }}
           size="large"
           options={itemOptions}
           placeholder={itemPlaceholder}
           notFoundContent={itemSearchLoading ? searchingLabel : typeMoreToSearchLabel}
-          onSearch={onItemSearch}
           loading={itemSearchLoading}
         />
       </Form.Item>
@@ -329,13 +325,11 @@ export function NewsAssociationsSection({
       >
         <Select
           allowClear
-          showSearch
-          filterOption={false}
+          showSearch={{ filterOption: false, onSearch: onEventSearch }}
           size="large"
           options={eventOptions}
           placeholder={eventPlaceholder}
           notFoundContent={eventSearchLoading ? searchingLabel : typeMoreToSearchLabel}
-          onSearch={onEventSearch}
           loading={eventSearchLoading}
         />
       </Form.Item>

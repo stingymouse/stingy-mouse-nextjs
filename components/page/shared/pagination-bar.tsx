@@ -100,7 +100,7 @@ export function PaginationBar({
 
       <div className="flex flex-wrap items-center gap-2">
         {previousHref ? (
-          <AppButtonLink href={previousHref} size="middle">
+          <AppButtonLink href={previousHref} size="medium">
             {previousLabel}
           </AppButtonLink>
         ) : null}
@@ -148,7 +148,7 @@ export function PaginationBar({
         ) : null}
 
         {nextHref ? (
-          <AppButtonLink href={nextHref} type="primary" size="middle">
+          <AppButtonLink href={nextHref} type="primary" size="medium">
             {nextLabel}
           </AppButtonLink>
         ) : null}

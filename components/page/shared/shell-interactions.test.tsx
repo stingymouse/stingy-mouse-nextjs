@@ -167,6 +167,22 @@ describe("Shell, home, search, controls, events, and login interactive workflows
     };
   });
 
+  it("focuses header search without the React 19 element ref warning", () => {
+    const consoleError = vi.spyOn(console, "error");
+
+    try {
+      renderWithShell(<GlobalHeader />);
+      fireEvent.keyDown(window, { key: "k", ctrlKey: true });
+
+      expect(screen.getByRole("combobox")).toHaveFocus();
+      expect(consoleError.mock.calls.map(([message]) => message)).not.toContainEqual(
+        expect.stringContaining("Accessing element.ref"),
+      );
+    } finally {
+      consoleError.mockRestore();
+    }
+  });
+
   it("handles GlobalHeader mobile drawer, search submit, autocomplete, logged-in avatar, and GlobalFooter switchers", async () => {
     authState.current = {
       user: { uid: "u-1" },

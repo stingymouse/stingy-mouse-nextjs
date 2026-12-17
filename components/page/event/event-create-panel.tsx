@@ -778,11 +778,11 @@ export function EventCreatePanel({
                   size="large"
                   options={timezoneOptions}
                   disabled={Boolean(ignoreTimezone)}
-                  optionFilterProp="label"
-                  showSearch
-                  filterOption={(input, option) => (
-                    typeof option?.searchText === "string" && option.searchText.includes(input.trim().toLowerCase())
-                  )}
+                  showSearch={{
+                    optionFilterProp: "label",
+                    filterOption: (input, option) =>
+                      typeof option?.searchText === "string" && option.searchText.includes(input.trim().toLowerCase()),
+                  }}
                 />
               </Form.Item>
 
@@ -858,11 +858,11 @@ export function EventCreatePanel({
                     options={dealOptions}
                     loading={dealsLoading}
                     placeholder="Search deals by title"
-                    optionFilterProp="label"
-                    showSearch
-                    filterOption={(input, option) =>
-                      String(option?.label ?? "").toLowerCase().includes(input.trim().toLowerCase())
-                    }
+                    showSearch={{
+                      optionFilterProp: "label",
+                      filterOption: (input, option) =>
+                        String(option?.label ?? "").toLowerCase().includes(input.trim().toLowerCase()),
+                    }}
                   />
                 </Form.Item>
               ) : null}

@@ -128,7 +128,7 @@ export function ItemListBrandFilter({
           router.push(`${baseHref}?${params.toString()}`, { scroll: false });
         }}
         options={options}
-        filterOption={false}
+        showSearch={{ filterOption: false }}
         aria-label={label}
         notFoundContent={
           deferredQuery.trim().length < 3

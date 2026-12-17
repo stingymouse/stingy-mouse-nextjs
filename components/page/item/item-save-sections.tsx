@@ -289,14 +289,12 @@ export function ItemAssociationsSection({
         className="mb-0"
       >
         <Select
-          showSearch
+          showSearch={{ filterOption: false, onSearch: onBrandSearch }}
           allowClear
           size="large"
-          filterOption={false}
           options={brandOptions}
           placeholder={brandPlaceholder}
           notFoundContent={brandSearchLoading ? searchingLabel : typeMoreToSearchLabel}
-          onSearch={onBrandSearch}
           onSelect={(value) => onBrandSelect(String(value))}
           onClear={onBrandClear}
         />
@@ -317,10 +315,9 @@ export function ItemAssociationsSection({
       >
         <TreeSelect
           allowClear
-          showSearch
+          showSearch={{ treeNodeFilterProp: "title" }}
           size="large"
           treeDefaultExpandAll
-          treeNodeFilterProp="title"
           placeholder={familyPlaceholder}
           treeData={familyTree}
         />

@@ -268,15 +268,13 @@ export function RequestPageClient({
               >
                 <Select
                   allowClear
-                  showSearch
-                  filterOption={false}
+                  showSearch={{ filterOption: false, onSearch: scheduleBrandSearch }}
                   size="large"
                   options={brandOptions}
                   placeholder={messages.brandPlaceholder}
                   notFoundContent={
                     brandSearchLoading ? messages.searching : messages.typeMoreToSearch
                   }
-                  onSearch={scheduleBrandSearch}
                   loading={brandSearchLoading}
                 />
               </Form.Item>

@@ -277,7 +277,7 @@ vi.mock("antd", () => {
   const Select = ({
     value,
     onChange,
-    onSearch,
+    showSearch,
     options = [],
     disabled,
     placeholder,
@@ -286,7 +286,7 @@ vi.mock("antd", () => {
   }: {
     value?: string;
     onChange?: (val: string) => void;
-    onSearch?: (keyword: string) => void;
+    showSearch?: { onSearch?: (keyword: string) => void };
     options?: Array<{ label: string; value: string }>;
     disabled?: boolean;
     placeholder?: string;
@@ -309,11 +309,11 @@ vi.mock("antd", () => {
           </option>
         ))}
       </select>
-      {onSearch ? (
+      {showSearch?.onSearch ? (
         <input
           data-testid={`search-${dataField ?? "select"}`}
           placeholder="search-options"
-          onChange={(event) => onSearch(event.target.value)}
+          onChange={(event) => showSearch.onSearch?.(event.target.value)}
         />
       ) : null}
       {notFoundContent ? <span data-testid={`notfound-${dataField}`}>{notFoundContent}</span> : null}

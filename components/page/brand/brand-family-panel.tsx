@@ -76,15 +76,13 @@ export function BrandFamilyPanel({
                         />
                       ),
                     }))}
+                    classNames={{
+                      body: "p-5",
+                      header: "!items-center !px-5 !py-4",
+                      title: "text-sm font-semibold text-[#274f56]",
+                    }}
                     className={[
                       "overflow-hidden border border-[#d4f1f1] bg-[linear-gradient(180deg,#fdffff,#f2fbfb)]",
-                      "[&_.ant-collapse-content-box]:p-5",
-                      "[&_.ant-collapse-header]:!items-center",
-                      "[&_.ant-collapse-header]:!px-5",
-                      "[&_.ant-collapse-header]:!py-4",
-                      "[&_.ant-collapse-header-text]:text-sm",
-                      "[&_.ant-collapse-header-text]:font-semibold",
-                      "[&_.ant-collapse-header-text]:text-[#274f56]",
                       "[&_.ant-collapse-item]:border-[#d4f1f1]",
                       "[&_.ant-collapse-item:last-child]:border-b-0",
                     ].join(" ")}

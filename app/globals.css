@@ -189,9 +189,9 @@
   }
 
   body .ant-tooltip .ant-tooltip-container,
-  body .ant-popover .ant-popover-inner,
+  body .ant-popover .ant-popover-container,
   body .ant-popover .ant-popover-title,
-  body .ant-popover .ant-popover-inner-content {
+  body .ant-popover .ant-popover-content {
     border-radius: var(--sm-radius-md) !important;
   }
 

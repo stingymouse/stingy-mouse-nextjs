@@ -1764,8 +1764,12 @@ function handleNewsletterToggle(e: CheckboxChangeEvent) {
                     <InfoCircleOutlined className="ml-1 text-slate-400 cursor-help" />
                   </Tooltip>
                 </label>
-                <Select 
+                <Select
                   value={specialOccupation}
+                  options={userTypes.map((type) => ({
+                    value: type.pkey,
+                    label: type.name ?? type.pkey,
+                  }))}
                   onChange={(value) => {
                     const previousValue = specialOccupation;
                     const nextValue = value ?? null;
@@ -1787,11 +1791,7 @@ function handleNewsletterToggle(e: CheckboxChangeEvent) {
                   placeholder={profileFormMessages.occupationPlaceholder}
                   className="w-full"
                   style={{ minHeight: '42px' }}
-                >
-                  {userTypes.map((type) => (
-                    <Select.Option key={type.pkey} value={type.pkey}>{type.name ?? type.pkey}</Select.Option>
-                  ))}
-                </Select>
+                />
               </div>
             </div>
 
@@ -1855,6 +1855,10 @@ function handleNewsletterToggle(e: CheckboxChangeEvent) {
                 </label>
                 <Select
                   value={selectedState}
+                  options={stateTaxes.map((state) => ({
+                    value: state.pkey,
+                    label: state.name ?? state.pkey,
+                  }))}
                   onChange={(value) => {
                     const previousSelectedState = selectedState;
                     const nextValue = value ?? null;
@@ -1876,11 +1880,7 @@ function handleNewsletterToggle(e: CheckboxChangeEvent) {
                   placeholder={profileFormMessages.selectState}
                   className="w-full"
                   style={{ minHeight: "42px" }}
-                >
-                  {stateTaxes.map((state) => (
-                    <Select.Option key={state.pkey} value={state.pkey}>{state.name ?? state.pkey}</Select.Option>
-                  ))}
-                </Select>
+                />
               </div>
 
               <div className="flex items-end">
@@ -2320,16 +2320,17 @@ function handleNewsletterToggle(e: CheckboxChangeEvent) {
       <div className="space-y-4 pt-2">
         <div>
           <label className="block text-sm font-medium mb-1">{feedbackModalMessages.category}</label>
-          <Select 
+          <Select
             value={feedbackCategory}
             onChange={setFeedbackCategory}
             placeholder={feedbackModalMessages.categoryPlaceholder}
             style={{ width: '100%' }}
-          >
-            <Select.Option value="suggestion">{feedbackModalMessages.suggestion}</Select.Option>
-            <Select.Option value="bug">{feedbackModalMessages.bug}</Select.Option>
-            <Select.Option value="enhancement">{feedbackModalMessages.enhancement}</Select.Option>
-          </Select>
+            options={[
+              { value: "suggestion", label: feedbackModalMessages.suggestion },
+              { value: "bug", label: feedbackModalMessages.bug },
+              { value: "enhancement", label: feedbackModalMessages.enhancement },
+            ]}
+          />
         </div>
         <div>
           <label className="block text-sm font-medium mb-1">{feedbackModalMessages.feedback}</label>
@@ -2353,16 +2354,17 @@ function handleNewsletterToggle(e: CheckboxChangeEvent) {
     >
       <div className="space-y-4 pt-2">
         <h3 className="text-center text-base">{deleteAccountModalMessages.prompt}</h3>
-        <Select 
+        <Select
           value={deleteReason}
           onChange={setDeleteReason}
           placeholder={deleteAccountModalMessages.placeholder}
           style={{ width: '100%' }}
-        >
-          <Select.Option value="no longer using stingymouse">{deleteAccountModalMessages.noLongerUsing}</Select.Option>
-          <Select.Option value="concern of privacy">{deleteAccountModalMessages.privacyConcern}</Select.Option>
-          <Select.Option value="others">{deleteAccountModalMessages.others}</Select.Option>
-        </Select>
+          options={[
+            { value: "no longer using stingymouse", label: deleteAccountModalMessages.noLongerUsing },
+            { value: "concern of privacy", label: deleteAccountModalMessages.privacyConcern },
+            { value: "others", label: deleteAccountModalMessages.others },
+          ]}
+        />
       </div>
     </Modal>
   );
@@ -2419,7 +2421,7 @@ function handleNewsletterToggle(e: CheckboxChangeEvent) {
         placement="right"
         destroyOnHidden
         onClose={handleCloseWatchItemDrawer}
-        width={640}
+        size={640}
         title={
           selectedWatchItem
             ? resolveEntityTitle(selectedWatchItem, "Watched item")

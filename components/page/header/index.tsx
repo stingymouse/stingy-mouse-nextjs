@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { AutoComplete, Drawer, Dropdown, Input, Tooltip, type InputRef } from "antd";
+import { AutoComplete, Drawer, Dropdown, Input, Tooltip, type RefSelectProps } from "antd";
 import {
   BarChartOutlined,
   CloseOutlined,
@@ -191,8 +191,8 @@ export default function GlobalHeader() {
   const [mobileSearchOpen, setMobileSearchOpen] = React.useState(false);
   const [searching, setSearching] = React.useState(false);
   const [options, setOptions] = React.useState<HeaderSearchGroup[]>([]);
-  const desktopSearchInputRef = React.useRef<InputRef | null>(null);
-  const mobileSearchInputRef = React.useRef<InputRef | null>(null);
+  const desktopSearchInputRef = React.useRef<RefSelectProps | null>(null);
+  const mobileSearchInputRef = React.useRef<RefSelectProps | null>(null);
   const deferredQuery = React.useDeferredValue(query);
   const profileIcon = auth.profile ? readProfileString(auth.profile, "icon") : null;
   const profileName =
@@ -335,7 +335,7 @@ export default function GlobalHeader() {
       ? messages.header.shortQueryHint.replace("{minimum}", String(MIN_SEARCH_LENGTH))
       : null;
 
-  const renderSearchForm = (inputRef: React.RefObject<InputRef | null>, isMobile = false) => (
+  const renderSearchForm = (searchRef: React.RefObject<RefSelectProps | null>, isMobile = false) => (
     <form
       onSubmit={(event) => {
         event.preventDefault();
@@ -345,8 +345,9 @@ export default function GlobalHeader() {
       role="search"
     >
       <AutoComplete<string, HeaderSearchOption | HeaderSearchGroup>
+        ref={searchRef}
         value={query}
-        onSearch={setQuery}
+        showSearch={{ onSearch: setQuery, filterOption: false }}
         onSelect={(href, option) => {
           if (!("text" in option)) {
             return;
@@ -369,7 +370,6 @@ export default function GlobalHeader() {
             </div>
           ) : null
         }
-        filterOption={false}
         popupMatchSelectWidth={false}
         className="w-full"
         styles={{
@@ -383,7 +383,6 @@ export default function GlobalHeader() {
         }}
       >
         <Input
-          ref={inputRef}
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           onPressEnter={() => submitSearch()}
@@ -581,7 +580,7 @@ export default function GlobalHeader() {
             <AppButtonLink
               href="/entity-create"
               type="primary"
-              size="middle"
+              size="medium"
               aria-label={messages.header.create}
               icon={<PlusOutlined aria-hidden="true" className="text-[12px]" />}
               className="h-9 w-9 px-0 xl:w-auto xl:px-3"
@@ -593,7 +592,7 @@ export default function GlobalHeader() {
           <span className="relative inline-flex">
             <AppButtonLink
               href={auth.profile ? "/settings" : loginHref}
-              size="middle"
+              size="medium"
               icon={
                 profileIcon ? (
                   <span className="block h-8 w-8 overflow-hidden rounded-full">

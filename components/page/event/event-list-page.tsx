@@ -79,7 +79,7 @@ function EventDetailDrawer({
       size="large"
       open={open}
       onClose={onClose}
-      destroyOnClose={false}
+      destroyOnHidden={false}
     >
       {event ? (
         <div className="space-y-5">

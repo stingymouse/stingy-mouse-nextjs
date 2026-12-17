@@ -463,8 +463,7 @@ export function ItemFamilyManagementPanel({
               allowClear
               placeholder="Top-level family"
               options={parentOptions}
-              optionFilterProp="label"
-              showSearch
+              showSearch={{ optionFilterProp: "label" }}
             />
           </Form.Item>
 
