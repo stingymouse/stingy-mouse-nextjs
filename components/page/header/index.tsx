@@ -576,18 +576,20 @@ export default function GlobalHeader() {
             </button>
           </Dropdown>
 
-          <Tooltip title={messages.header.create}>
-            <AppButtonLink
-              href="/entity-create"
-              type="primary"
-              size="medium"
-              aria-label={messages.header.create}
-              icon={<PlusOutlined aria-hidden="true" className="text-[12px]" />}
-              className="h-9 w-9 px-0 xl:w-auto xl:px-3"
-            >
-              <span className="hidden xl:inline">{messages.header.create}</span>
-            </AppButtonLink>
-          </Tooltip>
+          {auth.user ? (
+            <Tooltip title={messages.header.create}>
+              <AppButtonLink
+                href="/entity-create"
+                type="primary"
+                size="medium"
+                aria-label={messages.header.create}
+                icon={<PlusOutlined aria-hidden="true" className="text-[12px]" />}
+                className="h-9 w-9 px-0 xl:w-auto xl:px-3"
+              >
+                <span className="hidden xl:inline">{messages.header.create}</span>
+              </AppButtonLink>
+            </Tooltip>
+          ) : null}
 
           <span className="relative inline-flex">
             <AppButtonLink
@@ -766,14 +768,16 @@ export default function GlobalHeader() {
           </div>
 
           <div className="space-y-2 pt-1">
-            <AppButtonLink
-              href="/entity-create"
-              type="primary"
-              block
-              onClick={() => setMobileMenuOpen(false)}
-            >
-              {messages.header.create}
-            </AppButtonLink>
+            {auth.user ? (
+              <AppButtonLink
+                href="/entity-create"
+                type="primary"
+                block
+                onClick={() => setMobileMenuOpen(false)}
+              >
+                {messages.header.create}
+              </AppButtonLink>
+            ) : null}
 
             <AppButtonLink
               href={auth.profile ? "/settings" : loginHref}
