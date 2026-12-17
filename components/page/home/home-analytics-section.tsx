@@ -21,6 +21,7 @@ import { ModernChartSurface, type ModernChartOption } from "@/components/charts/
 import { AppButtonLink } from "@/components/page/shared/app-button-link";
 import { EmptyStateCard } from "@/components/page/shared/empty-state-card";
 import { PageIntro } from "@/components/page/shared/page-intro";
+import { useAuth } from "@/components/providers/auth-provider";
 import { useLocale } from "@/components/providers/locale-provider";
 import { getAppMessages } from "@/i18n/get-app-messages";
 import { getIntlLocale, type SupportedLocale } from "@/i18n/locale";
@@ -458,6 +459,27 @@ function MetricCard({
   );
 }
 
+export function PostDealCta({ label }: { label: string }) {
+  const auth = useAuth();
+
+  // Posting deals requires an account, so the CTA stays hidden for signed-out
+  // visitors — and while auth is still resolving — instead of dead-ending
+  // them on the sign-in flow.
+  if (!auth.user) {
+    return null;
+  }
+
+  return (
+    <AppButtonLink
+      href="/entity-create"
+      size="large"
+      icon={<PlusOutlined aria-hidden="true" className="text-xs" />}
+    >
+      {label}
+    </AppButtonLink>
+  );
+}
+
 export function HomeAnalyticsSection({ data }: HomeAnalyticsSectionProps) {
   const router = useRouter();
   const { locale } = useLocale();
@@ -514,13 +536,7 @@ export function HomeAnalyticsSection({ data }: HomeAnalyticsSectionProps) {
             <AppButtonLink href="/news-list" type="primary" size="large">
               {messages.ctaBrowseDeals}
             </AppButtonLink>
-            <AppButtonLink
-              href="/entity-create"
-              size="large"
-              icon={<PlusOutlined aria-hidden="true" className="text-xs" />}
-            >
-              {messages.ctaPostDeal}
-            </AppButtonLink>
+            <PostDealCta label={messages.ctaPostDeal} />
             <AppButtonLink
               href="/watch"
               size="large"
