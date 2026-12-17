@@ -14,7 +14,7 @@ jobs:
       pull-requests: read
     outputs:
       number: ${{ steps.lookup.outputs.number }}
-      changesets: ${{ steps.changeset.outputs.files }}
+      bump: ${{ steps.labels.outputs.bump }}
     steps:
       - name: Match the pushed commit to its PR merge
         id: lookup
@@ -38,26 +38,28 @@ jobs:
           echo 'No merged pull request matched this commit after 60 seconds.' >> "$GITHUB_STEP_SUMMARY"
           printf 'number=\n' >> "$GITHUB_OUTPUT"
 
-      - name: Read version declarations added by the pull request
-        id: changeset
+      - name: Read version labels
+        id: labels
         if: steps.lookup.outputs.number != ''
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ steps.lookup.outputs.number }}
         run: |
-          files=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/files?per_page=100" |
-            jq -rsc '[.[][] | select(.status == "added") | .filename
-              | select(test("^\\.changeset/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\\.(patch|minor|major)\\.md$"))]')
-          printf 'files=%s\n' "$files" >> "$GITHUB_OUTPUT"
+          bump=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" --jq '
+            [.labels[].name]
+            | if index("version:major") != null then "major"
+              elif index("version:minor") != null then "minor"
+              else "patch" end')
+          printf 'bump=%s\n' "$bump" >> "$GITHUB_OUTPUT"
 
   version:
-    name: Commit the preview version to master
+    name: Reserve the build version
     needs: merged-pr
     if: needs.merged-pr.outputs.number != ''
     runs-on: ubuntu-latest
     permissions:
-      contents: read
+      contents: write
     concurrency:
       group: cloudflare-deployment-versions
       queue: max
@@ -70,18 +72,17 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Commit manifests and consume changesets
+      - name: Tag the merged commit
         id: version
         env:
-          GH_TOKEN: ${{ secrets.GH_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
           DEPLOYMENT_KEY: preview-pr:${{ needs.merged-pr.outputs.number }}
-          CHANGESET_FILES: ${{ needs.merged-pr.outputs.changesets }}
+          VERSION_BUMP: ${{ needs.merged-pr.outputs.bump }}
         run: |
-          : "${GH_TOKEN:?Set GH_TOKEN to a repository admin token with Contents write access}"
           gh auth setup-git --hostname github.com
           version=$(node .github/scripts/deployment-version.mjs)
           printf 'version=%s\n' "$version" >> "$GITHUB_OUTPUT"
-          printf 'Committed deployment version `%s`.\n' "$version" >> "$GITHUB_STEP_SUMMARY"
+          printf 'Reserved build version `%s`.\n' "$version" >> "$GITHUB_STEP_SUMMARY"
 
   preview:
     name: Deploy preview for PR #${{ needs.merged-pr.outputs.number }}
@@ -89,6 +90,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       urls: ${{ steps.report.outputs.urls }}
+      artifact-id: ${{ steps.artifact.outputs.artifact-id }}
     permissions:
       contents: read
     concurrency:
@@ -105,18 +107,12 @@ jobs:
           node-version: 24
           cache: npm
 
-      - name: Apply the committed version to the PR preview
-        env:
-          PREVIEW_VERSION: ${{ needs.version.outputs.version }}
-        run: |
-          : "${PREVIEW_VERSION:?Missing preview version}"
-          npm version "$PREVIEW_VERSION" --no-git-tag-version --allow-same-version --ignore-scripts
-
       - name: Install dependencies
         run: npm ci --ignore-scripts
 
       - name: Build Worker bundle with OpenNext
         env:
+          DEPLOYMENT_VERSION: ${{ needs.version.outputs.version }}
           NEXT_PUBLIC_BACKEND_ORIGIN: ${{ vars.NEXT_PUBLIC_BACKEND_ORIGIN }}
           NEXT_PUBLIC_FIREBASE_API_KEY: ${{ vars.NEXT_PUBLIC_FIREBASE_API_KEY }}
           NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: ${{ vars.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN }}
@@ -126,11 +122,30 @@ jobs:
           NEXT_PUBLIC_FIREBASE_APP_ID: ${{ vars.NEXT_PUBLIC_FIREBASE_APP_ID }}
           NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID: ${{ vars.NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID }}
         run: |
-          if [[ -z "$NEXT_PUBLIC_BACKEND_ORIGIN" ]]; then
-            unset NEXT_PUBLIC_BACKEND_ORIGIN
-          fi
+          : "${DEPLOYMENT_VERSION:?Missing build version}"
+          : "${NEXT_PUBLIC_BACKEND_ORIGIN:?Set the NEXT_PUBLIC_BACKEND_ORIGIN Actions variable}"
+          : "${NEXT_PUBLIC_FIREBASE_API_KEY:?Set the NEXT_PUBLIC_FIREBASE_API_KEY Actions variable}"
+          : "${NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN:?Set the NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN Actions variable}"
+          : "${NEXT_PUBLIC_FIREBASE_PROJECT_ID:?Set the NEXT_PUBLIC_FIREBASE_PROJECT_ID Actions variable}"
+          : "${NEXT_PUBLIC_FIREBASE_APP_ID:?Set the NEXT_PUBLIC_FIREBASE_APP_ID Actions variable}"
           npm run cf-build
           test -s .open-next/worker.js
+
+      - name: Archive the build for promotion
+        env:
+          DEPLOYMENT_VERSION: ${{ needs.version.outputs.version }}
+          PR_NUMBER: ${{ needs.merged-pr.outputs.number }}
+        run: |
+          jq -cn --arg version "$DEPLOYMENT_VERSION" --arg commit "$GITHUB_SHA" \
+            --argjson pullRequest "$PR_NUMBER" --arg runId "$GITHUB_RUN_ID" \
+            --arg runAttempt "$GITHUB_RUN_ATTEMPT" \
+            '{version:$version, commit:$commit, pullRequest:$pullRequest, runId:$runId, runAttempt:$runAttempt}' \
+            > build-manifest.json
+          tar -czf "$RUNNER_TEMP/worker-build.tar.gz" \
+            .open-next wrangler.jsonc package.json package-lock.json build-manifest.json
+          mkdir deployment-worker
+          tar -xzf "$RUNNER_TEMP/worker-build.tar.gz" -C deployment-worker
+          mv node_modules deployment-worker/node_modules
 
       - name: Deploy Worker Preview
         id: wrangler
@@ -138,12 +153,24 @@ jobs:
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ vars.CLOUDFLARE_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: preview --name pr-${{ needs.merged-pr.outputs.number }} --json
+          workingDirectory: deployment-worker
+          command: preview --config wrangler.jsonc --name pr-${{ needs.merged-pr.outputs.number }} --json
+
+      - name: Save the tested build
+        id: artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: worker-build-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/worker-build.tar.gz
+          compression-level: 0
+          if-no-files-found: error
 
       - name: Publish preview URLs
         id: report
         env:
           PREVIEW_RESULT: ${{ steps.wrangler.outputs.command-output }}
+          ARTIFACT_ID: ${{ steps.artifact.outputs.artifact-id }}
+          ARTIFACT_URL: ${{ steps.artifact.outputs.artifact-url }}
           PR_NUMBER: ${{ needs.merged-pr.outputs.number }}
           DEPLOYMENT_VERSION: ${{ needs.version.outputs.version }}
         run: |
@@ -156,6 +183,7 @@ jobs:
             printf '## Cloudflare preview for PR #%s\n\n' "$PR_NUMBER"
             printf 'Version `%s`\n\n' "$DEPLOYMENT_VERSION"
             printf 'Merged commit `%s`\n\n' "$GITHUB_SHA"
+            printf 'Production promotion artifact [%s](%s)\n\n' "$ARTIFACT_ID" "$ARTIFACT_URL"
             while IFS= read -r url; do
               printf -- '- <%s>\n' "$url"
             done < <(jq -r '.[]' <<< "$preview_urls")
@@ -163,7 +191,7 @@ jobs:
 
   update-wiki:
     name: Record the preview deployment
-    needs: [merged-pr, preview]
+    needs: [merged-pr, version, preview]
     permissions:
       contents: write
     uses: ./.github/workflows/update-deployments-wiki.yml
@@ -171,10 +199,13 @@ jobs:
       kind: preview
       pr-number: ${{ needs.merged-pr.outputs.number }}
       preview-urls: ${{ needs.preview.outputs.urls }}
+      deployment-version: ${{ needs.version.outputs.version }}
+      artifact-id: ${{ needs.preview.outputs.artifact-id }}
+      artifact-run-id: ${{ github.run_id }}
 
   comment-preview:
     name: Comment on the merged pull request
-    needs: [merged-pr, preview, update-wiki]
+    needs: [merged-pr, version, preview, update-wiki]
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -192,4 +223,6 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ needs.merged-pr.outputs.number }}
           PREVIEW_URLS: ${{ needs.preview.outputs.urls }}
+          DEPLOYMENT_VERSION: ${{ needs.version.outputs.version }}
+          ARTIFACT_ID: ${{ needs.preview.outputs.artifact-id }}
         run: node .github/scripts/post-cloudflare-preview-comment.mjs
