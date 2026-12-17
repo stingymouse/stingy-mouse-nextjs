@@ -44,7 +44,12 @@ const MIN_SEARCH_LENGTH = 3;
 type HeaderSearchOption = {
   value: string;
   label: React.ReactNode;
-  href: string;
+  text: string;
+};
+
+type HeaderSearchGroup = {
+  label: React.ReactNode;
+  options: HeaderSearchOption[];
 };
 
 function readProfileString(
@@ -111,7 +116,7 @@ function createSearchOptions(
     viewAllPrefix: string;
   },
 ) {
-  const groupedOptions: Array<{ label: React.ReactNode; options: HeaderSearchOption[] }> = [];
+  const groupedOptions: HeaderSearchGroup[] = [];
 
   const appendGroup = (
     title: string,
@@ -123,16 +128,25 @@ function createSearchOptions(
       return;
     }
 
+    const options = new Map<string, HeaderSearchOption>();
+    items.forEach((entity, index) => {
+      const id = resolveEntityId(entity, `${index + 1}`);
+      const href = `${hrefBase}/${encodeURIComponent(id)}`;
+      if (options.has(href)) {
+        return;
+      }
+
+      const text = resolveEntityTitle(entity, `${title} ${index + 1}`);
+      options.set(href, {
+        value: href,
+        text,
+        label: <div className="block w-full truncate">{text}</div>,
+      });
+    });
+
     groupedOptions.push({
       label: renderSearchGroupLabel(title, totalCount),
-      options: items.map((entity, index) => {
-        const text = resolveEntityTitle(entity, `${title} ${index + 1}`);
-        return {
-          value: text,
-          href: `${hrefBase}/${encodeURIComponent(resolveEntityId(entity, `${index + 1}`))}`,
-          label: <div className="block w-full truncate">{text}</div>,
-        };
-      }),
+      options: [...options.values()],
     });
   };
 
@@ -146,8 +160,8 @@ function createSearchOptions(
       label: <span className="sr-only">{labels.viewAllPrefix}</span>,
       options: [
         {
-          value: keyword,
-          href: buildLegacySearchPath(keyword),
+          value: buildLegacySearchPath(keyword),
+          text: keyword,
           label: (
             <div className="flex items-center gap-2 font-semibold text-[var(--sm-link)]">
               <SearchOutlined aria-hidden="true" className="text-xs" />
@@ -176,9 +190,7 @@ export default function GlobalHeader() {
   const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false);
   const [mobileSearchOpen, setMobileSearchOpen] = React.useState(false);
   const [searching, setSearching] = React.useState(false);
-  const [options, setOptions] = React.useState<
-    Array<{ label: React.ReactNode; options: HeaderSearchOption[] }>
-  >([]);
+  const [options, setOptions] = React.useState<HeaderSearchGroup[]>([]);
   const desktopSearchInputRef = React.useRef<InputRef | null>(null);
   const mobileSearchInputRef = React.useRef<InputRef | null>(null);
   const deferredQuery = React.useDeferredValue(query);
@@ -332,18 +344,18 @@ export default function GlobalHeader() {
       className={isMobile ? "w-full" : "w-56 xl:w-72"}
       role="search"
     >
-      <AutoComplete
+      <AutoComplete<string, HeaderSearchOption | HeaderSearchGroup>
         value={query}
-        onChange={setQuery}
         onSearch={setQuery}
-        onSelect={(_value, option) => {
-          if (!("href" in option) || typeof option.href !== "string") {
+        onSelect={(href, option) => {
+          if (!("text" in option)) {
             return;
           }
 
+          setQuery(option.text);
           setMobileSearchOpen(false);
           startGlobalLoading();
-          router.push(option.href);
+          router.push(href);
         }}
         options={options}
         notFoundContent={
