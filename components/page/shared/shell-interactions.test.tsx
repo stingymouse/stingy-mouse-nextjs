@@ -183,6 +183,15 @@ describe("Shell, home, search, controls, events, and login interactive workflows
     );
 
     expect(screen.getByAltText("Alex")).toBeInTheDocument();
+    // The avatar wrapper must carry a definite size: the img uses percentage
+    // sizing, which collapses to the image's natural size inside antd's
+    // auto-height icon wrapper and blows up over the page.
+    expect(screen.getByAltText("Alex").parentElement).toHaveClass(
+      "h-8",
+      "w-8",
+      "overflow-hidden",
+      "rounded-full",
+    );
 
     fireEvent.click(screen.getByRole("button", { name: /open navigation menu/i }));
     const mobileNav = screen.getByRole("navigation", { name: /mobile navigation/i });
