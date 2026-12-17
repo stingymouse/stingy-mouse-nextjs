@@ -38,6 +38,19 @@ export const commonZhHant = {
     noResults: "沒有相符的表情符號",
 
   },
+
+  formatting: {
+    toolbar: "格式",
+    bold: "粗體",
+    italic: "斜體",
+    strikethrough: "刪除線",
+    heading1: "一級標題",
+    heading2: "二級標題",
+    bulletList: "無序清單",
+    numberedList: "有序清單",
+    quote: "引用塊",
+    link: "連結",
+  },
   theme: {
     label: "外觀",
     light: "淺色",

@@ -38,6 +38,19 @@ export const commonEs = {
     noResults: "Ningún emoji coincide",
 
   },
+
+  formatting: {
+    toolbar: "Formato",
+    bold: "Negrita",
+    italic: "Cursiva",
+    strikethrough: "Tachado",
+    heading1: "Encabezado 1",
+    heading2: "Encabezado 2",
+    bulletList: "Lista con viñetas",
+    numberedList: "Lista numerada",
+    quote: "Cita en bloque",
+    link: "Enlace",
+  },
   theme: {
     label: "Tema",
     light: "Claro",
