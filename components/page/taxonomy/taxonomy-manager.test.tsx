@@ -24,6 +24,17 @@ vi.mock("@/components/providers/auth-provider", () => ({
   useAuth: () => useAuthMock(),
 }));
 
+// antd's static message API spins up its own React root asynchronously; when a
+// test finishes right after a mutation, that root's work can land after jsdom
+// teardown (ReferenceError: window is not defined in CI coverage runs).
+vi.mock("antd", async () => {
+  const actual = await vi.importActual<typeof import("antd")>("antd");
+  return {
+    ...actual,
+    message: { ...actual.message, success: vi.fn(), error: vi.fn() },
+  };
+});
+
 vi.mock("@/lib/stingy-mouse-api", () => ({
   getFamilies: (...args: unknown[]) => getFamiliesMock(...args),
   getTaxonomyCategories: (...args: unknown[]) => getCategoriesMock(...args),
