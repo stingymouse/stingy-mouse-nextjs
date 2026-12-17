@@ -85,5 +85,13 @@ test("migrates legacy previews and updates the two tables independently", (t) =>
   assert.doesNotMatch(newer, /\/actions\/runs\/120\)/);
   assert.ok(newer.includes(productionWorkersDev));
   assert.equal(newer.split("## PR previews")[1], updated.split("## PR previews")[1]);
-  assert.equal(publish(production), newer);
+  const directBuild = publish({
+    ...production,
+    DEPLOYMENT_RUN_ID: "150",
+    DEPLOYED_AT: "2026-12-16T07:30:00Z",
+    DEPLOYMENT_VERSION: "0.2.1",
+  });
+  assert.match(directBuild.split("## PR previews")[0], /v0\.2\.1/);
+  assert.ok(directBuild.split("## PR previews")[1].includes(artifact));
+  assert.equal(publish(production), directBuild);
 });

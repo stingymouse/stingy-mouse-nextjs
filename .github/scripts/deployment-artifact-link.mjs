@@ -6,13 +6,17 @@ export function getDeploymentArtifactLink(env, runId) {
   const { DEPLOYMENT_VERSION, ARTIFACT_ID, GITHUB_REPOSITORY } = env;
   if (!DEPLOYMENT_VERSION && !ARTIFACT_ID) return undefined;
 
+  if (!versionNumber.test(DEPLOYMENT_VERSION ?? "")) {
+    throw new Error("A valid deployment version is required.");
+  }
+  if (!ARTIFACT_ID) return `v${DEPLOYMENT_VERSION}`;
+
   if (
-    !versionNumber.test(DEPLOYMENT_VERSION ?? "") ||
-    !positiveInteger.test(ARTIFACT_ID ?? "") ||
+    !positiveInteger.test(ARTIFACT_ID) ||
     !positiveInteger.test(runId ?? "") ||
     !repositoryName.test(GITHUB_REPOSITORY ?? "")
   ) {
-    throw new Error("Valid deployment version and artifact metadata are required.");
+    throw new Error("Valid artifact metadata is required.");
   }
 
   const artifactUrl =

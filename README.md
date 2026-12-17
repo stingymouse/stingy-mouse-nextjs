@@ -54,13 +54,15 @@ Open http://localhost:3000 in your browser (with the NestJS backend running on p
 
 ## Cloudflare Workers deployments
 
-- **Cloudflare Preview** assigns a semantic build version after each PR merges to `master`. Add `version:minor` for a backward-compatible feature or `version:major` for a breaking change in the PR sidebar before merging. With neither label, the bump is a patch. If both labels are present, the major bump wins.
-- **Cloudflare Production** promotes the saved build to `https://stingymouse.com`. Open **Actions → Cloudflare Production → Run workflow**, select `master`, and enter the artifact ID shown in the merged PR comment or the [Deployments wiki](https://github.com/stingymouse/stingy-mouse-nextjs/wiki/Deployments).
+- **Cloudflare Preview** commits a version bump to `package.json` and `package-lock.json` on `master` after each PR merges. Add `version:minor` for a backward-compatible feature or `version:major` for a breaking change in the PR sidebar before merging. With neither label, the bump is a patch. If both labels are present, the major bump wins.
+- **Cloudflare Production** builds the current `master` with the version in `package.json` and deploys it to `https://stingymouse.com`. Open **Actions → Cloudflare Production → Run workflow** and select `master`.
 
-Git deployment tags record the assigned versions, and a rerun reuses the PR's version. Each successful preview publishes a GitHub Actions artifact with its OpenNext Worker, static assets, and deployment configuration. Production uploads the selected artifact, so the preview and production footers show the same version. If an artifact expires under the repository's Actions retention policy, rerun the preview and review its new artifact before promoting it.
+Each preview builds the original PR merge with its assigned package version. The version commit records its PR and merge SHA so reruns reuse the same number. The `GH_TOKEN` Actions secret needs Contents write access and permission to bypass the `master` ruleset for the version commit. Generated version commits skip duplicate push checks.
+
+The [Deployments wiki](https://github.com/stingymouse/stingy-mouse-nextjs/wiki/Deployments) records the version and source commit for preview and production builds. Preview artifacts are available for inspection from their Actions runs.
 
 Set `CLOUDFLARE_ACCOUNT_ID` as a repository Actions variable or secret and store the Workers Editor token as the `CLOUDFLARE_API_TOKEN` secret. If both account ID settings exist, the variable takes precedence. [Cloudflare Workers permissions](https://developers.cloudflare.com/workers/authorization/workers/)
 
-Add the app's [`NEXT_PUBLIC_` build settings](#2-configure-environment-variables) as GitHub Actions repository variables. OpenNext builds the preview and production bundle with the same backend origin and Firebase settings. Configure these public settings for both environments before promoting a build.
+Add the app's [`NEXT_PUBLIC_` build settings](#2-configure-environment-variables) as GitHub Actions repository variables. Both workflows build with the repository’s backend origin and Firebase settings.
 
 To use GitHub Actions for deployments, disconnect the Worker's Git integration in **Cloudflare → Worker → Settings → Builds** before merging. That integration runs its own deployments, and a dashboard build command of `npm run build` produces only the Next.js output. If testing the dashboard integration, use `npm run cf-build` as its build command. [Cloudflare Workers Builds configuration](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/)
