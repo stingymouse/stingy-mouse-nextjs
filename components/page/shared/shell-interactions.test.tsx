@@ -222,10 +222,22 @@ describe("Shell, home, search, controls, events, and login interactive workflows
     fireEvent.keyDown(window, { key: "/" });
     fireEvent.keyDown(window, { key: "k", ctrlKey: true });
 
-    const spanishButtons = screen.getAllByRole("button", { name: "Español" });
-    fireEvent.click(spanishButtons[spanishButtons.length - 1]);
+    // The header theme dropdown now offers System alongside Light/Dark
+    fireEvent.click(screen.getByRole("button", { name: "Theme" }));
+    const systemItem = await screen.findByRole("menuitem", { name: "System" });
+    fireEvent.click(systemItem);
+
+    // The footer language switcher is a dropdown: open it and pick Español.
+    // The header has a same-labelled trigger (hidden below sm in real
+    // browsers), so take the last one — the footer renders after the header.
+    const languageTriggers = screen.getAllByRole("button", { name: "Switch language" });
+    fireEvent.click(languageTriggers[languageTriggers.length - 1]);
+    const spanishItem = await screen.findByRole("menuitem", { name: "Español" });
+    fireEvent.click(spanishItem);
     expect(refreshMock).toHaveBeenCalled();
 
+    // After the locale switch the footer labels are Spanish; the theme
+    // segmented control still applies dark mode
     const darkButtons = screen.getAllByRole("button", { name: /oscuro|dark/i });
     fireEvent.click(darkButtons[darkButtons.length - 1]);
     expect(document.documentElement.dataset.theme).toBe("dark");
