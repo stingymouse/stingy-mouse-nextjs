@@ -197,5 +197,90 @@ describe("EmojiTextArea", () => {
 
     renderTextArea({ value: "", onValueChange: vi.fn(), disabled: true });
     expect(screen.queryByRole("group", { name: "Formatting" })).toBeNull();
+
+    renderTextArea({ value: "", onValueChange: vi.fn(), readOnly: true });
+    expect(screen.queryByRole("group", { name: "Formatting" })).toBeNull();
+  });
+
+  it("applies strikethrough, heading 2, numbered list, and quote formats", () => {
+    const onValueChange = vi.fn();
+    const { textarea } = renderTextArea({ value: "ab", onValueChange });
+    textarea.focus();
+    textarea.setSelectionRange(0, 2);
+
+    fireEvent.click(screen.getByRole("button", { name: "Strikethrough" }));
+    expect(onValueChange).toHaveBeenLastCalledWith("~~ab~~");
+
+    onValueChange.mockClear();
+    fireEvent.click(screen.getByRole("button", { name: "Heading 2" }));
+    expect(onValueChange).toHaveBeenLastCalledWith("## ab");
+
+    onValueChange.mockClear();
+    fireEvent.click(screen.getByRole("button", { name: "Numbered list" }));
+    expect(onValueChange).toHaveBeenLastCalledWith("1. ab");
+
+    onValueChange.mockClear();
+    fireEvent.click(screen.getByRole("button", { name: "Blockquote" }));
+    expect(onValueChange).toHaveBeenLastCalledWith("> ab");
+  });
+
+  it("removes markers sitting just outside the selection", () => {
+    const onValueChange = vi.fn();
+    const { textarea } = renderTextArea({ value: "**ab**", onValueChange });
+    textarea.focus();
+    textarea.setSelectionRange(2, 4);
+
+    fireEvent.click(screen.getByRole("button", { name: "Bold" }));
+
+    expect(onValueChange).toHaveBeenLastCalledWith("ab");
+  });
+
+  it("toggles a prefix off across prefixed lines and keeps empty lines", () => {
+    const onValueChange = vi.fn();
+    const { textarea } = renderTextArea({ value: "# a\n\n# b", onValueChange });
+    textarea.focus();
+    textarea.setSelectionRange(0, 8);
+
+    fireEvent.click(screen.getByRole("button", { name: "Heading 1" }));
+
+    expect(onValueChange).toHaveBeenLastCalledWith("a\n\nb");
+  });
+
+  it("inserts an empty link template at the caret", () => {
+    const onValueChange = vi.fn();
+    const { textarea } = renderTextArea({ value: "", onValueChange });
+    textarea.focus();
+    textarea.setSelectionRange(0, 0);
+
+    fireEvent.click(screen.getByRole("button", { name: "Link" }));
+
+    expect(onValueChange).toHaveBeenLastCalledWith("[]()");
+  });
+
+  it("prevents the default mousedown so the textarea keeps focus", () => {
+    renderTextArea({ value: "ab", onValueChange: vi.fn() });
+
+    const boldButton = screen.getByRole("button", { name: "Bold" });
+    const event = new MouseEvent("mousedown", { bubbles: true, cancelable: true });
+    boldButton.dispatchEvent(event);
+
+    expect(event.defaultPrevented).toBe(true);
+  });
+
+  it("restores the selection range after the formatted value echoes back", () => {
+    const onValueChange = vi.fn();
+    const utils = renderTextArea({ value: "ab", onValueChange });
+    utils.textarea.focus();
+    utils.textarea.setSelectionRange(0, 2);
+
+    fireEvent.click(screen.getByRole("button", { name: "Bold" }));
+    expect(onValueChange).toHaveBeenLastCalledWith("**ab**");
+
+    utils.rerender(
+      <EmojiTextArea value="**ab**" onValueChange={onValueChange} placeholder="Write" />,
+    );
+
+    expect(utils.textarea.selectionStart).toBe(2);
+    expect(utils.textarea.selectionEnd).toBe(4);
   });
 });
