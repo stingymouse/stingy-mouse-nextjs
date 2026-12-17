@@ -86,7 +86,7 @@ export function SiteDetailTabs({
         },
       ]}
       className={[
-        "[&_.ant-tabs-content-holder]:hidden",
+        "[&_.ant-tabs-body-holder]:hidden",
         "[&_.ant-tabs-nav]:mb-0",
         "[&_.ant-tabs-nav::before]:border-[#d8f2f2]",
         "[&_.ant-tabs-tab]:px-0 [&_.ant-tabs-tab]:pb-4 [&_.ant-tabs-tab]:pt-0",

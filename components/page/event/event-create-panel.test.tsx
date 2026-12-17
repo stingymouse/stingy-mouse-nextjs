@@ -290,7 +290,7 @@ vi.mock("antd", () => {
     options = [],
     disabled,
     mode,
-    filterOption,
+    showSearch,
     "data-field": dataField,
   }: {
     value?: string | string[];
@@ -298,9 +298,12 @@ vi.mock("antd", () => {
     options?: Array<{ label: string; value: string; searchText?: string }>;
     disabled?: boolean;
     mode?: string;
-    filterOption?: (input: string, option?: { label: string; value: string; searchText?: string }) => boolean;
+    showSearch?: {
+      filterOption?: (input: string, option?: { label: string; value: string; searchText?: string }) => boolean;
+    };
     "data-field"?: string;
   }) => {
+    const filterOption = showSearch?.filterOption;
     if (mode === "multiple") {
       const selected = Array.isArray(value) ? value : [];
       return (

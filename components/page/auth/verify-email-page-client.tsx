@@ -70,7 +70,8 @@ export function VerifyEmailPageClient() {
             <p className="text-sm leading-7 text-slate-600">
               {messages.verifiedDescription}
             </p>
-            <Statistic.Countdown
+            <Statistic.Timer
+              type="countdown"
               value={countdownTarget}
               format="s"
               onFinish={() => router.push("/login")}

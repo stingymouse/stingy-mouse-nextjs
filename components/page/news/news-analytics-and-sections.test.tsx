@@ -232,18 +232,18 @@ vi.mock("antd", () => {
     Select: ({
       placeholder,
       notFoundContent,
-      onSearch,
+      showSearch,
       loading,
       options,
     }: {
       placeholder?: string;
       notFoundContent?: React.ReactNode;
-      onSearch?: (value: string) => void;
+      showSearch?: { onSearch?: (value: string) => void };
       loading?: boolean;
       options?: Array<{ value: string; label: string }>;
     }) => {
       if (placeholder) {
-        capturedSelectProps.set(placeholder, { notFoundContent, onSearch, loading });
+        capturedSelectProps.set(placeholder, { notFoundContent, onSearch: showSearch?.onSearch, loading });
       }
       return (
         <div data-select-placeholder={placeholder ?? ""} data-loading={String(Boolean(loading))}>

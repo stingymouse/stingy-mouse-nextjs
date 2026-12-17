@@ -89,7 +89,7 @@ export function FilterSortPopover({
       placement="bottomRight"
       content={content}
       classNames={{
-        root: "[&_.ant-popover-inner]:rounded-[var(--sm-radius-md)] [&_.ant-popover-inner]:border [&_.ant-popover-inner]:border-[var(--sm-border)] [&_.ant-popover-inner]:p-4",
+        container: "rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] p-4",
       }}
     >
       <button

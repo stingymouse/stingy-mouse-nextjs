@@ -63,7 +63,7 @@ export function AppButtonLink({
   children,
   icon,
   type = "default",
-  size = "middle",
+  size = "medium",
   block = false,
   danger = false,
   disabled = false,

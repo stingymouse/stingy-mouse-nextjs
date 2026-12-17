@@ -32,7 +32,7 @@ type EntityManagementPanelProps = {
   editorMode?: "inline" | "modal";
   editorClassName?: string;
   dimTargetId?: string;
-  actionSize?: "middle" | "small";
+  actionSize?: "medium" | "small";
   requestActionLabel?: string;
   showExpiredToggle?: boolean;
   extraEditorContent?: React.ReactNode;
@@ -148,7 +148,7 @@ export function EntityManagementPanel({
   editorMode = "inline",
   editorClassName,
   dimTargetId,
-  actionSize = "middle",
+  actionSize = "medium",
   requestActionLabel = "Request change",
   showExpiredToggle = false,
   extraEditorContent,
