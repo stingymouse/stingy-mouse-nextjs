@@ -123,4 +123,79 @@ describe("EmojiTextArea", () => {
 
     expect(onValueChange).toHaveBeenCalledWith("a🔥b");
   });
+
+  it("wraps the selected text with Markdown markers", () => {
+    const onValueChange = vi.fn();
+    const { textarea } = renderTextArea({ value: "ab", onValueChange });
+    textarea.focus();
+    textarea.setSelectionRange(0, 2);
+
+    fireEvent.click(screen.getByRole("button", { name: "Bold" }));
+
+    expect(onValueChange).toHaveBeenLastCalledWith("**ab**");
+  });
+
+  it("toggles the markers off when the selection is already wrapped", () => {
+    const onValueChange = vi.fn();
+    const { textarea } = renderTextArea({ value: "**ab**", onValueChange });
+    textarea.focus();
+    textarea.setSelectionRange(0, 6);
+
+    fireEvent.click(screen.getByRole("button", { name: "Bold" }));
+
+    expect(onValueChange).toHaveBeenLastCalledWith("ab");
+  });
+
+  it("inserts markers at the caret when nothing is selected", () => {
+    const onValueChange = vi.fn();
+    const { textarea } = renderTextArea({ value: "ab", onValueChange });
+    textarea.focus();
+    textarea.setSelectionRange(1, 1);
+
+    fireEvent.click(screen.getByRole("button", { name: "Italic" }));
+
+    expect(onValueChange).toHaveBeenLastCalledWith("a**b");
+  });
+
+  it("prefixes the current line as a heading", () => {
+    const onValueChange = vi.fn();
+    const { textarea } = renderTextArea({ value: "hello\nworld", onValueChange });
+    textarea.focus();
+    textarea.setSelectionRange(0, 5);
+
+    fireEvent.click(screen.getByRole("button", { name: "Heading 1" }));
+
+    expect(onValueChange).toHaveBeenLastCalledWith("# hello\nworld");
+  });
+
+  it("prefixes every touched line of a multi-line selection", () => {
+    const onValueChange = vi.fn();
+    const { textarea } = renderTextArea({ value: "a\nb", onValueChange });
+    textarea.focus();
+    textarea.setSelectionRange(0, 3);
+
+    fireEvent.click(screen.getByRole("button", { name: "Bulleted list" }));
+
+    expect(onValueChange).toHaveBeenLastCalledWith("- a\n- b");
+  });
+
+  it("turns the selection into a Markdown link", () => {
+    const onValueChange = vi.fn();
+    const { textarea } = renderTextArea({ value: "docs", onValueChange });
+    textarea.focus();
+    textarea.setSelectionRange(0, 4);
+
+    fireEvent.click(screen.getByRole("button", { name: "Link" }));
+
+    expect(onValueChange).toHaveBeenLastCalledWith("[docs]()");
+  });
+
+  it("shows the formatting toolbar only while the editor is editable", () => {
+    const enabled = renderTextArea({ value: "", onValueChange: vi.fn() });
+    expect(screen.getByRole("group", { name: "Formatting" })).toBeTruthy();
+    enabled.unmount();
+
+    renderTextArea({ value: "", onValueChange: vi.fn(), disabled: true });
+    expect(screen.queryByRole("group", { name: "Formatting" })).toBeNull();
+  });
 });

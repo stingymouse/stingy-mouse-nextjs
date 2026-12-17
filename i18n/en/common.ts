@@ -38,6 +38,19 @@ export const commonEn = {
     noResults: "No emojis match",
 
   },
+
+  formatting: {
+    toolbar: "Formatting",
+    bold: "Bold",
+    italic: "Italic",
+    strikethrough: "Strikethrough",
+    heading1: "Heading 1",
+    heading2: "Heading 2",
+    bulletList: "Bulleted list",
+    numberedList: "Numbered list",
+    quote: "Blockquote",
+    link: "Link",
+  },
   theme: {
     label: "Theme",
     light: "Light",

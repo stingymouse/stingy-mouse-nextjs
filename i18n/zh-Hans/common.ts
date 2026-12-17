@@ -38,6 +38,19 @@ export const commonZhHans = {
     noResults: "没有匹配的表情符号",
 
   },
+
+  formatting: {
+    toolbar: "格式",
+    bold: "粗体",
+    italic: "斜体",
+    strikethrough: "删除线",
+    heading1: "一级标题",
+    heading2: "二级标题",
+    bulletList: "无序列表",
+    numberedList: "有序列表",
+    quote: "引用块",
+    link: "链接",
+  },
   theme: {
     label: "外观",
     light: "浅色",

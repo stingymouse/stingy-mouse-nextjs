@@ -25,6 +25,118 @@ function makeSyntheticChangeEvent(value: string) {
   } as unknown as React.ChangeEvent<HTMLTextAreaElement>;
 }
 
+type SelectionEdit = {
+  next: string;
+  selectionStart: number;
+  selectionEnd: number;
+};
+
+/**
+ * Wrap the selection in markers (or toggle them off when it already sits
+ * inside/adjacent to the same markers). With no selection, the markers are
+ * inserted and the caret lands between them.
+ */
+function applyWrapFormat(
+  value: string,
+  start: number,
+  end: number,
+  marker: string,
+): SelectionEdit {
+  const selected = value.slice(start, end);
+
+  if (
+    selected.length >= marker.length * 2 &&
+    selected.startsWith(marker) &&
+    selected.endsWith(marker)
+  ) {
+    const inner = selected.slice(marker.length, selected.length - marker.length);
+    return {
+      next: value.slice(0, start) + inner + value.slice(end),
+      selectionStart: start,
+      selectionEnd: start + inner.length,
+    };
+  }
+
+  if (
+    selected.length > 0 &&
+    start >= marker.length &&
+    value.slice(start - marker.length, start) === marker &&
+    value.slice(end, end + marker.length) === marker
+  ) {
+    return {
+      next:
+        value.slice(0, start - marker.length) +
+        selected +
+        value.slice(end + marker.length),
+      selectionStart: start - marker.length,
+      selectionEnd: start - marker.length + selected.length,
+    };
+  }
+
+  if (selected.length > 0) {
+    return {
+      next: value.slice(0, start) + marker + selected + marker + value.slice(end),
+      selectionStart: start + marker.length,
+      selectionEnd: start + marker.length + selected.length,
+    };
+  }
+
+  return {
+    next: value.slice(0, start) + marker + marker + value.slice(end),
+    selectionStart: start + marker.length,
+    selectionEnd: start + marker.length,
+  };
+}
+
+/**
+ * Toggle a line prefix (headings, lists, quotes) across every touched line.
+ * Empty lines are left untouched; if all meaningful lines already carry the
+ * prefix, it is removed instead.
+ */
+function applyLinePrefix(
+  value: string,
+  start: number,
+  end: number,
+  prefix: string,
+): SelectionEdit {
+  const lineStart = value.lastIndexOf("\n", Math.max(start - 1, 0)) + 1;
+  const newlineAfterEnd = value.indexOf("\n", end);
+  const lineEnd = newlineAfterEnd === -1 ? value.length : newlineAfterEnd;
+  const lines = value.slice(lineStart, lineEnd).split("\n");
+  const meaningful = lines.filter((line) => line.trim().length > 0);
+  const allPrefixed =
+    meaningful.length > 0 && meaningful.every((line) => line.startsWith(prefix));
+
+  const nextBlock = lines
+    .map((line) => {
+      if (line.trim().length === 0) {
+        return line;
+      }
+      if (allPrefixed) {
+        return line.startsWith(prefix) ? line.slice(prefix.length) : line;
+      }
+      return line.startsWith(prefix) ? line : prefix + line;
+    })
+    .join("\n");
+
+  return {
+    next: value.slice(0, lineStart) + nextBlock + value.slice(lineEnd),
+    selectionStart: lineStart,
+    selectionEnd: lineStart + nextBlock.length,
+  };
+}
+
+/**
+ * Turn the selection into a Markdown link, leaving the caret on the URL slot
+ * (or inside the label slot when nothing is selected).
+ */
+function applyLinkFormat(value: string, start: number, end: number): SelectionEdit {
+  const selected = value.slice(start, end);
+  const next = `${value.slice(0, start)}[${selected}](${value.slice(end)})`;
+  const caret = selected.length > 0 ? start + selected.length + 3 : start + 1;
+  return { next, selectionStart: caret, selectionEnd: caret };
+}
+
 function EmojiPickerPanel({
   query,
   onQueryChange,
@@ -96,12 +208,15 @@ export function EmojiTextArea({
   ...rest
 }: Props) {
   const { locale } = useLocale();
-  const messages = getCommonMessages(locale).emoji;
+  const common = getCommonMessages(locale);
+  const messages = common.emoji;
+  const formatting = common.formatting;
   const wrapperRef = React.useRef<HTMLDivElement>(null);
-  const pendingSelectionRef = React.useRef<number | null>(null);
+  const pendingSelectionRef = React.useRef<{ start: number; end: number } | null>(null);
   const [pickerOpen, setPickerOpen] = React.useState(false);
   const [query, setQuery] = React.useState("");
   const currentValue = value ?? "";
+  const textareaDisabled = Boolean(rest.disabled || rest.readOnly);
 
   React.useEffect(() => {
     if (!pickerOpen) {
@@ -121,17 +236,15 @@ export function EmojiTextArea({
   }, [pickerOpen]);
 
   React.useEffect(() => {
-    if (pendingSelectionRef.current === null) {
+    const pending = pendingSelectionRef.current;
+    if (!pending) {
       return;
     }
 
     const textarea = wrapperRef.current?.querySelector("textarea") ?? null;
     if (textarea) {
       textarea.focus();
-      textarea.setSelectionRange(
-        pendingSelectionRef.current,
-        pendingSelectionRef.current,
-      );
+      textarea.setSelectionRange(pending.start, pending.end);
     }
     pendingSelectionRef.current = null;
   }, [value]);
@@ -143,13 +256,49 @@ export function EmojiTextArea({
     }
   };
 
+  const applyEdit = (edit: SelectionEdit) => {
+    pendingSelectionRef.current = {
+      start: edit.selectionStart,
+      end: edit.selectionEnd,
+    };
+    emitNext(edit.next);
+  };
+
+  const toolbarActions: Array<{
+    key: string;
+    label: string;
+    glyph: string;
+    glyphClassName?: string;
+    run: (start: number, end: number) => SelectionEdit;
+  }> = [
+    { key: "bold", label: formatting.bold, glyph: "B", glyphClassName: "font-bold", run: (start, end) => applyWrapFormat(currentValue, start, end, "**") },
+    { key: "italic", label: formatting.italic, glyph: "I", glyphClassName: "font-serif italic", run: (start, end) => applyWrapFormat(currentValue, start, end, "*") },
+    { key: "strikethrough", label: formatting.strikethrough, glyph: "S", glyphClassName: "line-through", run: (start, end) => applyWrapFormat(currentValue, start, end, "~~") },
+    { key: "heading1", label: formatting.heading1, glyph: "H1", run: (start, end) => applyLinePrefix(currentValue, start, end, "# ") },
+    { key: "heading2", label: formatting.heading2, glyph: "H2", run: (start, end) => applyLinePrefix(currentValue, start, end, "## ") },
+    { key: "bulletList", label: formatting.bulletList, glyph: "•", run: (start, end) => applyLinePrefix(currentValue, start, end, "- ") },
+    { key: "numberedList", label: formatting.numberedList, glyph: "1.", run: (start, end) => applyLinePrefix(currentValue, start, end, "1. ") },
+    { key: "quote", label: formatting.quote, glyph: "”", run: (start, end) => applyLinePrefix(currentValue, start, end, "> ") },
+    { key: "link", label: formatting.link, glyph: "🔗", run: (start, end) => applyLinkFormat(currentValue, start, end) },
+  ];
+
+  const handleToolbarAction = (run: (start: number, end: number) => SelectionEdit) => {
+    const textarea = wrapperRef.current?.querySelector("textarea") ?? null;
+    const start = textarea?.selectionStart ?? currentValue.length;
+    const end = textarea?.selectionEnd ?? currentValue.length;
+    applyEdit(run(start, end));
+  };
+
   const handlePick = (char: string) => {
     const textarea = wrapperRef.current?.querySelector("textarea") ?? null;
     const start = textarea?.selectionStart ?? currentValue.length;
     const end = textarea?.selectionEnd ?? currentValue.length;
     const next = `${currentValue.slice(0, start)}${char}${currentValue.slice(end)}`;
 
-    pendingSelectionRef.current = start + char.length;
+    pendingSelectionRef.current = {
+      start: start + char.length,
+      end: start + char.length,
+    };
     setPickerOpen(false);
     setQuery("");
     emitNext(next);
@@ -165,6 +314,32 @@ export function EmojiTextArea({
 
   return (
     <div ref={wrapperRef} className="flex flex-col gap-1.5">
+      {!textareaDisabled ? (
+        <div
+          role="group"
+          aria-label={formatting.toolbar}
+          className="flex flex-wrap items-center gap-0.5"
+        >
+          {toolbarActions.map((action) => (
+            <button
+              key={action.key}
+              type="button"
+              title={action.label}
+              aria-label={action.label}
+              // Keep focus (and the selection) in the textarea when a toolbar
+              // button is clicked.
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => handleToolbarAction(action.run)}
+              className={cn(
+                "inline-flex h-7 min-w-7 cursor-pointer items-center justify-center rounded-[var(--sm-radius-xs)] border border-transparent px-1.5 text-xs text-[var(--sm-text-secondary)] transition hover:border-[var(--sm-border)] hover:bg-[var(--sm-surface-subtle)] hover:text-[var(--sm-text)]",
+                action.glyphClassName,
+              )}
+            >
+              <span aria-hidden="true">{action.glyph}</span>
+            </button>
+          ))}
+        </div>
+      ) : null}
       <div className="flex items-start gap-2">
         <Input.TextArea
           {...rest}

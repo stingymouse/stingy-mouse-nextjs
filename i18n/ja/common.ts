@@ -38,6 +38,19 @@ export const commonJa = {
     noResults: "該当する Emoji はありません",
 
   },
+
+  formatting: {
+    toolbar: "書式",
+    bold: "太字",
+    italic: "斜体",
+    strikethrough: "取り消し線",
+    heading1: "見出し 1",
+    heading2: "見出し 2",
+    bulletList: "箇条書きリスト",
+    numberedList: "番号付きリスト",
+    quote: "引用ブロック",
+    link: "リンク",
+  },
   theme: {
     label: "テーマ",
     light: "ライト",
