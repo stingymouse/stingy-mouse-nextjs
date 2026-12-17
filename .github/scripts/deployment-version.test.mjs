@@ -92,6 +92,7 @@ test("defaults to a patch from a legacy deployment tag and does not bump again o
   const bumped = masterFiles(origin);
   assert.equal(bumped.version, "0.1.8");
   assert.equal(git(origin, "rev-parse", "master^"), source);
+  assert.match(git(origin, "log", "-1", "--format=%B", "master"), /^\[skip ci\]$/m);
   assert.equal(git(origin, "rev-parse", "deploy-v0.1.8^{}"), source);
 
   const rerun = checkout(repository, "rerun", source);

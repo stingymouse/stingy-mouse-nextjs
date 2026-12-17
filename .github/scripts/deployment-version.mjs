@@ -117,7 +117,10 @@ function commitVersion() {
     git("checkout", "--detach", remoteMaster);
     const version = updateManifests(tags[0]?.version, bumpIndex);
     consumeChangesets(changesets);
-    git("commit", "-m", `chore(version): bump frontend to ${version}`, "-m", `Deployment: ${DEPLOYMENT_KEY}`);
+    git(
+      "commit", "-m", `chore(version): bump frontend to ${version}`,
+      "-m", `Deployment: ${DEPLOYMENT_KEY}`, "-m", "[skip ci]",
+    );
     const tag = `${tagPrefix}${version}`;
     const tagRef = `refs/tags/${tag}`;
     git("tag", "--annotate", "--message", DEPLOYMENT_KEY, tag, mergedCommit);

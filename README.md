@@ -66,7 +66,7 @@ npm run changeset -- major "Replace the legacy search route"
 
 The command creates a file under `.changeset/` with the bump type in its name. Only files added by that PR count. If it adds several changesets, the highest bump wins. The version commit removes those files when they still match the merge. A rerun reuses the PR’s existing deployment tag. The app displays the committed version locally and the assigned version in Cloudflare previews.
 
-The preview version commit uses the `GH_TOKEN` Actions secret. Its owner must be allowed to bypass the `master` ruleset and the token must have Contents write access. The token is used for the version commit and its tag.
+The preview version commit uses the `GH_TOKEN` Actions secret. Its owner must be allowed to bypass the `master` ruleset and the token must have Contents write access. The token is used for the version commit and its tag. The generated commit carries `[skip ci]` so CI, SonarQube, and Lighthouse finish on the PR merge commit without starting a duplicate run.
 
 The [Deployments wiki](https://github.com/stingymouse/stingy-mouse-nextjs/wiki/Deployments) lists the latest successful production deployment and the preview for each PR, with links to their commits and Actions runs.
 
