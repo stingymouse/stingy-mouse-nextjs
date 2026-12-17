@@ -1,8 +1,8 @@
-import Image from "next/image";
 import Link from "next/link";
 
 import { NewsListControls } from "@/components/page/news/news-list-controls";
 import { EmptyStateCard } from "@/components/page/shared/empty-state-card";
+import { EntityImage } from "@/components/page/shared/entity-image";
 import { MouseRatingDisplay } from "@/components/page/shared/mouse-rating-display";
 import { PageIntro } from "@/components/page/shared/page-intro";
 import { PaginationBar } from "@/components/page/shared/pagination-bar";
@@ -223,19 +223,18 @@ export function NewsListPage({
                   />
 
                   <div className="relative h-20 overflow-hidden rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)]">
-                    {image ? (
-                      <Image
-                        src={image}
-                        alt={title}
-                        fill
-                        sizes="112px"
-                        className="h-full w-full object-cover"
-                      />
-                    ) : (
-                      <div className="flex h-full items-center justify-center text-xs uppercase tracking-[0.16em] text-[var(--sm-text-muted)]">
-                        {searchMessages.noImage}
-                      </div>
-                    )}
+                    <EntityImage
+                      src={image}
+                      alt={title}
+                      fill
+                      unoptimized
+                      className="object-cover"
+                      fallback={
+                        <div className="flex h-full items-center justify-center text-xs uppercase tracking-[0.16em] text-[var(--sm-text-muted)]">
+                          {searchMessages.noImage}
+                        </div>
+                      }
+                    />
                   </div>
 
                   <div className="relative min-w-0">

@@ -2,10 +2,12 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { AppButtonLink } from "@/components/page/shared/app-button-link";
 import { Empty, Table, Tag, Tooltip, Avatar, Input, Button, Popconfirm, Select } from "antd";
 import { CheckOutlined, CloseOutlined, InfoCircleOutlined } from "@ant-design/icons";
 
+import { EntityImage } from "@/components/page/shared/entity-image";
 import { MarkdownContent } from "@/components/page/shared/markdown-content";
 import { getCommonMessages } from "@/i18n/get-common-messages";
 import type { SupportedLocale } from "@/i18n/locale";
@@ -390,6 +392,45 @@ function getActivityRowKey(record: ActivityRecord) {
   return `${type}-${target}-${timestamp}`;
 }
 
+function SettingsEntitySummary({
+  image,
+  title,
+  date,
+  emptyImageLabel,
+  children,
+}: {
+  image: string | null;
+  title: string;
+  date: string | null;
+  emptyImageLabel: string;
+  children?: ReactNode;
+}) {
+  return (
+    <div className="flex gap-4">
+      <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-[#eef7f7]">
+        <EntityImage
+          src={image}
+          alt={title}
+          width={80}
+          height={80}
+          className="h-full w-full object-cover"
+          unoptimized
+          fallback={
+            <span className="text-xs uppercase tracking-[0.18em] text-slate-400">
+              {emptyImageLabel}
+            </span>
+          }
+        />
+      </div>
+      <div className="min-w-0 flex-1">
+        <h3 className="text-base font-semibold text-slate-900">{title}</h3>
+        {date ? <p className="mt-2 text-sm text-slate-500">{date}</p> : null}
+        {children}
+      </div>
+    </div>
+  );
+}
+
 export function SettingsEntityListPanel({
   kind,
   items,
@@ -436,31 +477,11 @@ export function SettingsEntityListPanel({
             className="rounded-[1.25rem] border border-slate-100 bg-[linear-gradient(180deg,#ffffff,#fbffff)] p-4 transition hover:border-[#b1e7e7] hover:shadow-[0_14px_34px_rgba(0,179,179,0.1)]"
           >
             <Link href={`${detailBase}/${encodeURIComponent(id)}`} className="block">
-              <div className="flex gap-4">
-                <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-[#eef7f7]">
-                  {image ? (
-                    <Image
-                      src={image}
-                      alt={title}
-                      width={80}
-                      height={80}
-                      className="h-full w-full object-cover"
-                      unoptimized
-                    />
-                  ) : (
-                    <span className="text-xs uppercase tracking-[0.18em] text-slate-400">
-                      {settingsMessages.watchList.noImage}
-                    </span>
-                  )}
-                </div>
-                <div className="min-w-0 flex-1">
-                  <h3 className="text-base font-semibold text-slate-900">{title}</h3>
-                  {date ? <p className="mt-2 text-sm text-slate-500">{date}</p> : null}
-                  {kind === "news" && typeof item.price === "number" ? (
-                    <p className="mt-2 text-sm font-medium text-[#007c83]">${item.price}</p>
-                  ) : null}
-                </div>
-              </div>
+              <SettingsEntitySummary image={image} title={title} date={date} emptyImageLabel={settingsMessages.watchList.noImage}>
+                {kind === "news" && typeof item.price === "number" ? (
+                  <p className="mt-2 text-sm font-medium text-[#007c83]">${item.price}</p>
+                ) : null}
+              </SettingsEntitySummary>
             </Link>
 
             {kind === "item" && overviewHref && notificationHref ? (
@@ -520,28 +541,7 @@ export function SettingsWatchItemsPanel({
             className="rounded-[1.25rem] border border-slate-100 bg-[linear-gradient(180deg,#ffffff,#fbffff)] p-4 transition hover:border-[#b1e7e7] hover:shadow-[0_14px_34px_rgba(0,179,179,0.1)]"
           >
             <Link href={overviewHref} className="block">
-              <div className="flex gap-4">
-                <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-[#eef7f7]">
-                  {image ? (
-                    <Image
-                      src={image}
-                      alt={title}
-                      width={80}
-                      height={80}
-                      className="h-full w-full object-cover"
-                      unoptimized
-                    />
-                  ) : (
-                    <span className="text-xs uppercase tracking-[0.18em] text-slate-400">
-                      {settingsMessages.watchList.noImage}
-                    </span>
-                  )}
-                </div>
-                <div className="min-w-0 flex-1">
-                  <h3 className="text-base font-semibold text-slate-900">{title}</h3>
-                  {date ? <p className="mt-2 text-sm text-slate-500">{date}</p> : null}
-                </div>
-              </div>
+              <SettingsEntitySummary image={image} title={title} date={date} emptyImageLabel={settingsMessages.watchList.noImage} />
             </Link>
           </div>
         );

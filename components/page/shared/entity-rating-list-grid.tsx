@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 
+import { EntityImage, EntityImagePlaceholder } from "@/components/page/shared/entity-image";
 import { EntityRecord, resolveEntityId, resolveEntityImage, resolveEntityTitle } from "@/lib/stingy-mouse-api";
 
 type EntityRatingListGridProps = {
@@ -103,28 +104,20 @@ export function EntityRatingListGrid({
             data-nav-link="true"
             className="group flex h-full flex-col overflow-hidden rounded-[var(--sm-radius-lg)] border border-[var(--sm-border)] bg-[var(--sm-surface)] no-underline shadow-[var(--sm-shadow-card)] transition duration-200 hover:-translate-y-0.5 hover:border-[var(--sm-border-strong)] hover:shadow-[var(--sm-shadow-hover)]"
           >
-            <div className="aspect-[1.15/1] overflow-hidden bg-[var(--sm-surface-tint)]">
-              {image ? (
-                containImage ? (
-                  <div className="flex h-full w-full items-center justify-center p-4">
-                    <img
-                      src={image}
-                      alt={title}
-                      className="max-h-full max-w-full object-contain transition duration-500 group-hover:scale-105"
-                    />
-                  </div>
-                ) : (
-                  <img
-                    src={image}
-                    alt={title}
-                    className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+            <div className={`aspect-[1.15/1] overflow-hidden bg-[var(--sm-surface-tint)] ${containImage ? "flex items-center justify-center p-4" : ""}`}>
+              <EntityImage
+                src={image}
+                alt={title}
+                className={`transition duration-500 group-hover:scale-105 ${
+                  containImage ? "max-h-full max-w-full object-contain" : "h-full w-full object-cover"
+                }`}
+                fallback={
+                  <EntityImagePlaceholder
+                    label={emptyImageLabel}
+                    className="flex h-full items-center justify-center text-xs font-semibold uppercase tracking-[0.2em] text-[var(--sm-link)]"
                   />
-                )
-              ) : (
-                <div className="flex h-full items-center justify-center text-xs font-semibold uppercase tracking-[0.2em] text-[var(--sm-link)]">
-                  {emptyImageLabel}
-                </div>
-              )}
+                }
+              />
             </div>
 
             <div className="flex flex-1 flex-col gap-3 p-4">

@@ -1,6 +1,8 @@
 import React from "react";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { LocaleProvider } from "@/components/providers/locale-provider";
 
 const { capturedCharts } = vi.hoisted(() => ({
   capturedCharts: [] as Array<{
@@ -285,7 +287,7 @@ describe("BrandItemCardGrid", () => {
       {
         pkey: "item 1",
         name: "Studio Display",
-        media: ["https://cdn.example/display.jpg"],
+        media: [" https://cdn.example/display.jpg "],
         year: 2025,
       },
       {
@@ -299,6 +301,7 @@ describe("BrandItemCardGrid", () => {
 
     const { rerender } = render(
       <BrandItemCardGrid items={sampleItems} emptyMessage="Empty" />,
+      { wrapper: ({ children }) => <LocaleProvider initialLocale="es">{children}</LocaleProvider> },
     );
 
     expect(screen.getByRole("link", { name: /Studio Display/ })).toHaveAttribute(
@@ -312,10 +315,17 @@ describe("BrandItemCardGrid", () => {
     expect(screen.getByText("Year 2025")).toBeInTheDocument();
     expect(screen.getByText("Item 2")).toBeInTheDocument();
     expect(screen.getByText("Year 2023")).toBeInTheDocument();
-    expect(screen.getAllByText("StingyMouse")).toHaveLength(2);
+    expect(screen.getAllByText("Sin imagen")).toHaveLength(2);
     expect(screen.getByText("Magic Trackpad")).toBeInTheDocument();
 
     rerender(<BrandItemCardGrid items={sampleItems} emptyMessage="Empty" compact />);
     expect(screen.getByAltText("Studio Display")).toHaveClass("object-contain");
+
+    fireEvent.error(screen.getByAltText("Studio Display"));
+    expect(screen.getAllByText("Sin imagen")).toHaveLength(3);
+    expect(screen.getByRole("link", { name: /Studio Display/ })).toHaveAttribute(
+      "href",
+      "/item-detail/item%201",
+    );
   });
 });
