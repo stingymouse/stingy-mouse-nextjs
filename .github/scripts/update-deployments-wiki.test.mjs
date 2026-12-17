@@ -59,16 +59,28 @@ test("migrates legacy previews and updates the two tables independently", (t) =>
     PR_NUMBER: "41",
     PREVIEW_URLS: JSON.stringify(["https://pr-41.staging.stingymouse.com/"]),
     DEPLOYMENT_RUN_ID: "130",
+    DEPLOYMENT_VERSION: "0.2.0",
+    ARTIFACT_ID: "234",
   };
   const updated = publish(preview);
   assert.match(updated, /\/actions\/runs\/120\)/);
   assert.match(updated, /## PR previews[\s\S]*\[#41\][\s\S]*\[#40\][\s\S]*\[#39\]/);
+  const artifact = "[Artifact 234](" + repo + "/actions/runs/130/artifacts/234)";
+  assert.ok(updated.includes("v0.2.0 · " + artifact));
   assert.ok(updated.includes(previewFixture(40, 125)));
   assert.ok(!updated.includes(previewFixture(40, 110)));
   assert.equal(publish(preview), updated);
 
   writeFileSync(join(directory, "Deployments.md"), updated.replace(` · ${productionWorkersDev}`, ""));
-  const newer = publish({ ...production, DEPLOYMENT_RUN_ID: "140", DEPLOYED_AT: "2026-12-16T07:00:00Z" });
+  const newer = publish({
+    ...production,
+    DEPLOYMENT_RUN_ID: "140",
+    DEPLOYED_AT: "2026-12-16T07:00:00Z",
+    DEPLOYMENT_VERSION: "0.2.0",
+    ARTIFACT_ID: "234",
+    ARTIFACT_RUN_ID: "130",
+  });
+  assert.ok(newer.split("## PR previews")[0].includes("v0.2.0 · " + artifact));
   assert.match(newer, /\/actions\/runs\/140\)/);
   assert.doesNotMatch(newer, /\/actions\/runs\/120\)/);
   assert.ok(newer.includes(productionWorkersDev));

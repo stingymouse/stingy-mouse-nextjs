@@ -1,7 +1,17 @@
 #!/usr/bin/env node
 import { existsSync, readFileSync } from "node:fs";
 
+const versionLabels = ["version:minor", "version:major"];
+
 export const LABEL_DEFINITIONS = {
+  "version:minor": {
+    color: "1d76db",
+    description: "Assign a minor version bump for this merged PR",
+  },
+  "version:major": {
+    color: "b60205",
+    description: "Assign a major version bump for this merged PR",
+  },
   ui: {
     color: "00b3b3",
     description: "UI components, layouts, styles, and visual UX improvements",
@@ -143,10 +153,9 @@ async function runAutoLabeler() {
     : [];
 
   const labels = computeLabelsForFiles(filenames);
-  if (labels.length === 0) return;
 
   const labelsEndpoint = new URL("labels", base);
-  for (const label of labels) {
+  for (const label of [...labels, ...versionLabels]) {
     const def = LABEL_DEFINITIONS[label];
     if (!def) continue;
     await fetch(labelsEndpoint, {
@@ -160,6 +169,8 @@ async function runAutoLabeler() {
       }),
     }).catch(() => {});
   }
+
+  if (labels.length === 0) return;
 
   await fetch(new URL(`issues/${prNumber}/labels`, base), {
     method: "POST",

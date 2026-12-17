@@ -1,5 +1,6 @@
 import { lstatSync, readFileSync, writeFileSync } from "node:fs";
 import { getPreviewLinks } from "./cloudflare-preview-links.mjs";
+import { getDeploymentArtifactLink } from "./deployment-artifact-link.mjs";
 
 const {
   DEPLOYMENT_KIND,
@@ -8,6 +9,7 @@ const {
   DEPLOYED_SHA,
   DEPLOYED_AT,
   DEPLOYMENT_RUN_ID,
+  ARTIFACT_RUN_ID,
   GITHUB_REPOSITORY,
 } = process.env;
 
@@ -26,6 +28,11 @@ if (
 const repository = `https://github.com/${GITHUB_REPOSITORY}`;
 const commitLink = `[${DEPLOYED_SHA.slice(0, 7)}](${repository}/commit/${DEPLOYED_SHA})`;
 const runLink = `[View run](${repository}/actions/runs/${DEPLOYMENT_RUN_ID})`;
+const artifactLink = getDeploymentArtifactLink(
+  process.env,
+  ARTIFACT_RUN_ID || (DEPLOYMENT_KIND === "preview" ? DEPLOYMENT_RUN_ID : undefined),
+);
+const deployedBuild = artifactLink ? `${commitLink}<br>${artifactLink}` : commitLink;
 const separator = "| --- | --- | --- | --- |";
 const productionHeader = "| Site | Deployed commit | Actions run | Deployed at (UTC) |";
 const previewHeader = "| Pull request | Preview | Deployed commit | Actions run |";
@@ -71,7 +78,7 @@ function updateTable(lines, header, updateRows) {
 
 function createPreviewRow() {
   const links = getPreviewLinks(PR_NUMBER, PREVIEW_URLS);
-  return `| [#${PR_NUMBER}](${repository}/pull/${PR_NUMBER}) | ${links.join(" · ")} | ${commitLink} | ${runLink} |`;
+  return `| [#${PR_NUMBER}](${repository}/pull/${PR_NUMBER}) | ${links.join(" · ")} | ${deployedBuild} | ${runLink} |`;
 }
 
 function mergePreviewRows(rows, incomingRows) {
@@ -111,7 +118,7 @@ if (DEPLOYMENT_KIND === "preview") {
   }
   const customDomain = "[stingymouse.com](https://stingymouse.com)";
   const workersDev = "[workers.dev](https://stingy-mouse-nextjs.jingcai86.workers.dev)";
-  const productionRow = `| ${customDomain} · ${workersDev} | ${commitLink} | ${runLink} | ${DEPLOYED_AT} |`;
+  const productionRow = `| ${customDomain} · ${workersDev} | ${deployedBuild} | ${runLink} | ${DEPLOYED_AT} |`;
   updateTable(lines, productionHeader, (rows) => {
     const current = rows.find((row) => row.startsWith(`| ${customDomain}`));
     const currentTime = current?.match(/\| (\S+) \|$/)?.[1] ?? "";

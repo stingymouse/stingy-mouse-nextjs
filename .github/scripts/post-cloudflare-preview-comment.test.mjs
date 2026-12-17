@@ -5,12 +5,16 @@ import { fileURLToPath } from "node:url";
 import { getPreviewLinks } from "./cloudflare-preview-links.mjs";
 import { upsertPrComment } from "./upsert-pr-comment.mjs";
 
-test("the preview comment contains both published links, the limits, and the Wiki", () => {
+test("the preview comment contains both published links, the build artifact, the limits, and the Wiki", () => {
   const script = fileURLToPath(new URL("./post-cloudflare-preview-comment.mjs", import.meta.url));
   const body = execFileSync(process.execPath, [script], {
     encoding: "utf8",
     env: {
       PR_NUMBER: "43",
+      GITHUB_REPOSITORY: "stingymouse/stingy-mouse-nextjs",
+      GITHUB_RUN_ID: "130",
+      DEPLOYMENT_VERSION: "0.2.0",
+      ARTIFACT_ID: "234",
       PREVIEW_URLS: JSON.stringify([
         "https://pr-43.staging.stingymouse.com/",
         "https://pr-43-stingy-mouse-nextjs.jingcai86.workers.dev",
@@ -20,6 +24,9 @@ test("the preview comment contains both published links, the limits, and the Wik
   });
   assert.match(body, /\[Staging\]\(https:\/\/pr-43\.staging\.stingymouse\.com\)/);
   assert.match(body, /\[workers\.dev\]\(https:\/\/pr-43-stingy-mouse-nextjs\.jingcai86\.workers\.dev\)/);
+  assert.ok(body.includes(
+    "v0.2.0 · [Artifact 234](https://github.com/stingymouse/stingy-mouse-nextjs/actions/runs/130/artifacts/234)",
+  ));
   assert.match(body, /^100 previews max\.$/m);
   assert.match(body, /\/wiki\/Deployments\)/);
   assert.doesNotMatch(body, /developers\.cloudflare\.com/);
