@@ -881,6 +881,23 @@ export async function getSiteCategories(siteId: string) {
   return unwrapData(response) ?? [];
 }
 
+export async function getFamilies() {
+  const response = await fetchFromBackend<ApiEnvelope<EntityRecord[]> | EntityRecord[]>(
+    "/family",
+  );
+
+  return unwrapData(response) ?? [];
+}
+
+export async function getTaxonomyCategories(siteId?: string) {
+  const query = siteId ? `?site=${encodeURIComponent(siteId)}` : "";
+  const response = await fetchFromBackend<ApiEnvelope<EntityRecord[]> | EntityRecord[]>(
+    `/category${query}`,
+  );
+
+  return unwrapData(response) ?? [];
+}
+
 export async function getSearchCounts(keyword: string, includeCrawled = false) {
   if (!keyword.trim()) {
     return {
