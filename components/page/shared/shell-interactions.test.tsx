@@ -297,6 +297,63 @@ describe("Shell, home, search, controls, events, and login interactive workflows
     expect(screen.getByText("Camera Flash Sale")).toBeInTheDocument();
   });
 
+  it("keeps the header search on short queries and submits at the minimum length", () => {
+    renderWithShell(<GlobalHeader />);
+
+    const searchForms = screen.getAllByRole("search");
+    const desktopInput = searchForms[0]?.querySelector("input");
+    expect(desktopInput).not.toBeNull();
+
+    fireEvent.change(desktopInput!, { target: { value: "ab" } });
+    fireEvent.submit(searchForms[0]);
+    expect(pushMock).not.toHaveBeenCalled();
+
+    fireEvent.change(desktopInput!, { target: { value: "abc" } });
+    fireEvent.submit(searchForms[0]);
+    expect(pushMock).toHaveBeenCalledWith("/search/keyword/abc");
+  });
+
+  it("threads minimumLength into the search results header form", () => {
+    renderWithShell(
+      <SearchPage
+        keyword="camera"
+        activeTab="news"
+        newsResults={{
+          items: [
+            {
+              id: "n-1",
+              title: "Camera Flash Sale",
+              price: 499.5,
+              shipping: 0,
+              created_at: "2026-10-01T00:00:00Z",
+              Site: { id: "s-1", name: "PhotoMart" },
+              Item: { id: "i-1", name: "Mirrorless Kit" },
+            },
+          ],
+          totalCount: 1,
+          page: 1,
+        }}
+        itemResults={null}
+        siteResults={null}
+        brandResults={null}
+        counts={{ news: 1, items: 0, sites: 0, brands: 0 }}
+        newsSort=""
+        includeCrawled={false}
+        minimumLength={4}
+        locale="en"
+      />,
+    );
+
+    const searchInput = screen.getByRole("searchbox");
+    fireEvent.change(searchInput, { target: { value: "abc" } });
+    fireEvent.submit(searchInput.closest("form")!);
+    expect(screen.getByRole("alert")).toHaveTextContent("4");
+
+    fireEvent.change(searchInput, { target: { value: "abcd" } });
+    fireEvent.submit(searchInput.closest("form")!);
+    expect(pushMock).toHaveBeenCalledWith("/search/keyword/abcd/tab/news");
+  });
+
   it("renders HomeAnalyticsSection in populated and fallback/negative modes and exercises chart interactions", () => {
     const inflationRows = Array.from({ length: 14 }, (_, idx) => ({
       year: idx < 12 ? "2025" : "2026",
