@@ -2,11 +2,6 @@ name: Cloudflare Production
 
 on:
   workflow_dispatch:
-    inputs:
-      artifact_id:
-        description: Artifact ID from the approved preview
-        required: true
-        type: string
 
 permissions: {}
 
@@ -16,7 +11,7 @@ concurrency:
 
 jobs:
   deploy:
-    name: Promote the approved Worker build
+    name: Deploy the saved master build
     if: github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
     permissions:
@@ -31,6 +26,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: refs/heads/master
           persist-credentials: false
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -38,28 +34,39 @@ jobs:
           node-version: 24
           package-manager-cache: false
 
-      - name: Check the artifact comes from a successful preview on master
+      - name: Find the saved preview build for this master commit
         id: artifact
         env:
-          ARTIFACT_ID: ${{ inputs.artifact_id }}
           GH_TOKEN: ${{ github.token }}
         run: |
-          if [[ ! "$ARTIFACT_ID" =~ ^[1-9][0-9]{0,15}$ ]]; then
-            echo 'Enter the numeric artifact ID from the approved PR preview.' >&2
-            exit 1
-          fi
+          MASTER_COMMIT=$(/usr/bin/git rev-parse HEAD)
+          export MASTER_COMMIT
           mkdir .artifact-selection
           actions="repos/$GITHUB_REPOSITORY/actions"
-          gh api --hostname github.com "$actions/artifacts/$ARTIFACT_ID" > .artifact-selection/artifact.json
-          run_id=$(jq -er '.workflow_run.id | tostring | select(test("^[1-9][0-9]{0,15}$"))' .artifact-selection/artifact.json)
-          attempt=$(jq -er '.name | capture("^worker-build-[1-9][0-9]*-(?<attempt>[1-9][0-9]{0,8})$").attempt' .artifact-selection/artifact.json)
-          gh api --hostname github.com "$actions/runs/$run_id/attempts/$attempt" > .artifact-selection/run.json
-          gh api --hostname github.com "$actions/workflows/deploy-cloudflare-preview.yml" > .artifact-selection/workflow.json
+          preview_workflow="$actions/workflows/deploy-cloudflare-preview.yml"
+          gh api --hostname github.com "$preview_workflow" > .artifact-selection/workflow.json
+          gh api --hostname github.com --method GET "$preview_workflow/runs" \
+            -f branch=master -f event=push -f status=success -f head_sha="$MASTER_COMMIT" -F per_page=1 \
+            --jq '.workflow_runs[0] // empty' > .artifact-selection/run.json
+          if [[ ! -s .artifact-selection/run.json ]]; then
+            echo "No successful Cloudflare Preview is available for master commit $MASTER_COMMIT. Wait for or rerun its preview." >&2
+            exit 1
+          fi
+          run_id=$(jq -er '.id | tostring | select(test("^[1-9][0-9]{0,15}$"))' .artifact-selection/run.json)
+          attempt=$(jq -er '.run_attempt | tostring | select(test("^[1-9][0-9]{0,8}$"))' .artifact-selection/run.json)
+          gh api --hostname github.com --method GET "$actions/runs/$run_id/artifacts" \
+            -f name="worker-build-$run_id-$attempt" \
+            --jq '[.artifacts[] | select(.expired == false)] | if length == 1 then .[0] else empty end' \
+            > .artifact-selection/artifact.json
+          if [[ ! -s .artifact-selection/artifact.json ]]; then
+            echo "No saved Worker build is available for master commit $MASTER_COMMIT. Rerun its Cloudflare Preview." >&2
+            exit 1
+          fi
           node --input-type=module > .artifact-selection/approved.json <<'JS'
           import { readFileSync } from "node:fs";
           import { selectPreviewArtifact } from "./.github/scripts/select-cloudflare-build.mjs";
 
-          const selected = selectPreviewArtifact(process.env.ARTIFACT_ID, process.env.GITHUB_REPOSITORY, {
+          const selected = selectPreviewArtifact(process.env.MASTER_COMMIT, process.env.GITHUB_REPOSITORY, {
             artifact: JSON.parse(readFileSync(".artifact-selection/artifact.json", "utf8")),
             run: JSON.parse(readFileSync(".artifact-selection/run.json", "utf8")),
             workflow: JSON.parse(readFileSync(".artifact-selection/workflow.json", "utf8")),
@@ -69,7 +76,7 @@ jobs:
           jq -r '"artifact-id=\(.artifactId)", "run-id=\(.runId)", "run-attempt=\(.runAttempt)", "commit=\(.commit)"' \
             .artifact-selection/approved.json >> "$GITHUB_OUTPUT"
 
-      - name: Download the approved artifact
+      - name: Download the matching artifact
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           artifact-ids: ${{ steps.artifact.outputs.artifact-id }}

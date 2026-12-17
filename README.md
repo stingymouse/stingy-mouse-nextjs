@@ -55,9 +55,9 @@ Open http://localhost:3000 in your browser (with the NestJS backend running on p
 ## Cloudflare Workers deployments
 
 - **Cloudflare Preview** assigns a semantic build version after each PR merges to `master`. Add `version:minor` for a backward-compatible feature or `version:major` for a breaking change in the PR sidebar before merging. With neither label, the bump is a patch. If both labels are present, the major bump wins.
-- **Cloudflare Production** promotes the saved build to `https://stingymouse.com`. Open **Actions → Cloudflare Production → Run workflow**, select `master`, and enter the artifact ID shown in the merged PR comment or the [Deployments wiki](https://github.com/stingymouse/stingy-mouse-nextjs/wiki/Deployments).
+- **Cloudflare Production** promotes the saved build to `https://stingymouse.com`. Open **Actions → Cloudflare Production → Run workflow**, and select `master`. The job uses the successful preview for the exact `master` commit it checks out.
 
-Git deployment tags record the assigned versions, and a rerun reuses the PR's version. Each successful preview publishes a GitHub Actions artifact with its OpenNext Worker, static assets, and deployment configuration. Production uploads the selected artifact, so the preview and production footers show the same version. If an artifact expires under the repository's Actions retention policy, rerun the preview and review its new artifact before promoting it.
+Git deployment tags record the assigned versions, and a rerun reuses the PR's version. Each successful preview publishes a GitHub Actions artifact with its OpenNext Worker, static assets, and deployment configuration. Production uploads the selected artifact, so the preview and production footers show the same version. If that preview is still running, wait for it to finish. If its artifact expired, rerun the preview. The [Deployments wiki](https://github.com/stingymouse/stingy-mouse-nextjs/wiki/Deployments) records the versions and artifact IDs.
 
 Set `CLOUDFLARE_ACCOUNT_ID` as a repository Actions variable or secret and store the Workers Editor token as the `CLOUDFLARE_API_TOKEN` secret. If both account ID settings exist, the variable takes precedence. [Cloudflare Workers permissions](https://developers.cloudflare.com/workers/authorization/workers/)
 

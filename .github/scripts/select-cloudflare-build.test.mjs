@@ -23,8 +23,8 @@ const run = {
   conclusion: "success",
 };
 
-function select({ artifactOverrides = {}, runOverrides = {}, id = "43" } = {}) {
-  return selectPreviewArtifact(id, repository, {
+function select({ artifactOverrides = {}, runOverrides = {}, masterCommit = commit } = {}) {
+  return selectPreviewArtifact(masterCommit, repository, {
     artifact: { ...artifact, ...artifactOverrides },
     run: { ...run, ...runOverrides },
     workflow: { id: 62 },
@@ -36,7 +36,7 @@ test("selects the exact build artifact from the trusted merged PR run", () => {
 });
 
 test("rejects invalid IDs, expired artifacts, and artifacts that name another run", () => {
-  assert.throws(() => select({ id: "987/../../43" }), /numeric artifact ID/);
+  assert.throws(() => select({ artifactOverrides: { id: "987/../../43" } }), /expired or is not/);
   assert.throws(() => select({ artifactOverrides: { expired: true } }), /expired or is not/);
   assert.throws(() => select({ artifactOverrides: { name: "worker-build-123-2" } }), /expired or is not/);
 });
@@ -52,8 +52,12 @@ test("only accepts completed successful push runs from the master preview workfl
     { status: "in_progress", conclusion: null },
     { conclusion: "failure" },
   ]) {
-    assert.throws(() => select({ runOverrides }), /successful Cloudflare Preview run on master/);
+    assert.throws(() => select({ runOverrides }), /successful Cloudflare Preview run for the checked-out master commit/);
   }
+});
+
+test("rejects a successful preview when master is already on a newer commit", () => {
+  assert.throws(() => select({ masterCommit: "b".repeat(40) }), /checked-out master commit/);
 });
 
 test("checks manifest version, PR number, source commit, and run attempt", () => {

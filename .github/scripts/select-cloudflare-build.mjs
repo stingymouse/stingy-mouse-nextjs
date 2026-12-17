@@ -2,17 +2,18 @@ const positiveInteger = /^[1-9][0-9]*$/;
 const fullSha = /^[a-f0-9]{40}$/;
 const semver = /^(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)$/;
 
-export function selectPreviewArtifact(artifactId, repository, { artifact, run, workflow }) {
-  if (!positiveInteger.test(artifactId ?? "")) {
-    throw new Error("Enter the numeric artifact ID from the approved PR preview.");
+export function selectPreviewArtifact(masterCommit, repository, { artifact, run, workflow }) {
+  if (!fullSha.test(masterCommit ?? "")) {
+    throw new Error("A valid master commit SHA is required.");
   }
   if (!/^[a-z0-9_.-]+\/[a-z0-9_.-]+$/i.test(repository ?? "")) {
     throw new Error("A valid GitHub repository is required.");
   }
 
+  const artifactId = String(artifact.id ?? "");
   const runId = String(artifact.workflow_run?.id ?? "");
   const name = /^worker-build-([1-9][0-9]*)-([1-9][0-9]*)$/.exec(artifact.name ?? "");
-  if (String(artifact.id) !== artifactId || artifact.expired !== false || !name || name[1] !== runId) {
+  if (!positiveInteger.test(artifactId) || artifact.expired !== false || !name || name[1] !== runId) {
     throw new Error("The selected artifact is expired or is not a saved Worker build.");
   }
 
@@ -24,13 +25,13 @@ export function selectPreviewArtifact(artifactId, repository, { artifact, run, w
     run.head_branch !== "master" ||
     run.repository?.full_name?.toLowerCase() !== repository.toLowerCase() ||
     run.head_repository?.full_name?.toLowerCase() !== repository.toLowerCase() ||
-    !fullSha.test(run.head_sha ?? "") ||
+    run.head_sha !== masterCommit ||
     run.head_sha !== artifact.workflow_run.head_sha ||
     String(run.run_attempt) !== runAttempt ||
     run.status !== "completed" ||
     run.conclusion !== "success"
   ) {
-    throw new Error("Select an artifact from a successful Cloudflare Preview run on master.");
+    throw new Error("Expected an artifact from a successful Cloudflare Preview run for the checked-out master commit.");
   }
 
   return { artifactId, runId, runAttempt, commit: run.head_sha };
