@@ -54,12 +54,12 @@ jobs:
           printf 'bump=%s\n' "$bump" >> "$GITHUB_OUTPUT"
 
   version:
-    name: Reserve the build version
+    name: Commit the build version to master
     needs: merged-pr
     if: needs.merged-pr.outputs.number != ''
     runs-on: ubuntu-latest
     permissions:
-      contents: write
+      contents: read
     concurrency:
       group: cloudflare-deployment-versions
       queue: max
@@ -72,17 +72,18 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Tag the merged commit
+      - name: Commit the package manifests
         id: version
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ secrets.GH_TOKEN }}
           DEPLOYMENT_KEY: preview-pr:${{ needs.merged-pr.outputs.number }}
           VERSION_BUMP: ${{ needs.merged-pr.outputs.bump }}
         run: |
+          : "${GH_TOKEN:?Set GH_TOKEN to a repository admin token with Contents write access}"
           gh auth setup-git --hostname github.com
           version=$(node .github/scripts/deployment-version.mjs)
           printf 'version=%s\n' "$version" >> "$GITHUB_OUTPUT"
-          printf 'Reserved build version `%s`.\n' "$version" >> "$GITHUB_STEP_SUMMARY"
+          printf 'Committed build version `%s`.\n' "$version" >> "$GITHUB_STEP_SUMMARY"
 
   preview:
     name: Deploy preview for PR #${{ needs.merged-pr.outputs.number }}
@@ -107,12 +108,18 @@ jobs:
           node-version: 24
           cache: npm
 
+      - name: Apply the committed version to the preview checkout
+        env:
+          PREVIEW_VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          : "${PREVIEW_VERSION:?Missing preview version}"
+          npm version "$PREVIEW_VERSION" --no-git-tag-version --allow-same-version --ignore-scripts
+
       - name: Install dependencies
         run: npm ci --ignore-scripts
 
       - name: Build Worker bundle with OpenNext
         env:
-          DEPLOYMENT_VERSION: ${{ needs.version.outputs.version }}
           NEXT_PUBLIC_BACKEND_ORIGIN: ${{ vars.NEXT_PUBLIC_BACKEND_ORIGIN }}
           NEXT_PUBLIC_FIREBASE_API_KEY: ${{ vars.NEXT_PUBLIC_FIREBASE_API_KEY }}
           NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: ${{ vars.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN }}
@@ -122,7 +129,6 @@ jobs:
           NEXT_PUBLIC_FIREBASE_APP_ID: ${{ vars.NEXT_PUBLIC_FIREBASE_APP_ID }}
           NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID: ${{ vars.NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID }}
         run: |
-          : "${DEPLOYMENT_VERSION:?Missing build version}"
           : "${NEXT_PUBLIC_BACKEND_ORIGIN:?Set the NEXT_PUBLIC_BACKEND_ORIGIN Actions variable}"
           : "${NEXT_PUBLIC_FIREBASE_API_KEY:?Set the NEXT_PUBLIC_FIREBASE_API_KEY Actions variable}"
           : "${NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN:?Set the NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN Actions variable}"
@@ -131,7 +137,7 @@ jobs:
           npm run cf-build
           test -s .open-next/worker.js
 
-      - name: Archive the build for promotion
+      - name: Archive the preview build
         env:
           DEPLOYMENT_VERSION: ${{ needs.version.outputs.version }}
           PR_NUMBER: ${{ needs.merged-pr.outputs.number }}
@@ -183,7 +189,7 @@ jobs:
             printf '## Cloudflare preview for PR #%s\n\n' "$PR_NUMBER"
             printf 'Version `%s`\n\n' "$DEPLOYMENT_VERSION"
             printf 'Merged commit `%s`\n\n' "$GITHUB_SHA"
-            printf 'Production promotion artifact [%s](%s)\n\n' "$ARTIFACT_ID" "$ARTIFACT_URL"
+            printf 'Preview build artifact [%s](%s)\n\n' "$ARTIFACT_ID" "$ARTIFACT_URL"
             while IFS= read -r url; do
               printf -- '- <%s>\n' "$url"
             done < <(jq -r '.[]' <<< "$preview_urls")

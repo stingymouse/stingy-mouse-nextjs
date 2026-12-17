@@ -15,7 +15,7 @@ function readAppVersion() {
   }
 }
 
-const appVersion = process.env.DEPLOYMENT_VERSION?.trim() || readAppVersion();
+const appVersion = readAppVersion();
 
 function buildRemotePattern(origin?: string) {
   if (!origin) {
