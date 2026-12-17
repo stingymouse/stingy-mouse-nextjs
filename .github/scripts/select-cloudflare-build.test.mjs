@@ -3,7 +3,6 @@ import test from "node:test";
 import { selectPreviewArtifact, validateBuildManifest } from "./select-cloudflare-build.mjs";
 
 const repository = "stingymouse/stingy-mouse-nextjs";
-const prefix = `repos/${repository}/actions`;
 const commit = "a".repeat(40);
 const artifact = {
   id: 43,
@@ -25,28 +24,24 @@ const run = {
 };
 
 function select({ artifactOverrides = {}, runOverrides = {}, id = "43" } = {}) {
-  const replies = new Map([
-    [`${prefix}/artifacts/43`, { ...artifact, ...artifactOverrides }],
-    [`${prefix}/runs/987/attempts/2`, { ...run, ...runOverrides }],
-    [`${prefix}/workflows/deploy-cloudflare-preview.yml`, { id: 62 }],
-  ]);
-  return selectPreviewArtifact(id, repository, async (path) => {
-    assert.ok(replies.has(path), `Unexpected GitHub API endpoint: ${path}`);
-    return replies.get(path);
+  return selectPreviewArtifact(id, repository, {
+    artifact: { ...artifact, ...artifactOverrides },
+    run: { ...run, ...runOverrides },
+    workflow: { id: 62 },
   });
 }
 
-test("selects the exact build artifact from the trusted merged PR run", async () => {
-  assert.deepEqual(await select(), { artifactId: "43", runId: "987", runAttempt: "2", commit });
+test("selects the exact build artifact from the trusted merged PR run", () => {
+  assert.deepEqual(select(), { artifactId: "43", runId: "987", runAttempt: "2", commit });
 });
 
-test("rejects invalid IDs, expired artifacts, and artifacts that name another run", async () => {
-  await assert.rejects(select({ id: "987/../../43" }), /numeric artifact ID/);
-  await assert.rejects(select({ artifactOverrides: { expired: true } }), /expired or is not/);
-  await assert.rejects(select({ artifactOverrides: { name: "worker-build-123-2" } }), /expired or is not/);
+test("rejects invalid IDs, expired artifacts, and artifacts that name another run", () => {
+  assert.throws(() => select({ id: "987/../../43" }), /numeric artifact ID/);
+  assert.throws(() => select({ artifactOverrides: { expired: true } }), /expired or is not/);
+  assert.throws(() => select({ artifactOverrides: { name: "worker-build-123-2" } }), /expired or is not/);
 });
 
-test("only accepts completed successful push runs from the master preview workflow", async () => {
+test("only accepts completed successful push runs from the master preview workflow", () => {
   for (const runOverrides of [
     { workflow_id: 63 },
     { event: "pull_request" },
@@ -57,7 +52,7 @@ test("only accepts completed successful push runs from the master preview workfl
     { status: "in_progress", conclusion: null },
     { conclusion: "failure" },
   ]) {
-    await assert.rejects(select({ runOverrides }), /successful Cloudflare Preview run on master/);
+    assert.throws(() => select({ runOverrides }), /successful Cloudflare Preview run on master/);
   }
 });
 

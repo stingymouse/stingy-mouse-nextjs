@@ -43,7 +43,31 @@ jobs:
         env:
           ARTIFACT_ID: ${{ inputs.artifact_id }}
           GH_TOKEN: ${{ github.token }}
-        run: node .github/scripts/select-cloudflare-build.mjs select >> "$GITHUB_OUTPUT"
+        run: |
+          if [[ ! "$ARTIFACT_ID" =~ ^[1-9][0-9]{0,15}$ ]]; then
+            echo 'Enter the numeric artifact ID from the approved PR preview.' >&2
+            exit 1
+          fi
+          mkdir .artifact-selection
+          actions="repos/$GITHUB_REPOSITORY/actions"
+          gh api --hostname github.com "$actions/artifacts/$ARTIFACT_ID" > .artifact-selection/artifact.json
+          run_id=$(jq -er '.workflow_run.id | tostring | select(test("^[1-9][0-9]{0,15}$"))' .artifact-selection/artifact.json)
+          attempt=$(jq -er '.name | capture("^worker-build-[1-9][0-9]*-(?<attempt>[1-9][0-9]{0,8})$").attempt' .artifact-selection/artifact.json)
+          gh api --hostname github.com "$actions/runs/$run_id/attempts/$attempt" > .artifact-selection/run.json
+          gh api --hostname github.com "$actions/workflows/deploy-cloudflare-preview.yml" > .artifact-selection/workflow.json
+          node --input-type=module > .artifact-selection/approved.json <<'JS'
+          import { readFileSync } from "node:fs";
+          import { selectPreviewArtifact } from "./.github/scripts/select-cloudflare-build.mjs";
+
+          const selected = selectPreviewArtifact(process.env.ARTIFACT_ID, process.env.GITHUB_REPOSITORY, {
+            artifact: JSON.parse(readFileSync(".artifact-selection/artifact.json", "utf8")),
+            run: JSON.parse(readFileSync(".artifact-selection/run.json", "utf8")),
+            workflow: JSON.parse(readFileSync(".artifact-selection/workflow.json", "utf8")),
+          });
+          process.stdout.write(JSON.stringify(selected));
+          JS
+          jq -r '"artifact-id=\(.artifactId)", "run-id=\(.runId)", "run-attempt=\(.runAttempt)", "commit=\(.commit)"' \
+            .artifact-selection/approved.json >> "$GITHUB_OUTPUT"
 
       - name: Download the approved artifact
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -52,20 +76,25 @@ jobs:
           run-id: ${{ steps.artifact.outputs.run-id }}
           github-token: ${{ github.token }}
           path: downloaded-worker
-          merge-multiple: true
+          digest-mismatch: error
 
       - name: Unpack and verify the Worker build
         id: build
-        env:
-          PREVIEW_RUN_ID: ${{ steps.artifact.outputs.run-id }}
-          PREVIEW_RUN_ATTEMPT: ${{ steps.artifact.outputs.run-attempt }}
-          PREVIEW_COMMIT: ${{ steps.artifact.outputs.commit }}
         run: |
           mkdir deployment-worker
           tar -xzf downloaded-worker/worker-build.tar.gz -C deployment-worker
           test -s deployment-worker/.open-next/worker.js
           test -d deployment-worker/.open-next/assets
-          node .github/scripts/select-cloudflare-build.mjs manifest deployment-worker/build-manifest.json >> "$GITHUB_OUTPUT"
+          node --input-type=module > .artifact-selection/build.json <<'JS'
+          import { readFileSync } from "node:fs";
+          import { validateBuildManifest } from "./.github/scripts/select-cloudflare-build.mjs";
+
+          const manifest = JSON.parse(readFileSync("deployment-worker/build-manifest.json", "utf8"));
+          const selected = JSON.parse(readFileSync(".artifact-selection/approved.json", "utf8"));
+          process.stdout.write(JSON.stringify(validateBuildManifest(manifest, selected)));
+          JS
+          jq -r '"version=\(.version)", "commit=\(.commit)", "pr-number=\(.pullRequest)"' \
+            .artifact-selection/build.json >> "$GITHUB_OUTPUT"
 
       - name: Install the build's locked Wrangler dependencies
         working-directory: deployment-worker

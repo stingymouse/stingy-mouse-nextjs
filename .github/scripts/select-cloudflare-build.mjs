@@ -1,12 +1,8 @@
-import { readFileSync } from "node:fs";
-import { pathToFileURL } from "node:url";
-
 const positiveInteger = /^[1-9][0-9]*$/;
 const fullSha = /^[a-f0-9]{40}$/;
 const semver = /^(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)$/;
-const previewWorkflow = "deploy-cloudflare-preview.yml";
 
-export async function selectPreviewArtifact(artifactId, repository, request) {
+export function selectPreviewArtifact(artifactId, repository, { artifact, run, workflow }) {
   if (!positiveInteger.test(artifactId ?? "")) {
     throw new Error("Enter the numeric artifact ID from the approved PR preview.");
   }
@@ -14,8 +10,6 @@ export async function selectPreviewArtifact(artifactId, repository, request) {
     throw new Error("A valid GitHub repository is required.");
   }
 
-  const actions = `repos/${repository}/actions`;
-  const artifact = await request(`${actions}/artifacts/${artifactId}`);
   const runId = String(artifact.workflow_run?.id ?? "");
   const name = /^worker-build-([1-9][0-9]*)-([1-9][0-9]*)$/.exec(artifact.name ?? "");
   if (String(artifact.id) !== artifactId || artifact.expired !== false || !name || name[1] !== runId) {
@@ -23,10 +17,6 @@ export async function selectPreviewArtifact(artifactId, repository, request) {
   }
 
   const runAttempt = name[2];
-  const [run, workflow] = await Promise.all([
-    request(`${actions}/runs/${runId}/attempts/${runAttempt}`),
-    request(`${actions}/workflows/${previewWorkflow}`),
-  ]);
   if (
     String(run.id) !== runId ||
     run.workflow_id !== workflow.id ||
@@ -64,36 +54,4 @@ export function validateBuildManifest(manifest, { runId, runAttempt, commit }) {
   }
 
   return { version: manifest.version, commit: manifest.commit, pullRequest: manifest.pullRequest };
-}
-
-async function githubRequest(path) {
-  const { GITHUB_API_URL, GH_TOKEN } = process.env;
-  if (!GITHUB_API_URL || !GH_TOKEN) {
-    throw new Error("GitHub API credentials are required to verify the selected build.");
-  }
-  const response = await fetch(`${GITHUB_API_URL}/${path}`, {
-    headers: { Accept: "application/vnd.github+json", Authorization: `Bearer ${GH_TOKEN}` },
-  });
-  if (!response.ok) {
-    throw new Error(`GitHub could not verify the selected build (HTTP ${response.status}).`);
-  }
-  return response.json();
-}
-
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const [, , command, manifestPath] = process.argv;
-  const { ARTIFACT_ID, GITHUB_REPOSITORY, PREVIEW_RUN_ID, PREVIEW_RUN_ATTEMPT, PREVIEW_COMMIT } = process.env;
-
-  if (command === "select") {
-    const selection = await selectPreviewArtifact(ARTIFACT_ID, GITHUB_REPOSITORY, githubRequest);
-    console.log(`artifact-id=${selection.artifactId}\nrun-id=${selection.runId}\nrun-attempt=${selection.runAttempt}\ncommit=${selection.commit}`);
-  } else if (command === "manifest" && manifestPath) {
-    const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
-    const build = validateBuildManifest(manifest, {
-      runId: PREVIEW_RUN_ID, runAttempt: PREVIEW_RUN_ATTEMPT, commit: PREVIEW_COMMIT,
-    });
-    console.log(`version=${build.version}\ncommit=${build.commit}\npr-number=${build.pullRequest}`);
-  } else {
-    throw new Error("Expected select or manifest <path>.");
-  }
 }
