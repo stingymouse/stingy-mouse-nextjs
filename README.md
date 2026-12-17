@@ -54,24 +54,13 @@ Open http://localhost:3000 in your browser (with the NestJS backend running on p
 
 ## Cloudflare Workers deployments
 
-- **Cloudflare Preview** commits the version bump to `package.json` and `package-lock.json` on `master` after each PR merge. It then deploys the original PR merge commit with the assigned version. The version bumps by patch unless the PR adds a changeset.
-- **Cloudflare Production** deploys to `https://stingymouse.com`. In GitHub, open **Actions → Cloudflare Production → Run workflow** and select `master`. The job checks out the current `master` and builds with the version already in `package.json`.
+- **Cloudflare Preview** assigns a semantic build version after each PR merges to `master`. Add `version:minor` for a backward-compatible feature or `version:major` for a breaking change in the PR sidebar before merging. With neither label, the bump is a patch. If both labels are present, the major bump wins.
+- **Cloudflare Production** promotes the saved build to `https://stingymouse.com`. Open **Actions → Cloudflare Production → Run workflow**, select `master`, and enter the artifact ID shown in the merged PR comment or the [Deployments wiki](https://github.com/stingymouse/stingy-mouse-nextjs/wiki/Deployments).
 
-For a larger bump, generate and commit a changeset as part of the PR.
+Git deployment tags record the assigned versions, and a rerun reuses the PR's version. Each successful preview publishes a GitHub Actions artifact with its OpenNext Worker, static assets, and deployment configuration. Production uploads the selected artifact, so the preview and production footers show the same version. If an artifact expires under the repository's Actions retention policy, rerun the preview and review its new artifact before promoting it.
 
-```sh
-npm run changeset -- minor "Add a saved-search page"
-npm run changeset -- major "Replace the legacy search route"
-```
+Set `CLOUDFLARE_ACCOUNT_ID` as a repository Actions variable or secret and store the Workers Editor token as the `CLOUDFLARE_API_TOKEN` secret. If both account ID settings exist, the variable takes precedence. [Cloudflare Workers permissions](https://developers.cloudflare.com/workers/authorization/workers/)
 
-The command creates a file under `.changeset/` with the bump type in its name. Only files added by that PR count. If it adds several changesets, the highest bump wins. The version commit removes those files when they still match the merge. A rerun reuses the PR’s existing deployment tag. The app displays the committed version locally and the assigned version in Cloudflare previews.
-
-The preview version commit uses the `GH_TOKEN` Actions secret. Its owner must be allowed to bypass the `master` ruleset and the token must have Contents write access. The token is used for the version commit and its tag.
-
-The [Deployments wiki](https://github.com/stingymouse/stingy-mouse-nextjs/wiki/Deployments) lists the latest successful production deployment and the preview for each PR, with links to their commits and Actions runs.
-
-Both workflows run `npm run cf-build` to create `.open-next/worker.js` before running Wrangler. Set `CLOUDFLARE_ACCOUNT_ID` as a repository Actions variable or secret and store the Workers Editor token as the `CLOUDFLARE_API_TOKEN` secret. If both account ID settings exist, the variable takes precedence. [Cloudflare Workers permissions](https://developers.cloudflare.com/workers/authorization/workers/)
-
-Add the app's [`NEXT_PUBLIC_` build settings](#2-configure-environment-variables) as GitHub Actions repository variables. The production workflow requires the backend origin and the Firebase API key, auth domain, project ID, and app ID.
+Add the app's [`NEXT_PUBLIC_` build settings](#2-configure-environment-variables) as GitHub Actions repository variables. OpenNext builds the preview and production bundle with the same backend origin and Firebase settings. Configure these public settings for both environments before promoting a build.
 
 To use GitHub Actions for deployments, disconnect the Worker's Git integration in **Cloudflare → Worker → Settings → Builds** before merging. That integration runs its own deployments, and a dashboard build command of `npm run build` produces only the Next.js output. If testing the dashboard integration, use `npm run cf-build` as its build command. [Cloudflare Workers Builds configuration](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/)
