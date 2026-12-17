@@ -88,6 +88,8 @@ export const newsDetailEs = {
     messages: {
       needInput:
         "Agrega una nota, selecciona una calificación o elige una etiqueta de experiencia antes de enviar.",
+      contentTooLong:
+        "Acorta tu nota: los comentarios tienen un máximo de 5,000 caracteres y las reseñas, 2,000.",
       reviewSaved: "Reseña guardada.",
       commentPosted: "Comentario publicado.",
       submitFailed: "No pudimos enviar tu nota.",

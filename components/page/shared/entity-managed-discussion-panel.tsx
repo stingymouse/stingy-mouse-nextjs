@@ -79,6 +79,7 @@ export type EntityManagedDiscussionCopy = {
   };
   messages: {
     needInput: string;
+    contentTooLong: string;
     reviewSaved: string;
     commentPosted: string;
     submitFailed: string;
@@ -86,6 +87,11 @@ export type EntityManagedDiscussionCopy = {
     reactionFailed: string;
   };
 };
+
+// Mirrors the backend UGC limits (stingy-mouse-backend #58/#67):
+// comment content is capped at 5000 chars, rating reviews at 2000.
+export const COMMENT_MAX_LENGTH = 5000;
+export const REVIEW_MAX_LENGTH = 2000;
 
 type EntityManagedDiscussionPanelProps = {
   entityId: string;
@@ -478,6 +484,16 @@ export function EntityManagedDiscussionPanel({
       return;
     }
 
+    // The backend rejects over-long content with a 400; catch it here so
+    // users get actionable feedback instead of a generic failure toast.
+    const contentLimit = shouldSaveReview
+      ? REVIEW_MAX_LENGTH
+      : COMMENT_MAX_LENGTH;
+    if (trimmed.length > contentLimit) {
+      message.error(copy.messages.contentTooLong);
+      return;
+    }
+
     setSubmitting(true);
 
     try {
@@ -513,6 +529,7 @@ export function EntityManagedDiscussionPanel({
   }, [
     auth.profile,
     copy.messages.commentPosted,
+    copy.messages.contentTooLong,
     copy.messages.needInput,
     copy.messages.reviewSaved,
     copy.messages.submitFailed,
@@ -736,6 +753,7 @@ export function EntityManagedDiscussionPanel({
               textValue: draftText,
               onTextChange: setDraftText,
               textPlaceholder: copy.composer.placeholder,
+              textMaxLength: COMMENT_MAX_LENGTH,
               helperText:
                 reviewStars > 0 && (ratingTouched || savedReviewStars <= 0)
                   ? copy.composer.helperUpdate

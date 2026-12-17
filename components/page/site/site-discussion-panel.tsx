@@ -36,6 +36,8 @@ const siteDiscussionCopy: EntityManagedDiscussionCopy = {
   messages: {
     needInput:
       "Add a note, select a rating, or choose an experience tag before submitting.",
+    contentTooLong:
+      "Please shorten your note — comments are limited to 5,000 characters and reviews to 2,000.",
     reviewSaved: "Review saved.",
     commentPosted: "Comment posted.",
     submitFailed: "We couldn't submit your note.",
