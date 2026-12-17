@@ -1,7 +1,6 @@
-/* eslint-disable @next/next/no-img-element */
-
 import Link from "next/link";
 
+import { EntityImage, EntityImagePlaceholder } from "@/components/page/shared/entity-image";
 import { EntityRecord, resolveEntityId, resolveEntityImage, resolveEntityTitle } from "@/lib/stingy-mouse-api";
 import {
   buildAllCategoriesHref,
@@ -111,20 +110,14 @@ export function SiteCategorySection({
                     className="group overflow-hidden border border-slate-200 bg-[linear-gradient(180deg,#ffffff,#fbffff)] transition hover:-translate-y-1 hover:border-[#b1e7e7] hover:shadow-[0_18px_45px_rgba(0,179,179,0.12)]"
                   >
                     <div className="flex aspect-[1.15/1] items-center justify-center bg-[linear-gradient(135deg,#d8f5f5,#f5fbfb)] p-6">
-                      {image ? (
-                        <img
-                          src={image}
-                          alt={title}
-                          className="max-h-full max-w-full object-contain transition duration-500 group-hover:scale-105"
-                        />
-                      ) : (
-                        <div className="text-center">
-                          <p className="text-xs font-semibold uppercase tracking-[0.25em] text-[#007c83]">
-                            Item
-                          </p>
-                          <p className="mt-3 text-lg font-semibold text-slate-900">{title}</p>
-                        </div>
-                      )}
+                      <EntityImage
+                        src={image}
+                        alt={title}
+                        className="max-h-full max-w-full object-contain transition duration-500 group-hover:scale-105"
+                        fallback={
+                          <EntityImagePlaceholder className="text-xs font-semibold uppercase tracking-[0.25em] text-[#007c83]" />
+                        }
+                      />
                     </div>
 
                     <div className="p-5">

@@ -3,6 +3,7 @@
 import React from "react";
 
 import {
+  DEFAULT_LOCALE,
   detectBrowserLocale,
   persistLocale,
   readDocumentLocale,
@@ -75,4 +76,8 @@ export function useLocale() {
   }
 
   return context;
+}
+
+export function useLocaleOrDefault() {
+  return React.useContext(LocaleContext)?.locale ?? DEFAULT_LOCALE;
 }

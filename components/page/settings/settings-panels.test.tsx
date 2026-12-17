@@ -595,7 +595,10 @@ describe("SettingsMessagesPanel", () => {
     );
     expect(screen.getByRole("heading", { name: "Deal One" })).toBeInTheDocument();
     expect(screen.getByText("$49.99")).toBeInTheDocument();
-    expect(screen.getByTestId("next-image")).toHaveTextContent("Deal One");
+    expect(screen.getByRole("img", { name: "Deal One" })).toHaveAttribute(
+      "src",
+      "https://cdn.example.com/deal.png",
+    );
     expect(screen.getByText(settingsMessages.watchList.noImage)).toBeInTheDocument();
 
     rerender(
@@ -676,7 +679,10 @@ describe("SettingsMessagesPanel", () => {
       "href",
       "/settings/item/item-1/overview",
     );
-    expect(screen.getByTestId("next-image")).toHaveTextContent("Camera");
+    expect(screen.getByRole("img", { name: "Camera" })).toHaveAttribute(
+      "src",
+      "https://cdn.example.com/camera.png",
+    );
     expect(screen.getByText(settingsMessages.watchList.noImage)).toBeInTheDocument();
   });
 

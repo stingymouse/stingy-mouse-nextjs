@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Carousel, Switch } from "antd";
@@ -20,6 +19,7 @@ import { useState } from "react";
 import { ModernChartSurface, type ModernChartOption } from "@/components/charts/modern-chart-surface";
 import { AppButtonLink } from "@/components/page/shared/app-button-link";
 import { EmptyStateCard } from "@/components/page/shared/empty-state-card";
+import { EntityImage } from "@/components/page/shared/entity-image";
 import { PageIntro } from "@/components/page/shared/page-intro";
 import { useLocale } from "@/components/providers/locale-provider";
 import { getAppMessages } from "@/i18n/get-app-messages";
@@ -692,21 +692,19 @@ export function HomeAnalyticsSection({ data }: HomeAnalyticsSectionProps) {
                     href={`/news-detail/${encodeURIComponent(id)}`}
                     className="grid gap-4 rounded-[var(--sm-radius-md)] px-2 py-3.5 transition hover:bg-[var(--sm-surface-subtle)] md:grid-cols-[3.5rem_minmax(0,1fr)_auto]"
                   >
-                    <div className="flex h-14 w-14 items-center justify-center overflow-hidden rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)]">
-                      {image ? (
-                        <Image
-                          src={image}
-                          alt={title}
-                          width={56}
-                          height={56}
-                          unoptimized
-                          className="h-full w-full object-cover"
-                        />
-                      ) : (
-                        <span className="text-[0.65rem] uppercase tracking-[0.1em] text-[var(--sm-text-muted)]">
-                          {messages.attentionBoard.noImage}
-                        </span>
-                      )}
+                    <div className="relative flex h-14 w-14 items-center justify-center overflow-hidden rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)]">
+                      <EntityImage
+                        src={image}
+                        alt={title}
+                        fill
+                        unoptimized
+                        className="object-cover"
+                        fallback={
+                          <span className="text-[0.65rem] uppercase tracking-[0.1em] text-[var(--sm-text-muted)]">
+                            {messages.attentionBoard.noImage}
+                          </span>
+                        }
+                      />
                     </div>
                     <div className="min-w-0">
                       <h3 className="text-[0.98rem] font-semibold text-[var(--sm-text)]">

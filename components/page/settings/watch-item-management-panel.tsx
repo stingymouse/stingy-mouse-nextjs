@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -12,6 +11,7 @@ import React from "react";
 
 import { formatPrice, readNumber } from "@/components/page/shared/entity-detail-format";
 import { AppButtonLink } from "@/components/page/shared/app-button-link";
+import { EntityImage } from "@/components/page/shared/entity-image";
 import { PriceNotificationPanel } from "@/components/page/shared/price-notification-panel";
 import { useAuth } from "@/components/providers/auth-provider";
 import { getCommonMessages } from "@/i18n/get-common-messages";
@@ -151,20 +151,19 @@ export function WatchItemManagementPanel({
       <div className="flex flex-col gap-5 xl:flex-row xl:items-start xl:justify-between">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
           <div className="flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-[1.5rem] bg-[#dff5f4]">
-            {itemImage ? (
-              <Image
-                src={itemImage}
-                alt={itemTitle}
-                width={96}
-                height={96}
-                className="h-full w-full object-cover"
-                unoptimized
-              />
-            ) : (
-              <span className="px-3 text-center text-xs uppercase tracking-[0.18em] text-slate-400">
-                {watchListMessages.noImage}
-              </span>
-            )}
+            <EntityImage
+              src={itemImage}
+              alt={itemTitle}
+              width={96}
+              height={96}
+              className="h-full w-full object-cover"
+              unoptimized
+              fallback={
+                <span className="px-3 text-center text-xs uppercase tracking-[0.18em] text-slate-400">
+                  {watchListMessages.noImage}
+                </span>
+              }
+            />
           </div>
           <div className="min-w-0">
             <h3 className="mt-3 text-xl font-semibold text-slate-900">{itemTitle}</h3>

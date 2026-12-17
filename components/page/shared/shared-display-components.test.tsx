@@ -73,6 +73,7 @@ vi.mock("@/components/providers/locale-provider", () => ({
     locale: "en",
     setLocale: vi.fn(),
   }),
+  useLocaleOrDefault: () => "en",
 }));
 
 vi.mock("@/lib/stingy-mouse-api", async (importOriginal) => {
@@ -560,13 +561,25 @@ describe("EntityImage", () => {
 
       rerender(
         <ConfiguredEntityImage
-          src="not-a-valid-url"
-          alt="Malformed Src"
+          src="https://api.stingymouse.com:8080/media/2.png"
+          alt="Different Port"
           width={100}
           height={100}
         />,
       );
-      expect(screen.getByAltText("Malformed Src")).not.toHaveAttribute("data-next-image");
+      expect(screen.getByAltText("Different Port")).not.toHaveAttribute("data-next-image");
+
+      rerender(
+        <ConfiguredEntityImage
+          src="not-a-valid-url"
+          alt="Malformed Src"
+          width={100}
+          height={100}
+          fallback={<span>No photo</span>}
+        />,
+      );
+      expect(screen.queryByAltText("Malformed Src")).not.toBeInTheDocument();
+      expect(screen.getByText("No photo")).toBeInTheDocument();
 
       vi.resetModules();
       process.env.NEXT_PUBLIC_BACKEND_ORIGIN = "://bad-origin";
@@ -638,6 +651,9 @@ describe("EntityImageCarousel", () => {
     );
     expect(screen.getByText("1 / 3")).toBeInTheDocument();
     expect(screen.getByAltText("Gallery 1")).toHaveClass("object-contain");
+    fireEvent.error(screen.getByAltText("Gallery 1"));
+    expect(screen.getByText("No image")).toBeInTheDocument();
+    expect(screen.getByAltText("Gallery 2")).toBeInTheDocument();
 
     fireEvent.click(screen.getByLabelText("Previous image"));
     expect(screen.getByText("3 / 3")).toBeInTheDocument();

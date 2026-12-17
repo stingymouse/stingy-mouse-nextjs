@@ -1,8 +1,8 @@
 "use client";
 
-/* eslint-disable @next/next/no-img-element */
-
 import { useState } from "react";
+
+import { EntityImage, EntityImagePlaceholder } from "./entity-image";
 
 type EntityImageCarouselProps = {
   images: string[];
@@ -27,7 +27,7 @@ export function EntityImageCarousel({
   frameClassName,
   imageClassName,
   emptyClassName,
-  emptyLabel = "No images",
+  emptyLabel,
 }: EntityImageCarouselProps) {
   const normalizedImages = [...new Set(
     images.map((image) => image.trim()).filter((image) => image.length > 0),
@@ -35,17 +35,25 @@ export function EntityImageCarousel({
   const [currentIndex, setCurrentIndex] = useState(0);
   const safeIndex =
     normalizedImages.length > 0 && currentIndex < normalizedImages.length ? currentIndex : 0;
+  const fallback = (
+    <EntityImagePlaceholder
+      label={emptyLabel}
+      className="flex h-full items-center justify-center text-sm uppercase tracking-[0.16em] text-[var(--sm-text-muted)]"
+    />
+  );
+  const imageClasses = joinClasses(
+    "h-full w-full",
+    fit === "contain" ? "object-contain" : "object-cover",
+    imageClassName,
+  );
 
   if (!normalizedImages.length) {
     return (
       <div
         data-component="EntityImageCarousel"
-        className={joinClasses(
-          "flex items-center justify-center text-sm uppercase tracking-[0.16em] text-slate-400",
-          emptyClassName,
-        )}
+        className={joinClasses("flex items-center justify-center", emptyClassName)}
       >
-        {emptyLabel}
+        {fallback}
       </div>
     );
   }
@@ -54,14 +62,12 @@ export function EntityImageCarousel({
     return (
       <div data-component="EntityImageCarousel" className={className}>
         <div className={frameClassName}>
-          <img
+          <EntityImage
             src={normalizedImages[0]}
             alt={alt}
-            className={joinClasses(
-              "h-full w-full",
-              fit === "contain" ? "object-contain" : "object-cover",
-              imageClassName,
-            )}
+            className={imageClasses}
+            fallback={fallback}
+            unoptimized
           />
         </div>
       </div>
@@ -93,14 +99,12 @@ export function EntityImageCarousel({
           {normalizedImages.map((image, index) => (
             <div key={`${image}-${index}`} className="min-w-full">
               <div className={frameClassName}>
-                <img
+                <EntityImage
                   src={image}
                   alt={`${alt} ${index + 1}`}
-                  className={joinClasses(
-                    "h-full w-full",
-                    fit === "contain" ? "object-contain" : "object-cover",
-                    imageClassName,
-                  )}
+                  className={imageClasses}
+                  fallback={fallback}
+                  unoptimized
                 />
               </div>
             </div>
