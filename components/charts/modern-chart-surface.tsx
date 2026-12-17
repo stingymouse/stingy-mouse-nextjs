@@ -2,6 +2,8 @@
 
 import { useEffect, useRef } from "react";
 
+import { useTheme } from "@/components/providers/theme-provider";
+
 export type ModernChartBarOption = {
   chart: "bar";
   data: Array<Record<string, unknown>>;
@@ -199,6 +201,11 @@ export function ModernChartSurface({
 }: ModernChartSurfaceProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const onPointClickRef = useRef(onPointClick);
+  const { isDark } = useTheme();
+  // modern-charts resolves its theme from config.themeMode / the theme-mode
+  // attribute and defaults to "light", so without this every chart keeps a
+  // white surface in dark mode. Mirror the app's resolved theme instead.
+  const themeMode = isDark ? "dark" : "light";
 
   useEffect(() => {
     onPointClickRef.current = onPointClick;
@@ -233,7 +240,10 @@ export function ModernChartSurface({
           element.style.flex = "1 1 0";
           element.style.minWidth = "0";
           element.style.height = "100%";
-          (element as HTMLElement & { config?: unknown }).config = config;
+          (element as HTMLElement & { config?: unknown }).config = {
+            ...config,
+            themeMode,
+          };
           row.appendChild(element);
         }
 
@@ -262,7 +272,7 @@ export function ModernChartSurface({
       container.removeEventListener("mc-click", handleClick);
       container.replaceChildren();
     };
-  }, [option, height]);
+  }, [option, height, themeMode]);
 
   if (!option) {
     return (

@@ -1,5 +1,5 @@
 import React from "react";
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("modern-charts/bar", () => ({}));
@@ -9,6 +9,10 @@ vi.mock("modern-charts/gauge", () => ({}));
 vi.mock("modern-charts/scatter", () => ({}));
 vi.mock("modern-charts/radar", () => ({}));
 
+import {
+  ThemeProvider,
+  useTheme,
+} from "@/components/providers/theme-provider";
 import { ModernChartSurface } from "./modern-chart-surface";
 
 function readChartConfigs(tagName: string) {
@@ -48,6 +52,7 @@ describe("ModernChartSurface", () => {
       keys: ["views"],
       layout: "horizontal",
       data: [{ label: "Brand A", views: 12 }],
+      themeMode: "light",
     });
   });
 
@@ -208,5 +213,64 @@ describe("ModernChartSurface", () => {
 
     unmount();
     expect(document.getElementsByTagName("mc-pie-chart")).toHaveLength(0);
+  });
+
+  it("passes the dark theme mode from the app theme into chart configs", async () => {
+    render(
+      <ThemeProvider initialPreference="dark" initialResolved="dark">
+        <ModernChartSurface
+          option={{
+            chart: "bar",
+            indexBy: "label",
+            keys: ["views"],
+            data: [{ label: "Brand A", views: 12 }],
+          }}
+        />
+      </ThemeProvider>,
+    );
+
+    await waitFor(() => {
+      expect(document.getElementsByTagName("mc-bar-chart")).toHaveLength(1);
+    });
+
+    const [config] = readChartConfigs("mc-bar-chart");
+    expect(config).toMatchObject({ themeMode: "dark" });
+  });
+
+  it("rebuilds charts with the new theme mode when the theme changes", async () => {
+    function ThemeToggleWrapper() {
+      const { setTheme } = useTheme();
+      return (
+        <>
+          <button type="button" onClick={() => setTheme("dark")}>
+            Go Dark
+          </button>
+          <ModernChartSurface
+            option={{ chart: "pie", data: [{ id: "a", value: 1 }] }}
+          />
+        </>
+      );
+    }
+
+    render(
+      <ThemeProvider initialPreference="light" initialResolved="light">
+        <ThemeToggleWrapper />
+      </ThemeProvider>,
+    );
+
+    await waitFor(() => {
+      expect(document.getElementsByTagName("mc-pie-chart")).toHaveLength(1);
+    });
+    expect(readChartConfigs("mc-pie-chart")[0]).toMatchObject({
+      themeMode: "light",
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Go Dark" }));
+
+    await waitFor(() => {
+      const configs = readChartConfigs("mc-pie-chart");
+      expect(configs.length).toBeGreaterThan(0);
+      expect(configs[configs.length - 1]).toMatchObject({ themeMode: "dark" });
+    });
   });
 });
