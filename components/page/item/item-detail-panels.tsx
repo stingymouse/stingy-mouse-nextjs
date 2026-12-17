@@ -1,8 +1,9 @@
-import Image from "next/image";
 import Link from "next/link";
 
 import { NewsListControls } from "@/components/page/news/news-list-controls";
+import { RelatedNewsThumbnail } from "@/components/page/news/related-news-thumbnail";
 import { AppButtonLink } from "@/components/page/shared/app-button-link";
+import { EntityImage, EntityImagePlaceholder } from "@/components/page/shared/entity-image";
 import { MouseRatingDisplay } from "@/components/page/shared/mouse-rating-display";
 import {
   formatPrice,
@@ -235,19 +236,16 @@ export function ItemResourcesPanel({
                     title={titleText}
                   >
                     <div className="relative aspect-square overflow-hidden border-b border-[#d7e8e8] bg-slate-50">
-                      {image ? (
-                        <Image
-                          src={image}
-                          alt={titleText}
-                          fill
-                          sizes="(max-width: 640px) 50vw, 280px"
-                          className="h-full w-full object-cover"
-                        />
-                      ) : (
-                        <div className="flex h-full items-center justify-center text-xs uppercase tracking-[0.18em] text-slate-400">
-                          No image
-                        </div>
-                      )}
+                      <EntityImage
+                        src={image}
+                        alt={titleText}
+                        fill
+                        unoptimized
+                        className="object-cover"
+                        fallback={
+                          <EntityImagePlaceholder className="flex h-full items-center justify-center text-xs uppercase tracking-[0.18em] text-slate-400" />
+                        }
+                      />
                     </div>
                     {priceLabel ? (
                       <p className="px-3 py-2 text-[0.95rem] font-medium text-slate-900">
@@ -355,21 +353,7 @@ export function ItemNewsPanel({
                   className="absolute inset-0 z-10"
                 />
 
-                <div className="relative h-20 overflow-hidden border border-slate-100 bg-slate-50">
-                  {image ? (
-                    <Image
-                      src={image}
-                      alt={title}
-                      fill
-                      sizes="112px"
-                      className="h-full w-full object-cover"
-                    />
-                  ) : (
-                    <div className="flex h-full items-center justify-center text-xs uppercase tracking-[0.18em] text-slate-400">
-                      No image
-                    </div>
-                  )}
-                </div>
+                <RelatedNewsThumbnail src={image} alt={title} />
 
                 <div className="relative min-w-0">
                   <h3 className="text-base font-semibold leading-6 text-slate-900">

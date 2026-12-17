@@ -16,6 +16,7 @@ import {
 import React from "react";
 
 import { useAuth } from "@/components/providers/auth-provider";
+import { EntityImage, EntityImagePlaceholder } from "@/components/page/shared/entity-image";
 import { PageIntro } from "@/components/page/shared/page-intro";
 import { fetchBackendWithAuth, unwrapBackendData } from "@/lib/auth-backend-client";
 import { canModerateEntities, getPermissionType } from "@/lib/entity-management";
@@ -544,12 +545,17 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
                       <div key={id} className="rounded-[1.25rem] border border-slate-100 bg-[linear-gradient(180deg,#ffffff,#fbffff)] p-4">
                         <div className="flex gap-4">
                           <div className="flex h-20 w-20 items-center justify-center overflow-hidden rounded-2xl bg-[#eef7f7]">
-                            {image ? (
-                              // eslint-disable-next-line @next/next/no-img-element
-                              <img src={image} alt="" className="h-full w-full object-cover" />
-                            ) : (
-                              <span className="text-xs uppercase tracking-[0.18em] text-slate-400">No image</span>
-                            )}
+                            <EntityImage
+                              src={image}
+                              alt=""
+                              width={80}
+                              height={80}
+                              className="h-full w-full object-cover"
+                              unoptimized
+                              fallback={
+                                <EntityImagePlaceholder className="text-xs uppercase tracking-[0.18em] text-slate-400" />
+                              }
+                            />
                           </div>
                           <div className="min-w-0">
                             <Link href={`/item-detail/${encodeURIComponent(id)}`} className="text-base font-semibold text-slate-900">

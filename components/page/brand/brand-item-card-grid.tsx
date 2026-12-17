@@ -1,6 +1,6 @@
-import Image from "next/image";
 import Link from "next/link";
 
+import { EntityImage, EntityImagePlaceholder } from "@/components/page/shared/entity-image";
 import { EntityRecord, resolveEntityId, resolveEntityTitle } from "@/lib/stingy-mouse-api";
 
 type BrandItemCardGridProps = {
@@ -56,28 +56,22 @@ export function BrandItemCardGrid({
                 compact ? "aspect-[1.2/0.9]" : "aspect-[1.15/1]",
               ].join(" ")}
             >
-              {image ? (
-                <Image
-                  src={image}
-                  alt={title}
-                  width={420}
-                  height={365}
-                  unoptimized
-                  className={[
-                    "h-full w-full transition duration-500 group-hover:scale-105",
-                    compact ? "object-contain p-4" : "object-cover",
-                  ].join(" ")}
-                />
-              ) : (
-                <div
-                  className={[
-                    "flex h-full items-center justify-center font-medium uppercase tracking-[0.2em] text-[#007c83]",
-                    compact ? "text-xs" : "text-sm",
-                  ].join(" ")}
-                >
-                  StingyMouse
-                </div>
-              )}
+              <EntityImage
+                src={image}
+                alt={title}
+                width={420}
+                height={365}
+                unoptimized
+                className={[
+                  "h-full w-full transition duration-500 group-hover:scale-105",
+                  compact ? "object-contain p-4" : "object-cover",
+                ].join(" ")}
+                fallback={
+                  <EntityImagePlaceholder
+                    className={`flex h-full items-center justify-center font-medium uppercase tracking-[0.2em] text-[#007c83] ${compact ? "text-xs" : "text-sm"}`}
+                  />
+                }
+              />
             </div>
             <div className={compact ? "space-y-2 p-4" : "space-y-3 p-5"}>
               <div>

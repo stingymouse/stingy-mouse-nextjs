@@ -54,8 +54,8 @@ Open http://localhost:3000 in your browser (with the NestJS backend running on p
 
 ## Cloudflare Workers deployments
 
-- **Cloudflare Preview** deploys the commit produced by each PR merge to `master`. The version bumps by patch unless the PR adds a changeset. Preview links and the version appear in the Actions run summary.
-- **Cloudflare Production** deploys to `https://stingymouse.com`. In GitHub, open **Actions → Cloudflare Production → Run workflow** and select `master`. The job checks out the current `master` and uses the latest version already assigned to that checkout's history when the build starts.
+- **Cloudflare Preview** commits the version bump to `package.json` and `package-lock.json` on `master` after each PR merge. It then deploys the original PR merge commit with the assigned version. The version bumps by patch unless the PR adds a changeset.
+- **Cloudflare Production** deploys to `https://stingymouse.com`. In GitHub, open **Actions → Cloudflare Production → Run workflow** and select `master`. The job checks out the current `master` and builds with the version already in `package.json`.
 
 For a larger bump, generate and commit a changeset as part of the PR.
 
@@ -64,7 +64,9 @@ npm run changeset -- minor "Add a saved-search page"
 npm run changeset -- major "Replace the legacy search route"
 ```
 
-The command creates a file under `.changeset/` with the bump type in its name. Only files added by that PR count. If it adds several changesets, the highest bump wins. Preview builds record their version with Git tags such as `deploy-v0.1.1`, starting from `package.json`. A rerun of the same preview reuses its tag. The deployed app shows the version in its footer.
+The command creates a file under `.changeset/` with the bump type in its name. Only files added by that PR count. If it adds several changesets, the highest bump wins. The version commit removes those files when they still match the merge. A rerun reuses the PR’s existing deployment tag. The app displays the committed version locally and the assigned version in Cloudflare previews.
+
+The preview version commit uses the `GH_TOKEN` Actions secret. Its owner must be allowed to bypass the `master` ruleset and the token must have Contents write access. The token is used for the version commit and its tag.
 
 The [Deployments wiki](https://github.com/stingymouse/stingy-mouse-nextjs/wiki/Deployments) lists the latest successful production deployment and the preview for each PR, with links to their commits and Actions runs.
 

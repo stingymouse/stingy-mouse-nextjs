@@ -49,14 +49,6 @@ vi.mock("antd", () => {
   };
 });
 
-vi.mock("next/image", () => ({
-  default: ({ alt, src }: { alt?: string; src?: string }) => (
-    <span data-testid="watch-item-image" data-src={src}>
-      {alt ?? ""}
-    </span>
-  ),
-}));
-
 vi.mock("next/link", () => ({
   default: ({
     href,
@@ -150,8 +142,8 @@ describe("WatchItemManagementPanel", () => {
       />,
     );
 
-    expect(screen.getByTestId("watch-item-image")).toHaveAttribute(
-      "data-src",
+    expect(screen.getByRole("img", { name: "Sony WH-1000XM5" })).toHaveAttribute(
+      "src",
       "https://cdn.example.com/xm5.jpg",
     );
     expect(screen.getByRole("heading", { name: "Sony WH-1000XM5" })).toBeInTheDocument();

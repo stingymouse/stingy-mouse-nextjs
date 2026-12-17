@@ -169,7 +169,7 @@ export default function GlobalHeader() {
   const router = useRouter();
   const auth = useAuth();
   const { locale, setLocale } = useLocale();
-  const { preference: themePreference, isDark, setTheme, toggleTheme } = useTheme();
+  const { preference: themePreference, isDark, setTheme } = useTheme();
   const messages = getCommonMessages(locale);
   const primaryNav = getPrimaryNav(locale);
   const [query, setQuery] = React.useState("");
@@ -419,6 +419,12 @@ export default function GlobalHeader() {
     { key: "system", label: messages.theme.system },
   ];
 
+  const themeMenuItems = themeOptions.map((option) => ({
+    key: option.key,
+    label: option.label,
+    onClick: () => setTheme(option.key),
+  }));
+
   return (
     <header
       id="app-global-header"
@@ -525,15 +531,14 @@ export default function GlobalHeader() {
             )}
           </button>
 
-          <Tooltip
-            title={isDark ? messages.theme.switchToLight : messages.theme.switchToDark}
+          <Dropdown
+            menu={{ items: themeMenuItems, selectedKeys: [themePreference] }}
+            trigger={["click"]}
+            placement="bottomRight"
           >
             <button
               type="button"
-              onClick={toggleTheme}
-              aria-label={
-                isDark ? messages.theme.switchToLight : messages.theme.switchToDark
-              }
+              aria-label={messages.theme.label}
               className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] text-[var(--sm-text-secondary)] transition hover:border-[var(--sm-border-strong)] hover:bg-[var(--sm-surface-subtle)] hover:text-[var(--sm-text)]"
             >
               {isDark ? (
@@ -542,7 +547,7 @@ export default function GlobalHeader() {
                 <MoonOutlined aria-hidden="true" className="text-[13px]" />
               )}
             </button>
-          </Tooltip>
+          </Dropdown>
 
           <Dropdown
             menu={{ items: localeMenuItems, selectedKeys: [locale] }}

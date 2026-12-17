@@ -77,7 +77,7 @@ export function BrandListPage({
           buildLegacyListPath(config.basePath, targetPage, sort)
         }
       >
-        <EntityRatingListGrid items={items} kind="brand" emptyImageLabel={messages.brand} />
+        <EntityRatingListGrid items={items} kind="brand" emptyImageLabel={appMessages.search.noImage} />
       </ListPageShell>
     </section>
   );

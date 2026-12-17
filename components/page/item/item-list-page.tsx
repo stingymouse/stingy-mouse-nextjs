@@ -106,7 +106,7 @@ export function ItemListPage({
         <EntityRatingListGrid
           items={items}
           kind="item"
-          emptyImageLabel={listingMessages.noImageLabel}
+          emptyImageLabel={appMessages.search.noImage}
         />
       </ListPageShell>
     </section>

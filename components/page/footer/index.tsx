@@ -1,6 +1,7 @@
 "use client";
 
-import { GlobalOutlined, MoonOutlined, SunOutlined } from "@ant-design/icons";
+import { DownOutlined, GlobalOutlined, MoonOutlined, SunOutlined } from "@ant-design/icons";
+import { Dropdown } from "antd";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -36,6 +37,15 @@ export default function GlobalFooter() {
     { key: "dark", label: messages.theme.dark },
     { key: "system", label: messages.theme.system },
   ];
+
+  const currentLocaleMeta =
+    SUPPORTED_LOCALES.find((entry) => entry.value === locale) ?? SUPPORTED_LOCALES[0];
+
+  const localeMenuItems = SUPPORTED_LOCALES.map((entry) => ({
+    key: entry.value,
+    label: entry.label,
+    onClick: () => handleLocaleChange(entry.value),
+  }));
 
   return (
     <footer
@@ -101,26 +111,20 @@ export default function GlobalFooter() {
                 <GlobalOutlined aria-hidden="true" className="text-xs text-[#5cd9d4]" />
                 {messages.header.language}
               </span>
-              <div className="inline-flex flex-wrap gap-0.5 rounded-[var(--sm-radius-md)] border border-white/15 bg-white/8 p-0.5 text-xs font-semibold">
-                {SUPPORTED_LOCALES.map((entry) => {
-                  const active = locale === entry.value;
-                  return (
-                    <button
-                      key={entry.value}
-                      type="button"
-                      onClick={() => handleLocaleChange(entry.value)}
-                      aria-pressed={active}
-                      style={{
-                        backgroundColor: active ? "#ffffff" : "transparent",
-                        color: active ? "#052326" : "#dff5f4",
-                      }}
-                      className="cursor-pointer rounded-[var(--sm-radius-sm)] px-2.5 py-1 transition hover:bg-white/12"
-                    >
-                      {entry.label}
-                    </button>
-                  );
-                })}
-              </div>
+              <Dropdown
+                menu={{ items: localeMenuItems, selectedKeys: [locale] }}
+                trigger={["click"]}
+                placement="topRight"
+              >
+                <button
+                  type="button"
+                  aria-label={messages.header.switchLanguage}
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-[var(--sm-radius-md)] border border-white/15 bg-white/8 px-2.5 py-1 text-xs font-semibold text-[#dff5f4] transition hover:border-white/25 hover:bg-white/12"
+                >
+                  <span>{currentLocaleMeta.label}</span>
+                  <DownOutlined aria-hidden="true" className="text-[9px] opacity-65" />
+                </button>
+              </Dropdown>
             </div>
 
             <div className="flex flex-wrap items-center gap-2">

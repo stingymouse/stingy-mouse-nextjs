@@ -1,6 +1,6 @@
 {
   "name": "stingy-mouse-nextjs",
-  "version": "0.1.0",
+  "version": "0.1.9",
   "description": "Next.js 16 + React 19 frontend for StingyMouse — deal tracking, price history, watchlists, and brand/store analytics.",
   "author": "Jing Cai",
   "private": true,

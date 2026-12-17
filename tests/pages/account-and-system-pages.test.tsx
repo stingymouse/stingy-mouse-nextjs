@@ -180,20 +180,28 @@ describe("Account, creator, shell, and system pages", () => {
     consoleSpy.mockRestore();
   });
 
-  it("renders GlobalHeader with dark mode toggle and language switcher", () => {
+  it("renders GlobalHeader with theme dropdown and language switcher", async () => {
     renderWithShell(<GlobalHeader />);
-    const themeToggle = screen.getByRole("button", { name: /switch to dark mode/i });
-    fireEvent.click(themeToggle);
+    const themeTrigger = screen.getByRole("button", { name: "Theme" });
+    fireEvent.click(themeTrigger);
+    await screen.findByRole("menuitem", { name: "Light" });
+    expect(screen.getByRole("menuitem", { name: "Dark" })).toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: "System" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("menuitem", { name: "Dark" }));
     expect(document.documentElement.dataset.theme).toBe("dark");
     expect(screen.getByRole("button", { name: /switch language/i })).toBeInTheDocument();
   });
 
-  it("renders GlobalFooter with all 5 language buttons and theme buttons", () => {
+  it("renders GlobalFooter with a language dropdown listing all 5 locales and theme buttons", async () => {
     renderWithShell(<GlobalFooter />);
-    expect(screen.getByRole("button", { name: "English" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Español" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "繁體中文" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "简体中文" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "日本語" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /switch language/i }));
+    await screen.findByRole("menuitem", { name: "English" });
+    expect(screen.getByRole("menuitem", { name: "Español" })).toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: "繁體中文" })).toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: "简体中文" })).toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: "日本語" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Light" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Dark" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "System" })).toBeInTheDocument();
   });
 });
