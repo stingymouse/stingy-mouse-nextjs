@@ -579,7 +579,7 @@ export default function GlobalHeader() {
               size="middle"
               icon={
                 profileIcon ? (
-                  <span className="block h-full w-full overflow-hidden rounded-full">
+                  <span className="block h-8 w-8 overflow-hidden rounded-full">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={profileIcon}
