@@ -29,6 +29,14 @@ function ThemeProbe() {
   );
 }
 
+const themeRenders: string[] = [];
+
+function ThemeRenderProbe() {
+  const { isDark } = useTheme();
+  themeRenders.push(String(isDark));
+  return <span data-testid="live-dark">{String(isDark)}</span>;
+}
+
 describe("ThemeProvider and theme persistence", () => {
   let mediaMatches = false;
   let mediaListener: ((event: MediaQueryListEvent) => void) | null = null;
@@ -109,5 +117,72 @@ describe("ThemeProvider and theme persistence", () => {
     expect(readStoredTheme()).toBeNull();
     expect(() => persistTheme("dark", "dark")).not.toThrow();
     expect(document.documentElement.dataset.theme).toBe("dark");
+  });
+
+  it("renders the server-resolved theme during hydration, then syncs to the OS preference", () => {
+    themeRenders.length = 0;
+    mediaMatches = true;
+
+    render(
+      <ThemeProvider initialPreference="system" initialResolved="light">
+        <ThemeRenderProbe />
+      </ThemeProvider>,
+    );
+
+    // The hydration render must match the server tree (initialResolved="light"),
+    // even though the OS prefers dark; the mount effect then syncs to the OS.
+    expect(themeRenders[0]).toBe("false");
+    expect(screen.getByTestId("live-dark")).toHaveTextContent("true");
+  });
+
+  it("adopts a stored localStorage preference after mount without breaking hydration", () => {
+    themeRenders.length = 0;
+    window.localStorage.setItem(THEME_STORAGE_KEY, "dark");
+    mediaMatches = false;
+
+    render(
+      <ThemeProvider initialPreference="system" initialResolved="light">
+        <ThemeRenderProbe />
+        <ThemeProbe />
+      </ThemeProvider>,
+    );
+
+    expect(themeRenders[0]).toBe("false");
+    expect(screen.getByTestId("pref")).toHaveTextContent("dark");
+    expect(screen.getByTestId("dark")).toHaveTextContent("true");
+  });
+
+  it("does not overwrite the pre-hydration theme paint while syncing", async () => {
+    mediaMatches = true;
+    document.documentElement.dataset.theme = "dark";
+    const observed: string[] = [];
+    const observer = new MutationObserver((records) => {
+      for (const record of records) {
+        const value = (record.target as HTMLElement).getAttribute("data-theme");
+        if (value !== null) {
+          observed.push(value);
+        }
+      }
+    });
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["data-theme"],
+    });
+
+    render(
+      <ThemeProvider initialPreference="system" initialResolved="light">
+        <ThemeProbe />
+      </ThemeProvider>,
+    );
+    await act(async () => {});
+    observer.disconnect();
+
+    // The stale server-resolved value must never be persisted over the
+    // inline script's paint while the OS sync is still pending.
+    expect(observed).not.toContain("light");
+    expect(document.documentElement.dataset.theme).toBe("dark");
+
+    delete document.documentElement.dataset.theme;
+    document.documentElement.classList.remove("dark");
   });
 });
