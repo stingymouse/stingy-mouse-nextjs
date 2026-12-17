@@ -1,7 +1,7 @@
-import Image from "next/image";
 import Link from "next/link";
 
 import { NewsListControls } from "@/components/page/news/news-list-controls";
+import { NewsThumbnail } from "@/components/page/news/news-thumbnail";
 import { EmptyStateCard } from "@/components/page/shared/empty-state-card";
 import { MouseRatingDisplay } from "@/components/page/shared/mouse-rating-display";
 import { PageIntro } from "@/components/page/shared/page-intro";
@@ -223,19 +223,15 @@ export function NewsListPage({
                   />
 
                   <div className="relative h-20 overflow-hidden rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)]">
-                    {image ? (
-                      <Image
-                        src={image}
-                        alt={title}
-                        fill
-                        sizes="112px"
-                        className="h-full w-full object-cover"
-                      />
-                    ) : (
-                      <div className="flex h-full items-center justify-center text-xs uppercase tracking-[0.16em] text-[var(--sm-text-muted)]">
-                        {searchMessages.noImage}
-                      </div>
-                    )}
+                    <NewsThumbnail
+                      src={image}
+                      alt={title}
+                      fallback={
+                        <div className="flex h-full items-center justify-center text-xs uppercase tracking-[0.16em] text-[var(--sm-text-muted)]">
+                          {searchMessages.noImage}
+                        </div>
+                      }
+                    />
                   </div>
 
                   <div className="relative min-w-0">

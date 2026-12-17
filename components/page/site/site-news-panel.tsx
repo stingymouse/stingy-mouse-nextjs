@@ -1,7 +1,7 @@
-import Image from "next/image";
 import Link from "next/link";
 
 import { NewsListControls } from "@/components/page/news/news-list-controls";
+import { NewsThumbnail } from "@/components/page/news/news-thumbnail";
 import { AppButtonLink } from "@/components/page/shared/app-button-link";
 import { MouseRatingDisplay } from "@/components/page/shared/mouse-rating-display";
 import {
@@ -114,20 +114,15 @@ export function SiteNewsPanel({
                 />
 
                 <div className="relative h-20 overflow-hidden border border-slate-100 bg-slate-50">
-                  {image ? (
-                    <Image
-                      src={image}
-                      alt={title}
-                      width={120}
-                      height={80}
-                      unoptimized
-                      className="h-full w-full object-cover"
-                    />
-                  ) : (
-                    <div className="flex h-full items-center justify-center text-xs uppercase tracking-[0.18em] text-slate-400">
-                      No image
-                    </div>
-                  )}
+                  <NewsThumbnail
+                    src={image}
+                    alt={title}
+                    fallback={
+                      <div className="flex h-full items-center justify-center text-xs uppercase tracking-[0.18em] text-slate-400">
+                        No image
+                      </div>
+                    }
+                  />
                 </div>
 
                 <div className="relative min-w-0">
