@@ -1,4 +1,5 @@
 import { AppButtonLink } from "@/components/page/shared/app-button-link";
+import { NotFoundPathname } from "@/components/page/shared/not-found-pathname";
 import { getAppMessages } from "@/i18n/get-app-messages";
 import { getRequestLocale } from "@/i18n/get-request-locale";
 
@@ -16,6 +17,7 @@ export default async function NotFound() {
         <p className="mt-3 max-w-xl text-base leading-7 text-[var(--sm-text-secondary)]">
           {messages.description}
         </p>
+        <NotFoundPathname />
         <div className="mt-6 flex flex-wrap gap-3">
           <AppButtonLink href="/home" type="primary" size="large">
             {messages.homeCta}
