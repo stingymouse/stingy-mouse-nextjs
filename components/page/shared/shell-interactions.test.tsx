@@ -136,6 +136,7 @@ import { NewsListPage } from "@/components/page/news/news-list-page";
 import { SearchHeroForm, SearchUpdateToggle } from "@/components/page/search/search-client";
 import { SearchPage } from "@/components/page/search/search-page";
 import { EntityDiscussionSection } from "@/components/page/shared/entity-discussion-thread";
+import { getSearchAutocomplete } from "@/lib/stingy-mouse-api";
 
 function renderWithShell(ui: React.ReactElement) {
   return render(
@@ -332,6 +333,41 @@ describe("Shell, home, search, controls, events, and login interactive workflows
     fireEvent.change(desktopInput!, { target: { value: "abc" } });
     fireEvent.submit(searchForms[0]);
     expect(pushMock).toHaveBeenCalledWith("/search/keyword/abc");
+  });
+
+  it("opens the correct header suggestion when multiple deals share a title", async () => {
+    const title = "Costco iPad deal";
+    const firstDeal = { pkey: "first-deal", title };
+    const secondDeal = { pkey: "second-deal", title };
+    const emptyGroup = { items: [], totalCount: 0 };
+
+    await vi.mocked(getSearchAutocomplete).withImplementation(
+      async () => ({
+        brands: emptyGroup,
+        news: { items: [firstDeal, secondDeal, firstDeal], totalCount: 3 },
+        items: emptyGroup,
+        sites: emptyGroup,
+      }),
+      async () => {
+        renderWithShell(<GlobalHeader />);
+
+        const input = screen.getByRole("combobox");
+        fireEvent.mouseDown(input);
+        fireEvent.change(input, { target: { value: "costco" } });
+
+        const suggestions = await screen.findAllByRole("option", { name: title });
+        expect(suggestions).toHaveLength(2);
+
+        fireEvent.click(suggestions[0]);
+        expect(pushMock).toHaveBeenLastCalledWith("/news-detail/first-deal");
+        expect(input).toHaveValue(title);
+
+        fireEvent.mouseDown(input);
+        const reopenedSuggestions = await screen.findAllByRole("option", { name: title });
+        fireEvent.click(reopenedSuggestions[1]);
+        expect(pushMock).toHaveBeenLastCalledWith("/news-detail/second-deal");
+      },
+    );
   });
 
   it("threads minimumLength into the search results header form", () => {
