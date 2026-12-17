@@ -183,6 +183,25 @@ describe("Shell, home, search, controls, events, and login interactive workflows
     }
   });
 
+  it("hides the create button from guest visitors in the header and mobile drawer", () => {
+    renderWithShell(<GlobalHeader />);
+
+    // Desktop header (guest): no create link.
+    expect(
+      screen.queryByRole("link", { name: "Create" }),
+    ).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /open navigation menu/i }));
+
+    // Mobile drawer (guest): still no create link anywhere in the document
+    // (the drawer action buttons live outside the <nav> landmark), while the
+    // login entry point — named "Login" in the drawer — remains available.
+    expect(
+      screen.queryByRole("link", { name: "Create" }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Login" })).toBeInTheDocument();
+  });
+
   it("handles GlobalHeader mobile drawer, search submit, autocomplete, logged-in avatar, and GlobalFooter switchers", async () => {
     authState.current = {
       user: { uid: "u-1" },
@@ -209,6 +228,8 @@ describe("Shell, home, search, controls, events, and login interactive workflows
       "overflow-hidden",
       "rounded-full",
     );
+    // Signed-in users keep the create entry point.
+    expect(screen.getByRole("link", { name: "Create" })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /open navigation menu/i }));
     const mobileNav = screen.getByRole("navigation", { name: /mobile navigation/i });
