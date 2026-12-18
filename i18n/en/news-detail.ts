@@ -13,6 +13,9 @@ export const newsDetailEn = {
     buyQuantityHint(count: number) {
       return `Buy ${count}+`;
     },
+    occupationEligible(name: string) {
+      return `Eligible — ${name}`;
+    },
     shippingLabel(shipping: string) {
       return `+ ${shipping} shipping`;
     },

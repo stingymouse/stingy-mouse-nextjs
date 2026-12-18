@@ -13,6 +13,9 @@ export const newsDetailZhHans = {
     buyQuantityHint(count: number) {
       return `买满 ${count} 件享此价`;
     },
+    occupationEligible(name: string) {
+      return `符合条件：${name}`;
+    },
     shippingLabel(shipping: string) {
       return `另加运费 ${shipping}`;
     },

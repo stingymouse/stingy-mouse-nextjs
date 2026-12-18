@@ -181,6 +181,14 @@ export function SiteDetailPage({
                       ) : null}
                     </div>
 
+                    {entity?.no_sales_tax === true ? (
+                      <div className="mt-2">
+                        <span className="inline-flex items-center rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-200">
+                          No sales tax
+                        </span>
+                      </div>
+                    ) : null}
+
                     <div data-edit-dim={dimTargetId}>
                       <div className="mt-3">
                         <DetailHeroStats

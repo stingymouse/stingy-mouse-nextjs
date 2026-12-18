@@ -13,6 +13,9 @@ export const newsDetailJa = {
     buyQuantityHint(count: number) {
       return `${count}個以上購入で適用`;
     },
+    occupationEligible(name: string) {
+      return `対象：${name}`;
+    },
     shippingLabel(shipping: string) {
       return `+ 送料 ${shipping}`;
     },

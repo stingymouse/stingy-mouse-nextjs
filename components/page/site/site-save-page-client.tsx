@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { App as AntdApp, Button, Form, Input, Result, Spin, type UploadFile } from "antd";
+import { App as AntdApp, Button, Checkbox, Form, Input, Result, Spin, type UploadFile } from "antd";
 import React from "react";
 
 import { SiteDetailPage } from "@/components/page/site/site-detail-page";
@@ -44,6 +44,7 @@ type SiteSavePageClientProps = {
     name?: string;
     url?: string;
     wiki_query_title?: string;
+    no_sales_tax?: boolean;
     image?: string | null;
   } | null;
 };
@@ -53,6 +54,7 @@ type SiteFormValues = {
   name: string;
   url?: string;
   wiki_query_title?: string;
+  no_sales_tax?: boolean;
 };
 
 function extractSubmittedId(payload: unknown) {
@@ -149,6 +151,7 @@ export function SiteSavePageClient({
       name: initialDraft.name ?? "",
       url: initialDraft.url ?? "",
       wiki_query_title: initialDraft.wiki_query_title ?? "",
+      no_sales_tax: initialDraft.no_sales_tax === true,
     });
   }, [form, initialDraft, initialId]);
 
@@ -177,6 +180,7 @@ export function SiteSavePageClient({
           name: readString(detail, "name") ?? "",
           url: readString(detail, ["url", "website", "domain"]) ?? "",
           wiki_query_title: readString(detail, "wiki_query_title") ?? "",
+          no_sales_tax: detail.no_sales_tax === true,
         });
         const existingImage = readString(detail, ["image", "logo"]);
         setMediaFiles(existingImage ? [toRemoteUploadFile(existingImage)] : []);
@@ -222,6 +226,7 @@ export function SiteSavePageClient({
         url: values.url?.trim() || "",
         image: images[0] ?? "",
         wiki_query_title: values.wiki_query_title?.trim() || "",
+        no_sales_tax: values.no_sales_tax === true,
       };
 
       if (requestMode) {
@@ -241,6 +246,7 @@ export function SiteSavePageClient({
               `URL: ${values.url?.trim() || "(none)"}`,
               `Image: ${images[0] ?? "(none)"}`,
               `Wiki query title: ${values.wiki_query_title?.trim() || "(none)"}`,
+              `No sales tax: ${values.no_sales_tax === true ? "yes" : "no"}`,
             ].filter(Boolean).join("\n"),
           }),
         });
@@ -403,6 +409,14 @@ export function SiteSavePageClient({
 
             <Form.Item name="wiki_query_title" label="Wiki query title">
               <Input size="large" placeholder="Amazon (company)" />
+            </Form.Item>
+
+            <Form.Item
+              name="no_sales_tax"
+              valuePropName="checked"
+              extra="Enable for sites that effectively charge no sales tax (for example through a store credit-card program)."
+            >
+              <Checkbox>No sales tax</Checkbox>
             </Form.Item>
 
             <div className="md:col-span-2">

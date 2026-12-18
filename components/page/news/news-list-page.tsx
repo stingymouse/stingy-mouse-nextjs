@@ -4,8 +4,10 @@ import { NewsListControls } from "@/components/page/news/news-list-controls";
 import { EmptyStateCard } from "@/components/page/shared/empty-state-card";
 import { EntityImage } from "@/components/page/shared/entity-image";
 import { MouseRatingDisplay } from "@/components/page/shared/mouse-rating-display";
+import { OccupationTags, useUserTypeNames } from "@/components/page/shared/occupation-tags";
 import { PageIntro } from "@/components/page/shared/page-intro";
 import { PaginationBar } from "@/components/page/shared/pagination-bar";
+import { useAuth } from "@/components/providers/auth-provider";
 import { getAppMessages } from "@/i18n/get-app-messages";
 import { getNewsDetailMessages } from "@/i18n/get-news-detail-messages";
 import { getIntlLocale, type SupportedLocale } from "@/i18n/locale";
@@ -112,6 +114,16 @@ export function NewsListPage({
   const listingMessages = appMessages.listing;
   const searchMessages = appMessages.search;
   const newsDetailMessages = getNewsDetailMessages(locale);
+  const auth = useAuth();
+  const viewerType =
+    typeof auth.profile?.type === "string" ? auth.profile.type : null;
+  const userTypeNames = useUserTypeNames(
+    items.some(
+      (item) =>
+        Array.isArray(item.buying_condition) &&
+        item.buying_condition.length > 0,
+    ),
+  );
   const activeSort =
     config.sortOptions.find((option) => option.value === sort) ?? config.sortOptions[0];
   const totalPages =
@@ -289,6 +301,13 @@ export function NewsListPage({
                         <span>{popularity}</span>
                       ) : null}
                     </div>
+                    <OccupationTags
+                      conditions={item.buying_condition}
+                      viewerType={viewerType}
+                      names={userTypeNames}
+                      locale={locale}
+                      className="mt-2 flex flex-wrap gap-1.5"
+                    />
                   </div>
 
                   <div className="sm-numeral relative flex flex-col items-start gap-1 text-sm lg:items-end">
