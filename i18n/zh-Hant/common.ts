@@ -31,6 +31,7 @@ export const commonZhHant = {
     badge: "{count} 則新通知",
     title: "通知",
     hoverHint: "滑鼠移入通知即可消失，點擊則開啟對應內容。",
+    markAllRead: "全部標為已讀",
   },
   emoji: {
     open: "插入表情符號",
