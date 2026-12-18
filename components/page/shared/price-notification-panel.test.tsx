@@ -721,6 +721,28 @@ describe("PriceNotificationPanel", () => {
     });
   });
 
+  it("hydrates an explicit comparison operator from the record", async () => {
+    fetchBackendWithAuthMock.mockResolvedValueOnce({
+      data: {
+        enabled: true,
+        criteria_type: "cost",
+        criteria_value: 45,
+        comparison: "eq",
+        frequency: "now",
+        method: ["email"],
+      },
+    });
+
+    render(<PriceNotificationPanel itemId="item-eq" messages={messages} />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId("select-comparison")).toBeInTheDocument();
+    });
+    expect(
+      (screen.getByTestId("select-comparison") as HTMLSelectElement).value,
+    ).toBe("eq");
+  });
+
   it("handles load errors, save errors, form validation errorFields, and disabling alerts", async () => {
     fetchBackendWithAuthMock
       .mockRejectedValueOnce(new Error("Load failed"))

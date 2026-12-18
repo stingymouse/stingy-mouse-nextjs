@@ -210,4 +210,161 @@ const NEWS = [
       "We couldn't load your watchlist.",
     );
   });
+
+  it("renders any-criteria, discount-lowest, week frequency, and sparse news", async () => {
+    useAuthMock.mockReturnValue({
+      profile: { pkey: "self-1" },
+      loading: false,
+    });
+    fetchBackendWithAuthMock.mockImplementation(async (path: string) => {
+      if (path === "/user/pricing-notification/get") {
+        return {
+          data: [
+            {
+              pkey: "row-3",
+              item_id: "item-3",
+              enabled: true,
+              criteria_type: "any",
+              criteria_value: null,
+              comparison: null,
+              frequency: "week",
+              method: ["email"],
+              Item: { pkey: "item-3", name: "Scarf" },
+            },
+            {
+              pkey: "row-4",
+              item_id: "item-4",
+              enabled: false,
+              criteria_type: "dollar_lowest",
+              criteria_value: null,
+              comparison: "gt",
+              frequency: null,
+              method: ["email"],
+              Item: { pkey: "item-4", name: "Coat" },
+            },
+          ],
+        };
+      }
+      return {
+        data: {
+          News: [
+            {
+              pkey: "news-8",
+              title: "No prices yet",
+              price: null,
+              shipping: null,
+              incentive_amount: null,
+              created_at: null,
+            },
+            {
+              pkey: "news-9",
+              title: "Bad date",
+              price: 5,
+              shipping: 0,
+              incentive_amount: 0,
+              created_at: "not-a-date",
+            },
+          ],
+        },
+      };
+    });
+
+    render(<UserWatchlistPageClient />);
+
+    expect(await screen.findByText("Any price change")).toBeTruthy();
+    expect(screen.getByText("By end of the week")).toBeTruthy();
+    expect(screen.getByText(/Discount >.*\(vs lowest\)/)).toBeTruthy();
+    // row-4 has no frequency → falls back to "Immediately"
+    expect(screen.getAllByText("Immediately").length).toBeGreaterThan(0);
+
+    // auto-selects the first row with an item (Scarf) and renders sparse news
+    await waitFor(() => {
+      expect(fetchBackendWithAuthMock).toHaveBeenCalledWith(
+        "/news/analysis/item-3",
+      );
+    });
+    expect(await screen.findByText("No prices yet")).toBeTruthy();
+    // null price/shipping/incentive coalesce to $0.00
+    expect(screen.getByText("$0.00")).toBeTruthy();
+    // null and unparseable dates both render as em dashes
+    expect(screen.getAllByText("—").length).toBeGreaterThan(0);
+  });
+
+  it("hides the detail pane for rows without an item", async () => {
+    useAuthMock.mockReturnValue({
+      profile: { pkey: "self-1" },
+      loading: false,
+    });
+    fetchBackendWithAuthMock.mockResolvedValue({
+      data: [
+        {
+          pkey: "row-5",
+          item_id: null,
+          enabled: true,
+          criteria_type: "cost",
+          criteria_value: 10,
+          comparison: "lte",
+          frequency: "now",
+          method: ["email"],
+          Item: null,
+        },
+      ],
+    });
+
+    render(<UserWatchlistPageClient />);
+
+    await waitFor(() => {
+      expect(screen.getByText("Price ≤ $10")).toBeTruthy();
+    });
+    // no item → nothing auto-selected, no analysis call, detail hidden
+    expect(screen.queryByText("Price history")).toBeNull();
+    expect(fetchBackendWithAuthMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("clears the list when the viewer signs out", async () => {
+    useAuthMock.mockReturnValue({
+      profile: { pkey: "self-1" },
+      loading: false,
+    });
+    fetchBackendWithAuthMock.mockImplementation(async (path: string) => {
+      if (path === "/user/pricing-notification/get") {
+        return { data: [ROW_COST] };
+      }
+      return { data: { News: [] } };
+    });
+
+    const { rerender } = render(<UserWatchlistPageClient />);
+    await screen.findByText("Hat");
+
+    useAuthMock.mockReturnValue({ profile: null, loading: false });
+    rerender(<UserWatchlistPageClient />);
+
+    expect(
+      await screen.findByText(
+        "Sign in to view your watchlist and price alerts.",
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByText("Hat")).toBeNull();
+  });
+
+  it("shows the no-news state when the analysis request fails", async () => {
+    useAuthMock.mockReturnValue({
+      profile: { pkey: "self-1" },
+      loading: false,
+    });
+    fetchBackendWithAuthMock.mockImplementation(async (path: string) => {
+      if (path === "/user/pricing-notification/get") {
+        return { data: [ROW_COST] };
+      }
+      throw new Error("analysis down");
+    });
+
+    render(<UserWatchlistPageClient />);
+
+    expect(
+      await screen.findByText(
+        "No price updates recorded for this item yet.",
+      ),
+    ).toBeTruthy();
+  });
 });
