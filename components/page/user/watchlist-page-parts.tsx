@@ -1,0 +1,208 @@
+"use client";
+
+import Link from "next/link";
+import * as React from "react";
+
+import {
+  effectivePrice,
+  formatDate,
+} from "@/components/page/shared/watchlist-format";
+
+export function WatchlistSignIn({
+  dataComponent,
+  prompt,
+  openLogin,
+}: {
+  dataComponent: string;
+  prompt: string;
+  openLogin: string;
+}) {
+  return (
+    <main
+      data-component={dataComponent}
+      className="mx-auto w-full max-w-3xl px-4 py-10"
+    >
+      <p className="text-sm text-slate-600">{prompt}</p>
+      <Link
+        href="/login"
+        className="mt-3 inline-block text-sm font-medium text-[#007c83] hover:underline"
+      >
+        {openLogin}
+      </Link>
+    </main>
+  );
+}
+
+export function WatchlistShell({
+  dataComponent,
+  title,
+  loadError,
+  rows,
+  loadErrorText,
+  emptyText,
+  list,
+  detail,
+}: {
+  dataComponent: string;
+  title: string;
+  loadError: boolean;
+  rows: readonly { pkey: string }[] | null;
+  loadErrorText: string;
+  emptyText: string;
+  list: React.ReactNode;
+  detail: React.ReactNode;
+}) {
+  return (
+    <main
+      data-component={dataComponent}
+      className="mx-auto w-full max-w-6xl px-4 py-8"
+    >
+      <h1 className="text-2xl font-semibold text-slate-900">{title}</h1>
+
+      {loadError ? (
+        <p className="mt-4 text-sm text-rose-600" role="alert">
+          {loadErrorText}
+        </p>
+      ) : rows === null ? (
+        <div
+          className="mt-6 h-40 animate-pulse rounded-[var(--sm-radius-lg)] bg-slate-100"
+          aria-busy="true"
+        />
+      ) : rows.length === 0 ? (
+        <p className="mt-4 text-sm text-slate-600">{emptyText}</p>
+      ) : (
+        <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
+          <aside className="space-y-2" aria-label={title}>
+            {list}
+          </aside>
+          <section>{detail}</section>
+        </div>
+      )}
+    </main>
+  );
+}
+
+export function WatchListBadges({
+  enabled,
+  alertsOn,
+  alertsOff,
+  frequency,
+}: {
+  enabled: boolean;
+  alertsOn: string;
+  alertsOff: string;
+  frequency: string;
+}) {
+  return (
+    <span className="mt-2 flex flex-wrap gap-2 text-[11px]">
+      <span
+        className={
+          enabled
+            ? "rounded-full bg-emerald-50 px-2 py-0.5 text-emerald-700"
+            : "rounded-full bg-slate-100 px-2 py-0.5 text-slate-500"
+        }
+      >
+        {enabled ? alertsOn : alertsOff}
+      </span>
+      <span className="rounded-full bg-slate-100 px-2 py-0.5 text-slate-600">
+        {frequency}
+      </span>
+    </span>
+  );
+}
+
+export type WatchNewsEntry = {
+  pkey: string;
+  title: string;
+  price: number | null;
+  shipping: number | null;
+  incentive_amount: number | null;
+  created_at: string | null;
+};
+
+export function WatchNewsSection({
+  headingTag = "h2",
+  heading,
+  latestNews,
+  latestUpdateText,
+  news,
+  noNewsText,
+  dealLabel,
+  priceLabel,
+  postedLabel,
+  locale,
+  afterTable,
+}: {
+  headingTag?: "h2" | "h3";
+  heading: string;
+  latestNews: { pkey: string; title: string } | null;
+  latestUpdateText: string;
+  news: WatchNewsEntry[] | null;
+  noNewsText: string;
+  dealLabel: string;
+  priceLabel: string;
+  postedLabel: string;
+  locale: string;
+  afterTable?: React.ReactNode;
+}) {
+  const Heading = headingTag;
+  return (
+    <>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <Heading className="text-base font-semibold text-slate-900">
+          {heading}
+        </Heading>
+        {latestNews ? (
+          <Link
+            href={`/news-detail/${encodeURIComponent(latestNews.pkey)}`}
+            className="max-w-[60%] truncate text-sm text-[#007c83] hover:underline"
+          >
+            {latestUpdateText}: {latestNews.title}
+          </Link>
+        ) : null}
+      </div>
+
+      {news === null ? (
+        <div
+          className="mt-4 h-24 animate-pulse rounded-[var(--sm-radius-md)] bg-slate-100"
+          aria-busy="true"
+        />
+      ) : news.length === 0 ? (
+        <p className="mt-4 text-sm text-slate-600">{noNewsText}</p>
+      ) : (
+        <>
+          <table className="mt-4 w-full text-left text-sm">
+            <thead>
+              <tr className="border-b border-slate-200 text-xs uppercase tracking-wide text-slate-500">
+                <th className="py-2 pr-3 font-medium">{dealLabel}</th>
+                <th className="py-2 pr-3 font-medium">{priceLabel}</th>
+                <th className="py-2 font-medium">{postedLabel}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {news.map((entry) => (
+                <tr key={entry.pkey} className="border-b border-slate-100">
+                  <td className="max-w-[24rem] truncate py-2 pr-3">
+                    <Link
+                      href={`/news-detail/${encodeURIComponent(entry.pkey)}`}
+                      className="text-[#007c83] hover:underline"
+                    >
+                      {entry.title}
+                    </Link>
+                  </td>
+                  <td className="py-2 pr-3 text-slate-700">
+                    ${effectivePrice(entry).toFixed(2)}
+                  </td>
+                  <td className="py-2 text-slate-500">
+                    {formatDate(entry.created_at, locale)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {afterTable}
+        </>
+      )}
+    </>
+  );
+}
