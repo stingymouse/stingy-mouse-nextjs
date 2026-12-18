@@ -1,5 +1,6 @@
 import { Button } from "antd";
 
+import { ItemCategoryManagementPanel } from "@/components/page/site/item-category-management-panel";
 import { SiteAnalyticsSection } from "@/components/page/site/site-analytics-section";
 import { SiteCategorySection } from "@/components/page/site/site-category-section";
 import { SiteDiscussionPanel } from "@/components/page/site/site-discussion-panel";
@@ -22,6 +23,7 @@ import {
   EntityExperienceBundle,
   EntityRecord,
   StatsRecord,
+  resolveEntityId,
   resolveEntityImages,
   resolveEntityTitle,
 } from "@/lib/stingy-mouse-api";
@@ -177,6 +179,17 @@ export function SiteDetailPage({
                           editorMode="modal"
                           editorClassName="basis-full"
                           dimTargetId={dimTargetId}
+                          extraEditorContent={
+                            <ItemCategoryManagementPanel
+                              siteId={entityId}
+                              categories={categories}
+                              selectedCategoryId={
+                                selectedCategory
+                                  ? resolveEntityId(selectedCategory)
+                                  : null
+                              }
+                            />
+                          }
                         />
                       ) : null}
                     </div>
