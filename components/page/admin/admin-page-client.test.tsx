@@ -243,6 +243,21 @@ vi.mock("@/lib/auth-backend-client", () => ({
   unwrapBackendData: (value: unknown) => unwrapBackendDataMock(value as { data?: unknown }),
 }));
 
+vi.mock("@/components/page/taxonomy/taxonomy-manager", () => ({
+  TaxonomyManager: ({
+    kind,
+    embedded,
+  }: {
+    kind: string;
+    embedded?: boolean;
+  }) => (
+    <div
+      data-testid={`taxonomy-manager-${kind}`}
+      data-embedded={embedded ? "true" : "false"}
+    />
+  ),
+}));
+
 import { AdminPageClient } from "./admin-page-client";
 
 describe("AdminPageClient", () => {
@@ -252,6 +267,28 @@ describe("AdminPageClient", () => {
     unwrapBackendDataMock.mockClear();
     messageSuccessMock.mockReset();
     messageErrorMock.mockReset();
+  });
+
+  it("exposes embedded taxonomy managers on the family and category tabs", () => {
+    useAuthMock.mockReturnValue({
+      profile: { pkey: "admin-1", Permission: { type: "admin" } },
+      loading: false,
+    });
+    fetchBackendWithAuthMock.mockResolvedValue({ data: [] });
+
+    render(<AdminPageClient initialTab="family" />);
+
+    expect(screen.getByTestId("taxonomy-manager-family")).toBeTruthy();
+    expect(
+      screen.getByTestId("taxonomy-manager-family").getAttribute("data-embedded"),
+    ).toBe("true");
+
+    fireEvent.click(screen.getByRole("button", { name: "Item categories" }));
+
+    expect(screen.getByTestId("taxonomy-manager-category")).toBeTruthy();
+    expect(
+      screen.getByTestId("taxonomy-manager-category").getAttribute("data-embedded"),
+    ).toBe("true");
   });
 
   it("shows the sign-in prompt when the viewer is signed out", () => {

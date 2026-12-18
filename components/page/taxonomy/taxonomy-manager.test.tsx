@@ -84,6 +84,28 @@ describe("TaxonomyManager (families)", () => {
     });
   });
 
+  it("renders embedded without the standalone page chrome", async () => {
+    mockModeratorSession();
+    const { container } = render(<TaxonomyManager kind="family" embedded />);
+
+    expect(
+      await screen.findByRole("button", { name: "New family" }),
+    ).toBeTruthy();
+    expect(container.querySelector("main")).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Item Families" })).toBeNull();
+  });
+
+  it("renders the standalone page chrome by default", async () => {
+    mockModeratorSession();
+    const { container } = render(<TaxonomyManager kind="family" />);
+
+    expect(
+      await screen.findByRole("button", { name: "New family" }),
+    ).toBeTruthy();
+    expect(container.querySelector("main")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Item Families" })).toBeTruthy();
+  });
+
   it("shows the brand-grouped tree to guests without any management controls", async () => {
     mockGuestSession();
     render(<TaxonomyManager kind="family" />);

@@ -25,6 +25,8 @@ export const commonZhHant = {
     createEvent: "建立活動",
     login: "登入",
     openUserSettings: "開啟使用者設定",
+    openAdmin: "管理",
+    logOut: "登出",
     openLogin: "開啟登入頁",
   },
   notifications: {

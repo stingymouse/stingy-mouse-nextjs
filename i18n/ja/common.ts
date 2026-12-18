@@ -25,6 +25,8 @@ export const commonJa = {
     createEvent: "イベントを作成",
     login: "ログイン",
     openUserSettings: "ユーザー設定を開く",
+    openAdmin: "管理",
+    logOut: "ログアウト",
     openLogin: "ログイン画面を開く",
   },
   notifications: {

@@ -18,6 +18,7 @@ import React from "react";
 import { useAuth } from "@/components/providers/auth-provider";
 import { EntityImage, EntityImagePlaceholder } from "@/components/page/shared/entity-image";
 import { PageIntro } from "@/components/page/shared/page-intro";
+import { TaxonomyManager } from "@/components/page/taxonomy/taxonomy-manager";
 import { fetchBackendWithAuth, unwrapBackendData } from "@/lib/auth-backend-client";
 import { canModerateEntities, getPermissionType } from "@/lib/entity-management";
 import { resolveEntityId, resolveEntityImage, resolveEntityTitle } from "@/lib/stingy-mouse-api";
@@ -756,6 +757,16 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
                 ]}
               />
             ),
+          },
+          {
+            key: "family",
+            label: "Item families",
+            children: <TaxonomyManager kind="family" embedded />,
+          },
+          {
+            key: "category",
+            label: "Item categories",
+            children: <TaxonomyManager kind="category" embedded />,
           },
           ...(isAdmin
             ? [
