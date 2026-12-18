@@ -31,6 +31,7 @@ export const commonEn = {
     badge: "{count} new notifications",
     title: "Notifications",
     hoverHint: "Hover a notification to dismiss it, or click it to open the entity.",
+    markAllRead: "Mark all read",
   },
   emoji: {
     open: "Insert emoji",

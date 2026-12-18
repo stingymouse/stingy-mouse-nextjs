@@ -1,9 +1,10 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-const { useNotificationsMock, dismissMock, pushMock } = vi.hoisted(() => ({
+const { useNotificationsMock, dismissMock, markAllReadMock, pushMock } = vi.hoisted(() => ({
   useNotificationsMock: vi.fn(),
   dismissMock: vi.fn(),
+  markAllReadMock: vi.fn(),
   pushMock: vi.fn(),
 }));
 
@@ -14,6 +15,7 @@ vi.mock("@/lib/notifications", async (importOriginal) => {
     ...actual,
     useNotifications: (enabled: boolean) => useNotificationsMock(enabled),
     dismissNotification: (id: string) => dismissMock(id),
+    markAllNotificationsRead: () => markAllReadMock(),
   };
 });
 
@@ -99,5 +101,42 @@ describe("UserNotificationsPanel", () => {
     });
     rerender(<UserNotificationsPanel enabled={false} />);
     expect(screen.queryByLabelText("Notifications")).toBeNull();
+  });
+
+  it("marks all notifications read from the header button", () => {
+    useNotificationsMock.mockReturnValue({
+      notifications,
+      unreadCount: notifications.length,
+      loaded: true,
+    });
+
+    render(<UserNotificationsPanel enabled />);
+    fireEvent.click(screen.getByRole("button", { name: "Mark all read" }));
+
+    expect(markAllReadMock).toHaveBeenCalled();
+  });
+
+  it("shows a discount badge on price alert rows", () => {
+    useNotificationsMock.mockReturnValue({
+      notifications: [
+        {
+          id: "n-pa",
+          kind: "price_alert",
+          entityId: "item-1",
+          title: "Price update: Hat",
+          message: "$42.50 at Acme · Nike",
+          payload: { itemPkey: "item-1", discount: 12.5, criteriaType: "percentlast" },
+          createdAt: "2026-01-02T03:04:05Z",
+        },
+      ],
+      unreadCount: 1,
+      loaded: true,
+    });
+
+    render(<UserNotificationsPanel enabled />);
+
+    expect(screen.getByText("-12.5%")).toBeTruthy();
+    const link = screen.getByRole("link", { name: /Price update: Hat/i });
+    expect(link.getAttribute("href")).toBe("/item-detail/item-1");
   });
 });

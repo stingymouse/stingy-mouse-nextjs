@@ -31,6 +31,7 @@ export const commonEs = {
     badge: "{count} notificaciones nuevas",
     title: "Notificaciones",
     hoverHint: "Pasa el cursor sobre una notificación para descartarla, o haz clic para abrir la entidad.",
+    markAllRead: "Marcar todo como leído",
   },
   emoji: {
     open: "Insertar emoji",
