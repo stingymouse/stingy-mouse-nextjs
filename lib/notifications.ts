@@ -5,7 +5,13 @@ import {
   unwrapBackendData,
 } from "@/lib/auth-backend-client";
 
-export type NotificationKind = "news" | "item" | "brand" | "site" | "user";
+export type NotificationKind =
+  | "news"
+  | "item"
+  | "brand"
+  | "site"
+  | "user"
+  | "price_alert";
 
 export type NotificationRecord = {
   id: string;
@@ -13,6 +19,7 @@ export type NotificationRecord = {
   entityId: string;
   title: string;
   message?: string | null;
+  payload?: Record<string, unknown> | null;
   createdAt?: string | null;
 };
 
@@ -30,9 +37,25 @@ const DETAIL_ROUTES: Record<NotificationKind, string> = {
   brand: "/brand-detail",
   site: "/site-detail",
   user: "/user",
+  // price_alert resolves via payload.itemPkey before this table is used;
+  // the entry keeps the Record total and is a sane fallback.
+  price_alert: "/item-detail",
 };
 
 export function resolveNotificationHref(notification: NotificationRecord) {
+  // Price alerts are filed against the watched item but carry richer links
+  // in their payload; fall back to entity_id when the payload is absent.
+  if (notification.kind === "price_alert") {
+    const itemPkey =
+      typeof notification.payload?.itemPkey === "string" &&
+      notification.payload.itemPkey
+        ? notification.payload.itemPkey
+        : notification.entityId;
+    return itemPkey
+      ? `/item-detail/${encodeURIComponent(itemPkey)}`
+      : null;
+  }
+
   const base = DETAIL_ROUTES[notification.kind as NotificationKind];
   if (!base || !notification.entityId) {
     return null;
@@ -67,6 +90,10 @@ function normalizeRecord(raw: unknown): NotificationRecord | null {
     entityId,
     title,
     message: typeof record.message === "string" ? record.message : null,
+    payload:
+      record.payload && typeof record.payload === "object" && !Array.isArray(record.payload)
+        ? (record.payload as Record<string, unknown>)
+        : null,
     createdAt:
       typeof record.created_at === "string"
         ? record.created_at
@@ -175,6 +202,46 @@ export function dismissNotification(id: string) {
   }).catch(() => {
     // Read-state persistence lives server-side once backend #42 lands.
   });
+}
+
+/**
+ * Marks every unread notification read server-side and clears the local
+ * list. Optimistic: the snapshot empties immediately; a failed request is
+ * non-fatal because the server list refills on the next load.
+ */
+export async function markAllNotificationsRead(): Promise<void> {
+  emitChange({ ...snapshot, notifications: [] });
+
+  try {
+    await fetchBackendWithAuth("/notification/read-all", { method: "POST" });
+  } catch {
+    // Server-side mark-all failed; the next reload will re-fetch whatever
+    // is still unread.
+  }
+}
+
+/**
+ * Small human badge for price alerts, e.g. "-12.5%" or "-$5.00", derived
+ * from the alert payload. Returns null when no discount info is present.
+ */
+export function formatPriceAlertBadge(
+  notification: NotificationRecord,
+): string | null {
+  if (notification.kind !== "price_alert") {
+    return null;
+  }
+
+  const payload = notification.payload;
+  const discount = typeof payload?.discount === "number" ? payload.discount : null;
+  if (discount === null || discount <= 0) {
+    return null;
+  }
+
+  const criteriaType =
+    typeof payload?.criteriaType === "string" ? payload.criteriaType : "";
+  return criteriaType.indexOf("percent") !== -1
+    ? `-${discount.toFixed(1)}%`
+    : `-$${discount.toFixed(2)}`;
 }
 
 export function selectVisibleNotifications(current: NotificationSnapshot) {
