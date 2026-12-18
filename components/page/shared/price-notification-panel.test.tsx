@@ -184,6 +184,15 @@ vi.mock("antd", () => {
         ...(isChecked ? { checked: Boolean(value) } : { value }),
         "data-field": name,
         onChange: (eventOrValue: unknown) => {
+          // Real antd chains the child's own onChange before its internal
+          // handler; mirror that so component-level handlers (e.g. the
+          // criteria Radio.Group defaulting `comparison`) still run.
+          const childOnChange = (
+            children.props as { onChange?: (value: unknown) => void }
+          ).onChange;
+          if (typeof childOnChange === "function") {
+            childOnChange(eventOrValue);
+          }
           if (
             eventOrValue &&
             typeof eventOrValue === "object" &&
@@ -617,6 +626,7 @@ describe("PriceNotificationPanel", () => {
             frequency: "now",
             method: "text",
             value: 15,
+            comparison: "gt",
           }),
         }),
       );
@@ -646,6 +656,7 @@ describe("PriceNotificationPanel", () => {
             frequency: "now",
             method: "email",
             value: 30,
+            comparison: "gt",
           }),
         }),
       );
@@ -673,10 +684,63 @@ describe("PriceNotificationPanel", () => {
             frequency: "now",
             method: "email",
             value: 199,
+            comparison: "lte",
           }),
         }),
       );
     });
+  });
+
+  it("shows the comparison selector for threshold criteria and hides it for any", async () => {
+    fetchBackendWithAuthMock.mockResolvedValueOnce({
+      data: {
+        enabled: true,
+        criteria_type: "cost",
+        criteria_value: 45,
+        comparison: null, // legacy row: no explicit operator
+        frequency: "now",
+        method: ["email"],
+      },
+    });
+
+    render(<PriceNotificationPanel itemId="item-cmp" messages={messages} />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId("select-comparison")).toBeInTheDocument();
+    });
+
+    // legacy cost rows default to below-or-equal
+    expect(
+      (screen.getByTestId("select-comparison") as HTMLSelectElement).value,
+    ).toBe("lte");
+
+    // switching to "any" hides the selector — comparison is meaningless there
+    fireEvent.click(screen.getByTestId("radio-type-any"));
+    await waitFor(() => {
+      expect(screen.queryByTestId("select-comparison")).not.toBeInTheDocument();
+    });
+  });
+
+  it("hydrates an explicit comparison operator from the record", async () => {
+    fetchBackendWithAuthMock.mockResolvedValueOnce({
+      data: {
+        enabled: true,
+        criteria_type: "cost",
+        criteria_value: 45,
+        comparison: "eq",
+        frequency: "now",
+        method: ["email"],
+      },
+    });
+
+    render(<PriceNotificationPanel itemId="item-eq" messages={messages} />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId("select-comparison")).toBeInTheDocument();
+    });
+    expect(
+      (screen.getByTestId("select-comparison") as HTMLSelectElement).value,
+    ).toBe("eq");
   });
 
   it("handles load errors, save errors, form validation errorFields, and disabling alerts", async () => {
