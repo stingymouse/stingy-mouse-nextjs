@@ -88,6 +88,8 @@ export const newsDetailJa = {
     messages: {
       needInput:
         "送信する前に、本文の入力、評価の選択、または体験タグの選択を行ってください。",
+      contentTooLong:
+        "本文を短くしてください。コメントは5,000文字、レビューは2,000文字までです。",
       reviewSaved: "レビューを保存しました。",
       commentPosted: "コメントを投稿しました。",
       submitFailed: "投稿を送信できませんでした。",

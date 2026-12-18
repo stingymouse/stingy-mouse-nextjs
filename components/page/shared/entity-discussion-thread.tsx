@@ -67,6 +67,8 @@ type EntityDiscussionComposerProps = {
   textValue: string;
   onTextChange: (value: string) => void;
   textPlaceholder: string;
+  /** Hard cap on the composer textarea (backend UGC limits). */
+  textMaxLength?: number;
   helperText: string;
   ratingLabel?: string;
   experienceLabel?: string;
@@ -308,6 +310,7 @@ function EntityDiscussionComposer({
   textValue,
   onTextChange,
   textPlaceholder,
+  textMaxLength,
   helperText,
   ratingLabel,
   experienceLabel,
@@ -382,6 +385,8 @@ function EntityDiscussionComposer({
               value={textValue}
               onValueChange={onTextChange}
               placeholder={textPlaceholder}
+              maxLength={textMaxLength}
+              showCount={textMaxLength !== undefined}
               className="[&_textarea]:!rounded-[var(--sm-radius-md)]"
             />
           )}

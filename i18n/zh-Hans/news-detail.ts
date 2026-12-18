@@ -81,6 +81,8 @@ export const newsDetailZhHans = {
     },
     messages: {
       needInput: "请先输入内容、选择评分，或添加至少一个体验标签后再提交。",
+      contentTooLong:
+        "请缩短内容——评论最多 5,000 个字符，评价最多 2,000 个字符。",
       reviewSaved: "评价已保存。",
       commentPosted: "评论已发布。",
       submitFailed: "无法提交你的内容。",

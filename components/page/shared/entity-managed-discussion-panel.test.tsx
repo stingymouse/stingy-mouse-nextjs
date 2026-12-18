@@ -230,6 +230,7 @@ const copy: EntityManagedDiscussionCopy = {
   },
   messages: {
     needInput: "Add a rating, tag, or comment first.",
+    contentTooLong: "Note is too long.",
     reviewSaved: "Review saved.",
     commentPosted: "Comment posted.",
     submitFailed: "Could not save your contribution.",
@@ -352,6 +353,51 @@ describe("EntityManagedDiscussionPanel & EntityDiscussionThread", () => {
     } finally {
       window.removeEventListener("discussion-count-update", listener);
     }
+  });
+
+  it("rejects over-long comments client-side with the contentTooLong message", async () => {
+    useAuthMock.mockReturnValue({
+      user: { uid: "u-1" },
+      profile: { pkey: "u-1", name: "Alice" },
+      loading: false,
+    });
+
+    fetchBackendWithAuthMock.mockImplementation(async (path: string) => {
+      if (path.startsWith("/comment/get/")) {
+        return { data: [], totalCount: 0 };
+      }
+      if (path.startsWith("/rating/list-review/")) {
+        return { data: [], totalCount: 0 };
+      }
+      return { data: null };
+    });
+
+    render(
+      <EntityManagedDiscussionPanel
+        entityId="item-9"
+        initialExperiences={null}
+        copy={copy}
+      />,
+    );
+
+    await waitFor(() => {
+      expect(
+        screen.getByTestId("discussion-textarea"),
+      ).toBeInTheDocument();
+    });
+
+    // One char over the backend comment cap (5000)
+    fireEvent.change(screen.getByTestId("discussion-textarea"), {
+      target: { value: "a".repeat(5001) },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Submit" }));
+
+    expect(messageErrorMock).toHaveBeenCalledWith(copy.messages.contentTooLong);
+    expect(
+      fetchBackendWithAuthMock.mock.calls.some((call) =>
+        String(call[0]).startsWith("/comment/create/"),
+      ),
+    ).toBe(false);
   });
 
   it("loads paginated feed (multi-page fetch), merges comments & reviews, paginates UI, and handles reactions with rollback", async () => {

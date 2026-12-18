@@ -1,60 +1,8 @@
 "use client";
 
-import {
-  EntityManagedDiscussionCopy,
-  EntityManagedDiscussionPanel,
-} from "@/components/page/shared/entity-managed-discussion-panel";
-import { EntityExperienceBundle } from "@/lib/stingy-mouse-api";
+import { buildEntityDiscussionPanel } from "@/components/page/shared/entity-discussion-panel-factory";
 
-type SiteDiscussionPanelProps = {
-  entityId: string;
-  initialExperiences: EntityExperienceBundle | null;
-};
-
-const siteDiscussionCopy: EntityManagedDiscussionCopy = {
-  fallbackUser: "StingyMouse User",
-  communityTags: "Community tags",
-  noTags: "No experience tags have been recorded for this site yet.",
-  experienceFallback(index: number) {
-    return `Experience ${index + 1}`;
-  },
-  loading: "Loading discussion…",
-  noFeed: "No comments or written reviews have been posted for this site yet.",
-  signInCard:
-    "Sign in to post comments, save a review, and manage your personal tags on this site.",
-  goToLogin: "Go to Login",
-  composer: {
-    title: "Your rating and experience",
-    description:
-      "Each account keeps one saved rating and one set of experience selections for this site. You can still post new comments whenever you want.",
-    placeholder: "Add a comment, or include stars to update your saved review",
-    helperUpdate:
-      "This will update your saved rating, review, and experience selections.",
-    helperComment:
-      "Without stars, this will post a new comment. Experience selections are still saved to your profile.",
-  },
-  messages: {
-    needInput:
-      "Add a note, select a rating, or choose an experience tag before submitting.",
-    reviewSaved: "Review saved.",
-    commentPosted: "Comment posted.",
-    submitFailed: "We couldn't submit your note.",
-    signInToReact: "Sign in to react to comments and reviews.",
-    reactionFailed: "We couldn't save your reaction.",
-  },
-};
-
-export function SiteDiscussionPanel({
-  entityId,
-  initialExperiences,
-}: SiteDiscussionPanelProps) {
-  return (
-    <EntityManagedDiscussionPanel
-      entityId={entityId}
-      initialExperiences={initialExperiences}
-      copy={siteDiscussionCopy}
-      countEventName="site-discussion-count"
-      countMode="comments"
-    />
-  );
-}
+export const SiteDiscussionPanel = buildEntityDiscussionPanel({
+  label: "site",
+  countEventName: "site-discussion-count",
+});

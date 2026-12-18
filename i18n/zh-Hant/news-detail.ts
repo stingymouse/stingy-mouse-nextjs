@@ -81,6 +81,8 @@ export const newsDetailZhHant = {
     },
     messages: {
       needInput: "請先輸入內容、選擇評分，或加入至少一個體驗標籤後再送出。",
+      contentTooLong:
+        "請縮短內容——留言最多 5,000 個字元，評價最多 2,000 個字元。",
       reviewSaved: "評論已儲存。",
       commentPosted: "留言已發佈。",
       submitFailed: "無法送出你的內容。",
