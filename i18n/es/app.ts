@@ -550,9 +550,6 @@ export const appEs = {
     controls: {
       create: "Crear evento",
       request: "Enviar solicitud de evento",
-      createChecking: "Verificando sesión...",
-      createCheckingTooltip: "Verificando estado de inicio de sesión...",
-      createSigninRequired: "Se requiere iniciar sesión para crear un evento.",
       prev: "← Ant.",
       today: "Hoy",
       next: "Sig. →",

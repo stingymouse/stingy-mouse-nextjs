@@ -255,6 +255,13 @@ vi.mock("antd", () => {
   };
 });
 
+vi.mock("@/components/providers/auth-provider", () => ({
+  useAuth: () => ({
+    user: { uid: "u1" },
+    profile: { pkey: "u1", Permission: { type: "member" } },
+  }),
+}));
+
 import { NewsAnalyticsSection } from "./news-analytics-section";
 import {
   NewsAssociationsSection,

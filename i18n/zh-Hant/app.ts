@@ -543,9 +543,6 @@ export const appZhHant = {
     controls: {
       create: "建立活動",
       request: "提交活動申請",
-      createChecking: "正在確認登入…",
-      createCheckingTooltip: "正在確認登入狀態…",
-      createSigninRequired: "建立活動需要先登入。",
       prev: "← 上月",
       today: "今天",
       next: "下月 →",

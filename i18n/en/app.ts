@@ -549,9 +549,6 @@ export const appEn = {
     controls: {
       create: "Create event",
       request: "Submit Event Request",
-      createChecking: "Checking sign-in...",
-      createCheckingTooltip: "Checking sign-in status...",
-      createSigninRequired: "Signing in is required to create an event.",
       prev: "← Prev",
       today: "Today",
       next: "Next →",
