@@ -2,13 +2,15 @@
 
 import React from "react";
 import { usePathname } from "next/navigation";
-import { App as AntdApp, Button, Tooltip } from "antd";
+import { App as AntdApp, Button, Modal, Tooltip } from "antd";
 
 import { AppButtonLink } from "@/components/page/shared/app-button-link";
+import { PriceNotificationPanel } from "@/components/page/shared/price-notification-panel";
 import { useAuth } from "@/components/providers/auth-provider";
 import { buildLoginHref } from "@/lib/auth-redirect";
 import { fetchBackendWithAuth } from "@/lib/auth-backend-client";
 import { useLocale } from "@/components/providers/locale-provider";
+import { getCommonMessages } from "@/i18n/get-common-messages";
 import { getEntityDetailMessages } from "@/i18n/get-entity-detail-messages";
 import type { EntityKind } from "@/lib/stingy-mouse-api";
 
@@ -74,11 +76,13 @@ export function EntitySocialActions({
   const auth = useAuth();
   const { locale } = useLocale();
   const entityDetail = getEntityDetailMessages(locale);
+  const watchListMessages = getCommonMessages(locale).settings.watchList;
   const loginHref = buildLoginHref(pathname);
   const [watchingOverride, setWatchingOverride] = React.useState<boolean | null>(null);
   const [likingOverride, setLikingOverride] = React.useState<boolean | null>(null);
   const [savingWatch, setSavingWatch] = React.useState(false);
   const [savingLike, setSavingLike] = React.useState(false);
+  const [watchModalOpen, setWatchModalOpen] = React.useState(false);
 
   const { profileWatching, profileLiking } = React.useMemo(() => {
     const profile = asRecord(auth.profile);
@@ -114,6 +118,13 @@ export function EntitySocialActions({
           enabled: nextWatching,
         }),
       });
+
+      // Issue #75: watching an item opens the price-alert settings popup so
+      // users can configure thresholds right away. Items only — price
+      // notifications are per-item; brand/site watches keep the plain toggle.
+      if (nextWatching && entityType === "item") {
+        setWatchModalOpen(true);
+      }
     } catch (error) {
       console.error(error);
       setWatchingOverride(watching);
@@ -246,6 +257,19 @@ export function EntitySocialActions({
           )}
         </Tooltip>
       </div>
+
+      <Modal
+        open={watchModalOpen}
+        onCancel={() => setWatchModalOpen(false)}
+        footer={null}
+        title={watchListMessages.notification}
+        width={760}
+      >
+        <PriceNotificationPanel
+          itemId={entityId}
+          messages={watchListMessages}
+        />
+      </Modal>
     </div>
   );
 }

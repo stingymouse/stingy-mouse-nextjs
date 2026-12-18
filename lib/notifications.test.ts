@@ -140,4 +140,109 @@ describe("notifications store", () => {
       }),
     ).toBeNull();
   });
+
+  it("routes price alerts to the item detail via payload with entity fallback", async () => {
+    fetchMock.mockResolvedValue(
+      jsonResponse(200, {
+        data: [
+          {
+            pkey: "n-pa",
+            kind: "price_alert",
+            entity_id: "item-fallback",
+            title: "Price update: Hat",
+            message: "$42.50 at Acme · Nike",
+            payload: { itemPkey: "item-payload", discount: 12.5, criteriaType: "percentlast" },
+            created_at: "2026-01-02T03:04:05Z",
+          },
+        ],
+      }),
+    );
+    const store = await loadStore();
+    await store.ensureNotificationsLoaded();
+
+    const snapshot = store.getNotificationSnapshot();
+    const [alert] = snapshot.notifications;
+    expect(alert.kind).toBe("price_alert");
+    expect(alert.payload).toMatchObject({ itemPkey: "item-payload", discount: 12.5 });
+    expect(store.resolveNotificationHref(alert)).toBe("/item-detail/item-payload");
+
+    expect(
+      store.resolveNotificationHref({
+        id: "1",
+        kind: "price_alert",
+        entityId: "item-only",
+        title: "t",
+        payload: null,
+      }),
+    ).toBe("/item-detail/item-only");
+  });
+
+  it("formats price alert badges per criteria and hides non-discount rows", async () => {
+    const store = await loadStore();
+
+    expect(
+      store.formatPriceAlertBadge({
+        id: "1",
+        kind: "price_alert",
+        entityId: "i-1",
+        title: "t",
+        payload: { discount: 12.5, criteriaType: "percentlast" },
+      }),
+    ).toBe("-12.5%");
+
+    expect(
+      store.formatPriceAlertBadge({
+        id: "2",
+        kind: "price_alert",
+        entityId: "i-1",
+        title: "t",
+        payload: { discount: 5, criteriaType: "dollarlowest" },
+      }),
+    ).toBe("-$5.00");
+
+    expect(
+      store.formatPriceAlertBadge({
+        id: "3",
+        kind: "price_alert",
+        entityId: "i-1",
+        title: "t",
+        payload: { discount: 0, criteriaType: "any" },
+      }),
+    ).toBeNull();
+
+    expect(
+      store.formatPriceAlertBadge({
+        id: "4",
+        kind: "user",
+        entityId: "u-1",
+        title: "t",
+        payload: { discount: 9 },
+      }),
+    ).toBeNull();
+  });
+
+  it("marks all notifications read server-side and clears the local list", async () => {
+    fetchMock.mockResolvedValue(
+      jsonResponse(200, {
+        data: [
+          { pkey: "n-1", kind: "item", entity_id: "e-1", title: "One" },
+          { pkey: "n-2", kind: "site", entity_id: "e-2", title: "Two" },
+        ],
+      }),
+    );
+    const store = await loadStore();
+    await store.ensureNotificationsLoaded();
+    expect(store.selectVisibleNotifications(store.getNotificationSnapshot())).toHaveLength(2);
+
+    fetchMock.mockResolvedValue(jsonResponse(200, { data: { marked: 2 } }));
+    await store.markAllNotificationsRead();
+
+    expect(store.selectVisibleNotifications(store.getNotificationSnapshot())).toHaveLength(0);
+    await vi.waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith(
+        "https://test-backend/notification/read-all",
+        expect.objectContaining({ method: "POST" }),
+      );
+    });
+  });
 });
