@@ -33,6 +33,12 @@ type PriceNotificationMessages = {
   priceSuffix: string;
   compareLast: string;
   compareLowest: string;
+  alertWhen: string;
+  comparisonLte: string;
+  comparisonGte: string;
+  comparisonEq: string;
+  comparisonLt: string;
+  comparisonGt: string;
   deliverFrequency: string;
   frequencyNow: string;
   frequencyDay: string;
@@ -57,6 +63,8 @@ type PriceNotificationPanelProps = {
   onSaved?: (record: EntityRecord | null) => void | Promise<void>;
 };
 
+type NotificationComparison = "lt" | "lte" | "eq" | "gt" | "gte";
+
 type NotificationFormValues = {
   enabled: boolean;
   type: "any" | "percent" | "dollar" | "cost";
@@ -65,9 +73,18 @@ type NotificationFormValues = {
   percentValue: number | null;
   dollarValue: number | null;
   costValue: number | null;
+  comparison: NotificationComparison;
   frequency: "now" | "day" | "week";
   method: "email" | "text";
 };
+
+const COMPARISON_VALUES: NotificationComparison[] = [
+  "lt",
+  "lte",
+  "eq",
+  "gt",
+  "gte",
+];
 
 const defaultNotificationFormValues: NotificationFormValues = {
   enabled: false,
@@ -77,6 +94,7 @@ const defaultNotificationFormValues: NotificationFormValues = {
   percentValue: null,
   dollarValue: null,
   costValue: null,
+  comparison: "lte",
   frequency: "now",
   method: "email",
 };
@@ -117,6 +135,9 @@ function buildNotificationFormValues(
   const criteriaValue = readNumber(record.criteria_value);
   const frequency = readTrimmedString(record, "frequency");
   const method = readStringArray(record, "method")[0];
+  const storedComparison = readTrimmedString(record, "comparison");
+  const isDiscountCriteria =
+    criteriaType.startsWith("percent_") || criteriaType.startsWith("dollar_");
 
   return {
     enabled: readBooleanLike(record.enabled),
@@ -132,6 +153,15 @@ function buildNotificationFormValues(
     percentValue: criteriaType.startsWith("percent_") ? criteriaValue : null,
     dollarValue: criteriaType.startsWith("dollar_") ? criteriaValue : null,
     costValue: criteriaType === "cost" ? criteriaValue : null,
+    // Legacy rows (comparison null) keep their historical operator: cost
+    // fired below-or-equal, discount alerts fired strictly greater.
+    comparison: COMPARISON_VALUES.includes(
+      storedComparison as NotificationComparison,
+    )
+      ? (storedComparison as NotificationComparison)
+      : isDiscountCriteria
+        ? "gt"
+        : "lte",
     frequency:
       frequency === "day" || frequency === "week" || frequency === "now"
         ? frequency
@@ -274,6 +304,8 @@ export function PriceNotificationPanel({
             frequency: values.frequency,
             method: values.method,
             value,
+            // comparison only matters for threshold criteria; 'any' ignores it
+            ...(type !== "any" ? { comparison: values.comparison } : {}),
           }),
         },
       );
@@ -331,7 +363,38 @@ export function PriceNotificationPanel({
             <Divider plain>{messages.criteria}</Divider>
 
             <Form.Item name="type" className="!mb-0">
-              <Radio.Group disabled={!notificationEnabled} className="w-full">
+              <Radio.Group
+                disabled={!notificationEnabled}
+                className="w-full"
+                onChange={(event) => {
+                  // Each criteria kind has a sensible default operator: cost
+                  // compares the price (at-or-below is the historic deal
+                  // alert), percent/dollar compare the discount (strictly
+                  // greater is the historic behavior). User-driven changes
+                  // only — loading a record never fires this. antd passes a
+                  // change event; accept a raw value too (test harnesses).
+                  const nextType =
+                    typeof event === "string"
+                      ? event
+                      : ((
+                          event as { target?: { value?: unknown } }
+                        )?.target?.value as string | undefined);
+                  if (
+                    nextType !== "any" &&
+                    nextType !== "percent" &&
+                    nextType !== "dollar" &&
+                    nextType !== "cost"
+                  ) {
+                    return;
+                  }
+                  form.setFieldsValue({
+                    comparison:
+                      nextType === "percent" || nextType === "dollar"
+                        ? "gt"
+                        : "lte",
+                  });
+                }}
+              >
                 <div className="space-y-3">
                   <label className="flex rounded-2xl border border-slate-100 bg-[#fbfefe] px-4 py-3 text-sm text-slate-700">
                     <Radio value="any">{messages.anyPriceChange}</Radio>
@@ -419,6 +482,26 @@ export function PriceNotificationPanel({
                 </div>
               </Radio.Group>
             </Form.Item>
+
+            {criteriaType !== "any" ? (
+              <div className="mt-3 flex flex-wrap items-center gap-2 rounded-2xl border border-slate-100 bg-[#fbfefe] px-4 py-3 text-sm text-slate-700">
+                <span>{messages.alertWhen}</span>
+                <Form.Item name="comparison" noStyle>
+                  <Select
+                    aria-label={messages.alertWhen}
+                    disabled={!notificationEnabled}
+                    className="!w-[11rem]"
+                    options={[
+                      { value: "lte", label: messages.comparisonLte },
+                      { value: "gte", label: messages.comparisonGte },
+                      { value: "eq", label: messages.comparisonEq },
+                      { value: "lt", label: messages.comparisonLt },
+                      { value: "gt", label: messages.comparisonGt },
+                    ]}
+                  />
+                </Form.Item>
+              </div>
+            ) : null}
           </div>
 
           <div className="grid flex-1 gap-6 md:grid-cols-2">
