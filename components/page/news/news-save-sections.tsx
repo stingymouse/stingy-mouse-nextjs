@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Checkbox, Form, Input, Select } from "antd";
 import { EmojiTextArea } from "@/components/page/shared/emoji-text-area";
+import { useAuth } from "@/components/providers/auth-provider";
 
 import { EntityImageAssociationField } from "@/components/page/shared/entity-image-association-field";
 import { MarkdownEditorPreview } from "@/components/page/shared/markdown-content";
@@ -240,6 +241,11 @@ export function NewsAssociationsSection({
   onItemSearch,
   onEventSearch,
 }: NewsAssociationsSectionProps) {
+  // The create links lead to authenticated flows, so guests never see them —
+  // the save form itself is already disabled without a session.
+  const { profile } = useAuth();
+  const signedIn = Boolean(profile);
+
   return (
     <>
       <div className="md:col-span-2">
@@ -270,9 +276,11 @@ export function NewsAssociationsSection({
         label={(
           <div className="flex w-full flex-wrap items-center justify-between gap-3">
             <span>{siteLabel}</span>
-            <Link href="/entity-create/site" className="text-sm font-medium text-[#008f95] transition hover:text-[#00757a]">
-              {siteCreateLinkLabel}
-            </Link>
+            {signedIn ? (
+              <Link href="/entity-create/site" className="text-sm font-medium text-[#008f95] transition hover:text-[#00757a]">
+                {siteCreateLinkLabel}
+              </Link>
+            ) : null}
           </div>
         )}
         rules={[{ required: true, message: siteRequired }]}
@@ -293,9 +301,11 @@ export function NewsAssociationsSection({
         label={(
           <div className="flex w-full flex-wrap items-center justify-between gap-3">
             <span>{itemLabel}</span>
-            <Link href="/entity-create/item" className="text-sm font-medium text-[#008f95] transition hover:text-[#00757a]">
-              {itemCreateLinkLabel}
-            </Link>
+            {signedIn ? (
+              <Link href="/entity-create/item" className="text-sm font-medium text-[#008f95] transition hover:text-[#00757a]">
+                {itemCreateLinkLabel}
+              </Link>
+            ) : null}
           </div>
         )}
         rules={[{ required: true, message: itemRequired }]}
@@ -316,9 +326,11 @@ export function NewsAssociationsSection({
         label={(
           <div className="flex w-full flex-wrap items-center justify-between gap-3">
             <span>{eventLabel}</span>
-            <Link href="/entity-create/event" className="text-sm font-medium text-[#008f95] transition hover:text-[#00757a]">
-              {eventCreateLinkLabel}
-            </Link>
+            {signedIn ? (
+              <Link href="/entity-create/event" className="text-sm font-medium text-[#008f95] transition hover:text-[#00757a]">
+                {eventCreateLinkLabel}
+              </Link>
+            ) : null}
           </div>
         )}
         className="md:col-span-2"

@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { Tooltip } from "antd";
 
 import { useAuth } from "@/components/providers/auth-provider";
 import { useLocale } from "@/components/providers/locale-provider";
@@ -19,7 +18,13 @@ export function EventCreateAction() {
   const { locale } = useLocale();
   const messages = getAppMessages(locale).eventsPage.controls;
   const canManageEvents = canModerateEntities(auth.profile);
-  const canRequestEvents = Boolean(auth.profile) && !canManageEvents;
+
+  // Guests never see this control: creating or requesting an event both
+  // require an account. Hidden while auth is still loading too, so the
+  // button cannot flash and disappear once the session resolves.
+  if (!auth.profile) {
+    return null;
+  }
 
   if (canManageEvents) {
     return (
@@ -32,36 +37,13 @@ export function EventCreateAction() {
     );
   }
 
-  if (canRequestEvents) {
-    return (
-      <Link
-        href="/entity-create/event"
-        className="inline-flex h-9 items-center rounded-[var(--sm-radius-md)] border border-[var(--sm-border-strong)] bg-[var(--sm-surface-tint)] px-3.5 text-sm font-semibold text-[var(--sm-link)] transition hover:border-[var(--sm-primary)]"
-      >
-        {messages.request}
-      </Link>
-    );
-  }
-
   return (
-    <Tooltip
-      title={
-        auth.loading
-          ? messages.createCheckingTooltip
-          : messages.createSigninRequired
-      }
+    <Link
+      href="/entity-create/event"
+      className="inline-flex h-9 items-center rounded-[var(--sm-radius-md)] border border-[var(--sm-border-strong)] bg-[var(--sm-surface-tint)] px-3.5 text-sm font-semibold text-[var(--sm-link)] transition hover:border-[var(--sm-primary)]"
     >
-      <span>
-        <button
-          type="button"
-          disabled
-          aria-disabled="true"
-          className="inline-flex h-9 cursor-not-allowed items-center rounded-[var(--sm-radius-md)] border border-[var(--sm-border-strong)] bg-[var(--sm-surface-subtle)] px-3.5 text-sm font-medium text-[var(--sm-text-secondary)] opacity-75"
-        >
-          {auth.loading ? messages.createChecking : messages.create}
-        </button>
-      </span>
-    </Tooltip>
+      {messages.request}
+    </Link>
   );
 }
 

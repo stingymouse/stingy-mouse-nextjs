@@ -547,9 +547,6 @@ export const appZhHans = {
     controls: {
       create: "创建活动",
       request: "提交活动申请",
-      createChecking: "正在检查登录…",
-      createCheckingTooltip: "正在检查登录状态…",
-      createSigninRequired: "创建活动需要先登录。",
       prev: "← 上月",
       today: "今天",
       next: "下月 →",

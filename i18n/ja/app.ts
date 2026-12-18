@@ -549,9 +549,6 @@ export const appJa = {
     controls: {
       create: "イベントを作成",
       request: "イベントリクエストを送信",
-      createChecking: "ログイン状態を確認中…",
-      createCheckingTooltip: "ログイン状態を確認しています…",
-      createSigninRequired: "イベントを作成するにはログインが必要です。",
       prev: "← 前月",
       today: "今日",
       next: "翌月 →",
