@@ -791,6 +791,8 @@ export const appEs = {
       startLabel: "Fecha de inicio",
       endLabel: "Fecha de fin",
       ymmvLabel: "YMMV",
+      bulkDealLabel: "Oferta por volumen (precio por unidad)",
+      bulkQuantityLabel: "Cantidad mínima",
       incentiveAmountLabel: "Monto del incentivo",
       incentiveInfoLabel: "Detalles del incentivo",
       incentiveInfoPlaceholder: "Explica detalles de reembolso, tarjeta de regalo o devolución",
@@ -804,6 +806,8 @@ export const appEs = {
       linkRequired: "El enlace es obligatorio.",
       linkInvalid: "Ingresa una URL válida.",
       priceRequired: "El precio es obligatorio.",
+      bulkQuantityRequired:
+        "Introduce la cantidad mínima para esta oferta por volumen.",
       shippingRequired: "El costo de envío es obligatorio.",
       ratingRequired: "La calificación es obligatoria.",
       conditionRequired: "Elige una condición.",

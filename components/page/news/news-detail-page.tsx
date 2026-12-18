@@ -163,6 +163,16 @@ export function NewsDetailPage({
             <p className="text-4xl font-semibold tracking-[-0.04em] text-[#06363d] sm:text-[2.7rem]">
               {price ?? messages.page.noPrice}
             </p>
+            {entity?.bulk_deal ? (
+              <p className="mt-1 text-sm font-medium text-[#2f6f74]">
+                {messages.page.pricePerUnitLabel}
+              </p>
+            ) : null}
+            {entity?.bulk_deal && typeof entity.bulk_quantity === "number" ? (
+              <p className="mt-1 text-sm text-[#2f6f74]">
+                {messages.page.buyQuantityHint(entity.bulk_quantity)}
+              </p>
+            ) : null}
             <p className="mt-1 text-base text-[#2f6f74]">
               {shipping
                 ? messages.page.shippingLabel(shipping)
