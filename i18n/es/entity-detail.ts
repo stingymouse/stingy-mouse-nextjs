@@ -2,18 +2,27 @@ export const entityDetailEs = {
   socialActions: {
     watchLabel: "Seguir",
     watchingLabel: "Siguiendo",
+    interestLabel: "Me interesa",
+    interestedLabel: "Interesado",
     likeLabel: "Me gusta",
     likedLabel: "Te gusta",
     tooltipWatch(watching: boolean) {
       return watching ? "Dejar de seguir esta entidad" : "Seguir esta entidad";
     },
+    tooltipInterest(watching: boolean) {
+      return watching
+        ? "Te interesa esta noticia — haz clic para quitar tu interés"
+        : "Expresa interés en esta noticia; comentar también te marca como interesado";
+    },
     tooltipLike(liking: boolean) {
       return liking ? "Quitar tu Me gusta de esta entidad" : "Dar Me gusta a esta entidad";
     },
     tooltipSignInToWatch: "Inicia sesión para seguir esta entidad",
+    tooltipSignInToInterest: "Inicia sesión para expresar interés en esta noticia",
     tooltipSignInToLike: "Inicia sesión para dar Me gusta a esta entidad",
     errors: {
       watch: "No pudimos actualizar tu estado de seguimiento.",
+      interest: "No pudimos actualizar tu interés.",
       like: "No pudimos actualizar tu Me gusta.",
     },
   },
@@ -28,6 +37,9 @@ export const entityDetailEs = {
 
       if (token.includes("watch")) {
         return `${value} usuarios están siguiendo actualmente este elemento.`;
+      }
+      if (token.includes("interest")) {
+        return `${value} usuarios están interesados en esta noticia.`;
       }
       if (token.includes("rating")) {
         return count

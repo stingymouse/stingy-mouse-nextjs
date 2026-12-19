@@ -1,5 +1,5 @@
 import React from "react";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const {
@@ -1088,6 +1088,49 @@ describe("SettingsPageClient", () => {
     fireEvent.click(screen.getByRole("button", { name: "edit-req-req-2" }));
     expect(screen.getByTestId("site-editor")).toHaveAttribute("data-submission-mode", "request");
     fireEvent.click(screen.getByRole("button", { name: "modal-cancel" }));
+  });
+
+  it("removes interest from a news item in the interested news list", async () => {
+    useAuthMock.mockReturnValue({
+      profile: {
+        pkey: "user-1",
+        email: "user@example.com",
+        email_verified: true,
+      },
+      loading: false,
+      refreshProfile: vi.fn(),
+    });
+    usePathnameMock.mockReturnValue("/watch");
+    fetchBackendWithAuthMock.mockImplementation(createDefaultBackendMock());
+
+    render(<SettingsPageClient initialTab="news" watchOnly />);
+
+    await waitFor(() => {
+      const props = panelPropsRef.current["entity-news"] as {
+        items?: Array<Record<string, unknown>>;
+      };
+      expect(props.items?.[0]?.title).toBe("Deal 1");
+    });
+
+    const newsPanelProps = panelPropsRef.current["entity-news"] as {
+      items?: Array<Record<string, unknown>>;
+      onUninterest?: (id: string) => void;
+    };
+    expect(typeof newsPanelProps.onUninterest).toBe("function");
+
+    act(() => {
+      newsPanelProps.onUninterest?.("news-1");
+    });
+
+    await waitFor(() => {
+      expect(fetchBackendWithAuthMock).toHaveBeenCalledWith("/user-watch/watch", {
+        method: "PUT",
+        body: JSON.stringify({ id: "news-1", type: "news", enabled: false }),
+      });
+      expect(messageSuccessMock).toHaveBeenCalledWith(
+        settingsMessages.watchList.uninterestSuccess,
+      );
+    });
   });
 
 });

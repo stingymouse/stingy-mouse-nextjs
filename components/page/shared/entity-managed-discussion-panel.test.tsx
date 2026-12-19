@@ -577,6 +577,12 @@ describe("EntityManagedDiscussionPanel & EntityDiscussionThread", () => {
     let failRatingSave = false;
     let failCommentCreate = false;
 
+    const autoInterestEvents: Array<{ entityId?: string }> = [];
+    const autoInterestListener = (event: Event) => {
+      autoInterestEvents.push((event as CustomEvent).detail);
+    };
+    window.addEventListener("entity-auto-interest", autoInterestListener);
+
     fetchBackendWithAuthMock.mockImplementation(async (path: string) => {
       if (path === "/comment/get/item-3") {
         return { data: [], totalCount: 0 };
@@ -716,6 +722,10 @@ describe("EntityManagedDiscussionPanel & EntityDiscussionThread", () => {
       );
     });
     expect(messageSuccessMock).toHaveBeenCalledWith(copy.messages.commentPosted);
+    await waitFor(() => {
+      expect(autoInterestEvents).toContainEqual({ entityId: "item-3" });
+    });
+    window.removeEventListener("entity-auto-interest", autoInterestListener);
 
     // 6. Rate immediately (commitRating) -> calls /rating/rate with rating = 9 (4.5 * 2)
     fireEvent.click(screen.getByTestId("rate-4-5"));

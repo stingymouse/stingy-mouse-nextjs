@@ -237,14 +237,14 @@ export const commonEs = {
     pageNote:
       "Esta página de Next utiliza las mismas rutas protegidas del backend que la antigua página de configuración de React, pero con una interfaz más ligera mientras completamos el editor completo de perfil.",
     watchTabs: {
-      news: "Noticias seguidas",
+      news: "Noticias que te interesan",
       item: "Artículos seguidos",
       brand: "Marcas seguidas",
       site: "Sitios seguidos",
     },
     fullTabs: {
       stats: "Estadísticas",
-      news: "Noticias seguidas",
+      news: "Noticias que te interesan",
       item: "Artículos seguidos",
       brand: "Marcas seguidas",
       site: "Sitios seguidos",
@@ -303,6 +303,10 @@ export const commonEs = {
       empty: "No se encontraron elementos.",
       noImage: "Sin imagen",
       loadErrorPrefix: "No pudimos cargar tu lista de seguimiento de",
+      newsLoadError: "No pudimos cargar las noticias que te interesan.",
+      uninterest: "No me interesa",
+      uninterestSuccess: "Quitado de las noticias que te interesan.",
+      uninterestError: "No pudimos quitar esa noticia de tus intereses.",
       manage: "Gestionar seguimiento",
       notification: "Alerta de precio",
       selected: "Seleccionado",
