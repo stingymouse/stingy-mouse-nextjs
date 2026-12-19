@@ -114,6 +114,17 @@ export function UserDirectMessagePanel({
       });
 
       setDirectMessages(unwrapBackendData(response) ?? []);
+
+      // Opening the conversation marks the partner's unread messages read
+      // (backend messaging redesign, stingy-mouse-backend #74). Fire-and-
+      // forget: a failure here must not break reading, and an older backend
+      // simply 404s the route.
+      void fetchBackendWithAuth("/user-message/read", {
+        method: "POST",
+        body: JSON.stringify({ id: userId }),
+      }).catch(() => {
+        // Read-state persistence is best-effort on open.
+      });
     } catch (error) {
       console.error(error);
       message.error(copy.loadError);
