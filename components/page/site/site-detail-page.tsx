@@ -1,5 +1,6 @@
 import { Button } from "antd";
 
+import { ItemCategoryManagementPanel } from "@/components/page/site/item-category-management-panel";
 import { SiteAnalyticsSection } from "@/components/page/site/site-analytics-section";
 import { SiteCategorySection } from "@/components/page/site/site-category-section";
 import { SiteDiscussionPanel } from "@/components/page/site/site-discussion-panel";
@@ -22,6 +23,7 @@ import {
   EntityExperienceBundle,
   EntityRecord,
   StatsRecord,
+  resolveEntityId,
   resolveEntityImages,
   resolveEntityTitle,
 } from "@/lib/stingy-mouse-api";
@@ -177,9 +179,28 @@ export function SiteDetailPage({
                           editorMode="modal"
                           editorClassName="basis-full"
                           dimTargetId={dimTargetId}
+                          extraEditorContent={
+                            <ItemCategoryManagementPanel
+                              siteId={entityId}
+                              categories={categories}
+                              selectedCategoryId={
+                                selectedCategory
+                                  ? resolveEntityId(selectedCategory)
+                                  : null
+                              }
+                            />
+                          }
                         />
                       ) : null}
                     </div>
+
+                    {entity?.no_sales_tax === true ? (
+                      <div className="mt-2">
+                        <span className="inline-flex items-center rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-200">
+                          No sales tax
+                        </span>
+                      </div>
+                    ) : null}
 
                     <div data-edit-dim={dimTargetId}>
                       <div className="mt-3">
