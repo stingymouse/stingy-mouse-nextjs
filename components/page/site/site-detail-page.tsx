@@ -12,6 +12,7 @@ import {
   readPublishedState,
 } from "@/components/page/shared/entity-detail-format";
 import { EntitySocialActions } from "@/components/page/shared/entity-social-actions";
+import { EntityProgramsSection } from "@/components/page/shared/entity-programs-section";
 import { EntityGoogleTrendCard } from "@/components/page/shared/entity-google-trend-card";
 import { EntityImageCarousel } from "@/components/page/shared/entity-image-carousel";
 import { EntityManagementPanel } from "@/components/page/shared/entity-management-panel";
@@ -194,13 +195,7 @@ export function SiteDetailPage({
                       ) : null}
                     </div>
 
-                    {entity?.no_sales_tax === true ? (
-                      <div className="mt-2">
-                        <span className="inline-flex items-center rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-200">
-                          No sales tax
-                        </span>
-                      </div>
-                    ) : null}
+                    <EntityProgramsSection entityId={entityId} entityType="site" />
 
                     <div data-edit-dim={dimTargetId}>
                       <div className="mt-3">

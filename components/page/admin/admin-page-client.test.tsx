@@ -939,6 +939,131 @@ describe("AdminPageClient", () => {
     });
   });
 
+  it("blocks program creation without a name or offering", async () => {
+    useAuthMock.mockReturnValue({
+      profile: { pkey: "mod-1", Permission: { type: "moderator" } },
+      loading: false,
+    });
+    fetchBackendWithAuthMock.mockImplementation(async (path: string) => {
+      if (path === "/program/list") {
+        return { data: [] };
+      }
+      return { data: {} };
+    });
+
+    render(<AdminPageClient initialTab="programs" />);
+
+    await waitFor(() => {
+      expect(screen.getByText("No programs yet.")).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Create program" }));
+    expect(messageErrorMock).toHaveBeenCalledWith(
+      "Program name and offering are required.",
+    );
+    expect(fetchBackendWithAuthMock).not.toHaveBeenCalledWith(
+      "/program/create",
+      expect.anything(),
+    );
+  });
+
+  it("manages programs in the programs tab", async () => {
+    useAuthMock.mockReturnValue({
+      profile: { pkey: "mod-1", Permission: { type: "moderator" } },
+      loading: false,
+    });
+
+    fetchBackendWithAuthMock.mockImplementation(async (path: string) => {
+      if (path === "/program/list") {
+        return {
+          data: [
+            {
+              pkey: "prog-1",
+              name: "Tax Pay Card",
+              type: "credit_card",
+              entity_id: "site-1",
+              entity_type: "s",
+              offering_name: "BHPhoto",
+              active: true,
+            },
+            {
+              pkey: "prog-2",
+              name: "Costco Access",
+              type: "membership",
+              entity_id: "site-2",
+              entity_type: "s",
+              offering_name: "Costco",
+              active: false,
+            },
+          ],
+        };
+      }
+      if (path === "/brand/list") {
+        return { data: [{ pkey: "brand-1", name: "Nike" }] };
+      }
+      if (path === "/site/list") {
+        return {
+          data: [
+            { pkey: "site-1", name: "BHPhoto" },
+            { pkey: "site-2", name: "Costco" },
+          ],
+        };
+      }
+      return { data: { ok: true } };
+    });
+
+    render(<AdminPageClient initialTab="programs" />);
+
+    await waitFor(() => {
+      expect(screen.getByText("Tax Pay Card")).toBeInTheDocument();
+      expect(screen.getByText("Costco Access")).toBeInTheDocument();
+    });
+    expect(screen.getByText("credit card")).toBeInTheDocument();
+    expect(screen.getByText("membership")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "BHPhoto" })).toHaveAttribute(
+      "href",
+      "/site-detail/site-1",
+    );
+
+    // Activate the inactive program
+    const switches = screen.getAllByRole("switch");
+    act(() => {
+      fireEvent.click(switches[1]);
+    });
+    await waitFor(() => {
+      expect(fetchBackendWithAuthMock).toHaveBeenCalledWith("/program/prog-2", {
+        method: "PUT",
+        body: JSON.stringify({ active: true }),
+      });
+      expect(messageSuccessMock).toHaveBeenCalledWith("Program activated.");
+    });
+
+    // Create a new program for a brand
+    fireEvent.change(screen.getByRole("textbox", { name: "Program name" }), {
+      target: { value: "5% Back Card" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Program offering" }));
+    fireEvent.click(screen.getByRole("button", { name: "Create program" }));
+    await waitFor(() => {
+      expect(fetchBackendWithAuthMock).toHaveBeenCalledWith("/program/create", {
+        method: "POST",
+        body: expect.stringContaining('"name":"5% Back Card"'),
+      });
+      expect(messageSuccessMock).toHaveBeenCalledWith("Program created.");
+    });
+
+    // Delete the first program
+    act(() => {
+      fireEvent.click(screen.getAllByRole("button", { name: "confirm" })[0]);
+    });
+    await waitFor(() => {
+      expect(fetchBackendWithAuthMock).toHaveBeenCalledWith("/program/prog-1", {
+        method: "DELETE",
+      });
+      expect(messageSuccessMock).toHaveBeenCalledWith("Program deleted.");
+    });
+  });
+
   it("lists brands and sites for admins and deletes through the cascade endpoints", async () => {
     useAuthMock.mockReturnValue({
       profile: { pkey: "admin-1", Permission: { type: "admin" } },
