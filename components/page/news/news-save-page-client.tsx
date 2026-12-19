@@ -80,6 +80,8 @@ type NewsFormValues = {
   condition: string;
   buying_condition?: string[];
   YMMV?: boolean;
+  bulk_deal?: boolean;
+  bulk_quantity?: string;
   timed?: boolean;
   start_time?: string;
   end_time?: string;
@@ -274,6 +276,10 @@ function buildPreviewNewsEntity({
     formal_shipping: parseOptionalNumber(values.formal_shipping),
     link: sanitizeString(values.link) || null,
     YMMV: Boolean(values.YMMV),
+    bulk_deal: Boolean(values.bulk_deal),
+    bulk_quantity: values.bulk_deal
+      ? parseOptionalNumber(values.bulk_quantity)
+      : null,
     expired: false,
     buying_condition: selectedBuyingConditions,
     created_at: toIsoDateTime(values.start_time) ?? now,
@@ -425,6 +431,8 @@ export function NewsSavePageClient({
       rating: 4,
       incentive_amount: "0",
       YMMV: false,
+      bulk_deal: false,
+      bulk_quantity: "",
       timed: false,
       buying_condition: [],
     });
@@ -467,6 +475,8 @@ export function NewsSavePageClient({
           condition: initialDraft.condition,
           buying_condition: initialDraft.buying_condition ?? [],
           YMMV: initialDraft.YMMV ?? false,
+          bulk_deal: initialDraft.bulk_deal ?? false,
+          bulk_quantity: initialDraft.bulk_quantity ?? "",
           timed: initialDraft.timed ?? false,
           start_time: initialDraft.start_time,
           end_time: initialDraft.end_time,
@@ -578,6 +588,8 @@ export function NewsSavePageClient({
             condition: readString(condition, ["pkey"]) ?? undefined,
             buying_condition: readStringArray(detail, "buying_condition"),
             YMMV: readBooleanLike(detail, "YMMV"),
+            bulk_deal: readBooleanLike(detail, "bulk_deal"),
+            bulk_quantity: String(readNumberLike(detail, ["bulk_quantity"]) ?? ""),
             timed: Boolean(readString(detail, ["start_time"]) || readString(detail, ["end_time"])),
             start_time: toDateTimeLocalValue(readString(detail, ["start_time"])),
             end_time: toDateTimeLocalValue(readString(detail, ["end_time"])),
@@ -841,6 +853,10 @@ export function NewsSavePageClient({
         incentiveAmount: parseOptionalNumber(values.incentive_amount) ?? 0,
         incentiveInfo: sanitizeString(values.incentive_info),
         YMMV: Boolean(values.YMMV),
+        bulk_deal: Boolean(values.bulk_deal),
+        bulk_quantity: values.bulk_deal
+          ? parseOptionalNumber(values.bulk_quantity)
+          : null,
         description: normalizedDescription,
         buying_condition: values.buying_condition ?? [],
         link: normalizedLink,
@@ -1022,6 +1038,9 @@ export function NewsSavePageClient({
               linkInvalid={messages.validation.linkInvalid}
               priceLabel={messages.fields.priceLabel}
               priceRequired={messages.validation.priceRequired}
+              bulkDealLabel={messages.fields.bulkDealLabel}
+              bulkQuantityLabel={messages.fields.bulkQuantityLabel}
+              bulkQuantityRequired={messages.validation.bulkQuantityRequired}
               shippingLabel={messages.fields.shippingLabel}
               shippingRequired={messages.validation.shippingRequired}
               formalPriceLabel={messages.fields.formalPriceLabel}

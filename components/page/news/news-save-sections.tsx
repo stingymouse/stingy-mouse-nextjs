@@ -34,6 +34,9 @@ type NewsBasicsSectionProps = {
   shippingRequired: string;
   formalPriceLabel: string;
   formalShippingLabel: string;
+  bulkDealLabel: string;
+  bulkQuantityLabel: string;
+  bulkQuantityRequired: string;
   currentRating: number | undefined;
   onRatingChange: (value: number) => void;
   sectionTitle: string;
@@ -128,6 +131,9 @@ export function NewsBasicsSection({
   shippingRequired,
   formalPriceLabel,
   formalShippingLabel,
+  bulkDealLabel,
+  bulkQuantityLabel,
+  bulkQuantityRequired,
   currentRating,
   onRatingChange,
   sectionTitle,
@@ -189,6 +195,26 @@ export function NewsBasicsSection({
         rules={[{ required: true, message: priceRequired }]}
       >
         <Input size="large" prefix="$" inputMode="decimal" />
+      </Form.Item>
+
+      <Form.Item name="bulk_deal" valuePropName="checked">
+        <Checkbox>{bulkDealLabel}</Checkbox>
+      </Form.Item>
+      <Form.Item
+        noStyle
+        shouldUpdate={(prev, cur) => prev.bulk_deal !== cur.bulk_deal}
+      >
+        {({ getFieldValue }) =>
+          getFieldValue("bulk_deal") ? (
+            <Form.Item
+              name="bulk_quantity"
+              label={bulkQuantityLabel}
+              rules={[{ required: true, message: bulkQuantityRequired }]}
+            >
+              <Input size="large" inputMode="numeric" />
+            </Form.Item>
+          ) : null
+        }
       </Form.Item>
 
       <Form.Item

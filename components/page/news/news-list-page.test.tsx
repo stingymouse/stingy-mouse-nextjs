@@ -12,7 +12,13 @@ describe("NewsListPage", () => {
     render(
       <NewsListPage
         items={[
-          { id: "remote", title: "Article with a remote thumbnail", media: [remoteImage] },
+          {
+            id: "remote",
+            title: "Article with a remote thumbnail",
+            media: [remoteImage],
+            bulk_deal: true,
+            bulk_quantity: 5,
+          },
           { id: "invalid", title: "Article with an invalid thumbnail", media: ["not a URL"] },
         ]}
         page={1}

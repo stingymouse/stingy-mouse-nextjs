@@ -7,6 +7,7 @@ import { MouseRatingDisplay } from "@/components/page/shared/mouse-rating-displa
 import { PageIntro } from "@/components/page/shared/page-intro";
 import { PaginationBar } from "@/components/page/shared/pagination-bar";
 import { getAppMessages } from "@/i18n/get-app-messages";
+import { getNewsDetailMessages } from "@/i18n/get-news-detail-messages";
 import { getIntlLocale, type SupportedLocale } from "@/i18n/locale";
 import { buildLegacyListPath } from "@/lib/legacy-route";
 import {
@@ -110,6 +111,7 @@ export function NewsListPage({
   const appMessages = getAppMessages(locale);
   const listingMessages = appMessages.listing;
   const searchMessages = appMessages.search;
+  const newsDetailMessages = getNewsDetailMessages(locale);
   const activeSort =
     config.sortOptions.find((option) => option.value === sort) ?? config.sortOptions[0];
   const totalPages =
@@ -292,6 +294,13 @@ export function NewsListPage({
                   <div className="sm-numeral relative flex flex-col items-start gap-1 text-sm lg:items-end">
                     {price ? (
                       <span className="font-bold text-[var(--sm-text)]">{price}</span>
+                    ) : null}
+                    {item.bulk_deal && typeof item.bulk_quantity === "number" ? (
+                      <span className="text-xs text-[var(--sm-text-muted)]">
+                        {newsDetailMessages.page.buyQuantityHint(
+                          item.bulk_quantity,
+                        )}
+                      </span>
                     ) : null}
                     {shipping ? (
                       <span className="text-xs text-[var(--sm-text-muted)]">

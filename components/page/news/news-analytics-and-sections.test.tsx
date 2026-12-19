@@ -2,8 +2,15 @@ import React from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { pushMock, capturedCharts, capturedFormRules, capturedSelectProps } = vi.hoisted(() => ({
+const {
+  pushMock,
+  capturedCharts,
+  capturedFormRules,
+  capturedFormValues,
+  capturedSelectProps,
+} = vi.hoisted(() => ({
   pushMock: vi.fn(),
+  capturedFormValues: new Map<string, unknown>(),
   capturedCharts: [] as Array<{
     option: Record<string, unknown> | null;
     emptyMessage?: string;
@@ -153,15 +160,23 @@ vi.mock("antd", () => {
       message?: string;
       validator?: (_rule: unknown, value: string | undefined) => Promise<void>;
     }>;
-    children?: React.ReactNode;
+    children?:
+      | React.ReactNode
+      | ((args: { getFieldValue: (key: string) => unknown }) => React.ReactNode);
   }) => {
     if (name && rules) {
       capturedFormRules.set(name, rules);
     }
+    const resolvedChildren =
+      typeof children === "function"
+        ? children({
+            getFieldValue: (key: string) => capturedFormValues.get(key),
+          })
+        : children;
     return (
       <div data-form-item={name ?? ""}>
         {label ? <div data-form-label={name ?? ""}>{label}</div> : null}
-        {children}
+        {resolvedChildren}
       </div>
     );
   };
@@ -450,6 +465,7 @@ describe("NewsAnalyticsSection", () => {
 describe("news-save-sections", () => {
   beforeEach(() => {
     capturedFormRules.clear();
+    capturedFormValues.clear();
     capturedSelectProps.clear();
   });
 
@@ -471,6 +487,9 @@ describe("news-save-sections", () => {
       shippingRequired: "Shipping is required",
       formalPriceLabel: "Regular Price",
       formalShippingLabel: "Regular Shipping",
+      bulkDealLabel: "Bulk deal (price per unit)",
+      bulkQuantityLabel: "Minimum quantity",
+      bulkQuantityRequired: "Quantity is required",
       currentRating: undefined,
       onRatingChange,
       sectionTitle: "Basics",
@@ -491,6 +510,51 @@ describe("news-save-sections", () => {
 
     rerender(<NewsBasicsSection {...baseProps} isEditing currentRating={3} />);
     expect(screen.queryByTestId("mouse-rating-input")).not.toBeInTheDocument();
+  });
+
+  it("shows the bulk quantity field only when the bulk deal checkbox is on", () => {
+    const onRatingChange = vi.fn();
+    const bulkProps = {
+      titleLabel: "Deal Title",
+      titlePlaceholder: "Enter deal title",
+      titleRequired: "Title is required",
+      ratingLabel: "Rating",
+      ratingRequired: "Rating is required",
+      linkLabel: "Deal URL",
+      linkPlaceholder: "https://example.com",
+      linkRequired: "URL is required",
+      linkInvalid: "Invalid URL",
+      priceLabel: "Price",
+      priceRequired: "Price is required",
+      shippingLabel: "Shipping",
+      shippingRequired: "Shipping is required",
+      formalPriceLabel: "Regular Price",
+      formalShippingLabel: "Regular Shipping",
+      bulkDealLabel: "Bulk deal (price per unit)",
+      bulkQuantityLabel: "Minimum quantity",
+      bulkQuantityRequired: "Quantity is required",
+      currentRating: undefined,
+      onRatingChange,
+      sectionTitle: "Basics",
+    };
+
+    capturedFormValues.set("bulk_deal", false);
+    const { rerender } = render(
+      <NewsBasicsSection {...bulkProps} isEditing={false} />,
+    );
+
+    expect(
+      screen.getByText("Bulk deal (price per unit)"),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Minimum quantity")).not.toBeInTheDocument();
+
+    capturedFormValues.set("bulk_deal", true);
+    rerender(<NewsBasicsSection {...bulkProps} isEditing={false} />);
+
+    expect(screen.getByText("Minimum quantity")).toBeInTheDocument();
+    const quantityRules = capturedFormRules.get("bulk_quantity");
+    expect(quantityRules?.[0]?.required).toBe(true);
+    expect(quantityRules?.[0]?.message).toBe("Quantity is required");
   });
 
   it("renders NewsAssociationsSection with links, loading states, and search callbacks", () => {

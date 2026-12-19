@@ -9,6 +9,10 @@ export const newsDetailZhHant = {
     noMetricValue: "N/A",
     noImage: "沒有圖片",
     freeShipping: "免運費",
+    pricePerUnitLabel: "單價",
+    buyQuantityHint(count: number) {
+      return `買滿 ${count} 件享此價`;
+    },
     shippingLabel(shipping: string) {
       return `另加運費 ${shipping}`;
     },

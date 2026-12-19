@@ -5,6 +5,7 @@ import * as React from "react";
 import { useAuth } from "@/components/providers/auth-provider";
 import { useLocale } from "@/components/providers/locale-provider";
 import { getCommonMessages } from "@/i18n/get-common-messages";
+import { getNewsDetailMessages } from "@/i18n/get-news-detail-messages";
 import {
   fetchBackendWithAuth,
   unwrapBackendData,
@@ -47,6 +48,8 @@ type NewsRow = {
   shipping: number | null;
   incentive_amount: number | null;
   created_at: string | null;
+  bulk_deal?: boolean | null;
+  bulk_quantity?: number | null;
 };
 
 const COMPARISON_SYMBOLS: Record<string, string> = {
@@ -81,6 +84,7 @@ export function UserWatchlistPageClient() {
   const auth = useAuth();
   const { locale } = useLocale();
   const common = getCommonMessages(locale);
+  const newsDetailMessages = getNewsDetailMessages(locale);
   const messages = common.watchlistPage;
   const watchListMessages = common.settings.watchList;
 
@@ -220,6 +224,7 @@ export function UserWatchlistPageClient() {
             priceLabel={messages.colPrice}
             postedLabel={messages.colPosted}
             locale={locale}
+            buyQuantityHint={newsDetailMessages.page.buyQuantityHint}
             afterTable={
               <div className="mt-6">
                 <ModernChartSurface

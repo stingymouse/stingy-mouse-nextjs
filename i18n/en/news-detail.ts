@@ -9,6 +9,10 @@ export const newsDetailEn = {
     noMetricValue: "N/A",
     noImage: "No image",
     freeShipping: "Free shipping",
+    pricePerUnitLabel: "Price per unit",
+    buyQuantityHint(count: number) {
+      return `Buy ${count}+`;
+    },
     shippingLabel(shipping: string) {
       return `+ ${shipping} shipping`;
     },

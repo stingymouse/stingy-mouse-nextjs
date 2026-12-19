@@ -118,6 +118,8 @@ export type WatchNewsEntry = {
   shipping: number | null;
   incentive_amount: number | null;
   created_at: string | null;
+  bulk_deal?: boolean | null;
+  bulk_quantity?: number | null;
 };
 
 export function WatchNewsSection({
@@ -131,6 +133,7 @@ export function WatchNewsSection({
   priceLabel,
   postedLabel,
   locale,
+  buyQuantityHint,
   afterTable,
 }: {
   headingTag?: "h2" | "h3";
@@ -143,6 +146,7 @@ export function WatchNewsSection({
   priceLabel: string;
   postedLabel: string;
   locale: string;
+  buyQuantityHint?: (count: number) => string;
   afterTable?: React.ReactNode;
 }) {
   const Heading = headingTag;
@@ -192,6 +196,13 @@ export function WatchNewsSection({
                   </td>
                   <td className="py-2 pr-3 text-slate-700">
                     ${effectivePrice(entry).toFixed(2)}
+                    {entry.bulk_deal &&
+                    typeof entry.bulk_quantity === "number" &&
+                    buyQuantityHint ? (
+                      <span className="ml-1 text-xs text-slate-500">
+                        {buyQuantityHint(entry.bulk_quantity)}
+                      </span>
+                    ) : null}
                   </td>
                   <td className="py-2 text-slate-500">
                     {formatDate(entry.created_at, locale)}

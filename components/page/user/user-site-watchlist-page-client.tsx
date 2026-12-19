@@ -6,6 +6,7 @@ import { SiteNotificationPanel } from "@/components/page/shared/site-notificatio
 import { useAuth } from "@/components/providers/auth-provider";
 import { useLocale } from "@/components/providers/locale-provider";
 import { getCommonMessages } from "@/i18n/get-common-messages";
+import { getNewsDetailMessages } from "@/i18n/get-news-detail-messages";
 import { getSiteRecentNews, type EntityRecord } from "@/lib/stingy-mouse-api";
 import {
   WatchListBadges,
@@ -34,6 +35,8 @@ type SiteNewsRow = {
   shipping: number | null;
   incentive_amount: number | null;
   created_at: string | null;
+  bulk_deal?: boolean | null;
+  bulk_quantity?: number | null;
 };
 
 function readRecordString(record: EntityRecord, key: string): string | null {
@@ -59,6 +62,9 @@ function toSiteNewsRow(record: EntityRecord): SiteNewsRow | null {
     shipping: readRecordNumber(record, "shipping"),
     incentive_amount: readRecordNumber(record, "incentive_amount"),
     created_at: readRecordString(record, "created_at"),
+    bulk_deal:
+      typeof record.bulk_deal === "boolean" ? record.bulk_deal : null,
+    bulk_quantity: readRecordNumber(record, "bulk_quantity"),
   };
 }
 
@@ -79,6 +85,7 @@ export function UserSiteWatchlistPageClient() {
   const auth = useAuth();
   const { locale } = useLocale();
   const common = getCommonMessages(locale);
+  const newsDetailMessages = getNewsDetailMessages(locale);
   const messages = common.siteWatch;
 
   const { rows, loadError, selectedPkey, setSelectedPkey } = useWatchlistRows(
@@ -180,6 +187,7 @@ export function UserSiteWatchlistPageClient() {
                 priceLabel={messages.colPrice}
                 postedLabel={messages.colPosted}
                 locale={locale}
+                buyQuantityHint={newsDetailMessages.page.buyQuantityHint}
               />
             </div>
           </>
