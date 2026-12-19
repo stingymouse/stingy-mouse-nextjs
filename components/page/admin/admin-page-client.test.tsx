@@ -819,9 +819,19 @@ describe("AdminPageClient", () => {
                 published: true,
                 created_at: "2026-05-18T12:00:00.000Z",
               },
+              {
+                pkey: "e-1",
+                type: "event",
+                name: "Launch Party",
+                published: true,
+                created_at: "2026-05-17T12:00:00.000Z",
+              },
             ],
-            totalCount: 3,
+            totalCount: 4,
           };
+        }
+        if (path === "/entity-admin/history/i-1") {
+          return { data: [] };
         }
         if (path.startsWith("/entity-admin/history/")) {
           return {
@@ -853,14 +863,23 @@ describe("AdminPageClient", () => {
       expect(screen.getByText("Deal One")).toBeInTheDocument();
       expect(screen.getByText("Mouse")).toBeInTheDocument();
       expect(screen.getByText("Sony")).toBeInTheDocument();
+      expect(screen.getByText("Launch Party")).toBeInTheDocument();
     });
     expect(screen.getAllByText("Published").length).toBeGreaterThanOrEqual(2);
     expect(screen.getByText("Unpublished")).toBeInTheDocument();
 
-    // Brand rows delete, news/item rows archive, through existing admin endpoints
+    // News rows archive and brand rows delete through existing admin endpoints
     const confirmButtons = screen.getAllByRole("button", { name: "confirm" });
     act(() => {
-      fireEvent.click(confirmButtons[2]);
+      fireEvent.click(confirmButtons[0]);
+    });
+    await waitFor(() => {
+      expect(fetchBackendWithAuthMock).toHaveBeenCalledWith("/admin/archive-news/n-1", { method: "POST" });
+      expect(messageSuccessMock).toHaveBeenCalledWith("Entity archived.");
+    });
+
+    act(() => {
+      fireEvent.click(screen.getAllByRole("button", { name: "confirm" })[2]);
     });
     await waitFor(() => {
       expect(fetchBackendWithAuthMock).toHaveBeenCalledWith("/admin/delete-brand/b-1", { method: "POST" });
@@ -877,6 +896,14 @@ describe("AdminPageClient", () => {
     expect(screen.getByRole("dialog")).toHaveTextContent("published");
     fireEvent.click(screen.getByRole("button", { name: "close-modal" }));
 
+    // A second entity with no history shows the empty state
+    fireEvent.click(screen.getAllByRole("button", { name: "History" })[1]);
+    await waitFor(() => {
+      expect(fetchBackendWithAuthMock).toHaveBeenCalledWith("/entity-admin/history/i-1");
+      expect(screen.getByText("No history recorded yet.")).toBeInTheDocument();
+    });
+    fireEvent.click(screen.getByRole("button", { name: "close-modal" }));
+
     // Type filter reloads through the unified list endpoint
     fireEvent.click(screen.getByRole("button", { name: "Filter entities by type" }));
     await waitFor(() => {
@@ -887,6 +914,28 @@ describe("AdminPageClient", () => {
         }),
       );
       expect(screen.getByText("Filtered Deal")).toBeInTheDocument();
+    });
+
+    // Name filter sends the search term to the unified endpoint
+    fireEvent.change(screen.getByRole("textbox", { name: "Filter entities by name" }), {
+      target: { value: "deal" },
+    });
+    await waitFor(() => {
+      expect(fetchBackendWithAuthMock).toHaveBeenCalledWith(
+        "/entity-admin/list",
+        expect.objectContaining({
+          body: expect.stringContaining('"name":"deal"'),
+        }),
+      );
+    });
+
+    // A failing reload surfaces the load-error toast
+    fetchBackendWithAuthMock.mockRejectedValueOnce(new Error("offline"));
+    fireEvent.change(screen.getByRole("textbox", { name: "Filter entities by name" }), {
+      target: { value: "deals" },
+    });
+    await waitFor(() => {
+      expect(messageErrorMock).toHaveBeenCalledWith("We couldn't load entities.");
     });
   });
 

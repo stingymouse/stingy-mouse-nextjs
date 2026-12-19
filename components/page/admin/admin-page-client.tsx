@@ -79,6 +79,15 @@ function formatDate(value: unknown) {
   }).format(date);
 }
 
+function renderPublishedTag(record: Record<string, unknown>) {
+  const published = record.published === true;
+  return (
+    <Tag color={published ? "green" : "orange"}>
+      {published ? "Published" : "Unpublished"}
+    </Tag>
+  );
+}
+
 const ENTITY_PAGE_SIZE = 10;
 
 export function AdminPageClient({ initialTab }: AdminPageClientProps) {
@@ -456,6 +465,22 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
       site: "/site-detail",
     };
 
+    const renderFilterSelect = (
+      ariaLabel: string,
+      value: string,
+      onSelect: (next: string) => void,
+      options: Array<{ value: string; label: string }>,
+      width: string,
+    ) => (
+      <Select
+        aria-label={ariaLabel}
+        value={value}
+        onChange={onSelect}
+        options={options}
+        className={width}
+      />
+    );
+
     return (
       <div className="space-y-4">
         <div className="flex flex-wrap gap-3">
@@ -470,37 +495,37 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
             }}
             className="!w-56"
           />
-          <Select
-            aria-label="Filter entities by type"
-            value={entityTypeFilter}
-            onChange={(value: string) => {
+          {renderFilterSelect(
+            "Filter entities by type",
+            entityTypeFilter,
+            (value) => {
               setEntityPage(1);
               setEntityTypeFilter(value);
-            }}
-            options={[
+            },
+            [
               { value: "all", label: "All types" },
               { value: "news", label: "News" },
               { value: "item", label: "Items" },
               { value: "brand", label: "Brands" },
               { value: "site", label: "Sites" },
               { value: "event", label: "Events" },
-            ]}
-            className="!w-40"
-          />
-          <Select
-            aria-label="Filter entities by status"
-            value={entityStatusFilter}
-            onChange={(value: string) => {
+            ],
+            "!w-40",
+          )}
+          {renderFilterSelect(
+            "Filter entities by status",
+            entityStatusFilter,
+            (value) => {
               setEntityPage(1);
               setEntityStatusFilter(value);
-            }}
-            options={[
+            },
+            [
               { value: "all", label: "All statuses" },
               { value: "published", label: "Published" },
               { value: "unpublished", label: "Unpublished" },
-            ]}
-            className="!w-44"
-          />
+            ],
+            "!w-44",
+          )}
         </div>
 
         <Table<Record<string, unknown>>
@@ -543,14 +568,7 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
             },
             {
               title: "Status",
-              render: (_, record) => {
-                const published = record.published === true;
-                return (
-                  <Tag color={published ? "green" : "orange"}>
-                    {published ? "Published" : "Unpublished"}
-                  </Tag>
-                );
-              },
+              render: (_, record) => renderPublishedTag(record),
             },
             {
               title: "Created",
@@ -700,14 +718,7 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
             },
             {
               title: "Status",
-              render: (_, record) => {
-                const published = record.published === true;
-                return (
-                  <Tag color={published ? "green" : "orange"}>
-                    {published ? "Published" : "Unpublished"}
-                  </Tag>
-                );
-              },
+              render: (_, record) => renderPublishedTag(record),
             },
             {
               title: "Created",
