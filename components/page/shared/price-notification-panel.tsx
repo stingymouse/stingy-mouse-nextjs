@@ -20,9 +20,15 @@ import {
   unwrapBackendData,
 } from "@/lib/auth-backend-client";
 import type { EntityRecord } from "@/lib/stingy-mouse-api";
-import { readNumber } from "@/components/page/shared/entity-detail-format";
+import {
+  readBooleanLike,
+  readNumber,
+  readStringArray,
+  readTrimmedString,
+} from "@/components/page/shared/entity-detail-format";
+import type { NotificationDeliveryMessages } from "@/components/page/shared/notification-messages";
 
-type PriceNotificationMessages = {
+type PriceNotificationMessages = NotificationDeliveryMessages & {
   enablePriceNotifications: string;
   criteria: string;
   anyPriceChange: string;
@@ -39,19 +45,6 @@ type PriceNotificationMessages = {
   comparisonEq: string;
   comparisonLt: string;
   comparisonGt: string;
-  deliverFrequency: string;
-  frequencyNow: string;
-  frequencyDay: string;
-  frequencyWeek: string;
-  notificationMethod: string;
-  email: string;
-  text: string;
-  textUnavailable: string;
-  save: string;
-  cancel: string;
-  alertSaved: string;
-  alertLoadError: string;
-  alertSaveError: string;
   invalidNumber: string;
   notificationIntro: string;
 };
@@ -101,27 +94,6 @@ const defaultNotificationFormValues: NotificationFormValues = {
 
 function asRecord(value: unknown): EntityRecord | null {
   return typeof value === "object" && value ? (value as EntityRecord) : null;
-}
-
-function readTrimmedString(record: EntityRecord | null, key: string) {
-  const value = record?.[key];
-  return typeof value === "string" && value.trim() ? value.trim() : null;
-}
-
-function readBooleanLike(value: unknown) {
-  return value === true || value === 1 || value === "1";
-}
-
-function readStringArray(record: EntityRecord | null, key: string) {
-  const value = record?.[key];
-  if (!Array.isArray(value)) {
-    return [] as string[];
-  }
-
-  return value.filter(
-    (entry): entry is string =>
-      typeof entry === "string" && entry.trim().length > 0,
-  );
 }
 
 function buildNotificationFormValues(
