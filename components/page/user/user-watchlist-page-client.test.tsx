@@ -75,6 +75,8 @@ const NEWS = [
     shipping: 10,
     incentive_amount: 5,
     created_at: "2026-06-02T00:00:00Z",
+    bulk_deal: true,
+    bulk_quantity: 5,
   },
   {
     pkey: "news-1",

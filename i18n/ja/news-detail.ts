@@ -9,6 +9,13 @@ export const newsDetailJa = {
     noMetricValue: "N/A",
     noImage: "画像なし",
     freeShipping: "送料無料",
+    pricePerUnitLabel: "1個あたり価格",
+    buyQuantityHint(count: number) {
+      return `${count}個以上購入で適用`;
+    },
+    occupationEligible(name: string) {
+      return `対象：${name}`;
+    },
     shippingLabel(shipping: string) {
       return `+ 送料 ${shipping}`;
     },

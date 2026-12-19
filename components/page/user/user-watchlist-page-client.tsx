@@ -1,11 +1,11 @@
 "use client";
 
 import * as React from "react";
-import Link from "next/link";
 
 import { useAuth } from "@/components/providers/auth-provider";
 import { useLocale } from "@/components/providers/locale-provider";
 import { getCommonMessages } from "@/i18n/get-common-messages";
+import { getNewsDetailMessages } from "@/i18n/get-news-detail-messages";
 import {
   fetchBackendWithAuth,
   unwrapBackendData,
@@ -14,6 +14,20 @@ import {
   ModernChartSurface,
   type ModernChartLineOption,
 } from "@/components/charts/modern-chart-surface";
+import {
+  effectivePrice,
+  formatDate,
+} from "@/components/page/shared/watchlist-format";
+import {
+  WatchListBadges,
+  WatchlistShell,
+  WatchlistSignIn,
+  WatchNewsSection,
+} from "@/components/page/user/watchlist-page-parts";
+import {
+  useRecentNewsRows,
+  useWatchlistRows,
+} from "@/components/page/user/use-watchlist-data";
 
 type WatchRow = {
   pkey: string;
@@ -34,6 +48,8 @@ type NewsRow = {
   shipping: number | null;
   incentive_amount: number | null;
   created_at: string | null;
+  bulk_deal?: boolean | null;
+  bulk_quantity?: number | null;
 };
 
 const COMPARISON_SYMBOLS: Record<string, string> = {
@@ -44,86 +60,38 @@ const COMPARISON_SYMBOLS: Record<string, string> = {
   gte: "≥",
 };
 
-function effectivePrice(news: NewsRow): number {
-  return (
-    (news.price ?? 0) + (news.shipping ?? 0) - (news.incentive_amount ?? 0)
-  );
+const PRICING_NOTIFICATION_ENDPOINT = "/user/pricing-notification/get";
+
+function selectFirstWatchedItem(rows: WatchRow[]): string | null {
+  return rows.find((row) => row.item_id)?.pkey ?? null;
 }
 
-function formatDate(value: string | null, locale: string): string {
-  if (!value) {
-    return "—";
-  }
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) {
-    return "—";
-  }
-  return new Intl.DateTimeFormat(locale, {
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-  }).format(date);
+async function loadItemNews(itemId: string): Promise<NewsRow[]> {
+  const response = await fetchBackendWithAuth<{
+    data?: { News?: NewsRow[] } | null;
+  }>(`/news/analysis/${encodeURIComponent(itemId)}`);
+  const data = unwrapBackendData<{ News?: NewsRow[] } | null>(response);
+  return (data?.News ?? [])
+    .slice()
+    .sort(
+      (a, b) =>
+        new Date(b.created_at ?? 0).getTime() -
+        new Date(a.created_at ?? 0).getTime(),
+    );
 }
 
 export function UserWatchlistPageClient() {
   const auth = useAuth();
   const { locale } = useLocale();
   const common = getCommonMessages(locale);
+  const newsDetailMessages = getNewsDetailMessages(locale);
   const messages = common.watchlistPage;
   const watchListMessages = common.settings.watchList;
 
-  const [rows, setRows] = React.useState<WatchRow[] | null>(null);
-  const [loadError, setLoadError] = React.useState(false);
-  const [selectedPkey, setSelectedPkey] = React.useState<string | null>(null);
-  const [news, setNews] = React.useState<NewsRow[] | null>(null);
-
-  React.useEffect(() => {
-    let cancelled = false;
-    // Defer through a timeout so no state update runs synchronously in the
-    // effect body (repo-wide pattern; also clears stale rows promptly on
-    // sign-out instead of leaking the previous session's list).
-    const timeoutId = window.setTimeout(() => {
-      if (!auth.profile) {
-        setRows(null);
-        setLoadError(false);
-        return;
-      }
-
-      fetchBackendWithAuth<{ data?: WatchRow[] | WatchRow | null }>(
-        "/user/pricing-notification/get",
-        { method: "POST", body: JSON.stringify({}) },
-      )
-        .then((response) => {
-          if (cancelled) {
-            return;
-          }
-          const data = unwrapBackendData<WatchRow[] | WatchRow | null>(
-            response,
-          );
-          const list = Array.isArray(data) ? data : data ? [data] : [];
-          setRows(list);
-          setLoadError(false);
-          setSelectedPkey((current) =>
-            current && list.some((row) => row.pkey === current)
-              ? current
-              : (list.find((row) => row.item_id)?.pkey ?? null),
-          );
-        })
-        .catch((error) => {
-          if (cancelled) {
-            return;
-          }
-          console.error(error);
-          setRows([]);
-          setLoadError(true);
-        });
-    }, 0);
-
-    return () => {
-      cancelled = true;
-      window.clearTimeout(timeoutId);
-    };
-  }, [auth.profile]);
+  const { rows, loadError, selectedPkey, setSelectedPkey } = useWatchlistRows(
+    PRICING_NOTIFICATION_ENDPOINT,
+    selectFirstWatchedItem,
+  );
 
   const selectedRow = React.useMemo(
     () => rows?.find((row) => row.pkey === selectedPkey) ?? null,
@@ -131,49 +99,7 @@ export function UserWatchlistPageClient() {
   );
   const selectedItemId = selectedRow?.item_id ?? null;
 
-  React.useEffect(() => {
-    let cancelled = false;
-    // Deferred like the list effect: no synchronous setState in the body.
-    const timeoutId = window.setTimeout(() => {
-      if (!selectedItemId) {
-        setNews(null);
-        return;
-      }
-
-      setNews(null);
-      fetchBackendWithAuth<{ data?: { News?: NewsRow[] } | null }>(
-        `/news/analysis/${encodeURIComponent(selectedItemId)}`,
-      )
-        .then((response) => {
-          if (cancelled) {
-            return;
-          }
-          const data = unwrapBackendData<{ News?: NewsRow[] } | null>(
-            response,
-          );
-          const list = (data?.News ?? [])
-            .slice()
-            .sort(
-              (a, b) =>
-                new Date(b.created_at ?? 0).getTime() -
-                new Date(a.created_at ?? 0).getTime(),
-            );
-          setNews(list);
-        })
-        .catch((error) => {
-          if (cancelled) {
-            return;
-          }
-          console.error(error);
-          setNews([]);
-        });
-    }, 0);
-
-    return () => {
-      cancelled = true;
-      window.clearTimeout(timeoutId);
-    };
-  }, [selectedItemId]);
+  const news = useRecentNewsRows(selectedItemId, loadItemNews);
 
   // news arrives newest-first; the chart reads oldest → newest.
   // Plain computation (no manual memo) — React Compiler memoizes as needed.
@@ -234,46 +160,27 @@ export function UserWatchlistPageClient() {
 
   if (!auth.profile) {
     return (
-      <main
-        data-component="UserWatchlistPage"
-        className="mx-auto w-full max-w-3xl px-4 py-10"
-      >
-        <p className="text-sm text-slate-600">{messages.signInPrompt}</p>
-        <Link
-          href="/login"
-          className="mt-3 inline-block text-sm font-medium text-[#007c83] hover:underline"
-        >
-          {common.header.openLogin}
-        </Link>
-      </main>
+      <WatchlistSignIn
+        dataComponent="UserWatchlistPage"
+        prompt={messages.signInPrompt}
+        openLogin={common.header.openLogin}
+      />
     );
   }
 
   const latestNews = news && news.length > 0 ? news[0] : null;
 
   return (
-    <main
-      data-component="UserWatchlistPage"
-      className="mx-auto w-full max-w-6xl px-4 py-8"
-    >
-      <h1 className="text-2xl font-semibold text-slate-900">
-        {messages.title}
-      </h1>
-
-      {loadError ? (
-        <p className="mt-4 text-sm text-rose-600" role="alert">
-          {messages.loadError}
-        </p>
-      ) : rows === null ? (
-        <div
-          className="mt-6 h-40 animate-pulse rounded-[var(--sm-radius-lg)] bg-slate-100"
-          aria-busy="true"
-        />
-      ) : rows.length === 0 ? (
-        <p className="mt-4 text-sm text-slate-600">{messages.empty}</p>
-      ) : (
-        <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
-          <aside className="space-y-2" aria-label={messages.title}>
+    <WatchlistShell
+      dataComponent="UserWatchlistPage"
+      title={messages.title}
+      loadError={loadError}
+      rows={rows}
+      loadErrorText={messages.loadError}
+      emptyText={messages.empty}
+      list={
+        rows ? (
+          <>
             {rows.map((row) => (
               <button
                 key={row.pkey}
@@ -293,103 +200,43 @@ export function UserWatchlistPageClient() {
                 <span className="mt-1 block text-xs text-slate-500">
                   {describeCriteria(row)}
                 </span>
-                <span className="mt-2 flex flex-wrap gap-2 text-[11px]">
-                  <span
-                    className={
-                      row.enabled
-                        ? "rounded-full bg-emerald-50 px-2 py-0.5 text-emerald-700"
-                        : "rounded-full bg-slate-100 px-2 py-0.5 text-slate-500"
-                    }
-                  >
-                    {row.enabled ? messages.alertsOn : messages.alertsOff}
-                  </span>
-                  <span className="rounded-full bg-slate-100 px-2 py-0.5 text-slate-600">
-                    {frequencyLabel(row)}
-                  </span>
-                </span>
+                <WatchListBadges
+                  enabled={row.enabled}
+                  alertsOn={messages.alertsOn}
+                  alertsOff={messages.alertsOff}
+                  frequency={frequencyLabel(row)}
+                />
               </button>
             ))}
-          </aside>          <section>
-            {selectedRow && selectedItemId ? (
-              <>
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h2 className="text-base font-semibold text-slate-900">
-                    {messages.newsHeading}
-                  </h2>
-                  {latestNews ? (
-                    <Link
-                      href={`/news-detail/${encodeURIComponent(latestNews.pkey)}`}
-                      className="max-w-[60%] truncate text-sm text-[#007c83] hover:underline"
-                    >
-                      {messages.latestUpdate}: {latestNews.title}
-                    </Link>
-                  ) : null}
-                </div>
-
-                {news === null ? (
-                  <div
-                    className="mt-4 h-24 animate-pulse rounded-[var(--sm-radius-md)] bg-slate-100"
-                    aria-busy="true"
-                  />
-                ) : news.length === 0 ? (
-                  <p className="mt-4 text-sm text-slate-600">
-                    {messages.noNews}
-                  </p>
-                ) : (
-                  <>
-                    <table className="mt-4 w-full text-left text-sm">
-                      <thead>
-                        <tr className="border-b border-slate-200 text-xs uppercase tracking-wide text-slate-500">
-                          <th className="py-2 pr-3 font-medium">
-                            {messages.colDeal}
-                          </th>
-                          <th className="py-2 pr-3 font-medium">
-                            {messages.colPrice}
-                          </th>
-                          <th className="py-2 font-medium">
-                            {messages.colPosted}
-                          </th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {news.map((entry) => (
-                          <tr
-                            key={entry.pkey}
-                            className="border-b border-slate-100"
-                          >
-                            <td className="max-w-[24rem] truncate py-2 pr-3">
-                              <Link
-                                href={`/news-detail/${encodeURIComponent(entry.pkey)}`}
-                                className="text-[#007c83] hover:underline"
-                              >
-                                {entry.title}
-                              </Link>
-                            </td>
-                            <td className="py-2 pr-3 text-slate-700">
-                              ${effectivePrice(entry).toFixed(2)}
-                            </td>
-                            <td className="py-2 text-slate-500">
-                              {formatDate(entry.created_at, locale)}
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-
-                    <div className="mt-6">
-                      <ModernChartSurface
-                        option={chartOption}
-                        height={320}
-                        emptyMessage={messages.noNews}
-                      />
-                    </div>
-                  </>
-                )}
-              </>
-            ) : null}
-          </section>
-        </div>
-      )}
-    </main>
+          </>
+        ) : null
+      }
+      detail={
+        selectedRow && selectedItemId ? (
+          <WatchNewsSection
+            headingTag="h2"
+            heading={messages.newsHeading}
+            latestNews={latestNews}
+            latestUpdateText={messages.latestUpdate}
+            news={news}
+            noNewsText={messages.noNews}
+            dealLabel={messages.colDeal}
+            priceLabel={messages.colPrice}
+            postedLabel={messages.colPosted}
+            locale={locale}
+            buyQuantityHint={newsDetailMessages.page.buyQuantityHint}
+            afterTable={
+              <div className="mt-6">
+                <ModernChartSurface
+                  option={chartOption}
+                  height={320}
+                  emptyMessage={messages.noNews}
+                />
+              </div>
+            }
+          />
+        ) : null
+      }
+    />
   );
 }

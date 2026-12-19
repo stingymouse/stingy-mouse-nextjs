@@ -6,6 +6,7 @@ import { App as AntdApp, Button, Modal, Tooltip } from "antd";
 
 import { AppButtonLink } from "@/components/page/shared/app-button-link";
 import { PriceNotificationPanel } from "@/components/page/shared/price-notification-panel";
+import { SiteNotificationPanel } from "@/components/page/shared/site-notification-panel";
 import { useAuth } from "@/components/providers/auth-provider";
 import { buildLoginHref } from "@/lib/auth-redirect";
 import { fetchBackendWithAuth } from "@/lib/auth-backend-client";
@@ -77,6 +78,7 @@ export function EntitySocialActions({
   const { locale } = useLocale();
   const entityDetail = getEntityDetailMessages(locale);
   const watchListMessages = getCommonMessages(locale).settings.watchList;
+  const siteWatchMessages = getCommonMessages(locale).siteWatch;
   const loginHref = buildLoginHref(pathname);
   const [watchingOverride, setWatchingOverride] = React.useState<boolean | null>(null);
   const [likingOverride, setLikingOverride] = React.useState<boolean | null>(null);
@@ -138,9 +140,13 @@ export function EntitySocialActions({
       });
 
       // Issue #75: watching an item opens the price-alert settings popup so
-      // users can configure thresholds right away. Items only — price
-      // notifications are per-item; brand/site watches keep the plain toggle.
-      if (nextWatching && entityType === "item") {
+      // users can configure thresholds right away. Issue #78: watching a site
+      // opens the site-notification popup (frequency choice, no threshold).
+      // Brand watches keep the plain toggle.
+      if (
+        nextWatching &&
+        (entityType === "item" || entityType === "site")
+      ) {
         setWatchModalOpen(true);
       }
     } catch (error) {
@@ -294,13 +300,24 @@ export function EntitySocialActions({
         open={watchModalOpen}
         onCancel={() => setWatchModalOpen(false)}
         footer={null}
-        title={watchListMessages.notification}
+        title={
+          entityType === "site"
+            ? siteWatchMessages.notification
+            : watchListMessages.notification
+        }
         width={760}
       >
-        <PriceNotificationPanel
-          itemId={entityId}
-          messages={watchListMessages}
-        />
+        {entityType === "site" ? (
+          <SiteNotificationPanel
+            siteId={entityId}
+            messages={siteWatchMessages}
+          />
+        ) : (
+          <PriceNotificationPanel
+            itemId={entityId}
+            messages={watchListMessages}
+          />
+        )}
       </Modal>
     </div>
   );

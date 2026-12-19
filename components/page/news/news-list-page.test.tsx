@@ -1,18 +1,42 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { NewsListPage } from "./news-list-page";
 
 vi.mock("./news-list-controls", () => ({ NewsListControls: () => null }));
 
+const useAuthMock = vi.hoisted(() => vi.fn());
+vi.mock("@/components/providers/auth-provider", () => ({
+  useAuth: () => useAuthMock(),
+}));
+
+const fetchBackendWithAuthMock = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/auth-backend-client", () => ({
+  fetchBackendWithAuth: (...args: unknown[]) =>
+    fetchBackendWithAuthMock(...args),
+  unwrapBackendData: (response: unknown) =>
+    (response as { data?: unknown } | null)?.data ?? null,
+}));
+
 describe("NewsListPage", () => {
+  beforeEach(() => {
+    useAuthMock.mockReturnValue({ profile: null });
+    fetchBackendWithAuthMock.mockResolvedValue({ data: [] });
+  });
+
   it("keeps articles visible when their thumbnails are invalid or fail to load", () => {
     const remoteImage = "https://mouse-bucket.s3.us-east-2.amazonaws.com/news-images/article.png";
 
     render(
       <NewsListPage
         items={[
-          { id: "remote", title: "Article with a remote thumbnail", media: [remoteImage] },
+          {
+            id: "remote",
+            title: "Article with a remote thumbnail",
+            media: [remoteImage],
+            bulk_deal: true,
+            bulk_quantity: 5,
+          },
           { id: "invalid", title: "Article with an invalid thumbnail", media: ["not a URL"] },
         ]}
         page={1}
@@ -34,5 +58,36 @@ describe("NewsListPage", () => {
     expect(screen.getByRole("link", { name: "Open Article with a remote thumbnail" }))
       .toHaveAttribute("href", "/news-detail/remote");
     expect(screen.getByRole("heading", { name: "Article with an invalid thumbnail" })).toBeVisible();
+  });
+
+  it("shows occupation tags and highlights them for eligible viewers", async () => {
+    useAuthMock.mockReturnValue({ profile: { type: "mil-uuid" } });
+    fetchBackendWithAuthMock.mockResolvedValue({
+      data: [
+        { pkey: "mil-uuid", name: "Military" },
+        { pkey: "edu-uuid", name: "Educational" },
+      ],
+    });
+
+    render(
+      <NewsListPage
+        items={[
+          {
+            id: "deal",
+            title: "Navy exchange deal",
+            buying_condition: ["mil-uuid", "edu-uuid", "unknown-uuid"],
+          },
+        ]}
+        page={1}
+        sort="created_at"
+        totalCount={1}
+        includeCrawled={false}
+        locale="en"
+      />,
+    );
+
+    expect(await screen.findByText("Eligible — Military")).toBeVisible();
+    expect(await screen.findByText("Educational")).toBeVisible();
+    expect(screen.queryByText("unknown-uuid")).not.toBeInTheDocument();
   });
 });

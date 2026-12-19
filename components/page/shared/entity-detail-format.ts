@@ -203,3 +203,23 @@ export function readKeywordArticles(payload: EntityRecord | null) {
 
   return [];
 }
+export function readTrimmedString(record: EntityRecord | null, key: string) {
+  const value = record?.[key];
+  return typeof value === "string" && value.trim() ? value.trim() : null;
+}
+
+export function readBooleanLike(value: unknown) {
+  return value === true || value === 1 || value === "1";
+}
+
+export function readStringArray(record: EntityRecord | null, key: string) {
+  const value = record?.[key];
+  if (!Array.isArray(value)) {
+    return [] as string[];
+  }
+
+  return value.filter(
+    (entry): entry is string =>
+      typeof entry === "string" && entry.trim().length > 0,
+  );
+}

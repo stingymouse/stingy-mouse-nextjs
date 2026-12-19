@@ -120,26 +120,49 @@ vi.mock("antd", () => {
       </label>
     ),
     Empty: ({ description }: { description?: React.ReactNode }) => <div>{description}</div>,
-    Input: {
-      TextArea: ({
+    Input: Object.assign(
+      ({
         value,
         onChange,
         placeholder,
         disabled,
+        "aria-label": ariaLabel,
       }: {
         value?: string;
         onChange?: (event: { target: { value: string } }) => void;
         placeholder?: string;
         disabled?: boolean;
+        "aria-label"?: string;
       }) => (
-        <textarea
-          value={value}
+        <input
+          aria-label={ariaLabel}
+          value={value ?? ""}
           onChange={(event) => onChange?.({ target: { value: event.target.value } })}
           placeholder={placeholder}
           disabled={disabled}
         />
       ),
-    },
+      {
+        TextArea: ({
+          value,
+          onChange,
+          placeholder,
+          disabled,
+        }: {
+          value?: string;
+          onChange?: (event: { target: { value: string } }) => void;
+          placeholder?: string;
+          disabled?: boolean;
+        }) => (
+          <textarea
+            value={value}
+            onChange={(event) => onChange?.({ target: { value: event.target.value } })}
+            placeholder={placeholder}
+            disabled={disabled}
+          />
+        ),
+      },
+    ),
     message: {
       success: messageSuccessMock,
       error: messageErrorMock,
@@ -148,13 +171,16 @@ vi.mock("antd", () => {
       value,
       options = [],
       onChange,
+      "aria-label": ariaLabel,
     }: {
       value?: string;
       options?: Array<{ value: string; label: string }>;
       onChange?: (value: string) => void;
+      "aria-label"?: string;
     }) => (
       <button
         type="button"
+        aria-label={ariaLabel}
         onClick={() => {
           const next = options.find((option) => option.value !== value) ?? options[0];
           if (next) {
@@ -203,6 +229,33 @@ vi.mock("antd", () => {
       </span>
     ),
     Table,
+    Modal: ({
+      open,
+      title,
+      children,
+      onCancel,
+    }: {
+      open?: boolean;
+      title?: React.ReactNode;
+      children?: React.ReactNode;
+      onCancel?: () => void;
+    }) =>
+      open ? (
+        <div role="dialog">
+          <div>{title}</div>
+          {children}
+          <button type="button" aria-label="close-modal" onClick={() => onCancel?.()}>
+            close
+          </button>
+        </div>
+      ) : null,
+    Tag: ({
+      children,
+      color,
+    }: {
+      children?: React.ReactNode;
+      color?: string;
+    }) => <span data-color={color}>{children}</span>,
     Tabs: ({
       activeKey,
       items = [],
@@ -243,6 +296,21 @@ vi.mock("@/lib/auth-backend-client", () => ({
   unwrapBackendData: (value: unknown) => unwrapBackendDataMock(value as { data?: unknown }),
 }));
 
+vi.mock("@/components/page/taxonomy/taxonomy-manager", () => ({
+  TaxonomyManager: ({
+    kind,
+    embedded,
+  }: {
+    kind: string;
+    embedded?: boolean;
+  }) => (
+    <div
+      data-testid={`taxonomy-manager-${kind}`}
+      data-embedded={embedded ? "true" : "false"}
+    />
+  ),
+}));
+
 import { AdminPageClient } from "./admin-page-client";
 
 describe("AdminPageClient", () => {
@@ -252,6 +320,28 @@ describe("AdminPageClient", () => {
     unwrapBackendDataMock.mockClear();
     messageSuccessMock.mockReset();
     messageErrorMock.mockReset();
+  });
+
+  it("exposes embedded taxonomy managers on the family and category tabs", () => {
+    useAuthMock.mockReturnValue({
+      profile: { pkey: "admin-1", Permission: { type: "admin" } },
+      loading: false,
+    });
+    fetchBackendWithAuthMock.mockResolvedValue({ data: [] });
+
+    render(<AdminPageClient initialTab="family" />);
+
+    expect(screen.getByTestId("taxonomy-manager-family")).toBeTruthy();
+    expect(
+      screen.getByTestId("taxonomy-manager-family").getAttribute("data-embedded"),
+    ).toBe("true");
+
+    fireEvent.click(screen.getByRole("button", { name: "Item categories" }));
+
+    expect(screen.getByTestId("taxonomy-manager-category")).toBeTruthy();
+    expect(
+      screen.getByTestId("taxonomy-manager-category").getAttribute("data-embedded"),
+    ).toBe("true");
   });
 
   it("shows the sign-in prompt when the viewer is signed out", () => {
@@ -351,7 +441,7 @@ describe("AdminPageClient", () => {
           ],
         };
       }
-      if (path === "/event/unpublished") {
+      if (path === "/event/list-unpublished") {
         return {
           data: [
             {
@@ -682,6 +772,173 @@ describe("AdminPageClient", () => {
     });
   });
 
+  it("browses entities with filters, history, and archive/delete actions", async () => {
+    useAuthMock.mockReturnValue({
+      profile: { pkey: "mod-1", Permission: { type: "moderator" } },
+      loading: false,
+    });
+
+    fetchBackendWithAuthMock.mockImplementation(
+      async (path: string, init?: { body?: string }) => {
+        if (path === "/entity-admin/list") {
+          const body = JSON.parse(init?.body ?? "{}") as { types?: string[] };
+          if (body.types?.includes("news")) {
+            return {
+              data: [
+                {
+                  pkey: "n-9",
+                  type: "news",
+                  title: "Filtered Deal",
+                  published: true,
+                  created_at: "2026-05-20T12:00:00.000Z",
+                },
+              ],
+              totalCount: 1,
+            };
+          }
+          return {
+            data: [
+              {
+                pkey: "n-1",
+                type: "news",
+                title: "Deal One",
+                published: true,
+                created_at: "2026-05-20T12:00:00.000Z",
+              },
+              {
+                pkey: "i-1",
+                type: "item",
+                name: "Mouse",
+                published: false,
+                created_at: "2026-05-19T12:00:00.000Z",
+              },
+              {
+                pkey: "b-1",
+                type: "brand",
+                name: "Sony",
+                published: true,
+                created_at: "2026-05-18T12:00:00.000Z",
+              },
+              {
+                pkey: "e-1",
+                type: "event",
+                name: "Launch Party",
+                published: true,
+                created_at: "2026-05-17T12:00:00.000Z",
+              },
+            ],
+            totalCount: 4,
+          };
+        }
+        if (path === "/entity-admin/history/i-1") {
+          return { data: [] };
+        }
+        if (path.startsWith("/entity-admin/history/")) {
+          return {
+            data: [
+              {
+                pkey: "h-1",
+                action: "published",
+                actor: "Mod Joe",
+                summary: "manual",
+                timestamp: "2026-05-21T09:00:00.000Z",
+              },
+              {
+                pkey: "h-2",
+                action: "created",
+                actor: null,
+                summary: null,
+                timestamp: "2026-05-18T09:00:00.000Z",
+              },
+            ],
+          };
+        }
+        return { data: {} };
+      },
+    );
+
+    render(<AdminPageClient initialTab="entities" />);
+
+    await waitFor(() => {
+      expect(screen.getByText("Deal One")).toBeInTheDocument();
+      expect(screen.getByText("Mouse")).toBeInTheDocument();
+      expect(screen.getByText("Sony")).toBeInTheDocument();
+      expect(screen.getByText("Launch Party")).toBeInTheDocument();
+    });
+    expect(screen.getAllByText("Published").length).toBeGreaterThanOrEqual(2);
+    expect(screen.getByText("Unpublished")).toBeInTheDocument();
+
+    // News rows archive and brand rows delete through existing admin endpoints
+    const confirmButtons = screen.getAllByRole("button", { name: "confirm" });
+    act(() => {
+      fireEvent.click(confirmButtons[0]);
+    });
+    await waitFor(() => {
+      expect(fetchBackendWithAuthMock).toHaveBeenCalledWith("/admin/archive-news/n-1", { method: "POST" });
+      expect(messageSuccessMock).toHaveBeenCalledWith("Entity archived.");
+    });
+
+    act(() => {
+      fireEvent.click(screen.getAllByRole("button", { name: "confirm" })[2]);
+    });
+    await waitFor(() => {
+      expect(fetchBackendWithAuthMock).toHaveBeenCalledWith("/admin/delete-brand/b-1", { method: "POST" });
+      expect(messageSuccessMock).toHaveBeenCalledWith("Entity deleted.");
+    });
+
+    // History modal for the first entity
+    fireEvent.click(screen.getAllByRole("button", { name: "History" })[0]);
+    await waitFor(() => {
+      expect(fetchBackendWithAuthMock).toHaveBeenCalledWith("/entity-admin/history/n-1");
+      expect(screen.getByText(/Mod Joe/)).toBeInTheDocument();
+      expect(screen.getByText(/System/)).toBeInTheDocument();
+    });
+    expect(screen.getByRole("dialog")).toHaveTextContent("published");
+    fireEvent.click(screen.getByRole("button", { name: "close-modal" }));
+
+    // A second entity with no history shows the empty state
+    fireEvent.click(screen.getAllByRole("button", { name: "History" })[1]);
+    await waitFor(() => {
+      expect(fetchBackendWithAuthMock).toHaveBeenCalledWith("/entity-admin/history/i-1");
+      expect(screen.getByText("No history recorded yet.")).toBeInTheDocument();
+    });
+    fireEvent.click(screen.getByRole("button", { name: "close-modal" }));
+
+    // Type filter reloads through the unified list endpoint
+    fireEvent.click(screen.getByRole("button", { name: "Filter entities by type" }));
+    await waitFor(() => {
+      expect(fetchBackendWithAuthMock).toHaveBeenCalledWith(
+        "/entity-admin/list",
+        expect.objectContaining({
+          body: expect.stringContaining('"types":["news"]'),
+        }),
+      );
+      expect(screen.getByText("Filtered Deal")).toBeInTheDocument();
+    });
+
+    // Name filter sends the search term to the unified endpoint
+    fireEvent.change(screen.getByRole("textbox", { name: "Filter entities by name" }), {
+      target: { value: "deal" },
+    });
+    await waitFor(() => {
+      expect(fetchBackendWithAuthMock).toHaveBeenCalledWith(
+        "/entity-admin/list",
+        expect.objectContaining({
+          body: expect.stringContaining('"name":"deal"'),
+        }),
+      );
+    });
+
+    // A failing reload surfaces the load-error toast
+    fetchBackendWithAuthMock.mockRejectedValueOnce(new Error("offline"));
+    fireEvent.change(screen.getByRole("textbox", { name: "Filter entities by name" }), {
+      target: { value: "deals" },
+    });
+    await waitFor(() => {
+      expect(messageErrorMock).toHaveBeenCalledWith("We couldn't load entities.");
+    });
+  });
+
   it("lists brands and sites for admins and deletes through the cascade endpoints", async () => {
     useAuthMock.mockReturnValue({
       profile: { pkey: "admin-1", Permission: { type: "admin" } },
@@ -692,16 +949,29 @@ describe("AdminPageClient", () => {
       if (path === "/brand/list") {
         return {
           data: [
-            { pkey: "brand-1", name: "Nike", created_at: "2026-01-01T00:00:00.000Z" },
+            {
+              pkey: "brand-1",
+              name: "Nike",
+              published: true,
+              created_at: "2026-01-01T00:00:00.000Z",
+            },
           ],
         };
       }
       if (path === "/site/list") {
         return {
           data: [
-            { pkey: "site-1", name: "Acme", created_at: "2026-01-02T00:00:00.000Z" },
+            {
+              pkey: "site-1",
+              name: "Acme",
+              published: true,
+              created_at: "2026-01-02T00:00:00.000Z",
+            },
           ],
         };
+      }
+      if (path === "/brand/list-unpublished" || path === "/site/list-unpublished") {
+        return { data: [] };
       }
       return { data: { deleted: true } };
     });
@@ -737,6 +1007,83 @@ describe("AdminPageClient", () => {
     await waitFor(() => {
       expect(fetchBackendWithAuthMock).toHaveBeenCalledWith("/admin/delete-site/site-1", { method: "POST" });
       expect(messageSuccessMock).toHaveBeenCalledWith("Site deleted.");
+    });
+  });
+
+  it("toggles published state for brands and sites from the catalog", async () => {
+    useAuthMock.mockReturnValue({
+      profile: { pkey: "admin-1", Permission: { type: "admin" } },
+      loading: false,
+    });
+
+    fetchBackendWithAuthMock.mockImplementation(async (path: string) => {
+      if (path === "/brand/list") {
+        return {
+          data: [
+            {
+              pkey: "brand-1",
+              name: "Nike",
+              published: true,
+              created_at: "2026-01-01T00:00:00.000Z",
+            },
+          ],
+        };
+      }
+      if (path === "/brand/list-unpublished") {
+        return {
+          data: [
+            {
+              pkey: "brand-2",
+              name: "Draft Brand",
+              published: false,
+              created_at: "2026-01-03T00:00:00.000Z",
+            },
+          ],
+        };
+      }
+      if (path === "/site/list") {
+        return {
+          data: [
+            {
+              pkey: "site-1",
+              name: "Acme",
+              published: true,
+              created_at: "2026-01-02T00:00:00.000Z",
+            },
+          ],
+        };
+      }
+      if (path === "/site/list-unpublished") {
+        return { data: [] };
+      }
+      return { data: { toggled: true } };
+    });
+
+    render(<AdminPageClient initialTab="catalog" />);
+
+    await waitFor(() => {
+      expect(screen.getByText("Nike")).toBeInTheDocument();
+      expect(screen.getByText("Draft Brand")).toBeInTheDocument();
+      expect(screen.getAllByText("Published")).toHaveLength(2);
+      expect(screen.getByText("Unpublished")).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Publish" }));
+    await waitFor(() => {
+      expect(fetchBackendWithAuthMock).toHaveBeenCalledWith("/brand/published/brand-2", {
+        method: "PUT",
+        body: JSON.stringify({ published: true }),
+      });
+      expect(messageSuccessMock).toHaveBeenCalledWith("Brand published.");
+    });
+
+    fireEvent.click(screen.getAllByRole("button", { name: "Unpublish" })[0]);
+    await waitFor(() => {
+      expect(fetchBackendWithAuthMock).toHaveBeenCalledWith("/brand/published/brand-1", {
+        method: "PUT",
+        body: JSON.stringify({ published: false }),
+      });
+      expect(messageSuccessMock).toHaveBeenCalledWith("Brand unpublished.");
     });
   });
 

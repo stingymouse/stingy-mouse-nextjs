@@ -12,7 +12,6 @@ import {
   PlusOutlined,
   SearchOutlined,
   SunOutlined,
-  UserOutlined,
 } from "@ant-design/icons";
 import Image from "next/image";
 import Link from "next/link";
@@ -20,6 +19,7 @@ import { usePathname, useRouter } from "next/navigation";
 
 import { AppButtonLink } from "@/components/page/shared/app-button-link";
 import { UserNotificationBadge } from "@/components/page/header/user-notification-badge";
+import { UserMenuDropdown } from "@/components/page/header/user-menu-dropdown";
 import { useAuth } from "@/components/providers/auth-provider";
 import { useLocale } from "@/components/providers/locale-provider";
 import { useTheme } from "@/components/providers/theme-provider";
@@ -592,36 +592,14 @@ export default function GlobalHeader() {
           ) : null}
 
           <span className="relative inline-flex">
-            <AppButtonLink
-              href={auth.profile ? "/settings" : loginHref}
-              size="medium"
-              icon={
-                profileIcon ? (
-                  <span className="block h-8 w-8 overflow-hidden rounded-full">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={profileIcon}
-                      alt={profileName ?? "Profile image"}
-                      className="h-full w-full object-cover"
-                    />
-                  </span>
-                ) : (
-                  <UserOutlined aria-hidden="true" className="text-[12px]" />
-                )
-              }
-              className={
-                auth.profile
-                  ? "h-9 w-9 rounded-full p-0"
-                  : "h-9 px-3.5"
-              }
-              aria-label={
-                auth.profile
-                  ? messages.header.openUserSettings
-                  : messages.header.openLogin
-              }
-            >
-              {auth.loading ? "..." : auth.profile ? null : messages.header.login}
-            </AppButtonLink>
+            <UserMenuDropdown
+              profile={auth.profile}
+              profileIcon={profileIcon}
+              profileName={profileName}
+              loading={auth.loading}
+              loginHref={loginHref}
+              messages={messages.header}
+            />
             <UserNotificationBadge enabled={Boolean(auth.profile)} />
           </span>
         </div>

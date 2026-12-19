@@ -678,6 +678,8 @@ describe("NewsSavePageClient", () => {
             Condition: { pkey: "cond-new", name: "New" },
             buying_condition: ["student"],
             YMMV: 1,
+            bulk_deal: 1,
+            bulk_quantity: 5,
             start_time: "2026-05-20T10:00:00.000Z",
             end_time: "invalid-date",
             Site: { pkey: "site-1", name: "Amazon" },
@@ -707,6 +709,8 @@ describe("NewsSavePageClient", () => {
     expect(screen.queryByTestId("page-intro")).not.toBeInTheDocument();
     expect(latestFormRef.current?.getFieldValue("title")).toBe("Existing Deal");
     expect(latestFormRef.current?.getFieldValue("timed")).toBe(true);
+    expect(latestFormRef.current?.getFieldValue("bulk_deal")).toBe(true);
+    expect(latestFormRef.current?.getFieldValue("bulk_quantity")).toBe("5");
 
     // Switch to admin user so form is editable and submit PUT
     useAuthMock.mockReturnValue({

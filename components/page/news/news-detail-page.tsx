@@ -11,6 +11,7 @@ import { EntitySocialActions } from "@/components/page/shared/entity-social-acti
 import { EntityImageCarousel } from "@/components/page/shared/entity-image-carousel";
 import { EntityManagementPanel } from "@/components/page/shared/entity-management-panel";
 import { MarkdownContent } from "@/components/page/shared/markdown-content";
+import { OccupationTags, useUserTypeNames } from "@/components/page/shared/occupation-tags";
 import { PageIntro } from "@/components/page/shared/page-intro";
 import { SectionCard } from "@/components/page/shared/section-card";
 import { StatusChip } from "@/components/page/shared/status-chip";
@@ -19,6 +20,7 @@ import {
   formatRelativeDate,
   readPublishedState,
 } from "@/components/page/shared/entity-detail-format";
+import { useAuth } from "@/components/providers/auth-provider";
 import { useLocale } from "@/components/providers/locale-provider";
 import { getNewsDetailMessages } from "@/i18n/get-news-detail-messages";
 import {
@@ -111,6 +113,10 @@ export function NewsDetailPage({
       ? resolveEntityId(entity.Item.Brand as EntityRecord, "")
       : "";
   const buyingConditions = readBuyingConditions(entity);
+  const auth = useAuth();
+  const viewerType =
+    typeof auth.profile?.type === "string" ? auth.profile.type : null;
+  const userTypeNames = useUserTypeNames(buyingConditions.length > 0);
   const expired = entity && "expired" in entity ? Boolean(entity.expired) : false;
   const ymmv = entity && "YMMV" in entity ? Boolean(entity.YMMV) : false;
   const savings =
@@ -163,6 +169,16 @@ export function NewsDetailPage({
             <p className="text-4xl font-semibold tracking-[-0.04em] text-[#06363d] sm:text-[2.7rem]">
               {price ?? messages.page.noPrice}
             </p>
+            {entity?.bulk_deal ? (
+              <p className="mt-1 text-sm font-medium text-[#2f6f74]">
+                {messages.page.pricePerUnitLabel}
+              </p>
+            ) : null}
+            {entity?.bulk_deal && typeof entity.bulk_quantity === "number" ? (
+              <p className="mt-1 text-sm text-[#2f6f74]">
+                {messages.page.buyQuantityHint(entity.bulk_quantity)}
+              </p>
+            ) : null}
             <p className="mt-1 text-base text-[#2f6f74]">
               {shipping
                 ? messages.page.shippingLabel(shipping)
@@ -267,16 +283,13 @@ export function NewsDetailPage({
                     <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#5f99a0]">
                       {messages.page.meta.buyingConditions}
                     </p>
-                    <div className="mt-3 flex flex-wrap gap-2">
-                      {buyingConditions.map((entry) => (
-                        <span
-                          key={entry}
-                          className="rounded-full border border-[#cbeff0] bg-[#fbffff] px-3 py-1 text-sm font-medium text-[#2a5960]"
-                        >
-                          {entry}
-                        </span>
-                      ))}
-                    </div>
+                    <OccupationTags
+                      conditions={buyingConditions}
+                      viewerType={viewerType}
+                      names={userTypeNames}
+                      locale={locale}
+                      className="mt-3 flex flex-wrap gap-2"
+                    />
                   </div>
                 ) : null}
                 {eventName ? (

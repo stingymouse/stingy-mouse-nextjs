@@ -6,11 +6,13 @@ import {
   Checkbox,
   Empty,
   Input,
+  Modal,
   Popconfirm,
   Select,
   Switch,
   Table,
   Tabs,
+  Tag,
   message,
 } from "antd";
 import React from "react";
@@ -18,6 +20,7 @@ import React from "react";
 import { useAuth } from "@/components/providers/auth-provider";
 import { EntityImage, EntityImagePlaceholder } from "@/components/page/shared/entity-image";
 import { PageIntro } from "@/components/page/shared/page-intro";
+import { TaxonomyManager } from "@/components/page/taxonomy/taxonomy-manager";
 import { fetchBackendWithAuth, unwrapBackendData } from "@/lib/auth-backend-client";
 import { canModerateEntities, getPermissionType } from "@/lib/entity-management";
 import { resolveEntityId, resolveEntityImage, resolveEntityTitle } from "@/lib/stingy-mouse-api";
@@ -76,6 +79,17 @@ function formatDate(value: unknown) {
   }).format(date);
 }
 
+function renderPublishedTag(record: Record<string, unknown>) {
+  const published = record.published === true;
+  return (
+    <Tag color={published ? "green" : "orange"}>
+      {published ? "Published" : "Unpublished"}
+    </Tag>
+  );
+}
+
+const ENTITY_PAGE_SIZE = 10;
+
 export function AdminPageClient({ initialTab }: AdminPageClientProps) {
   const auth = useAuth();
   const permissionType = getPermissionType(auth.profile);
@@ -95,6 +109,15 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
   const [permissions, setPermissions] = React.useState<PermissionRecord[]>([]);
   const [loading, setLoading] = React.useState<Record<string, boolean>>({});
   const [requestComments, setRequestComments] = React.useState<Record<string, string>>({});
+  const [entities, setEntities] = React.useState<Record<string, unknown>[]>([]);
+  const [entityTotal, setEntityTotal] = React.useState(0);
+  const [entityPage, setEntityPage] = React.useState(1);
+  const [entityNameFilter, setEntityNameFilter] = React.useState("");
+  const [entityTypeFilter, setEntityTypeFilter] = React.useState("all");
+  const [entityStatusFilter, setEntityStatusFilter] = React.useState("all");
+  const [entityHistory, setEntityHistory] = React.useState<Record<string, unknown>[]>([]);
+  const [entityHistoryTitle, setEntityHistoryTitle] = React.useState<string | null>(null);
+  const [entityHistoryLoading, setEntityHistoryLoading] = React.useState(false);
 
   const setTabLoading = React.useCallback((key: string, next: boolean) => {
     setLoading((current) => ({ ...current, [key]: next }));
@@ -172,7 +195,17 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
     setTabLoading("event", true);
     try {
       const response = await fetchBackendWithAuth<{ data?: Record<string, unknown>[] }>(
-        "/event/unpublished",
+        "/event/list-unpublished",
+        {
+          method: "POST",
+          body: JSON.stringify({
+            offset: 0,
+            num: 30,
+            orderField: "created_at",
+            orderBy: "desc",
+            getTotalCount: true,
+          }),
+        },
       );
       setEvents(unwrapBackendData(response) ?? []);
     } catch (error) {
@@ -246,8 +279,17 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
         orderBy: "desc",
         getTotalCount: false,
       });
-      const [brandResponse, siteResponse] = await Promise.all([
+      const [
+        brandResponse,
+        brandUnpublishedResponse,
+        siteResponse,
+        siteUnpublishedResponse,
+      ] = await Promise.all([
         fetchBackendWithAuth<{ data?: Record<string, unknown>[] }>("/brand/list", {
+          method: "POST",
+          body: listBody,
+        }),
+        fetchBackendWithAuth<{ data?: Record<string, unknown>[] }>("/brand/list-unpublished", {
           method: "POST",
           body: listBody,
         }),
@@ -255,9 +297,19 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
           method: "POST",
           body: listBody,
         }),
+        fetchBackendWithAuth<{ data?: Record<string, unknown>[] }>("/site/list-unpublished", {
+          method: "POST",
+          body: listBody,
+        }),
       ]);
-      setBrands(unwrapBackendData(brandResponse) ?? []);
-      setSites(unwrapBackendData(siteResponse) ?? []);
+      setBrands([
+        ...(unwrapBackendData(brandResponse) ?? []),
+        ...(unwrapBackendData(brandUnpublishedResponse) ?? []),
+      ]);
+      setSites([
+        ...(unwrapBackendData(siteResponse) ?? []),
+        ...(unwrapBackendData(siteUnpublishedResponse) ?? []),
+      ]);
     } catch (error) {
       console.error(error);
       message.error("We couldn't load brands and sites.");
@@ -265,6 +317,66 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
       setTabLoading("catalog", false);
     }
   }, [isAdmin, setTabLoading]);
+
+  const loadEntities = React.useCallback(async () => {
+    setTabLoading("entities", true);
+    try {
+      const types = entityTypeFilter === "all" ? [] : [entityTypeFilter];
+      const response = await fetchBackendWithAuth<{
+        data?: Record<string, unknown>[];
+        totalCount?: number;
+      }>("/entity-admin/list", {
+        method: "POST",
+        body: JSON.stringify({
+          offset: (entityPage - 1) * ENTITY_PAGE_SIZE,
+          num: ENTITY_PAGE_SIZE,
+          ...(entityNameFilter.trim() ? { name: entityNameFilter.trim() } : {}),
+          ...(types.length ? { types } : {}),
+          ...(entityStatusFilter === "all" ? {} : { status: entityStatusFilter }),
+          orderField: "created_at",
+          orderBy: "desc",
+          getTotalCount: true,
+        }),
+      });
+      setEntities(unwrapBackendData(response) ?? []);
+      setEntityTotal(
+        typeof response?.totalCount === "number" ? response.totalCount : 0,
+      );
+    } catch (error) {
+      console.error(error);
+      message.error("We couldn't load entities.");
+    } finally {
+      setTabLoading("entities", false);
+    }
+  }, [
+    entityNameFilter,
+    entityPage,
+    entityTypeFilter,
+    entityStatusFilter,
+    setTabLoading,
+  ]);
+
+  const openEntityHistory = React.useCallback(async (record: Record<string, unknown>) => {
+    const id = readString(record, "pkey");
+    if (!id) {
+      return;
+    }
+
+    setEntityHistoryTitle(`${resolveEntityTitle(record, "Entity")} — history`);
+    setEntityHistory([]);
+    setEntityHistoryLoading(true);
+    try {
+      const response = await fetchBackendWithAuth<{ data?: Record<string, unknown>[] }>(
+        `/entity-admin/history/${encodeURIComponent(id)}`,
+      );
+      setEntityHistory(unwrapBackendData(response) ?? []);
+    } catch (error) {
+      console.error(error);
+      message.error("We couldn't load the history for this entity.");
+    } finally {
+      setEntityHistoryLoading(false);
+    }
+  }, []);
 
   React.useEffect(() => {
     if (!canModerate) {
@@ -280,6 +392,7 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
         void loadUsers();
         void loadPermissions();
       }
+      if (activeTab === "entities") void loadEntities();
       if (activeTab === "catalog") void loadBrandsAndSites();
     }, 0);
 
@@ -288,6 +401,7 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
     activeTab,
     canModerate,
     loadBrandsAndSites,
+    loadEntities,
     loadEvents,
     loadItems,
     loadNews,
@@ -302,8 +416,9 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
     if (activeTab === "event") void loadEvents();
     if (activeTab === "request") void loadRequests();
     if (activeTab === "user") void loadUsers();
+    if (activeTab === "entities") void loadEntities();
     if (activeTab === "catalog") void loadBrandsAndSites();
-  }, [activeTab, loadBrandsAndSites, loadEvents, loadItems, loadNews, loadRequests, loadUsers]);
+  }, [activeTab, loadBrandsAndSites, loadEntities, loadEvents, loadItems, loadNews, loadRequests, loadUsers]);
 
   const runAdminAction = React.useCallback(
     async (path: string, successMessage: string) => {
@@ -319,6 +434,251 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
     [reloadCurrentTab],
   );
 
+  const toggleCatalogPublished = React.useCallback(
+    async (kind: "brand" | "site", id: string, nextPublished: boolean) => {
+      if (!id) {
+        return;
+      }
+
+      try {
+        await fetchBackendWithAuth(`/${kind}/published/${encodeURIComponent(id)}`, {
+          method: "PUT",
+          body: JSON.stringify({ published: nextPublished }),
+        });
+        message.success(
+          `${kind === "brand" ? "Brand" : "Site"} ${nextPublished ? "published." : "unpublished."}`,
+        );
+        void loadBrandsAndSites();
+      } catch (error) {
+        console.error(error);
+        message.error("The action could not be completed.");
+      }
+    },
+    [loadBrandsAndSites],
+  );
+
+  const renderEntitiesSection = React.useCallback(() => {
+    const detailPathByType: Record<string, string | undefined> = {
+      news: "/news-detail",
+      item: "/item-detail",
+      brand: "/brand-detail",
+      site: "/site-detail",
+    };
+
+    const renderFilterSelect = (
+      ariaLabel: string,
+      value: string,
+      onSelect: (next: string) => void,
+      options: Array<{ value: string; label: string }>,
+      width: string,
+    ) => (
+      <Select
+        aria-label={ariaLabel}
+        value={value}
+        onChange={onSelect}
+        options={options}
+        className={width}
+      />
+    );
+
+    return (
+      <div className="space-y-4">
+        <div className="flex flex-wrap gap-3">
+          <Input
+            aria-label="Filter entities by name"
+            placeholder="Search by name"
+            allowClear
+            value={entityNameFilter}
+            onChange={(event) => {
+              setEntityPage(1);
+              setEntityNameFilter(event.target.value);
+            }}
+            className="!w-56"
+          />
+          {renderFilterSelect(
+            "Filter entities by type",
+            entityTypeFilter,
+            (value) => {
+              setEntityPage(1);
+              setEntityTypeFilter(value);
+            },
+            [
+              { value: "all", label: "All types" },
+              { value: "news", label: "News" },
+              { value: "item", label: "Items" },
+              { value: "brand", label: "Brands" },
+              { value: "site", label: "Sites" },
+              { value: "event", label: "Events" },
+            ],
+            "!w-40",
+          )}
+          {renderFilterSelect(
+            "Filter entities by status",
+            entityStatusFilter,
+            (value) => {
+              setEntityPage(1);
+              setEntityStatusFilter(value);
+            },
+            [
+              { value: "all", label: "All statuses" },
+              { value: "published", label: "Published" },
+              { value: "unpublished", label: "Unpublished" },
+            ],
+            "!w-44",
+          )}
+        </div>
+
+        <Table<Record<string, unknown>>
+          rowKey={(record) => readString(record, "pkey") ?? Math.random().toString()}
+          loading={loading.entities}
+          dataSource={entities}
+          locale={{ emptyText: <Empty description="No entities match the filters." /> }}
+          pagination={{
+            current: entityPage,
+            pageSize: ENTITY_PAGE_SIZE,
+            total: entityTotal,
+            showSizeChanger: false,
+            onChange: (page: number) => setEntityPage(page),
+          }}
+          columns={[
+            {
+              title: "Type",
+              render: (_, record) => (
+                <Tag className="uppercase">{readString(record, "type") ?? "unknown"}</Tag>
+              ),
+            },
+            {
+              title: "Name",
+              render: (_, record) => {
+                const type = readString(record, "type") ?? "";
+                const title = resolveEntityTitle(record, "Untitled entity");
+                const detailPath = detailPathByType[type];
+                const id = readString(record, "pkey") ?? "";
+                return detailPath ? (
+                  <Link
+                    href={`${detailPath}/${encodeURIComponent(id)}`}
+                    className="font-medium text-slate-900"
+                  >
+                    {title}
+                  </Link>
+                ) : (
+                  <span className="font-medium text-slate-900">{title}</span>
+                );
+              },
+            },
+            {
+              title: "Status",
+              render: (_, record) => renderPublishedTag(record),
+            },
+            {
+              title: "Created",
+              render: (_, record) => formatDate(record.created_at) ?? "N/A",
+            },
+            {
+              title: "Actions",
+              render: (_, record) => {
+                const id = readString(record, "pkey") ?? "";
+                const type = readString(record, "type") ?? "";
+                const destructivePath =
+                  type === "news"
+                    ? `/admin/archive-news/${encodeURIComponent(id)}`
+                    : type === "item"
+                      ? `/admin/archive-item/${encodeURIComponent(id)}`
+                      : type === "event"
+                        ? `/admin/archive-event/${encodeURIComponent(id)}`
+                        : type === "brand"
+                          ? `/admin/delete-brand/${encodeURIComponent(id)}`
+                          : type === "site"
+                            ? `/admin/delete-site/${encodeURIComponent(id)}`
+                            : null;
+                const destructiveLabel =
+                  type === "brand" || type === "site" ? "Delete" : "Archive";
+                return (
+                  <div className="flex flex-wrap gap-2">
+                    <Button size="small" onClick={() => void openEntityHistory(record)}>
+                      History
+                    </Button>
+                    {destructivePath ? (
+                      <Popconfirm
+                        title={
+                          destructiveLabel === "Delete"
+                            ? "Delete this entity permanently?"
+                            : "Archive this entity?"
+                        }
+                        onConfirm={() =>
+                          void runAdminAction(
+                            destructivePath,
+                            destructiveLabel === "Delete"
+                              ? "Entity deleted."
+                              : "Entity archived.",
+                          )
+                        }
+                      >
+                        <Button size="small" danger>
+                          {destructiveLabel}
+                        </Button>
+                      </Popconfirm>
+                    ) : null}
+                  </div>
+                );
+              },
+            },
+          ]}
+        />
+
+        <Modal
+          open={Boolean(entityHistoryTitle)}
+          title={entityHistoryTitle ?? "History"}
+          footer={null}
+          onCancel={() => setEntityHistoryTitle(null)}
+        >
+          {entityHistoryLoading ? (
+            <div className="py-6 text-center text-sm text-slate-500">Loading history…</div>
+          ) : entityHistory.length === 0 ? (
+            <div className="py-6 text-center text-sm text-slate-500">No history recorded yet.</div>
+          ) : (
+            <ul className="m-0 max-h-96 list-none space-y-3 overflow-y-auto p-0">
+              {entityHistory.map((entry, index) => (
+                <li
+                  key={readString(entry, "pkey") ?? String(index)}
+                  className="rounded-[0.75rem] border border-[#e4f4f4] bg-[#fbffff] px-3 py-2 text-sm"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-semibold uppercase tracking-[0.08em] text-[#007c83]">
+                      {readString(entry, "action") ?? "action"}
+                    </span>
+                    <span className="text-xs text-slate-500">
+                      {formatDate(entry.timestamp) ?? "N/A"}
+                    </span>
+                  </div>
+                  <div className="mt-1 text-slate-600">
+                    {readString(entry, "actor") ?? "System"}
+                    {readString(entry, "summary")
+                      ? ` — ${readString(entry, "summary")}`
+                      : ""}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Modal>
+      </div>
+    );
+  }, [
+    entities,
+    entityTotal,
+    entityPage,
+    entityNameFilter,
+    entityTypeFilter,
+    entityStatusFilter,
+    entityHistory,
+    entityHistoryLoading,
+    entityHistoryTitle,
+    loading.entities,
+    openEntityHistory,
+    runAdminAction,
+  ]);
+
   const renderCatalogSection = React.useCallback(
     (options: {
       heading: string;
@@ -328,6 +688,7 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
       deletePath: (id: string) => string;
       deleteConfirmTitle: string;
       deleteSuccess: string;
+      publishKind: "brand" | "site";
       fallbackTitle: string;
       records: Record<string, unknown>[];
     }) => (
@@ -356,6 +717,10 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
               },
             },
             {
+              title: "Status",
+              render: (_, record) => renderPublishedTag(record),
+            },
+            {
               title: "Created",
               render: (_, record) => formatDate(record.created_at) ?? "N/A",
             },
@@ -363,17 +728,29 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
               title: "Actions",
               render: (_, record) => {
                 const id = readString(record, "pkey") ?? "";
+                const published = record.published === true;
                 return (
-                  <Popconfirm
-                    title={options.deleteConfirmTitle}
-                    onConfirm={() =>
-                      void runAdminAction(options.deletePath(id), options.deleteSuccess)
-                    }
-                  >
-                    <Button size="small" danger>
-                      {`Delete ${options.columnTitle.toLowerCase()}`}
+                  <div className="flex flex-wrap gap-2">
+                    <Button
+                      size="small"
+                      type={published ? "default" : "primary"}
+                      onClick={() =>
+                        void toggleCatalogPublished(options.publishKind, id, !published)
+                      }
+                    >
+                      {published ? "Unpublish" : "Publish"}
                     </Button>
-                  </Popconfirm>
+                    <Popconfirm
+                      title={options.deleteConfirmTitle}
+                      onConfirm={() =>
+                        void runAdminAction(options.deletePath(id), options.deleteSuccess)
+                      }
+                    >
+                      <Button size="small" danger>
+                        {`Delete ${options.columnTitle.toLowerCase()}`}
+                      </Button>
+                    </Popconfirm>
+                  </div>
                 );
               },
             },
@@ -381,7 +758,7 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
         />
       </div>
     ),
-    [loading.catalog, runAdminAction],
+    [loading.catalog, runAdminAction, toggleCatalogPublished],
   );
 
   const completeRequest = React.useCallback(
@@ -482,6 +859,11 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
           ) : null
         }
         items={[
+          {
+            key: "entities",
+            label: "Entities",
+            children: renderEntitiesSection(),
+          },
           {
             key: "news",
             label: "Reviewing News",
@@ -757,6 +1139,16 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
               />
             ),
           },
+          {
+            key: "family",
+            label: "Item families",
+            children: <TaxonomyManager kind="family" embedded />,
+          },
+          {
+            key: "category",
+            label: "Item categories",
+            children: <TaxonomyManager kind="category" embedded />,
+          },
           ...(isAdmin
             ? [
                 {
@@ -773,6 +1165,7 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
                         deleteConfirmTitle:
                           "Delete this brand with all related items, families, and news?",
                         deleteSuccess: "Brand deleted.",
+                        publishKind: "brand",
                         fallbackTitle: "Brand",
                         records: brands,
                       })}
@@ -785,6 +1178,7 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
                         deleteConfirmTitle:
                           "Delete this site with all its news and categories?",
                         deleteSuccess: "Site deleted.",
+                        publishKind: "site",
                         fallbackTitle: "Site",
                         records: sites,
                       })}

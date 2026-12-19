@@ -146,6 +146,53 @@ describe("UserDirectMessagePanel", () => {
     expect(messageErrorMock).not.toHaveBeenCalled();
   });
 
+  it("marks the conversation read when it is opened", async () => {
+    useAuthMock.mockReturnValue({
+      profile: { pkey: "self-1" },
+      loading: false,
+    });
+    fetchBackendWithAuthMock.mockResolvedValue({ data: [] });
+
+    render(<UserDirectMessagePanel userId="user-2" userName="Alex" />);
+
+    await waitFor(() => {
+      expect(fetchBackendWithAuthMock).toHaveBeenCalledWith(
+        "/user-message/read",
+        expect.objectContaining({
+          method: "POST",
+          body: JSON.stringify({ id: "user-2" }),
+        }),
+      );
+    });
+  });
+
+  it("still renders messages when the read mark fails", async () => {
+    useAuthMock.mockReturnValue({
+      profile: { pkey: "self-1" },
+      loading: false,
+    });
+    fetchBackendWithAuthMock.mockImplementation(async (path: string) => {
+      if (path === "/user-message/read") {
+        throw new Error("read endpoint unavailable");
+      }
+      return {
+        data: [
+          {
+            pkey: "message-1",
+            content: "still here",
+            sender_id: "self-1",
+            timestamp: "2026-05-21T10:00:00.000Z",
+          },
+        ],
+      };
+    });
+
+    render(<UserDirectMessagePanel userId="user-2" userName="Alex" />);
+
+    expect(await screen.findByText("still here")).toBeInTheDocument();
+    expect(messageErrorMock).not.toHaveBeenCalled();
+  });
+
   it("persists the draft per conversation and restores it on remount", async () => {
     useAuthMock.mockReturnValue({
       profile: { pkey: "self-1" },

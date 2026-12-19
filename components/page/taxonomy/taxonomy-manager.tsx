@@ -38,6 +38,12 @@ import {
 
 type TaxonomyManagerProps = {
   kind: "family" | "category";
+  /**
+   * Embeds the manager inside another page (e.g. an admin tab): drops the
+   * standalone <main> root and the title/description header while keeping
+   * the management controls.
+   */
+  embedded?: boolean;
 };
 
 type EditorState = {
@@ -53,7 +59,10 @@ function isGroupNode(node: TaxonomyTreeNode, kind: "family" | "category") {
   return kind === "family" && node.id.startsWith("brand-group:");
 }
 
-export function TaxonomyManager({ kind }: TaxonomyManagerProps) {
+export function TaxonomyManager({
+  kind,
+  embedded = false,
+}: TaxonomyManagerProps) {
   const auth = useAuth();
   const canManage = canModerateEntities(auth.profile ?? {});
 
@@ -250,21 +259,29 @@ export function TaxonomyManager({ kind }: TaxonomyManagerProps) {
     const parent = findTaxonomyNode(treeNodes, editor.parentId);
     return parent?.name ?? editor.parentId;
   }, [editor, treeNodes]);
+  const RootTag = embedded ? ("div" as const) : ("main" as const);
+
   return (
-    <main className="mx-auto w-full max-w-5xl px-4 py-8">
+    <RootTag
+      className={
+        embedded ? "w-full" : "mx-auto w-full max-w-5xl px-4 py-8"
+      }
+    >
       <header className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold">{title}</h1>
-          <p className="text-sm text-neutral-500">
-            {canManage
-              ? isFamily
-                ? "Manage the brand → family hierarchy. Members see this page read-only."
-                : "Manage the site → category hierarchy. Members see this page read-only."
-              : isFamily
-                ? "Browse the brand → family hierarchy of tracked products."
-                : "Browse the site → category hierarchy of tracked products."}
-          </p>
-        </div>
+        {embedded ? null : (
+          <div>
+            <h1 className="text-2xl font-bold">{title}</h1>
+            <p className="text-sm text-neutral-500">
+              {canManage
+                ? isFamily
+                  ? "Manage the brand → family hierarchy. Members see this page read-only."
+                  : "Manage the site → category hierarchy. Members see this page read-only."
+                : isFamily
+                  ? "Browse the brand → family hierarchy of tracked products."
+                  : "Browse the site → category hierarchy of tracked products."}
+            </p>
+          </div>
+        )}
         {canManage ? (
           <Button type="primary" onClick={() => openCreate(null)}>
             {isFamily ? "New family" : "New category"}
@@ -427,6 +444,6 @@ export function TaxonomyManager({ kind }: TaxonomyManagerProps) {
           </div>
         ) : null}
       </Modal>
-    </main>
+    </RootTag>
   );
 }
