@@ -11,6 +11,7 @@ import {
   Switch,
   Table,
   Tabs,
+  Tag,
   message,
 } from "antd";
 import React from "react";
@@ -173,7 +174,17 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
     setTabLoading("event", true);
     try {
       const response = await fetchBackendWithAuth<{ data?: Record<string, unknown>[] }>(
-        "/event/unpublished",
+        "/event/list-unpublished",
+        {
+          method: "POST",
+          body: JSON.stringify({
+            offset: 0,
+            num: 30,
+            orderField: "created_at",
+            orderBy: "desc",
+            getTotalCount: true,
+          }),
+        },
       );
       setEvents(unwrapBackendData(response) ?? []);
     } catch (error) {
@@ -247,8 +258,17 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
         orderBy: "desc",
         getTotalCount: false,
       });
-      const [brandResponse, siteResponse] = await Promise.all([
+      const [
+        brandResponse,
+        brandUnpublishedResponse,
+        siteResponse,
+        siteUnpublishedResponse,
+      ] = await Promise.all([
         fetchBackendWithAuth<{ data?: Record<string, unknown>[] }>("/brand/list", {
+          method: "POST",
+          body: listBody,
+        }),
+        fetchBackendWithAuth<{ data?: Record<string, unknown>[] }>("/brand/list-unpublished", {
           method: "POST",
           body: listBody,
         }),
@@ -256,9 +276,19 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
           method: "POST",
           body: listBody,
         }),
+        fetchBackendWithAuth<{ data?: Record<string, unknown>[] }>("/site/list-unpublished", {
+          method: "POST",
+          body: listBody,
+        }),
       ]);
-      setBrands(unwrapBackendData(brandResponse) ?? []);
-      setSites(unwrapBackendData(siteResponse) ?? []);
+      setBrands([
+        ...(unwrapBackendData(brandResponse) ?? []),
+        ...(unwrapBackendData(brandUnpublishedResponse) ?? []),
+      ]);
+      setSites([
+        ...(unwrapBackendData(siteResponse) ?? []),
+        ...(unwrapBackendData(siteUnpublishedResponse) ?? []),
+      ]);
     } catch (error) {
       console.error(error);
       message.error("We couldn't load brands and sites.");
@@ -320,6 +350,29 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
     [reloadCurrentTab],
   );
 
+  const toggleCatalogPublished = React.useCallback(
+    async (kind: "brand" | "site", id: string, nextPublished: boolean) => {
+      if (!id) {
+        return;
+      }
+
+      try {
+        await fetchBackendWithAuth(`/${kind}/published/${encodeURIComponent(id)}`, {
+          method: "PUT",
+          body: JSON.stringify({ published: nextPublished }),
+        });
+        message.success(
+          `${kind === "brand" ? "Brand" : "Site"} ${nextPublished ? "published." : "unpublished."}`,
+        );
+        void loadBrandsAndSites();
+      } catch (error) {
+        console.error(error);
+        message.error("The action could not be completed.");
+      }
+    },
+    [loadBrandsAndSites],
+  );
+
   const renderCatalogSection = React.useCallback(
     (options: {
       heading: string;
@@ -329,6 +382,7 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
       deletePath: (id: string) => string;
       deleteConfirmTitle: string;
       deleteSuccess: string;
+      publishKind: "brand" | "site";
       fallbackTitle: string;
       records: Record<string, unknown>[];
     }) => (
@@ -357,6 +411,17 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
               },
             },
             {
+              title: "Status",
+              render: (_, record) => {
+                const published = record.published === true;
+                return (
+                  <Tag color={published ? "green" : "orange"}>
+                    {published ? "Published" : "Unpublished"}
+                  </Tag>
+                );
+              },
+            },
+            {
               title: "Created",
               render: (_, record) => formatDate(record.created_at) ?? "N/A",
             },
@@ -364,17 +429,29 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
               title: "Actions",
               render: (_, record) => {
                 const id = readString(record, "pkey") ?? "";
+                const published = record.published === true;
                 return (
-                  <Popconfirm
-                    title={options.deleteConfirmTitle}
-                    onConfirm={() =>
-                      void runAdminAction(options.deletePath(id), options.deleteSuccess)
-                    }
-                  >
-                    <Button size="small" danger>
-                      {`Delete ${options.columnTitle.toLowerCase()}`}
+                  <div className="flex flex-wrap gap-2">
+                    <Button
+                      size="small"
+                      type={published ? "default" : "primary"}
+                      onClick={() =>
+                        void toggleCatalogPublished(options.publishKind, id, !published)
+                      }
+                    >
+                      {published ? "Unpublish" : "Publish"}
                     </Button>
-                  </Popconfirm>
+                    <Popconfirm
+                      title={options.deleteConfirmTitle}
+                      onConfirm={() =>
+                        void runAdminAction(options.deletePath(id), options.deleteSuccess)
+                      }
+                    >
+                      <Button size="small" danger>
+                        {`Delete ${options.columnTitle.toLowerCase()}`}
+                      </Button>
+                    </Popconfirm>
+                  </div>
                 );
               },
             },
@@ -382,7 +459,7 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
         />
       </div>
     ),
-    [loading.catalog, runAdminAction],
+    [loading.catalog, runAdminAction, toggleCatalogPublished],
   );
 
   const completeRequest = React.useCallback(
@@ -784,6 +861,7 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
                         deleteConfirmTitle:
                           "Delete this brand with all related items, families, and news?",
                         deleteSuccess: "Brand deleted.",
+                        publishKind: "brand",
                         fallbackTitle: "Brand",
                         records: brands,
                       })}
@@ -796,6 +874,7 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
                         deleteConfirmTitle:
                           "Delete this site with all its news and categories?",
                         deleteSuccess: "Site deleted.",
+                        publishKind: "site",
                         fallbackTitle: "Site",
                         records: sites,
                       })}
