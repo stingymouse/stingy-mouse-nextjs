@@ -234,14 +234,14 @@ export const commonEn = {
     pageNote:
       "This Next page now uses the same protected backend routes the old React settings page used, but with lighter UI while we finish the form-heavy profile editor.",
     watchTabs: {
-      news: "Watching News",
+      news: "Interested News",
       item: "Watching Items",
       brand: "Watching Brands",
       site: "Watching Sites",
     },
     fullTabs: {
       stats: "Statistics",
-      news: "Watching News",
+      news: "Interested News",
       item: "Watching Items",
       brand: "Watching Brands",
       site: "Watching Sites",
@@ -300,6 +300,10 @@ export const commonEn = {
       empty: "No items found.",
       noImage: "No image",
       loadErrorPrefix: "We couldn't load your watched",
+      newsLoadError: "We couldn't load the news you're interested in.",
+      uninterest: "Not interested",
+      uninterestSuccess: "Removed from the news you're interested in.",
+      uninterestError: "We couldn't remove that news from your interests.",
       manage: "Manage watch",
       notification: "Price alert",
       selected: "Selected",

@@ -230,14 +230,14 @@ export const commonZhHant = {
     pageNote:
       "這個 Next 頁面現在已接上與舊版 React 設定頁相同的受保護後端路由，但介面先維持較精簡版本，之後再補回較重的個人資料編輯表單。",
     watchTabs: {
-      news: "追蹤中的新聞",
+      news: "感興趣的消息",
       item: "追蹤中的商品",
       brand: "追蹤中的品牌",
       site: "追蹤中的商家",
     },
     fullTabs: {
       stats: "統計",
-      news: "追蹤中的新聞",
+      news: "感興趣的消息",
       item: "追蹤中的商品",
       brand: "追蹤中的品牌",
       site: "追蹤中的商家",
@@ -296,6 +296,10 @@ export const commonZhHant = {
       empty: "找不到任何項目。",
       noImage: "無圖片",
       loadErrorPrefix: "無法載入你追蹤的",
+      newsLoadError: "無法載入你感興趣的消息。",
+      uninterest: "不感興趣",
+      uninterestSuccess: "已從你感興趣的消息中移除。",
+      uninterestError: "無法將這則消息從你的興趣中移除。",
       manage: "管理追蹤",
       notification: "價格提醒",
       selected: "已選取",

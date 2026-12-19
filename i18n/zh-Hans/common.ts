@@ -233,14 +233,14 @@ export const commonZhHans = {
     pageNote:
       "此 Next.js 页面现已接入与旧版 React 设置页相同的受保护后端接口，目前界面先保持精简，后续再补全更完整的个人资料编辑表单。",
     watchTabs: {
-      news: "关注的新闻",
+      news: "感兴趣的消息",
       item: "关注的商品",
       brand: "关注的品牌",
       site: "关注的商家",
     },
     fullTabs: {
       stats: "统计",
-      news: "关注的新闻",
+      news: "感兴趣的消息",
       item: "关注的商品",
       brand: "关注的品牌",
       site: "关注的商家",
@@ -299,6 +299,10 @@ export const commonZhHans = {
       empty: "未找到任何项目。",
       noImage: "无图片",
       loadErrorPrefix: "无法加载你关注的",
+      newsLoadError: "无法加载你感兴趣的消息。",
+      uninterest: "不感兴趣",
+      uninterestSuccess: "已从你感兴趣的消息中移除。",
+      uninterestError: "无法将这则消息从你的兴趣中移除。",
       manage: "管理关注",
       notification: "价格提醒",
       selected: "已选",

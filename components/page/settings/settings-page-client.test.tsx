@@ -1371,6 +1371,49 @@ describe("SettingsPageClient", () => {
     });
   });
 
+  it("removes interest from a news item in the interested news list", async () => {
+    useAuthMock.mockReturnValue({
+      profile: {
+        pkey: "user-1",
+        email: "user@example.com",
+        email_verified: true,
+      },
+      loading: false,
+      refreshProfile: vi.fn(),
+    });
+    usePathnameMock.mockReturnValue("/watch");
+    fetchBackendWithAuthMock.mockImplementation(createDefaultBackendMock());
+
+    render(<SettingsPageClient initialTab="news" watchOnly />);
+
+    await waitFor(() => {
+      const props = panelPropsRef.current["entity-news"] as {
+        items?: Array<Record<string, unknown>>;
+      };
+      expect(props.items?.[0]?.title).toBe("Deal 1");
+    });
+
+    const newsPanelProps = panelPropsRef.current["entity-news"] as {
+      items?: Array<Record<string, unknown>>;
+      onUninterest?: (id: string) => void;
+    };
+    expect(typeof newsPanelProps.onUninterest).toBe("function");
+
+    act(() => {
+      newsPanelProps.onUninterest?.("news-1");
+    });
+
+    await waitFor(() => {
+      expect(fetchBackendWithAuthMock).toHaveBeenCalledWith("/user-watch/watch", {
+        method: "PUT",
+        body: JSON.stringify({ id: "news-1", type: "news", enabled: false }),
+      });
+      expect(messageSuccessMock).toHaveBeenCalledWith(
+        settingsMessages.watchList.uninterestSuccess,
+      );
+    });
+  });
+
   it("restricts moderator assignable permissions and handles backend load failures gracefully", async () => {
     useAuthMock.mockReturnValue({
       profile: {
@@ -1436,7 +1479,7 @@ describe("SettingsPageClient", () => {
 
     fireEvent.click(screen.getByRole("button", { name: new RegExp(settingsMessages.fullTabs.news, "i") }));
     await waitFor(() => {
-      expect(messageErrorMock).toHaveBeenCalledWith(`${settingsMessages.watchList.loadErrorPrefix} news.`);
+      expect(messageErrorMock).toHaveBeenCalledWith(settingsMessages.watchList.newsLoadError);
     });
 
     fireEvent.click(screen.getByRole("button", { name: new RegExp(settingsMessages.fullTabs.message, "i") }));

@@ -437,12 +437,14 @@ export function SettingsEntityListPanel({
   locale,
   settingsMessages,
   formatDate,
+  onUninterest,
 }: {
   kind: "news" | "item" | "brand" | "site";
   items: EntityRecord[];
   locale: SupportedLocale;
   settingsMessages: ReturnType<typeof getCommonMessages>["settings"];
   formatDate: (value: unknown, locale: SupportedLocale, options?: Intl.DateTimeFormatOptions) => string | null;
+  onUninterest?: (id: string) => void;
 }) {
   if (items.length === 0) {
     return (
@@ -483,6 +485,18 @@ export function SettingsEntityListPanel({
                 ) : null}
               </SettingsEntitySummary>
             </Link>
+
+            {kind === "news" && onUninterest ? (
+              <div className="mt-4">
+                <button
+                  type="button"
+                  onClick={() => onUninterest(id)}
+                  className="inline-flex items-center justify-center rounded-full border border-[#d6f0f0] bg-white px-4 py-2 text-sm font-medium text-[#41686f] transition hover:border-[#00b3b3] hover:text-[#0a3940]"
+                >
+                  {settingsMessages.watchList.uninterest}
+                </button>
+              </div>
+            ) : null}
 
             {kind === "item" && overviewHref && notificationHref ? (
               <div className="mt-4 flex flex-wrap gap-2">

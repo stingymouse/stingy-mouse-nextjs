@@ -234,14 +234,14 @@ export const commonJa = {
     pageNote:
       "このNext.jsページは旧React設定ページと同じ保護されたバックエンドルートを使用しており、入力項目の多いプロフィール編集機能の移行を進める間、軽量なUIで提供しています。",
     watchTabs: {
-      news: "ウォッチ中のニュース",
+      news: "興味のあるニュース",
       item: "ウォッチ中の商品",
       brand: "ウォッチ中のブランド",
       site: "ウォッチ中のサイト",
     },
     fullTabs: {
       stats: "統計",
-      news: "ウォッチ中のニュース",
+      news: "興味のあるニュース",
       item: "ウォッチ中の商品",
       brand: "ウォッチ中のブランド",
       site: "ウォッチ中のサイト",
@@ -300,6 +300,10 @@ export const commonJa = {
       empty: "項目が見つかりませんでした。",
       noImage: "画像なし",
       loadErrorPrefix: "ウォッチ中のリストを読み込めませんでした:",
+      newsLoadError: "興味のあるニュースを読み込めませんでした。",
+      uninterest: "関心なし",
+      uninterestSuccess: "興味のあるニュースから削除しました。",
+      uninterestError: "そのニュースを関心から削除できませんでした。",
       manage: "ウォッチを管理",
       notification: "価格アラート",
       selected: "選択中",

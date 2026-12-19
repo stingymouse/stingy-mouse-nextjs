@@ -8,6 +8,7 @@ function joinClasses(...classes: Array<string | null | undefined | false>) {
 function getStatEmoji(token: string) {
   const normalized = token.trim().toLowerCase();
   if (normalized.includes("watch")) return "👀";
+  if (normalized.includes("interest")) return "🙋";
   if (normalized.includes("rating")) return "🐭";
   if (normalized.includes("comment")) return "💬";
   if (normalized.includes("view")) return "👁️";
@@ -31,7 +32,7 @@ function isLikeStat(token: string) {
 
 function isWatchingStat(token: string) {
   const normalized = token.trim().toLowerCase();
-  return normalized.includes("watch");
+  return normalized.includes("watch") || normalized.includes("interest");
 }
 
 function parseCountValue(value: string) {
@@ -63,6 +64,10 @@ describe("detail-hero-stats helpers", () => {
       expect(getStatEmoji("watching")).toBe("👀");
       expect(getStatEmoji("watch")).toBe("👀");
       expect(getStatEmoji("Watch")).toBe("👀");
+    });
+
+    it("returns 🙋 for interest stats", () => {
+      expect(getStatEmoji("interested")).toBe("🙋");
     });
 
     it("returns 🐭 for rating stats", () => {
@@ -137,6 +142,10 @@ describe("detail-hero-stats helpers", () => {
       expect(isWatchingStat("watch")).toBe(true);
       expect(isWatchingStat("watching")).toBe(true);
       expect(isWatchingStat("Watch")).toBe(true);
+    });
+
+    it("returns true for interest stats", () => {
+      expect(isWatchingStat("interested")).toBe(true);
     });
 
     it("returns false for non-watch stats", () => {

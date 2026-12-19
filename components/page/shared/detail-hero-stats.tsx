@@ -34,6 +34,7 @@ const statDisplayOrder = new Map<string, number>([
   ["like", 2],
   ["watching", 3],
   ["watch", 3],
+  ["interested", 3],
   ["comments", 4],
   ["comment", 4],
 ]);
@@ -56,6 +57,9 @@ function getStatEmoji(stat: DetailHeroStat) {
 
   if (token.includes("watch")) {
     return "👀";
+  }
+  if (token.includes("interest")) {
+    return "🙋";
   }
   if (token.includes("rating")) {
     return "🐭";
@@ -93,7 +97,7 @@ function isLikeStat(stat: DetailHeroStat) {
 
 function isWatchingStat(stat: DetailHeroStat) {
   const token = (stat.kind ?? stat.label).trim().toLowerCase();
-  return token.includes("watch");
+  return token.includes("watch") || token.includes("interest");
 }
 
 function parseCountValue(value: string) {
