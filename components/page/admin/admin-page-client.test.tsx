@@ -120,26 +120,49 @@ vi.mock("antd", () => {
       </label>
     ),
     Empty: ({ description }: { description?: React.ReactNode }) => <div>{description}</div>,
-    Input: {
-      TextArea: ({
+    Input: Object.assign(
+      ({
         value,
         onChange,
         placeholder,
         disabled,
+        "aria-label": ariaLabel,
       }: {
         value?: string;
         onChange?: (event: { target: { value: string } }) => void;
         placeholder?: string;
         disabled?: boolean;
+        "aria-label"?: string;
       }) => (
-        <textarea
-          value={value}
+        <input
+          aria-label={ariaLabel}
+          value={value ?? ""}
           onChange={(event) => onChange?.({ target: { value: event.target.value } })}
           placeholder={placeholder}
           disabled={disabled}
         />
       ),
-    },
+      {
+        TextArea: ({
+          value,
+          onChange,
+          placeholder,
+          disabled,
+        }: {
+          value?: string;
+          onChange?: (event: { target: { value: string } }) => void;
+          placeholder?: string;
+          disabled?: boolean;
+        }) => (
+          <textarea
+            value={value}
+            onChange={(event) => onChange?.({ target: { value: event.target.value } })}
+            placeholder={placeholder}
+            disabled={disabled}
+          />
+        ),
+      },
+    ),
     message: {
       success: messageSuccessMock,
       error: messageErrorMock,
@@ -148,13 +171,16 @@ vi.mock("antd", () => {
       value,
       options = [],
       onChange,
+      "aria-label": ariaLabel,
     }: {
       value?: string;
       options?: Array<{ value: string; label: string }>;
       onChange?: (value: string) => void;
+      "aria-label"?: string;
     }) => (
       <button
         type="button"
+        aria-label={ariaLabel}
         onClick={() => {
           const next = options.find((option) => option.value !== value) ?? options[0];
           if (next) {
@@ -723,6 +749,103 @@ describe("AdminPageClient", () => {
 
     await waitFor(() => {
       expect(screen.getByText("Submitted by dana@example.com")).toBeInTheDocument();
+    });
+  });
+
+  it("manages programs in the programs tab", async () => {
+    useAuthMock.mockReturnValue({
+      profile: { pkey: "mod-1", Permission: { type: "moderator" } },
+      loading: false,
+    });
+
+    fetchBackendWithAuthMock.mockImplementation(async (path: string) => {
+      if (path === "/program/list") {
+        return {
+          data: [
+            {
+              pkey: "prog-1",
+              name: "Tax Pay Card",
+              type: "credit_card",
+              entity_id: "site-1",
+              entity_type: "s",
+              offering_name: "BHPhoto",
+              active: true,
+            },
+            {
+              pkey: "prog-2",
+              name: "Costco Access",
+              type: "membership",
+              entity_id: "site-2",
+              entity_type: "s",
+              offering_name: "Costco",
+              active: false,
+            },
+          ],
+        };
+      }
+      if (path === "/brand/list") {
+        return { data: [{ pkey: "brand-1", name: "Nike" }] };
+      }
+      if (path === "/site/list") {
+        return {
+          data: [
+            { pkey: "site-1", name: "BHPhoto" },
+            { pkey: "site-2", name: "Costco" },
+          ],
+        };
+      }
+      return { data: { ok: true } };
+    });
+
+    render(<AdminPageClient initialTab="programs" />);
+
+    await waitFor(() => {
+      expect(screen.getByText("Tax Pay Card")).toBeInTheDocument();
+      expect(screen.getByText("Costco Access")).toBeInTheDocument();
+    });
+    expect(screen.getByText("credit card")).toBeInTheDocument();
+    expect(screen.getByText("membership")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "BHPhoto" })).toHaveAttribute(
+      "href",
+      "/site-detail/site-1",
+    );
+
+    // Activate the inactive program
+    const switches = screen.getAllByRole("switch");
+    act(() => {
+      fireEvent.click(switches[1]);
+    });
+    await waitFor(() => {
+      expect(fetchBackendWithAuthMock).toHaveBeenCalledWith("/program/prog-2", {
+        method: "PUT",
+        body: JSON.stringify({ active: true }),
+      });
+      expect(messageSuccessMock).toHaveBeenCalledWith("Program activated.");
+    });
+
+    // Create a new program for a brand
+    fireEvent.change(screen.getByRole("textbox", { name: "Program name" }), {
+      target: { value: "5% Back Card" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Program offering" }));
+    fireEvent.click(screen.getByRole("button", { name: "Create program" }));
+    await waitFor(() => {
+      expect(fetchBackendWithAuthMock).toHaveBeenCalledWith("/program/create", {
+        method: "POST",
+        body: expect.stringContaining('"name":"5% Back Card"'),
+      });
+      expect(messageSuccessMock).toHaveBeenCalledWith("Program created.");
+    });
+
+    // Delete the first program
+    act(() => {
+      fireEvent.click(screen.getAllByRole("button", { name: "confirm" })[0]);
+    });
+    await waitFor(() => {
+      expect(fetchBackendWithAuthMock).toHaveBeenCalledWith("/program/prog-1", {
+        method: "DELETE",
+      });
+      expect(messageSuccessMock).toHaveBeenCalledWith("Program deleted.");
     });
   });
 

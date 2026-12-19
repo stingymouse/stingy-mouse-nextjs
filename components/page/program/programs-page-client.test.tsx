@@ -1,0 +1,233 @@
+import React from "react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const {
+  useAuthMock,
+  usePathnameMock,
+  fetchBackendWithAuthMock,
+  messageSuccessMock,
+  messageErrorMock,
+} = vi.hoisted(() => ({
+  useAuthMock: vi.fn(),
+  usePathnameMock: vi.fn(),
+  fetchBackendWithAuthMock: vi.fn(),
+  messageSuccessMock: vi.fn(),
+  messageErrorMock: vi.fn(),
+}));
+
+vi.mock("next/navigation", () => ({
+  usePathname: () => usePathnameMock(),
+}));
+
+vi.mock("@/components/providers/auth-provider", () => ({
+  useAuth: () => useAuthMock(),
+}));
+
+vi.mock("@/lib/auth-backend-client", () => ({
+  fetchBackendWithAuth: (...args: unknown[]) =>
+    fetchBackendWithAuthMock(...args),
+  unwrapBackendData: (payload: unknown) => {
+    if (!payload || typeof payload !== "object" || !("data" in payload)) {
+      return null;
+    }
+    return (payload as { data?: unknown }).data ?? null;
+  },
+}));
+
+vi.mock("antd", () => ({
+  Button: ({
+    children,
+    onClick,
+    loading,
+  }: {
+    children?: React.ReactNode;
+    onClick?: () => void;
+    loading?: boolean;
+  }) => (
+    <button type="button" onClick={onClick} disabled={loading}>
+      {children}
+    </button>
+  ),
+  Empty: ({ description }: { description?: React.ReactNode }) => (
+    <div>{description}</div>
+  ),
+  Tag: ({ children }: { children?: React.ReactNode }) => (
+    <span>{children}</span>
+  ),
+  message: {
+    success: messageSuccessMock,
+    error: messageErrorMock,
+  },
+}));
+
+import { ProgramsPageClient } from "./programs-page-client";
+
+function programFixture(overrides: Record<string, unknown> = {}) {
+  return {
+    pkey: "p-1",
+    name: "Tax Pay Card",
+    type: "credit_card",
+    description: "Pays the sales tax with the store card.",
+    entity_id: "site-1",
+    entity_type: "s",
+    offering_name: "BHPhoto",
+    active: true,
+    ...overrides,
+  };
+}
+
+describe("ProgramsPageClient", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    usePathnameMock.mockReturnValue("/programs");
+  });
+
+  it("lists programs, joins, and leaves on toggle", async () => {
+    useAuthMock.mockReturnValue({
+      user: { uid: "u-1" },
+      profile: { pkey: "u-1" },
+      loading: false,
+    });
+    fetchBackendWithAuthMock.mockImplementation(async (path: string) => {
+      if (path === "/program/list") {
+        return {
+          data: [
+            programFixture(),
+            programFixture({
+              pkey: "p-2",
+              name: "Warehouse Club",
+              type: "membership",
+              entity_id: "brand-1",
+              entity_type: "b",
+              offering_name: "Best Buy",
+            }),
+          ],
+        };
+      }
+      if (path === "/program/mine") {
+        return { data: [] };
+      }
+      return { data: {} };
+    });
+
+    render(<ProgramsPageClient />);
+
+    await waitFor(() => {
+      expect(screen.getByText("Tax Pay Card")).toBeInTheDocument();
+      expect(screen.getByText("Warehouse Club")).toBeInTheDocument();
+    });
+    expect(screen.getByText("credit card")).toBeInTheDocument();
+    expect(screen.getByText("membership")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "BHPhoto" })).toHaveAttribute(
+      "href",
+      "/site-detail/site-1",
+    );
+    expect(screen.getByRole("link", { name: "Best Buy" })).toHaveAttribute(
+      "href",
+      "/brand-detail/brand-1",
+    );
+
+    fireEvent.click(screen.getAllByRole("button", { name: "Join" })[0]);
+    await waitFor(() => {
+      expect(fetchBackendWithAuthMock).toHaveBeenCalledWith("/program/join", {
+        method: "POST",
+        body: JSON.stringify({ program_id: "p-1" }),
+      });
+      expect(messageSuccessMock).toHaveBeenCalledWith("Joined the program.");
+    });
+
+    fireEvent.click(screen.getAllByRole("button", { name: "Leave" })[0]);
+    await waitFor(() => {
+      expect(fetchBackendWithAuthMock).toHaveBeenCalledWith("/program/leave", {
+        method: "POST",
+        body: JSON.stringify({ program_id: "p-1" }),
+      });
+      expect(messageSuccessMock).toHaveBeenCalledWith("Left the program.");
+    });
+  });
+
+  it("filters to joined programs under My programs", async () => {
+    useAuthMock.mockReturnValue({
+      user: { uid: "u-1" },
+      profile: { pkey: "u-1" },
+      loading: false,
+    });
+    fetchBackendWithAuthMock.mockImplementation(async (path: string) => {
+      if (path === "/program/list") {
+        return {
+          data: [
+            programFixture(),
+            programFixture({
+              pkey: "p-2",
+              name: "Warehouse Club",
+              type: "membership",
+              entity_id: "brand-1",
+              entity_type: "b",
+              offering_name: "Best Buy",
+            }),
+          ],
+        };
+      }
+      if (path === "/program/mine") {
+        return { data: [programFixture({ pkey: "p-2" })] };
+      }
+      return { data: {} };
+    });
+
+    render(<ProgramsPageClient />);
+
+    await waitFor(() => {
+      expect(screen.getByText("My programs (1)")).toBeInTheDocument();
+    });
+    expect(
+      screen.getByRole("button", { name: "Leave" }),
+    ).toBeInTheDocument();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: /My programs \(1\)/ }),
+    );
+    await waitFor(() => {
+      expect(screen.queryByText("Tax Pay Card")).not.toBeInTheDocument();
+      expect(screen.getByText("Warehouse Club")).toBeInTheDocument();
+    });
+  });
+
+  it("shows a sign-in link instead of join buttons when signed out", async () => {
+    useAuthMock.mockReturnValue({ user: null, profile: null, loading: false });
+    fetchBackendWithAuthMock.mockImplementation(async (path: string) => {
+      if (path === "/program/list") {
+        return { data: [programFixture()] };
+      }
+      return { data: {} };
+    });
+
+    render(<ProgramsPageClient />);
+
+    await waitFor(() => {
+      expect(screen.getByText("Tax Pay Card")).toBeInTheDocument();
+    });
+    expect(
+      screen.queryByRole("button", { name: "Join" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Join" }),
+    ).toHaveAttribute("href", "/login?redirect=%2Fprograms");
+    expect(
+      screen.queryByRole("button", { name: /My programs/ }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("shows the empty state when there are no programs", async () => {
+    useAuthMock.mockReturnValue({ user: null, profile: null, loading: false });
+    fetchBackendWithAuthMock.mockImplementation(async () => ({ data: [] }));
+
+    render(<ProgramsPageClient />);
+
+    await waitFor(() => {
+      expect(
+        screen.getByText("No programs available right now."),
+      ).toBeInTheDocument();
+    });
+  });
+});

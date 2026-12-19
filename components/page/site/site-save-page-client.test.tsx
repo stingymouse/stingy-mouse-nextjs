@@ -500,7 +500,6 @@ describe("SiteSavePageClient", () => {
       url: "https://amazon.com",
       image: "https://cdn.example.com/amazon.png",
       wiki_query_title: "Amazon (company)",
-      no_sales_tax: false,
       published: true,
     });
 
@@ -592,37 +591,6 @@ describe("SiteSavePageClient", () => {
     await waitFor(() => {
       expect(screen.queryByTestId("site-loading-spinner")).not.toBeInTheDocument();
     });
-  });
-
-  it("submits the no-sales-tax flag when the checkbox is checked", async () => {
-    useAuthMock.mockReturnValue({ profile: moderatorProfile, loading: false });
-    fetchBackendWithAuthMock.mockResolvedValue({ data: { id: "site-999" } });
-
-    render(<SiteSavePageClient />);
-
-    fireEvent.change(screen.getByTestId("input-name"), {
-      target: { value: "B&H Photo" },
-    });
-    fireEvent.click(screen.getByTestId("checkbox-no_sales_tax"));
-    fireEvent.click(screen.getByRole("button", { name: "Next" }));
-    await waitFor(() => {
-      expect(
-        screen.getByRole("button", { name: "Create site" }),
-      ).toBeInTheDocument();
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Create site" }));
-
-    await waitFor(() => {
-      expect(fetchBackendWithAuthMock).toHaveBeenCalledWith(
-        "/site",
-        expect.objectContaining({ method: "POST" }),
-      );
-    });
-
-    const body = JSON.parse(
-      String((fetchBackendWithAuthMock.mock.calls[0]?.[1] as RequestInit).body),
-    );
-    expect(body.no_sales_tax).toBe(true);
   });
 
   it("submits create and change requests in request mode for regular users", async () => {

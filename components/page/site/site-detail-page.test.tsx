@@ -91,7 +91,6 @@ describe("SiteDetailPage", () => {
     expect(screen.getByText("site-analytics-section")).toBeInTheDocument();
     expect(screen.queryByText("site-category-section")).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Amazon" })).toHaveAttribute("href", "https://amazon.com");
-    expect(screen.queryByText("No sales tax")).not.toBeInTheDocument();
   });
 
   it("hides interactive controls in preview mode and renders the selected category view", () => {
@@ -126,35 +125,5 @@ describe("SiteDetailPage", () => {
     expect(screen.queryByText("site-detail-tabs")).not.toBeInTheDocument();
     expect(screen.queryByText("entity-social-actions")).not.toBeInTheDocument();
     expect(screen.queryByText("entity-management-panel")).not.toBeInTheDocument();
-  });
-
-  it("shows the no-sales-tax badge for flagged sites", () => {
-    render(
-      <SiteDetailPage
-        entityId="site-1"
-        entity={{
-          title: "B&H Photo",
-          published: true,
-          no_sales_tax: true,
-        }}
-        stats={null}
-        recentNews={[]}
-        currentView="analytics"
-        currentNewsPage={1}
-        newsList={null}
-        experiences={null}
-        countData={null}
-        ratingRecords={[]}
-        scoreGroup={null}
-        analyticsExperiences={null}
-        trendData={null}
-        keywordNews={null}
-        categories={[]}
-        selectedCategory={null}
-        selectedCategoryItems={[]}
-      />,
-    );
-
-    expect(screen.getByText("No sales tax")).toBeInTheDocument();
   });
 });
