@@ -203,6 +203,13 @@ vi.mock("antd", () => {
       </span>
     ),
     Table,
+    Tag: ({
+      children,
+      color,
+    }: {
+      children?: React.ReactNode;
+      color?: string;
+    }) => <span data-color={color}>{children}</span>,
     Tabs: ({
       activeKey,
       items = [],
@@ -351,7 +358,7 @@ describe("AdminPageClient", () => {
           ],
         };
       }
-      if (path === "/event/unpublished") {
+      if (path === "/event/list-unpublished") {
         return {
           data: [
             {
@@ -692,16 +699,29 @@ describe("AdminPageClient", () => {
       if (path === "/brand/list") {
         return {
           data: [
-            { pkey: "brand-1", name: "Nike", created_at: "2026-01-01T00:00:00.000Z" },
+            {
+              pkey: "brand-1",
+              name: "Nike",
+              published: true,
+              created_at: "2026-01-01T00:00:00.000Z",
+            },
           ],
         };
       }
       if (path === "/site/list") {
         return {
           data: [
-            { pkey: "site-1", name: "Acme", created_at: "2026-01-02T00:00:00.000Z" },
+            {
+              pkey: "site-1",
+              name: "Acme",
+              published: true,
+              created_at: "2026-01-02T00:00:00.000Z",
+            },
           ],
         };
+      }
+      if (path === "/brand/list-unpublished" || path === "/site/list-unpublished") {
+        return { data: [] };
       }
       return { data: { deleted: true } };
     });
@@ -737,6 +757,83 @@ describe("AdminPageClient", () => {
     await waitFor(() => {
       expect(fetchBackendWithAuthMock).toHaveBeenCalledWith("/admin/delete-site/site-1", { method: "POST" });
       expect(messageSuccessMock).toHaveBeenCalledWith("Site deleted.");
+    });
+  });
+
+  it("toggles published state for brands and sites from the catalog", async () => {
+    useAuthMock.mockReturnValue({
+      profile: { pkey: "admin-1", Permission: { type: "admin" } },
+      loading: false,
+    });
+
+    fetchBackendWithAuthMock.mockImplementation(async (path: string) => {
+      if (path === "/brand/list") {
+        return {
+          data: [
+            {
+              pkey: "brand-1",
+              name: "Nike",
+              published: true,
+              created_at: "2026-01-01T00:00:00.000Z",
+            },
+          ],
+        };
+      }
+      if (path === "/brand/list-unpublished") {
+        return {
+          data: [
+            {
+              pkey: "brand-2",
+              name: "Draft Brand",
+              published: false,
+              created_at: "2026-01-03T00:00:00.000Z",
+            },
+          ],
+        };
+      }
+      if (path === "/site/list") {
+        return {
+          data: [
+            {
+              pkey: "site-1",
+              name: "Acme",
+              published: true,
+              created_at: "2026-01-02T00:00:00.000Z",
+            },
+          ],
+        };
+      }
+      if (path === "/site/list-unpublished") {
+        return { data: [] };
+      }
+      return { data: { toggled: true } };
+    });
+
+    render(<AdminPageClient initialTab="catalog" />);
+
+    await waitFor(() => {
+      expect(screen.getByText("Nike")).toBeInTheDocument();
+      expect(screen.getByText("Draft Brand")).toBeInTheDocument();
+      expect(screen.getAllByText("Published")).toHaveLength(2);
+      expect(screen.getByText("Unpublished")).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Publish" }));
+    await waitFor(() => {
+      expect(fetchBackendWithAuthMock).toHaveBeenCalledWith("/brand/published/brand-2", {
+        method: "PUT",
+        body: JSON.stringify({ published: true }),
+      });
+      expect(messageSuccessMock).toHaveBeenCalledWith("Brand published.");
+    });
+
+    fireEvent.click(screen.getAllByRole("button", { name: "Unpublish" })[0]);
+    await waitFor(() => {
+      expect(fetchBackendWithAuthMock).toHaveBeenCalledWith("/brand/published/brand-1", {
+        method: "PUT",
+        body: JSON.stringify({ published: false }),
+      });
+      expect(messageSuccessMock).toHaveBeenCalledWith("Brand unpublished.");
     });
   });
 
