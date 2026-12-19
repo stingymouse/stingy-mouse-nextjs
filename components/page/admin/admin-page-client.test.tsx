@@ -120,26 +120,49 @@ vi.mock("antd", () => {
       </label>
     ),
     Empty: ({ description }: { description?: React.ReactNode }) => <div>{description}</div>,
-    Input: {
-      TextArea: ({
+    Input: Object.assign(
+      ({
         value,
         onChange,
         placeholder,
         disabled,
+        "aria-label": ariaLabel,
       }: {
         value?: string;
         onChange?: (event: { target: { value: string } }) => void;
         placeholder?: string;
         disabled?: boolean;
+        "aria-label"?: string;
       }) => (
-        <textarea
-          value={value}
+        <input
+          aria-label={ariaLabel}
+          value={value ?? ""}
           onChange={(event) => onChange?.({ target: { value: event.target.value } })}
           placeholder={placeholder}
           disabled={disabled}
         />
       ),
-    },
+      {
+        TextArea: ({
+          value,
+          onChange,
+          placeholder,
+          disabled,
+        }: {
+          value?: string;
+          onChange?: (event: { target: { value: string } }) => void;
+          placeholder?: string;
+          disabled?: boolean;
+        }) => (
+          <textarea
+            value={value}
+            onChange={(event) => onChange?.({ target: { value: event.target.value } })}
+            placeholder={placeholder}
+            disabled={disabled}
+          />
+        ),
+      },
+    ),
     message: {
       success: messageSuccessMock,
       error: messageErrorMock,
@@ -148,13 +171,16 @@ vi.mock("antd", () => {
       value,
       options = [],
       onChange,
+      "aria-label": ariaLabel,
     }: {
       value?: string;
       options?: Array<{ value: string; label: string }>;
       onChange?: (value: string) => void;
+      "aria-label"?: string;
     }) => (
       <button
         type="button"
+        aria-label={ariaLabel}
         onClick={() => {
           const next = options.find((option) => option.value !== value) ?? options[0];
           if (next) {
@@ -203,6 +229,26 @@ vi.mock("antd", () => {
       </span>
     ),
     Table,
+    Modal: ({
+      open,
+      title,
+      children,
+      onCancel,
+    }: {
+      open?: boolean;
+      title?: React.ReactNode;
+      children?: React.ReactNode;
+      onCancel?: () => void;
+    }) =>
+      open ? (
+        <div role="dialog">
+          <div>{title}</div>
+          {children}
+          <button type="button" aria-label="close-modal" onClick={() => onCancel?.()}>
+            close
+          </button>
+        </div>
+      ) : null,
     Tag: ({
       children,
       color,
@@ -723,6 +769,124 @@ describe("AdminPageClient", () => {
 
     await waitFor(() => {
       expect(screen.getByText("Submitted by dana@example.com")).toBeInTheDocument();
+    });
+  });
+
+  it("browses entities with filters, history, and archive/delete actions", async () => {
+    useAuthMock.mockReturnValue({
+      profile: { pkey: "mod-1", Permission: { type: "moderator" } },
+      loading: false,
+    });
+
+    fetchBackendWithAuthMock.mockImplementation(
+      async (path: string, init?: { body?: string }) => {
+        if (path === "/entity-admin/list") {
+          const body = JSON.parse(init?.body ?? "{}") as { types?: string[] };
+          if (body.types?.includes("news")) {
+            return {
+              data: [
+                {
+                  pkey: "n-9",
+                  type: "news",
+                  title: "Filtered Deal",
+                  published: true,
+                  created_at: "2026-05-20T12:00:00.000Z",
+                },
+              ],
+              totalCount: 1,
+            };
+          }
+          return {
+            data: [
+              {
+                pkey: "n-1",
+                type: "news",
+                title: "Deal One",
+                published: true,
+                created_at: "2026-05-20T12:00:00.000Z",
+              },
+              {
+                pkey: "i-1",
+                type: "item",
+                name: "Mouse",
+                published: false,
+                created_at: "2026-05-19T12:00:00.000Z",
+              },
+              {
+                pkey: "b-1",
+                type: "brand",
+                name: "Sony",
+                published: true,
+                created_at: "2026-05-18T12:00:00.000Z",
+              },
+            ],
+            totalCount: 3,
+          };
+        }
+        if (path.startsWith("/entity-admin/history/")) {
+          return {
+            data: [
+              {
+                pkey: "h-1",
+                action: "published",
+                actor: "Mod Joe",
+                summary: "manual",
+                timestamp: "2026-05-21T09:00:00.000Z",
+              },
+              {
+                pkey: "h-2",
+                action: "created",
+                actor: null,
+                summary: null,
+                timestamp: "2026-05-18T09:00:00.000Z",
+              },
+            ],
+          };
+        }
+        return { data: {} };
+      },
+    );
+
+    render(<AdminPageClient initialTab="entities" />);
+
+    await waitFor(() => {
+      expect(screen.getByText("Deal One")).toBeInTheDocument();
+      expect(screen.getByText("Mouse")).toBeInTheDocument();
+      expect(screen.getByText("Sony")).toBeInTheDocument();
+    });
+    expect(screen.getAllByText("Published").length).toBeGreaterThanOrEqual(2);
+    expect(screen.getByText("Unpublished")).toBeInTheDocument();
+
+    // Brand rows delete, news/item rows archive, through existing admin endpoints
+    const confirmButtons = screen.getAllByRole("button", { name: "confirm" });
+    act(() => {
+      fireEvent.click(confirmButtons[2]);
+    });
+    await waitFor(() => {
+      expect(fetchBackendWithAuthMock).toHaveBeenCalledWith("/admin/delete-brand/b-1", { method: "POST" });
+      expect(messageSuccessMock).toHaveBeenCalledWith("Entity deleted.");
+    });
+
+    // History modal for the first entity
+    fireEvent.click(screen.getAllByRole("button", { name: "History" })[0]);
+    await waitFor(() => {
+      expect(fetchBackendWithAuthMock).toHaveBeenCalledWith("/entity-admin/history/n-1");
+      expect(screen.getByText(/Mod Joe/)).toBeInTheDocument();
+      expect(screen.getByText(/System/)).toBeInTheDocument();
+    });
+    expect(screen.getByRole("dialog")).toHaveTextContent("published");
+    fireEvent.click(screen.getByRole("button", { name: "close-modal" }));
+
+    // Type filter reloads through the unified list endpoint
+    fireEvent.click(screen.getByRole("button", { name: "Filter entities by type" }));
+    await waitFor(() => {
+      expect(fetchBackendWithAuthMock).toHaveBeenCalledWith(
+        "/entity-admin/list",
+        expect.objectContaining({
+          body: expect.stringContaining('"types":["news"]'),
+        }),
+      );
+      expect(screen.getByText("Filtered Deal")).toBeInTheDocument();
     });
   });
 
