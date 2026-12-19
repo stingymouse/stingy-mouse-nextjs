@@ -25,6 +25,8 @@ export const commonZhHans = {
     createEvent: "创建活动",
     login: "登录",
     openUserSettings: "打开用户设置",
+    openAdmin: "管理",
+    logOut: "退出登录",
     openLogin: "打开登录页",
   },
   notifications: {

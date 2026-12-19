@@ -25,6 +25,8 @@ export const commonEs = {
     createEvent: "Crear evento",
     login: "Iniciar sesión",
     openUserSettings: "Abrir configuración de usuario",
+    openAdmin: "Administración",
+    logOut: "Cerrar sesión",
     openLogin: "Abrir inicio de sesión",
   },
   notifications: {

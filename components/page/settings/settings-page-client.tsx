@@ -19,9 +19,7 @@ import React from "react";
 import { Tooltip } from "antd";
 import { PlusOutlined, InfoCircleOutlined, CheckOutlined, CloseOutlined } from "@ant-design/icons";
 
-import { AppButtonLink } from "@/components/page/shared/app-button-link";
 import { BrandSavePageClient } from "@/components/page/brand/brand-save-page-client";
-import { EventCreatePanel } from "@/components/page/event/event-create-panel";
 import { ItemSavePageClient } from "@/components/page/item/item-save-page-client";
 import { NewsSavePageClient } from "@/components/page/news/news-save-page-client";
 import { useAuth } from "@/components/providers/auth-provider";
@@ -35,8 +33,6 @@ import {
   SettingsRequestsPanel,
   SettingsSignInPrompt,
   SettingsStatsPanel,
-  SettingsUnpublishedEntitiesPanel,
-  SettingsUsersPanel,
   SettingsWatchItemsPanel,
 } from "@/components/page/settings/settings-panels";
 import { WatchItemManagementPanel } from "@/components/page/settings/watch-item-management-panel";
@@ -47,7 +43,6 @@ import {
   type SupportedLocale,
 } from "@/i18n/locale";
 import { fetchBackendWithAuth, unwrapBackendData } from "@/lib/auth-backend-client";
-import { canModerateEntities } from "@/lib/entity-management";
 import {
   buildOptionsKey,
   buildItemRequestDraft,
@@ -55,7 +50,6 @@ import {
   buildRequestEntityHref,
   buildSiteRequestDraft,
   canOpenRequestDraftEditor,
-  classifyPermissionRecord,
   enrichRequestsWithEntityNames,
   formatTabLabel,
   formatRequestDisplayTitle,
@@ -64,7 +58,6 @@ import {
   normalizeStateValue,
   readBooleanLike,
   readTotalCount,
-  resolvePermissionDisplayName,
   resolveRequestEditorInitialId,
 } from "@/components/page/settings/settings-page-client.helpers";
 import {
@@ -120,29 +113,6 @@ type UserType = {
   name: string | null;
 };
 
-type PermissionOption = {
-  pkey: string;
-  name: string | null;
-  type: string | null;
-};
-
-type AdminUserRecord = {
-  pkey: string;
-  email?: string | null;
-  name?: string | null;
-  icon?: string | null;
-  provider?: string | null;
-  uid?: string | null;
-  last_signed_in_time?: string | null;
-  type?: string | null;
-  active?: boolean | number | string | null;
-  Permission?: Record<string, unknown> | null;
-};
-
-type AdminUsersPaginationState = {
-  current: number;
-};
-
 type StateTax = {
   pkey: string;
   name: string | null;
@@ -162,9 +132,7 @@ type TabCountKey =
   | "site"
   | "message"
   | "posted"
-  | "request"
-  | "unpublished"
-  | "users";
+  | "request";
 
 type ProfileFormState = {
   sourceKey: string;
@@ -177,20 +145,6 @@ type ProfileFormState = {
 
 type UploadUrlResponse = {
   data?: string;
-};
-
-type ModeratedEntityKind = "news" | "item" | "brand" | "site" | "event";
-
-type UnpublishedEntityRow = {
-  key: string;
-  kind: ModeratedEntityKind;
-  entity: EntityRecord;
-};
-
-type AdminEntityEditorState = {
-  kind: ModeratedEntityKind;
-  entityId: string;
-  entityTitle: string;
 };
 
 type RequestEditorState =
@@ -269,31 +223,6 @@ function formatDate(
   }).format(date);
 }
 
-function resolveRequestSubmitterRecord(request: RequestRecord) {
-  const directUser = asRecord(request.User);
-  if (directUser) {
-    return directUser;
-  }
-
-  const entries = Object.entries(request as Record<string, unknown>);
-  for (const [key, value] of entries) {
-    if (!key.toLowerCase().includes("user")) {
-      continue;
-    }
-
-    const record = asRecord(value);
-    if (!record) {
-      continue;
-    }
-
-    if (readString(record, "name") || readString(record, "email") || readString(record, "pkey")) {
-      return record;
-    }
-  }
-
-  return null;
-}
-
 function resolveRequestReviewerRecord(request: RequestRecord) {
   const directReviewer = asRecord(
     (request as Record<string, unknown>).User_User_request_reviewerToUser,
@@ -321,26 +250,6 @@ function resolveRequestReviewerRecord(request: RequestRecord) {
   return null;
 }
 
-function renderRequestSubmitter(request: RequestRecord, fallbackLabel: string) {
-  const user = resolveRequestSubmitterRecord(request);
-  const userId = readString(user, "pkey");
-  const userName = readString(user, "name") ?? readString(user, "email");
-
-  if (!userName) {
-    return fallbackLabel;
-  }
-
-  if (!userId) {
-    return userName;
-  }
-
-  return (
-    <Link href={`/user/${encodeURIComponent(userId)}`} className="text-[#007c83] underline">
-      {userName}
-    </Link>
-  );
-}
-
 function renderRequestReviewer(request: RequestRecord, fallbackLabel: string) {
   const user = resolveRequestReviewerRecord(request);
   const userId = readString(user, "pkey");
@@ -362,26 +271,6 @@ function renderRequestReviewer(request: RequestRecord, fallbackLabel: string) {
 }
 
 const NO_REVIEWER_LABEL = "No reviewer assigned yet.";
-
-function renderEntityCreator(entity: EntityRecord, fallbackLabel: string) {
-  const user = asRecord(asRecord(entity)?.User);
-  const userId = readString(user, "pkey");
-  const userName = readString(user, "name") ?? readString(user, "email");
-
-  if (!userName) {
-    return fallbackLabel;
-  }
-
-  if (!userId) {
-    return userName;
-  }
-
-  return (
-    <Link href={`/user/${encodeURIComponent(userId)}`} className="text-[#007c83] underline">
-      {userName}
-    </Link>
-  );
-}
 
 async function fetchThreadDetail({
   threadId,
@@ -449,12 +338,7 @@ export function SettingsPageClient({
   const deleteAccountModalMessages = settingsMessages.deleteAccountModal;
   const profile = asRecord(auth.profile);
   const profileId = getProfileId(profile);
-  const canReviewRequests = canModerateEntities(profile);
   const [activeTab, setActiveTab] = React.useState(initialTab);
-  const [actionScope, setActionScope] = React.useState<"user" | "admin">(
-    initialTab === "request" || initialTab === "unpublished" || initialTab === "users" ? "admin" : "user",
-  );
-  const isAdminRequestView = canReviewRequests && actionScope === "admin";
   const selectedWatchItemId = initialSelectedWatchItemId ?? null;
   const watchItemUrlMatch = pathname.match(
     /\/settings\/item\/([^/]+)(?:\/(overview|notification))?$/,
@@ -471,20 +355,9 @@ export function SettingsPageClient({
   const [threadMessages, setThreadMessages] = React.useState<MessageRecord[]>([]);
   const [selectedThreadId, setSelectedThreadId] = React.useState<string | null>(null);
   const [postedNews, setPostedNews] = React.useState<EntityRecord[]>([]);
-  const [unpublishedEntities, setUnpublishedEntities] = React.useState<UnpublishedEntityRow[]>([]);
   const [requests, setRequests] = React.useState<RequestRecord[]>([]);
-  const [adminUsers, setAdminUsers] = React.useState<AdminUserRecord[]>([]);
-  const [adminUsersPagination, setAdminUsersPagination] = React.useState<AdminUsersPaginationState>({
-    current: 1,
-  });
-  const [adminUsersSearchDraft, setAdminUsersSearchDraft] = React.useState("");
-  const [adminUsersSearchQuery, setAdminUsersSearchQuery] = React.useState("");
   const [requestEditor, setRequestEditor] = React.useState<RequestEditorState | null>(null);
-  const [adminEntityEditor, setAdminEntityEditor] = React.useState<AdminEntityEditorState | null>(null);
-  const [requestActionId, setRequestActionId] = React.useState<string | null>(null);
-  const [requestCommentDrafts, setRequestCommentDrafts] = React.useState<Record<string, string>>({});
   const [requestStatusFilters, setRequestStatusFilters] = React.useState<string[]>(["pending"]);
-  const [userPermissionActionId, setUserPermissionActionId] = React.useState<string | null>(null);
   const [tabCounts, setTabCounts] = React.useState<Record<TabCountKey, number | null>>({
     news: null,
     item: null,
@@ -493,15 +366,12 @@ export function SettingsPageClient({
     message: null,
     posted: null,
     request: null,
-    unpublished: null,
-    users: null,
   });
   const [threadText, setThreadText] = React.useState("");
   const [notificationOverride, setNotificationOverride] = React.useState<boolean | null>(null);
   const [newsletterOverride, setNewsletterOverride] = React.useState<boolean | null>(null);
   const [tabLoading, setTabLoading] = React.useState<Record<string, boolean>>({});
   const [userTypes, setUserTypes] = React.useState<UserType[]>(FALLBACK_USER_TYPES);
-  const [permissionOptions, setPermissionOptions] = React.useState<PermissionOption[]>([]);
   const [stateTaxes, setStateTaxes] = React.useState<StateTax[]>(FALLBACK_STATE_TAXES);
   const profileNotificationEnabled =
     profile?.notification === 1 || profile?.notification === "1" || profile?.notification === true;
@@ -509,19 +379,6 @@ export function SettingsPageClient({
   const emailVerified = readBooleanLike(profile, "email_verified");
   const notificationEnabled = notificationOverride ?? profileNotificationEnabled;
   const newsletterEnabled = newsletterOverride ?? profileNewsletterEnabled;
-  const actorPermissionKind = classifyPermissionRecord(asRecord(profile?.Permission));
-  const assignablePermissionOptions = permissionOptions.filter((option) => {
-    if (actorPermissionKind === "admin") {
-      return true;
-    }
-
-    const permissionKind = classifyPermissionRecord(option as unknown as Record<string, unknown>);
-    return permissionKind === "user" || permissionKind === "prime_user" || permissionKind === "moderator";
-  });
-  const adminWorkflowNeedsAttention =
-    canReviewRequests &&
-    ((typeof tabCounts.request === "number" && tabCounts.request > 0) ||
-      (typeof tabCounts.unpublished === "number" && tabCounts.unpublished > 0));
   const filteredRequests = React.useMemo(
     () =>
       requests.filter((request) => {
@@ -573,7 +430,6 @@ export function SettingsPageClient({
   const [profileUploadLoading, setProfileUploadLoading] = React.useState(false);
   const [nameSaveLoading, setNameSaveLoading] = React.useState(false);
   const profileUploadInputRef = React.useRef<HTMLInputElement | null>(null);
-  const initializedActionScopeRef = React.useRef(false);
   
   const selectedWatchItem = effectiveSelectedWatchItemId
     ? watchItems.find((item) => resolveEntityId(item) === effectiveSelectedWatchItemId) ?? null
@@ -594,78 +450,6 @@ export function SettingsPageClient({
     router.replace("/settings/item");
   }
 
-  const loadUnpublishedEntities = React.useEffectEvent(async () => {
-    setLoading("unpublished", true);
-    try {
-      const queryBody = {
-        offset: 0,
-        num: 30,
-        orderField: "created_at",
-        orderBy: "desc",
-        getTotalCount: true,
-      };
-
-      const [newsResponse, itemResponse, brandResponse, siteResponse, eventResponse] = await Promise.all([
-        fetchBackendWithAuth<CountResponse<EntityRecord[]>>("/news/list-unpublished", {
-          method: "POST",
-          body: JSON.stringify(queryBody),
-        }),
-        fetchBackendWithAuth<CountResponse<EntityRecord[]>>("/item/list-unpublished", {
-          method: "POST",
-          body: JSON.stringify(queryBody),
-        }),
-        fetchBackendWithAuth<CountResponse<EntityRecord[]>>("/brand/list-unpublished", {
-          method: "POST",
-          body: JSON.stringify(queryBody),
-        }),
-        fetchBackendWithAuth<CountResponse<EntityRecord[]>>("/site/list-unpublished", {
-          method: "POST",
-          body: JSON.stringify(queryBody),
-        }),
-        fetchBackendWithAuth<CountResponse<EntityRecord[]>>("/event/list-unpublished", {
-          method: "POST",
-          body: JSON.stringify(queryBody),
-        }),
-      ]);
-
-      const rows: UnpublishedEntityRow[] = [
-        ...(unwrapBackendData(newsResponse) ?? []).map((entity) => ({
-          key: `news:${resolveEntityId(entity, "")}`,
-          kind: "news" as const,
-          entity,
-        })),
-        ...(unwrapBackendData(itemResponse) ?? []).map((entity) => ({
-          key: `item:${resolveEntityId(entity, "")}`,
-          kind: "item" as const,
-          entity,
-        })),
-        ...(unwrapBackendData(brandResponse) ?? []).map((entity) => ({
-          key: `brand:${resolveEntityId(entity, "")}`,
-          kind: "brand" as const,
-          entity,
-        })),
-        ...(unwrapBackendData(siteResponse) ?? []).map((entity) => ({
-          key: `site:${resolveEntityId(entity, "")}`,
-          kind: "site" as const,
-          entity,
-        })),
-        ...(unwrapBackendData(eventResponse) ?? []).map((entity) => ({
-          key: `event:${resolveEntityId(entity, "")}`,
-          kind: "event" as const,
-          entity,
-        })),
-      ].filter((row) => resolveEntityId(row.entity, ""));
-
-      setUnpublishedEntities(rows);
-      setTabCount("unpublished", rows.length);
-    } catch (error) {
-      console.error(error);
-      antdMessage.error("We couldn't load unpublished entities.");
-    } finally {
-      setLoading("unpublished", false);
-    }
-  });
-
   const requestEditorModal = requestEditor ? (
     <Modal
       open
@@ -682,105 +466,24 @@ export function SettingsPageClient({
           onViewBrand={() => setRequestEditor(null)}
         />
       ) : requestEditor.kind === "item" ? (
-        isAdminRequestView ? (
-          <ItemSavePageClient
-            initialType="item"
-            initialId={requestEditor.initialId}
-            initialDraft={requestEditor.draft}
-            showIntro={false}
-            onViewItem={() => setRequestEditor(null)}
-            autoPublishOnCreate={!requestEditor.initialId}
-            autoPublishOnUpdate={Boolean(requestEditor.initialId)}
-          />
-        ) : (
-          <ItemSavePageClient
-            initialType="item"
-            initialDraft={requestEditor.draft}
-            showIntro={false}
-            submissionMode="request"
-          />
-        )
+        <ItemSavePageClient
+          initialType="item"
+          initialDraft={requestEditor.draft}
+          showIntro={false}
+          submissionMode="request"
+        />
       ) : requestEditor.kind === "site" ? (
-        isAdminRequestView ? (
-          <SiteSavePageClient
-            initialId={requestEditor.initialId}
-            initialDraft={requestEditor.draft}
-            showIntro={false}
-            onViewSite={() => setRequestEditor(null)}
-            autoPublishOnCreate={!requestEditor.initialId}
-            autoPublishOnUpdate={Boolean(requestEditor.initialId)}
-          />
-        ) : (
-          <SiteSavePageClient
-            initialDraft={requestEditor.draft}
-            showIntro={false}
-            submissionMode="request"
-          />
-        )
+        <SiteSavePageClient
+          initialDraft={requestEditor.draft}
+          showIntro={false}
+          submissionMode="request"
+        />
       ) : (
         <NewsSavePageClient
           initialType="news"
           initialId={requestEditor.initialId ?? null}
           initialDraft={requestEditor.draft}
           showIntro={false}
-        />
-      )}
-    </Modal>
-  ) : null;
-
-  function closeAdminEntityEditorAndRefreshUnpublished() {
-    setAdminEntityEditor(null);
-    void loadUnpublishedEntities();
-  }
-
-  const adminEntityEditorModal = adminEntityEditor ? (
-    <Modal
-      open
-      title={adminEntityEditor.entityTitle}
-      footer={null}
-      width={1200}
-      destroyOnHidden
-      onCancel={() => setAdminEntityEditor(null)}
-    >
-      {adminEntityEditor.kind === "item" ? (
-        <ItemSavePageClient
-          initialType="item"
-          initialId={adminEntityEditor.entityId}
-          showIntro={false}
-          submitActionLabel="Publish"
-          onViewItem={closeAdminEntityEditorAndRefreshUnpublished}
-        />
-      ) : adminEntityEditor.kind === "site" ? (
-        <SiteSavePageClient
-          initialId={adminEntityEditor.entityId}
-          showIntro={false}
-          submitActionLabel="Publish"
-          onSubmitted={closeAdminEntityEditorAndRefreshUnpublished}
-          onViewSite={closeAdminEntityEditorAndRefreshUnpublished}
-        />
-      ) : adminEntityEditor.kind === "brand" ? (
-        <BrandSavePageClient
-          initialId={adminEntityEditor.entityId}
-          showIntro={false}
-          submitActionLabel="Publish"
-          onSubmitted={closeAdminEntityEditorAndRefreshUnpublished}
-          onViewBrand={closeAdminEntityEditorAndRefreshUnpublished}
-        />
-      ) : adminEntityEditor.kind === "event" ? (
-        <EventCreatePanel
-          embedded
-          initialId={adminEntityEditor.entityId}
-          showIntro={false}
-          submitActionLabel="Publish"
-          onSubmitted={closeAdminEntityEditorAndRefreshUnpublished}
-        />
-      ) : (
-        <NewsSavePageClient
-          initialType="news"
-          initialId={adminEntityEditor.entityId}
-          showIntro={false}
-          submitActionLabel="Publish"
-          onViewNews={closeAdminEntityEditorAndRefreshUnpublished}
         />
       )}
     </Modal>
@@ -925,9 +628,8 @@ export function SettingsPageClient({
   const loadRequests = React.useEffectEvent(async () => {
     setLoading("request", true);
     try {
-      const requestPath = isAdminRequestView ? "/admin/requests" : "/request/get";
       const response = await fetchBackendWithAuth<CountResponse<RequestRecord[]>>(
-        requestPath,
+        "/request/get",
       );
       const rawRequests = unwrapBackendData(response) ?? [];
       const nextRequests = await enrichRequestsWithEntityNames(rawRequests, {
@@ -945,111 +647,6 @@ export function SettingsPageClient({
       setLoading("request", false);
     }
   });
-
-  const loadAdminUsers = React.useEffectEvent(async () => {
-    if (!canReviewRequests) {
-      setAdminUsers([]);
-      return;
-    }
-
-    setLoading("users", true);
-    try {
-      const response = await fetchBackendWithAuth<CountResponse<AdminUserRecord[]>>("/user/list", {
-        method: "POST",
-        body: JSON.stringify({
-          offset: (adminUsersPagination.current - 1) * 10,
-          num: 10,
-          orderField: "last_signed_in_time",
-          orderBy: "desc",
-          getTotalCount: true,
-          search: adminUsersSearchQuery,
-        }),
-      });
-
-      const nextUsers = unwrapBackendData(response) ?? [];
-      setAdminUsers(nextUsers);
-      setTabCount("users", readTotalCount(response) ?? nextUsers.length);
-    } catch (error) {
-      console.error(error);
-      antdMessage.error("We couldn't load users.");
-    } finally {
-      setLoading("users", false);
-    }
-  });
-
-  async function handleUserPermissionChange(
-    user: AdminUserRecord,
-    nextPermissionPkey: string,
-  ) {
-    setUserPermissionActionId(user.pkey);
-    try {
-      await fetchBackendWithAuth(
-        `/user/permission/${encodeURIComponent(user.pkey)}/${encodeURIComponent(nextPermissionPkey)}`,
-      );
-      antdMessage.success("User permission updated.");
-      await loadAdminUsers();
-    } catch (error) {
-      console.error(error);
-      antdMessage.error("We couldn't update that user permission.");
-    } finally {
-      setUserPermissionActionId(null);
-    }
-  }
-
-  async function handleReviewRequestAction(
-    request: RequestRecord,
-    status: "accepted" | "denied",
-    successMessage: string,
-  ) {
-    const comment =
-      requestCommentDrafts[request.pkey] ??
-      request.reviewer_comment ??
-      "";
-
-    setRequestActionId(request.pkey);
-    try {
-      await fetchBackendWithAuth("/admin/complete-request", {
-        method: "POST",
-        body: JSON.stringify({
-          pkey: request.pkey,
-          status,
-          comment,
-        }),
-      });
-      antdMessage.success(successMessage);
-      await loadRequests();
-    } catch (error) {
-      console.error(error);
-      antdMessage.error("We couldn't update that request.");
-    } finally {
-      setRequestActionId(null);
-    }
-  }
-
-  async function handleSaveReviewerComment(request: RequestRecord) {
-    const comment =
-      requestCommentDrafts[request.pkey] ??
-      request.reviewer_comment ??
-      "";
-
-    setRequestActionId(request.pkey);
-    try {
-      await fetchBackendWithAuth("/admin/save-request-comment", {
-        method: "POST",
-        body: JSON.stringify({
-          pkey: request.pkey,
-          comment,
-        }),
-      });
-      antdMessage.success("Reviewer comment saved.");
-      await loadRequests();
-    } catch (error) {
-      console.error(error);
-      antdMessage.error("We couldn't save that reviewer comment.");
-    } finally {
-      setRequestActionId(null);
-    }
-  }
 
   async function openRequestEditor(record: RequestRecord) {
     if (record.display_type === "brand") {
@@ -1122,17 +719,13 @@ export function SettingsPageClient({
   React.useEffect(() => {
     const timeoutId = window.setTimeout(async () => {
       try {
-        const [userTypeResponse, stateTaxResponse, permissionResponse] = await Promise.all([
+        const [userTypeResponse, stateTaxResponse] = await Promise.all([
           fetchBackendWithAuth<{ data?: UserType[] }>("/user-type/"),
           fetchBackendWithAuth<{ data?: StateTax[] }>("/state-sales-tax/"),
-          canReviewRequests
-            ? fetchBackendWithAuth<{ data?: PermissionOption[] }>("/permission/")
-            : Promise.resolve({ data: [] as PermissionOption[] }),
         ]);
 
         const nextUserTypes = unwrapBackendData(userTypeResponse);
         const nextStateTaxes = unwrapBackendData(stateTaxResponse);
-        const nextPermissions = unwrapBackendData(permissionResponse);
 
         if (nextUserTypes?.length) {
           setUserTypes(nextUserTypes);
@@ -1141,17 +734,13 @@ export function SettingsPageClient({
         if (nextStateTaxes?.length) {
           setStateTaxes(nextStateTaxes);
         }
-
-        if (nextPermissions?.length) {
-          setPermissionOptions(nextPermissions);
-        }
       } catch (error) {
         console.error(error);
       }
     }, 0);
 
     return () => window.clearTimeout(timeoutId);
-  }, [canReviewRequests]);
+  }, []);
 
   React.useEffect(() => {
     if (!profileId) {
@@ -1160,7 +749,7 @@ export function SettingsPageClient({
 
     const timeoutId = window.setTimeout(async () => {
       try {
-        if (!canReviewRequests || actionScope === "user") {
+        if (profileId) {
           const [
             watchNewsResponse,
             watchItemResponse,
@@ -1249,95 +838,6 @@ export function SettingsPageClient({
             "request",
             readTotalCount(requestsResponse) ?? unwrapBackendData(requestsResponse)?.length ?? 0,
           );
-        } else {
-          const [
-            requestsResponse,
-            usersResponse,
-            unpublishedNewsResponse,
-            unpublishedItemResponse,
-            unpublishedBrandResponse,
-            unpublishedSiteResponse,
-            unpublishedEventResponse,
-          ] = await Promise.all([
-            fetchBackendWithAuth<CountResponse<RequestRecord[]>>("/admin/requests"),
-            fetchBackendWithAuth<CountResponse<AdminUserRecord[]>>("/user/list", {
-              method: "POST",
-              body: JSON.stringify({
-                offset: 0,
-                num: 1,
-                orderField: "last_signed_in_time",
-                orderBy: "desc",
-                getTotalCount: true,
-              }),
-            }),
-            fetchBackendWithAuth<CountResponse<EntityRecord[]>>("/news/list-unpublished", {
-              method: "POST",
-              body: JSON.stringify({
-                offset: 0,
-                num: 1,
-                orderField: "created_at",
-                orderBy: "desc",
-                getTotalCount: true,
-              }),
-            }),
-            fetchBackendWithAuth<CountResponse<EntityRecord[]>>("/item/list-unpublished", {
-              method: "POST",
-              body: JSON.stringify({
-                offset: 0,
-                num: 1,
-                orderField: "created_at",
-                orderBy: "desc",
-                getTotalCount: true,
-              }),
-            }),
-            fetchBackendWithAuth<CountResponse<EntityRecord[]>>("/brand/list-unpublished", {
-              method: "POST",
-              body: JSON.stringify({
-                offset: 0,
-                num: 1,
-                orderField: "created_at",
-                orderBy: "desc",
-                getTotalCount: true,
-              }),
-            }),
-            fetchBackendWithAuth<CountResponse<EntityRecord[]>>("/site/list-unpublished", {
-              method: "POST",
-              body: JSON.stringify({
-                offset: 0,
-                num: 1,
-                orderField: "created_at",
-                orderBy: "desc",
-                getTotalCount: true,
-              }),
-            }),
-            fetchBackendWithAuth<CountResponse<EntityRecord[]>>("/event/list-unpublished", {
-              method: "POST",
-              body: JSON.stringify({
-                offset: 0,
-                num: 1,
-                orderField: "created_at",
-                orderBy: "desc",
-                getTotalCount: true,
-              }),
-            }),
-          ]);
-
-          setTabCount(
-            "request",
-            readTotalCount(requestsResponse) ?? unwrapBackendData(requestsResponse)?.length ?? 0,
-          );
-          setTabCount(
-            "users",
-            readTotalCount(usersResponse) ?? unwrapBackendData(usersResponse)?.length ?? 0,
-          );
-          setTabCount(
-            "unpublished",
-            (readTotalCount(unpublishedNewsResponse) ?? unwrapBackendData(unpublishedNewsResponse)?.length ?? 0) +
-              (readTotalCount(unpublishedItemResponse) ?? unwrapBackendData(unpublishedItemResponse)?.length ?? 0) +
-              (readTotalCount(unpublishedBrandResponse) ?? unwrapBackendData(unpublishedBrandResponse)?.length ?? 0) +
-              (readTotalCount(unpublishedSiteResponse) ?? unwrapBackendData(unpublishedSiteResponse)?.length ?? 0) +
-              (readTotalCount(unpublishedEventResponse) ?? unwrapBackendData(unpublishedEventResponse)?.length ?? 0),
-          );
         }
       } catch (error) {
         console.error(error);
@@ -1345,7 +845,7 @@ export function SettingsPageClient({
     }, 0);
 
     return () => window.clearTimeout(timeoutId);
-  }, [actionScope, canReviewRequests, profileId]);
+  }, [profileId]);
 
   React.useEffect(() => {
     if (selectedThreadId) {
@@ -1926,58 +1426,9 @@ function handleNewsletterToggle(e: CheckboxChangeEvent) {
             </div>
           </div>
 
-          <div className="mt-6 flex flex-col gap-3 lg:mt-auto lg:grid lg:grid-cols-[1fr_auto_1fr] lg:items-center">
-            <div />
-            {!watchOnly && canReviewRequests ? (
-              <div
-                className="justify-self-center inline-flex rounded-[1rem] border border-[#d9eeee] bg-[#f7fbfb] p-1"
-              >
-                <button
-                  type="button"
-                  onClick={() => setActionScope("user")}
-                  className={[
-                    "cursor-pointer rounded-[0.8rem] px-4 py-2 text-sm font-medium transition",
-                    actionScope === "user"
-                      ? "bg-white text-[#007c83] shadow-sm"
-                      : "text-slate-600 hover:text-slate-900",
-                  ].join(" ")}
-                >
-                  Personal panel
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActionScope("admin")}
-                  className={[
-                    "relative cursor-pointer rounded-[0.8rem] px-4 py-2 text-sm font-medium transition",
-                    actionScope === "admin"
-                      ? "bg-white text-[#007c83] shadow-sm"
-                      : adminWorkflowNeedsAttention
-                        ? "bg-[#fff7e6] text-[#9a6700] hover:text-[#7c5200]"
-                        : "text-slate-600 hover:text-slate-900",
-                  ].join(" ")}
-                >
-                  {adminWorkflowNeedsAttention ? (
-                    <span
-                      aria-hidden="true"
-                      className="pointer-events-none absolute inset-0 rounded-[0.8rem] border border-[#f59e0b] animate-pulse"
-                    />
-                  ) : null}
-                  <span className="relative z-10">Admin workflow</span>
-                </button>
-              </div>
-            ) : (
-              <div />
-            )}
-            <div className="flex justify-center lg:justify-end">
-              <AppButtonLink
-                href="/logout"
-                size="large"
-                className="!h-12 !rounded-xl px-6 text-base font-semibold"
-              >
-                {settingsMessages.logout}
-              </AppButtonLink>
-            </div>
-          </div>
+          {/* The Personal/Admin scope toggle and the logout button were
+              removed: admin work lives on the dedicated /admin page (reached
+              from the header user menu), and logout lives in that menu too. */}
 
         </div>
       </div>
@@ -2108,40 +1559,14 @@ function handleNewsletterToggle(e: CheckboxChangeEvent) {
           ),
         },
         {
-          key: "unpublished",
-          label: formatTabLabel("Pending publish", tabCounts.unpublished),
-          children: (
-            <SettingsUnpublishedEntitiesPanel
-              loading={tabLoading.unpublished}
-              items={unpublishedEntities}
-              locale={locale}
-              formatDate={formatDate}
-              totalCount={tabCounts.unpublished}
-              renderEntityCreator={renderEntityCreator}
-              onSelectEntity={(record) => {
-                const entityId = resolveEntityId(record.entity, "");
-                if (!entityId) {
-                  return;
-                }
-
-                setAdminEntityEditor({
-                  kind: record.kind,
-                  entityId,
-                  entityTitle: resolveEntityTitle(record.entity, "Unpublished entity"),
-                });
-              }}
-            />
-          ),
-        },
-        {
           key: "request",
-          label: formatTabLabel(isAdminRequestView ? "Other requests" : "Requests", tabCounts.request),
+          label: formatTabLabel("Requests", tabCounts.request),
           children: (
             <SettingsRequestsPanel
               loading={tabLoading.request}
               requests={filteredRequests}
               settingsMessages={settingsMessages}
-              isAdminRequestView={isAdminRequestView}
+              isAdminRequestView={false}
               requestStatusFilters={requestStatusFilters}
               setRequestStatusFilters={setRequestStatusFilters}
               formatRequestTitle={(record) => record.display_title ?? formatRequestDisplayTitle(record, settingsMessages)}
@@ -2149,93 +1574,23 @@ function handleNewsletterToggle(e: CheckboxChangeEvent) {
               canOpenRequestDraftEditor={canOpenRequestDraftEditor}
               onOpenRequestEditor={openRequestEditor}
               renderRequestOwner={(record) =>
-                isAdminRequestView
-                  ? renderRequestSubmitter(record, "Unknown")
-                  : renderRequestReviewer(record, NO_REVIEWER_LABEL)
+                renderRequestReviewer(record, NO_REVIEWER_LABEL)
               }
               formatRequestStatus={(record) => formatRequestStatusLabel(record, settingsMessages)}
-              requestActionId={requestActionId}
-              requestCommentDrafts={requestCommentDrafts}
-              onRequestCommentDraftChange={(requestId, value) => {
-                setRequestCommentDrafts((current) => ({
-                  ...current,
-                  [requestId]: value,
-                }));
-              }}
-              onReviewRequestAction={handleReviewRequestAction}
-              onSaveReviewerComment={handleSaveReviewerComment}
-            />
-          ),
-        },
-        {
-          key: "users",
-          label: formatTabLabel("Users", tabCounts.users),
-          children: (
-            <SettingsUsersPanel
-              loading={tabLoading.users}
-              users={adminUsers}
-              locale={locale}
-              formatDate={formatDate}
-              searchDraft={adminUsersSearchDraft}
-              onSearchDraftChange={setAdminUsersSearchDraft}
-              onSearch={(value) => {
-                setAdminUsersPagination({ current: 1 });
-                setAdminUsersSearchDraft(value);
-                setAdminUsersSearchQuery(value.trim());
-              }}
-              currentPage={adminUsersPagination.current}
-              totalUsers={tabCounts.users ?? adminUsers.length}
-              permissionFilters={permissionOptions.map((option) => ({
-                text: resolvePermissionDisplayName(option as unknown as Record<string, unknown>, "User"),
-                value: classifyPermissionRecord(option as unknown as Record<string, unknown>),
-              }))}
-              resolvePermissionLabel={resolvePermissionDisplayName}
-              resolveCurrentPermissionPkey={(record) => {
-                const currentPermission = asRecord(record.Permission);
-                return (
-                  readString(currentPermission, "pkey") ??
-                  permissionOptions.find(
-                    (option) =>
-                      readString(option as unknown as Record<string, unknown>, "type") ===
-                      readString(currentPermission, "type"),
-                  )?.pkey ??
-                  null
-                );
-              }}
-              isPermissionChangeDisabled={(record) => {
-                const currentPermission = asRecord(record.Permission);
-                const targetPermissionKind = classifyPermissionRecord(currentPermission);
-                return (
-                  userPermissionActionId === record.pkey ||
-                  record.pkey === profileId ||
-                  (actorPermissionKind === "moderator" && targetPermissionKind === "admin")
-                );
-              }}
-              permissionActionId={userPermissionActionId}
-              permissionOptions={assignablePermissionOptions}
-              onPermissionChange={handleUserPermissionChange}
-              onPageChange={(page) => {
-                setAdminUsersPagination({ current: page });
-              }}
-              resolvePermissionFilterValue={(record) =>
-                classifyPermissionRecord(asRecord(record.Permission))
-              }
+              requestActionId={null}
+              requestCommentDrafts={{}}
+              onRequestCommentDraftChange={() => undefined}
+              onReviewRequestAction={() => undefined}
+              onSaveReviewerComment={() => undefined}
             />
           ),
         },
       ];
 
-  const adminTabKeys = new Set(["unpublished", "users"]);
-  const currentUserTabItems = tabItems.filter((tab) => !adminTabKeys.has(tab.key));
-  const adminTabItems = tabItems.filter((tab) => adminTabKeys.has(tab.key) || tab.key === "request");
-  const visibleTabItems =
-    watchOnly
-      ? tabItems
-      : canReviewRequests
-        ? actionScope === "admin"
-          ? adminTabItems
-          : currentUserTabItems
-        : currentUserTabItems;
+  // Admin tabs (pending publish, users, request review) live on the
+  // dedicated /admin page now; the personal panel only shows the user's
+  // own tabs, so no scope filtering is needed here.
+  const visibleTabItems = tabItems;
   const resolvedActiveTab = visibleTabItems.some((tab) => tab.key === activeTab)
     ? activeTab
     : (visibleTabItems[0]?.key ?? activeTab);
@@ -2254,61 +1609,10 @@ function handleNewsletterToggle(e: CheckboxChangeEvent) {
       if (resolvedActiveTab === "message") void loadMessages();
       if (resolvedActiveTab === "posted") void loadPostedNews();
       if (resolvedActiveTab === "request") void loadRequests();
-      if (resolvedActiveTab === "unpublished") void loadUnpublishedEntities();
     }, 0);
 
     return () => window.clearTimeout(timeoutId);
-  }, [actionScope, profileId, resolvedActiveTab]);
-
-  React.useEffect(() => {
-    if (initializedActionScopeRef.current) {
-      return;
-    }
-
-    if (watchOnly) {
-      initializedActionScopeRef.current = true;
-      return;
-    }
-
-    if (!canReviewRequests) {
-      return;
-    }
-
-    initializedActionScopeRef.current = true;
-    const timeoutId = window.setTimeout(() => {
-      setActionScope("admin");
-    }, 0);
-
-    return () => window.clearTimeout(timeoutId);
-  }, [canReviewRequests, watchOnly]);
-
-  React.useEffect(() => {
-    if (resolvedActiveTab !== "users") {
-      return;
-    }
-
-    const timeoutId = window.setTimeout(() => {
-      void loadAdminUsers();
-    }, 0);
-
-    return () => window.clearTimeout(timeoutId);
-  }, [adminUsersPagination, adminUsersSearchQuery, resolvedActiveTab]);
-
-  React.useEffect(() => {
-    if (resolvedActiveTab !== "users") {
-      return;
-    }
-
-    const timeoutId = window.setTimeout(() => {
-      const trimmed = adminUsersSearchDraft.trim();
-      setAdminUsersPagination((current) => (
-        current.current === 1 ? current : { current: 1 }
-      ));
-      setAdminUsersSearchQuery((current) => (current === trimmed ? current : trimmed));
-    }, 250);
-
-    return () => window.clearTimeout(timeoutId);
-  }, [adminUsersSearchDraft, resolvedActiveTab]);
+  }, [profileId, resolvedActiveTab]);
 
   const feedbackModal = (
     <Modal
@@ -2432,7 +1736,6 @@ function handleNewsletterToggle(e: CheckboxChangeEvent) {
       </Drawer>
 
       {requestEditorModal}
-      {adminEntityEditorModal}
       {feedbackModal}
       {deleteAccountModal}
     </section>

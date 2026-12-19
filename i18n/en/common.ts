@@ -25,6 +25,8 @@ export const commonEn = {
     createEvent: "Create Event",
     login: "Login",
     openUserSettings: "Open user settings",
+    openAdmin: "Admin",
+    logOut: "Log out",
     openLogin: "Open login",
   },
   notifications: {
