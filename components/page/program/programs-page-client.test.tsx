@@ -230,4 +230,51 @@ describe("ProgramsPageClient", () => {
       ).toBeInTheDocument();
     });
   });
+
+  it("survives a failed load and shows the empty state", async () => {
+    useAuthMock.mockReturnValue({ user: null, profile: null, loading: false });
+    const consoleSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    fetchBackendWithAuthMock.mockRejectedValue(new Error("offline"));
+
+    render(<ProgramsPageClient />);
+
+    await waitFor(() => {
+      expect(
+        screen.getByText("No programs available right now."),
+      ).toBeInTheDocument();
+    });
+    expect(consoleSpy).toHaveBeenCalled();
+    consoleSpy.mockRestore();
+  });
+
+  it("shows an error toast when joining fails", async () => {
+    useAuthMock.mockReturnValue({
+      user: { uid: "u-1" },
+      profile: { pkey: "u-1" },
+      loading: false,
+    });
+    const consoleSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    fetchBackendWithAuthMock.mockImplementation(async (path: string) => {
+      if (path === "/program/list") {
+        return { data: [programFixture()] };
+      }
+      if (path === "/program/mine") {
+        return { data: [] };
+      }
+      throw new Error("join failed");
+    });
+
+    render(<ProgramsPageClient />);
+
+    await waitFor(() => {
+      expect(screen.getByText("Tax Pay Card")).toBeInTheDocument();
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Join" }));
+    await waitFor(() => {
+      expect(messageErrorMock).toHaveBeenCalledWith(
+        "We couldn't update your program.",
+      );
+    });
+    consoleSpy.mockRestore();
+  });
 });

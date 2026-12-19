@@ -752,6 +752,34 @@ describe("AdminPageClient", () => {
     });
   });
 
+  it("blocks program creation without a name or offering", async () => {
+    useAuthMock.mockReturnValue({
+      profile: { pkey: "mod-1", Permission: { type: "moderator" } },
+      loading: false,
+    });
+    fetchBackendWithAuthMock.mockImplementation(async (path: string) => {
+      if (path === "/program/list") {
+        return { data: [] };
+      }
+      return { data: {} };
+    });
+
+    render(<AdminPageClient initialTab="programs" />);
+
+    await waitFor(() => {
+      expect(screen.getByText("No programs yet.")).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Create program" }));
+    expect(messageErrorMock).toHaveBeenCalledWith(
+      "Program name and offering are required.",
+    );
+    expect(fetchBackendWithAuthMock).not.toHaveBeenCalledWith(
+      "/program/create",
+      expect.anything(),
+    );
+  });
+
   it("manages programs in the programs tab", async () => {
     useAuthMock.mockReturnValue({
       profile: { pkey: "mod-1", Permission: { type: "moderator" } },

@@ -25,7 +25,7 @@ export function ProgramsPageClient() {
   React.useEffect(() => {
     let cancelled = false;
 
-    (async () => {
+    void (async () => {
       setLoading(true);
       try {
         const response = await fetchBackendWithAuth<{ data?: ProgramRecord[] }>(

@@ -25,7 +25,7 @@ export function EntityProgramsSection({
   React.useEffect(() => {
     let cancelled = false;
 
-    (async () => {
+    void (async () => {
       try {
         const response = await fetchBackendWithAuth<{
           data?: Record<string, unknown>[];
