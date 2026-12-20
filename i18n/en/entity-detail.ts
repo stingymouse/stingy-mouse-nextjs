@@ -2,18 +2,27 @@ export const entityDetailEn = {
   socialActions: {
     watchLabel: "Watch",
     watchingLabel: "Watching",
+    interestLabel: "I'm interested",
+    interestedLabel: "Interested",
     likeLabel: "Like",
     likedLabel: "Liked",
     tooltipWatch(watching: boolean) {
       return watching ? "Stop watching this entity" : "Watch this entity";
     },
+    tooltipInterest(watching: boolean) {
+      return watching
+        ? "You're interested in this news — click to remove your interest"
+        : "Express interest in this news; commenting also marks you as interested";
+    },
     tooltipLike(liking: boolean) {
       return liking ? "Remove your like from this entity" : "Like this entity";
     },
     tooltipSignInToWatch: "Sign in to watch this entity",
+    tooltipSignInToInterest: "Sign in to express interest in this news",
     tooltipSignInToLike: "Sign in to like this entity",
     errors: {
       watch: "We couldn't update your watch state.",
+      interest: "We couldn't update your interest.",
       like: "We couldn't update your like.",
     },
   },
@@ -28,6 +37,9 @@ export const entityDetailEn = {
 
       if (token.includes("watch")) {
         return `${value} users are currently watching this item.`;
+      }
+      if (token.includes("interest")) {
+        return `${value} users are interested in this news.`;
       }
       if (token.includes("rating")) {
         return count ? `Average rating: ${value} based on ${count} ratings.` : `Average rating: ${value}.`;

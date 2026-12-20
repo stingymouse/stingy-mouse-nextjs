@@ -1118,6 +1118,40 @@ describe("EntitySocialActions", () => {
       window.removeEventListener("entity-social-count-change", listener);
     }
   });
+
+  it("shows interest wording for news and syncs when an auto-interest event fires", async () => {
+    const socialMessages = getEntityDetailMessages("en").socialActions;
+    usePathnameMock.mockReturnValue("/news-detail/news-1");
+    useAuthMock.mockReturnValue({
+      user: { uid: "u-1" },
+      profile: { pkey: "u-1", User_watch: [], User_mood_foreign_entity: [] },
+    });
+    fetchBackendWithAuthMock.mockResolvedValue({ ok: true });
+
+    render(<EntitySocialActions entityId="news-1" entityType="news" />);
+
+    expect(
+      screen.getByRole("button", {
+        name: new RegExp(socialMessages.interestLabel, "i"),
+      }),
+    ).toBeInTheDocument();
+
+    act(() => {
+      window.dispatchEvent(
+        new CustomEvent("entity-auto-interest", {
+          detail: { entityId: "news-1" },
+        }),
+      );
+    });
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole("button", {
+          name: new RegExp(socialMessages.interestedLabel, "i"),
+        }),
+      ).toBeInTheDocument();
+    });
+  });
 });
 
 describe("EntityImageAssociationField", () => {

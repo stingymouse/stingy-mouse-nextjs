@@ -2,18 +2,27 @@ export const entityDetailJa = {
   socialActions: {
     watchLabel: "ウォッチ",
     watchingLabel: "ウォッチ中",
+    interestLabel: "関心がある",
+    interestedLabel: "興味あり",
     likeLabel: "いいね",
     likedLabel: "いいね済み",
     tooltipWatch(watching: boolean) {
       return watching ? "この項目のウォッチを解除" : "この項目をウォッチ";
     },
+    tooltipInterest(watching: boolean) {
+      return watching
+        ? "このニュースに関心があります — クリックすると興味を削除します"
+        : "このニュースに関心を示す;コメントすると自動的に興味ありとして記録されます";
+    },
     tooltipLike(liking: boolean) {
       return liking ? "この項目のいいねを取り消す" : "この項目にいいねする";
     },
     tooltipSignInToWatch: "ログインしてこの項目をウォッチ",
+    tooltipSignInToInterest: "ログインしてこのニュースに関心を示す",
     tooltipSignInToLike: "ログインしてこの項目にいいね",
     errors: {
       watch: "ウォッチ状態を更新できませんでした。",
+      interest: "関心の状態を更新できませんでした。",
       like: "いいねの状態を更新できませんでした。",
     },
   },
@@ -28,6 +37,9 @@ export const entityDetailJa = {
 
       if (token.includes("watch")) {
         return `現在 ${value} 人のユーザーがこの項目をウォッチしています。`;
+      }
+      if (token.includes("interest")) {
+        return `現在 ${value} 人のユーザーがこのニュースに関心を持っています。`;
       }
       if (token.includes("rating")) {
         return count ? `平均評価: ${value}（${count} 件の評価）` : `平均評価: ${value}。`;

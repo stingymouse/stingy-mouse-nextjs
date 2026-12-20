@@ -131,7 +131,7 @@ export function NewsDetailPage({
   const showInteractivePanels = !isPreview;
   const isPublished = readPublishedState(entity);
   const heroStats = [
-    { label: "watching", value: watchings.toLocaleString(), kind: "watching" },
+    { label: "interested", value: watchings.toLocaleString(), kind: "interested" },
     {
       label: "rating",
       value: avgRating !== null ? avgRating.toFixed(2) : messages.page.noMetricValue,

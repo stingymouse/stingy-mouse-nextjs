@@ -325,6 +325,7 @@ export function SettingsPageClient({
   const settingsMessages = commonMessages.settings;
   const statsLoadErrorMessage = settingsMessages.statsLoadError;
   const watchListLoadErrorPrefix = settingsMessages.watchList.loadErrorPrefix;
+  const newsLoadErrorMessage = settingsMessages.watchList.newsLoadError;
   const loadThreadsErrorMessage = settingsMessages.messages.loadThreadsError;
   const loadConversationErrorMessage = settingsMessages.messages.loadConversationError;
   const sendSuccessMessage = settingsMessages.messages.sendSuccess;
@@ -572,10 +573,35 @@ export function SettingsPageClient({
       if (key === "site") setWatchSites(items);
     } catch (error) {
       console.error(error);
-      antdMessage.error(`${watchListLoadErrorPrefix} ${key}.`);
+      if (key === "news") {
+        antdMessage.error(newsLoadErrorMessage);
+      } else {
+        antdMessage.error(`${watchListLoadErrorPrefix} ${key}.`);
+      }
     } finally {
       setLoading(key, false);
     }
+  });
+
+  const uninterestNews = React.useEffectEvent(async (id: string) => {
+      if (!id) {
+        return;
+      }
+
+      try {
+        await fetchBackendWithAuth("/user-watch/watch", {
+          method: "PUT",
+          body: JSON.stringify({ id, type: "news", enabled: false }),
+        });
+        antdMessage.success(settingsMessages.watchList.uninterestSuccess);
+        setWatchNews((current) =>
+          current.filter((item) => resolveEntityId(item, "") !== id),
+        );
+        void loadWatchList("news");
+      } catch (error) {
+        console.error(error);
+        antdMessage.error(settingsMessages.watchList.uninterestError);
+      }
   });
 
   const loadMessages = React.useEffectEvent(async () => {
@@ -1447,6 +1473,7 @@ function handleNewsletterToggle(e: CheckboxChangeEvent) {
               locale={locale}
               settingsMessages={settingsMessages}
               formatDate={formatDate}
+              onUninterest={uninterestNews}
             />
           ),
         },
@@ -1501,6 +1528,7 @@ function handleNewsletterToggle(e: CheckboxChangeEvent) {
               locale={locale}
               settingsMessages={settingsMessages}
               formatDate={formatDate}
+              onUninterest={uninterestNews}
             />
           ),
         },

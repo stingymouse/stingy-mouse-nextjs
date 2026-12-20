@@ -98,6 +98,24 @@ export function EntitySocialActions({
   }, [auth.profile, entityId]);
   const watching = watchingOverride ?? profileWatching;
   const liking = likingOverride ?? profileLiking;
+  const isNews = entityType === "news";
+
+  React.useEffect(() => {
+    if (!isNews) {
+      return;
+    }
+    const handleAutoInterest = (event: Event) => {
+      const detail = (event as CustomEvent<{ entityId?: string }>).detail;
+      if (detail?.entityId !== entityId || watching) {
+        return;
+      }
+      setWatchingOverride(true);
+      dispatchSocialCountChange({ entityId, entityType, watchDelta: 1 });
+    };
+    window.addEventListener("entity-auto-interest", handleAutoInterest);
+    return () =>
+      window.removeEventListener("entity-auto-interest", handleAutoInterest);
+  }, [entityId, entityType, isNews, watching]);
 
   const toggleWatch = React.useCallback(async () => {
     if (!auth.user) {
@@ -135,11 +153,15 @@ export function EntitySocialActions({
       console.error(error);
       setWatchingOverride(watching);
       dispatchSocialCountChange({ entityId, entityType, watchDelta: -watchDelta });
-      message.error(entityDetail.socialActions.errors.watch);
+      message.error(
+        isNews
+          ? entityDetail.socialActions.errors.interest
+          : entityDetail.socialActions.errors.watch,
+      );
     } finally {
       setSavingWatch(false);
     }
-  }, [auth.user, entityId, entityType, message, watching, entityDetail]);
+  }, [auth.user, entityId, entityType, isNews, message, watching, entityDetail]);
 
   const toggleLike = React.useCallback(async () => {
     if (!auth.user) {
@@ -186,15 +208,19 @@ export function EntitySocialActions({
         <Tooltip
           title={
             auth.user
-              ? entityDetail.socialActions.tooltipWatch(watching)
-              : entityDetail.socialActions.tooltipSignInToWatch
+              ? isNews
+                ? entityDetail.socialActions.tooltipInterest(watching)
+                : entityDetail.socialActions.tooltipWatch(watching)
+              : isNews
+                ? entityDetail.socialActions.tooltipSignInToInterest
+                : entityDetail.socialActions.tooltipSignInToWatch
           }
         >
           {auth.user ? (
             <Button
               block
               size="large"
-              icon={<span aria-hidden="true">👀</span>}
+              icon={<span aria-hidden="true">{isNews ? "🙋" : "👀"}</span>}
               loading={savingWatch}
               onClick={() => void toggleWatch()}
               className={[
@@ -205,8 +231,12 @@ export function EntitySocialActions({
               ].join(" ")}
             >
               {watching
-                ? entityDetail.socialActions.watchingLabel
-                : entityDetail.socialActions.watchLabel}
+                ? isNews
+                  ? entityDetail.socialActions.interestedLabel
+                  : entityDetail.socialActions.watchingLabel
+                : isNews
+                  ? entityDetail.socialActions.interestLabel
+                  : entityDetail.socialActions.watchLabel}
             </Button>
           ) : (
             <AppButtonLink
@@ -216,8 +246,10 @@ export function EntitySocialActions({
               className="h-11"
             >
               <span className="inline-flex items-center gap-2">
-                <span aria-hidden="true">👀</span>
-                {entityDetail.socialActions.watchLabel}
+                <span aria-hidden="true">{isNews ? "🙋" : "👀"}</span>
+                {isNews
+                  ? entityDetail.socialActions.interestLabel
+                  : entityDetail.socialActions.watchLabel}
               </span>
             </AppButtonLink>
           )}
