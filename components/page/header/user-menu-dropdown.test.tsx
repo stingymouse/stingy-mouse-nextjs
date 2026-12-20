@@ -144,6 +144,23 @@ describe("UserMenuDropdown", () => {
     expect(onLocaleChangeMock).toHaveBeenCalledWith("es");
   });
 
+  it("marks the active theme and locale with a check indicator", () => {
+    renderMenu({ themePreference: "dark", locale: "es" });
+
+    const darkButton = screen.getByTestId("menu-item-theme:dark");
+    const esButton = screen.getByTestId("menu-item-locale:es");
+    expect(darkButton.querySelector(".anticon-check")).toBeTruthy();
+    expect(esButton.querySelector(".anticon-check")).toBeTruthy();
+
+    // Non-active options stay unmarked.
+    expect(
+      screen.getByTestId("menu-item-theme:light").querySelector(".anticon-check"),
+    ).toBeNull();
+    expect(
+      screen.getByTestId("menu-item-locale:en").querySelector(".anticon-check"),
+    ).toBeNull();
+  });
+
   it("shows User Panel and Log out but not Admin for regular members", () => {
     renderMenu({ profile: { pkey: "u-1", Permission: { type: "user" } } });
 

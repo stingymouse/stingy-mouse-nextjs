@@ -4,7 +4,6 @@ import React from "react";
 
 import {
   DEFAULT_LOCALE,
-  detectBrowserLocale,
   persistLocale,
   readDocumentLocale,
   readStoredLocale,
@@ -31,14 +30,13 @@ export function LocaleProvider({
   );
 
   /* eslint-disable react-hooks/set-state-in-effect --
-     One-time post-mount sync of client-only sources (localStorage, navigator)
-     into state so hydration matches the server-rendered tree. */
+     One-time post-mount sync of client-only storage into state so hydration
+     matches the server-rendered tree. Browser-language auto-detection is
+     intentionally absent: English is the default until the visitor picks a
+     language, and their explicit choice (stored locale) always wins. */
   React.useEffect(() => {
     const clientLocale =
-      readStoredLocale() ??
-      readDocumentLocale() ??
-      initialLocale ??
-      detectBrowserLocale();
+      readStoredLocale() ?? readDocumentLocale() ?? initialLocale ?? DEFAULT_LOCALE;
     setLocaleState((current) => (current === clientLocale ? current : clientLocale));
   }, [initialLocale]);
   /* eslint-enable react-hooks/set-state-in-effect */
