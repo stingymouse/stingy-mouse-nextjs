@@ -1,3 +1,5 @@
+"use client";
+
 import Link from "next/link";
 
 import { NewsListControls } from "@/components/page/news/news-list-controls";
