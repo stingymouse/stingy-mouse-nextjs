@@ -1,9 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { AutoComplete, Drawer, Input, Tooltip, type RefSelectProps } from "antd";
+import { Drawer, Tooltip } from "antd";
 import {
-  BarChartOutlined,
   CloseOutlined,
   MenuOutlined,
   PlusOutlined,
@@ -13,6 +12,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 
+import { GlobalSearchBox } from "@/components/page/header/global-search-box";
 import { AppButtonLink } from "@/components/page/shared/app-button-link";
 import { UserNotificationBadge } from "@/components/page/header/user-notification-badge";
 import { UserMenuDropdown } from "@/components/page/header/user-menu-dropdown";
@@ -22,31 +22,9 @@ import { useTheme } from "@/components/providers/theme-provider";
 import { getCommonMessages } from "@/i18n/get-common-messages";
 import { SUPPORTED_LOCALES, type SupportedLocale } from "@/i18n/locale";
 import { buildLoginHref } from "@/lib/auth-redirect";
-import { startGlobalLoading } from "@/lib/global-loading-events";
-import { buildLegacySearchPath } from "@/lib/legacy-route";
 import { getPrimaryNav } from "@/lib/navigation";
-import {
-  getSearchAutocomplete,
-  resolveEntityId,
-  resolveEntityTitle,
-  type SearchAutocompleteBundle,
-} from "@/lib/stingy-mouse-api";
 import type { ThemePreference } from "@/lib/theme-tokens";
 import { cn } from "@/lib/utils";
-
-const LEGACY_MOUSE_UPDATE_KEY = "StingyMouse-Get-Mouse-Update";
-const MIN_SEARCH_LENGTH = 3;
-
-type HeaderSearchOption = {
-  value: string;
-  label: React.ReactNode;
-  text: string;
-};
-
-type HeaderSearchGroup = {
-  label: React.ReactNode;
-  options: HeaderSearchOption[];
-};
 
 function readProfileString(
   profile: Record<string, unknown> | null,
@@ -54,18 +32,6 @@ function readProfileString(
 ) {
   const value = profile?.[key];
   return typeof value === "string" && value.trim().length > 0 ? value.trim() : null;
-}
-
-function readLegacyMouseUpdatePreference() {
-  try {
-    const storedValue = window.localStorage.getItem(LEGACY_MOUSE_UPDATE_KEY);
-    if (!storedValue) {
-      return false;
-    }
-    return JSON.parse(storedValue) === true;
-  } catch {
-    return false;
-  }
 }
 
 function readKeywordFromPathname(pathname: string) {
@@ -87,91 +53,6 @@ function readKeywordFromPathname(pathname: string) {
   }
 }
 
-function renderSearchGroupLabel(title: string, count: number) {
-  return (
-    <div className="flex items-center justify-between gap-4 px-1 text-[0.72rem] font-semibold uppercase tracking-[0.14em] text-[var(--sm-text-muted)]">
-      <span>{title}</span>
-      <span className="flex items-center gap-1 text-[0.72rem] text-[var(--sm-link)]">
-        <BarChartOutlined aria-hidden="true" className="text-[10px]" />
-        {count}
-      </span>
-    </div>
-  );
-}
-
-function createSearchOptions(
-  groups: SearchAutocompleteBundle,
-  keyword: string,
-  labels: {
-    brands: string;
-    news: string;
-    items: string;
-    sites: string;
-    viewAllPrefix: string;
-  },
-) {
-  const groupedOptions: HeaderSearchGroup[] = [];
-
-  const appendGroup = (
-    title: string,
-    hrefBase: string,
-    items: SearchAutocompleteBundle[keyof SearchAutocompleteBundle]["items"],
-    totalCount: number,
-  ) => {
-    if (!totalCount) {
-      return;
-    }
-
-    const options = new Map<string, HeaderSearchOption>();
-    items.forEach((entity, index) => {
-      const id = resolveEntityId(entity, `${index + 1}`);
-      const href = `${hrefBase}/${encodeURIComponent(id)}`;
-      if (options.has(href)) {
-        return;
-      }
-
-      const text = resolveEntityTitle(entity, `${title} ${index + 1}`);
-      options.set(href, {
-        value: href,
-        text,
-        label: <div className="block w-full truncate">{text}</div>,
-      });
-    });
-
-    groupedOptions.push({
-      label: renderSearchGroupLabel(title, totalCount),
-      options: [...options.values()],
-    });
-  };
-
-  appendGroup(labels.brands, "/brand-detail", groups.brands.items, groups.brands.totalCount);
-  appendGroup(labels.news, "/news-detail", groups.news.items, groups.news.totalCount);
-  appendGroup(labels.items, "/item-detail", groups.items.items, groups.items.totalCount);
-  appendGroup(labels.sites, "/site-detail", groups.sites.items, groups.sites.totalCount);
-
-  if (keyword.length >= MIN_SEARCH_LENGTH) {
-    groupedOptions.push({
-      label: <span className="sr-only">{labels.viewAllPrefix}</span>,
-      options: [
-        {
-          value: buildLegacySearchPath(keyword),
-          text: keyword,
-          label: (
-            <div className="flex items-center gap-2 font-semibold text-[var(--sm-link)]">
-              <SearchOutlined aria-hidden="true" className="text-xs" />
-              <span className="truncate">
-                {labels.viewAllPrefix} &ldquo;{keyword}&rdquo;
-              </span>
-            </div>
-          ),
-        },
-      ],
-    });
-  }
-
-  return groupedOptions;
-}
-
 export default function GlobalHeader() {
   const pathname = usePathname() ?? "";
   const router = useRouter();
@@ -183,11 +64,8 @@ export default function GlobalHeader() {
   const [query, setQuery] = React.useState("");
   const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false);
   const [mobileSearchOpen, setMobileSearchOpen] = React.useState(false);
-  const [searching, setSearching] = React.useState(false);
-  const [options, setOptions] = React.useState<HeaderSearchGroup[]>([]);
-  const desktopSearchInputRef = React.useRef<RefSelectProps | null>(null);
-  const mobileSearchInputRef = React.useRef<RefSelectProps | null>(null);
-  const deferredQuery = React.useDeferredValue(query);
+  const desktopSearchInputRef = React.useRef<HTMLInputElement | null>(null);
+  const mobileSearchInputRef = React.useRef<HTMLInputElement | null>(null);
   const profileIcon = auth.profile ? readProfileString(auth.profile, "icon") : null;
   const profileName =
     auth.profile
@@ -247,69 +125,6 @@ export default function GlobalHeader() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
-  const submitSearch = React.useCallback(
-    (rawValue?: string) => {
-      const cleaned = (rawValue ?? query).trim();
-      if (!cleaned || cleaned.length < MIN_SEARCH_LENGTH) {
-        return;
-      }
-
-      setMobileSearchOpen(false);
-      startGlobalLoading();
-      router.push(buildLegacySearchPath(cleaned));
-    },
-    [query, router],
-  );
-
-  React.useEffect(() => {
-    const keyword = deferredQuery.trim();
-
-    if (keyword.length < MIN_SEARCH_LENGTH) {
-      const timeoutId = window.setTimeout(() => {
-        setSearching(false);
-        setOptions([]);
-      }, 0);
-
-      return () => window.clearTimeout(timeoutId);
-    }
-
-    let cancelled = false;
-    const timeoutId = window.setTimeout(() => {
-      setSearching(true);
-      void getSearchAutocomplete(keyword, readLegacyMouseUpdatePreference())
-        .then((result) => {
-          if (cancelled) {
-            return;
-          }
-
-          setOptions(
-            createSearchOptions(result, keyword, {
-              brands: messages.header.searchGroups.brands,
-              news: messages.header.searchGroups.news,
-              items: messages.header.searchGroups.items,
-              sites: messages.header.searchGroups.sites,
-              viewAllPrefix: messages.header.viewAllResults,
-            }),
-          );
-        })
-        .catch(() => {
-          if (!cancelled) {
-            setOptions([]);
-          }
-        })
-        .finally(() => {
-          if (!cancelled) {
-            setSearching(false);
-          }
-        });
-    }, 250);
-
-    return () => {
-      cancelled = true;
-      window.clearTimeout(timeoutId);
-    };
-  }, [deferredQuery, messages.header.searchGroups, messages.header.viewAllResults]);
-
   const handleLocaleChange = React.useCallback(
     (nextLocale: SupportedLocale) => {
       if (nextLocale === locale) {
@@ -321,83 +136,18 @@ export default function GlobalHeader() {
     [locale, router, setLocale],
   );
 
-  const trimmedQuery = query.trim();
-  const shortQueryHint =
-    trimmedQuery.length > 0 && trimmedQuery.length < MIN_SEARCH_LENGTH
-      ? messages.header.shortQueryHint.replace("{minimum}", String(MIN_SEARCH_LENGTH))
-      : null;
-
-  const renderSearchForm = (searchRef: React.RefObject<RefSelectProps | null>, isMobile = false) => (
-    <form
-      onSubmit={(event) => {
-        event.preventDefault();
-        submitSearch();
-      }}
-      className={isMobile ? "w-full" : "w-56 xl:w-72"}
-      role="search"
-    >
-      <AutoComplete<string, HeaderSearchOption | HeaderSearchGroup>
-        ref={searchRef}
-        value={query}
-        showSearch={{ onSearch: setQuery, filterOption: false }}
-        onSelect={(href, option) => {
-          if (!("text" in option)) {
-            return;
-          }
-
-          setQuery(option.text);
-          setMobileSearchOpen(false);
-          startGlobalLoading();
-          router.push(href);
-        }}
-        options={options}
-        notFoundContent={
-          shortQueryHint ? (
-            <div className="px-2 py-2 text-xs text-[var(--sm-text-muted)]">
-              {shortQueryHint}
-            </div>
-          ) : searching ? (
-            <div className="px-2 py-2 text-xs text-[var(--sm-text-muted)]">
-              {messages.header.searching}
-            </div>
-          ) : null
-        }
-        popupMatchSelectWidth={false}
-        className="w-full"
-        styles={{
-          popup: {
-            root: {
-              paddingBlock: 8,
-              width: "min(460px, calc(100vw - 2rem))",
-              maxWidth: "calc(100vw - 2rem)",
-            },
-          },
-        }}
-      >
-        <Input
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          onPressEnter={() => submitSearch()}
-          placeholder={messages.header.searchPlaceholder}
-          allowClear
-          aria-label={messages.header.searchPlaceholder}
-          prefix={
-            <SearchOutlined
-              aria-hidden="true"
-              className="mr-1 text-[13px] text-[var(--sm-text-muted)]"
-            />
-          }
-          suffix={
-            !isMobile && !query ? (
-              <kbd className="hidden rounded-[var(--sm-radius-xs)] border border-[var(--sm-border)] bg-[var(--sm-surface)] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[var(--sm-text-muted)] sm:inline-block">
-                ⌘K
-              </kbd>
-            ) : null
-          }
-          className="!h-9 !rounded-[var(--sm-radius-md)] !border-[var(--sm-border)] !bg-[var(--sm-surface-subtle)] !text-sm !text-[var(--sm-text)] hover:!border-[var(--sm-border-strong)] focus-within:!border-[var(--sm-brand-500)] focus-within:!bg-[var(--sm-surface)]"
-        />
-      </AutoComplete>
-    </form>
+  const renderSearchForm = (
+    searchRef: React.RefObject<HTMLInputElement | null>,
+    isMobile = false,
+  ) => (
+    <GlobalSearchBox
+      query={query}
+      onQueryChange={setQuery}
+      locale={locale}
+      inputRef={searchRef}
+      isMobile={isMobile}
+      onNavigate={() => setMobileSearchOpen(false)}
+    />
   );
 
   const themeOptions: Array<{ key: ThemePreference; label: string }> = [
