@@ -70,7 +70,7 @@ export function WatchPageClient() {
         eyebrow={messages.ctaEyebrow}
         title={messages.ctaTitle}
         body={messages.ctaBody}
-        primaryHref="/settings/news"
+        primaryHref="/user-panel/news"
         primaryLabel={messages.primaryCta}
         secondaryHref="/item-list"
         secondaryLabel={messages.secondaryCta}

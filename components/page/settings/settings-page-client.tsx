@@ -365,7 +365,7 @@ export function SettingsPageClient({
   const [activeTab, setActiveTab] = React.useState(initialTab);
   const selectedWatchItemId = initialSelectedWatchItemId ?? null;
   const watchItemUrlMatch = pathname.match(
-    /\/settings\/item\/([^/]+)(?:\/(overview|notification))?$/,
+    /\/user-panel\/item\/([^/]+)(?:\/(overview|notification))?$/,
   );
   const effectiveSelectedWatchItemId =
     watchItemUrlMatch?.[1] ?? selectedWatchItemId;
@@ -471,7 +471,7 @@ export function SettingsPageClient({
   ) : null;
 
   function handleCloseWatchItemDrawer() {
-    router.replace("/settings/item");
+    router.replace("/user-panel/item");
   }
 
   const requestEditorModal = requestEditor ? (

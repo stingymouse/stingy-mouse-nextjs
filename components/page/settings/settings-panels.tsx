@@ -148,7 +148,7 @@ function resolveActivityHref(activity: ActivityRecord) {
     const notification = asRecord(activity.User_price_notification);
     const item = asRecord(notification?.Item);
     const itemId = item ? resolveEntityId(item, "") : "";
-    return itemId ? `/settings/item/${encodeURIComponent(itemId)}/notification` : null;
+    return itemId ? `/user-panel/item/${encodeURIComponent(itemId)}/notification` : null;
   }
 
   if (entityType === "l") {
@@ -180,7 +180,7 @@ function resolveActivityHref(activity: ActivityRecord) {
   }
 
   if (entityType === "q") {
-    return "/settings/request";
+    return "/user-panel/request";
   }
 
   if (entityType === "r") {
@@ -479,8 +479,8 @@ export function SettingsEntityListPanel({
         const image = resolveEntityImage(item);
         const title = resolveEntityTitle(item, `${kind} ${index + 1}`);
         const date = formatDate(resolveEntityDate(item), locale);
-        const overviewHref = kind === "item" ? `/settings/item/${encodeURIComponent(id)}/overview` : undefined;
-        const notificationHref = kind === "item" ? `/settings/item/${encodeURIComponent(id)}/notification` : undefined;
+        const overviewHref = kind === "item" ? `/user-panel/item/${encodeURIComponent(id)}/overview` : undefined;
+        const notificationHref = kind === "item" ? `/user-panel/item/${encodeURIComponent(id)}/notification` : undefined;
 
         return (
           <div
@@ -556,7 +556,7 @@ export function SettingsWatchItemsPanel({
         const image = resolveEntityImage(item);
         const title = resolveEntityTitle(item, `item ${index + 1}`);
         const date = formatDate(resolveEntityDate(item), locale);
-        const overviewHref = `/settings/item/${encodeURIComponent(id)}/overview`;
+        const overviewHref = `/user-panel/item/${encodeURIComponent(id)}/overview`;
 
         return (
           <div

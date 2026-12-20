@@ -89,7 +89,7 @@ describe("UserNotificationsPanel", () => {
     const fallbackButton = screen.getByRole("button", { name: /Event update/i });
     fireEvent.click(fallbackButton);
     expect(dismissMock).toHaveBeenCalledWith("n-2");
-    expect(pushMock).toHaveBeenCalledWith("/settings");
+    expect(pushMock).toHaveBeenCalledWith("/user-panel");
 
     fireEvent.keyDown(fallbackButton, { key: "Enter" });
     expect(pushMock).toHaveBeenCalledTimes(2);

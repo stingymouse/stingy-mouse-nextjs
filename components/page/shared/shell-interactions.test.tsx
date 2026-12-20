@@ -227,7 +227,7 @@ describe("Shell, home, search, controls, events, and login interactive workflows
       "h-8",
       "w-8",
       "overflow-hidden",
-      "rounded-full",
+      "rounded-[var(--sm-radius-sm)]",
     );
     // Signed-in users keep the create entry point.
     expect(screen.getByRole("link", { name: "Create" })).toBeInTheDocument();

@@ -4,7 +4,7 @@ import { SettingsPageClient } from "@/components/page/settings/settings-page-cli
 import { buildPageMetadata } from "@/lib/metadata";
 
 export const metadata: Metadata = buildPageMetadata(
-  "Settings",
+  "User Panel",
   "Manage your StingyMouse profile, watches, price notifications, and messages.",
 );
 
