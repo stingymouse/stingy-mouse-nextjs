@@ -102,11 +102,12 @@ vi.mock("@/lib/stingy-mouse-api", async (importOriginal) => {
     })),
     getEventsByRange: vi.fn(async () => []),
     getEventDetail: vi.fn(async () => null),
-    getSearchCounts: vi.fn(async () => ({ news: 0, items: 0, sites: 0, brands: 0 })),
+    getSearchCounts: vi.fn(async () => ({ news: 0, items: 0, sites: 0, brands: 0, events: 0 })),
     getSearchNewsResults: vi.fn(async () => ({ items: [], totalCount: 0, page: 1 })),
     getSearchItemResults: vi.fn(async () => ({ items: [], totalCount: 0, page: 1 })),
     getSearchSiteResults: vi.fn(async () => ({ items: [], totalCount: 0, page: 1 })),
     getSearchBrandResults: vi.fn(async () => ({ items: [], totalCount: 0, page: 1 })),
+    getSearchEventResults: vi.fn(async () => ({ items: [], totalCount: 0, page: 1 })),
   };
 });
 
@@ -192,7 +193,7 @@ describe("Catalog & discovery pages (zero-backend resilient)", () => {
     expect(screen.getByRole("searchbox")).toBeInTheDocument();
   });
 
-  it("renders /search keyword results cleanly", async () => {
+  it("renders /search keyword results cleanly on all and per-entity tabs", async () => {
     renderWithShell(
       await SearchRoute({
         params: Promise.resolve({ slug: ["keyword", "laptop"] }),
@@ -200,5 +201,13 @@ describe("Catalog & discovery pages (zero-backend resilient)", () => {
       }),
     );
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(/laptop/i);
+
+    renderWithShell(
+      await SearchRoute({
+        params: Promise.resolve({ slug: ["keyword", "laptop", "tab", "events"] }),
+        searchParams: Promise.resolve({ page: "1", includeCrawled: "1" }),
+      }),
+    );
+    expect(screen.getAllByRole("heading", { level: 1 }).length).toBeGreaterThanOrEqual(2);
   });
 });
