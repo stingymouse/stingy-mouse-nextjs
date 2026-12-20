@@ -191,7 +191,8 @@ export function EventListPage({
     () => formatCalendarDayKey(new Date()),
     () => null,
   );
-  const [listMode, setListMode] = React.useState(false);
+  // List view is the default landing mode; the calendar stays one click away.
+  const [listMode, setListMode] = React.useState(true);
   const [clientActiveEvent, setClientActiveEvent] = React.useState<EntityRecord | null>(null);
   const [dismissedServerEventId, setDismissedServerEventId] = React.useState<string | null>(null);
   const dayEvents = buildDayEvents(events);
