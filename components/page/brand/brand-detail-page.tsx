@@ -14,6 +14,7 @@ import {
   readPublishedState,
 } from "@/components/page/shared/entity-detail-format";
 import { EntitySocialActions } from "@/components/page/shared/entity-social-actions";
+import { EntityProgramsSection } from "@/components/page/shared/entity-programs-section";
 import { EntityGoogleTrendCard } from "@/components/page/shared/entity-google-trend-card";
 import { EntityImageCarousel } from "@/components/page/shared/entity-image-carousel";
 import { ItemFamilyManagementPanel } from "@/components/page/shared/item-family-management-panel";
@@ -153,6 +154,8 @@ export function BrandDetailPage({
                         className="border border-[#d4f1f1] bg-[linear-gradient(180deg,#fbffff,#f1fbfb)] p-0 shadow-none"
                       />
                     ) : null}
+
+                    <EntityProgramsSection entityId={entityId} entityType="brand" />
                   </div>
                 </div>
 

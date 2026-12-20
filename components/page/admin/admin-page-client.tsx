@@ -118,6 +118,14 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
   const [entityHistory, setEntityHistory] = React.useState<Record<string, unknown>[]>([]);
   const [entityHistoryTitle, setEntityHistoryTitle] = React.useState<string | null>(null);
   const [entityHistoryLoading, setEntityHistoryLoading] = React.useState(false);
+  const [programs, setPrograms] = React.useState<Record<string, unknown>[]>([]);
+  const [programBrands, setProgramBrands] = React.useState<Record<string, unknown>[]>([]);
+  const [programSites, setProgramSites] = React.useState<Record<string, unknown>[]>([]);
+  const [programEntityType, setProgramEntityType] = React.useState<"brand" | "site">("brand");
+  const [programEntityId, setProgramEntityId] = React.useState<string | undefined>(undefined);
+  const [programName, setProgramName] = React.useState("");
+  const [programType, setProgramType] = React.useState("credit_card");
+  const [programDescription, setProgramDescription] = React.useState("");
 
   const setTabLoading = React.useCallback((key: string, next: boolean) => {
     setLoading((current) => ({ ...current, [key]: next }));
@@ -378,6 +386,104 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
     }
   }, []);
 
+  const loadPrograms = React.useCallback(async () => {
+    setTabLoading("programs", true);
+    try {
+      const listBody = JSON.stringify({
+        offset: 0,
+        num: 50,
+        orderField: "created_at",
+        orderBy: "desc",
+        getTotalCount: false,
+      });
+      const [programResponse, brandResponse, siteResponse] = await Promise.all([
+        fetchBackendWithAuth<{ data?: Record<string, unknown>[] }>("/program/list", {
+          method: "POST",
+          body: JSON.stringify({ offset: 0, num: 50, active_only: false }),
+        }),
+        fetchBackendWithAuth<{ data?: Record<string, unknown>[] }>("/brand/list", {
+          method: "POST",
+          body: listBody,
+        }),
+        fetchBackendWithAuth<{ data?: Record<string, unknown>[] }>("/site/list", {
+          method: "POST",
+          body: listBody,
+        }),
+      ]);
+      const programData = unwrapBackendData(programResponse);
+      setPrograms(Array.isArray(programData) ? programData : []);
+      const brandData = unwrapBackendData(brandResponse);
+      setProgramBrands(Array.isArray(brandData) ? brandData : []);
+      const siteData = unwrapBackendData(siteResponse);
+      setProgramSites(Array.isArray(siteData) ? siteData : []);
+    } catch (error) {
+      console.error(error);
+      message.error("We couldn't load programs.");
+    } finally {
+      setTabLoading("programs", false);
+    }
+  }, [setTabLoading]);
+
+  const runProgramMutation = React.useCallback(
+    async (
+      path: string,
+      method: "PUT" | "DELETE",
+      successMessage: string,
+      body?: unknown,
+    ) => {
+      try {
+        await fetchBackendWithAuth(path, {
+          method,
+          ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+        });
+        message.success(successMessage);
+        void loadPrograms();
+      } catch (error) {
+        console.error(error);
+        message.error("The action could not be completed.");
+      }
+    },
+    [loadPrograms],
+  );
+
+  const createProgram = React.useCallback(async () => {
+    const name = programName.trim();
+    if (!name || !programEntityId) {
+      message.error("Program name and offering are required.");
+      return;
+    }
+
+    try {
+      await fetchBackendWithAuth("/program/create", {
+        method: "POST",
+        body: JSON.stringify({
+          entity_type: programEntityType,
+          entity_id: programEntityId,
+          name,
+          type: programType,
+          ...(programDescription.trim()
+            ? { description: programDescription.trim() }
+            : {}),
+        }),
+      });
+      message.success("Program created.");
+      setProgramName("");
+      setProgramEntityId(undefined);
+      setProgramDescription("");
+      void loadPrograms();
+    } catch (error) {
+      console.error(error);
+      message.error("We couldn't create the program.");
+    }
+  }, [
+    loadPrograms,
+    programDescription,
+    programEntityId,
+    programEntityType,
+    programName,
+    programType,
+  ]);
+
   React.useEffect(() => {
     if (!canModerate) {
       return;
@@ -392,6 +498,7 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
         void loadUsers();
         void loadPermissions();
       }
+      if (activeTab === "programs") void loadPrograms();
       if (activeTab === "entities") void loadEntities();
       if (activeTab === "catalog") void loadBrandsAndSites();
     }, 0);
@@ -402,6 +509,7 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
     canModerate,
     loadBrandsAndSites,
     loadEntities,
+    loadPrograms,
     loadEvents,
     loadItems,
     loadNews,
@@ -417,8 +525,9 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
     if (activeTab === "request") void loadRequests();
     if (activeTab === "user") void loadUsers();
     if (activeTab === "entities") void loadEntities();
+    if (activeTab === "programs") void loadPrograms();
     if (activeTab === "catalog") void loadBrandsAndSites();
-  }, [activeTab, loadBrandsAndSites, loadEntities, loadEvents, loadItems, loadNews, loadRequests, loadUsers]);
+  }, [activeTab, loadBrandsAndSites, loadEntities, loadPrograms, loadEvents, loadItems, loadNews, loadRequests, loadUsers]);
 
   const runAdminAction = React.useCallback(
     async (path: string, successMessage: string) => {
@@ -679,6 +788,177 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
     runAdminAction,
   ]);
 
+  const renderProgramsSection = React.useCallback(() => {
+    const entityOptions = (
+      programEntityType === "brand" ? programBrands : programSites
+    )
+      .map((record) => ({
+        value: readString(record, "pkey") ?? "",
+        label: resolveEntityTitle(record, "Entity"),
+      }))
+      .filter((option) => option.value);
+
+    return (
+      <div className="space-y-4">
+        <div className="flex flex-wrap items-end gap-3 rounded-[1rem] border border-[#d9eeee] bg-[#f8ffff] p-4">
+          <Select
+            aria-label="Program offering type"
+            value={programEntityType}
+            onChange={(value: string) => {
+              setProgramEntityType(value === "site" ? "site" : "brand");
+              setProgramEntityId(undefined);
+            }}
+            options={[
+              { value: "brand", label: "Brand" },
+              { value: "site", label: "Site" },
+            ]}
+            className="!w-36"
+          />
+          <Select
+            aria-label="Program offering"
+            value={programEntityId}
+            onChange={(value: string) => setProgramEntityId(value)}
+            options={entityOptions}
+            className="!w-48"
+          />
+          <Input
+            aria-label="Program name"
+            placeholder="Program name"
+            value={programName}
+            onChange={(event) => setProgramName(event.target.value)}
+            className="!w-52"
+          />
+          <Select
+            aria-label="Program type"
+            value={programType}
+            onChange={(value: string) => setProgramType(value)}
+            options={[
+              { value: "credit_card", label: "Credit card" },
+              { value: "membership", label: "Membership" },
+              { value: "other", label: "Other" },
+            ]}
+            className="!w-40"
+          />
+          <Input
+            aria-label="Program description"
+            placeholder="Description (optional)"
+            value={programDescription}
+            onChange={(event) => setProgramDescription(event.target.value)}
+            className="!w-56"
+          />
+          <Button type="primary" onClick={() => void createProgram()}>
+            Create program
+          </Button>
+        </div>
+
+        <Table<Record<string, unknown>>
+          rowKey={(record) => readString(record, "pkey") ?? Math.random().toString()}
+          loading={loading.programs}
+          dataSource={programs}
+          locale={{ emptyText: <Empty description="No programs yet." /> }}
+          columns={[
+            {
+              title: "Program",
+              render: (_, record) => (
+                <span className="font-medium text-slate-900">
+                  {resolveEntityTitle(record, "Program")}
+                </span>
+              ),
+            },
+            {
+              title: "Type",
+              render: (_, record) => {
+                const type = readString(record, "type") ?? "";
+                return type ? (
+                  <Tag color={type === "membership" ? "gold" : "blue"}>
+                    {type.replace("_", " ")}
+                  </Tag>
+                ) : null;
+              },
+            },
+            {
+              title: "Offered by",
+              render: (_, record) => {
+                const entityId = readString(record, "entity_id");
+                const offeringName = readString(record, "offering_name");
+                if (!entityId || !offeringName) {
+                  return <span className="text-slate-500">Unknown</span>;
+                }
+                const base =
+                  readString(record, "entity_type") === "b"
+                    ? "/brand-detail"
+                    : "/site-detail";
+                return (
+                  <Link
+                    href={`${base}/${encodeURIComponent(entityId)}`}
+                    className="font-medium text-slate-900"
+                  >
+                    {offeringName}
+                  </Link>
+                );
+              },
+            },
+            {
+              title: "Active",
+              render: (_, record) => {
+                const id = readString(record, "pkey") ?? "";
+                const active = record.active === true;
+                return (
+                  <Switch
+                    checked={active}
+                    aria-label={`Active status for ${resolveEntityTitle(record, "program")}`}
+                    onChange={(next) =>
+                      void runProgramMutation(
+                        `/program/${encodeURIComponent(id)}`,
+                        "PUT",
+                        next ? "Program activated." : "Program deactivated.",
+                        { active: next },
+                      )
+                    }
+                  />
+                );
+              },
+            },
+            {
+              title: "Actions",
+              render: (_, record) => {
+                const id = readString(record, "pkey") ?? "";
+                return (
+                  <Popconfirm
+                    title="Delete this program?"
+                    onConfirm={() =>
+                      void runProgramMutation(
+                        `/program/${encodeURIComponent(id)}`,
+                        "DELETE",
+                        "Program deleted.",
+                      )
+                    }
+                  >
+                    <Button size="small" danger>
+                      Delete
+                    </Button>
+                  </Popconfirm>
+                );
+              },
+            },
+          ]}
+        />
+      </div>
+    );
+  }, [
+    createProgram,
+    loading.programs,
+    programBrands,
+    programDescription,
+    programEntityId,
+    programEntityType,
+    programName,
+    programSites,
+    programType,
+    programs,
+    runProgramMutation,
+  ]);
+
   const renderCatalogSection = React.useCallback(
     (options: {
       heading: string;
@@ -859,6 +1139,11 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
           ) : null
         }
         items={[
+          {
+            key: "programs",
+            label: "Programs",
+            children: renderProgramsSection(),
+          },
           {
             key: "entities",
             label: "Entities",
