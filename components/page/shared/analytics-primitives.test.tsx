@@ -1,0 +1,87 @@
+import React from "react";
+import { render, screen } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+
+import {
+  AnalyticsChartCard,
+  AnalyticsKpiCard,
+  AnalyticsSectionHeader,
+  extractChartPointEntity,
+} from "./analytics-primitives";
+
+describe("extractChartPointEntity", () => {
+  it("extracts nested entity records from chart click payloads", () => {
+    const entity = { pkey: "news-1", title: "Sample" };
+    expect(extractChartPointEntity({ data: { entity } })).toEqual(entity);
+  });
+
+  it("returns null for malformed or missing payloads", () => {
+    expect(extractChartPointEntity(null)).toBeNull();
+    expect(extractChartPointEntity(undefined)).toBeNull();
+    expect(extractChartPointEntity({})).toBeNull();
+    expect(extractChartPointEntity({ data: null })).toBeNull();
+    expect(extractChartPointEntity({ data: {} })).toBeNull();
+    expect(extractChartPointEntity({ data: { entity: "not-an-object" } })).toBeNull();
+  });
+});
+
+describe("analytics-primitives", () => {
+  it("renders AnalyticsSectionHeader with optional eyebrow, description, and action", () => {
+    const { rerender } = render(
+      <AnalyticsSectionHeader
+        eyebrow="Overview"
+        title="Pricing Insights"
+        description="Compare price movements."
+        action={<a href="https://example.com/brand">Apple</a>}
+      />,
+    );
+
+    expect(screen.getByText("Overview")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Pricing Insights" })).toBeInTheDocument();
+    expect(screen.getByText("Compare price movements.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Apple" })).toBeInTheDocument();
+
+    rerender(<AnalyticsSectionHeader title="Minimal Header" />);
+    expect(screen.getByRole("heading", { name: "Minimal Header" })).toBeInTheDocument();
+  });
+
+  it("renders AnalyticsKpiCard with accent tones and optional detail", () => {
+    const { rerender } = render(
+      <AnalyticsKpiCard label="Average Price" value="$199" detail="12 updates" accent="emerald" />,
+    );
+
+    expect(screen.getByText("Average Price")).toBeInTheDocument();
+    expect(screen.getByText("$199")).toBeInTheDocument();
+    expect(screen.getByText("12 updates")).toBeInTheDocument();
+
+    rerender(<AnalyticsKpiCard label="Views" value="420" />);
+    expect(screen.getByText("Views")).toBeInTheDocument();
+    expect(screen.getByText("420")).toBeInTheDocument();
+  });
+
+  it("renders AnalyticsChartCard with and without header/controls", () => {
+    const { rerender } = render(
+      <AnalyticsChartCard
+        eyebrow="Trend"
+        title="History"
+        description="Daily readings"
+        controls={<button type="button">Toggle</button>}
+      >
+        <div>Chart body</div>
+      </AnalyticsChartCard>,
+    );
+
+    expect(screen.getByText("Trend")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "History" })).toBeInTheDocument();
+    expect(screen.getByText("Daily readings")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Toggle" })).toBeInTheDocument();
+    expect(screen.getByText("Chart body")).toBeInTheDocument();
+
+    rerender(
+      <AnalyticsChartCard>
+        <div>Body only</div>
+      </AnalyticsChartCard>,
+    );
+    expect(screen.getByText("Body only")).toBeInTheDocument();
+  });
+});

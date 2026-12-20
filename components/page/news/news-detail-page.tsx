@@ -1,11 +1,13 @@
 "use client";
 
 import Link from "next/link";
+import { ExportOutlined } from "@ant-design/icons";
 
-import { ClampedTextTooltip } from "@/components/page/shared/clamped-text-tooltip";
 import { NewsAnalyticsSection } from "@/components/page/news/news-analytics-section";
 import { NewsDiscussionPanel } from "@/components/page/news/news-discussion-panel";
 import { NewsDetailTabs } from "@/components/page/news/news-detail-tabs";
+import { computeSavingsPercent } from "@/components/page/news/news-feed-item";
+import { ClampedTextTooltip } from "@/components/page/shared/clamped-text-tooltip";
 import { CommodityCondition } from "@/components/page/shared/commodity-condition";
 import { DetailHeroStats } from "@/components/page/shared/detail-hero-stats";
 import { EmptyStateCard } from "@/components/page/shared/empty-state-card";
@@ -15,11 +17,11 @@ import { EntityManagementPanel } from "@/components/page/shared/entity-managemen
 import { MarkdownContent } from "@/components/page/shared/markdown-content";
 import { OccupationTags, useUserTypeNames } from "@/components/page/shared/occupation-tags";
 import { PageIntro } from "@/components/page/shared/page-intro";
-import { SectionCard } from "@/components/page/shared/section-card";
 import { StatusChip } from "@/components/page/shared/status-chip";
 import {
   formatPrice,
   formatRelativeDate,
+  readNumber,
   readPublishedState,
 } from "@/components/page/shared/entity-detail-format";
 import { useAuth } from "@/components/providers/auth-provider";
@@ -48,6 +50,30 @@ type NewsDetailPageProps = {
   currentView: "overview" | "discussion" | "analytics";
   isPreview?: boolean;
 };
+
+type SpecTileProps = {
+  label: string;
+  className?: string;
+  children: React.ReactNode;
+};
+
+function SpecTile({ label, className = "", children }: SpecTileProps) {
+  return (
+    <div
+      className={[
+        "rounded-[var(--sm-radius-md)] border border-[var(--sm-border-subtle)] bg-[var(--sm-surface-subtle)] px-4 py-3.5",
+        className,
+      ].join(" ")}
+    >
+      <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--sm-text-muted)]">
+        {label}
+      </p>
+      <div className="mt-1.5 text-sm leading-6 text-[var(--sm-text)]">
+        {children}
+      </div>
+    </div>
+  );
+}
 
 export function NewsDetailPage({
   entityId,
@@ -81,9 +107,19 @@ export function NewsDetailPage({
     entity && typeof entity.created_at === "string"
       ? formatDateLabel(entity.created_at)
       : null;
-  const price = entity ? formatPrice(entity.price) : null;
-  const shipping = entity ? formatPrice(entity.shipping) : null;
-  const formalPrice = entity ? formatPrice(entity.formal_price) : null;
+  const numericPrice = entity ? readNumber(entity.price) : null;
+  const numericFormalPrice = entity ? readNumber(entity.formal_price) : null;
+  const numericShipping = entity ? readNumber(entity.shipping) : null;
+  const price = numericPrice !== null ? formatPrice(numericPrice) : null;
+  const shipping = numericShipping !== null ? formatPrice(numericShipping) : null;
+  const formalPrice = numericFormalPrice !== null ? formatPrice(numericFormalPrice) : null;
+  const savings =
+    numericFormalPrice !== null &&
+    numericPrice !== null &&
+    numericFormalPrice > numericPrice
+      ? formatPrice(numericFormalPrice - numericPrice)
+      : null;
+  const savingsPercent = computeSavingsPercent(numericPrice, numericFormalPrice);
   const link = entity ? toSafeHttpUrl(entity.link) : null;
   const { viewCount, commentCount, likeCount, watchings, avgRating, reviewCount } =
     readNewsSocialMetrics(entity);
@@ -121,10 +157,6 @@ export function NewsDetailPage({
   const userTypeNames = useUserTypeNames(buyingConditions.length > 0);
   const expired = entity && "expired" in entity ? Boolean(entity.expired) : false;
   const ymmv = entity && "YMMV" in entity ? Boolean(entity.YMMV) : false;
-  const savings =
-    entity && typeof entity.formal_price === "number" && typeof entity.price === "number"
-      ? formatPrice(entity.formal_price - entity.price)
-      : null;
   const authorId =
     entity && typeof entity.User === "object" && entity.User
       ? resolveEntityId(entity.User as EntityRecord, "")
@@ -146,48 +178,58 @@ export function NewsDetailPage({
   ];
 
   return (
-    <section className="relative space-y-8">
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-[-2.5rem] -z-10 h-[44rem] bg-[radial-gradient(circle_at_top_left,rgba(0,179,179,0.18),transparent_34%),radial-gradient(circle_at_top_right,rgba(0,179,179,0.10),transparent_28%),linear-gradient(180deg,#f7ffff_0%,#eefcfc_42%,#f8fefe_100%)]"
-      />
+    <section className="relative space-y-6">
       {!isPublished ? (
-        <div className="pointer-events-none absolute inset-0 z-20 overflow-hidden">
-          <div className="absolute inset-0 bg-[repeating-linear-gradient(135deg,rgba(180,68,73,0.08)_0,rgba(180,68,73,0.08)_18px,rgba(255,255,255,0.04)_18px,rgba(255,255,255,0.04)_36px)]" />
-          <div className="sticky top-6 mx-auto flex w-fit max-w-[calc(100%-2rem)] items-center gap-3 rounded-[var(--sm-radius-md)] border border-[#efb6ba] bg-[rgba(255,244,244,0.94)] px-5 py-3 text-sm font-semibold uppercase tracking-[0.18em] text-[#a53d45] shadow-[0_18px_40px_rgba(165,61,69,0.16)] backdrop-blur">
+        <div className="pointer-events-none absolute inset-0 z-20 overflow-hidden rounded-[var(--sm-radius-lg)]">
+          <div className="absolute inset-0 bg-[repeating-linear-gradient(135deg,rgba(185,28,28,0.08)_0,rgba(185,28,28,0.08)_18px,transparent_18px,transparent_36px)]" />
+          <div className="sticky top-6 mx-auto flex w-fit max-w-[calc(100%-2rem)] items-center gap-3 rounded-[var(--sm-radius-md)] border border-[var(--sm-accent-coral)]/40 bg-[var(--sm-surface)]/95 px-5 py-2.5 text-xs font-bold uppercase tracking-[0.18em] text-[var(--sm-accent-coral)] shadow-md backdrop-blur">
             <span>{messages.page.unpublishedBanner}</span>
           </div>
         </div>
       ) : null}
+
       <PageIntro
         eyebrow={messages.page.eyebrow}
         title={<ClampedTextTooltip text={title} />}
         subtitle={<DetailHeroStats stats={heroStats} entityId={entityId} entityType="news" />}
         aside={
-          <div className="text-left lg:min-w-[15rem] lg:text-right">
-            {formalPrice ? (
-              <p className="text-base text-[#6da7ab] line-through">{formalPrice}</p>
-            ) : null}
-            <p className="text-4xl font-semibold tracking-[-0.04em] text-[#06363d] sm:text-[2.7rem]">
+          <div className="sm-numeral w-full rounded-[var(--sm-radius-lg)] border border-[var(--sm-border)] bg-[var(--sm-surface)] px-5 py-4 shadow-xs lg:min-w-[16rem] lg:text-right">
+            <div className="flex flex-wrap items-center gap-2 lg:justify-end">
+              {formalPrice ? (
+                <span className="text-sm font-medium text-[var(--sm-text-muted)] line-through">
+                  {formalPrice}
+                </span>
+              ) : null}
+              {savingsPercent ? (
+                <span className="inline-flex items-center rounded-[var(--sm-radius-pill)] bg-[var(--sm-surface-tint)] px-2 py-0.5 text-xs font-bold text-[var(--sm-accent-emerald)]">
+                  -{savingsPercent}%
+                </span>
+              ) : null}
+            </div>
+
+            <p className="mt-1 text-3xl font-extrabold tracking-[-0.04em] text-[var(--sm-text)] sm:text-4xl">
               {price ?? messages.page.noPrice}
             </p>
+
             {entity?.bulk_deal ? (
-              <p className="mt-1 text-sm font-medium text-[#2f6f74]">
+              <p className="mt-1 text-xs font-semibold text-[var(--sm-link)]">
                 {messages.page.pricePerUnitLabel}
               </p>
             ) : null}
             {entity?.bulk_deal && typeof entity.bulk_quantity === "number" ? (
-              <p className="mt-1 text-sm text-[#2f6f74]">
+              <p className="mt-0.5 text-xs text-[var(--sm-text-secondary)]">
                 {messages.page.buyQuantityHint(entity.bulk_quantity)}
               </p>
             ) : null}
-            <p className="mt-1 text-base text-[#2f6f74]">
+
+            <p className="mt-1.5 text-sm font-medium text-[var(--sm-text-secondary)]">
               {shipping
                 ? messages.page.shippingLabel(shipping)
                 : messages.page.freeShipping}
             </p>
+
             {savings ? (
-              <p className="mt-2 text-sm font-semibold text-[#00a3a8]">
+              <p className="mt-1.5 text-xs font-bold text-[var(--sm-accent-emerald)]">
                 {messages.page.saveLabel(savings)}
               </p>
             ) : null}
@@ -196,208 +238,199 @@ export function NewsDetailPage({
         compact
       />
 
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1.1fr)_24rem] xl:items-stretch">
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1.15fr)_23rem] xl:items-stretch">
         <div className="min-w-0">
-          <div className="sm-card flex h-full flex-col overflow-hidden">
-            <div className="flex flex-1 flex-col gap-6 p-6">
-              <div className="grid gap-px overflow-hidden rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-border)] md:grid-cols-4">
-                <div className="bg-[linear-gradient(180deg,#f8ffff,#eefbfb)] px-5 py-4 text-sm leading-7 text-[#2a5960] md:col-span-1">
-                  <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#5f99a0]">
-                    {messages.page.meta.brand}
-                  </p>
-                  {brandName && brandId ? (
-                    <Link
-                      href={`/brand-detail/${brandId}`}
-                      className="mt-2 inline-block font-semibold text-[#007f88] transition hover:text-[#00a3a8]"
-                    >
-                      {brandName}
-                    </Link>
-                  ) : (
-                    <p className="mt-2 font-semibold text-[#007f88]">{messages.page.meta.unknown}</p>
-                  )}
-                </div>
-                <div className="bg-[linear-gradient(180deg,#f8ffff,#eefbfb)] px-5 py-4 text-sm leading-7 text-[#2a5960] md:col-span-3">
-                  <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#5f99a0]">
-                    {messages.page.meta.item}
-                  </p>
-                  {itemName && itemId ? (
-                    <Link
-                      href={`/item-detail/${itemId}`}
-                      className="mt-2 inline-block font-semibold text-[#007f88] transition hover:text-[#00a3a8]"
-                    >
-                      {itemName}
-                    </Link>
-                  ) : (
-                    <p className="mt-2 font-semibold text-[#007f88]">{messages.page.meta.unknown}</p>
-                  )}
-                </div>
-                <div className="bg-[linear-gradient(180deg,#f8ffff,#eefbfb)] px-5 py-4 text-sm leading-7 text-[#2a5960] md:col-span-1">
-                  <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#5f99a0]">
-                    {messages.page.meta.soldBy}
-                  </p>
-                  {siteName && siteId ? (
-                    <Link
-                      href={`/site-detail/${siteId}`}
-                      className="mt-2 inline-block font-semibold text-[#007f88] transition hover:text-[#00a3a8]"
-                    >
-                      {siteName}
-                    </Link>
-                  ) : (
-                    <p className="mt-2 font-semibold text-[#007f88]">{messages.page.meta.unknown}</p>
-                  )}
-                </div>
-                <div className="bg-[linear-gradient(180deg,#f8ffff,#eefbfb)] px-5 py-4 text-sm leading-7 text-[#2a5960] md:col-span-1">
-                  <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#5f99a0]">
-                    {messages.page.meta.condition}
-                  </p>
-                  <div className="mt-3 flex flex-wrap gap-2">
-                    <CommodityCondition condition={conditionName} />
-                    {ymmv ? (
-                      <StatusChip
-                        label={messages.conditions.ymmv.label}
-                        emoji="⚠️"
-                        description={messages.conditions.ymmv.description}
-                        className="border-[#d8eeee] bg-white text-[#007c83]"
-                      />
-                    ) : null}
-                    {expired ? (
-                      <StatusChip
-                        label={messages.conditions.expired.label}
-                        emoji="⏰"
-                        description={messages.conditions.expired.description}
-                        className="border-[#f3c9c9] bg-[#fff4f4] text-[#b44949]"
-                      />
-                    ) : null}
-                  </div>
-                </div>
-                <div className="bg-[linear-gradient(180deg,#f8ffff,#eefbfb)] px-5 py-4 text-sm leading-7 text-[#2a5960] md:col-span-2">
-                  <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#5f99a0]">
-                    {messages.page.meta.lastUpdated}
-                  </p>
-                  <p className="mt-2">
-                    {updated ?? messages.page.meta.unknown}
-                    {updatedRelative ? ` (${updatedRelative})` : ""}
-                    {created && updated !== created ? messages.page.meta.postedSince(created) : ""}
-                  </p>
-                </div>
-                {buyingConditions.length > 0 ? (
-                  <div className="bg-[linear-gradient(180deg,#f8ffff,#eefbfb)] px-5 py-4 text-sm leading-7 text-[#2a5960] md:col-span-3">
-                    <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#5f99a0]">
-                      {messages.page.meta.buyingConditions}
-                    </p>
-                    <OccupationTags
-                      conditions={buyingConditions}
-                      viewerType={viewerType}
-                      names={userTypeNames}
-                      locale={locale}
-                      className="mt-3 flex flex-wrap gap-2"
-                    />
-                  </div>
-                ) : null}
-                {eventName ? (
-                  <div className="bg-[linear-gradient(180deg,#f8ffff,#eefbfb)] px-5 py-4 text-sm leading-7 text-[#2a5960] md:col-span-1">
-                    <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#5f99a0]">
-                      {messages.page.meta.event}
-                    </p>
-                    <p className="mt-2">{eventName}</p>
-                  </div>
-                ) : null}
-              </div>
+          <div className="sm-card flex h-full flex-col gap-6 p-5 sm:p-6">
+            <div className="grid gap-3 md:grid-cols-4">
+              <SpecTile label={messages.page.meta.brand} className="md:col-span-1">
+                {brandName && brandId ? (
+                  <Link
+                    href={`/brand-detail/${brandId}`}
+                    className="inline-block font-semibold text-[var(--sm-link)] transition hover:underline"
+                  >
+                    {brandName}
+                  </Link>
+                ) : (
+                  <span className="font-medium text-[var(--sm-text-muted)]">
+                    {messages.page.meta.unknown}
+                  </span>
+                )}
+              </SpecTile>
 
-              <SectionCard className="flex-1 p-6">
-                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#5f99a0]">
-                  {messages.page.meta.description}
+              <SpecTile label={messages.page.meta.item} className="md:col-span-3">
+                {itemName && itemId ? (
+                  <Link
+                    href={`/item-detail/${itemId}`}
+                    className="inline-block font-semibold text-[var(--sm-link)] transition hover:underline"
+                  >
+                    {itemName}
+                  </Link>
+                ) : (
+                  <span className="font-medium text-[var(--sm-text-muted)]">
+                    {messages.page.meta.unknown}
+                  </span>
+                )}
+              </SpecTile>
+
+              <SpecTile label={messages.page.meta.soldBy} className="md:col-span-1">
+                {siteName && siteId ? (
+                  <Link
+                    href={`/site-detail/${siteId}`}
+                    className="inline-block font-semibold text-[var(--sm-link)] transition hover:underline"
+                  >
+                    {siteName}
+                  </Link>
+                ) : (
+                  <span className="font-medium text-[var(--sm-text-muted)]">
+                    {messages.page.meta.unknown}
+                  </span>
+                )}
+              </SpecTile>
+
+              <SpecTile label={messages.page.meta.condition} className="md:col-span-1">
+                <div className="mt-1 flex flex-wrap gap-1.5">
+                  <CommodityCondition condition={conditionName} />
+                  {ymmv ? (
+                    <StatusChip
+                      label={messages.conditions.ymmv.label}
+                      emoji="⚠️"
+                      description={messages.conditions.ymmv.description}
+                      className="border-[var(--sm-border)] bg-[var(--sm-surface)] text-[var(--sm-accent-amber)]"
+                    />
+                  ) : null}
+                  {expired ? (
+                    <StatusChip
+                      label={messages.conditions.expired.label}
+                      emoji="⏰"
+                      description={messages.conditions.expired.description}
+                      className="border-[var(--sm-accent-coral)]/35 bg-[var(--sm-surface)] text-[var(--sm-accent-coral)]"
+                    />
+                  ) : null}
+                </div>
+              </SpecTile>
+
+              <SpecTile label={messages.page.meta.lastUpdated} className="md:col-span-2">
+                <p className="text-[var(--sm-text-secondary)]">
+                  {updated ?? messages.page.meta.unknown}
+                  {updatedRelative ? ` (${updatedRelative})` : ""}
+                  {created && updated !== created
+                    ? messages.page.meta.postedSince(created)
+                    : ""}
                 </p>
-                <MarkdownContent
-                  content={description}
-                  className="mt-4 max-w-none text-[#24484e]"
-                />
-              </SectionCard>
+              </SpecTile>
+
+              {buyingConditions.length > 0 ? (
+                <SpecTile
+                  label={messages.page.meta.buyingConditions}
+                  className={eventName ? "md:col-span-3" : "md:col-span-4"}
+                >
+                  <OccupationTags
+                    conditions={buyingConditions}
+                    viewerType={viewerType}
+                    names={userTypeNames}
+                    locale={locale}
+                    className="mt-1 flex flex-wrap gap-2"
+                  />
+                </SpecTile>
+              ) : null}
+
+              {eventName ? (
+                <SpecTile
+                  label={messages.page.meta.event}
+                  className={buyingConditions.length > 0 ? "md:col-span-1" : "md:col-span-4"}
+                >
+                  <span className="font-semibold text-[var(--sm-text)]">{eventName}</span>
+                </SpecTile>
+              ) : null}
+            </div>
+
+            <div className="flex-1 rounded-[var(--sm-radius-md)] border border-[var(--sm-border-subtle)] bg-[var(--sm-surface)] p-5">
+              <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--sm-text-muted)]">
+                {messages.page.meta.description}
+              </p>
+              <MarkdownContent
+                content={description}
+                className="mt-3.5 max-w-none text-[var(--sm-text-secondary)]"
+              />
             </div>
           </div>
         </div>
 
         <div className="min-w-0">
           <div className="sm-card flex h-full flex-col overflow-hidden">
-            <div>
-              {showInteractivePanels ? (
-                <EntitySocialActions
-                  entityId={entityId}
-                  entityType="news"
-                />
-              ) : null}
-              <div>
-                <EntityImageCarousel
-                  images={images}
-                  alt={title}
-                  fit="contain"
-                  priority
-                  className="h-full"
-                  frameClassName="flex min-h-[20rem] items-center justify-center bg-white p-5"
-                  imageClassName="max-h-[18rem]"
-                  emptyClassName="min-h-[20rem] bg-slate-50"
-                  emptyLabel={messages.page.noImage}
-                />
+            {showInteractivePanels ? (
+              <div className="border-b border-[var(--sm-border-subtle)]">
+                <EntitySocialActions entityId={entityId} entityType="news" />
               </div>
+            ) : null}
+
+            <div className="border-b border-[var(--sm-border-subtle)]">
+              <EntityImageCarousel
+                images={images}
+                alt={title}
+                fit="contain"
+                priority
+                className="h-full"
+                frameClassName="flex min-h-[19rem] items-center justify-center bg-[var(--sm-surface-subtle)] p-5"
+                imageClassName="max-h-[17rem]"
+                emptyClassName="min-h-[19rem] bg-[var(--sm-surface-subtle)]"
+                emptyLabel={messages.page.noImage}
+              />
             </div>
 
-            <div className="flex flex-1 flex-col gap-5 p-6">
-              <div>
-                {link ? (
-                  <a
-                    href={link}
-                    target="_blank"
-                    rel="noreferrer"
-                    data-button-link="true"
-                    style={{
-                      backgroundColor: "rgba(0, 179, 179, 0.95)",
-                      borderColor: "rgba(0, 179, 179, 0.95)",
-                      color: "#ffffff",
-                    }}
-                    className="flex w-full items-center justify-center rounded-[var(--sm-radius-md)] border border-[#00b3b3] bg-[#00b3b3]/95 px-4 py-3 text-base font-semibold !text-white transition hover:border-[#00989b] hover:bg-[#00989b]"
-                  >
-                    {messages.page.cta.goToDeal}
-                  </a>
-                ) : (
-                  <EmptyStateCard className="border-[#cbeff0] bg-[#f4fcfc] px-4 py-4 leading-6 text-[#3d7177]">
-                    {messages.page.cta.noOutboundLink}
-                  </EmptyStateCard>
-                )}
-              </div>
+            <div className="flex flex-1 flex-col gap-4 p-5">
+              {link ? (
+                <a
+                  href={link}
+                  target="_blank"
+                  rel="noreferrer"
+                  data-button-link="true"
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-[var(--sm-radius-md)] border border-transparent bg-[var(--sm-primary)] px-4 py-3 text-sm font-bold text-[var(--sm-primary-contrast)] shadow-xs transition hover:bg-[var(--sm-primary-hover)]"
+                >
+                  <span>{messages.page.cta.goToDeal}</span>
+                  <ExportOutlined aria-hidden="true" className="text-xs" />
+                </a>
+              ) : (
+                <EmptyStateCard className="px-4 py-4">
+                  {messages.page.cta.noOutboundLink}
+                </EmptyStateCard>
+              )}
 
-              <SectionCard className="bg-[linear-gradient(180deg,#fbffff,#f1fbfb)]">
-                <div className="space-y-3">
+              <div className="mt-auto rounded-[var(--sm-radius-md)] border border-[var(--sm-border-subtle)] bg-[var(--sm-surface-subtle)] p-4">
+                <div className="space-y-2.5">
                   <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm leading-6">
-                    <span className="text-xs font-semibold uppercase tracking-[0.16em] text-[#5f99a0]">
+                    <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--sm-text-muted)]">
                       {messages.page.meta.postedBy}
                     </span>
                     {authorName ? (
                       authorId ? (
                         <Link
                           href={`/user/${authorId}`}
-                          className="font-semibold text-[#0b5660] transition hover:text-[#008f95]"
+                          className="font-semibold text-[var(--sm-link)] transition hover:underline"
                         >
                           {authorName}
                         </Link>
                       ) : (
-                        <span className="font-semibold text-[#0b5660]">{authorName}</span>
+                        <span className="font-semibold text-[var(--sm-text)]">
+                          {authorName}
+                        </span>
                       )
                     ) : (
-                      <span className="font-semibold text-[#0b5660]">
+                      <span className="font-semibold text-[var(--sm-text-muted)]">
                         {messages.page.meta.unknown}
                       </span>
                     )}
                   </div>
 
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div className="flex flex-wrap items-center gap-2 text-sm leading-6 text-[#5f99a0]">
+                  <div className="flex flex-wrap items-center justify-between gap-2.5">
+                    <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--sm-text-muted)]">
                       {created ? <span>{messages.page.meta.postedOn(created)}</span> : null}
                       {expired ? (
                         <StatusChip
                           label={messages.conditions.expired.label}
                           emoji="⏰"
                           description={messages.conditions.expired.description}
-                          className="border-[#f3c9c9] bg-[#fff4f4] text-[#b44949]"
+                          className="border-[var(--sm-accent-coral)]/35 bg-[var(--sm-surface)] text-[var(--sm-accent-coral)]"
                         />
                       ) : null}
                     </div>
@@ -417,14 +450,14 @@ export function NewsDetailPage({
                     ) : null}
                   </div>
                 </div>
-              </SectionCard>
+              </div>
             </div>
           </div>
         </div>
       </div>
 
       {showInteractivePanels ? (
-        <div className="sm-card p-6">
+        <div className="sm-card p-5 sm:p-6">
           <NewsDetailTabs
             entityId={entityId}
             activeTab={activeTab}
