@@ -756,7 +756,7 @@ export default function GlobalHeader() {
             ) : null}
 
             <AppButtonLink
-              href={auth.profile ? "/settings" : loginHref}
+              href={auth.profile ? "/user-panel" : loginHref}
               block
               onClick={() => setMobileMenuOpen(false)}
             >

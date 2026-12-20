@@ -124,10 +124,10 @@ describe("UserMenuDropdown", () => {
     expect(adminItem.textContent).toBe("Admin");
 
     fireEvent.click(adminItem);
-    expect(pushMock).toHaveBeenCalledWith("/admin");
+    expect(pushMock).toHaveBeenCalledWith("/admin-panel");
 
     fireEvent.click(screen.getByTestId("menu-item-settings"));
-    expect(pushMock).toHaveBeenCalledWith("/settings");
+    expect(pushMock).toHaveBeenCalledWith("/user-panel");
 
     fireEvent.click(screen.getByTestId("menu-item-logout"));
     expect(pushMock).toHaveBeenCalledWith("/logout");

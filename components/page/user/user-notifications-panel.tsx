@@ -119,13 +119,13 @@ export function UserNotificationsPanel({ enabled }: Props) {
                   tabIndex={0}
                   onClick={() => {
                     dismissNotification(notification.id);
-                    router.push("/settings");
+                    router.push("/user-panel");
                   }}
                   onKeyDown={(event) => {
                     if (event.key === "Enter" || event.key === " ") {
                       event.preventDefault();
                       dismissNotification(notification.id);
-                      router.push("/settings");
+                      router.push("/user-panel");
                     }
                   }}
                   className={`${rowClass} cursor-pointer`}

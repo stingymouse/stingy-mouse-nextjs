@@ -705,7 +705,7 @@ describe("SettingsPageClient", () => {
     messageInfoMock.mockReset();
 
     useLocaleMock.mockReturnValue({ locale: "en", setLocale: vi.fn() });
-    usePathnameMock.mockReturnValue("/settings");
+    usePathnameMock.mockReturnValue("/user-panel");
   });
 
   afterEach(() => {
@@ -962,7 +962,7 @@ describe("SettingsPageClient", () => {
       loading: false,
       refreshProfile: vi.fn(),
     });
-    usePathnameMock.mockReturnValue("/settings/item/item-1/overview");
+    usePathnameMock.mockReturnValue("/user-panel/item/item-1/overview");
     fetchBackendWithAuthMock.mockImplementation(async (path: string) => {
       if (path === "/request/get") {
         return {
@@ -1003,7 +1003,7 @@ describe("SettingsPageClient", () => {
     });
 
     fireEvent.click(screen.getByRole("button", { name: "close-drawer" }));
-    expect(routerReplaceMock).toHaveBeenCalledWith("/settings/item");
+    expect(routerReplaceMock).toHaveBeenCalledWith("/user-panel/item");
 
     // Switch through news, brand, site tabs in watchOnly mode
     fireEvent.click(screen.getByRole("button", { name: /News/i }));
@@ -1020,7 +1020,7 @@ describe("SettingsPageClient", () => {
     });
 
     // Now render full non-admin settings view to exercise posted, message, and user request tabs
-    usePathnameMock.mockReturnValue("/settings");
+    usePathnameMock.mockReturnValue("/user-panel");
     render(<SettingsPageClient initialTab="message" />);
 
     await waitFor(() => {

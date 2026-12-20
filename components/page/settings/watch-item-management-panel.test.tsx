@@ -310,6 +310,6 @@ describe("WatchItemManagementPanel", () => {
     });
 
     expect(messageSuccessMock).toHaveBeenCalledWith(settingsMessages.watchList.unwatchSuccess);
-    expect(routerReplaceMock).toHaveBeenCalledWith("/settings/item");
+    expect(routerReplaceMock).toHaveBeenCalledWith("/user-panel/item");
   });
 });

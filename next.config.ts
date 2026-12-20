@@ -84,6 +84,32 @@ const nextConfig: NextConfig = {
       },
     ];
   },
+  async redirects() {
+    return [
+      // /admin -> /admin-panel and /settings -> /user-panel renames.
+      // Permanent (308) so bookmarks and cached links follow along.
+      {
+        source: "/admin",
+        destination: "/admin-panel",
+        permanent: true,
+      },
+      {
+        source: "/admin/:path*",
+        destination: "/admin-panel/:path*",
+        permanent: true,
+      },
+      {
+        source: "/settings",
+        destination: "/user-panel",
+        permanent: true,
+      },
+      {
+        source: "/settings/:path*",
+        destination: "/user-panel/:path*",
+        permanent: true,
+      },
+    ];
+  },
   images: {
     remotePatterns,
     formats: ["image/avif", "image/webp"],

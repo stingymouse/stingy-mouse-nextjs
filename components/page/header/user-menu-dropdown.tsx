@@ -67,9 +67,9 @@ export function UserMenuDropdown({
 
   const handleMenuClick: MenuProps["onClick"] = ({ key }) => {
     if (key === "settings") {
-      router.push("/settings");
+      router.push("/user-panel");
     } else if (key === "admin") {
-      router.push("/admin");
+      router.push("/admin-panel");
     } else if (key === "logout") {
       router.push("/logout");
     }
@@ -86,12 +86,12 @@ export function UserMenuDropdown({
         aria-label={messages.openUserSettings}
         className={
           profileIcon
-            ? "h-9 w-9 shrink-0 cursor-pointer overflow-hidden rounded-full border border-[var(--sm-border)] bg-[var(--sm-surface)] p-0 transition hover:border-[var(--sm-border-strong)]"
-            : "inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[var(--sm-border)] bg-[var(--sm-surface)] text-[var(--sm-text-secondary)] transition hover:border-[var(--sm-border-strong)] hover:bg-[var(--sm-surface-subtle)] hover:text-[var(--sm-text)]"
+            ? "h-9 w-9 shrink-0 cursor-pointer overflow-hidden rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] p-0 transition hover:border-[var(--sm-border-strong)]"
+            : "inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] text-[var(--sm-text-secondary)] transition hover:border-[var(--sm-border-strong)] hover:bg-[var(--sm-surface-subtle)] hover:text-[var(--sm-text)]"
         }
       >
         {profileIcon ? (
-          <span className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-full">
+          <span className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-[var(--sm-radius-sm)]">
             <EntityImage
               src={profileIcon}
               alt={profileName ?? "Profile image"}
