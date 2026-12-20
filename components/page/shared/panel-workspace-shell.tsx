@@ -49,6 +49,33 @@ function groupNavItems(items: PanelNavItem[]): GroupedNavSection[] {
   return sections;
 }
 
+export function PanelLoadingSkeleton({
+  message,
+  rows = 4,
+}: {
+  message: string;
+  rows?: number;
+}) {
+  return (
+    <div className="sm-card space-y-4 p-6 sm:p-8">
+      <p className="m-0 text-sm font-medium text-[var(--sm-text-secondary)]">
+        {message}
+      </p>
+      <div className="grid gap-4 lg:grid-cols-[16.5rem_1fr]">
+        <div className="space-y-2">
+          {Array.from({ length: rows }, (_, row) => (
+            <div
+              key={row}
+              className="h-10 animate-pulse rounded-[var(--sm-radius-md)] bg-[var(--sm-surface-subtle)]"
+            />
+          ))}
+        </div>
+        <div className="h-52 animate-pulse rounded-[var(--sm-radius-lg)] bg-[var(--sm-surface-subtle)]" />
+      </div>
+    </div>
+  );
+}
+
 export function PanelWorkspaceShell({
   navLabel,
   items,

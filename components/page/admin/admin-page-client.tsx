@@ -37,6 +37,7 @@ import { AppButtonLink } from "@/components/page/shared/app-button-link";
 import { EntityImage, EntityImagePlaceholder } from "@/components/page/shared/entity-image";
 import { PageIntro } from "@/components/page/shared/page-intro";
 import {
+  PanelLoadingSkeleton,
   PanelWorkspaceShell,
   type PanelNavItem,
 } from "@/components/page/shared/panel-workspace-shell";
@@ -101,6 +102,14 @@ function renderPublishedTag(record: Record<string, unknown>) {
     <Tag color={published ? "green" : "orange"}>
       {published ? "Published" : "Unpublished"}
     </Tag>
+  );
+}
+
+function renderTimestampCell(value: unknown) {
+  return (
+    <span className="sm-numeral text-xs text-[var(--sm-text-muted)]">
+      {formatDate(value) ?? "N/A"}
+    </span>
   );
 }
 
@@ -557,6 +566,36 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
       }
     },
     [reloadCurrentTab],
+  );
+
+  const renderPublishArchiveButtons = React.useCallback(
+    (kind: "news" | "item" | "event", id: string) => {
+      const label = kind === "news" ? "News" : kind === "item" ? "Item" : "Event";
+      const encodedId = encodeURIComponent(id);
+      return (
+        <div className="flex gap-2">
+          <Button
+            size="small"
+            type="primary"
+            onClick={() =>
+              void runAdminAction(`/admin/publish-${kind}/${encodedId}`, `${label} published.`)
+            }
+          >
+            Publish
+          </Button>
+          <Button
+            size="small"
+            danger
+            onClick={() =>
+              void runAdminAction(`/admin/archive-${kind}/${encodedId}`, `${label} archived.`)
+            }
+          >
+            Archive
+          </Button>
+        </div>
+      );
+    },
+    [runAdminAction],
   );
 
   const toggleCatalogPublished = React.useCallback(
@@ -1207,11 +1246,7 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
               },
               {
                 title: "Created",
-                render: (_, record) => (
-                  <span className="sm-numeral text-xs text-[var(--sm-text-muted)]">
-                    {formatDate(record.created_at) ?? "N/A"}
-                  </span>
-                ),
+                render: (_, record) => renderTimestampCell(record.created_at),
               },
               {
                 title: "Submitted by",
@@ -1223,31 +1258,8 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
               },
               {
                 title: "Actions",
-                render: (_, record) => {
-                  const id = readString(record, "pkey") ?? "";
-                  return (
-                    <div className="flex gap-2">
-                      <Button
-                        size="small"
-                        type="primary"
-                        onClick={() =>
-                          void runAdminAction(`/admin/publish-news/${encodeURIComponent(id)}`, "News published.")
-                        }
-                      >
-                        Publish
-                      </Button>
-                      <Button
-                        size="small"
-                        danger
-                        onClick={() =>
-                          void runAdminAction(`/admin/archive-news/${encodeURIComponent(id)}`, "News archived.")
-                        }
-                      >
-                        Archive
-                      </Button>
-                    </div>
-                  );
-                },
+                render: (_, record) =>
+                  renderPublishArchiveButtons("news", readString(record, "pkey") ?? ""),
               },
             ]}
           />
@@ -1303,25 +1315,8 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
                       </p>
                     </div>
                   </div>
-                  <div className="mt-4 flex gap-2 border-t border-[var(--sm-border-subtle)] pt-3">
-                    <Button
-                      size="small"
-                      type="primary"
-                      onClick={() =>
-                        void runAdminAction(`/admin/publish-item/${encodeURIComponent(id)}`, "Item published.")
-                      }
-                    >
-                      Publish
-                    </Button>
-                    <Button
-                      size="small"
-                      danger
-                      onClick={() =>
-                        void runAdminAction(`/admin/archive-item/${encodeURIComponent(id)}`, "Item archived.")
-                      }
-                    >
-                      Archive
-                    </Button>
+                  <div className="mt-4 border-t border-[var(--sm-border-subtle)] pt-3">
+                    {renderPublishArchiveButtons("item", id)}
                   </div>
                 </div>
               );
@@ -1385,39 +1380,12 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
               },
               {
                 title: "Start",
-                render: (_, record) => (
-                  <span className="sm-numeral text-xs text-[var(--sm-text-muted)]">
-                    {formatDate(record.start_time) ?? "N/A"}
-                  </span>
-                ),
+                render: (_, record) => renderTimestampCell(record.start_time),
               },
               {
                 title: "Actions",
-                render: (_, record) => {
-                  const id = readString(record, "pkey") ?? "";
-                  return (
-                    <div className="flex gap-2">
-                      <Button
-                        size="small"
-                        type="primary"
-                        onClick={() =>
-                          void runAdminAction(`/admin/publish-event/${encodeURIComponent(id)}`, "Event published.")
-                        }
-                      >
-                        Publish
-                      </Button>
-                      <Button
-                        size="small"
-                        danger
-                        onClick={() =>
-                          void runAdminAction(`/admin/archive-event/${encodeURIComponent(id)}`, "Event archived.")
-                        }
-                      >
-                        Archive
-                      </Button>
-                    </div>
-                  );
-                },
+                render: (_, record) =>
+                  renderPublishArchiveButtons("event", readString(record, "pkey") ?? ""),
               },
             ]}
           />
@@ -1731,22 +1699,7 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
       </p>
     </div>
   ) : auth.loading ? (
-    <div className="sm-card space-y-4 p-6 sm:p-8">
-      <p className="m-0 text-sm font-medium text-[var(--sm-text-secondary)]">
-        Loading moderation tools…
-      </p>
-      <div className="grid gap-4 lg:grid-cols-[16.5rem_1fr]">
-        <div className="space-y-2">
-          {[0, 1, 2, 3, 4].map((row) => (
-            <div
-              key={row}
-              className="h-10 animate-pulse rounded-[var(--sm-radius-md)] bg-[var(--sm-surface-subtle)]"
-            />
-          ))}
-        </div>
-        <div className="h-56 animate-pulse rounded-[var(--sm-radius-lg)] bg-[var(--sm-surface-subtle)]" />
-      </div>
-    </div>
+    <PanelLoadingSkeleton message="Loading moderation tools…" rows={5} />
   ) : !canModerate ? (
     <div className="sm-card flex flex-col items-center gap-3 px-6 py-12 text-center">
       <span className="flex h-12 w-12 items-center justify-center rounded-full border border-rose-500/30 bg-rose-500/10 text-lg text-[var(--sm-accent-coral)]">

@@ -41,6 +41,7 @@ import { useLocale } from "@/components/providers/locale-provider";
 import { SiteSavePageClient } from "@/components/page/site/site-save-page-client";
 import { PageIntro } from "@/components/page/shared/page-intro";
 import {
+  PanelLoadingSkeleton,
   PanelWorkspaceShell,
   type PanelNavItem,
 } from "@/components/page/shared/panel-workspace-shell";
@@ -823,6 +824,18 @@ export function SettingsPageClient({
     const timeoutId = window.setTimeout(async () => {
       try {
         if (profileId) {
+          const fetchListCount = (path: string, orderField: "created_at" | "updated_at") =>
+            fetchBackendWithAuth<CountResponse<EntityRecord[]>>(path, {
+              method: "POST",
+              body: JSON.stringify({
+                offset: 0,
+                num: 1,
+                orderField,
+                orderBy: "desc",
+                getTotalCount: true,
+              }),
+            });
+
           const [
             watchNewsResponse,
             watchItemResponse,
@@ -832,56 +845,11 @@ export function SettingsPageClient({
             messageThreadsResponse,
             requestsResponse,
           ] = await Promise.all([
-            fetchBackendWithAuth<CountResponse<EntityRecord[]>>("/user-watch/watch-news", {
-              method: "POST",
-              body: JSON.stringify({
-                offset: 0,
-                num: 1,
-                orderField: "created_at",
-                orderBy: "desc",
-                getTotalCount: true,
-              }),
-            }),
-            fetchBackendWithAuth<CountResponse<EntityRecord[]>>("/user-watch/watch-item", {
-              method: "POST",
-              body: JSON.stringify({
-                offset: 0,
-                num: 1,
-                orderField: "updated_at",
-                orderBy: "desc",
-                getTotalCount: true,
-              }),
-            }),
-            fetchBackendWithAuth<CountResponse<EntityRecord[]>>("/user-watch/watch-brand", {
-              method: "POST",
-              body: JSON.stringify({
-                offset: 0,
-                num: 1,
-                orderField: "updated_at",
-                orderBy: "desc",
-                getTotalCount: true,
-              }),
-            }),
-            fetchBackendWithAuth<CountResponse<EntityRecord[]>>("/user-watch/watch-site", {
-              method: "POST",
-              body: JSON.stringify({
-                offset: 0,
-                num: 1,
-                orderField: "updated_at",
-                orderBy: "desc",
-                getTotalCount: true,
-              }),
-            }),
-            fetchBackendWithAuth<CountResponse<EntityRecord[]>>("/user/posted-news", {
-              method: "POST",
-              body: JSON.stringify({
-                offset: 0,
-                num: 1,
-                orderField: "created_at",
-                orderBy: "desc",
-                getTotalCount: true,
-              }),
-            }),
+            fetchListCount("/user-watch/watch-news", "created_at"),
+            fetchListCount("/user-watch/watch-item", "updated_at"),
+            fetchListCount("/user-watch/watch-brand", "updated_at"),
+            fetchListCount("/user-watch/watch-site", "updated_at"),
+            fetchListCount("/user/posted-news", "created_at"),
             fetchBackendWithAuth<CountResponse<MessageThread[]> & { total?: number }>(
               "/user-message/threads",
             ),
@@ -1567,73 +1535,76 @@ export function SettingsPageClient({
     children: React.ReactNode;
   };
 
+  const watchTabLabels = watchOnly ? settingsMessages.watchTabs : settingsMessages.fullTabs;
+  const watchTabItems: UserPanelTabDefinition[] = [
+    {
+      key: "news",
+      group: settingsMessages.watchEyebrow,
+      icon: <ReadOutlined />,
+      title: watchTabLabels.news,
+      label: formatTabLabel(watchTabLabels.news, tabCounts.news),
+      children: (
+        <SettingsEntityListPanel
+          kind="news"
+          items={watchNews}
+          locale={locale}
+          settingsMessages={settingsMessages}
+          formatDate={formatDate}
+          onUninterest={uninterestNews}
+        />
+      ),
+    },
+    {
+      key: "item",
+      group: settingsMessages.watchEyebrow,
+      icon: <InboxOutlined />,
+      title: watchTabLabels.item,
+      label: formatTabLabel(watchTabLabels.item, tabCounts.item),
+      children: (
+        <SettingsWatchItemsPanel
+          items={watchItems}
+          locale={locale}
+          settingsMessages={settingsMessages}
+          formatDate={formatDate}
+        />
+      ),
+    },
+    {
+      key: "brand",
+      group: settingsMessages.watchEyebrow,
+      icon: <TagOutlined />,
+      title: watchTabLabels.brand,
+      label: formatTabLabel(watchTabLabels.brand, tabCounts.brand),
+      children: (
+        <SettingsEntityListPanel
+          kind="brand"
+          items={watchBrands}
+          locale={locale}
+          settingsMessages={settingsMessages}
+          formatDate={formatDate}
+        />
+      ),
+    },
+    {
+      key: "site",
+      group: settingsMessages.watchEyebrow,
+      icon: <ShopOutlined />,
+      title: watchTabLabels.site,
+      label: formatTabLabel(watchTabLabels.site, tabCounts.site),
+      children: (
+        <SettingsEntityListPanel
+          kind="site"
+          items={watchSites}
+          locale={locale}
+          settingsMessages={settingsMessages}
+          formatDate={formatDate}
+        />
+      ),
+    },
+  ];
+
   const tabItems: UserPanelTabDefinition[] = watchOnly
-    ? [
-        {
-          key: "news",
-          group: settingsMessages.watchEyebrow,
-          icon: <ReadOutlined />,
-          title: settingsMessages.watchTabs.news,
-          label: formatTabLabel(settingsMessages.watchTabs.news, tabCounts.news),
-          children: (
-            <SettingsEntityListPanel
-              kind="news"
-              items={watchNews}
-              locale={locale}
-              settingsMessages={settingsMessages}
-              formatDate={formatDate}
-              onUninterest={uninterestNews}
-            />
-          ),
-        },
-        {
-          key: "item",
-          group: settingsMessages.watchEyebrow,
-          icon: <InboxOutlined />,
-          title: settingsMessages.watchTabs.item,
-          label: formatTabLabel(settingsMessages.watchTabs.item, tabCounts.item),
-          children: (
-            <SettingsWatchItemsPanel
-              items={watchItems}
-              locale={locale}
-              settingsMessages={settingsMessages}
-              formatDate={formatDate}
-            />
-          ),
-        },
-        {
-          key: "brand",
-          group: settingsMessages.watchEyebrow,
-          icon: <TagOutlined />,
-          title: settingsMessages.watchTabs.brand,
-          label: formatTabLabel(settingsMessages.watchTabs.brand, tabCounts.brand),
-          children: (
-            <SettingsEntityListPanel
-              kind="brand"
-              items={watchBrands}
-              locale={locale}
-              settingsMessages={settingsMessages}
-              formatDate={formatDate}
-            />
-          ),
-        },
-        {
-          key: "site",
-          group: settingsMessages.watchEyebrow,
-          icon: <ShopOutlined />,
-          title: settingsMessages.watchTabs.site,
-          label: formatTabLabel(settingsMessages.watchTabs.site, tabCounts.site),
-          children: (
-            <SettingsEntityListPanel
-              kind="site"
-              items={watchSites}
-              locale={locale}
-              settingsMessages={settingsMessages}
-              formatDate={formatDate}
-            />
-          ),
-        },
-      ]
+    ? watchTabItems
     : [
         {
           key: "stats",
@@ -1643,70 +1614,7 @@ export function SettingsPageClient({
           label: settingsMessages.fullTabs.stats,
           children: statsGrid,
         },
-        {
-          key: "news",
-          group: settingsMessages.watchEyebrow,
-          icon: <ReadOutlined />,
-          title: settingsMessages.fullTabs.news,
-          label: formatTabLabel(settingsMessages.fullTabs.news, tabCounts.news),
-          children: (
-            <SettingsEntityListPanel
-              kind="news"
-              items={watchNews}
-              locale={locale}
-              settingsMessages={settingsMessages}
-              formatDate={formatDate}
-              onUninterest={uninterestNews}
-            />
-          ),
-        },
-        {
-          key: "item",
-          group: settingsMessages.watchEyebrow,
-          icon: <InboxOutlined />,
-          title: settingsMessages.fullTabs.item,
-          label: formatTabLabel(settingsMessages.fullTabs.item, tabCounts.item),
-          children: (
-            <SettingsWatchItemsPanel
-              items={watchItems}
-              locale={locale}
-              settingsMessages={settingsMessages}
-              formatDate={formatDate}
-            />
-          ),
-        },
-        {
-          key: "brand",
-          group: settingsMessages.watchEyebrow,
-          icon: <TagOutlined />,
-          title: settingsMessages.fullTabs.brand,
-          label: formatTabLabel(settingsMessages.fullTabs.brand, tabCounts.brand),
-          children: (
-            <SettingsEntityListPanel
-              kind="brand"
-              items={watchBrands}
-              locale={locale}
-              settingsMessages={settingsMessages}
-              formatDate={formatDate}
-            />
-          ),
-        },
-        {
-          key: "site",
-          group: settingsMessages.watchEyebrow,
-          icon: <ShopOutlined />,
-          title: settingsMessages.fullTabs.site,
-          label: formatTabLabel(settingsMessages.fullTabs.site, tabCounts.site),
-          children: (
-            <SettingsEntityListPanel
-              kind="site"
-              items={watchSites}
-              locale={locale}
-              settingsMessages={settingsMessages}
-              formatDate={formatDate}
-            />
-          ),
-        },
+        ...watchTabItems,
         {
           key: "message",
           group: settingsMessages.messages.threads,
@@ -1864,22 +1772,7 @@ export function SettingsPageClient({
       {!auth.profile && !auth.loading ? (
         <SettingsSignInPrompt settingsMessages={settingsMessages} />
       ) : auth.loading ? (
-        <div className="sm-card space-y-4 p-6 sm:p-8">
-          <p className="m-0 text-sm font-medium text-[var(--sm-text-secondary)]">
-            {settingsMessages.loading}
-          </p>
-          <div className="grid gap-4 lg:grid-cols-[16.5rem_1fr]">
-            <div className="space-y-2">
-              {[0, 1, 2, 3].map((row) => (
-                <div
-                  key={row}
-                  className="h-10 animate-pulse rounded-[var(--sm-radius-md)] bg-[var(--sm-surface-subtle)]"
-                />
-              ))}
-            </div>
-            <div className="h-48 animate-pulse rounded-[var(--sm-radius-lg)] bg-[var(--sm-surface-subtle)]" />
-          </div>
-        </div>
+        <PanelLoadingSkeleton message={settingsMessages.loading} rows={4} />
       ) : (
         <PanelWorkspaceShell
           navLabel={watchOnly ? settingsMessages.watchEyebrow : settingsMessages.introTitle}
