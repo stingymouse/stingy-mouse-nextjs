@@ -17,7 +17,6 @@ export const commonZhHans = {
     clearRecent: "清除",
     keyboardHint: "↑↓ 选择 · ↵ 打开 · Esc 关闭",
     language: "语言",
-    switchLanguage: "切换语言",
     searchPlaceholder: "搜索 StingyMouse",
     searchGroups: {
       brands: "品牌",

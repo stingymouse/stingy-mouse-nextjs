@@ -2,28 +2,26 @@ import React from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 
-const { pushMock } = vi.hoisted(() => ({
+const {
+  pushMock,
+  onThemeChangeMock,
+  onLocaleChangeMock,
+} = vi.hoisted(() => ({
   pushMock: vi.fn(),
+  onThemeChangeMock: vi.fn(),
+  onLocaleChangeMock: vi.fn(),
 }));
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: pushMock }),
 }));
 
-vi.mock("next/link", () => ({
-  default: ({
-    href,
-    children,
-    ...rest
-  }: {
-    href: string;
-    children?: React.ReactNode;
-  } & Record<string, unknown>) => (
-    <a href={href} {...rest}>
-      {children}
-    </a>
-  ),
-}));
+type MockMenuItem = {
+  key?: string;
+  label?: React.ReactNode;
+  type?: string;
+  children?: Array<{ key?: string; label?: React.ReactNode }>;
+};
 
 vi.mock("antd", () => ({
   Dropdown: ({
@@ -31,7 +29,7 @@ vi.mock("antd", () => ({
     children,
   }: {
     menu: {
-      items: Array<{ key?: string; label?: React.ReactNode; type?: string }>;
+      items: MockMenuItem[];
       onClick?: (info: { key: string }) => void;
     };
     children?: React.ReactNode;
@@ -42,6 +40,20 @@ vi.mock("antd", () => ({
         {menu.items.map((item, index) =>
           item.type === "divider" ? (
             <hr key={`divider-${index}`} data-testid="menu-divider" />
+          ) : item.children ? (
+            <div key={item.key} data-testid={`menu-group-${item.key}`}>
+              <span>{item.label}</span>
+              {item.children.map((child) => (
+                <button
+                  key={child.key}
+                  type="button"
+                  data-testid={`menu-item-${child.key}`}
+                  onClick={() => menu.onClick?.({ key: child.key ?? "" })}
+                >
+                  {child.label}
+                </button>
+              ))}
+            </div>
           ) : (
             <button
               key={item.key ?? `item-${index}`}
@@ -66,59 +78,84 @@ const MESSAGES = {
   logOut: "Log out",
   openLogin: "Open login",
   login: "Login",
+  themeLabel: "Theme",
+  languageLabel: "Language",
 };
+
+const THEME_OPTIONS = [
+  { key: "light" as const, label: "Light" },
+  { key: "dark" as const, label: "Dark" },
+  { key: "system" as const, label: "System" },
+];
+
+const LOCALES = [
+  { value: "en", label: "English" },
+  { value: "es", label: "Español" },
+];
+
+function renderMenu(overrides: Partial<React.ComponentProps<typeof UserMenuDropdown>> = {}) {
+  return render(
+    <UserMenuDropdown
+      profile={null}
+      profileIcon={null}
+      profileName={null}
+      loading={false}
+      loginHref="/login?redirect=%2Fhome"
+      messages={MESSAGES}
+      themePreference="system"
+      themeOptions={THEME_OPTIONS}
+      onThemeChange={onThemeChangeMock}
+      locale="en"
+      locales={LOCALES}
+      onLocaleChange={onLocaleChangeMock}
+      {...overrides}
+    />,
+  );
+}
 
 describe("UserMenuDropdown", () => {
   beforeEach(() => {
     pushMock.mockClear();
+    onThemeChangeMock.mockClear();
+    onLocaleChangeMock.mockClear();
   });
 
-  it("renders the login link for signed-out visitors", () => {
-    render(
-      <UserMenuDropdown
-        profile={null}
-        profileIcon={null}
-        profileName={null}
-        loading={false}
-        loginHref="/login?redirect=%2Fhome"
-        messages={MESSAGES}
-      />,
-    );
+  it("gives signed-out visitors a dropdown with Login plus theme and language", () => {
+    renderMenu();
 
-    const link = screen.getByRole("link", { name: /open login/i });
-    expect(link.getAttribute("href")).toBe("/login?redirect=%2Fhome");
-    expect(screen.queryByTestId("user-menu")).toBeNull();
+    expect(screen.getByRole("button", { name: "Open login" })).toBeTruthy();
+    expect(screen.getByTestId("user-menu")).toBeTruthy();
+
+    fireEvent.click(screen.getByTestId("menu-item-login"));
+    expect(pushMock).toHaveBeenCalledWith("/login?redirect=%2Fhome");
+
+    expect(screen.getByTestId("menu-group-theme-group")).toBeTruthy();
+    expect(screen.getByTestId("menu-group-language-group")).toBeTruthy();
+    expect(screen.queryByTestId("menu-item-settings")).toBeNull();
   });
 
-  it("shows Settings and Log out but not Admin for regular members", () => {
-    render(
-      <UserMenuDropdown
-        profile={{ pkey: "u-1", Permission: { type: "user" } }}
-        profileIcon={null}
-        profileName={null}
-        loading={false}
-        loginHref="/login"
-        messages={MESSAGES}
-      />,
-    );
+  it("routes theme and language selections through the callbacks", () => {
+    renderMenu();
+
+    fireEvent.click(screen.getByTestId("menu-item-theme:dark"));
+    expect(onThemeChangeMock).toHaveBeenCalledWith("dark");
+
+    fireEvent.click(screen.getByTestId("menu-item-locale:es"));
+    expect(onLocaleChangeMock).toHaveBeenCalledWith("es");
+  });
+
+  it("shows User Panel and Log out but not Admin for regular members", () => {
+    renderMenu({ profile: { pkey: "u-1", Permission: { type: "user" } } });
 
     expect(screen.getByTestId("menu-item-settings")).toBeTruthy();
     expect(screen.getByTestId("menu-item-logout")).toBeTruthy();
-    expect(screen.getByTestId("menu-divider")).toBeTruthy();
+    expect(screen.getAllByTestId("menu-divider").length).toBeGreaterThanOrEqual(2);
     expect(screen.queryByTestId("menu-item-admin")).toBeNull();
+    expect(screen.queryByTestId("menu-item-login")).toBeNull();
   });
 
   it("shows the Admin item for moderators and navigates from the menu", () => {
-    render(
-      <UserMenuDropdown
-        profile={{ pkey: "u-1", Permission: { type: "moderator" } }}
-        profileIcon={null}
-        profileName={null}
-        loading={false}
-        loginHref="/login"
-        messages={MESSAGES}
-      />,
-    );
+    renderMenu({ profile: { pkey: "u-1", Permission: { type: "moderator" } } });
 
     const adminItem = screen.getByTestId("menu-item-admin");
     expect(adminItem.textContent).toBe("Admin");
@@ -134,16 +171,11 @@ describe("UserMenuDropdown", () => {
   });
 
   it("renders the profile avatar image when an icon is present", () => {
-    render(
-      <UserMenuDropdown
-        profile={{ pkey: "u-1" }}
-        profileIcon="https://example.com/avatar.png"
-        profileName="Alice"
-        loading={false}
-        loginHref="/login"
-        messages={MESSAGES}
-      />,
-    );
+    renderMenu({
+      profile: { pkey: "u-1" },
+      profileIcon: "https://example.com/avatar.png",
+      profileName: "Alice",
+    });
 
     const img = screen.getByAltText("Alice");
     expect(img.getAttribute("src")).toBe("https://example.com/avatar.png");

@@ -17,7 +17,6 @@ export const commonJa = {
     clearRecent: "クリア",
     keyboardHint: "↑↓ 移動 · ↵ 開く · Esc 閉じる",
     language: "言語",
-    switchLanguage: "言語を切り替え",
     searchPlaceholder: "StingyMouseを検索",
     searchGroups: {
       brands: "ブランド",

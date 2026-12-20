@@ -180,28 +180,39 @@ describe("Account, creator, shell, and system pages", () => {
     consoleSpy.mockRestore();
   });
 
-  it("renders GlobalHeader with theme dropdown and language switcher", async () => {
+  it("renders GlobalHeader with theme and language submenus in the user dropdown", async () => {
     renderWithShell(<GlobalHeader />);
-    const themeTrigger = screen.getByRole("button", { name: "Theme" });
-    fireEvent.click(themeTrigger);
+    fireEvent.click(screen.getByRole("button", { name: "Open login" }));
+    // Submenu titles carry a caret icon, so their accessible name is
+    // "Theme right"/"Language right" — match loosely. Submenus expand on
+    // hover in antd popup menus, so use mouseEnter like a desktop pointer.
+    const themeTrigger = await screen.findByRole("menuitem", { name: /Theme/ });
+    fireEvent.mouseEnter(themeTrigger);
     await screen.findByRole("menuitem", { name: "Light" });
     expect(screen.getByRole("menuitem", { name: "Dark" })).toBeInTheDocument();
     expect(screen.getByRole("menuitem", { name: "System" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("menuitem", { name: "Dark" }));
     expect(document.documentElement.dataset.theme).toBe("dark");
-    expect(screen.getByRole("button", { name: /switch language/i })).toBeInTheDocument();
-  });
 
-  it("renders GlobalFooter with a language dropdown listing all 5 locales and theme buttons", async () => {
-    renderWithShell(<GlobalFooter />);
-    fireEvent.click(screen.getByRole("button", { name: /switch language/i }));
-    await screen.findByRole("menuitem", { name: "English" });
+    fireEvent.click(screen.getByRole("button", { name: "Open login" }));
+    const languageTrigger = await screen.findByRole("menuitem", { name: /Language/ });
+    fireEvent.mouseEnter(languageTrigger);
+    expect(await screen.findByRole("menuitem", { name: "English" })).toBeInTheDocument();
     expect(screen.getByRole("menuitem", { name: "Español" })).toBeInTheDocument();
     expect(screen.getByRole("menuitem", { name: "繁體中文" })).toBeInTheDocument();
     expect(screen.getByRole("menuitem", { name: "简体中文" })).toBeInTheDocument();
     expect(screen.getByRole("menuitem", { name: "日本語" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Light" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Dark" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "System" })).toBeInTheDocument();
+  });
+
+  it("renders GlobalFooter without the theme and language switchers", () => {
+    renderWithShell(<GlobalFooter />);
+
+    // The switchers moved into the header user dropdown; the footer keeps
+    // only the version indicator and copyright.
+    expect(screen.queryByRole("button", { name: /switch language/i })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Light" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Dark" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "System" })).toBeNull();
+    expect(screen.getByRole("contentinfo")).toBeInTheDocument();
   });
 });

@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import { Dropdown, type MenuProps } from "antd";
 import { UserOutlined } from "@ant-design/icons";
 
-import { AppButtonLink } from "@/components/page/shared/app-button-link";
 import { EntityImage } from "@/components/page/shared/entity-image";
 import { canModerateEntities } from "@/lib/entity-management";
 
@@ -15,6 +14,18 @@ type UserMenuDropdownMessages = {
   logOut: string;
   openLogin: string;
   login: string;
+  themeLabel: string;
+  languageLabel: string;
+};
+
+type ThemeOption = {
+  key: "light" | "dark" | "system";
+  label: string;
+};
+
+type LocaleOption = {
+  value: string;
+  label: string;
 };
 
 type UserMenuDropdownProps = {
@@ -24,46 +35,70 @@ type UserMenuDropdownProps = {
   loading: boolean;
   loginHref: string;
   messages: UserMenuDropdownMessages;
+  themePreference: string;
+  themeOptions: ThemeOption[];
+  onThemeChange: (key: ThemeOption["key"]) => void;
+  locale: string;
+  locales: LocaleOption[];
+  onLocaleChange: (value: string) => void;
 };
 
 /**
- * Profile control in the top-right of the header. Signed-out visitors keep
- * the plain login link; signed-in users get a dropdown with Settings, Admin
- * (moderators/admins only), and Log out — the admin workflow no longer lives
- * behind a toggle inside the personal settings panel.
+ * Profile control in the top-right of the header. One dropdown serves every
+ * visitor: signed-out users get Login, everyone gets the Theme and Language
+ * submenus (they used to be standalone header buttons), and signed-in users
+ * additionally get User Panel, Admin (moderators/admins only), and Log out.
  */
 export function UserMenuDropdown({
   profile,
   profileIcon,
   profileName,
-  loading,
   loginHref,
   messages,
+  themePreference,
+  themeOptions,
+  onThemeChange,
+  locale,
+  locales,
+  onLocaleChange,
 }: UserMenuDropdownProps) {
   const router = useRouter();
 
-  if (!profile) {
-    return (
-      <AppButtonLink
-        href={loginHref}
-        size="medium"
-        icon={<UserOutlined aria-hidden="true" className="text-[12px]" />}
-        className="h-9 px-3.5"
-        aria-label={messages.openLogin}
-      >
-        {loading ? "..." : messages.login}
-      </AppButtonLink>
+  const menuItems: MenuProps["items"] = profile
+    ? [
+        { key: "settings", label: messages.openUserSettings },
+        ...(canModerateEntities(profile)
+          ? [{ key: "admin", label: messages.openAdmin }]
+          : []),
+        { type: "divider" as const },
+      ]
+    : [{ key: "login", label: messages.login }];
+
+  menuItems.push(
+    {
+      key: "theme-group",
+      label: messages.themeLabel,
+      children: themeOptions.map((option) => ({
+        key: `theme:${option.key}`,
+        label: option.label,
+      })),
+    },
+    {
+      key: "language-group",
+      label: messages.languageLabel,
+      children: locales.map((entry) => ({
+        key: `locale:${entry.value}`,
+        label: entry.label,
+      })),
+    },
+  );
+
+  if (profile) {
+    menuItems.push(
+      { type: "divider" as const },
+      { key: "logout", label: messages.logOut },
     );
   }
-
-  const menuItems: MenuProps["items"] = [
-    { key: "settings", label: messages.openUserSettings },
-    ...(canModerateEntities(profile)
-      ? [{ key: "admin", label: messages.openAdmin }]
-      : []),
-    { type: "divider" as const },
-    { key: "logout", label: messages.logOut },
-  ];
 
   const handleMenuClick: MenuProps["onClick"] = ({ key }) => {
     if (key === "settings") {
@@ -72,18 +107,28 @@ export function UserMenuDropdown({
       router.push("/admin-panel");
     } else if (key === "logout") {
       router.push("/logout");
+    } else if (key === "login") {
+      router.push(loginHref);
+    } else if (key.startsWith("theme:")) {
+      onThemeChange(key.slice("theme:".length) as ThemeOption["key"]);
+    } else if (key.startsWith("locale:")) {
+      onLocaleChange(key.slice("locale:".length));
     }
   };
 
   return (
     <Dropdown
-      menu={{ items: menuItems, onClick: handleMenuClick }}
+      menu={{
+        items: menuItems,
+        onClick: handleMenuClick,
+        selectedKeys: [`theme:${themePreference}`, locale],
+      }}
       trigger={["click"]}
       placement="bottomRight"
     >
       <button
         type="button"
-        aria-label={messages.openUserSettings}
+        aria-label={profile ? messages.openUserSettings : messages.openLogin}
         className={
           profileIcon
             ? "h-9 w-9 shrink-0 cursor-pointer overflow-hidden rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] p-0 transition hover:border-[var(--sm-border-strong)]"

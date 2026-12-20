@@ -1,16 +1,12 @@
 "use client";
 
 import * as React from "react";
-import { Drawer, Dropdown, Tooltip } from "antd";
+import { Drawer, Tooltip } from "antd";
 import {
   CloseOutlined,
-  DownOutlined,
-  GlobalOutlined,
   MenuOutlined,
-  MoonOutlined,
   PlusOutlined,
   SearchOutlined,
-  SunOutlined,
 } from "@ant-design/icons";
 import Image from "next/image";
 import Link from "next/link";
@@ -76,8 +72,6 @@ export default function GlobalHeader() {
       ? readProfileString(auth.profile, "name") ?? readProfileString(auth.profile, "email")
       : null;
   const loginHref = buildLoginHref(pathname);
-  const currentLocaleMeta =
-    SUPPORTED_LOCALES.find((entry) => entry.value === locale) ?? SUPPORTED_LOCALES[0];
 
   React.useEffect(() => {
     const timeoutId = window.setTimeout(() => {
@@ -156,33 +150,11 @@ export default function GlobalHeader() {
     />
   );
 
-  const localeMenuItems = SUPPORTED_LOCALES.map((entry) => ({
-    key: entry.value,
-    label: (
-      <span
-        className={cn(
-          "flex items-center justify-between gap-5 text-sm",
-          entry.value === locale ? "font-semibold text-[var(--sm-link)]" : "text-[var(--sm-text)]",
-        )}
-      >
-        <span>{entry.label}</span>
-        <span className="font-mono text-[11px] opacity-60">{entry.shortLabel}</span>
-      </span>
-    ),
-    onClick: () => handleLocaleChange(entry.value),
-  }));
-
   const themeOptions: Array<{ key: ThemePreference; label: string }> = [
     { key: "light", label: messages.theme.light },
     { key: "dark", label: messages.theme.dark },
     { key: "system", label: messages.theme.system },
   ];
-
-  const themeMenuItems = themeOptions.map((option) => ({
-    key: option.key,
-    label: option.label,
-    onClick: () => setTheme(option.key),
-  }));
 
   return (
     <header
@@ -290,40 +262,6 @@ export default function GlobalHeader() {
             )}
           </button>
 
-          <Dropdown
-            menu={{ items: themeMenuItems, selectedKeys: [themePreference] }}
-            trigger={["click"]}
-            placement="bottomRight"
-          >
-            <button
-              type="button"
-              aria-label={messages.theme.label}
-              className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] text-[var(--sm-text-secondary)] transition hover:border-[var(--sm-border-strong)] hover:bg-[var(--sm-surface-subtle)] hover:text-[var(--sm-text)]"
-            >
-              {isDark ? (
-                <SunOutlined aria-hidden="true" className="text-[13px]" />
-              ) : (
-                <MoonOutlined aria-hidden="true" className="text-[13px]" />
-              )}
-            </button>
-          </Dropdown>
-
-          <Dropdown
-            menu={{ items: localeMenuItems, selectedKeys: [locale] }}
-            trigger={["click"]}
-            placement="bottomRight"
-          >
-            <button
-              type="button"
-              aria-label={messages.header.switchLanguage}
-              className="hidden h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] px-2.5 text-xs font-semibold text-[var(--sm-text-secondary)] transition hover:border-[var(--sm-border-strong)] hover:bg-[var(--sm-surface-subtle)] hover:text-[var(--sm-text)] sm:inline-flex"
-            >
-              <GlobalOutlined aria-hidden="true" className="text-[12px] text-[var(--sm-link)]" />
-              <span>{currentLocaleMeta.shortLabel}</span>
-              <DownOutlined aria-hidden="true" className="text-[9px] opacity-65" />
-            </button>
-          </Dropdown>
-
           {auth.user ? (
             <Tooltip title={messages.header.create}>
               <AppButtonLink
@@ -346,7 +284,20 @@ export default function GlobalHeader() {
               profileName={profileName}
               loading={auth.loading}
               loginHref={loginHref}
-              messages={messages.header}
+              messages={{
+                ...messages.header,
+                themeLabel: messages.theme.label,
+                languageLabel: messages.header.language,
+              }}
+              themePreference={themePreference}
+              themeOptions={themeOptions}
+              onThemeChange={setTheme}
+              locale={locale}
+              locales={SUPPORTED_LOCALES.map((entry) => ({
+                value: entry.value,
+                label: entry.label,
+              }))}
+              onLocaleChange={(value) => handleLocaleChange(value as SupportedLocale)}
             />
             <UserNotificationBadge enabled={Boolean(auth.profile)} />
           </span>
