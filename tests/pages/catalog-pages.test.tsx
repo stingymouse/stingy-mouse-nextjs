@@ -68,6 +68,18 @@ vi.mock("@/i18n/get-request-locale", () => ({
   getRequestLocale: vi.fn(async () => "en" as const),
 }));
 
+vi.mock("@/lib/macro-data", () => ({
+  getHomeMacroSnapshot: vi.fn(async () => ({
+    blsUpdatedLabel: null,
+    cpiSeries: [],
+    stapleSeries: [],
+    unemploymentSeries: null,
+    wageSeries: null,
+    fxDate: null,
+    fxCurrencies: [],
+  })),
+}));
+
 vi.mock("@/lib/stingy-mouse-api", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/stingy-mouse-api")>();
   return {
