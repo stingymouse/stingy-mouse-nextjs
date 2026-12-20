@@ -269,6 +269,11 @@ vi.mock("@/components/page/shared/save-editor-chrome", () => ({
       ) : null}
     </div>
   ),
+  SaveEditorSurface: ({ children }: { children?: React.ReactNode }) => <div>{children}</div>,
+  SaveEditorErrorAlert: ({ error }: { error?: string | null }) =>
+    error ? <div role="alert">{error}</div> : null,
+  SaveEditorPreviewBanner: () => <div data-testid="save-preview-banner" />,
+  SaveEditorSection: ({ children }: { children?: React.ReactNode }) => <div>{children}</div>,
 }));
 
 vi.mock("@/components/page/item/item-save-sections", () => ({

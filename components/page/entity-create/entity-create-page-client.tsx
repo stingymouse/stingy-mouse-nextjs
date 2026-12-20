@@ -114,9 +114,9 @@ export function EntityCreatePageClient({
         description={messages.description}
       />
 
-      <div className="sm-card p-4 sm:p-6">
+      <div className="sm-card p-5 sm:p-6">
         {!canManageCatalog ? (
-          <div className="mb-4 rounded-[var(--sm-radius-md)] border border-dashed border-[var(--sm-border-strong)] bg-[var(--sm-surface-subtle)] p-4 text-sm leading-7 text-[var(--sm-text-secondary)]">
+          <div className="mb-5 rounded-[var(--sm-radius-lg)] border border-[var(--sm-border)] bg-[var(--sm-surface-tint)]/55 px-4 py-3.5 text-sm leading-6 text-[var(--sm-text-secondary)]">
             {messages.requestModeNotice}
           </div>
         ) : null}
@@ -131,6 +131,7 @@ export function EntityCreatePageClient({
             );
           }}
           items={tabs}
+          className="[&_.ant-tabs-nav::before]:border-[var(--sm-border)] [&_.ant-tabs-tab]:font-semibold"
         />
       </div>
     </section>

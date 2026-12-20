@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { Checkbox, Form, Input, Select } from "antd";
-import { EmojiTextArea } from "@/components/page/shared/emoji-text-area";
-import { useAuth } from "@/components/providers/auth-provider";
 
+import { EmojiTextArea } from "@/components/page/shared/emoji-text-area";
 import { EntityImageAssociationField } from "@/components/page/shared/entity-image-association-field";
 import { MarkdownEditorPreview } from "@/components/page/shared/markdown-content";
 import { MouseRatingInput } from "@/components/page/shared/mouse-rating-input";
+import { SaveEditorSection } from "@/components/page/shared/save-editor-chrome";
+import { useAuth } from "@/components/providers/auth-provider";
 import { isHttpUrl } from "@/lib/entity-image-files";
 
 type LookupOption = {
@@ -106,14 +107,6 @@ type NewsExtrasSectionProps = {
   onMediaChange: (files: import("antd").UploadFile[]) => void;
 };
 
-function SectionHeading({ title }: { title: string }) {
-  return (
-    <div className="md:col-span-2">
-      <h2 className="mb-3 text-base font-semibold text-slate-900">{title}</h2>
-    </div>
-  );
-}
-
 export function validateNonNegativeNumber(_: unknown, value: unknown) {
   if (value === undefined || value === null || String(value).trim() === "") {
     return Promise.resolve();
@@ -159,9 +152,7 @@ export function NewsBasicsSection({
   sectionTitle,
 }: NewsBasicsSectionProps) {
   return (
-    <>
-      <SectionHeading title={sectionTitle} />
-
+    <SaveEditorSection step="01" title={sectionTitle}>
       {isEditing ? (
         <Form.Item
           name="title"
@@ -220,29 +211,6 @@ export function NewsBasicsSection({
         <Input size="large" prefix="$" inputMode="decimal" />
       </Form.Item>
 
-      <Form.Item name="bulk_deal" valuePropName="checked">
-        <Checkbox>{bulkDealLabel}</Checkbox>
-      </Form.Item>
-      <Form.Item
-        noStyle
-        shouldUpdate={(prev, cur) => prev.bulk_deal !== cur.bulk_deal}
-      >
-        {({ getFieldValue }) =>
-          getFieldValue("bulk_deal") ? (
-            <Form.Item
-              name="bulk_quantity"
-              label={bulkQuantityLabel}
-              rules={[
-                { required: true, message: bulkQuantityRequired },
-                { validator: validatePositiveInteger },
-              ]}
-            >
-              <Input size="large" inputMode="numeric" />
-            </Form.Item>
-          ) : null
-        }
-      </Form.Item>
-
       <Form.Item
         name="shipping"
         label={shippingLabel}
@@ -269,7 +237,33 @@ export function NewsBasicsSection({
       >
         <Input size="large" prefix="$" inputMode="decimal" />
       </Form.Item>
-    </>
+
+      <div className="flex flex-wrap items-center gap-4 md:col-span-2">
+        <Form.Item name="bulk_deal" valuePropName="checked" className="!mb-0">
+          <Checkbox>{bulkDealLabel}</Checkbox>
+        </Form.Item>
+        <Form.Item
+          noStyle
+          shouldUpdate={(prev, cur) => prev.bulk_deal !== cur.bulk_deal}
+        >
+          {({ getFieldValue }) =>
+            getFieldValue("bulk_deal") ? (
+              <Form.Item
+                name="bulk_quantity"
+                label={bulkQuantityLabel}
+                className="!mb-0 min-w-[12rem]"
+                rules={[
+                  { required: true, message: bulkQuantityRequired },
+                  { validator: validatePositiveInteger },
+                ]}
+              >
+                <Input size="large" inputMode="numeric" />
+              </Form.Item>
+            ) : null
+          }
+        </Form.Item>
+      </div>
+    </SaveEditorSection>
   );
 }
 
@@ -304,17 +298,11 @@ export function NewsAssociationsSection({
   onItemSearch,
   onEventSearch,
 }: NewsAssociationsSectionProps) {
-  // The create links lead to authenticated flows, so guests never see them —
-  // the save form itself is already disabled without a session.
   const { profile } = useAuth();
   const signedIn = Boolean(profile);
 
   return (
-    <>
-      <div className="md:col-span-2">
-        <h2 className="mb-3 mt-1 text-base font-semibold text-slate-900">{sectionTitle}</h2>
-      </div>
-
+    <SaveEditorSection step="02" title={sectionTitle}>
       <Form.Item
         name="condition"
         label={conditionLabel}
@@ -336,16 +324,19 @@ export function NewsAssociationsSection({
 
       <Form.Item
         name="site"
-        label={(
+        label={
           <div className="flex w-full flex-wrap items-center justify-between gap-3">
             <span>{siteLabel}</span>
             {signedIn ? (
-              <Link href="/entity-create/site" className="text-sm font-medium text-[#008f95] transition hover:text-[#00757a]">
+              <Link
+                href="/entity-create/site"
+                className="text-xs font-semibold text-[var(--sm-link)] transition hover:underline"
+              >
                 {siteCreateLinkLabel}
               </Link>
             ) : null}
           </div>
-        )}
+        }
         rules={[{ required: true, message: siteRequired }]}
       >
         <Select
@@ -361,16 +352,19 @@ export function NewsAssociationsSection({
 
       <Form.Item
         name="item"
-        label={(
+        label={
           <div className="flex w-full flex-wrap items-center justify-between gap-3">
             <span>{itemLabel}</span>
             {signedIn ? (
-              <Link href="/entity-create/item" className="text-sm font-medium text-[#008f95] transition hover:text-[#00757a]">
+              <Link
+                href="/entity-create/item"
+                className="text-xs font-semibold text-[var(--sm-link)] transition hover:underline"
+              >
                 {itemCreateLinkLabel}
               </Link>
             ) : null}
           </div>
-        )}
+        }
         rules={[{ required: true, message: itemRequired }]}
       >
         <Select
@@ -386,16 +380,19 @@ export function NewsAssociationsSection({
 
       <Form.Item
         name="event"
-        label={(
+        label={
           <div className="flex w-full flex-wrap items-center justify-between gap-3">
             <span>{eventLabel}</span>
             {signedIn ? (
-              <Link href="/entity-create/event" className="text-sm font-medium text-[#008f95] transition hover:text-[#00757a]">
+              <Link
+                href="/entity-create/event"
+                className="text-xs font-semibold text-[var(--sm-link)] transition hover:underline"
+              >
                 {eventCreateLinkLabel}
               </Link>
             ) : null}
           </div>
-        )}
+        }
         className="md:col-span-2"
       >
         <Select
@@ -408,7 +405,7 @@ export function NewsAssociationsSection({
           loading={eventSearchLoading}
         />
       </Form.Item>
-    </>
+    </SaveEditorSection>
   );
 }
 
@@ -424,17 +421,10 @@ export function NewsTimingSection({
   getStartValue,
 }: NewsTimingSectionProps) {
   return (
-    <>
-      <div className="md:col-span-2">
-        <h2 className="mb-3 mt-1 text-base font-semibold text-slate-900">{sectionTitle}</h2>
-      </div>
-
+    <SaveEditorSection step="03" title={sectionTitle}>
       <div className="grid gap-4 md:col-span-2 md:grid-cols-[minmax(0,0.9fr)_minmax(0,1fr)_minmax(0,1fr)] md:items-start">
-        <div>
-          <div aria-hidden="true" className="mb-2 select-none text-sm leading-6 text-transparent">
-            {startLabel}
-          </div>
-          <Form.Item name="timed" valuePropName="checked" className="mb-0">
+        <div className="flex min-h-[2.5rem] items-center rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] px-3.5 md:mt-7">
+          <Form.Item name="timed" valuePropName="checked" className="!mb-0">
             <Checkbox>{timedLabel}</Checkbox>
           </Form.Item>
         </div>
@@ -477,7 +467,7 @@ export function NewsTimingSection({
           <Input size="large" type="datetime-local" disabled={!timed} />
         </Form.Item>
       </div>
-    </>
+    </SaveEditorSection>
   );
 }
 
@@ -501,17 +491,10 @@ export function NewsExtrasSection({
   onMediaChange,
 }: NewsExtrasSectionProps) {
   return (
-    <>
-      <div className="md:col-span-2">
-        <h2 className="mb-3 mt-1 text-base font-semibold text-slate-900">{sectionTitle}</h2>
-      </div>
-
+    <SaveEditorSection step="04" title={sectionTitle}>
       <div className="grid gap-4 md:col-span-2 md:grid-cols-[minmax(0,0.9fr)_minmax(0,0.7fr)_minmax(0,1.4fr)] md:items-start">
-        <div>
-          <div aria-hidden="true" className="mb-2 select-none text-sm leading-6 text-transparent">
-            {incentiveAmountLabel}
-          </div>
-          <Form.Item name="YMMV" valuePropName="checked" className="mb-0">
+        <div className="flex min-h-[2.5rem] items-center rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] px-3.5 md:mt-7">
+          <Form.Item name="YMMV" valuePropName="checked" className="!mb-0">
             <Checkbox>{ymmvLabel}</Checkbox>
           </Form.Item>
         </div>
@@ -533,16 +516,16 @@ export function NewsExtrasSection({
         <MarkdownEditorPreview
           preview={descriptionPreview}
           previewClassName="p-4"
-          editor={(
+          editor={
             <Form.Item
               name="description"
               label={descriptionLabel}
               rules={[{ required: true, message: descriptionRequired }]}
-              className="mb-0"
+              className="!mb-0"
             >
               <EmojiTextArea rows={6} placeholder={descriptionPlaceholder} />
             </Form.Item>
-          )}
+          }
         />
       </div>
 
@@ -559,6 +542,6 @@ export function NewsExtrasSection({
           externalUrlPlaceholder="https://cdn.example.com/news-image.jpg"
         />
       </div>
-    </>
+    </SaveEditorSection>
   );
 }

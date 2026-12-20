@@ -37,10 +37,27 @@ describe("entity form submit helpers", () => {
     await expect(
       isFormFieldsValid({ validateFields: async () => undefined }),
     ).resolves.toBe(true);
+    const scrollToField = vi.fn();
     await expect(
       isFormFieldsValid({
         validateFields: async () => {
-          throw new Error("invalid");
+          throw { errorFields: [{ name: ["title"] }] };
+        },
+        scrollToField,
+      }),
+    ).resolves.toBe(false);
+    expect(scrollToField).toHaveBeenCalledWith(["title"], {
+      behavior: "smooth",
+      block: "center",
+    });
+
+    await expect(
+      isFormFieldsValid({
+        validateFields: async () => {
+          throw { errorFields: [{ name: ["title"] }] };
+        },
+        scrollToField: () => {
+          throw new Error("no scroll");
         },
       }),
     ).resolves.toBe(false);
@@ -88,7 +105,13 @@ describe("entity form submit helpers", () => {
     });
 
     expect(messageErrorMock).toHaveBeenCalledWith("Brand already exists");
+    expect(result.current.submitError).toBe("Brand already exists");
     expect(consoleErrorSpy).not.toHaveBeenCalled();
+
+    act(() => {
+      result.current.clearSubmitError();
+    });
+    expect(result.current.submitError).toBeNull();
   });
 
   it("reports unknown errors with the fallback and logs them", async () => {

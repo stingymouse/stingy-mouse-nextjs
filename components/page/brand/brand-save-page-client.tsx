@@ -15,8 +15,12 @@ import { useAuth } from "@/components/providers/auth-provider";
 import { PageIntro } from "@/components/page/shared/page-intro";
 import {
   SaveEditorActionsRow,
+  SaveEditorErrorAlert,
   SaveEditorNotices,
+  SaveEditorPreviewBanner,
+  SaveEditorSection,
   SaveEditorSteps,
+  SaveEditorSurface,
 } from "@/components/page/shared/save-editor-chrome";
 import {
   fetchBackendWithAuth,
@@ -28,6 +32,7 @@ import {
 } from "@/lib/entity-form-submit";
 import {
   buildPreviewImageUrls,
+  isHttpUrl,
   toRemoteUploadFile,
   uploadManagedImages,
 } from "@/lib/entity-image-files";
@@ -121,7 +126,7 @@ export function BrandSavePageClient({
   const { message } = AntdApp.useApp();
   const [form] = Form.useForm<BrandFormValues>();
   const [loading, setLoading] = React.useState(Boolean(initialId));
-  const { submitting, runSubmit } = useEntityFormSubmit(
+  const { submitting, submitError, clearSubmitError, runSubmit } = useEntityFormSubmit(
     "We couldn't save that brand.",
   );
   const [currentStep, setCurrentStep] = React.useState(0);
@@ -196,9 +201,10 @@ export function BrandSavePageClient({
     if (!(await isFormFieldsValid(form))) {
       return;
     }
+    clearSubmitError();
     setPreviewValues(form.getFieldsValue(true) as BrandFormValues);
     setCurrentStep(1);
-  }, [form]);
+  }, [clearSubmitError, form]);
 
   const handleSubmit = React.useCallback(async () => {
     await runSubmit(async () => {
@@ -336,7 +342,7 @@ export function BrandSavePageClient({
         />
       ) : null}
 
-      <div className="rounded-[1.5rem] border border-[#d9eeee] bg-white p-6 shadow-[0_20px_50px_rgba(15,23,42,0.07)]">
+      <SaveEditorSurface>
         <SaveEditorNotices
           showSignInNotice={!auth.profile && !auth.loading}
           signInPrompt="Sign in with a moderator or admin account to manage brands."
@@ -346,7 +352,9 @@ export function BrandSavePageClient({
 
         <SaveEditorSteps currentStep={currentStep} />
 
-        <Form form={form} layout="vertical" disabled={formDisabled} className="grid gap-4 md:grid-cols-2">
+        <SaveEditorErrorAlert error={submitError} onDismiss={clearSubmitError} />
+
+        <Form form={form} layout="vertical" disabled={formDisabled} className="grid gap-5 md:grid-cols-2">
           {loading ? (
             <div className="md:col-span-2 flex min-h-[220px] items-center justify-center">
               <Spin size="large" />
@@ -381,6 +389,7 @@ export function BrandSavePageClient({
             </div>
           ) : currentStep === 1 ? (
             <>
+              <SaveEditorPreviewBanner />
               <div className="md:col-span-2">
                 <BrandDetailPage
                   entityId="preview-brand"
@@ -414,68 +423,84 @@ export function BrandSavePageClient({
             </>
           ) : (
             <>
-            <Form.Item
-              name="name"
-              label="Brand name"
-              rules={[{ required: true, message: "Brand name is required." }]}
-            >
-              <Input size="large" placeholder="Razer" />
-            </Form.Item>
+              <SaveEditorSection
+                step="01"
+                title="Brand identity & references"
+                description="Core brand details and optional knowledge-base lookup titles."
+              >
+                <Form.Item
+                  name="name"
+                  label="Brand name"
+                  rules={[{ required: true, message: "Brand name is required." }]}
+                >
+                  <Input size="large" placeholder="Razer" />
+                </Form.Item>
 
-            <Form.Item name="url" label="Official URL">
-              <Input size="large" placeholder="https://www.example.com" />
-            </Form.Item>
+                <Form.Item
+                  name="url"
+                  label="Official URL"
+                  rules={[
+                    {
+                      validator: (_, value: string | undefined) =>
+                        !value || !value.trim() || isHttpUrl(value)
+                          ? Promise.resolve()
+                          : Promise.reject(new Error("Enter a valid http or https URL.")),
+                    },
+                  ]}
+                >
+                  <Input size="large" placeholder="https://www.example.com" />
+                </Form.Item>
 
-            <Form.Item name="wiki_query_title" label="Wiki query title">
-              <Input size="large" placeholder="Razer" />
-            </Form.Item>
+                <Form.Item name="wiki_query_title" label="Wiki query title">
+                  <Input size="large" placeholder="Razer" />
+                </Form.Item>
 
-            <Form.Item name="crunchbase_query_title" label="Crunchbase query title">
-              <Input size="large" placeholder="Razer Inc." />
-            </Form.Item>
-            <div className="md:col-span-2">
-              <EntityImageAssociationField
-                label="Brand image"
-                hint="Use either a direct image upload or an external image URL. The first image becomes the brand image."
-                fileList={mediaFiles}
-                onChange={setMediaFiles}
-                multiple={false}
-                maxCount={1}
-                uploadButtonLabel="Upload brand image"
-                externalUrlPlaceholder="https://cdn.example.com/logo.png"
-                invalidUrlMessage="Enter a valid brand image URL."
-              />
-            </div>
+                <Form.Item name="crunchbase_query_title" label="Crunchbase query title">
+                  <Input size="large" placeholder="Razer Inc." />
+                </Form.Item>
+              </SaveEditorSection>
 
-            {extraContent ? (
-              <div className="md:col-span-2">
-                {extraContent}
-              </div>
-            ) : null}
-
-            {!isEditing ? (
-              <div className="md:col-span-2">
-                <ItemFamilyManagementPanel
-                  mode="draft"
-                  families={draftFamilies}
-                  onDraftFamiliesChange={setDraftFamilies}
-                  title="Family management"
-                  description="Add product families now and they will be created right after the brand is created."
-                  emptyMessage="No product families are staged for this brand yet."
+              <SaveEditorSection step="02" title="Brand media" gridClassName="grid gap-4">
+                <EntityImageAssociationField
+                  label="Brand image"
+                  hint="Use either a direct image upload or an external image URL. The first image becomes the brand image."
+                  fileList={mediaFiles}
+                  onChange={setMediaFiles}
+                  multiple={false}
+                  maxCount={1}
+                  uploadButtonLabel="Upload brand image"
+                  externalUrlPlaceholder="https://cdn.example.com/logo.png"
+                  invalidUrlMessage="Enter a valid brand image URL."
                 />
-              </div>
-            ) : null}
+              </SaveEditorSection>
 
-            <SaveEditorActionsRow
-              footerAction={footerAction}
-              showNext
-              nextDisabled={formDisabled}
-              onNext={() => void handleNext()}
-            />
+              {extraContent ? (
+                <div className="md:col-span-2">{extraContent}</div>
+              ) : null}
+
+              {!isEditing ? (
+                <div className="md:col-span-2">
+                  <ItemFamilyManagementPanel
+                    mode="draft"
+                    families={draftFamilies}
+                    onDraftFamiliesChange={setDraftFamilies}
+                    title="Family management"
+                    description="Add product families now and they will be created right after the brand is created."
+                    emptyMessage="No product families are staged for this brand yet."
+                  />
+                </div>
+              ) : null}
+
+              <SaveEditorActionsRow
+                footerAction={footerAction}
+                showNext
+                nextDisabled={formDisabled}
+                onNext={() => void handleNext()}
+              />
             </>
           )}
         </Form>
-      </div>
+      </SaveEditorSurface>
     </section>
   );
 }

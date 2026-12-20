@@ -5,11 +5,19 @@ import { App as AntdApp, Button, Form, Input, Select, Table } from "antd";
 import React from "react";
 
 import { MarkdownEditorPreview } from "@/components/page/shared/markdown-content";
+import { PageIntro } from "@/components/page/shared/page-intro";
+import {
+  SaveEditorErrorAlert,
+  SaveEditorSurface,
+} from "@/components/page/shared/save-editor-chrome";
 import { useAuth } from "@/components/providers/auth-provider";
 import { useLocale } from "@/components/providers/locale-provider";
-import { PageIntro } from "@/components/page/shared/page-intro";
 import { getAppMessages } from "@/i18n/get-app-messages";
 import { fetchBackendWithAuth, unwrapBackendData } from "@/lib/auth-backend-client";
+import {
+  isFormFieldsValid,
+  useEntityFormSubmit,
+} from "@/lib/entity-form-submit";
 import {
   buildRequestSubmissionPayload,
   mergeSelectedLookupOption,
@@ -44,7 +52,9 @@ export function RequestPageClient({
   const { message } = AntdApp.useApp();
   const messages = getAppMessages(locale).request;
   const [form] = Form.useForm<RequestFormValues>();
-  const [submitting, setSubmitting] = React.useState(false);
+  const { submitting, submitError, clearSubmitError, runSubmit } = useEntityFormSubmit(
+    messages.submitError,
+  );
   const [loadingHistory, setLoadingHistory] = React.useState(false);
   const [requests, setRequests] = React.useState<RequestRecord[]>([]);
   const [brandOptions, setBrandOptions] = React.useState<LookupOption[]>([]);
@@ -163,10 +173,12 @@ export function RequestPageClient({
   );
 
   const onSubmit = React.useCallback(async () => {
-    const values = await form.validateFields();
-    setSubmitting(true);
+    if (!(await isFormFieldsValid(form))) {
+      return;
+    }
 
-    try {
+    await runSubmit(async () => {
+      const values = form.getFieldsValue(true) as RequestFormValues;
       const payload = buildRequestSubmissionPayload({
         values,
         brandOptions,
@@ -186,24 +198,19 @@ export function RequestPageClient({
       });
       setBrandOptions([]);
       void loadRequests();
-    } catch (error) {
-      console.error(error);
-      message.error(messages.submitError);
-    } finally {
-      setSubmitting(false);
-    }
+    });
   }, [
     brandOptions,
     form,
     loadRequests,
     message,
     messages.brandLinkedPrefix,
-    messages.submitError,
     messages.submitSuccess,
+    runSubmit,
   ]);
 
   return (
-    <section className="space-y-8">
+    <section className="space-y-6">
       {showIntro ? (
         <PageIntro
           eyebrow={messages.eyebrow}
@@ -219,27 +226,39 @@ export function RequestPageClient({
             : "grid gap-6"
         }
       >
-        <div className="rounded-[1.5rem] border border-[#d9eeee] bg-white p-6 shadow-[0_20px_50px_rgba(15,23,42,0.07)]">
-          <h2 className="text-xl font-semibold text-slate-900">{messages.newRequest}</h2>
-          <p className="mt-2 text-sm leading-7 text-slate-600">
-            {messages.newRequestDescription}
-          </p>
+        <SaveEditorSurface>
+          <div className="border-b border-[var(--sm-border-subtle)] pb-4">
+            <h2 className="m-0 text-lg font-bold tracking-tight text-[var(--sm-text)] sm:text-xl">
+              {messages.newRequest}
+            </h2>
+            <p className="mt-1.5 text-sm leading-6 text-[var(--sm-text-secondary)]">
+              {messages.newRequestDescription}
+            </p>
+          </div>
 
           {!auth.profile && !auth.loading ? (
-            <div className="mt-6 rounded-[1.25rem] border border-dashed border-[#b8dddd] bg-[#f6fbfb] p-5 text-sm leading-7 text-slate-600">
-              {messages.signInPrompt}
-              {" "}
-              <Link href="/login" className="font-semibold text-[var(--sm-link)] underline">
+            <div className="mt-5 flex flex-col items-start justify-between gap-3 rounded-[var(--sm-radius-lg)] border border-dashed border-[var(--sm-border-strong)] bg-[var(--sm-surface-subtle)] px-5 py-4 text-sm leading-6 text-[var(--sm-text-secondary)] sm:flex-row sm:items-center">
+              <span>{messages.signInPrompt}</span>
+              <Link
+                href="/login"
+                className="inline-flex shrink-0 items-center rounded-[var(--sm-radius-md)] border border-[var(--sm-border-strong)] bg-[var(--sm-surface)] px-3.5 py-1.5 text-xs font-bold text-[var(--sm-link)] transition hover:bg-[var(--sm-surface-tint)]"
+              >
                 {messages.openLogin}
               </Link>
             </div>
           ) : null}
 
+          <SaveEditorErrorAlert
+            error={submitError}
+            onDismiss={clearSubmitError}
+            className="mt-5"
+          />
+
           <Form
             form={form}
             layout="vertical"
-            className="mt-6"
-            disabled={!auth.profile}
+            className="mt-5 space-y-1"
+            disabled={!auth.profile || submitting}
           >
             <Form.Item
               name="type"
@@ -280,42 +299,48 @@ export function RequestPageClient({
 
             <MarkdownEditorPreview
               preview={descriptionPreview}
-              editor={(
+              editor={
                 <Form.Item
                   name="description"
                   label={messages.descriptionLabel}
                   rules={[{ required: true, message: messages.descriptionRequired }]}
-                  className="mb-0"
+                  className="!mb-0"
                 >
                   <Input.TextArea
-                    rows={10}
+                    rows={8}
                     placeholder={messages.descriptionPlaceholder}
                   />
                 </Form.Item>
-              )}
+              }
             />
 
-            <Button
-              type="primary"
-              size="large"
-              loading={submitting}
-              onClick={() => void onSubmit()}
-              disabled={!auth.profile}
-            >
-              {messages.submit}
-            </Button>
+            <div className="flex justify-end border-t border-[var(--sm-border-subtle)] pt-5">
+              <Button
+                type="primary"
+                size="large"
+                loading={submitting}
+                onClick={() => void onSubmit()}
+                disabled={!auth.profile}
+              >
+                {messages.submit}
+              </Button>
+            </div>
           </Form>
-        </div>
+        </SaveEditorSurface>
 
         {showHistory ? (
-          <div className="rounded-[1.5rem] border border-[#d9eeee] bg-white p-6 shadow-[0_20px_50px_rgba(15,23,42,0.07)]">
-            <h2 className="text-xl font-semibold text-slate-900">{messages.recentRequests}</h2>
-            <p className="mt-2 text-sm leading-7 text-slate-600">
-              {messages.recentRequestsDescription}
-            </p>
+          <SaveEditorSurface>
+            <div className="border-b border-[var(--sm-border-subtle)] pb-4">
+              <h2 className="m-0 text-lg font-bold tracking-tight text-[var(--sm-text)] sm:text-xl">
+                {messages.recentRequests}
+              </h2>
+              <p className="mt-1.5 text-sm leading-6 text-[var(--sm-text-secondary)]">
+                {messages.recentRequestsDescription}
+              </p>
+            </div>
 
             <Table<RequestRecord>
-              className="mt-6"
+              className="mt-5"
               rowKey="pkey"
               loading={loadingHistory}
               dataSource={requests}
@@ -330,21 +355,35 @@ export function RequestPageClient({
                   title: messages.columns.type,
                   dataIndex: "type",
                   key: "type",
-                  render: (value: string | undefined) => value ?? messages.unknown,
+                  render: (value: string | undefined) => (
+                    <span className="inline-flex rounded-[var(--sm-radius-sm)] bg-[var(--sm-surface-subtle)] px-2 py-0.5 text-xs font-semibold text-[var(--sm-text-secondary)]">
+                      {value ?? messages.unknown}
+                    </span>
+                  ),
                 },
                 {
                   title: messages.columns.status,
                   dataIndex: "completed",
                   key: "completed",
-                  render: (value: boolean | undefined) =>
-                    value ? messages.completed : messages.inReview,
+                  render: (value: boolean | undefined) => (
+                    <span
+                      className={[
+                        "inline-flex rounded-[var(--sm-radius-pill)] px-2.5 py-0.5 text-xs font-bold",
+                        value
+                          ? "bg-[var(--sm-surface-tint)] text-[var(--sm-accent-emerald)]"
+                          : "bg-[var(--sm-surface-subtle)] text-[var(--sm-accent-amber)]",
+                      ].join(" ")}
+                    >
+                      {value ? messages.completed : messages.inReview}
+                    </span>
+                  ),
                 },
                 {
                   title: messages.columns.description,
                   dataIndex: "description",
                   key: "description",
                   render: (value: string | undefined) => (
-                    <p className="m-0 line-clamp-3 max-w-xl text-sm leading-6 text-slate-600">
+                    <p className="m-0 line-clamp-3 max-w-xl text-sm leading-6 text-[var(--sm-text-secondary)]">
                       {value ?? messages.noDescription}
                     </p>
                   ),
@@ -354,14 +393,14 @@ export function RequestPageClient({
                   dataIndex: "reviewer_comment",
                   key: "reviewer_comment",
                   render: (value: string | null | undefined) => (
-                    <span className="text-sm text-slate-600">
+                    <span className="text-sm text-[var(--sm-text-muted)]">
                       {value && value.trim() ? value : messages.noReviewerComment}
                     </span>
                   ),
                 },
               ]}
             />
-          </div>
+          </SaveEditorSurface>
         ) : null}
       </div>
     </section>

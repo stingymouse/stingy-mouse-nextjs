@@ -11,13 +11,20 @@ import {
   MarkdownEditorPreview,
 } from "@/components/page/shared/markdown-content";
 import { PageIntro } from "@/components/page/shared/page-intro";
+import {
+  SaveEditorErrorAlert,
+  SaveEditorSection,
+  SaveEditorSurface,
+} from "@/components/page/shared/save-editor-chrome";
 import { useAuth } from "@/components/providers/auth-provider";
 import {
   fetchBackendWithAuth,
-  getBackendErrorMessage,
-  isBackendHttpError,
   unwrapBackendData,
 } from "@/lib/auth-backend-client";
+import {
+  isFormFieldsValid,
+  useEntityFormSubmit,
+} from "@/lib/entity-form-submit";
 import {
   toRemoteUploadFile,
   uploadManagedImages,
@@ -318,14 +325,15 @@ export function EventCreatePanel({
   const { message } = AntdApp.useApp();
   const [form] = Form.useForm<EventCreateValues>();
   const [loading, setLoading] = React.useState(Boolean(initialId));
-  const [submitting, setSubmitting] = React.useState(false);
+  const { submitting, submitError, clearSubmitError, runSubmit } = useEntityFormSubmit(
+    "We couldn't save that event.",
+  );
   const [submittedId, setSubmittedId] = React.useState<string | null>(null);
   const [mediaFiles, setMediaFiles] = React.useState<UploadFile[]>([]);
   const [browserTimezone, setBrowserTimezone] = React.useState(DEFAULT_TIMEZONE);
   const [recentDealOptions, setRecentDealOptions] = React.useState<DealOption[]>([]);
   const [linkedDealOptions, setLinkedDealOptions] = React.useState<DealOption[]>([]);
   const [dealsLoading, setDealsLoading] = React.useState(false);
-  const submitInFlightRef = React.useRef(false);
   const descriptionPreview = Form.useWatch("description", form);
   const allDay = Form.useWatch("allday", form);
   const startTime = Form.useWatch("start_time", form);
@@ -566,22 +574,12 @@ export function EventCreatePanel({
   }, [allDay, endTime, form, startTime]);
 
   const onSubmit = React.useCallback(async () => {
-    if (submitInFlightRef.current) {
+    if (!(await isFormFieldsValid(form))) {
       return;
     }
 
-    let values: EventCreateValues;
-    try {
-      values = await form.validateFields();
-    } catch {
-      // antd renders per-field validation errors inline; nothing else to do.
-      return;
-    }
-
-    submitInFlightRef.current = true;
-    setSubmitting(true);
-
-    try {
+    await runSubmit(async () => {
+      const values = form.getFieldsValue(true) as EventCreateValues;
       const images = await uploadManagedImages({
         endpoint: "/event/image-upload-url",
         files: mediaFiles,
@@ -682,18 +680,8 @@ export function EventCreatePanel({
           tz: browserTimezone,
         });
       }
-    } catch (error) {
-      if (isBackendHttpError(error) && error.status < 500) {
-        message.error(getBackendErrorMessage(error, "We couldn't save that event."));
-        return;
-      }
-      console.error(error);
-      message.error("We couldn't save that event.");
-    } finally {
-      submitInFlightRef.current = false;
-      setSubmitting(false);
-    }
-  }, [browserTimezone, form, initialId, isEditing, mediaFiles, message, onSubmitted, requestMode]);
+    });
+  }, [browserTimezone, form, initialId, isEditing, mediaFiles, message, onSubmitted, requestMode, runSubmit]);
 
   const formDisabled = !auth.profile || auth.loading || submitting;
   const title = requestMode ? "Submit event request" : isEditing ? "Update event" : "Create event";
@@ -711,24 +699,40 @@ export function EventCreatePanel({
         <PageIntro eyebrow="Event Editor" title={title} description={description} />
       ) : null}
 
-      <div className="rounded-[1.5rem] border border-[#d9eeee] bg-white p-6 shadow-[0_20px_50px_rgba(15,23,42,0.07)]">
-        <div className="flex items-start justify-between gap-4">
+      <SaveEditorSurface>
+        <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[var(--sm-border-subtle)] pb-4">
           <div>
-            <h2 className="text-xl font-semibold text-slate-900">{title}</h2>
-            <p className="mt-2 text-sm leading-7 text-slate-600">{description}</p>
+            <h2 className="m-0 text-lg font-bold tracking-tight text-[var(--sm-text)] sm:text-xl">
+              {title}
+            </h2>
+            <p className="mt-1.5 text-sm leading-6 text-[var(--sm-text-secondary)]">
+              {description}
+            </p>
           </div>
           {!auth.profile && !auth.loading ? (
-            <Link href="/login" className="text-sm font-medium text-[#007c83] underline">
+            <Link
+              href="/login"
+              className="inline-flex shrink-0 items-center rounded-[var(--sm-radius-md)] border border-[var(--sm-border-strong)] bg-[var(--sm-surface-subtle)] px-3.5 py-1.5 text-xs font-bold text-[var(--sm-link)] transition hover:bg-[var(--sm-surface-tint)]"
+            >
               Sign in
             </Link>
           ) : null}
         </div>
 
         {auth.profile && !auth.loading && requestMode ? (
-          <div className="mt-6 rounded-[1.25rem] border border-dashed border-[#b8dddd] bg-[#f6fbfb] p-5 text-sm leading-7 text-slate-600">
+          <div className="mt-5 rounded-[var(--sm-radius-lg)] border border-[var(--sm-border)] bg-[var(--sm-surface-tint)]/60 px-5 py-3.5 text-sm leading-6 text-[var(--sm-text-secondary)]">
+            <span className="mr-2 inline-flex items-center rounded-[var(--sm-radius-pill)] bg-[var(--sm-surface)] px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--sm-link)] ring-1 ring-inset ring-[var(--sm-border)]">
+              Review Queue
+            </span>
             Your account can use this event editor, but the submission will be sent as a request for moderator review.
           </div>
         ) : null}
+
+        <SaveEditorErrorAlert
+          error={submitError}
+          onDismiss={clearSubmitError}
+          className="mt-5"
+        />
 
         {loading ? (
           <div className="flex min-h-[220px] items-center justify-center">
@@ -740,98 +744,125 @@ export function EventCreatePanel({
               form={form}
               layout="vertical"
               disabled={formDisabled}
-              className="mt-6 grid gap-4 md:grid-cols-2"
+              className="mt-6 grid gap-5 md:grid-cols-2"
             >
               <Form.Item name="pkey" hidden>
                 <Input />
               </Form.Item>
-              <Form.Item
-                name="name"
-                label="Event name"
-                className="md:col-span-2"
-                rules={[{ required: true, message: "Event name is required." }]}
-              >
-                <Input size="large" />
-              </Form.Item>
 
-              <Form.Item name="event_type" label="Event type">
-                <Select size="large" options={eventTypeOptions} />
-              </Form.Item>
-
-              <Form.Item
-                name="tz"
-                label={(
-                  <div className="flex items-center justify-between gap-3">
-                    <span>Timezone</span>
-                    <Form.Item name="ignore_timezone" valuePropName="checked" noStyle>
-                      <Switch
-                        aria-label="Ignore timezone"
-                        checkedChildren="Ignore"
-                        unCheckedChildren="Use"
-                      />
-                    </Form.Item>
-                  </div>
-                )}
-                extra={`Event times are shown in the selected timezone. Browser default: ${browserTimezoneLabel}`}
-              >
-                <Select
-                  size="large"
-                  options={timezoneOptions}
-                  disabled={Boolean(ignoreTimezone)}
-                  showSearch={{
-                    optionFilterProp: "label",
-                    filterOption: (input, option) =>
-                      typeof option?.searchText === "string" && option.searchText.includes(input.trim().toLowerCase()),
-                  }}
-                />
-              </Form.Item>
-
-              <div className="grid gap-4 md:col-span-2 md:grid-cols-3 md:items-end">
+              <SaveEditorSection step="01" title="Event details">
                 <Form.Item
-                  name="start_time"
-                  label="Start"
-                  rules={[{ required: true, message: "Start time is required." }]}
+                  name="name"
+                  label="Event name"
+                  className="md:col-span-2"
+                  rules={[{ required: true, message: "Event name is required." }]}
                 >
-                  <Input size="large" type={allDay ? "date" : "datetime-local"} />
+                  <Input size="large" />
+                </Form.Item>
+
+                <Form.Item name="event_type" label="Event type">
+                  <Select size="large" options={eventTypeOptions} />
                 </Form.Item>
 
                 <Form.Item
-                  name="end_time"
-                  label="End"
+                  name="tz"
+                  label={
+                    <div className="flex items-center justify-between gap-3">
+                      <span>Timezone</span>
+                      <Form.Item name="ignore_timezone" valuePropName="checked" noStyle>
+                        <Switch
+                          aria-label="Ignore timezone"
+                          checkedChildren="Ignore"
+                          unCheckedChildren="Use"
+                        />
+                      </Form.Item>
+                    </div>
+                  }
+                  extra={`Event times are shown in the selected timezone. Browser default: ${browserTimezoneLabel}`}
                 >
-                  <Input size="large" type={allDay ? "date" : "datetime-local"} />
+                  <Select
+                    size="large"
+                    options={timezoneOptions}
+                    disabled={Boolean(ignoreTimezone)}
+                    showSearch={{
+                      optionFilterProp: "label",
+                      filterOption: (input, option) =>
+                        typeof option?.searchText === "string" &&
+                        option.searchText.includes(input.trim().toLowerCase()),
+                    }}
+                  />
                 </Form.Item>
+              </SaveEditorSection>
 
-                <Form.Item className="mb-0">
-                  <div className="flex min-h-[40px] items-center justify-between gap-3 rounded-md border border-slate-200 px-3">
-                    <span className="text-sm font-medium text-slate-700">All day</span>
-                    <Form.Item name="allday" valuePropName="checked" noStyle>
-                      <Switch aria-label="All day" />
-                    </Form.Item>
-                  </div>
-                </Form.Item>
-              </div>
+              <SaveEditorSection step="02" title="Schedule">
+                <div className="grid gap-4 md:col-span-2 md:grid-cols-3 md:items-end">
+                  <Form.Item
+                    name="start_time"
+                    label="Start"
+                    rules={[{ required: true, message: "Start time is required." }]}
+                  >
+                    <Input size="large" type={allDay ? "date" : "datetime-local"} />
+                  </Form.Item>
 
-              <div className="md:col-span-2">
+                  <Form.Item
+                    name="end_time"
+                    label="End"
+                    dependencies={["start_time"]}
+                    rules={[
+                      {
+                        validator: (_, value: string | undefined) => {
+                          if (!value) {
+                            return Promise.resolve();
+                          }
+                          const currentStart = form.getFieldValue("start_time");
+                          if (
+                            typeof currentStart === "string" &&
+                            currentStart &&
+                            new Date(value) < new Date(currentStart)
+                          ) {
+                            return Promise.reject(
+                              new Error("End time must be after start time."),
+                            );
+                          }
+                          return Promise.resolve();
+                        },
+                      },
+                    ]}
+                  >
+                    <Input size="large" type={allDay ? "date" : "datetime-local"} />
+                  </Form.Item>
+
+                  <Form.Item className="!mb-0">
+                    <div className="flex min-h-[40px] items-center justify-between gap-3 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] px-3.5">
+                      <span className="text-sm font-medium text-[var(--sm-text-secondary)]">
+                        All day
+                      </span>
+                      <Form.Item name="allday" valuePropName="checked" noStyle>
+                        <Switch aria-label="All day" />
+                      </Form.Item>
+                    </div>
+                  </Form.Item>
+                </div>
+              </SaveEditorSection>
+
+              <SaveEditorSection step="03" title="Description & media" gridClassName="grid gap-5">
                 <MarkdownEditorPreview
                   preview={descriptionPreview}
-                  editor={(
+                  editor={
                     <Form.Item
                       name="description"
                       label="Description"
                       rules={[{ required: true, message: "Description is required." }]}
-                      className="mb-0"
+                      className="!mb-0"
                     >
                       <Input.TextArea
                         rows={6}
                         placeholder="Write the event details in Markdown."
                       />
                     </Form.Item>
-                  )}
+                  }
                 />
-              </div>
 
-              <div className="md:col-span-2">
                 <EntityImageAssociationField
                   label="Event images"
                   hint="Use either direct uploads or external image URLs for event banners, flyers, or reference images."
@@ -843,33 +874,36 @@ export function EventCreatePanel({
                   uploadSizeError="Images must be 5MB or smaller."
                   externalUrlPlaceholder="https://cdn.example.com/event-banner.jpg"
                 />
-              </div>
+              </SaveEditorSection>
 
               {!requestMode ? (
-                <Form.Item
-                  name="related_news"
-                  label="Related deals"
-                  className="md:col-span-2"
-                  extra="Link existing deal news to this event so shoppers can jump from the event page to each deal and its item."
-                >
-                  <Select
-                    mode="multiple"
-                    size="large"
-                    options={dealOptions}
-                    loading={dealsLoading}
-                    placeholder="Search deals by title"
-                    showSearch={{
-                      optionFilterProp: "label",
-                      filterOption: (input, option) =>
-                        String(option?.label ?? "").toLowerCase().includes(input.trim().toLowerCase()),
-                    }}
-                  />
-                </Form.Item>
+                <SaveEditorSection step="04" title="Linked deals" gridClassName="grid gap-4">
+                  <Form.Item
+                    name="related_news"
+                    label="Related deals"
+                    className="!mb-0"
+                    extra="Link existing deal news to this event so shoppers can jump from the event page to each deal and its item."
+                  >
+                    <Select
+                      mode="multiple"
+                      size="large"
+                      options={dealOptions}
+                      loading={dealsLoading}
+                      placeholder="Search deals by title"
+                      showSearch={{
+                        optionFilterProp: "label",
+                        filterOption: (input, option) =>
+                          String(option?.label ?? "")
+                            .toLowerCase()
+                            .includes(input.trim().toLowerCase()),
+                      }}
+                    />
+                  </Form.Item>
+                </SaveEditorSection>
               ) : null}
-
             </Form>
 
-            <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--sm-border-subtle)] pt-5">
               <div>{footerAction}</div>
               <div className="flex flex-wrap justify-end gap-3">
                 {!requestMode && submittedId ? (
@@ -887,13 +921,18 @@ export function EventCreatePanel({
                   loading={submitting}
                   onClick={() => void onSubmit()}
                 >
-                  {submitActionLabel ?? (requestMode ? "Submit event request" : isEditing ? "Update event" : "Create event")}
+                  {submitActionLabel ??
+                    (requestMode
+                      ? "Submit event request"
+                      : isEditing
+                        ? "Update event"
+                        : "Create event")}
                 </Button>
               </div>
             </div>
           </>
         )}
-      </div>
+      </SaveEditorSurface>
     </section>
   );
 }

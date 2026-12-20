@@ -67,23 +67,34 @@ export function EntityImageAssociationField({
     }
 
     const nextFile = toExternalUrlUploadFile(nextUrl);
-    const merged = normalizeUploadFiles(
-      [...fileList, nextFile],
-      maxCount,
-    );
+    const merged = normalizeUploadFiles([...fileList, nextFile], maxCount);
 
     onChange(merged);
     setExternalUrl("");
   }, [externalUrl, fileList, invalidUrlMessage, maxCount, message, onChange]);
 
+  const countLabel =
+    typeof maxCount === "number"
+      ? `${fileList.length} / ${maxCount}`
+      : fileList.length > 0
+        ? `${fileList.length} attached`
+        : null;
+
   return (
     <div
       className={joinClasses(
-        "rounded-[1.25rem] border border-dashed border-[#b8dddd] bg-[#f6fbfb] p-5",
+        "rounded-[var(--sm-radius-lg)] border border-dashed border-[var(--sm-border-strong)] bg-[var(--sm-surface)] p-4 sm:p-5",
         className,
       )}
     >
-      <p className="mb-4 text-sm font-medium text-slate-900">{label}</p>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <p className="m-0 text-sm font-semibold text-[var(--sm-text)]">{label}</p>
+        {countLabel ? (
+          <span className="sm-numeral rounded-[var(--sm-radius-pill)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-2.5 py-0.5 text-xs font-semibold text-[var(--sm-text-muted)]">
+            {countLabel}
+          </span>
+        ) : null}
+      </div>
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <div>
@@ -117,43 +128,50 @@ export function EntityImageAssociationField({
             }}
           >
             {typeof maxCount === "number" && fileList.length >= maxCount ? null : (
-              <div className="flex h-full min-h-[6.5rem] flex-col items-center justify-center px-3 text-center text-sm text-slate-600">
-                <PlusOutlined className="block text-lg" />
+              <div className="flex h-full min-h-[6.5rem] flex-col items-center justify-center px-3 text-center text-xs font-medium text-[var(--sm-text-secondary)]">
+                <PlusOutlined className="block text-base text-[var(--sm-link)]" />
                 <span className="mt-2 leading-5">{uploadButtonLabel}</span>
               </div>
             )}
           </Upload>
         </div>
 
-        <div className="space-y-3">
-          <div>
-            <p className="mb-2 text-sm font-medium text-slate-900">{externalUrlLabel}</p>
-            <div className="flex flex-wrap gap-2">
-              <Input
-                size="large"
-                value={externalUrl}
-                disabled={disabled}
-                placeholder={externalUrlPlaceholder}
-                onChange={(event) => setExternalUrl(event.target.value)}
-                onPressEnter={(event) => {
-                  event.preventDefault();
-                  handleAddExternalUrl();
-                }}
-              />
-              <Button
-                size="large"
-                disabled={disabled}
-                onClick={handleAddExternalUrl}
-              >
-                {externalUrlButtonLabel}
-              </Button>
-            </div>
+        <div className="space-y-2.5 rounded-[var(--sm-radius-md)] border border-[var(--sm-border-subtle)] bg-[var(--sm-surface-subtle)] p-4">
+          <p className="m-0 text-xs font-bold uppercase tracking-[0.14em] text-[var(--sm-text-muted)]">
+            {externalUrlLabel}
+          </p>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <Input
+              size="large"
+              value={externalUrl}
+              disabled={disabled}
+              placeholder={externalUrlPlaceholder}
+              className="flex-1"
+              onChange={(event) => setExternalUrl(event.target.value)}
+              onPressEnter={(event) => {
+                event.preventDefault();
+                handleAddExternalUrl();
+              }}
+            />
+            <Button
+              size="large"
+              disabled={disabled}
+              onClick={handleAddExternalUrl}
+            >
+              {externalUrlButtonLabel}
+            </Button>
           </div>
-          <p className="text-sm leading-6 text-slate-500">{externalUrlHint}</p>
+          <p className="m-0 text-xs leading-5 text-[var(--sm-text-muted)]">
+            {externalUrlHint}
+          </p>
         </div>
       </div>
 
-      {hint ? <p className="mt-3 text-sm leading-6 text-slate-500">{hint}</p> : null}
+      {hint ? (
+        <p className="mt-3.5 text-xs leading-5 text-[var(--sm-text-muted)]">
+          {hint}
+        </p>
+      ) : null}
     </div>
   );
 }

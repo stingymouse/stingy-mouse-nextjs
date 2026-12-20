@@ -12,16 +12,17 @@ import {
   TreeSelect,
   type UploadFile,
 } from "antd";
-import { EmojiTextArea } from "@/components/page/shared/emoji-text-area";
 import {
   MinusCircleOutlined,
   PlusOutlined,
   QuestionCircleOutlined,
 } from "@ant-design/icons";
 
+import { EmojiTextArea } from "@/components/page/shared/emoji-text-area";
 import { EntityImageAssociationField } from "@/components/page/shared/entity-image-association-field";
 import { MarkdownEditorPreview } from "@/components/page/shared/markdown-content";
 import { MouseRatingInput } from "@/components/page/shared/mouse-rating-input";
+import { SaveEditorSection } from "@/components/page/shared/save-editor-chrome";
 import { isHttpUrl } from "@/lib/entity-image-files";
 
 type LookupOption = {
@@ -118,14 +119,6 @@ type ItemResourcesSectionProps = {
   addResourceLabel: string;
 };
 
-function SectionHeading({ title }: { title: string }) {
-  return (
-    <div className="mt-2 md:col-span-2">
-      <h2 className="mb-4 text-lg font-semibold text-slate-900">{title}</h2>
-    </div>
-  );
-}
-
 export function ItemBasicsSection({
   nameLabel,
   namePlaceholder,
@@ -157,9 +150,7 @@ export function ItemBasicsSection({
   sectionTitle,
 }: ItemBasicsSectionProps) {
   return (
-    <>
-      <SectionHeading title={sectionTitle} />
-
+    <SaveEditorSection step="01" title={sectionTitle}>
       <Form.Item
         name="name"
         label={nameLabel}
@@ -194,17 +185,17 @@ export function ItemBasicsSection({
         </Form.Item>
 
         <Form.Item
-          label={(
+          label={
             <span className="inline-flex items-center gap-2">
               <span>{scrapingLabel}</span>
               <Tooltip title={scrapingTooltip}>
-                <QuestionCircleOutlined className="text-slate-400" />
+                <QuestionCircleOutlined className="text-[var(--sm-text-muted)]" />
               </Tooltip>
             </span>
-          )}
-          className="mb-0"
+          }
+          className="!mb-0"
         >
-          <Form.Item name="scraping" valuePropName="checked" className="mb-0" noStyle>
+          <Form.Item name="scraping" valuePropName="checked" className="!mb-0" noStyle>
             <Switch aria-label={scrapingLabel} />
           </Form.Item>
         </Form.Item>
@@ -236,19 +227,19 @@ export function ItemBasicsSection({
       <div className="md:col-span-2">
         <MarkdownEditorPreview
           preview={descriptionPreview}
-          editor={(
+          editor={
             <Form.Item
               name="description"
               label={descriptionLabel}
               rules={[{ required: true, message: descriptionRequired }]}
-              className="mb-0"
+              className="!mb-0"
             >
               <EmojiTextArea rows={10} placeholder={descriptionPlaceholder} />
             </Form.Item>
-          )}
+          }
         />
       </div>
-    </>
+    </SaveEditorSection>
   );
 }
 
@@ -272,21 +263,22 @@ export function ItemAssociationsSection({
   onBrandClear,
 }: ItemAssociationsSectionProps) {
   return (
-    <>
-      <SectionHeading title={sectionTitle} />
-
+    <SaveEditorSection step="02" title={sectionTitle}>
       <Form.Item
         name="brand"
-        label={(
+        label={
           <div className="flex w-full flex-wrap items-center justify-between gap-3">
             <span>{brandLabel}</span>
-            <Link href="/request/brand" className="text-sm font-medium text-[#007c83] underline">
+            <Link
+              href="/request/brand"
+              className="text-xs font-semibold text-[var(--sm-link)] transition hover:underline"
+            >
               {requestBrandLabel}
             </Link>
           </div>
-        )}
+        }
         rules={[{ required: true, message: brandRequired }]}
-        className="mb-0"
+        className="!mb-0"
       >
         <Select
           showSearch={{ filterOption: false, onSearch: onBrandSearch }}
@@ -302,16 +294,19 @@ export function ItemAssociationsSection({
 
       <Form.Item
         name="family"
-        label={(
+        label={
           <div className="flex w-full flex-wrap items-center justify-between gap-3">
             <span>{familyLabel}</span>
-            <Link href="/request/family" className="text-sm font-medium text-[#007c83] underline">
+            <Link
+              href="/request/family"
+              className="text-xs font-semibold text-[var(--sm-link)] transition hover:underline"
+            >
               {requestFamilyLabel}
             </Link>
           </div>
-        )}
+        }
         rules={[{ required: true, message: familyRequired }]}
-        className="mb-0"
+        className="!mb-0"
       >
         <TreeSelect
           allowClear
@@ -322,7 +317,7 @@ export function ItemAssociationsSection({
           treeData={familyTree}
         />
       </Form.Item>
-    </>
+    </SaveEditorSection>
   );
 }
 
@@ -337,23 +332,19 @@ export function ItemMediaSection({
   onMediaChange,
 }: ItemMediaSectionProps) {
   return (
-    <>
-      <SectionHeading title={sectionTitle} />
-
-      <div className="md:col-span-2 rounded-[1.25rem] border border-dashed border-[#b8dddd] bg-[#f6fbfb] p-5">
-        <EntityImageAssociationField
-          label={mediaLabel}
-          hint={mediaHint}
-          fileList={mediaFiles}
-          onChange={onMediaChange}
-          uploadButtonLabel={uploadButtonLabel}
-          invalidUrlMessage="Enter a valid item image URL."
-          uploadTypeError={uploadTypeError}
-          uploadSizeError={uploadSizeError}
-          externalUrlPlaceholder="https://cdn.example.com/item-photo.jpg"
-        />
-      </div>
-    </>
+    <SaveEditorSection step="03" title={sectionTitle} gridClassName="grid gap-4">
+      <EntityImageAssociationField
+        label={mediaLabel}
+        hint={mediaHint}
+        fileList={mediaFiles}
+        onChange={onMediaChange}
+        uploadButtonLabel={uploadButtonLabel}
+        invalidUrlMessage="Enter a valid item image URL."
+        uploadTypeError={uploadTypeError}
+        uploadSizeError={uploadSizeError}
+        externalUrlPlaceholder="https://cdn.example.com/item-photo.jpg"
+      />
+    </SaveEditorSection>
   );
 }
 
@@ -364,23 +355,21 @@ export function ItemResourcesSection({
   addResourceLabel,
 }: ItemResourcesSectionProps) {
   return (
-    <>
-      <SectionHeading title={sectionTitle} />
-
+    <SaveEditorSection step="04" title={sectionTitle} gridClassName="grid gap-4">
       <Form.List name="resources">
         {(fields, { add, remove }) => (
-          <div className="md:col-span-2 space-y-3">
+          <div className="space-y-3">
             {fields.map(({ key, name, ...restField }) => (
               <div
                 key={key}
-                className="grid gap-3 rounded-[1.25rem] border border-[#d9eeee] bg-[#fbffff] p-4 md:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)_auto]"
+                className="grid gap-3 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] p-4 md:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)_auto]"
               >
                 <Form.Item
                   {...restField}
                   name={[name, "title"]}
                   label={labels.resourceTitleLabel}
                   rules={[{ required: true, message: validation.resourceTitleRequired }]}
-                  className="mb-0"
+                  className="!mb-0"
                 >
                   <Input placeholder={labels.resourceTitlePlaceholder} />
                 </Form.Item>
@@ -397,7 +386,7 @@ export function ItemResourcesSection({
                           : Promise.reject(new Error(validation.resourceLinkInvalid)),
                     },
                   ]}
-                  className="mb-0"
+                  className="!mb-0"
                 >
                   <Input placeholder={labels.resourceLinkPlaceholder} />
                 </Form.Item>
@@ -412,12 +401,16 @@ export function ItemResourcesSection({
               </div>
             ))}
 
-            <Button type="dashed" icon={<PlusOutlined />} onClick={() => add({ title: "", link: "" })}>
+            <Button
+              type="dashed"
+              icon={<PlusOutlined />}
+              onClick={() => add({ title: "", link: "" })}
+            >
               {addResourceLabel}
             </Button>
           </div>
         )}
       </Form.List>
-    </>
+    </SaveEditorSection>
   );
 }
