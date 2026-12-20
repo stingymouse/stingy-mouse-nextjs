@@ -114,6 +114,7 @@ vi.mock("@/lib/stingy-mouse-api", async (importOriginal) => {
       news: { items: [{ id: 2, title: "Sony Camera Deal" }], totalCount: 1 },
       items: { items: [{ id: 3, name: "Alpha A7" }], totalCount: 1 },
       sites: { items: [{ id: 4, name: "BestStore" }], totalCount: 1 },
+      events: { items: [{ id: 5, name: "Sony Expo" }], totalCount: 1 },
     })),
   };
 });
@@ -247,7 +248,9 @@ describe("Shell, home, search, controls, events, and login interactive workflows
     if (desktopInput) {
       fireEvent.change(desktopInput, { target: { value: "sony" } });
       fireEvent.submit(searchForms[0]);
-      expect(pushMock).toHaveBeenCalledWith("/search/keyword/sony");
+      await waitFor(() => {
+        expect(pushMock).toHaveBeenCalledWith("/search/keyword/sony");
+      });
     }
 
     await waitFor(
@@ -281,7 +284,7 @@ describe("Shell, home, search, controls, events, and login interactive workflows
     expect(document.documentElement.dataset.theme).toBe("dark");
   });
 
-  it("validates SearchHeroForm, toggles SearchUpdateToggle, and renders SearchPage results across tabs", () => {
+  it("validates SearchHeroForm, toggles SearchUpdateToggle, and renders SearchPage results across tabs", async () => {
     renderWithShell(
       <div>
         <SearchHeroForm
@@ -320,7 +323,8 @@ describe("Shell, home, search, controls, events, and login interactive workflows
           itemResults={{ items: [{ id: "i-1", name: "Mirrorless Kit" }], totalCount: 1, page: 1 }}
           siteResults={{ items: [{ id: "s-1", name: "PhotoMart" }], totalCount: 1, page: 1 }}
           brandResults={{ items: [{ id: "b-1", name: "Sony" }], totalCount: 1, page: 1 }}
-          counts={{ news: 25, items: 1, sites: 1, brands: 1 }}
+          eventResults={{ items: [{ id: "e-1", name: "Camera Expo" }], totalCount: 1, page: 1 }}
+          counts={{ news: 25, items: 1, sites: 1, brands: 1, events: 1 }}
           newsSort=""
           includeCrawled={false}
           minimumLength={3}
@@ -333,7 +337,8 @@ describe("Shell, home, search, controls, events, and login interactive workflows
           itemResults={{ items: [{ id: "i-1", name: "Mirrorless Kit" }], totalCount: 1, page: 1 }}
           siteResults={null}
           brandResults={null}
-          counts={{ news: 0, items: 1, sites: 0, brands: 0 }}
+          eventResults={null}
+          counts={{ news: 0, items: 1, sites: 0, brands: 0, events: 0 }}
           newsSort=""
           includeCrawled={false}
           minimumLength={3}
@@ -349,27 +354,31 @@ describe("Shell, home, search, controls, events, and login interactive workflows
 
     fireEvent.change(searchInputs[0], { target: { value: "camera" } });
     fireEvent.submit(searchInputs[0].closest("form")!);
-    expect(pushMock).toHaveBeenCalledWith("/search/keyword/camera");
+    await waitFor(() => {
+      expect(pushMock).toHaveBeenCalledWith("/search/keyword/camera");
+    });
 
     fireEvent.click(screen.getByRole("button", { name: /updates off/i }));
     expect(pushMock).toHaveBeenCalledTimes(2);
-    expect(screen.getByText("Camera Flash Sale")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Camera Flash Sale" })).toBeInTheDocument();
   });
 
-  it("keeps the header search on short queries and submits at the minimum length", () => {
+  it("keeps the header search on short queries and submits at the minimum length", async () => {
     renderWithShell(<GlobalHeader />);
 
     const searchForms = screen.getAllByRole("search");
     const desktopInput = searchForms[0]?.querySelector("input");
     expect(desktopInput).not.toBeNull();
 
-    fireEvent.change(desktopInput!, { target: { value: "ab" } });
+    fireEvent.change(desktopInput!, { target: { value: "a" } });
     fireEvent.submit(searchForms[0]);
     expect(pushMock).not.toHaveBeenCalled();
 
-    fireEvent.change(desktopInput!, { target: { value: "abc" } });
+    fireEvent.change(desktopInput!, { target: { value: "ab" } });
     fireEvent.submit(searchForms[0]);
-    expect(pushMock).toHaveBeenCalledWith("/search/keyword/abc");
+    await waitFor(() => {
+      expect(pushMock).toHaveBeenCalledWith("/search/keyword/ab");
+    });
   });
 
   it("opens the correct header suggestion when multiple deals share a title", async () => {
@@ -384,6 +393,7 @@ describe("Shell, home, search, controls, events, and login interactive workflows
         news: { items: [firstDeal, secondDeal, firstDeal], totalCount: 3 },
         items: emptyGroup,
         sites: emptyGroup,
+        events: emptyGroup,
       }),
       async () => {
         renderWithShell(<GlobalHeader />);
@@ -407,7 +417,7 @@ describe("Shell, home, search, controls, events, and login interactive workflows
     );
   });
 
-  it("threads minimumLength into the search results header form", () => {
+  it("threads minimumLength into the search results header form", async () => {
     renderWithShell(
       <SearchPage
         keyword="camera"
@@ -430,7 +440,8 @@ describe("Shell, home, search, controls, events, and login interactive workflows
         itemResults={null}
         siteResults={null}
         brandResults={null}
-        counts={{ news: 1, items: 0, sites: 0, brands: 0 }}
+        eventResults={null}
+        counts={{ news: 1, items: 0, sites: 0, brands: 0, events: 0 }}
         newsSort=""
         includeCrawled={false}
         minimumLength={4}
@@ -445,7 +456,9 @@ describe("Shell, home, search, controls, events, and login interactive workflows
 
     fireEvent.change(searchInput, { target: { value: "abcd" } });
     fireEvent.submit(searchInput.closest("form")!);
-    expect(pushMock).toHaveBeenCalledWith("/search/keyword/abcd/tab/news");
+    await waitFor(() => {
+      expect(pushMock).toHaveBeenCalledWith("/search/keyword/abcd/tab/news");
+    });
   });
 
   it("renders HomeAnalyticsSection in populated and fallback/negative modes and exercises chart interactions", () => {

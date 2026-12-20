@@ -703,6 +703,7 @@ describe("stingy-mouse-api", () => {
         items: 0,
         sites: 0,
         brands: 0,
+        events: 0,
       });
       expect(fetchMock).not.toHaveBeenCalled();
 
@@ -722,6 +723,7 @@ describe("stingy-mouse-api", () => {
         items: 3,
         sites: 0,
         brands: 0,
+        events: 0,
       });
       expect(fetchMock).toHaveBeenCalledWith(
         "http://localhost:8080/search/count",
@@ -737,6 +739,7 @@ describe("stingy-mouse-api", () => {
         items: 0,
         sites: 0,
         brands: 0,
+        events: 0,
       });
     });
 
@@ -748,6 +751,7 @@ describe("stingy-mouse-api", () => {
         news: { items: [], totalCount: 0 },
         items: { items: [], totalCount: 0 },
         sites: { items: [], totalCount: 0 },
+        events: { items: [], totalCount: 0 },
       });
       expect(fetchMock).not.toHaveBeenCalled();
 
@@ -764,6 +768,10 @@ describe("stingy-mouse-api", () => {
               },
               sites: {
                 data: "not-an-array",
+              },
+              event: {
+                data: [{ pkey: "event-1", name: "Apple Event" }],
+                totalCount: 1,
               },
             },
           }),
@@ -787,6 +795,10 @@ describe("stingy-mouse-api", () => {
           items: [],
           totalCount: 0,
         },
+        events: {
+          items: [{ pkey: "event-1", name: "Apple Event" }],
+          totalCount: 1,
+        },
       });
 
       await expect(api.getSearchAutocomplete("missing", true)).resolves.toEqual({
@@ -794,10 +806,11 @@ describe("stingy-mouse-api", () => {
         news: { items: [], totalCount: 0 },
         items: { items: [], totalCount: 0 },
         sites: { items: [], totalCount: 0 },
+        events: { items: [], totalCount: 0 },
       });
     });
 
-    it("fetches paginated search results for news, items, sites, and brands", async () => {
+    it("fetches paginated search results for news, items, sites, brands, and events", async () => {
       const api = await loadApi();
 
       fetchMock
@@ -805,7 +818,8 @@ describe("stingy-mouse-api", () => {
         .mockResolvedValueOnce(mockJsonResponse(null, false))
         .mockResolvedValueOnce(mockJsonResponse({ data: [{ pkey: "i-1" }], totalCount: 5 }))
         .mockResolvedValueOnce(mockJsonResponse({ data: [{ pkey: "s-1" }], totalCount: 2 }))
-        .mockResolvedValueOnce(mockJsonResponse({ data: [{ pkey: "b-1" }], totalCount: 1 }));
+        .mockResolvedValueOnce(mockJsonResponse({ data: [{ pkey: "b-1" }], totalCount: 1 }))
+        .mockResolvedValueOnce(mockJsonResponse({ data: [{ pkey: "e-1" }], totalCount: 4 }));
 
       await expect(api.getSearchNewsResults("laptop", 2, "popular", true)).resolves.toEqual({
         items: [{ pkey: "n-1" }],
@@ -846,6 +860,11 @@ describe("stingy-mouse-api", () => {
       await expect(api.getSearchBrandResults("apple")).resolves.toEqual({
         items: [{ pkey: "b-1" }],
         totalCount: 1,
+        page: 1,
+      });
+      await expect(api.getSearchEventResults("black friday")).resolves.toEqual({
+        items: [{ pkey: "e-1" }],
+        totalCount: 4,
         page: 1,
       });
     });
