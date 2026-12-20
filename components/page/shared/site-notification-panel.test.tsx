@@ -398,4 +398,50 @@ describe("SiteNotificationPanel", () => {
       );
     });
   });
+
+  it("allows disabling an existing enabled site alert and persists enabled: false", async () => {
+    fetchBackendWithAuthMock.mockImplementation((url: string) => {
+      if (url === "/user/site-notification/get") {
+        return Promise.resolve({ data: RECORD });
+      }
+      return Promise.resolve({ data: { ...RECORD, enabled: false } });
+    });
+
+    render(<SiteNotificationPanel siteId={SITE_ID} messages={messages} />);
+    await waitFor(() => {
+      expect(
+        (screen.getByTestId("checkbox-enabled") as HTMLInputElement).checked,
+      ).toBe(true);
+    });
+
+    fireEvent.click(screen.getByTestId("checkbox-enabled"));
+
+    await waitFor(() => {
+      expect(
+        (screen.getByTestId("checkbox-enabled") as HTMLInputElement).checked,
+      ).toBe(false);
+      expect(
+        screen.getByRole("button", { name: messages.save }),
+      ).toBeTruthy();
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: messages.save }));
+
+    await waitFor(() => {
+      expect(
+        fetchBackendWithAuthMock.mock.calls.some(
+          ([url]) => url === "/user/site-notification/set",
+        ),
+      ).toBe(true);
+    });
+    const setCall = fetchBackendWithAuthMock.mock.calls.find(
+      ([url]) => url === "/user/site-notification/set",
+    ) as [string, RequestInit];
+    expect(JSON.parse(String(setCall[1].body))).toEqual({
+      site: SITE_ID,
+      enabled: false,
+      frequency: "day",
+      method: "email",
+    });
+  });
 });

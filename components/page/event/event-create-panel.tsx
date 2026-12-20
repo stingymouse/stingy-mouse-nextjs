@@ -174,7 +174,7 @@ function toDateTimeLocalValue(value: string | null, timezone: string, ignoreTime
     return undefined;
   }
 
-  if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(value)) {
+  if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?$/.test(value)) {
     return value.slice(0, 16);
   }
 
@@ -209,7 +209,7 @@ function toDateOnlyValue(value: string | null, timezone: string, ignoreTimezone:
     return value;
   }
 
-  if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(value)) {
+  if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?$/.test(value)) {
     return value.slice(0, 10);
   }
 
@@ -606,9 +606,12 @@ export function EventCreatePanel({
         images,
       };
 
+      const effectivePkey =
+        values.pkey?.trim() || (isEditing ? initialId?.trim() : "") || null;
+
       if (requestMode) {
-        const isChangeRequest = Boolean(values.pkey);
-        const requestEntityId = values.pkey?.trim() || null;
+        const isChangeRequest = Boolean(effectivePkey);
+        const requestEntityId = effectivePkey;
 
         await fetchBackendWithAuth("/request/create", {
           method: "POST",
@@ -638,19 +641,19 @@ export function EventCreatePanel({
         setSubmittedId(requestEntityId ?? "request");
         message.success("Event request submitted.");
       } else {
-        if (values.pkey) {
-          payload.pkey = values.pkey;
+        if (effectivePkey) {
+          payload.pkey = effectivePkey;
           payload.published = true;
         } else {
           payload.published = true;
         }
 
         const response = await fetchBackendWithAuth("/event", {
-          method: values.pkey ? "PUT" : "POST",
+          method: effectivePkey ? "PUT" : "POST",
           body: JSON.stringify(payload),
         });
 
-        const nextId = values.pkey ?? extractSubmittedId(response);
+        const nextId = effectivePkey ?? extractSubmittedId(response);
         setSubmittedId(nextId ?? null);
         if (nextId && onSubmitted) {
           onSubmitted(nextId);
@@ -673,9 +676,9 @@ export function EventCreatePanel({
           }
         }
 
-        message.success(values.pkey ? "Event updated." : "Event created.");
+        message.success(effectivePkey ? "Event updated." : "Event created.");
       }
-      if (!values.pkey) {
+      if (!effectivePkey) {
         form.resetFields();
         setMediaFiles([]);
         form.setFieldsValue({
@@ -696,7 +699,7 @@ export function EventCreatePanel({
       submitInFlightRef.current = false;
       setSubmitting(false);
     }
-  }, [browserTimezone, form, mediaFiles, message, onSubmitted, requestMode]);
+  }, [browserTimezone, form, initialId, isEditing, mediaFiles, message, onSubmitted, requestMode]);
 
   const formDisabled = !auth.profile || auth.loading || submitting;
   const title = requestMode ? "Submit event request" : isEditing ? "Update event" : "Create event";
@@ -745,6 +748,9 @@ export function EventCreatePanel({
               disabled={formDisabled}
               className="mt-6 grid gap-4 md:grid-cols-2"
             >
+              <Form.Item name="pkey" hidden>
+                <Input />
+              </Form.Item>
               <Form.Item
                 name="name"
                 label="Event name"

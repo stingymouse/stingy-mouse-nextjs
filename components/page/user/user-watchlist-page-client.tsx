@@ -68,10 +68,11 @@ function selectFirstWatchedItem(rows: WatchRow[]): string | null {
 
 async function loadItemNews(itemId: string): Promise<NewsRow[]> {
   const response = await fetchBackendWithAuth<{
-    data?: { News?: NewsRow[] } | null;
+    data?: NewsRow[] | { News?: NewsRow[] } | null;
   }>(`/news/analysis/${encodeURIComponent(itemId)}`);
-  const data = unwrapBackendData<{ News?: NewsRow[] } | null>(response);
-  return (data?.News ?? [])
+  const data = unwrapBackendData<NewsRow[] | { News?: NewsRow[] } | null>(response);
+  const rows = Array.isArray(data) ? data : (data?.News ?? []);
+  return rows
     .slice()
     .sort(
       (a, b) =>
@@ -127,9 +128,9 @@ export function UserWatchlistPageClient() {
     if (row.criteria_type === "any") {
       return watchListMessages.anyPriceChange;
     }
-    const isDiscount =
-      row.criteria_type.startsWith("percent_") ||
-      row.criteria_type.startsWith("dollar_");
+    const isPercentDiscount = row.criteria_type.startsWith("percent_");
+    const isDollarDiscount = row.criteria_type.startsWith("dollar_");
+    const isDiscount = isPercentDiscount || isDollarDiscount;
     // Legacy rows (comparison null) used below-or-equal for cost and
     // strictly-greater for discounts — mirror those symbols.
     const operator =
@@ -141,7 +142,7 @@ export function UserWatchlistPageClient() {
       : "";
     const value =
       typeof row.criteria_value === "number"
-        ? isDiscount
+        ? isPercentDiscount
           ? `${row.criteria_value}%`
           : `$${row.criteria_value}`
         : "";

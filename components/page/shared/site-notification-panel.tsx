@@ -126,6 +126,7 @@ export function SiteNotificationPanel({
   async function handleSave() {
     try {
       const values = await form.validateFields();
+      const fallbackValues = buildSiteNotificationFormValues(notificationRecord);
       setSaving(true);
       const response = await fetchBackendWithAuth<{ data?: EntityRecord }>(
         "/user/site-notification/set",
@@ -133,9 +134,9 @@ export function SiteNotificationPanel({
           method: "POST",
           body: JSON.stringify({
             site: siteId,
-            enabled: values.enabled,
-            frequency: values.frequency,
-            method: values.method,
+            enabled: Boolean(values.enabled),
+            frequency: values.frequency ?? fallbackValues.frequency,
+            method: values.method ?? fallbackValues.method,
           }),
         },
       );
@@ -208,7 +209,7 @@ export function SiteNotificationPanel({
           </>
         ) : null}
 
-        {notificationEnabled && dirty ? (
+        {dirty ? (
           <div className="flex justify-end gap-2">
             <Button onClick={handleCancel} disabled={saving}>
               {messages.cancel}

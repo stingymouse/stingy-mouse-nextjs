@@ -4,9 +4,11 @@ import {
   buildCalendarDays,
   buildCurrentMonthEvents,
   buildDayEvents,
+  formatCalendarDayKey,
   formatEventDate,
   formatMonthPath,
   isSameCalendarDay,
+  parseMonthDateFromIso,
   readEventRelatedDeals,
   readEventUser,
   startOfGrid,
@@ -98,5 +100,47 @@ describe("event-list-page helpers", () => {
     expect(readEventRelatedDeals(null)).toEqual([]);
     expect(readEventRelatedDeals({ News: "nope" })).toEqual([]);
     expect(readEventRelatedDeals({})).toEqual([]);
+  });
+
+  it("parses calendar month tokens without timezone drift and formats local day keys", () => {
+    const april = parseMonthDateFromIso("2026-04-01T00:00:00.000Z");
+    expect(april.getFullYear()).toBe(2026);
+    expect(april.getMonth()).toBe(3);
+    expect(april.getDate()).toBe(1);
+    expect(formatCalendarDayKey(april)).toBe("2026-04-01");
+
+    const fromToken = parseMonthDateFromIso("2026-11");
+    expect(formatCalendarDayKey(fromToken)).toBe("2026-11-01");
+
+    const fallback = parseMonthDateFromIso("not-a-date");
+    const now = new Date();
+    expect(fallback.getFullYear()).toBe(now.getFullYear());
+    expect(fallback.getMonth()).toBe(now.getMonth());
+    expect(fallback.getDate()).toBe(1);
+  });
+
+  it("uses Temporal.PlainYearMonth when available and falls back cleanly on parse error", () => {
+    const originalTemporal = (globalThis as { Temporal?: unknown }).Temporal;
+    try {
+      (globalThis as { Temporal?: unknown }).Temporal = {
+        PlainYearMonth: {
+          from: () => ({ year: 2027, month: 2 }),
+        },
+      };
+      const feb = parseMonthDateFromIso("2027-02-01");
+      expect(formatCalendarDayKey(feb)).toBe("2027-02-01");
+
+      (globalThis as { Temporal?: unknown }).Temporal = {
+        PlainYearMonth: {
+          from: () => {
+            throw new RangeError("invalid");
+          },
+        },
+      };
+      const dec = parseMonthDateFromIso("2026-12-01");
+      expect(formatCalendarDayKey(dec)).toBe("2026-12-01");
+    } finally {
+      (globalThis as { Temporal?: unknown }).Temporal = originalTemporal;
+    }
   });
 });

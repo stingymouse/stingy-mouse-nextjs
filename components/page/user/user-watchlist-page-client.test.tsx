@@ -369,4 +369,41 @@ const NEWS = [
       ),
     ).toBeTruthy();
   });
+
+  it("unwraps bare news arrays from /news/analysis and labels dollar criteria with $", async () => {
+    useAuthMock.mockReturnValue({
+      profile: { pkey: "self-1" },
+      loading: false,
+    });
+    fetchBackendWithAuthMock.mockImplementation(async (path: string) => {
+      if (path === "/user/pricing-notification/get") {
+        return {
+          data: [
+            {
+              pkey: "row-dollar",
+              item_id: "item-dollar",
+              enabled: true,
+              criteria_type: "dollar_last",
+              criteria_value: 15,
+              comparison: "gte",
+              frequency: "now",
+              method: ["email"],
+              Item: { pkey: "item-dollar", name: "Sneakers" },
+            },
+          ],
+        };
+      }
+      if (path === "/news/analysis/item-dollar") {
+        return { data: NEWS };
+      }
+      return { data: [] };
+    });
+
+    render(<UserWatchlistPageClient />);
+
+    expect(await screen.findByText("Sneakers")).toBeTruthy();
+    expect(screen.getByText("Discount ≥ $15 (vs last)")).toBeTruthy();
+    expect(await screen.findByText("Newer deal")).toBeTruthy();
+    expect(screen.getByText("Older deal")).toBeTruthy();
+  });
 });

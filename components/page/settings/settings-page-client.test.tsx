@@ -834,7 +834,7 @@ describe("SettingsPageClient", () => {
     await waitFor(() => {
       expect(fetchBackendWithAuthMock).toHaveBeenCalledWith(
         "/user/newsletter",
-        expect.objectContaining({ body: JSON.stringify({ newsletter: 1 }) }),
+        expect.objectContaining({ body: JSON.stringify({ newsletter: true }) }),
       );
     });
     fetchBackendWithAuthMock.mockRejectedValueOnce(new Error("newsletter failed"));

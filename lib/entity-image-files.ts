@@ -135,18 +135,25 @@ export async function uploadManagedImages({
     return remoteUrls;
   }
 
+  const preparedUploads = localFiles.map((file) => {
+    const originFile = file.originFileObj;
+    const extension = file.name.split(".").pop()?.toLowerCase() ?? "";
+    const filetype = originFile?.type || file.type || "image/jpeg";
+
+    return {
+      originFile,
+      extension,
+      filetype,
+    };
+  });
+
   const signedUrlResponse = await fetchBackendWithAuth<UploadUrlResponse>(endpoint, {
     method: "POST",
     body: JSON.stringify({
-      images: localFiles.map((file) => {
-        const originFile = file.originFileObj;
-        const extension = file.name.split(".").pop()?.toLowerCase() ?? "";
-
-        return {
-          filetype: originFile?.type ?? file.type ?? "image/jpeg",
-          extension,
-        };
-      }),
+      images: preparedUploads.map(({ filetype, extension }) => ({
+        filetype,
+        extension,
+      })),
     }),
   });
 
@@ -158,7 +165,8 @@ export async function uploadManagedImages({
   const uploadedUrls: string[] = [];
 
   for (const [index, signedUrl] of signedUrls.entries()) {
-    const originFile = localFiles[index].originFileObj;
+    const prepared = preparedUploads[index];
+    const originFile = prepared?.originFile;
     if (!originFile) {
       continue;
     }
@@ -168,7 +176,7 @@ export async function uploadManagedImages({
       mode: "cors",
       body: originFile,
       headers: {
-        "Content-Type": originFile.type,
+        "Content-Type": prepared.filetype,
       },
     });
 

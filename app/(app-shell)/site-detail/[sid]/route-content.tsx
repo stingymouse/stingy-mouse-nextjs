@@ -1,4 +1,7 @@
+import { notFound } from "next/navigation";
+
 import { SiteDetailRouteClient } from "./site-detail-route-client";
+import { isSafeEntityParam } from "@/lib/entity-param";
 import {
   buildEntityKeywordCandidates,
   getEntityDetail,
@@ -32,6 +35,10 @@ export async function renderSiteDetailRoute(
   rawView: string | undefined,
   searchParams: SearchParamsShape,
 ) {
+  if (!isSafeEntityParam(sid)) {
+    notFound();
+  }
+
   const currentView =
     rawView === "discussion" || rawView === "analytics" || rawView === "categories"
       ? rawView

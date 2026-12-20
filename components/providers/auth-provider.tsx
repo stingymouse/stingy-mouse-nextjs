@@ -19,6 +19,7 @@ import React from "react";
 
 import { fetchBackendWithAuth } from "@/lib/auth-backend-client";
 import { getFirebaseAuth, isFirebaseConfigured } from "@/lib/firebase-client";
+import { resetNotifications } from "@/lib/notifications";
 
 type AuthProfile = Record<string, unknown> | null;
 type AuthUser = {
@@ -65,6 +66,7 @@ async function ensureProfile() {
 
   const signupResponse = await fetchBackendWithAuth<{ data?: Record<string, unknown> }>(
     "/user/signup",
+    { method: "POST" },
   );
 
   return signupResponse?.data ?? null;
@@ -77,6 +79,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [profileError, setProfileError] = React.useState(false);
   const [loading, setLoading] = React.useState(configured);
   const authStateEpochRef = React.useRef(0);
+  const lastAuthUidRef = React.useRef<string | null>(null);
 
   const refreshProfile = React.useCallback(async () => {
     const nextProfile = await ensureProfile();
@@ -92,6 +95,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
       const epoch = ++authStateEpochRef.current;
+      const nextUid = firebaseUser?.uid ?? null;
+      if (lastAuthUidRef.current !== nextUid) {
+        lastAuthUidRef.current = nextUid;
+        resetNotifications();
+      }
       if (!firebaseUser) {
         setUser(null);
         setProfile(null);
@@ -206,6 +214,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   );
 
   const signoutUser = React.useCallback(async () => {
+    resetNotifications();
+    lastAuthUidRef.current = null;
     const auth = getFirebaseAuth();
     if (!auth) {
       return;

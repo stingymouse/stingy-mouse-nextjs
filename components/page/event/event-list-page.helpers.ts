@@ -9,6 +9,59 @@ export function endOfMonth(date: Date) {
   return new Date(date.getFullYear(), date.getMonth() + 1, 0);
 }
 
+type TemporalPlainYearMonthLike = {
+  year: number;
+  month: number;
+};
+
+type TemporalGlobalLike = {
+  PlainYearMonth?: {
+    from: (value: string) => TemporalPlainYearMonthLike;
+  };
+};
+
+/**
+ * Resolves a calendar month token (`YYYY-MM`, `YYYY-MM-DD`, or UTC midnight ISO)
+ * into a local 1st-of-month `Date` without timezone drift (preventing viewers
+ * west of UTC from shifting `2026-04-01T00:00:00.000Z` back to March 31).
+ */
+export function parseMonthDateFromIso(value: string): Date {
+  const match = value.trim().match(/^(\d{4})-(\d{2})(?:-\d{2})?/);
+  if (match) {
+    const yearMonthToken = `${match[1]}-${match[2]}`;
+    const temporal = (globalThis as { Temporal?: TemporalGlobalLike }).Temporal;
+    if (temporal?.PlainYearMonth) {
+      try {
+        const plainYearMonth = temporal.PlainYearMonth.from(yearMonthToken);
+        return new Date(plainYearMonth.year, plainYearMonth.month - 1, 1);
+      } catch {
+        // Fall through to integer parsing below.
+      }
+    }
+
+    const year = Number(match[1]);
+    const month = Number(match[2]);
+    if (Number.isInteger(year) && month >= 1 && month <= 12) {
+      return new Date(year, month - 1, 1);
+    }
+  }
+
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) {
+    const now = new Date();
+    return new Date(now.getFullYear(), now.getMonth(), 1);
+  }
+
+  return new Date(parsed.getUTCFullYear(), parsed.getUTCMonth(), 1);
+}
+
+export function formatCalendarDayKey(day: Date) {
+  const year = day.getFullYear();
+  const month = String(day.getMonth() + 1).padStart(2, "0");
+  const date = String(day.getDate()).padStart(2, "0");
+  return `${year}-${month}-${date}`;
+}
+
 export function startOfGrid(date: Date) {
   const start = startOfMonth(date);
   const day = start.getDay();

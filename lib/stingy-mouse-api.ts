@@ -248,6 +248,10 @@ async function fetchFromBackendStrict<T>(path: string, init?: RequestInit) {
 
   const response = await fetch(`${backendOrigin}${path}`, withDefaultHeaders(init));
 
+  if (response.status === 400 || response.status === 404) {
+    return null;
+  }
+
   if (!response.ok) {
     throw new Error(`StingyMouse backend responded with ${response.status} for ${path}`);
   }
@@ -555,7 +559,7 @@ export async function getItemList(
 
 export async function getNewsDetail(id: string, trackView = true) {
   const response = await fetchFromBackend<ApiEnvelope<EntityRecord>>(
-    `/news/detail/${id}${trackView ? "" : "?trackView=false"}`,
+    `/news/detail/${encodeURIComponent(id)}${trackView ? "" : "?trackView=false"}`,
   );
 
   return normalizeNewsDetailRecord(unwrapData(response));
@@ -563,7 +567,7 @@ export async function getNewsDetail(id: string, trackView = true) {
 
 export async function getItemRatingStats(itemId: string) {
   const response = await fetchFromBackend<ApiEnvelope<StatsRecord> | StatsRecord>(
-    `/item/stats/${itemId}`,
+    `/item/stats/${encodeURIComponent(itemId)}`,
   );
 
   return unwrapData(response);
@@ -571,7 +575,7 @@ export async function getItemRatingStats(itemId: string) {
 
 export async function getSiteRatingStats(siteId: string) {
   const response = await fetchFromBackend<ApiEnvelope<StatsRecord> | StatsRecord>(
-    `/site/compare/${siteId}`,
+    `/site/compare/${encodeURIComponent(siteId)}`,
   );
 
   return unwrapData(response);
@@ -579,7 +583,7 @@ export async function getSiteRatingStats(siteId: string) {
 
 export async function getItemAnalytics(itemId: string) {
   const response = await fetchFromBackend<ApiEnvelope<EntityRecord[]> | EntityRecord[]>(
-    `/item/analysis/${itemId}`,
+    `/item/analysis/${encodeURIComponent(itemId)}`,
   );
 
   return unwrapData(response) ?? [];
@@ -587,7 +591,7 @@ export async function getItemAnalytics(itemId: string) {
 
 export async function getSiteRecentNews(siteId: string) {
   const response = await fetchFromBackend<ApiEnvelope<EntityRecord[]> | EntityRecord[]>(
-    `/site/recent-news/${siteId}`,
+    `/site/recent-news/${encodeURIComponent(siteId)}`,
   );
 
   return unwrapData(response) ?? [];
@@ -627,7 +631,7 @@ export async function getSiteNewsList(
 
 export async function getSiteCount(siteId: string) {
   const response = await fetchFromBackend<ApiEnvelope<EntityRecord> | EntityRecord>(
-    `/site/count/${siteId}`,
+    `/site/count/${encodeURIComponent(siteId)}`,
   );
 
   return unwrapData(response);
@@ -635,7 +639,7 @@ export async function getSiteCount(siteId: string) {
 
 export async function getSiteRatingRecords(siteId: string) {
   const response = await fetchFromBackend<ApiEnvelope<EntityRecord[]> | EntityRecord[]>(
-    `/site/news-rating-records/${siteId}`,
+    `/site/news-rating-records/${encodeURIComponent(siteId)}`,
   );
 
   return unwrapData(response) ?? [];
@@ -643,7 +647,7 @@ export async function getSiteRatingRecords(siteId: string) {
 
 export async function getRatingScoreGroup(entityId: string) {
   const response = await fetchFromBackend<ApiEnvelope<StatsRecord> | StatsRecord>(
-    `/rating/scoregroup/${entityId}`,
+    `/rating/scoregroup/${encodeURIComponent(entityId)}`,
   );
 
   return unwrapData(response);
@@ -652,7 +656,7 @@ export async function getRatingScoreGroup(entityId: string) {
 export async function getEntityExperiences(entityId: string) {
   const response = await fetchFromBackend<
     ApiEnvelope<EntityExperienceBundle> | EntityExperienceBundle
-  >(`/experience/eid/${entityId}`);
+  >(`/experience/eid/${encodeURIComponent(entityId)}`);
   const data = unwrapData(response);
 
   if (!data || typeof data !== "object") {
@@ -667,7 +671,7 @@ export async function getEntityExperiences(entityId: string) {
 
 export async function getBrandRatingStats(brandId: string) {
   const response = await fetchFromBackend<ApiEnvelope<StatsRecord> | StatsRecord>(
-    `/brand/compare/${brandId}`,
+    `/brand/compare/${encodeURIComponent(brandId)}`,
   );
 
   return unwrapData(response);
@@ -675,7 +679,7 @@ export async function getBrandRatingStats(brandId: string) {
 
 export async function getBrandCount(brandId: string) {
   const response = await fetchFromBackend<ApiEnvelope<EntityRecord> | EntityRecord>(
-    `/brand/count/${brandId}`,
+    `/brand/count/${encodeURIComponent(brandId)}`,
   );
 
   return unwrapData(response);
@@ -683,7 +687,7 @@ export async function getBrandCount(brandId: string) {
 
 export async function getBrandFamilies(brandId: string) {
   const response = await fetchFromBackend<ApiEnvelope<EntityRecord[]> | EntityRecord[]>(
-    `/brand/families/${brandId}`,
+    `/brand/families/${encodeURIComponent(brandId)}`,
   );
 
   return unwrapData(response) ?? [];
@@ -691,7 +695,7 @@ export async function getBrandFamilies(brandId: string) {
 
 export async function getBrandLatestItems(brandId: string) {
   const response = await fetchFromBackend<ApiEnvelope<EntityRecord[]> | EntityRecord[]>(
-    `/brand/latest-items/${brandId}`,
+    `/brand/latest-items/${encodeURIComponent(brandId)}`,
   );
 
   return unwrapData(response) ?? [];
@@ -699,7 +703,7 @@ export async function getBrandLatestItems(brandId: string) {
 
 export async function getBrandPopularItems(brandId: string) {
   const response = await fetchFromBackend<ApiEnvelope<EntityRecord[]> | EntityRecord[]>(
-    `/brand/popular-items/${brandId}`,
+    `/brand/popular-items/${encodeURIComponent(brandId)}`,
   );
 
   return unwrapData(response) ?? [];
@@ -707,7 +711,7 @@ export async function getBrandPopularItems(brandId: string) {
 
 export async function getBrandLatestRatedItems(brandId: string) {
   const response = await fetchFromBackend<ApiEnvelope<EntityRecord[]> | EntityRecord[]>(
-    `/brand/item-rating-records/${brandId}`,
+    `/brand/item-rating-records/${encodeURIComponent(brandId)}`,
   );
 
   return unwrapData(response) ?? [];
@@ -744,7 +748,7 @@ export async function getBrandItems(
 
 export async function getFamilyItems(familyId: string) {
   const response = await fetchFromBackend<ApiEnvelope<EntityRecord[]> | EntityRecord[]>(
-    `/family/items/${familyId}`,
+    `/family/items/${encodeURIComponent(familyId)}`,
   );
 
   return unwrapData(response) ?? [];
@@ -752,7 +756,7 @@ export async function getFamilyItems(familyId: string) {
 
 export async function getFamilyBranchItems(familyId: string) {
   const response = await fetchFromBackend<ApiEnvelope<EntityRecord[]> | EntityRecord[]>(
-    `/family/branch-items/${familyId}`,
+    `/family/branch-items/${encodeURIComponent(familyId)}`,
   );
 
   return unwrapData(response) ?? [];
@@ -760,7 +764,7 @@ export async function getFamilyBranchItems(familyId: string) {
 
 export async function getBrandRecentNews(brandId: string) {
   const response = await fetchFromBackend<ApiEnvelope<EntityRecord[]> | EntityRecord[]>(
-    `/brand/recent-items/${brandId}`,
+    `/brand/recent-items/${encodeURIComponent(brandId)}`,
   );
 
   return unwrapData(response) ?? [];
@@ -813,7 +817,7 @@ export async function getItemNewsList(
   const pageIndex = Math.max(page - 1, 0);
   const sort = sortValue === "popular" ? "popular" : "created_at";
   const response = await fetchFromBackend<ListResponse<EntityRecord[]>>(
-    `/item/news/${itemId}`,
+    `/item/news/${encodeURIComponent(itemId)}`,
     {
       method: "POST",
       body: JSON.stringify({
@@ -875,7 +879,7 @@ export async function getItemsByIds(ids: string[]) {
 
 export async function getSiteCategories(siteId: string) {
   const response = await fetchFromBackend<ApiEnvelope<EntityRecord[]> | EntityRecord[]>(
-    `/site/categories/${siteId}`,
+    `/site/categories/${encodeURIComponent(siteId)}`,
   );
 
   return unwrapData(response) ?? [];
@@ -1074,7 +1078,7 @@ export async function getEventsByRange(start: string, end: string) {
 
 export async function getEventDetail(id: string) {
   const response = await fetchFromBackend<ApiEnvelope<EntityRecord> | EntityRecord>(
-    `/event/detail/${id}`,
+    `/event/detail/${encodeURIComponent(id)}`,
   );
 
   return unwrapData(response);
@@ -1082,7 +1086,7 @@ export async function getEventDetail(id: string) {
 
 export async function getUserDetail(id: string) {
   const response = await fetchFromBackend<ApiEnvelope<EntityRecord> | EntityRecord>(
-    `/user/detail/${id}`,
+    `/user/detail/${encodeURIComponent(id)}`,
   );
 
   return unwrapData(response);
@@ -1090,7 +1094,7 @@ export async function getUserDetail(id: string) {
 
 export async function getUserDetailOrThrow(id: string) {
   const response = await fetchFromBackendStrict<ApiEnvelope<EntityRecord> | EntityRecord>(
-    `/user/detail/${id}`,
+    `/user/detail/${encodeURIComponent(id)}`,
   );
 
   return unwrapData(response);
@@ -1098,7 +1102,7 @@ export async function getUserDetailOrThrow(id: string) {
 
 export async function getUserStats(id: string) {
   const response = await fetchFromBackend<ApiEnvelope<StatsRecord> | StatsRecord>(
-    `/user/stats/${id}`,
+    `/user/stats/${encodeURIComponent(id)}`,
   );
 
   return unwrapData(response);
@@ -1131,7 +1135,7 @@ export async function getPopularEntities(kind: EntityKind) {
 
 export async function getEntityDetail(kind: EntityKind, id: string, trackView = true) {
   const response = await fetchFromBackend<EntityRecord | ApiEnvelope<EntityRecord>>(
-    `/${kind}/detail/${id}${trackView ? "" : "?trackView=false"}`,
+    `/${kind}/detail/${encodeURIComponent(id)}${trackView ? "" : "?trackView=false"}`,
   );
 
   return unwrapData(response);

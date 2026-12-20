@@ -8,8 +8,12 @@ describe("auth-redirect", () => {
     expect(sanitizeRedirectPath("https://evil.example.com")).toBe("/home");
     expect(sanitizeRedirectPath("//evil.example.com")).toBe("/home");
     expect(sanitizeRedirectPath("/\\evil")).toBe("/home");
+    expect(sanitizeRedirectPath("/news\\evil")).toBe("/home");
+    expect(sanitizeRedirectPath("/\u0000evil")).toBe("/home");
+    expect(sanitizeRedirectPath("/news\r\nSet-Cookie: a=b")).toBe("/home");
     expect(sanitizeRedirectPath("/login")).toBe("/home");
     expect(sanitizeRedirectPath("/login?redirect=/news-list")).toBe("/home");
+    expect(sanitizeRedirectPath("/login#section")).toBe("/home");
     expect(sanitizeRedirectPath("/logout")).toBe("/home");
     expect(sanitizeRedirectPath("/verify")).toBe("/home");
   });

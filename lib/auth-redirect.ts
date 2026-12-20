@@ -1,4 +1,6 @@
 const AUTH_EXCLUDED_PREFIXES = ["/login", "/logout", "/verify", "/verify-email-notice"];
+const CONTROL_OR_BACKSLASH_PATTERN = /[\u0000-\u001F\u007F\\]/;
+const SENTINEL_ORIGIN = "https://stingymouse.invalid";
 
 export function sanitizeRedirectPath(raw: string | null | undefined, fallback = "/home") {
   if (!raw || typeof raw !== "string") {
@@ -6,15 +8,36 @@ export function sanitizeRedirectPath(raw: string | null | undefined, fallback = 
   }
 
   const trimmed = raw.trim();
-  if (!trimmed.startsWith("/") || trimmed.startsWith("//") || trimmed.startsWith("/\\")) {
+  if (
+    !trimmed.startsWith("/") ||
+    trimmed.startsWith("//") ||
+    CONTROL_OR_BACKSLASH_PATTERN.test(trimmed)
+  ) {
     return fallback;
   }
 
-  if (AUTH_EXCLUDED_PREFIXES.some((prefix) => trimmed === prefix || trimmed.startsWith(`${prefix}/`) || trimmed.startsWith(`${prefix}?`))) {
+  let parsed: URL;
+  try {
+    parsed = new URL(trimmed, SENTINEL_ORIGIN);
+  } catch {
     return fallback;
   }
 
-  return trimmed;
+  if (parsed.origin !== SENTINEL_ORIGIN || !parsed.pathname.startsWith("/")) {
+    return fallback;
+  }
+
+  if (
+    AUTH_EXCLUDED_PREFIXES.some(
+      (prefix) =>
+        parsed.pathname === prefix ||
+        parsed.pathname.startsWith(`${prefix}/`),
+    )
+  ) {
+    return fallback;
+  }
+
+  return `${parsed.pathname}${parsed.search}${parsed.hash}`;
 }
 
 export function buildLoginHref(currentPath?: string | null) {

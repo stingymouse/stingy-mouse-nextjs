@@ -1,5 +1,8 @@
+import { notFound } from "next/navigation";
+
 import { BrandDetailRouteClient } from "./brand-detail-route-client";
 import { getDefaultBrandFamilyId } from "@/components/page/brand/brand-detail-helpers";
+import { isSafeEntityParam } from "@/lib/entity-param";
 import {
   buildEntityKeywordCandidates,
   getBrandCount,
@@ -16,7 +19,14 @@ import {
 } from "@/lib/stingy-mouse-api";
 
 export async function renderBrandDetailRoute(bid: string, rest?: string[]) {
+  if (!isSafeEntityParam(bid)) {
+    notFound();
+  }
+
   const [rawView, rawFamilyId, rawYear] = rest ?? [];
+  if (rawFamilyId && !isSafeEntityParam(rawFamilyId)) {
+    notFound();
+  }
   const currentView =
     rawView === "family"
       ? "family"

@@ -293,7 +293,9 @@ describe("AuthProvider and useAuth", () => {
       await authStateCallback?.(oauthUser);
     });
     expect(fetchBackendWithAuthMock).toHaveBeenNthCalledWith(2, "/user/profile");
-    expect(fetchBackendWithAuthMock).toHaveBeenNthCalledWith(3, "/user/signup");
+    expect(fetchBackendWithAuthMock).toHaveBeenNthCalledWith(3, "/user/signup", {
+      method: "POST",
+    });
     expect(screen.getByTestId("uid")).toHaveTextContent("oauth-1");
     expect(screen.getByTestId("profile")).toHaveTextContent('{"pkey":"u-signup"}');
 

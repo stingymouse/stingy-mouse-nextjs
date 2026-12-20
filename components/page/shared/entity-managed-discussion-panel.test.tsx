@@ -727,14 +727,14 @@ describe("EntityManagedDiscussionPanel & EntityDiscussionThread", () => {
     });
     window.removeEventListener("entity-auto-interest", autoInterestListener);
 
-    // 6. Rate immediately (commitRating) -> calls /rating/rate with rating = 9 (4.5 * 2)
+    // 6. Rate immediately (commitRating) -> calls /rating/rate with rating = 9 (4.5 * 2) without wiping review
     fireEvent.click(screen.getByTestId("rate-4-5"));
     await waitFor(() => {
       expect(fetchBackendWithAuthMock).toHaveBeenCalledWith(
         "/rating/rate",
         expect.objectContaining({
           method: "POST",
-          body: JSON.stringify({ eid: "item-3", rating: 9, review: "" }),
+          body: JSON.stringify({ eid: "item-3", rating: 9 }),
         }),
       );
     });
