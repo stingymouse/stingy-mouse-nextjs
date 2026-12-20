@@ -17,7 +17,6 @@ export const commonEn = {
     clearRecent: "Clear",
     keyboardHint: "↑↓ Navigate · ↵ Open · Esc Close",
     language: "Language",
-    switchLanguage: "Switch language",
     searchPlaceholder: "Search StingyMouse",
     searchGroups: {
       brands: "Brands",

@@ -260,25 +260,27 @@ describe("Shell, home, search, controls, events, and login interactive workflows
     fireEvent.keyDown(window, { key: "/" });
     fireEvent.keyDown(window, { key: "k", ctrlKey: true });
 
-    // The header theme dropdown now offers System alongside Light/Dark
-    fireEvent.click(screen.getByRole("button", { name: "Theme" }));
+    // Theme and language now live under the single user dropdown. Open it,
+    // hover the Theme submenu (antd popup submenus expand on hover, and the
+    // caret icon pads the accessible name), and pick System...
+    fireEvent.click(screen.getByRole("button", { name: "User Panel" }));
+    fireEvent.mouseEnter(await screen.findByRole("menuitem", { name: /Theme/ }));
     const systemItem = await screen.findByRole("menuitem", { name: "System" });
     fireEvent.click(systemItem);
 
-    // The footer language switcher is a dropdown: open it and pick Español.
-    // The header has a same-labelled trigger (hidden below sm in real
-    // browsers), so take the last one — the footer renders after the header.
-    const languageTriggers = screen.getAllByRole("button", { name: "Switch language" });
-    fireEvent.click(languageTriggers[languageTriggers.length - 1]);
+    // ...re-open for Dark...
+    fireEvent.click(screen.getByRole("button", { name: "User Panel" }));
+    fireEvent.mouseEnter(await screen.findByRole("menuitem", { name: /Theme/ }));
+    const darkItem = await screen.findByRole("menuitem", { name: /dark|oscuro/i });
+    fireEvent.click(darkItem);
+    expect(document.documentElement.dataset.theme).toBe("dark");
+
+    // ...and switch to Español through the Language submenu.
+    fireEvent.click(screen.getByRole("button", { name: "User Panel" }));
+    fireEvent.mouseEnter(await screen.findByRole("menuitem", { name: /Language/ }));
     const spanishItem = await screen.findByRole("menuitem", { name: "Español" });
     fireEvent.click(spanishItem);
     expect(refreshMock).toHaveBeenCalled();
-
-    // After the locale switch the footer labels are Spanish; the theme
-    // segmented control still applies dark mode
-    const darkButtons = screen.getAllByRole("button", { name: /oscuro|dark/i });
-    fireEvent.click(darkButtons[darkButtons.length - 1]);
-    expect(document.documentElement.dataset.theme).toBe("dark");
   });
 
   it("validates SearchHeroForm, toggles SearchUpdateToggle, and renders SearchPage results across tabs", () => {
@@ -719,7 +721,9 @@ describe("Shell, home, search, controls, events, and login interactive workflows
         </LocaleProvider>
       </ThemeProvider>,
     );
-    expect(screen.getByText("...")).toBeInTheDocument();
+    // The guest trigger stays visible while the session resolves; the old
+    // "..." text button was replaced by the icon dropdown trigger.
+    expect(screen.getByRole("button", { name: "Open login" })).toBeInTheDocument();
 
     // Exercise chart date UTC regex branches, discussion thread entries, and LogoutPageClient error fallback
     expect(normalizeChartDateValue("2026-01-01 10:00:00Z")).toBe("2026-01-01T10:00:00.000Z");
