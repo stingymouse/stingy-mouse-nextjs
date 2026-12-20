@@ -627,10 +627,10 @@ describe("Shell, home, search, controls, events, and login interactive workflows
     fireEvent.click(crawledSwitch);
     expect(pushMock).toHaveBeenCalledWith("/news-list?includeCrawled=1", { scroll: false });
 
-    // Switch EventListPage to list mode and back to calendar mode
-    fireEvent.click(screen.getByRole("button", { name: /^list$/i }));
+    // EventListPage opens in list mode by default; flip to calendar and back
     expect(screen.getAllByText("Holiday Deal Drop").length).toBeGreaterThanOrEqual(1);
     fireEvent.click(screen.getByRole("button", { name: /^calendar$/i }));
+    fireEvent.click(screen.getByRole("button", { name: /^list$/i }));
   });
 
   it("handles LoginPageClient mode switching, social sign-in, unconfigured warning, and cprofile reset", async () => {
