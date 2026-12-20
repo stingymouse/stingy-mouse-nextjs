@@ -75,8 +75,8 @@ export function UserMenuDropdown({
       ]
     : [{ key: "login", label: messages.login }];
 
-  // antd's selectedKeys does not render a visible mark inside popup
-  // submenus, so the active option gets an explicit bold + check treatment.
+  // Both submenus mark the active option through this explicit treatment so
+  // theme and language always show exactly one consistent indicator.
   const renderChoiceLabel = (
     label: string,
     active: boolean,
@@ -139,7 +139,10 @@ export function UserMenuDropdown({
       menu={{
         items: menuItems,
         onClick: handleMenuClick,
-        selectedKeys: [`theme:${themePreference}`, locale],
+        // No selectedKeys: the active-option styling lives in renderChoiceLabel
+        // (bold + check) for BOTH submenus. Passing selectedKeys made antd draw
+        // its own checkbox for theme items while the locale keys never matched,
+        // leaving the two submenus with inconsistent indicators.
       }}
       trigger={["click"]}
       placement="bottomRight"
