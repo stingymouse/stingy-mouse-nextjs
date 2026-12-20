@@ -3,10 +3,11 @@
 import React from "react";
 import { useRouter } from "next/navigation";
 import { Dropdown, type MenuProps } from "antd";
-import { UserOutlined } from "@ant-design/icons";
+import { CheckOutlined, UserOutlined } from "@ant-design/icons";
 
 import { EntityImage } from "@/components/page/shared/entity-image";
 import { canModerateEntities } from "@/lib/entity-management";
+import { cn } from "@/lib/utils";
 
 type UserMenuDropdownMessages = {
   openUserSettings: string;
@@ -74,13 +75,30 @@ export function UserMenuDropdown({
       ]
     : [{ key: "login", label: messages.login }];
 
+  // antd's selectedKeys does not render a visible mark inside popup
+  // submenus, so the active option gets an explicit bold + check treatment.
+  const renderChoiceLabel = (
+    label: string,
+    active: boolean,
+  ) => (
+    <span
+      className={cn(
+        "flex w-full items-center justify-between gap-4 text-sm",
+        active ? "font-semibold text-[var(--sm-link)]" : undefined,
+      )}
+    >
+      <span>{label}</span>
+      {active ? <CheckOutlined aria-hidden="true" className="text-[10px]" /> : null}
+    </span>
+  );
+
   menuItems.push(
     {
       key: "theme-group",
       label: messages.themeLabel,
       children: themeOptions.map((option) => ({
         key: `theme:${option.key}`,
-        label: option.label,
+        label: renderChoiceLabel(option.label, option.key === themePreference),
       })),
     },
     {
@@ -88,7 +106,7 @@ export function UserMenuDropdown({
       label: messages.languageLabel,
       children: locales.map((entry) => ({
         key: `locale:${entry.value}`,
-        label: entry.label,
+        label: renderChoiceLabel(entry.label, entry.value === locale),
       })),
     },
   );
