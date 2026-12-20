@@ -6,10 +6,12 @@ const {
   pushMock,
   onThemeChangeMock,
   onLocaleChangeMock,
+  capturedMenuMock,
 } = vi.hoisted(() => ({
   pushMock: vi.fn(),
   onThemeChangeMock: vi.fn(),
   onLocaleChangeMock: vi.fn(),
+  capturedMenuMock: vi.fn(),
 }));
 
 vi.mock("next/navigation", () => ({
@@ -31,9 +33,12 @@ vi.mock("antd", () => ({
     menu: {
       items: MockMenuItem[];
       onClick?: (info: { key: string }) => void;
+      selectedKeys?: string[];
     };
     children?: React.ReactNode;
-  }) => (
+  }) => {
+    capturedMenuMock(menu);
+    return (
     <div>
       {children}
       <div data-testid="user-menu">
@@ -67,7 +72,8 @@ vi.mock("antd", () => ({
         )}
       </div>
     </div>
-  ),
+    );
+  },
 }));
 
 import { UserMenuDropdown } from "./user-menu-dropdown";
@@ -159,6 +165,17 @@ describe("UserMenuDropdown", () => {
     expect(
       screen.getByTestId("menu-item-locale:en").querySelector(".anticon-check"),
     ).toBeNull();
+  });
+
+  it("never passes selectedKeys so antd cannot add a second indicator", () => {
+    capturedMenuMock.mockClear();
+    renderMenu({ themePreference: "dark", locale: "es" });
+
+    expect(capturedMenuMock).toHaveBeenCalled();
+    for (const call of capturedMenuMock.mock.calls) {
+      const menu = call[0] as { selectedKeys?: string[] };
+      expect(menu.selectedKeys).toBeUndefined();
+    }
   });
 
   it("shows User Panel and Log out but not Admin for regular members", () => {
