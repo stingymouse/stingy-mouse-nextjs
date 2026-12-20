@@ -221,7 +221,12 @@ export function EntityManagedDiscussionPanel({
   const [commentTotalCount, setCommentTotalCount] = React.useState(0);
   const [reviewTotalCount, setReviewTotalCount] = React.useState(0);
 
+  const commentsRequestSeqRef = React.useRef(0);
+  const reviewsRequestSeqRef = React.useRef(0);
+  const experiencesRequestSeqRef = React.useRef(0);
+
   const loadComments = React.useCallback(async () => {
+    const requestId = ++commentsRequestSeqRef.current;
     setLoadingComments(true);
 
     try {
@@ -235,14 +240,26 @@ export function EntityManagedDiscussionPanel({
         getTotalCount: true,
       });
 
+      if (requestId !== commentsRequestSeqRef.current) {
+        return;
+      }
+
       setComments(response.items);
       setCommentTotalCount(response.totalCount);
+    } catch (error) {
+      if (requestId !== commentsRequestSeqRef.current) {
+        return;
+      }
+      console.error(error);
     } finally {
-      setLoadingComments(false);
+      if (requestId === commentsRequestSeqRef.current) {
+        setLoadingComments(false);
+      }
     }
   }, [entityId]);
 
   const loadReviews = React.useCallback(async () => {
+    const requestId = ++reviewsRequestSeqRef.current;
     setLoadingReviews(true);
 
     try {
@@ -264,6 +281,10 @@ export function EntityManagedDiscussionPanel({
           : Promise.resolve(null),
       ]);
 
+      if (requestId !== reviewsRequestSeqRef.current) {
+        return;
+      }
+
       const nextMyReview = unwrapBackendData(myResponse) ?? null;
       const nextStars = ratingToStars(nextMyReview?.rating);
       setReviews(listResponse.items);
@@ -271,8 +292,15 @@ export function EntityManagedDiscussionPanel({
       setReviewStars(nextStars);
       setSavedReviewStars(nextStars);
       setRatingTouched(false);
+    } catch (error) {
+      if (requestId !== reviewsRequestSeqRef.current) {
+        return;
+      }
+      console.error(error);
     } finally {
-      setLoadingReviews(false);
+      if (requestId === reviewsRequestSeqRef.current) {
+        setLoadingReviews(false);
+      }
     }
   }, [auth.profile, entityId]);
 
@@ -288,11 +316,14 @@ export function EntityManagedDiscussionPanel({
   }, []);
 
   const loadExperiences = React.useCallback(async () => {
+    const requestId = ++experiencesRequestSeqRef.current;
+
     if (!auth.profile || auth.loading) {
       setExperiences((current) =>
         current ? { all: current.all ?? [], self: null } : initialExperiences,
       );
       setSelectedExperienceNames([]);
+      setLoadingExperiences(false);
       return;
     }
 
@@ -302,6 +333,10 @@ export function EntityManagedDiscussionPanel({
       const response = await fetchBackendWithAuth<{ data?: EntityExperienceBundle }>(
         `/experience/eid/${encodeURIComponent(entityId)}`,
       );
+      if (requestId !== experiencesRequestSeqRef.current) {
+        return;
+      }
+
       const nextExperiences = unwrapBackendData(response);
 
       if (!nextExperiences) {
@@ -326,8 +361,15 @@ export function EntityManagedDiscussionPanel({
               .filter((entry): entry is string => Boolean(entry))
           : [],
       );
+    } catch (error) {
+      if (requestId !== experiencesRequestSeqRef.current) {
+        return;
+      }
+      console.error(error);
     } finally {
-      setLoadingExperiences(false);
+      if (requestId === experiencesRequestSeqRef.current) {
+        setLoadingExperiences(false);
+      }
     }
   }, [auth.loading, auth.profile, entityId, initialExperiences]);
 
@@ -336,7 +378,10 @@ export function EntityManagedDiscussionPanel({
       void loadComments();
     }, 0);
 
-    return () => window.clearTimeout(timeoutId);
+    return () => {
+      commentsRequestSeqRef.current += 1;
+      window.clearTimeout(timeoutId);
+    };
   }, [loadComments]);
 
   React.useEffect(() => {
@@ -344,7 +389,10 @@ export function EntityManagedDiscussionPanel({
       void loadReviews();
     }, 0);
 
-    return () => window.clearTimeout(timeoutId);
+    return () => {
+      reviewsRequestSeqRef.current += 1;
+      window.clearTimeout(timeoutId);
+    };
   }, [loadReviews]);
 
   React.useEffect(() => {
@@ -352,7 +400,10 @@ export function EntityManagedDiscussionPanel({
       void loadExperiences();
     }, 0);
 
-    return () => window.clearTimeout(timeoutId);
+    return () => {
+      experiencesRequestSeqRef.current += 1;
+      window.clearTimeout(timeoutId);
+    };
   }, [loadExperiences]);
 
   React.useEffect(() => {

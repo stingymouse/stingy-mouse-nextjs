@@ -108,7 +108,7 @@ export function buildDayEvents(events: EntityRecord[]) {
       return result;
     }
 
-    const key = start.toISOString().slice(0, 10);
+    const key = formatCalendarDayKey(start);
     result[key] = [...(result[key] ?? []), event];
     return result;
   }, {});
@@ -180,12 +180,16 @@ export function readEventRelatedDeals(event: EntityRecord | null): EventRelatedD
 
 export function buildCurrentMonthEvents(events: EntityRecord[], monthDate: Date) {
   const currentMonthStart = startOfMonth(monthDate);
-  const currentMonthEnd = endOfMonth(monthDate);
+  const nextMonthStart = new Date(
+    monthDate.getFullYear(),
+    monthDate.getMonth() + 1,
+    1,
+  );
 
   return events
     .filter((event) => {
       const start = typeof event.start_time === "string" ? new Date(event.start_time) : null;
-      return start && start >= currentMonthStart && start <= currentMonthEnd;
+      return start && start >= currentMonthStart && start < nextMonthStart;
     })
     .sort((left, right) => {
       const leftTime = typeof left.start_time === "string" ? new Date(left.start_time).getTime() : 0;

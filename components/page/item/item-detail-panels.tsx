@@ -17,6 +17,7 @@ import {
   resolveEntityImage,
   resolveEntityTitle,
 } from "@/lib/stingy-mouse-api";
+import { toSafeHttpUrl } from "@/lib/utils";
 
 type ItemResourcesPanelProps = {
   entityId: string;
@@ -222,24 +223,16 @@ export function ItemResourcesPanel({
                   typeof item.title === "string"
                     ? item.title
                     : resolveEntityTitle(item, `Listing ${index + 1}`);
-                const href =
-                  typeof item.itemWebUrl === "string" ? item.itemWebUrl : null;
+                const href = toSafeHttpUrl(item.itemWebUrl);
                 const priceLabel = readRecommendationPriceLabel(item);
-
-                return (
-                  <a
-                    key={href ?? `${titleText}-${index}`}
-                    href={href ?? "#"}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="border border-[#d7e8e8] bg-white text-center transition hover:border-[#b1e7e7] hover:bg-[#fbffff]"
-                    title={titleText}
-                  >
+                const cardBody = (
+                  <>
                     <div className="relative aspect-square overflow-hidden border-b border-[#d7e8e8] bg-slate-50">
                       <EntityImage
                         src={image}
                         alt={titleText}
                         fill
+                        sizes="(min-width: 1280px) 180px, 45vw"
                         unoptimized
                         className="object-cover"
                         fallback={
@@ -252,6 +245,31 @@ export function ItemResourcesPanel({
                         {priceLabel}
                       </p>
                     ) : null}
+                  </>
+                );
+
+                if (!href) {
+                  return (
+                    <div
+                      key={`${titleText}-${index}`}
+                      className="border border-[#d7e8e8] bg-white text-center"
+                      title={titleText}
+                    >
+                      {cardBody}
+                    </div>
+                  );
+                }
+
+                return (
+                  <a
+                    key={href}
+                    href={href}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="border border-[#d7e8e8] bg-white text-center transition hover:border-[#b1e7e7] hover:bg-[#fbffff]"
+                    title={titleText}
+                  >
+                    {cardBody}
                   </a>
                 );
               })}
@@ -356,7 +374,7 @@ export function ItemNewsPanel({
                 <RelatedNewsThumbnail src={image} alt={title} />
 
                 <div className="relative min-w-0">
-                  <h3 className="text-base font-semibold leading-6 text-slate-900">
+                  <h2 className="text-base font-semibold leading-6 text-slate-900">
                     <span
                       className="block break-words overflow-hidden"
                       style={{
@@ -367,7 +385,7 @@ export function ItemNewsPanel({
                     >
                       {title}
                     </span>
-                  </h3>
+                  </h2>
                   <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-[0.8125rem] text-slate-600">
                     {created ? <span>{created}</span> : null}
                     {siteName ? (

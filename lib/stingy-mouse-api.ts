@@ -446,6 +446,7 @@ export function formatDateLabel(value: string | null) {
     month: "short",
     day: "numeric",
     year: "numeric",
+    timeZone: "UTC",
   }).format(date);
 }
 

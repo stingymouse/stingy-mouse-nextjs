@@ -31,6 +31,7 @@ import {
   resolveEntityId,
   resolveEntityImages,
 } from "@/lib/stingy-mouse-api";
+import { toSafeHttpUrl } from "@/lib/utils";
 import {
   readBuyingConditions,
   readNestedName,
@@ -81,8 +82,7 @@ export function NewsDetailPage({
   const price = entity ? formatPrice(entity.price) : null;
   const shipping = entity ? formatPrice(entity.shipping) : null;
   const formalPrice = entity ? formatPrice(entity.formal_price) : null;
-  const link =
-    entity && typeof entity.link === "string" ? entity.link : null;
+  const link = entity ? toSafeHttpUrl(entity.link) : null;
   const { viewCount, commentCount, likeCount, watchings, avgRating, reviewCount } =
     readNewsSocialMetrics(entity);
   const discussionCount = commentCount;
@@ -329,6 +329,7 @@ export function NewsDetailPage({
                   images={images}
                   alt={title}
                   fit="contain"
+                  priority
                   className="h-full"
                   frameClassName="flex min-h-[20rem] items-center justify-center bg-white p-5"
                   imageClassName="max-h-[18rem]"

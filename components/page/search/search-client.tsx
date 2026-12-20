@@ -16,13 +16,11 @@ import { buildLegacySearchPath, buildLegacySearchResultsPath } from "@/lib/legac
 const LEGACY_MOUSE_UPDATE_KEY = "StingyMouse-Get-Mouse-Update";
 
 function readLegacyMouseUpdatePreference() {
-  const storedValue = window.localStorage.getItem(LEGACY_MOUSE_UPDATE_KEY);
-
-  if (!storedValue) {
-    return false;
-  }
-
   try {
+    const storedValue = window.localStorage.getItem(LEGACY_MOUSE_UPDATE_KEY);
+    if (!storedValue) {
+      return false;
+    }
     return JSON.parse(storedValue) === true;
   } catch {
     return false;
@@ -30,7 +28,11 @@ function readLegacyMouseUpdatePreference() {
 }
 
 function writeLegacyMouseUpdatePreference(enabled: boolean) {
-  window.localStorage.setItem(LEGACY_MOUSE_UPDATE_KEY, enabled ? "true" : "false");
+  try {
+    window.localStorage.setItem(LEGACY_MOUSE_UPDATE_KEY, enabled ? "true" : "false");
+  } catch {
+    // Storage unavailable in restricted/private contexts.
+  }
 }
 
 type SearchPreferenceSyncProps = {

@@ -154,6 +154,7 @@ const EMPTY_SNAPSHOT: NotificationSnapshot = {
 
 let snapshot: NotificationSnapshot = EMPTY_SNAPSHOT;
 let loadInFlight: Promise<void> | null = null;
+let notificationEpoch = 0;
 const listeners = new Set<() => void>();
 
 function emitChange(next: NotificationSnapshot) {
@@ -166,6 +167,7 @@ export function getNotificationSnapshot() {
 }
 
 export function resetNotifications() {
+  notificationEpoch += 1;
   loadInFlight = null;
   try {
     if (typeof window !== "undefined") {
@@ -189,6 +191,7 @@ export async function ensureNotificationsLoaded(): Promise<void> {
     return loadInFlight ?? Promise.resolve();
   }
 
+  const requestEpoch = notificationEpoch;
   loadInFlight = (async () => {
     let notifications: NotificationRecord[] = [];
 
@@ -206,6 +209,10 @@ export async function ensureNotificationsLoaded(): Promise<void> {
     } catch {
       // Placeholder backend or outage: behave like "no notifications".
       notifications = [];
+    }
+
+    if (requestEpoch !== notificationEpoch) {
+      return;
     }
 
     emitChange({

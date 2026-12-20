@@ -47,7 +47,8 @@ export default async function MissionPage() {
               width={1400}
               height={900}
               className="h-full w-full object-cover"
-              priority
+              preload
+              fetchPriority="high"
             />
           </div>
         </div>

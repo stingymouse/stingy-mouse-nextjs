@@ -114,6 +114,26 @@ function SectionHeading({ title }: { title: string }) {
   );
 }
 
+export function validateNonNegativeNumber(_: unknown, value: unknown) {
+  if (value === undefined || value === null || String(value).trim() === "") {
+    return Promise.resolve();
+  }
+  const parsed = Number(value);
+  return Number.isFinite(parsed) && parsed >= 0
+    ? Promise.resolve()
+    : Promise.reject(new Error("Enter a valid non-negative number."));
+}
+
+export function validatePositiveInteger(_: unknown, value: unknown) {
+  if (value === undefined || value === null || String(value).trim() === "") {
+    return Promise.resolve();
+  }
+  const parsed = Number(value);
+  return Number.isInteger(parsed) && parsed >= 1
+    ? Promise.resolve()
+    : Promise.reject(new Error("Enter a whole number of at least 1."));
+}
+
 export function NewsBasicsSection({
   isEditing,
   titleLabel,
@@ -192,7 +212,10 @@ export function NewsBasicsSection({
       <Form.Item
         name="price"
         label={priceLabel}
-        rules={[{ required: true, message: priceRequired }]}
+        rules={[
+          { required: true, message: priceRequired },
+          { validator: validateNonNegativeNumber },
+        ]}
       >
         <Input size="large" prefix="$" inputMode="decimal" />
       </Form.Item>
@@ -209,7 +232,10 @@ export function NewsBasicsSection({
             <Form.Item
               name="bulk_quantity"
               label={bulkQuantityLabel}
-              rules={[{ required: true, message: bulkQuantityRequired }]}
+              rules={[
+                { required: true, message: bulkQuantityRequired },
+                { validator: validatePositiveInteger },
+              ]}
             >
               <Input size="large" inputMode="numeric" />
             </Form.Item>
@@ -220,16 +246,27 @@ export function NewsBasicsSection({
       <Form.Item
         name="shipping"
         label={shippingLabel}
-        rules={[{ required: true, message: shippingRequired }]}
+        rules={[
+          { required: true, message: shippingRequired },
+          { validator: validateNonNegativeNumber },
+        ]}
       >
         <Input size="large" prefix="$" inputMode="decimal" />
       </Form.Item>
 
-      <Form.Item name="formal_price" label={formalPriceLabel}>
+      <Form.Item
+        name="formal_price"
+        label={formalPriceLabel}
+        rules={[{ validator: validateNonNegativeNumber }]}
+      >
         <Input size="large" prefix="$" inputMode="decimal" />
       </Form.Item>
 
-      <Form.Item name="formal_shipping" label={formalShippingLabel}>
+      <Form.Item
+        name="formal_shipping"
+        label={formalShippingLabel}
+        rules={[{ validator: validateNonNegativeNumber }]}
+      >
         <Input size="large" prefix="$" inputMode="decimal" />
       </Form.Item>
     </>

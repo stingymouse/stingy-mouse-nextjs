@@ -25,11 +25,31 @@ export function LocaleProvider({
   children: React.ReactNode;
   initialLocale?: SupportedLocale;
 }) {
+  // Keep hydration identical to SSR; sync client-only storage/browser locale post-mount.
   const [locale, setLocaleState] = React.useState<SupportedLocale>(
-    () => readStoredLocale() ?? readDocumentLocale() ?? initialLocale ?? detectBrowserLocale(),
+    initialLocale ?? DEFAULT_LOCALE,
   );
 
+  /* eslint-disable react-hooks/set-state-in-effect --
+     One-time post-mount sync of client-only sources (localStorage, navigator)
+     into state so hydration matches the server-rendered tree. */
   React.useEffect(() => {
+    const clientLocale =
+      readStoredLocale() ??
+      readDocumentLocale() ??
+      initialLocale ??
+      detectBrowserLocale();
+    setLocaleState((current) => (current === clientLocale ? current : clientLocale));
+  }, [initialLocale]);
+  /* eslint-enable react-hooks/set-state-in-effect */
+
+  const hasPersistedRef = React.useRef(false);
+  React.useEffect(() => {
+    if (!hasPersistedRef.current) {
+      hasPersistedRef.current = true;
+      return;
+    }
+
     persistLocale(locale);
   }, [locale]);
 

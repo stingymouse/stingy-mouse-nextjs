@@ -15,7 +15,7 @@ import { useAuth } from "@/components/providers/auth-provider";
 import { useLocale } from "@/components/providers/locale-provider";
 import { getCommonMessages } from "@/i18n/get-common-messages";
 import { sanitizeRedirectPath } from "@/lib/auth-redirect";
-import { resolveAuthErrorMessage } from "@/lib/auth-error-messages";
+import { resolveAuthErrorCode, resolveAuthErrorMessage } from "@/lib/auth-error-messages";
 
 type Mode = "signin" | "signup" | "reset";
 type SocialProviderName = "google" | "facebook" | "twitter" | "github";
@@ -70,13 +70,21 @@ export function LoginPageClient() {
 
   async function onEmailSignin() {
     await runGuardedSubmit(async () => {
+      let submittedEmail = "";
       try {
         const values = await loginForm.validateFields();
+        submittedEmail = typeof values.email === "string" ? values.email : "";
         setLoading(true);
         setError("");
         await auth.signin(values.email, values.password);
         router.replace(redirectTarget);
       } catch (error) {
+        if (resolveAuthErrorCode(error) === "auth/email-not-verified") {
+          router.push(
+            `/verify-email-notice?email=${encodeURIComponent(submittedEmail)}`,
+          );
+          return;
+        }
         const resolvedMessage = resolveAuthErrorMessage(error, messages);
         if (resolvedMessage) {
           setError(resolvedMessage);

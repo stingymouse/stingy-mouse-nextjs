@@ -11,13 +11,10 @@ import {
   readString,
 } from "@/components/page/shared/entity-detail-format";
 import { EntityRecord } from "@/lib/stingy-mouse-api";
+import { normalizeHttpHref } from "@/lib/utils";
 
 export function getHref(url: string | null) {
-  if (!url) {
-    return null;
-  }
-
-  return /^https?:\/\//i.test(url) ? url : `https://${url}`;
+  return normalizeHttpHref(url);
 }
 
 export function buildBrandReferenceHrefs(entity: EntityRecord | null, title: string) {

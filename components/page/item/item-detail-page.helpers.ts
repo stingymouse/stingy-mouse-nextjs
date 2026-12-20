@@ -8,6 +8,7 @@ import {
   formatDateLabel,
   resolveEntityId,
 } from "@/lib/stingy-mouse-api";
+import { toSafeHttpUrl } from "@/lib/utils";
 
 export function readNestedEntity(entity: EntityRecord | null, key: string) {
   if (!entity) {
@@ -29,15 +30,27 @@ export function parseResourceLinks(value: unknown) {
       return [];
     }
 
-    return parsed.filter(
-      (item): item is { title: string; link: string } =>
-        typeof item === "object" &&
-        item !== null &&
-        "title" in item &&
-        typeof item.title === "string" &&
-        "link" in item &&
-        typeof item.link === "string",
-    );
+    return parsed
+      .map((item) => {
+        if (
+          typeof item !== "object" ||
+          item === null ||
+          !("title" in item) ||
+          typeof item.title !== "string" ||
+          !("link" in item)
+        ) {
+          return null;
+        }
+        const safeLink = toSafeHttpUrl(item.link);
+        if (!safeLink) {
+          return null;
+        }
+        return {
+          title: item.title,
+          link: safeLink,
+        };
+      })
+      .filter((item): item is { title: string; link: string } => Boolean(item));
   } catch {
     return [];
   }

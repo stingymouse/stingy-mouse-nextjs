@@ -1,10 +1,11 @@
 "use client";
 
-import Link from "next/link";
 import { App as AntdApp, Button, Form, Input, Result, Spin, type UploadFile } from "antd";
 import React from "react";
 
 import { BrandDetailPage } from "@/components/page/brand/brand-detail-page";
+import { buildCurrentPageLink } from "@/components/page/request/request-page-client.helpers";
+import { AppButtonLink } from "@/components/page/shared/app-button-link";
 import { EntityImageAssociationField } from "@/components/page/shared/entity-image-association-field";
 import {
   DraftItemFamily,
@@ -69,14 +70,6 @@ function extractSubmittedId(payload: unknown) {
 
 function sanitizeString(value: unknown) {
   return typeof value === "string" ? value.trim() : "";
-}
-
-function buildCurrentPageLink(label: string) {
-  if (typeof window === "undefined") {
-    return label;
-  }
-
-  return `[${label}](${window.location.href})`;
 }
 
 function buildPreviewBrandEntity({
@@ -313,12 +306,14 @@ export function BrandSavePageClient({
 
   const resetForAnother = React.useCallback(() => {
     setCurrentStep(0);
-    setSubmittedId(null);
     setPreviewValues(null);
-    setMediaFiles([]);
-    setDraftFamilies([]);
-    form.resetFields();
-  }, [form]);
+    if (!isEditing) {
+      setSubmittedId(null);
+      setMediaFiles([]);
+      setDraftFamilies([]);
+      form.resetFields();
+    }
+  }, [form, isEditing]);
 
   const formDisabled = !auth.profile || auth.loading || submitting;
   const currentValues = previewValues ?? form.getFieldsValue(true);
@@ -373,9 +368,13 @@ export function BrandSavePageClient({
                     {isEditing ? "Edit again" : requestMode ? "Submit another request" : "Create another"}
                   </Button>,
                   !requestMode && submittedId ? (
-                    <Link key="view" href={`/brand-detail/${encodeURIComponent(submittedId)}`}>
-                      <Button onClick={onViewBrand}>View brand</Button>
-                    </Link>
+                    <AppButtonLink
+                      key="view"
+                      href={`/brand-detail/${encodeURIComponent(submittedId)}`}
+                      onClick={onViewBrand}
+                    >
+                      View brand
+                    </AppButtonLink>
                   ) : null,
                 ]}
               />

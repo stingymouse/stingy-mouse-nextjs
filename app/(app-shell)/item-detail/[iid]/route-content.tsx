@@ -47,20 +47,28 @@ export async function renderItemDetailRoute(
   const sort = readString(searchParams.sort) === "popular" ? "popular" : "created_at";
   const includeCrawled = readString(searchParams.includeCrawled) === "1";
 
-  // Always track view regardless of which tab is being viewed
-  const entity = await getEntityDetail("item", iid, true);
+  // Start iid-only fetches in parallel with entity detail
+  const entityPromise = getEntityDetail("item", iid, true);
+  const experiencesPromise =
+    currentView === "overview" || currentView === "discussion"
+      ? getEntityExperiences(iid)
+      : Promise.resolve(null as EntityExperienceBundle | null);
+  const newsListPromise =
+    currentView === "news"
+      ? getItemNewsList(iid, currentNewsPage, sort, includeCrawled)
+      : Promise.resolve(null);
+
+  const entity = await entityPromise;
 
   const [analytics, recommendations, experiences, newsList] = await Promise.all([
     currentView === "analytics"
       ? getItemAnalyticsBundle(entity, iid)
       : Promise.resolve(emptyAnalytics),
-    buildItemRecommendations(entity),
-    currentView === "overview" || currentView === "discussion"
-      ? getEntityExperiences(iid)
-      : Promise.resolve(null as EntityExperienceBundle | null),
-    currentView === "news"
-      ? getItemNewsList(iid, currentNewsPage, sort, includeCrawled)
-      : Promise.resolve(null),
+    currentView === "resources"
+      ? buildItemRecommendations(entity)
+      : Promise.resolve([]),
+    experiencesPromise,
+    newsListPromise,
   ]);
 
   return (

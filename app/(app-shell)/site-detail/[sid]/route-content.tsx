@@ -15,7 +15,6 @@ import {
   getSiteNewsList,
   getSiteRatingRecords,
   getSiteRatingStats,
-  getSiteRecentNews,
   resolveEntityId,
 } from "@/lib/stingy-mouse-api";
 
@@ -47,13 +46,34 @@ export async function renderSiteDetailRoute(
   const sort = readString(searchParams.sort) === "popular" ? "popular" : "created_at";
   const includeCrawled = readString(searchParams.includeCrawled) === "1";
   const selectedCategoryId = readString(searchParams.cid) ?? null;
-  // Always track view regardless of which tab is being viewed
-  const entity = await getEntityDetail("site", sid, true);
+  // Start independent sid-only fetches in parallel with entity detail
+  const entityPromise = getEntityDetail("site", sid, true);
+  const statsPromise =
+    currentView === "analytics" ? getSiteRatingStats(sid) : Promise.resolve(null);
+  const newsListPromise =
+    currentView === "news"
+      ? getSiteNewsList(sid, currentNewsPage, sort, includeCrawled)
+      : Promise.resolve(null);
+  const experiencesPromise =
+    currentView === "discussion"
+      ? getEntityExperiences(sid)
+      : Promise.resolve(null);
+  const countDataPromise =
+    currentView === "analytics" ? getSiteCount(sid) : Promise.resolve(null);
+  const ratingRecordsPromise =
+    currentView === "analytics" ? getSiteRatingRecords(sid) : Promise.resolve([]);
+  const categoriesPromise =
+    currentView === "categories" ? getSiteCategories(sid) : Promise.resolve([]);
+  const scoreGroupPromise =
+    currentView === "analytics" ? getRatingScoreGroup(sid) : Promise.resolve(null);
+  const analyticsExperiencesPromise =
+    currentView === "analytics" ? getEntityExperiences(sid) : Promise.resolve(null);
+
+  const entity = await entityPromise;
   const keywordCandidates = buildEntityKeywordCandidates(entity);
 
   const [
     stats,
-    recentNews,
     newsList,
     experiences,
     countData,
@@ -64,21 +84,14 @@ export async function renderSiteDetailRoute(
     trendData,
     keywordNews,
   ] = await Promise.all([
-    getSiteRatingStats(sid),
-    getSiteRecentNews(sid),
-    currentView === "news"
-      ? getSiteNewsList(sid, currentNewsPage, sort, includeCrawled)
-      : Promise.resolve(null),
-    currentView === "discussion"
-      ? getEntityExperiences(sid)
-      : Promise.resolve(null),
-    currentView === "analytics" ? getSiteCount(sid) : Promise.resolve(null),
-    currentView === "analytics"
-      ? getSiteRatingRecords(sid)
-      : Promise.resolve([]),
-    currentView === "categories" ? getSiteCategories(sid) : Promise.resolve([]),
-    currentView === "analytics" ? getRatingScoreGroup(sid) : Promise.resolve(null),
-    currentView === "analytics" ? getEntityExperiences(sid) : Promise.resolve(null),
+    statsPromise,
+    newsListPromise,
+    experiencesPromise,
+    countDataPromise,
+    ratingRecordsPromise,
+    categoriesPromise,
+    scoreGroupPromise,
+    analyticsExperiencesPromise,
     keywordCandidates.length
       ? getKeywordTrendByCandidates(keywordCandidates)
       : Promise.resolve(null),
@@ -111,7 +124,7 @@ export async function renderSiteDetailRoute(
       entityId={sid}
       initialEntity={entity}
       initialStats={stats}
-      initialRecentNews={recentNews}
+      initialRecentNews={[]}
       currentView={currentView}
       currentNewsPage={currentNewsPage}
       initialNewsList={newsList}

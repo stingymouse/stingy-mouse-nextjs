@@ -4,19 +4,7 @@
 
 import React from "react";
 
-function getMouseIconPath(value: number, index: number) {
-  const slot = index + 1;
-
-  if (value <= index + 0.2) {
-    return `/assets/theme-mouse/score/a${slot}.svg`;
-  }
-
-  if (value <= index + 0.8) {
-    return `/assets/theme-mouse/score/b${slot}.svg`;
-  }
-
-  return `/assets/theme-mouse/score/c${slot}.svg`;
-}
+import { getMouseIconPath } from "@/components/page/shared/mouse-rating-display";
 
 type MouseRatingInputProps = {
   value: number;
@@ -36,6 +24,10 @@ export function MouseRatingInput({
 
   const resolveValueFromPointer = React.useCallback(
     (event: React.MouseEvent<HTMLButtonElement>, index: number) => {
+      // Keyboard activation (Enter/Space) fires click with detail === 0.
+      if (event.detail === 0) {
+        return index + 1;
+      }
       const bounds = event.currentTarget.getBoundingClientRect();
       const offset = event.clientX - bounds.left;
       return offset < bounds.width / 2 ? index + 0.5 : index + 1;
@@ -43,8 +35,25 @@ export function MouseRatingInput({
     [],
   );
 
+  const handleKeyDown = React.useCallback(
+    (event: React.KeyboardEvent<HTMLButtonElement>) => {
+      if (disabled) {
+        return;
+      }
+      if (event.key === "ArrowRight" || event.key === "ArrowUp") {
+        event.preventDefault();
+        onChange(Math.min(5, Math.round((value + 0.5) * 2) / 2));
+      } else if (event.key === "ArrowLeft" || event.key === "ArrowDown") {
+        event.preventDefault();
+        onChange(Math.max(0.5, Math.round((value - 0.5) * 2) / 2));
+      }
+    },
+    [disabled, onChange, value],
+  );
+
   return (
     <div
+      role="group"
       data-component="MouseRatingInput"
       className={["inline-flex items-center gap-1", className].filter(Boolean).join(" ")}
       onMouseLeave={() => setHoverValue(null)}
@@ -66,6 +75,7 @@ export function MouseRatingInput({
               onChange(resolveValueFromPointer(event, index));
             }
           }}
+          onKeyDown={handleKeyDown}
           aria-label={`Set rating to ${index + 1}`}
         >
           <img

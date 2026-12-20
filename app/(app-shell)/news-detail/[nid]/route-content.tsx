@@ -24,16 +24,20 @@ export async function renderNewsDetailRoute(nid: string, rawView: string | undef
 
   const currentView =
     rawView === "discussion" || rawView === "analytics" ? rawView : "overview";
-  // Always track view regardless of which tab is being viewed
-  const entity = await getNewsDetail(nid, true);
+  // Start experiences fetch in parallel with entity detail (Discussion renders on overview too)
+  const entityPromise = getNewsDetail(nid, true);
+  const experiencesPromise =
+    currentView === "overview" || currentView === "discussion"
+      ? getEntityExperiences(nid)
+      : Promise.resolve(null as EntityExperienceBundle | null);
+
+  const entity = await entityPromise;
 
   const [analytics, experiences] = await Promise.all([
     currentView === "analytics"
       ? getNewsAnalyticsBundle(entity)
       : Promise.resolve(emptyAnalytics),
-    currentView === "discussion"
-      ? getEntityExperiences(nid)
-      : Promise.resolve(null as EntityExperienceBundle | null),
+    experiencesPromise,
   ]);
 
   return (

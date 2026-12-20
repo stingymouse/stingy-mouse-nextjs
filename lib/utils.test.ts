@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { cn } from "./utils";
+import { cn, normalizeHttpHref, toSafeHttpUrl } from "./utils";
 
 describe("cn", () => {
   it("merges class names", () => {
@@ -33,5 +33,38 @@ describe("cn", () => {
     expect(cn("bg-red-500", "bg-blue-500")).toBe("bg-blue-500");
     expect(cn("mt-2", "mt-4")).toBe("mt-4");
     expect(cn("rounded-sm", "rounded-lg")).toBe("rounded-lg");
+  });
+});
+
+describe("toSafeHttpUrl", () => {
+  it("accepts valid http and https URLs", () => {
+    expect(toSafeHttpUrl("https://example.com/deal")).toBe("https://example.com/deal");
+    expect(toSafeHttpUrl("  http://example.com:8080/path?a=1  ")).toBe(
+      "http://example.com:8080/path?a=1",
+    );
+  });
+
+  it("rejects non-http protocols, empty strings, and malformed values", () => {
+    expect(toSafeHttpUrl("javascript:alert(1)")).toBeNull();
+    expect(toSafeHttpUrl("data:text/html,<script>alert(1)</script>")).toBeNull();
+    expect(toSafeHttpUrl("vbscript:msgbox(1)")).toBeNull();
+    expect(toSafeHttpUrl("ftp://files.example.com")).toBeNull();
+    expect(toSafeHttpUrl("not a url")).toBeNull();
+    expect(toSafeHttpUrl("   ")).toBeNull();
+    expect(toSafeHttpUrl(null)).toBeNull();
+    expect(toSafeHttpUrl(123)).toBeNull();
+  });
+});
+
+describe("normalizeHttpHref", () => {
+  it("normalizes bare domains and protocol-relative URLs while blocking unsafe schemes", () => {
+    expect(normalizeHttpHref("example.com")).toBe("https://example.com");
+    expect(normalizeHttpHref("//cdn.example.com/shop")).toBe("https://cdn.example.com/shop");
+    expect(normalizeHttpHref("http://shop.example.com")).toBe("http://shop.example.com");
+    expect(normalizeHttpHref("https://shop.example.com")).toBe("https://shop.example.com");
+    expect(normalizeHttpHref("javascript:alert(1)")).toBeNull();
+    expect(normalizeHttpHref("data:text/html,hi")).toBeNull();
+    expect(normalizeHttpHref("   ")).toBeNull();
+    expect(normalizeHttpHref(undefined)).toBeNull();
   });
 });

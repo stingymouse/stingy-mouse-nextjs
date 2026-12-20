@@ -1,5 +1,6 @@
 "use client";
 
+import { asRecord } from "@/lib/entity-management";
 import { getFirebaseAuth } from "@/lib/firebase-client";
 import { startGlobalLoading, stopGlobalLoading } from "@/lib/global-loading-events";
 
@@ -51,10 +52,6 @@ async function fetchJsonWithAuth<T>(
 }
 
 type BackendErrorPayload = Record<string, unknown> | string | null;
-
-function asRecord(value: unknown): Record<string, unknown> | null {
-  return typeof value === "object" && value ? (value as Record<string, unknown>) : null;
-}
 
 function readTrimmedString(value: unknown) {
   return typeof value === "string" && value.trim() ? value.trim() : null;

@@ -93,7 +93,10 @@ export function SiteNotificationPanel({
     [form],
   );
 
+  const loadSeqRef = React.useRef(0);
+
   const loadNotification = React.useEffectEvent(async () => {
+    const requestId = ++loadSeqRef.current;
     setLoading(true);
     try {
       const response = await fetchBackendWithAuth<{ data?: EntityRecord }>(
@@ -103,16 +106,24 @@ export function SiteNotificationPanel({
           body: JSON.stringify({ site: siteId }),
         },
       );
+      if (requestId !== loadSeqRef.current) {
+        return;
+      }
       const record = unwrapBackendData(response);
       setNotificationRecord(record);
       applyRecordToForm(record);
     } catch (error) {
+      if (requestId !== loadSeqRef.current) {
+        return;
+      }
       console.error(error);
       message.error(getBackendErrorMessage(error, messages.alertLoadError));
       setNotificationRecord(null);
       applyRecordToForm(null);
     } finally {
-      setLoading(false);
+      if (requestId === loadSeqRef.current) {
+        setLoading(false);
+      }
     }
   });
 
@@ -120,7 +131,10 @@ export function SiteNotificationPanel({
     const timeoutId = window.setTimeout(() => {
       void loadNotification();
     }, 0);
-    return () => window.clearTimeout(timeoutId);
+    return () => {
+      loadSeqRef.current += 1;
+      window.clearTimeout(timeoutId);
+    };
   }, [siteId]);
 
   async function handleSave() {

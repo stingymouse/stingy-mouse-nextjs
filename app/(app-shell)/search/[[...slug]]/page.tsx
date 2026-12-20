@@ -57,40 +57,53 @@ export default async function SearchRoute({ params, searchParams }: Props) {
   const minimumLength = 3;
 
   const normalizedKeyword = (keyword || "").trim();
-  const counts =
-    normalizedKeyword.length >= minimumLength
-      ? await getSearchCounts(normalizedKeyword, includeCrawled)
-      : { news: 0, items: 0, sites: 0, brands: 0 };
+  const hasSearchableKeyword = normalizedKeyword.length >= minimumLength;
 
-  const activeTab =
-    requestedTab ||
-    (counts.news > 0
-      ? "news"
-      : counts.items > 0
-        ? "items"
-        : counts.sites > 0
-          ? "sites"
-          : counts.brands > 0
-            ? "brands"
-            : "news");
+  const fetchTabResults = (targetTab: "news" | "items" | "sites" | "brands") =>
+    Promise.all([
+      targetTab === "news"
+        ? getSearchNewsResults(normalizedKeyword, page, sort, includeCrawled)
+        : Promise.resolve(null),
+      targetTab === "items"
+        ? getSearchItemResults(normalizedKeyword, page)
+        : Promise.resolve(null),
+      targetTab === "sites"
+        ? getSearchSiteResults(normalizedKeyword, page)
+        : Promise.resolve(null),
+      targetTab === "brands"
+        ? getSearchBrandResults(normalizedKeyword, page)
+        : Promise.resolve(null),
+    ]);
 
-  const [newsResults, itemResults, siteResults, brandResults] =
-    normalizedKeyword.length >= minimumLength
-      ? await Promise.all([
-          activeTab === "news"
-            ? getSearchNewsResults(normalizedKeyword, page, sort, includeCrawled)
-            : Promise.resolve(null),
-          activeTab === "items"
-            ? getSearchItemResults(normalizedKeyword, page)
-            : Promise.resolve(null),
-          activeTab === "sites"
-            ? getSearchSiteResults(normalizedKeyword, page)
-            : Promise.resolve(null),
-          activeTab === "brands"
-            ? getSearchBrandResults(normalizedKeyword, page)
-            : Promise.resolve(null),
-        ])
-      : [null, null, null, null];
+  let counts = { news: 0, items: 0, sites: 0, brands: 0 };
+  let activeTab: "news" | "items" | "sites" | "brands" = requestedTab || "news";
+  let newsResults = null;
+  let itemResults = null;
+  let siteResults = null;
+  let brandResults = null;
+
+  if (hasSearchableKeyword && requestedTab) {
+    const [resolvedCounts, resolvedTabResults] = await Promise.all([
+      getSearchCounts(normalizedKeyword, includeCrawled),
+      fetchTabResults(requestedTab),
+    ]);
+    counts = resolvedCounts;
+    [newsResults, itemResults, siteResults, brandResults] = resolvedTabResults;
+  } else if (hasSearchableKeyword) {
+    counts = await getSearchCounts(normalizedKeyword, includeCrawled);
+    activeTab =
+      counts.news > 0
+        ? "news"
+        : counts.items > 0
+          ? "items"
+          : counts.sites > 0
+            ? "sites"
+            : counts.brands > 0
+              ? "brands"
+              : "news";
+    [newsResults, itemResults, siteResults, brandResults] =
+      await fetchTabResults(activeTab);
+  }
 
   return (
     <SearchPage

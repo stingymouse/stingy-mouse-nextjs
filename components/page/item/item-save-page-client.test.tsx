@@ -533,11 +533,9 @@ describe("ItemSavePageClient", () => {
       }),
     );
 
-    expect(screen.getByRole("link", { name: itemMessages.actions.viewItem })).toHaveAttribute(
-      "href",
-      "/item-detail/item-created-1",
-    );
-    fireEvent.click(screen.getByRole("button", { name: itemMessages.actions.viewItem }));
+    const viewItemLink = screen.getByRole("link", { name: itemMessages.actions.viewItem });
+    expect(viewItemLink).toHaveAttribute("href", "/item-detail/item-created-1");
+    fireEvent.click(viewItemLink);
     expect(onViewItem).toHaveBeenCalledTimes(1);
 
     fireEvent.click(screen.getByRole("button", { name: itemMessages.actions.addAnother }));

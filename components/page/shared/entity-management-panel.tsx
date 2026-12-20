@@ -157,12 +157,33 @@ export function EntityManagementPanel({
   const pathname = usePathname();
   const router = useRouter();
   const { message } = AntdApp.useApp();
-  const [editorOpen, setEditorOpen] = React.useState(false);
+  const [editorOpenState, setEditorOpenState] = React.useState<{
+    entityId: string;
+    open: boolean;
+  } | null>(null);
   const [requestOpen, setRequestOpen] = React.useState(false);
   const [submittingRequest, setSubmittingRequest] = React.useState(false);
   const [deleting, setDeleting] = React.useState(false);
   const [updatingPublished, setUpdatingPublished] = React.useState(false);
-  const [publishedOverride, setPublishedOverride] = React.useState<boolean | null>(null);
+  const [publishedOverrideState, setPublishedOverrideState] = React.useState<{
+    entityId: string;
+    published: boolean;
+  } | null>(null);
+  const editorOpen = editorOpenState?.entityId === entityId && editorOpenState.open;
+  const setEditorOpen = React.useCallback(
+    (next: boolean | ((current: boolean) => boolean)) => {
+      setEditorOpenState((current) => {
+        const currentOpen = current?.entityId === entityId && current.open;
+        const resolved = typeof next === "function" ? next(currentOpen) : next;
+        return { entityId, open: resolved };
+      });
+    },
+    [entityId],
+  );
+  const publishedOverride =
+    publishedOverrideState?.entityId === entityId
+      ? publishedOverrideState.published
+      : null;
   const [requestForm] = Form.useForm<RequestFormValues>();
   const [requestDraft, setRequestDraft] = React.useState<RequestFormValues>({
     details: "",
@@ -187,8 +208,12 @@ export function EntityManagementPanel({
       return;
     }
 
+    const escapedTargetId =
+      typeof CSS !== "undefined" && typeof CSS.escape === "function"
+        ? CSS.escape(dimTargetId)
+        : dimTargetId.replaceAll("\\", "\\\\").replaceAll('"', '\\"');
     const targets = Array.from(
-      document.querySelectorAll<HTMLElement>(`[data-edit-dim="${dimTargetId}"]`),
+      document.querySelectorAll<HTMLElement>(`[data-edit-dim="${escapedTargetId}"]`),
     );
 
     for (const target of targets) {
@@ -268,7 +293,7 @@ export function EntityManagementPanel({
         }),
       });
 
-      setPublishedOverride(nextPublished);
+      setPublishedOverrideState({ entityId, published: nextPublished });
       message.success(nextPublished ? `${entityTitle} published.` : `${entityTitle} unpublished.`);
       if (nextPublished) {
         router.refresh();

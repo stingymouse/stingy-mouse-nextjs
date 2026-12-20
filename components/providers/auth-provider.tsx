@@ -72,6 +72,23 @@ async function ensureProfile() {
   return signupResponse?.data ?? null;
 }
 
+function isUnverifiedPasswordUser(user: User | null | undefined) {
+  return Boolean(
+    user &&
+      Array.isArray(user.providerData) &&
+      user.providerData.some((provider) => provider.providerId === "password") &&
+      !user.emailVerified,
+  );
+}
+
+function createEmailNotVerifiedError() {
+  const error = new Error(
+    "Please verify your email address before signing in. We sent you a verification link.",
+  ) as Error & { code: string };
+  error.code = "auth/email-not-verified";
+  return error;
+}
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const configured = isFirebaseConfigured();
   const [user, setUser] = React.useState<AuthUser | null>(null);
@@ -80,6 +97,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = React.useState(configured);
   const authStateEpochRef = React.useRef(0);
   const lastAuthUidRef = React.useRef<string | null>(null);
+  const handlingVerificationFlowRef = React.useRef(false);
 
   const refreshProfile = React.useCallback(async () => {
     const nextProfile = await ensureProfile();
@@ -109,14 +127,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
 
       try {
-        if (
-          firebaseUser.providerData.some(
-            (provider) => provider.providerId === "password",
-          ) &&
-          !firebaseUser.emailVerified
-        ) {
-          await sendEmailVerification(firebaseUser);
-          await signOut(auth);
+        if (isUnverifiedPasswordUser(firebaseUser)) {
+          if (!handlingVerificationFlowRef.current) {
+            await sendEmailVerification(firebaseUser);
+            await signOut(auth);
+          }
           if (epoch !== authStateEpochRef.current) {
             return;
           }
@@ -161,7 +176,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       throw new Error("Firebase is not configured.");
     }
 
-    await signInWithEmailAndPassword(auth, email, password);
+    handlingVerificationFlowRef.current = true;
+    try {
+      const credential = await signInWithEmailAndPassword(auth, email, password);
+      if (isUnverifiedPasswordUser(credential?.user)) {
+        await sendEmailVerification(credential.user);
+        await signOut(auth);
+        throw createEmailNotVerifiedError();
+      }
+    } finally {
+      handlingVerificationFlowRef.current = false;
+    }
   }, []);
 
   const signup = React.useCallback(async (email: string, password: string) => {
@@ -170,9 +195,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       throw new Error("Firebase is not configured.");
     }
 
-    const credential = await createUserWithEmailAndPassword(auth, email, password);
-    await sendEmailVerification(credential.user);
-    await signOut(auth);
+    handlingVerificationFlowRef.current = true;
+    try {
+      const credential = await createUserWithEmailAndPassword(auth, email, password);
+      await sendEmailVerification(credential.user);
+      await signOut(auth);
+    } finally {
+      handlingVerificationFlowRef.current = false;
+    }
   }, []);
 
   const signinWithProvider = React.useCallback(

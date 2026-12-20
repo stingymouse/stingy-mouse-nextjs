@@ -11,6 +11,7 @@ import { EntityImage } from "@/components/page/shared/entity-image";
 import { MarkdownContent } from "@/components/page/shared/markdown-content";
 import { getCommonMessages } from "@/i18n/get-common-messages";
 import type { SupportedLocale } from "@/i18n/locale";
+import { asRecord } from "@/lib/entity-management";
 import {
   EntityKind,
   EntityRecord,
@@ -24,9 +25,11 @@ type ActivityRecord = Record<string, unknown>;
 
 type MessageThread = {
   pkey: string;
-  name?: string;
-  icon?: string;
-  email?: string;
+  name?: string | null;
+  icon?: string | null;
+  lastMessageAt?: string | null;
+  preview?: string | null;
+  unreadCount?: number;
 };
 
 type MessageRecord = {
@@ -65,10 +68,6 @@ type AdminUserRecord = {
   name?: string | null;
   Permission?: Record<string, unknown> | null;
 };
-
-function asRecord(value: unknown): Record<string, unknown> | null {
-  return typeof value === "object" && value ? (value as Record<string, unknown>) : null;
-}
 
 function readString(record: Record<string, unknown> | null, key: string) {
   const value = record?.[key];
@@ -795,14 +794,23 @@ export function SettingsMessagesPanel({
                   ].join(" ")}
                   onClick={() => setSelectedThreadId(item.pkey)}
                 >
-                  <Avatar src={item.icon}>{item.name?.charAt(0)}</Avatar>
-                  <span className="min-w-0">
-                    <span className="block truncate text-sm font-medium text-slate-900">
-                      {item.name ?? item.email ?? settingsMessages.messages.conversationFallback}
+                  <Avatar src={item.icon ?? undefined}>{item.name?.charAt(0)}</Avatar>
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-center justify-between gap-2">
+                      <span className="block truncate text-sm font-medium text-slate-900">
+                        {item.name || settingsMessages.messages.conversationFallback}
+                      </span>
+                      {typeof item.unreadCount === "number" && item.unreadCount > 0 ? (
+                        <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-[#007c83] px-1.5 py-0.5 text-[11px] font-semibold text-white">
+                          {item.unreadCount}
+                        </span>
+                      ) : null}
                     </span>
-                    <span className="block truncate text-sm text-slate-500">
-                      {item.email ?? ""}
-                    </span>
+                    {item.preview ? (
+                      <span className="block truncate text-xs text-slate-500">
+                        {item.preview}
+                      </span>
+                    ) : null}
                   </span>
                 </button>
               ))}
@@ -888,7 +896,7 @@ export function SettingsSignInPrompt({
               width={96}
               height={72}
               className="h-[72px] w-auto"
-              priority
+              preload
             />
           </div>
           <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[var(--sm-link)]">
@@ -1141,6 +1149,7 @@ export function SettingsRequestsPanel({
                       type="text"
                       shape="circle"
                       icon={<CheckOutlined />}
+                      aria-label="Complete request"
                       disabled={String(record.status ?? "").trim().toLowerCase() !== "pending"}
                       loading={requestActionId === record.pkey}
                       onClick={(event) => {
@@ -1173,6 +1182,7 @@ export function SettingsRequestsPanel({
                         danger
                         shape="circle"
                         icon={<CloseOutlined />}
+                        aria-label="Deny request"
                         disabled={String(record.status ?? "").trim().toLowerCase() !== "pending"}
                         loading={requestActionId === record.pkey}
                         onClick={(event) => event.stopPropagation()}

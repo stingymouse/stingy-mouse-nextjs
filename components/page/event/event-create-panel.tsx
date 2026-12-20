@@ -4,6 +4,8 @@ import Link from "next/link";
 import { App as AntdApp, Button, Form, Input, Select, Spin, Switch, type UploadFile } from "antd";
 import React from "react";
 
+import { buildCurrentPageLink } from "@/components/page/request/request-page-client.helpers";
+import { AppButtonLink } from "@/components/page/shared/app-button-link";
 import { EntityImageAssociationField } from "@/components/page/shared/entity-image-association-field";
 import {
   MarkdownEditorPreview,
@@ -301,14 +303,6 @@ function extractSubmittedId(payload: unknown) {
   }
 
   return readString(record, ["pkey", "id"]) ?? readString(asRecord(record.data), ["pkey", "id"]);
-}
-
-function buildCurrentPageLink(label: string) {
-  if (typeof window === "undefined") {
-    return label;
-  }
-
-  return `[${label}](${window.location.href})`;
 }
 
 export function EventCreatePanel({
@@ -879,9 +873,12 @@ export function EventCreatePanel({
               <div>{footerAction}</div>
               <div className="flex flex-wrap justify-end gap-3">
                 {!requestMode && submittedId ? (
-                  <Link href={`/event-list/view/${encodeURIComponent(submittedId)}`}>
-                    <Button size="large">View event</Button>
-                  </Link>
+                  <AppButtonLink
+                    href={`/event-list/view/${encodeURIComponent(submittedId)}`}
+                    size="large"
+                  >
+                    View event
+                  </AppButtonLink>
                 ) : null}
                 <Button
                   type="primary"

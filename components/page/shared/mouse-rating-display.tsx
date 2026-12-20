@@ -7,7 +7,7 @@ type MouseRatingDisplayProps = {
   className?: string;
 };
 
-function getMouseIconPath(value: number, index: number) {
+export function getMouseIconPath(value: number, index: number) {
   const slot = index + 1;
 
   if (value <= index + 0.2) {
@@ -77,7 +77,11 @@ export function MouseRatingDisplay({
       data-component="MouseRatingDisplay"
       className={["inline-flex items-center gap-2", className].filter(Boolean).join(" ")}
     >
-      <div className="flex items-center gap-0.5" aria-label={`${normalizedValue.toFixed(2)} out of 5`}>
+      <div
+        role="img"
+        className="flex items-center gap-0.5"
+        aria-label={`${normalizedValue.toFixed(2)} out of 5`}
+      >
         {Array.from({ length: 5 }).map((_, index) => (
           <img
             key={index}

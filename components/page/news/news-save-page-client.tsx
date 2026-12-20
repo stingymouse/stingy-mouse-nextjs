@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import {
   App as AntdApp,
   Button,
@@ -12,6 +11,7 @@ import {
 import React from "react";
 
 import { NewsDetailPage } from "@/components/page/news/news-detail-page";
+import { AppButtonLink } from "@/components/page/shared/app-button-link";
 import {
   NewsAssociationsSection,
   NewsBasicsSection,
@@ -38,7 +38,7 @@ import {
   toRemoteUploadFile,
   uploadManagedImages,
 } from "@/lib/entity-image-files";
-import { canEditEntity } from "@/lib/entity-management";
+import { asRecord, canEditEntity } from "@/lib/entity-management";
 import { EntityRecord, resolveEntityId } from "@/lib/stingy-mouse-api";
 
 type NewsSavePageClientProps = {
@@ -95,10 +95,6 @@ type NewsFormValues = {
 
 function sanitizeString(value: unknown) {
   return typeof value === "string" ? value.trim() : "";
-}
-
-function asRecord(value: unknown): Record<string, unknown> | null {
-  return typeof value === "object" && value ? (value as Record<string, unknown>) : null;
 }
 
 function readString(record: Record<string, unknown> | null, keys: string[]) {
@@ -439,68 +435,6 @@ export function NewsSavePageClient({
   }, [form]);
 
   React.useEffect(() => {
-    if (isEditing || !initialDraft) {
-      return;
-    }
-
-    let cancelled = false;
-
-    const loadDraft = async () => {
-      try {
-        if (initialDraft.site) {
-          await seedEntitySelection("site", initialDraft.site);
-        }
-        if (initialDraft.item) {
-          await seedEntitySelection("item", initialDraft.item);
-        }
-        if (initialDraft.event) {
-          await seedEntitySelection("event", initialDraft.event);
-        }
-
-        if (cancelled) {
-          return;
-        }
-
-        setMediaFiles(
-          (initialDraft.images ?? []).map((url, index) => toRemoteUploadFile(url, index)),
-        );
-        form.setFieldsValue({
-          title: initialDraft.title ?? "",
-          link: initialDraft.link ?? "",
-          price: initialDraft.price ?? "",
-          shipping: initialDraft.shipping ?? "",
-          formal_price: initialDraft.formal_price,
-          formal_shipping: initialDraft.formal_shipping,
-          rating: initialDraft.rating ?? 4,
-          condition: initialDraft.condition,
-          buying_condition: initialDraft.buying_condition ?? [],
-          YMMV: initialDraft.YMMV ?? false,
-          bulk_deal: initialDraft.bulk_deal ?? false,
-          bulk_quantity: initialDraft.bulk_quantity ?? "",
-          timed: initialDraft.timed ?? false,
-          start_time: initialDraft.start_time,
-          end_time: initialDraft.end_time,
-          site: initialDraft.site,
-          item: initialDraft.item,
-          event: initialDraft.event,
-          incentive_amount: initialDraft.incentive_amount ?? "0",
-          incentive_info: initialDraft.incentive_info ?? "",
-          description: initialDraft.description ?? "",
-        });
-        setLoading(false);
-      } catch (error) {
-        console.error(error);
-      }
-    };
-
-    void loadDraft();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [form, initialDraft, isEditing, seedEntitySelection]);
-
-  React.useEffect(() => {
     let cancelled = false;
     const searchTimers = searchTimersRef.current;
 
@@ -537,6 +471,10 @@ export function NewsSavePageClient({
             })),
         );
 
+        const defaultCondition = conditions.find(
+          (record) => record.name?.trim().toLowerCase() === "new",
+        );
+
         if (isEditing && initialId) {
           const detailResponse = await fetchBackendWithAuth<{ data?: OptionRecord }>(
             `/news/detail/${encodeURIComponent(initialId)}?trackView=false`,
@@ -545,6 +483,10 @@ export function NewsSavePageClient({
 
           if (!detail) {
             throw new Error(messages.loadError);
+          }
+
+          if (cancelled) {
+            return;
           }
 
           setLoadedEntity(detail);
@@ -601,19 +543,61 @@ export function NewsSavePageClient({
               readString(detail, ["incentive_info", "incentiveInfo"]) ?? "",
             description: readString(detail, ["description"]) ?? "",
           });
-        } else if (initialId && (initialType === "site" || initialType === "item" || initialType === "event")) {
-          await seedEntitySelection(initialType, initialId);
-        }
+        } else if (initialDraft) {
+          if (initialDraft.site) {
+            await seedEntitySelection("site", initialDraft.site);
+          }
+          if (initialDraft.item) {
+            await seedEntitySelection("item", initialDraft.item);
+          }
+          if (initialDraft.event) {
+            await seedEntitySelection("event", initialDraft.event);
+          }
 
-        const defaultCondition = conditions.find(
-          (record) => record.name?.trim().toLowerCase() === "new",
-        );
-        if (!isEditing && defaultCondition?.pkey) {
-          form.setFieldValue("condition", defaultCondition.pkey);
+          if (cancelled) {
+            return;
+          }
+
+          setMediaFiles(
+            (initialDraft.images ?? []).map((url, index) => toRemoteUploadFile(url, index)),
+          );
+          form.setFieldsValue({
+            title: initialDraft.title ?? "",
+            link: initialDraft.link ?? "",
+            price: initialDraft.price ?? "",
+            shipping: initialDraft.shipping ?? "",
+            formal_price: initialDraft.formal_price,
+            formal_shipping: initialDraft.formal_shipping,
+            rating: initialDraft.rating ?? 4,
+            condition: initialDraft.condition ?? defaultCondition?.pkey,
+            buying_condition: initialDraft.buying_condition ?? [],
+            YMMV: initialDraft.YMMV ?? false,
+            bulk_deal: initialDraft.bulk_deal ?? false,
+            bulk_quantity: initialDraft.bulk_quantity ?? "",
+            timed: initialDraft.timed ?? false,
+            start_time: initialDraft.start_time,
+            end_time: initialDraft.end_time,
+            site: initialDraft.site,
+            item: initialDraft.item,
+            event: initialDraft.event,
+            incentive_amount: initialDraft.incentive_amount ?? "0",
+            incentive_info: initialDraft.incentive_info ?? "",
+            description: initialDraft.description ?? "",
+          });
+        } else {
+          if (initialId && (initialType === "site" || initialType === "item" || initialType === "event")) {
+            await seedEntitySelection(initialType, initialId);
+          }
+
+          if (!cancelled && defaultCondition?.pkey) {
+            form.setFieldValue("condition", defaultCondition.pkey);
+          }
         }
       } catch (error) {
         console.error(error);
-        message.error(messages.loadError);
+        if (!cancelled) {
+          message.error(messages.loadError);
+        }
       } finally {
         if (!cancelled) {
           setLoading(false);
@@ -633,6 +617,7 @@ export function NewsSavePageClient({
     };
   }, [
     form,
+    initialDraft,
     initialId,
     initialType,
     isEditing,
@@ -1008,13 +993,17 @@ export function NewsSavePageClient({
                 {messages.actions.addAnother}
               </Button>,
               submittedNewsId ? (
-                <Link key="view" href={`/news-detail/${encodeURIComponent(submittedNewsId)}`}>
-                  <Button onClick={onViewNews}>{messages.actions.viewNews}</Button>
-                </Link>
+                <AppButtonLink
+                  key="view"
+                  href={`/news-detail/${encodeURIComponent(submittedNewsId)}`}
+                  onClick={onViewNews}
+                >
+                  {messages.actions.viewNews}
+                </AppButtonLink>
               ) : null,
-              <Link key="browse" href="/news-list">
-                <Button>{messages.actions.browseNews}</Button>
-              </Link>,
+              <AppButtonLink key="browse" href="/news-list">
+                {messages.actions.browseNews}
+              </AppButtonLink>,
             ].filter(Boolean)}
           />
         ) : currentStep === 0 ? (
@@ -1117,7 +1106,7 @@ export function NewsSavePageClient({
               footerAction={footerAction}
               showNext
               nextLabel={messages.actions.next}
-              nextDisabled={!auth.profile}
+              nextDisabled={formDisabled}
               onNext={() => void handleNext()}
             />
           </Form>
@@ -1143,7 +1132,7 @@ export function NewsSavePageClient({
               onPrevious={() => setCurrentStep(0)}
               submitLabel={submitActionLabel ?? (isEditing ? messages.actions.update : messages.actions.submit)}
               submitLoading={submitting}
-              submitDisabled={!auth.profile}
+              submitDisabled={formDisabled}
               onSubmit={() => void handleSubmit()}
             />
           </div>

@@ -116,7 +116,7 @@ export function SiteNewsPanel({
                 <RelatedNewsThumbnail src={image} alt={title} />
 
                 <div className="relative min-w-0">
-                  <h3 className="text-base font-semibold leading-6 text-slate-900">
+                  <h2 className="text-base font-semibold leading-6 text-slate-900">
                     <span
                       className="block break-words overflow-hidden"
                       style={{
@@ -127,7 +127,7 @@ export function SiteNewsPanel({
                     >
                       {title}
                     </span>
-                  </h3>
+                  </h2>
                   <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-[0.8125rem] text-slate-600">
                     {created ? <span>{created}</span> : null}
                     {siteName ? (

@@ -27,34 +27,42 @@ describe("event-list-page helpers", () => {
     expect(days[41]?.toISOString().slice(0, 10)).toBe("2026-06-06");
   });
 
-  it("groups events by start day and ignores invalid dates", () => {
+  it("groups events by local start day and ignores invalid dates", () => {
+    const morning = new Date(2026, 4, 3, 9, 0, 0).toISOString();
+    const lateEvening = new Date(2026, 4, 3, 23, 30, 0).toISOString();
     expect(
       buildDayEvents([
-        { pkey: "event-1", start_time: "2026-05-03T10:00:00.000Z" },
-        { pkey: "event-2", start_time: "2026-05-03T12:00:00.000Z" },
+        { pkey: "event-1", start_time: morning },
+        { pkey: "event-2", start_time: lateEvening },
         { pkey: "event-3", start_time: "invalid" },
       ]),
     ).toEqual({
       "2026-05-03": [
-        { pkey: "event-1", start_time: "2026-05-03T10:00:00.000Z" },
-        { pkey: "event-2", start_time: "2026-05-03T12:00:00.000Z" },
+        { pkey: "event-1", start_time: morning },
+        { pkey: "event-2", start_time: lateEvening },
       ],
     });
   });
 
-  it("filters current-month events and sorts them by start time", () => {
+  it("filters current-month events including the last day and sorts them by start time", () => {
     const events = buildCurrentMonthEvents(
       [
-        { pkey: "event-3", start_time: "2026-05-20T08:00:00.000Z" },
-        { pkey: "event-1", start_time: "2026-05-02T08:00:00.000Z" },
-        { pkey: "event-2", start_time: "2026-04-30T23:59:59.000Z" },
-        { pkey: "event-4", start_time: "2026-05-02T06:00:00.000Z" },
-        { pkey: "event-5", start_time: "2026-06-01T00:00:00.000Z" },
+        { pkey: "event-3", start_time: new Date(2026, 4, 20, 8, 0, 0).toISOString() },
+        { pkey: "event-last-day", start_time: new Date(2026, 4, 31, 18, 30, 0).toISOString() },
+        { pkey: "event-1", start_time: new Date(2026, 4, 2, 8, 0, 0).toISOString() },
+        { pkey: "event-2", start_time: new Date(2026, 3, 30, 23, 59, 59).toISOString() },
+        { pkey: "event-4", start_time: new Date(2026, 4, 2, 6, 0, 0).toISOString() },
+        { pkey: "event-5", start_time: new Date(2026, 5, 1, 0, 0, 0).toISOString() },
       ],
-      new Date("2026-05-15T12:00:00.000Z"),
+      new Date(2026, 4, 15, 12, 0, 0),
     );
 
-    expect(events.map((event) => event.pkey)).toEqual(["event-4", "event-1", "event-3"]);
+    expect(events.map((event) => event.pkey)).toEqual([
+      "event-4",
+      "event-1",
+      "event-3",
+      "event-last-day",
+    ]);
   });
 
   it("formats event timestamps and reads nested event users", () => {

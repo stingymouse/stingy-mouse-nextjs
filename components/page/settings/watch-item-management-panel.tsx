@@ -21,6 +21,7 @@ import {
   getBackendErrorMessage,
   unwrapBackendData,
 } from "@/lib/auth-backend-client";
+import { asRecord } from "@/lib/entity-management";
 import {
   EntityRecord,
   resolveEntityDate,
@@ -41,10 +42,6 @@ type WatchItemManagementPanelProps = {
     options?: Intl.DateTimeFormatOptions,
   ) => string | null;
 };
-
-function asRecord(value: unknown): EntityRecord | null {
-  return typeof value === "object" && value ? (value as EntityRecord) : null;
-}
 
 function readTrimmedString(record: EntityRecord | null, key: string) {
   const value = record?.[key];
@@ -90,19 +87,30 @@ export function WatchItemManagementPanel({
   const [overviewLoading, setOverviewLoading] = React.useState(false);
   const [removingWatch, setRemovingWatch] = React.useState(false);
 
+  const overviewSeqRef = React.useRef(0);
+
   const loadOverview = React.useEffectEvent(async () => {
+    const requestId = ++overviewSeqRef.current;
     setOverviewLoading(true);
     try {
       const response = await fetchBackendWithAuth<{ data?: EntityRecord }>(
         `/item/overview/${encodeURIComponent(itemId)}`,
       );
+      if (requestId !== overviewSeqRef.current) {
+        return;
+      }
       setOverview(unwrapBackendData(response));
     } catch (error) {
+      if (requestId !== overviewSeqRef.current) {
+        return;
+      }
       console.error(error);
       message.error(watchListMessages.overviewLoadError);
       setOverview(null);
     } finally {
-      setOverviewLoading(false);
+      if (requestId === overviewSeqRef.current) {
+        setOverviewLoading(false);
+      }
     }
   });
 
@@ -111,7 +119,10 @@ export function WatchItemManagementPanel({
       void loadOverview();
     }, 0);
 
-    return () => window.clearTimeout(timeoutId);
+    return () => {
+      overviewSeqRef.current += 1;
+      window.clearTimeout(timeoutId);
+    };
   }, [itemId]);
 
   const latestNews = resolveLatestNews(overview);

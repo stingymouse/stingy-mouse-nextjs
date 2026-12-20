@@ -70,9 +70,9 @@ export function BrandAnalyticsSection({
 
       <div className="grid gap-6 xl:grid-cols-2">
         <div className="rounded-[1.5rem] border border-[#d9eeee] bg-white p-5 shadow-[0_16px_40px_rgba(15,23,42,0.06)]">
-          <h3 className="text-lg font-semibold text-slate-900">
+          <h2 className="text-lg font-semibold text-slate-900">
             Brand vs. related item rating
-          </h3>
+          </h2>
           <p className="mt-2 text-sm leading-6 text-slate-600">
             Compare the brand&apos;s rating with ratings across related items.
           </p>
@@ -86,9 +86,9 @@ export function BrandAnalyticsSection({
         </div>
 
         <div className="rounded-[1.5rem] border border-[#d9eeee] bg-white p-5 shadow-[0_16px_40px_rgba(15,23,42,0.06)]">
-          <h3 className="text-lg font-semibold text-slate-900">
+          <h2 className="text-lg font-semibold text-slate-900">
             Top experience themes
-          </h3>
+          </h2>
           <p className="mt-2 text-sm leading-6 text-slate-600">
             Comparing direct brand tags with experience tags from related items.
           </p>
@@ -103,7 +103,7 @@ export function BrandAnalyticsSection({
       </div>
 
       <div className="rounded-[1.5rem] border border-[#d9eeee] bg-white p-5 shadow-[0_16px_40px_rgba(15,23,42,0.06)]">
-        <h3 className="text-lg font-semibold text-slate-900">Recently rated items</h3>
+        <h2 className="text-lg font-semibold text-slate-900">Recently rated items</h2>
         <p className="mt-2 text-sm leading-6 text-slate-600">
           See which items under this brand were rated most recently.
         </p>

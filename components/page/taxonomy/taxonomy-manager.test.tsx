@@ -102,7 +102,7 @@ describe("TaxonomyManager (families)", () => {
     expect(
       await screen.findByRole("button", { name: "New family" }),
     ).toBeTruthy();
-    expect(container.querySelector("main")).toBeTruthy();
+    expect(container.querySelector("main")).toBeNull();
     expect(screen.getByRole("heading", { name: "Item Families" })).toBeTruthy();
   });
 
@@ -408,5 +408,21 @@ describe("TaxonomyManager (categories)", () => {
     await waitFor(() => {
       expect(deleteCategoryMock).toHaveBeenCalledWith("c2");
     });
+  });
+
+  it("loads additional brand pages beyond page 1 when totalCount exceeds the first page", async () => {
+    mockModeratorSession();
+    getEntityListMock.mockImplementation(async (_kind: string, page: number) =>
+      page === 1
+        ? { items: [{ pkey: "b1", name: "Sony" }], totalCount: 2 }
+        : { items: [{ pkey: "b2", name: "Apple" }], totalCount: 2 },
+    );
+
+    render(<TaxonomyManager kind="family" />);
+    fireEvent.click(await screen.findByRole("button", { name: "New family" }));
+
+    const brandSelect = await screen.findByLabelText("Brand");
+    expect(brandSelect).toHaveTextContent("Sony");
+    expect(brandSelect).toHaveTextContent("Apple");
   });
 });

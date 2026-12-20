@@ -107,9 +107,14 @@ export function UserDirectMessagePanel({
     }
   }, [text, draftKey]);
 
+  const loadSequenceRef = React.useRef(0);
+
   const loadMessages = React.useCallback(async () => {
+    const requestId = ++loadSequenceRef.current;
+
     if (!auth.profile) {
       setDirectMessages([]);
+      setLoading(false);
       return;
     }
 
@@ -129,6 +134,10 @@ export function UserDirectMessagePanel({
         }),
       });
 
+      if (requestId !== loadSequenceRef.current) {
+        return;
+      }
+
       setDirectMessages(unwrapBackendData(response) ?? []);
 
       // Opening the conversation marks the partner's unread messages read
@@ -142,10 +151,15 @@ export function UserDirectMessagePanel({
         // Read-state persistence is best-effort on open.
       });
     } catch (error) {
+      if (requestId !== loadSequenceRef.current) {
+        return;
+      }
       console.error(error);
       message.error(copy.loadError);
     } finally {
-      setLoading(false);
+      if (requestId === loadSequenceRef.current) {
+        setLoading(false);
+      }
     }
   }, [auth.profile, copy.loadError, userId]);
 
@@ -154,7 +168,10 @@ export function UserDirectMessagePanel({
       void loadMessages();
     }, 0);
 
-    return () => window.clearTimeout(timeoutId);
+    return () => {
+      loadSequenceRef.current += 1;
+      window.clearTimeout(timeoutId);
+    };
   }, [loadMessages]);
 
   const onSend = React.useCallback(async () => {

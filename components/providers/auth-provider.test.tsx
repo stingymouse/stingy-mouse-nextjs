@@ -440,4 +440,43 @@ describe("AuthProvider and useAuth", () => {
     await authCtx.resendVerification();
     expect(sendEmailVerificationMock).toHaveBeenCalledWith(currentUser);
   });
+
+  it("rejects unverified email/password signin without duplicating verification emails", async () => {
+    const fakeAuth = { currentUser: null as User | null };
+    let authStateCallback: ((user: User | null) => Promise<void>) | null = null;
+
+    isFirebaseConfiguredMock.mockReturnValue(true);
+    getFirebaseAuthMock.mockReturnValue(fakeAuth);
+    onAuthStateChangedMock.mockImplementation(
+      (_auth: unknown, cb: (user: User | null) => Promise<void>) => {
+        authStateCallback = cb;
+        return vi.fn();
+      },
+    );
+
+    let captured: CapturedAuth | null = null;
+    render(
+      <AuthProvider>
+        <AuthProbe
+          onContext={(ctx) => {
+            captured = ctx;
+          }}
+        />
+      </AuthProvider>,
+    );
+
+    const unverifiedUser = makeFirebaseUser({ uid: "unverified-1", emailVerified: false });
+    signInWithEmailAndPasswordMock.mockImplementationOnce(async () => {
+      await authStateCallback?.(unverifiedUser);
+      return { user: unverifiedUser };
+    });
+    sendEmailVerificationMock.mockResolvedValueOnce(undefined);
+    signOutMock.mockResolvedValueOnce(undefined);
+
+    await expect(captured!.signin("unverified@example.com", "secret123")).rejects.toMatchObject({
+      code: "auth/email-not-verified",
+    });
+    expect(sendEmailVerificationMock).toHaveBeenCalledTimes(1);
+    expect(signOutMock).toHaveBeenCalledTimes(1);
+  });
 });

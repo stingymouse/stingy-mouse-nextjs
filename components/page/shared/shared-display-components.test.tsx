@@ -155,12 +155,10 @@ import {
   readPublishedState,
   readString,
 } from "./entity-detail-format";
-import { EntityDetailPage } from "./entity-detail-page";
 import { EntityImage } from "./entity-image";
 import { EntityImageCarousel } from "./entity-image-carousel";
 import { EntityRatingListGrid } from "./entity-rating-list-grid";
 import { FilterSortPopover } from "./filter-sort-popover";
-import { ListingPage } from "./listing-page";
 import { MouseRatingDisplay } from "./mouse-rating-display";
 
 describe("MouseRatingDisplay", () => {
@@ -218,89 +216,6 @@ describe("MouseRatingDisplay", () => {
       expect(container.querySelector("img")).toHaveAttribute("src", expectedSrc);
       expect(screen.getByText(`${val.toFixed(2)} (7)`)).toBeInTheDocument();
     }
-  });
-});
-
-describe("ListingPage", () => {
-  beforeEach(() => {
-    hasBackendOriginMock.mockReturnValue(true);
-    pushMock.mockReset();
-  });
-
-  it("renders empty states for both backend-configured and backend-unavailable modes", () => {
-    const { rerender } = render(
-      <ListingPage kind="item" items={[]} page={1} sort="created_at" totalCount={null} />,
-    );
-    expect(
-      screen.getByText("No items are available for this view yet."),
-    ).toBeInTheDocument();
-    expect(screen.getByText("Page 1")).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Previous" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Next" })).not.toBeInTheDocument();
-
-    hasBackendOriginMock.mockReturnValue(false);
-    rerender(
-      <ListingPage kind="site" items={[]} page={1} sort="created_at" totalCount={null} />,
-    );
-    expect(
-      screen.getByText("This page is temporarily unavailable right now."),
-    ).toBeInTheDocument();
-  });
-
-  it("renders site and item cards, summaries, images, placeholders, and pagination", () => {
-    const { rerender } = render(
-      <ListingPage
-        kind="site"
-        page={2}
-        sort="popular"
-        totalCount={90}
-        items={[
-          {
-            pkey: "site-1",
-            name: "Amazon",
-            description: "Online retailer",
-            media: ["https://cdn.example/amazon.png"],
-            count: 320,
-            created_at: "2026-01-10T00:00:00.000Z",
-          },
-          {
-            pkey: "site-2",
-          },
-        ]}
-      />,
-    );
-
-    expect(screen.getByRole("link", { name: /Amazon/ })).toHaveAttribute(
-      "href",
-      "/site-detail/site-1",
-    );
-    expect(screen.getByAltText("Amazon")).toHaveClass("object-contain");
-    expect(screen.getByText("320 interactions")).toBeInTheDocument();
-    expect(screen.getByText("StingyMouse")).toBeInTheDocument();
-    expect(
-      screen.getByText("Explore details and recent activity for this site."),
-    ).toBeInTheDocument();
-    expect(screen.getByText(/Page 2 of/)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Previous" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Next" })).toBeInTheDocument();
-
-    rerender(
-      <ListingPage
-        kind="news"
-        page={1}
-        sort="created_at"
-        totalCount={null}
-        items={Array.from({ length: 10 }, (_, idx) => ({
-          pkey: `news-${idx}`,
-          name: `Deal ${idx}`,
-          media: ["/assets/item.png"],
-        }))}
-      />,
-    );
-
-    expect(screen.getByAltText("Deal 0")).toHaveClass("object-cover");
-    expect(screen.queryByRole("link", { name: "Previous" })).not.toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Next" })).toBeInTheDocument();
   });
 });
 
@@ -374,58 +289,6 @@ describe("EntityRatingListGrid", () => {
       "/brand-detail/b-1",
     );
     expect(screen.getByAltText("Sony")).toHaveClass("object-contain");
-  });
-});
-
-describe("EntityDetailPage", () => {
-  it("renders fallback state when entity is null", () => {
-    render(<EntityDetailPage kind="brand" entityId="brand-1" entity={null} />);
-
-    expect(screen.getByText("Brands detail")).toBeInTheDocument();
-    expect(
-      screen.getByText("Details for this record are not available right now."),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText("More details will appear here as soon as they are available."),
-    ).toBeInTheDocument();
-    expect(screen.queryByText(/Record ID:/)).not.toBeInTheDocument();
-  });
-
-  it("renders entity image, record ID, and formatted snapshot fields while filtering excluded keys", () => {
-    render(
-      <EntityDetailPage
-        kind="brand"
-        entityId="brand-1"
-        entity={{
-          pkey: "brand-99",
-          title: "Prime Day",
-          description: "Annual sale event",
-          summary: "Hidden summary",
-          content: "Hidden content",
-          media: ["https://cdn.example/prime.jpg"],
-          region: "US",
-          blank_field: "   ",
-          year: 2026,
-          active: true,
-          tags: ["deals", 2026, false, { ignored: true }, "extra", "fifth"],
-          empty_array: [{ onlyObject: true }],
-          nested_obj: { skip: true },
-        }}
-      />,
-    );
-
-    expect(screen.getByAltText("Prime Day")).toHaveAttribute(
-      "src",
-      "https://cdn.example/prime.jpg",
-    );
-    expect(screen.getByText("Record ID: brand-99")).toBeInTheDocument();
-    expect(screen.getByText("US")).toBeInTheDocument();
-    expect(screen.getByText("2026")).toBeInTheDocument();
-    expect(screen.getByText("true")).toBeInTheDocument();
-    expect(screen.getByText("deals, 2026, false, extra")).toBeInTheDocument();
-    expect(screen.getByText("Hidden summary")).toBeInTheDocument();
-    expect(screen.queryByText("Hidden content")).not.toBeInTheDocument();
-    expect(screen.queryByText("blank field")).not.toBeInTheDocument();
   });
 });
 

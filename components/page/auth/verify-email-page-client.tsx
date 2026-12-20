@@ -3,7 +3,7 @@
 import { Alert, Button, Spin, Statistic } from "antd";
 import { applyActionCode } from "@firebase/auth";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { useLocale } from "@/components/providers/locale-provider";
 import { getCommonMessages } from "@/i18n/get-common-messages";
@@ -18,13 +18,15 @@ export function VerifyEmailPageClient() {
   const oobCode = searchParams?.get("oobCode") ?? null;
   const [loading, setLoading] = useState(true);
   const [verified, setVerified] = useState(false);
+  const [errorCode, setErrorCode] = useState<"notConfigured" | "missingCode" | null>(null);
   const [error, setError] = useState("");
-  const [countdownTarget] = useState(() => Date.now() + 5000);
+  const [countdownTarget, setCountdownTarget] = useState<number>(() => Date.now() + 5000);
+  const appliedCodeRef = useRef<string | null>(null);
 
   useEffect(() => {
     if (!auth) {
       void Promise.resolve().then(() => {
-        setError(messages.firebaseNotConfigured);
+        setErrorCode("notConfigured");
         setLoading(false);
       });
       return;
@@ -32,24 +34,50 @@ export function VerifyEmailPageClient() {
 
     if (!oobCode) {
       void Promise.resolve().then(() => {
-        setError(messages.missingCode);
+        setErrorCode("missingCode");
         setLoading(false);
       });
       return;
     }
 
+    if (appliedCodeRef.current === oobCode) {
+      return;
+    }
+    appliedCodeRef.current = oobCode;
+
+    let cancelled = false;
     applyActionCode(auth, oobCode)
       .then(() => {
+        if (cancelled) {
+          return;
+        }
+        setCountdownTarget(Date.now() + 5000);
         setVerified(true);
       })
-      .catch((error: Error) => {
+      .catch((verifyError: Error) => {
+        if (cancelled) {
+          return;
+        }
         setVerified(false);
-        setError(error.message);
+        setError(verifyError.message);
       })
       .finally(() => {
-        setLoading(false);
+        if (!cancelled) {
+          setLoading(false);
+        }
       });
-  }, [auth, messages.firebaseNotConfigured, messages.missingCode, oobCode]);
+
+    return () => {
+      cancelled = true;
+    };
+  }, [auth, oobCode]);
+
+  const resolvedError =
+    errorCode === "notConfigured"
+      ? messages.firebaseNotConfigured
+      : errorCode === "missingCode"
+        ? messages.missingCode
+        : error;
 
   return (
     <div className="grid gap-6 xl:grid-cols-[0.8fr_1.2fr]">
@@ -82,7 +110,7 @@ export function VerifyEmailPageClient() {
           </div>
         ) : (
           <div className="space-y-6">
-            <Alert type="error" title={error} showIcon />
+            <Alert type="error" title={resolvedError} showIcon />
             <Button type="primary" size="large" onClick={() => router.push("/login")}>
               {messages.loginScreen}
             </Button>

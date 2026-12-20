@@ -636,11 +636,9 @@ describe("NewsSavePageClient", () => {
       expect(messageSuccessMock).toHaveBeenCalledWith(newsMessages.submitSuccess);
     });
 
-    expect(screen.getByRole("link", { name: newsMessages.actions.viewNews })).toHaveAttribute(
-      "href",
-      "/news-detail/created-news-1",
-    );
-    fireEvent.click(screen.getByRole("button", { name: newsMessages.actions.viewNews }));
+    const viewNewsLink = screen.getByRole("link", { name: newsMessages.actions.viewNews });
+    expect(viewNewsLink).toHaveAttribute("href", "/news-detail/created-news-1");
+    fireEvent.click(viewNewsLink);
     expect(onViewNews).toHaveBeenCalledTimes(1);
 
     // Add another resets state and revokes blob URLs
