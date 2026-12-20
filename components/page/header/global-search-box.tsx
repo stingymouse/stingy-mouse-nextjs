@@ -487,6 +487,7 @@ export function GlobalSearchBox({
                                   key={item.key}
                                   id={`${listboxId}-opt-${optionIndex}`}
                                   role="option"
+                                  tabIndex={-1}
                                   aria-selected={isActive}
                                   aria-label={item.title}
                                   onMouseEnter={() => setActiveIndex(optionIndex)}
@@ -568,6 +569,7 @@ export function GlobalSearchBox({
                   <div
                     id={`${listboxId}-view-all`}
                     role="option"
+                    tabIndex={-1}
                     aria-selected={activeIndex === summary.flatItems.length}
                     onMouseEnter={() => setActiveIndex(summary.flatItems.length)}
                     onMouseDown={(event) => event.preventDefault()}

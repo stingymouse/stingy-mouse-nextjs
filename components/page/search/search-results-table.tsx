@@ -227,8 +227,7 @@ export function SearchResultsTable({
       <div
         role="region"
         aria-label={messages.table.caption}
-        tabIndex={0}
-        className="overflow-x-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sm-brand-500)]"
+        className="overflow-x-auto"
       >
         <table className="w-full min-w-[640px] border-collapse text-left">
           <caption className="sr-only">
