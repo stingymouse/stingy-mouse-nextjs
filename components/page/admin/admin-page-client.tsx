@@ -160,7 +160,7 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
             orderField: "created_at",
             orderBy: "desc",
             getTotalCount: true,
-            archived: includeArchived,
+            includeArchived,
           }),
         },
       );
@@ -186,7 +186,7 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
             orderField: "created_at",
             orderBy: "desc",
             getTotalCount: true,
-            archived: includeArchived,
+            includeArchived,
           }),
         },
       );
@@ -1064,7 +1064,10 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
   const updateUserPermission = React.useCallback(
     async (userId: string, permissionId: string) => {
       try {
-        await fetchBackendWithAuth(`/user/permission/${userId}/${permissionId}`);
+        await fetchBackendWithAuth(
+          `/user/permission/${encodeURIComponent(userId)}/${encodeURIComponent(permissionId)}`,
+          { method: "PUT" },
+        );
         message.success("Permission updated.");
         void loadUsers();
       } catch (error) {
@@ -1078,7 +1081,12 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
   const updateUserStatus = React.useCallback(
     async (userId: string, active: boolean) => {
       try {
-        await fetchBackendWithAuth(active ? `/user/activate/${userId}` : `/user/deactivate/${userId}`);
+        await fetchBackendWithAuth(
+          active
+            ? `/user/activate/${encodeURIComponent(userId)}`
+            : `/user/deactivate/${encodeURIComponent(userId)}`,
+          { method: "POST" },
+        );
         message.success("User status updated.");
         void loadUsers();
       } catch (error) {
@@ -1185,10 +1193,10 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
                       const id = readString(record, "pkey") ?? "";
                       return (
                         <div className="flex gap-2">
-                          <Button size="small" type="primary" onClick={() => void runAdminAction(`/admin/publish-news/${id}`, "News published.")}>
+                          <Button size="small" type="primary" onClick={() => void runAdminAction(`/admin/publish-news/${encodeURIComponent(id)}`, "News published.")}>
                             Publish
                           </Button>
-                          <Button size="small" danger onClick={() => void runAdminAction(`/admin/archive-news/${id}`, "News archived.")}>
+                          <Button size="small" danger onClick={() => void runAdminAction(`/admin/archive-news/${encodeURIComponent(id)}`, "News archived.")}>
                             Archive
                           </Button>
                         </div>
@@ -1237,10 +1245,10 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
                           </div>
                         </div>
                         <div className="mt-4 flex gap-2">
-                          <Button size="small" type="primary" onClick={() => void runAdminAction(`/admin/publish-item/${id}`, "Item published.")}>
+                          <Button size="small" type="primary" onClick={() => void runAdminAction(`/admin/publish-item/${encodeURIComponent(id)}`, "Item published.")}>
                             Publish
                           </Button>
-                          <Button size="small" danger onClick={() => void runAdminAction(`/admin/archive-item/${id}`, "Item archived.")}>
+                          <Button size="small" danger onClick={() => void runAdminAction(`/admin/archive-item/${encodeURIComponent(id)}`, "Item archived.")}>
                             Archive
                           </Button>
                         </div>
@@ -1279,7 +1287,11 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
                     {
                       title: "User",
                       render: (_, record) => {
-                        const user = asRecord(record.User);
+                        const user = asRecord(
+                          record.User ??
+                            (record as Record<string, unknown>)
+                              .User_User_request_user_idToUser,
+                        );
                         const userId = readString(user, "pkey");
                         const name = readString(user, "name") ?? readString(user, "email") ?? "Unknown";
                         return userId ? <Link href={`/user/${encodeURIComponent(userId)}`}>{name}</Link> : name;
@@ -1358,10 +1370,10 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
                       const id = readString(record, "pkey") ?? "";
                       return (
                         <div className="flex gap-2">
-                          <Button size="small" type="primary" onClick={() => void runAdminAction(`/admin/publish-event/${id}`, "Event published.")}>
+                          <Button size="small" type="primary" onClick={() => void runAdminAction(`/admin/publish-event/${encodeURIComponent(id)}`, "Event published.")}>
                             Publish
                           </Button>
-                          <Button size="small" danger onClick={() => void runAdminAction(`/admin/archive-event/${id}`, "Event archived.")}>
+                          <Button size="small" danger onClick={() => void runAdminAction(`/admin/archive-event/${encodeURIComponent(id)}`, "Event archived.")}>
                             Archive
                           </Button>
                         </div>

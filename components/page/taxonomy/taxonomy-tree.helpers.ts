@@ -4,6 +4,9 @@ export type TaxonomyTreeNode = {
   id: string;
   name: string;
   description?: string;
+  parentId?: string | null;
+  brand?: string | null;
+  site?: string | null;
   /** Number of items attached directly to this node (categories only). */
   itemCount?: number;
   children: TaxonomyTreeNode[];
@@ -68,6 +71,9 @@ function attachChildren(
     id,
     name: toOptionalString(record.name) ?? id,
     description: toOptionalString(record.description) ?? undefined,
+    parentId: toOptionalString(record.parent_pkey),
+    brand: toOptionalString(record.brand),
+    site: toOptionalString(record.site),
     itemCount,
     children,
   };

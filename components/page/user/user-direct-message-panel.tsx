@@ -56,28 +56,44 @@ export function UserDirectMessagePanel({
   const [loading, setLoading] = React.useState(false);
   const [sending, setSending] = React.useState(false);
   const [draftRestored, setDraftRestored] = React.useState(false);
-  const draftKey = `StingyMouse-dm-draft-${userId}`;
-  const draftHydratedRef = React.useRef(false);
+  const selfId =
+    auth.profile &&
+    typeof auth.profile === "object" &&
+    "pkey" in auth.profile &&
+    typeof auth.profile.pkey === "string"
+      ? auth.profile.pkey
+      : null;
+  const draftKey = selfId ? `StingyMouse-dm-draft-${selfId}-${userId}` : null;
+  const hydratedDraftKeyRef = React.useRef<string | null>(null);
 
   React.useEffect(() => {
-    if (!draftHydratedRef.current) {
-      draftHydratedRef.current = true;
+    if (!draftKey) {
+      hydratedDraftKeyRef.current = null;
+      const timeoutId = window.setTimeout(() => {
+        setText("");
+        setDraftRestored(false);
+      }, 0);
+      return () => window.clearTimeout(timeoutId);
+    }
+
+    if (hydratedDraftKeyRef.current !== draftKey) {
+      hydratedDraftKeyRef.current = draftKey;
       const timeoutId = window.setTimeout(() => {
         try {
           const saved = window.localStorage.getItem(draftKey);
           if (saved) {
             setText(saved);
             setDraftRestored(true);
+          } else {
+            setText("");
+            setDraftRestored(false);
           }
         } catch {
-          // Storage unavailable; the composer simply starts empty.
+          setText("");
+          setDraftRestored(false);
         }
       }, 0);
       return () => window.clearTimeout(timeoutId);
-    }
-
-    if (!auth.profile) {
-      return;
     }
 
     try {
@@ -89,7 +105,7 @@ export function UserDirectMessagePanel({
     } catch {
       // Storage unavailable; drafts simply do not persist.
     }
-  }, [text, draftKey, auth.profile]);
+  }, [text, draftKey]);
 
   const loadMessages = React.useCallback(async () => {
     if (!auth.profile) {

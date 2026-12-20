@@ -31,8 +31,14 @@ describe("UserPage route", () => {
     notFoundMock.mockClear();
   });
 
-  it("renders the profile page for a known user", async () => {
-    vi.mocked(getUserDetailOrThrow).mockResolvedValue({ pkey: "user-1", name: "Alice" });
+  it("renders the profile page for a known user with only public fields projected", async () => {
+    vi.mocked(getUserDetailOrThrow).mockResolvedValue({
+      pkey: "user-1",
+      name: "Alice",
+      icon: "https://cdn.example.com/alice.png",
+      email: "private@example.com",
+      Permission: { type: "admin" },
+    });
 
     const element = await UserPage({
       params: Promise.resolve({ userUuid: "user-1" }),
@@ -41,6 +47,11 @@ describe("UserPage route", () => {
     expect(getUserDetailOrThrow).toHaveBeenCalledWith("user-1");
     expect(notFoundMock).not.toHaveBeenCalled();
     expect(React.isValidElement(element)).toBe(true);
+    expect((element as React.ReactElement<{ user: Record<string, unknown> }>).props.user).toEqual({
+      pkey: "user-1",
+      name: "Alice",
+      icon: "https://cdn.example.com/alice.png",
+    });
   });
 
   it("triggers notFound for an unknown user instead of a ghost profile", async () => {
@@ -50,5 +61,13 @@ describe("UserPage route", () => {
       UserPage({ params: Promise.resolve({ userUuid: "missing-user" }) }),
     ).rejects.toThrow("NEXT_NOT_FOUND");
     expect(notFoundMock).toHaveBeenCalled();
+  });
+
+  it("rejects path-traversal user params before calling the backend", async () => {
+    await expect(
+      UserPage({ params: Promise.resolve({ userUuid: "../admin" }) }),
+    ).rejects.toThrow("NEXT_NOT_FOUND");
+    expect(notFoundMock).toHaveBeenCalled();
+    expect(getUserDetailOrThrow).not.toHaveBeenCalled();
   });
 });

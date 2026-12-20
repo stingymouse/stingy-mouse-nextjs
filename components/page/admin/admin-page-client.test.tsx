@@ -501,7 +501,7 @@ describe("AdminPageClient", () => {
       expect(fetchBackendWithAuthMock).toHaveBeenCalledWith(
         "/news/list-unpublished",
         expect.objectContaining({
-          body: expect.stringContaining('"archived":true'),
+          body: expect.stringContaining('"includeArchived":true'),
         }),
       );
     });
@@ -646,7 +646,10 @@ describe("AdminPageClient", () => {
     // Update user permission: success & error
     fireEvent.click(screen.getByRole("button", { name: "p-user" }));
     await waitFor(() => {
-      expect(fetchBackendWithAuthMock).toHaveBeenCalledWith("/user/permission/u-1/p-mod");
+      expect(fetchBackendWithAuthMock).toHaveBeenCalledWith(
+        "/user/permission/u-1/p-mod",
+        { method: "PUT" },
+      );
       expect(messageSuccessMock).toHaveBeenCalledWith("Permission updated.");
     });
 
@@ -659,13 +662,19 @@ describe("AdminPageClient", () => {
     // Deactivate active user & activate inactive user & error
     fireEvent.click(screen.getByRole("switch", { name: "Active status for Alex" }));
     await waitFor(() => {
-      expect(fetchBackendWithAuthMock).toHaveBeenCalledWith("/user/deactivate/u-1");
+      expect(fetchBackendWithAuthMock).toHaveBeenCalledWith(
+        "/user/deactivate/u-1",
+        { method: "POST" },
+      );
       expect(messageSuccessMock).toHaveBeenCalledWith("User status updated.");
     });
 
     fireEvent.click(screen.getByRole("switch", { name: "Active status for no-name@example.com" }));
     await waitFor(() => {
-      expect(fetchBackendWithAuthMock).toHaveBeenCalledWith("/user/activate/u-2");
+      expect(fetchBackendWithAuthMock).toHaveBeenCalledWith(
+        "/user/activate/u-2",
+        { method: "POST" },
+      );
     });
 
     fetchBackendWithAuthMock.mockRejectedValueOnce(new Error("status err"));

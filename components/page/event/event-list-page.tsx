@@ -26,9 +26,11 @@ import {
   buildCalendarDays,
   buildCurrentMonthEvents,
   buildDayEvents,
+  formatCalendarDayKey,
   formatEventDate,
   formatMonthPath,
   isSameCalendarDay,
+  parseMonthDateFromIso,
   readEventRelatedDeals,
   readEventUser,
 } from "./event-list-page.helpers";
@@ -180,7 +182,10 @@ export function EventListPage({
   const messages = getAppMessages(locale).eventsPage;
   const router = useRouter();
   const pathname = usePathname();
-  const monthDate = React.useMemo(() => new Date(monthDateIso), [monthDateIso]);
+  const monthDate = React.useMemo(
+    () => parseMonthDateFromIso(monthDateIso),
+    [monthDateIso],
+  );
   const today = React.useMemo(() => new Date(), []);
   const [listMode, setListMode] = React.useState(false);
   const [clientActiveEvent, setClientActiveEvent] = React.useState<EntityRecord | null>(null);
@@ -347,7 +352,7 @@ export function EventListPage({
             </div>
             <div className="grid grid-cols-7">
               {calendarDays.map((day) => {
-                const key = day.toISOString().slice(0, 10);
+                const key = formatCalendarDayKey(day);
                 const items = dayEvents[key] ?? [];
                 const inMonth = day.getMonth() === monthDate.getMonth();
                 const isToday = isSameCalendarDay(day, today);

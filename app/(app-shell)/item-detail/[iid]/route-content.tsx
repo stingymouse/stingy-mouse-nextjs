@@ -1,5 +1,8 @@
+import { notFound } from "next/navigation";
+
 import { buildItemRecommendations } from "@/components/page/item/item-detail-page";
 import { ItemDetailRouteClient } from "./item-detail-route-client";
+import { isSafeEntityParam } from "@/lib/entity-param";
 import {
   EntityExperienceBundle,
   ItemAnalyticsBundle,
@@ -32,6 +35,10 @@ export async function renderItemDetailRoute(
   rawView: string | undefined,
   searchParams: SearchParamsShape,
 ) {
+  if (!isSafeEntityParam(iid)) {
+    notFound();
+  }
+
   const currentView =
     rawView === "discussion" || rawView === "analytics" || rawView === "news" || rawView === "resources"
       ? rawView

@@ -182,7 +182,7 @@ describe("TaxonomyManager (families)", () => {
     });
   });
 
-  it("creates a sub-family under the selected node", async () => {
+  it("creates a sub-family under the selected node and inherits parent brand", async () => {
     mockModeratorSession();
     createFamilyMock.mockResolvedValue({ pkey: "f3" });
     render(<TaxonomyManager kind="family" />);
@@ -192,12 +192,39 @@ describe("TaxonomyManager (families)", () => {
 
     expect(await screen.findByText(/Under:/)).toBeTruthy();
     const nameInput = await screen.findByPlaceholderText("Name");
-    fireEvent.change(nameInput, { target: { value: "Ultrabooks" } });
+    fireEvent.change(nameInput, { target: { value: "Workstations" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
     await waitFor(() => {
       expect(createFamilyMock).toHaveBeenCalledWith(
-        expect.objectContaining({ name: "Ultrabooks", parent_pkey: "f1" }),
+        expect.objectContaining({
+          name: "Workstations",
+          parent_pkey: "f1",
+          brand: "b1",
+        }),
+      );
+    });
+  });
+
+  it("preserves parent_pkey when editing a child family", async () => {
+    mockModeratorSession();
+    updateFamilyMock.mockResolvedValue({ pkey: "f2" });
+    render(<TaxonomyManager kind="family" />);
+
+    fireEvent.click(await screen.findByText("Ultrabooks"));
+    fireEvent.click(await screen.findByRole("button", { name: "Edit" }));
+
+    const nameInput = await screen.findByPlaceholderText("Name");
+    fireEvent.change(nameInput, { target: { value: "Thin Ultrabooks" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => {
+      expect(updateFamilyMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          pkey: "f2",
+          name: "Thin Ultrabooks",
+          parent_pkey: "f1",
+        }),
       );
     });
   });
@@ -366,7 +393,11 @@ describe("TaxonomyManager (categories)", () => {
 
     await waitFor(() => {
       expect(updateCategoryMock).toHaveBeenCalledWith(
-        expect.objectContaining({ pkey: "c2", name: "Earphones" }),
+        expect.objectContaining({
+          pkey: "c2",
+          name: "Earphones",
+          parent_pkey: "c1",
+        }),
       );
     });
 

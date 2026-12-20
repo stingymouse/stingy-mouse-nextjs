@@ -1,4 +1,7 @@
+import { notFound } from "next/navigation";
+
 import { NewsDetailRouteClient } from "./news-detail-route-client";
+import { isSafeEntityParam } from "@/lib/entity-param";
 import {
   EntityExperienceBundle,
   NewsAnalyticsBundle,
@@ -15,6 +18,10 @@ const emptyAnalytics: NewsAnalyticsBundle = {
 };
 
 export async function renderNewsDetailRoute(nid: string, rawView: string | undefined) {
+  if (!isSafeEntityParam(nid)) {
+    notFound();
+  }
+
   const currentView =
     rawView === "discussion" || rawView === "analytics" ? rawView : "overview";
   // Always track view regardless of which tab is being viewed

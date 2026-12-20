@@ -1041,5 +1041,34 @@ describe("stingy-mouse-api", () => {
         recentBrandNews: [{ pkey: "brand-news-2" }],
       });
     });
+
+    it("encodes dynamic path params and treats 400/404 as null in strict user detail lookups", async () => {
+      const api = await loadApi();
+
+      fetchMock.mockResolvedValueOnce({
+        ok: false,
+        status: 400,
+        json: vi.fn().mockResolvedValue({ message: "Validation failed" }),
+      });
+      await expect(api.getUserDetailOrThrow("bad/id?x=1")).resolves.toBeNull();
+      expect(fetchMock).toHaveBeenLastCalledWith(
+        "http://localhost:8080/user/detail/bad%2Fid%3Fx%3D1",
+        expect.objectContaining({ cache: "no-store" }),
+      );
+
+      fetchMock.mockResolvedValueOnce({
+        ok: false,
+        status: 404,
+        json: vi.fn().mockResolvedValue({ message: "Not found" }),
+      });
+      await expect(api.getUserDetailOrThrow("missing-id")).resolves.toBeNull();
+
+      fetchMock.mockResolvedValueOnce({
+        ok: false,
+        status: 503,
+        json: vi.fn().mockResolvedValue({ message: "Unavailable" }),
+      });
+      await expect(api.getUserDetailOrThrow("user-1")).rejects.toThrow(/503/);
+    });
   });
 });

@@ -10,6 +10,7 @@ export type NotificationKind =
   | "item"
   | "brand"
   | "site"
+  | "site_news"
   | "user"
   | "price_alert";
 
@@ -36,6 +37,7 @@ const DETAIL_ROUTES: Record<NotificationKind, string> = {
   item: "/item-detail",
   brand: "/brand-detail",
   site: "/site-detail",
+  site_news: "/site-detail",
   user: "/user",
   // price_alert resolves via payload.itemPkey before this table is used;
   // the entry keeps the Record total and is a sane fallback.
@@ -54,6 +56,23 @@ export function resolveNotificationHref(notification: NotificationRecord) {
     return itemPkey
       ? `/item-detail/${encodeURIComponent(itemPkey)}`
       : null;
+  }
+
+  if (notification.kind === "site_news") {
+    const newsKey =
+      typeof notification.payload?.newsKey === "string" &&
+      notification.payload.newsKey.trim()
+        ? notification.payload.newsKey.trim()
+        : null;
+    if (newsKey) {
+      return `/news-detail/${encodeURIComponent(newsKey)}`;
+    }
+    const siteId =
+      typeof notification.payload?.siteId === "string" &&
+      notification.payload.siteId.trim()
+        ? notification.payload.siteId.trim()
+        : notification.entityId;
+    return siteId ? `/site-detail/${encodeURIComponent(siteId)}` : null;
   }
 
   const base = DETAIL_ROUTES[notification.kind as NotificationKind];
@@ -144,6 +163,18 @@ function emitChange(next: NotificationSnapshot) {
 
 export function getNotificationSnapshot() {
   return snapshot;
+}
+
+export function resetNotifications() {
+  loadInFlight = null;
+  try {
+    if (typeof window !== "undefined") {
+      window.localStorage.removeItem(READ_STORAGE_KEY);
+    }
+  } catch {
+    // Storage unavailable; memory reset still clears cross-account state.
+  }
+  emitChange(EMPTY_SNAPSHOT);
 }
 
 export function subscribeToNotifications(listener: () => void) {

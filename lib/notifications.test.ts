@@ -245,4 +245,60 @@ describe("notifications store", () => {
       );
     });
   });
+
+  it("routes site_news notifications to news detail when payload.newsKey exists and site detail otherwise", async () => {
+    fetchMock.mockResolvedValue(
+      jsonResponse(200, {
+        data: [
+          {
+            pkey: "n-sn-1",
+            kind: "site_news",
+            entity_id: "site-1",
+            title: "Site news update",
+            payload: { newsKey: "news-42", siteKey: "site-1" },
+          },
+          {
+            pkey: "n-sn-2",
+            kind: "site_news",
+            entity_id: "site-2",
+            title: "Site digest",
+            payload: null,
+          },
+        ],
+      }),
+    );
+    const store = await loadStore();
+    await store.ensureNotificationsLoaded();
+
+    const snapshot = store.getNotificationSnapshot();
+    expect(snapshot.notifications).toHaveLength(2);
+    expect(store.resolveNotificationHref(snapshot.notifications[0])).toBe(
+      "/news-detail/news-42",
+    );
+    expect(store.resolveNotificationHref(snapshot.notifications[1])).toBe(
+      "/site-detail/site-2",
+    );
+  });
+
+  it("resets notifications state and clears localStorage on account switch or sign-out", async () => {
+    fetchMock.mockResolvedValue(
+      jsonResponse(200, {
+        data: [
+          { pkey: "n-1", kind: "item", entity_id: "e-1", title: "One" },
+        ],
+      }),
+    );
+    const store = await loadStore();
+    await store.ensureNotificationsLoaded();
+    store.dismissNotification("n-1");
+
+    expect(window.localStorage.getItem("StingyMouse-notifications-read")).toBeTruthy();
+
+    store.resetNotifications();
+
+    const snapshot = store.getNotificationSnapshot();
+    expect(snapshot.loaded).toBe(false);
+    expect(snapshot.notifications).toEqual([]);
+    expect(window.localStorage.getItem("StingyMouse-notifications-read")).toBeNull();
+  });
 });

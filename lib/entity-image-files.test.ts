@@ -185,4 +185,45 @@ describe("entity-image-files", () => {
       }),
     ).rejects.toThrow("UPLOAD URL ERROR");
   });
+
+  it("falls back to image/jpeg when originFileObj.type is empty so presign and S3 PUT match", async () => {
+    const imageFiles = await loadModule();
+    const emptyTypeFile = createOriginFile("", "local-empty");
+
+    fetchBackendWithAuthMock.mockResolvedValue({
+      data: ["https://bucket.example.com/upload-empty.jpg?signature=3"],
+    });
+    unwrapBackendDataMock.mockImplementation((value: unknown) => (value as { data: string[] }).data);
+    fetchMock.mockResolvedValue({
+      ok: true,
+      status: 200,
+      statusText: "OK",
+    });
+
+    await expect(
+      imageFiles.uploadManagedImages({
+        endpoint: "/item/upload-url",
+        files: [{ uid: "empty", name: "photo.jpg", type: "", originFileObj: emptyTypeFile }],
+        uploadUrlError: "UPLOAD URL ERROR",
+      }),
+    ).resolves.toEqual(["https://bucket.example.com/upload-empty.jpg"]);
+
+    expect(fetchBackendWithAuthMock).toHaveBeenCalledWith(
+      "/item/upload-url",
+      expect.objectContaining({
+        method: "POST",
+        body: JSON.stringify({
+          images: [{ filetype: "image/jpeg", extension: "jpg" }],
+        }),
+      }),
+    );
+    expect(fetchMock).toHaveBeenCalledWith(
+      "https://bucket.example.com/upload-empty.jpg?signature=3",
+      expect.objectContaining({
+        method: "PUT",
+        body: emptyTypeFile,
+        headers: { "Content-Type": "image/jpeg" },
+      }),
+    );
+  });
 });

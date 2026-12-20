@@ -108,8 +108,7 @@ export function UserNotificationsPanel({ enabled }: Props) {
                 <Link
                   href={href}
                   aria-label={`${messages.title}: ${notification.title}`}
-                  onMouseEnter={() => dismissNotification(notification.id)}
-                  onFocus={() => dismissNotification(notification.id)}
+                  onClick={() => dismissNotification(notification.id)}
                   className={`${rowClass} no-underline`}
                 >
                   {rowContent}
@@ -118,9 +117,17 @@ export function UserNotificationsPanel({ enabled }: Props) {
                 <div
                   role="button"
                   tabIndex={0}
-                  onMouseEnter={() => dismissNotification(notification.id)}
-                  onFocus={() => dismissNotification(notification.id)}
-                  onClick={() => router.push("/settings")}
+                  onClick={() => {
+                    dismissNotification(notification.id);
+                    router.push("/settings");
+                  }}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter" || event.key === " ") {
+                      event.preventDefault();
+                      dismissNotification(notification.id);
+                      router.push("/settings");
+                    }
+                  }}
                   className={`${rowClass} cursor-pointer`}
                 >
                   {rowContent}

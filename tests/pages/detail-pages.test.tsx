@@ -29,7 +29,14 @@ vi.mock("next/link", () => ({
   ),
 }));
 
+const { notFoundMock } = vi.hoisted(() => ({
+  notFoundMock: vi.fn(() => {
+    throw new Error("NEXT_NOT_FOUND");
+  }),
+}));
+
 vi.mock("next/navigation", () => ({
+  notFound: () => notFoundMock(),
   useRouter: () => ({
     push: vi.fn(),
     replace: vi.fn(),
@@ -208,5 +215,33 @@ describe("Entity & user detail pages", () => {
       }),
     );
     expect(screen.getByRole("heading", { name: /sample user/i })).toBeInTheDocument();
+  });
+
+  it("triggers notFound for unsafe path-traversal params on entity detail routes", async () => {
+    await expect(
+      NewsDetailRoute({ params: Promise.resolve({ nid: "../admin" }) }),
+    ).rejects.toThrow("NEXT_NOT_FOUND");
+    await expect(
+      ItemDetailRoute({
+        params: Promise.resolve({ iid: "../admin" }),
+        searchParams: Promise.resolve({}),
+      }),
+    ).rejects.toThrow("NEXT_NOT_FOUND");
+    await expect(
+      SiteDetailRoute({
+        params: Promise.resolve({ sid: "../admin" }),
+        searchParams: Promise.resolve({}),
+      }),
+    ).rejects.toThrow("NEXT_NOT_FOUND");
+    await expect(
+      BrandDetailPage({
+        params: Promise.resolve({ bid: "../admin", rest: [] }),
+      }),
+    ).rejects.toThrow("NEXT_NOT_FOUND");
+    await expect(
+      BrandDetailPage({
+        params: Promise.resolve({ bid: "brand-1", rest: ["family", "../evil"] }),
+      }),
+    ).rejects.toThrow("NEXT_NOT_FOUND");
   });
 });

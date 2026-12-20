@@ -711,7 +711,7 @@ export function ItemSavePageClient({
       };
 
       if (requestMode) {
-        const effectivePkey = values.pkey?.trim() || initialId || null;
+        const effectivePkey = values.pkey?.trim() || (isEditing ? initialId : null) || null;
         const isChangeRequest = Boolean(effectivePkey);
         await fetchBackendWithAuth("/request/create", {
           method: "POST",
@@ -746,7 +746,7 @@ export function ItemSavePageClient({
         setSubmittedItemId(effectivePkey ?? "request");
         message.success("Item request submitted.");
       } else {
-        const effectivePkey = values.pkey?.trim() || initialId || null;
+        const effectivePkey = values.pkey?.trim() || (isEditing ? initialId : null) || null;
 
         if (effectivePkey) {
           payload.pkey = effectivePkey;
@@ -788,6 +788,7 @@ export function ItemSavePageClient({
     autoPublishOnUpdate,
     canManageItems,
     initialId,
+    isEditing,
     submissionMode,
     uploadLocalImages,
   ]);

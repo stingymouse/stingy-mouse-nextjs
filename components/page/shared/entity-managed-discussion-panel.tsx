@@ -225,7 +225,9 @@ export function EntityManagedDiscussionPanel({
     setLoadingComments(true);
 
     try {
-      const response = await loadFullList<CommentRecord>(`/comment/get/${entityId}`, {
+      const response = await loadFullList<CommentRecord>(
+        `/comment/get/${encodeURIComponent(entityId)}`,
+        {
         offset: 0,
         num: INITIAL_FETCH_SIZE,
         orderField: "created_at",
@@ -245,15 +247,20 @@ export function EntityManagedDiscussionPanel({
 
     try {
       const [listResponse, myResponse] = await Promise.all([
-        loadFullList<ReviewRecord>(`/rating/list-review/${entityId}`, {
-          offset: 0,
-          num: INITIAL_REVIEW_FETCH_SIZE,
-          orderField: "updated_at",
-          orderBy: "desc",
-          getTotalCount: true,
-        }),
+        loadFullList<ReviewRecord>(
+          `/rating/list-review/${encodeURIComponent(entityId)}`,
+          {
+            offset: 0,
+            num: INITIAL_REVIEW_FETCH_SIZE,
+            orderField: "updated_at",
+            orderBy: "desc",
+            getTotalCount: true,
+          },
+        ),
         auth.profile
-          ? fetchBackendWithAuth<{ data?: ReviewRecord | null }>(`/rating/my/${entityId}`)
+          ? fetchBackendWithAuth<{ data?: ReviewRecord | null }>(
+              `/rating/my/${encodeURIComponent(entityId)}`,
+            )
           : Promise.resolve(null),
       ]);
 
@@ -293,7 +300,7 @@ export function EntityManagedDiscussionPanel({
 
     try {
       const response = await fetchBackendWithAuth<{ data?: EntityExperienceBundle }>(
-        `/experience/eid/${entityId}`,
+        `/experience/eid/${encodeURIComponent(entityId)}`,
       );
       const nextExperiences = unwrapBackendData(response);
 
@@ -428,7 +435,7 @@ export function EntityManagedDiscussionPanel({
 
       const response = await fetchBackendWithAuth<{
         data?: EntityExperienceBundle & { app?: EntityDiscussionExperienceOption[] };
-      }>(`/experience/set/${entityId}`, {
+      }>(`/experience/set/${encodeURIComponent(entityId)}`, {
         method: "POST",
         body: JSON.stringify({
           experience: {
@@ -455,18 +462,22 @@ export function EntityManagedDiscussionPanel({
   );
 
   const saveRating = React.useCallback(
-    async (nextRating: number, review: string) => {
+    async (nextRating: number, review?: string) => {
       if (nextRating <= 0) {
         return false;
       }
 
+      const payload: Record<string, unknown> = {
+        eid: entityId,
+        rating: Math.round(nextRating * 2),
+      };
+      if (review !== undefined) {
+        payload.review = review;
+      }
+
       await fetchBackendWithAuth("/rating/rate", {
         method: "POST",
-        body: JSON.stringify({
-          eid: entityId,
-          rating: Math.round(nextRating * 2),
-          review,
-        }),
+        body: JSON.stringify(payload),
       });
       await loadReviews();
       return true;
@@ -505,7 +516,9 @@ export function EntityManagedDiscussionPanel({
         await saveRating(reviewStars, trimmed);
         message.success(copy.messages.reviewSaved);
       } else if (trimmed) {
-        await fetchBackendWithAuth(`/comment/create/${entityId}`, {
+        await fetchBackendWithAuth(
+          `/comment/create/${encodeURIComponent(entityId)}`,
+          {
           method: "POST",
           body: JSON.stringify({ content: trimmed }),
         });
@@ -560,7 +573,7 @@ export function EntityManagedDiscussionPanel({
       setSubmitting(true);
 
       try {
-        await saveRating(nextRating, "");
+        await saveRating(nextRating);
         React.startTransition(() => {
           router.refresh();
         });

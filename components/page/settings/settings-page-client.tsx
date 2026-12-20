@@ -952,6 +952,7 @@ export function SettingsPageClient({
         method: "PUT",
         body: JSON.stringify(payload),
       });
+      await auth.refreshProfile();
       antdMessage.success(settingsMessages.profileUpdated);
     } catch (error) {
       console.error(error);
@@ -1082,15 +1083,15 @@ export function SettingsPageClient({
       method: "POST",
       body: JSON.stringify({
         category: feedbackCategory,
-        feedback: feedbackContent,
+        content: feedbackContent,
       }),
     }).then(() => {
-      antdMessage.info(feedbackModalMessages.success, 3000);
+      antdMessage.info(feedbackModalMessages.success, 3);
       setFeedbackModalVisible(false);
       setFeedbackCategory("");
       setFeedbackContent("");
     }).catch(() => {
-      antdMessage.info(feedbackModalMessages.failure, 3000);
+      antdMessage.info(feedbackModalMessages.failure, 3);
     });
   }
 
@@ -1101,25 +1102,27 @@ export function SettingsPageClient({
         reason: deleteReason,
       }),
     }).then(() => {
-      antdMessage.info(deleteAccountModalMessages.success, 5000);
+      antdMessage.info(deleteAccountModalMessages.success, 5);
       setDeleteAccountModalVisible(false);
       setDeleteReason("");
     }).catch(() => {
-      antdMessage.info(deleteAccountModalMessages.failure, 3000);
+      antdMessage.info(deleteAccountModalMessages.failure, 3);
     });
   }
 
-function handleNewsletterToggle(e: CheckboxChangeEvent) {
-  const nextChecked = e.target.checked;
-  setNewsletterOverride(nextChecked);
-  fetchBackendWithAuth("/user/newsletter", {
-    method: "PUT",
-    body: JSON.stringify({ newsletter: nextChecked ? 1 : 0 }),
-  }).catch((error) => {
-    console.error(error);
-    setNewsletterOverride(null);
-  });
-}
+  function handleNewsletterToggle(e: CheckboxChangeEvent) {
+    const nextChecked = e.target.checked;
+    setNewsletterOverride(nextChecked);
+    fetchBackendWithAuth("/user/newsletter", {
+      method: "PUT",
+      body: JSON.stringify({ newsletter: nextChecked }),
+    })
+      .then(() => auth.refreshProfile().catch(() => undefined))
+      .catch((error) => {
+        console.error(error);
+        setNewsletterOverride(null);
+      });
+  }
 
   const statsGrid = (
     <SettingsStatsPanel

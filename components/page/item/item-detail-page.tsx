@@ -15,6 +15,7 @@ import { EntitySocialActions } from "@/components/page/shared/entity-social-acti
 import { EntityImageCarousel } from "@/components/page/shared/entity-image-carousel";
 import { EntityManagementPanel } from "@/components/page/shared/entity-management-panel";
 import { MarkdownContent } from "@/components/page/shared/markdown-content";
+import { SanitizedHtmlContent } from "@/components/page/shared/sanitized-html-content";
 import {
   buildItemHeroStats,
   buildLatestItemNewsSummary,
@@ -231,9 +232,9 @@ export function ItemDetailPage({
                       Description
                     </p>
                     {looksLikeHtml(description) ? (
-                      <div
+                      <SanitizedHtmlContent
+                        html={description}
                         className={`${descriptionBlockClasses} mt-4`}
-                        dangerouslySetInnerHTML={{ __html: description }}
                       />
                     ) : (
                       <MarkdownContent

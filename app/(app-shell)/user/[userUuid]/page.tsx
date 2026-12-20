@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 
 import { UserProfilePage } from "@/components/page/user/user-profile-page";
+import { isSafeEntityParam } from "@/lib/entity-param";
 import { getUserDetailOrThrow } from "@/lib/stingy-mouse-api";
 
 type Props = {
@@ -9,11 +10,21 @@ type Props = {
 
 export default async function UserPage({ params }: Props) {
   const { userUuid } = await params;
+  if (!isSafeEntityParam(userUuid)) {
+    notFound();
+  }
+
   const user = await getUserDetailOrThrow(userUuid);
 
   if (!user) {
     notFound();
   }
 
-  return <UserProfilePage userId={userUuid} user={user} />;
+  const publicUser = {
+    pkey: user.pkey,
+    name: user.name,
+    icon: user.icon,
+  };
+
+  return <UserProfilePage userId={userUuid} user={publicUser} />;
 }

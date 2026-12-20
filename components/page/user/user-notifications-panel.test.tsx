@@ -66,7 +66,9 @@ describe("UserNotificationsPanel", () => {
     expect(link.getAttribute("href")).toBe("/news-detail/e-1");
   });
 
-  it("dismisses on hover and falls back to settings for unknown kinds", () => {
+  it("dismisses on click (not hover) and falls back to settings for unknown kinds", () => {
+    dismissMock.mockClear();
+    pushMock.mockClear();
     useNotificationsMock.mockReturnValue({
       notifications,
       unreadCount: notifications.length,
@@ -75,13 +77,22 @@ describe("UserNotificationsPanel", () => {
 
     render(<UserNotificationsPanel enabled />);
 
-    fireEvent.mouseEnter(
-      screen.getByRole("link", { name: /Notifications: New deal on watched item/i }),
-    );
+    const newsLink = screen.getByRole("link", {
+      name: /Notifications: New deal on watched item/i,
+    });
+    fireEvent.mouseEnter(newsLink);
+    expect(dismissMock).not.toHaveBeenCalled();
+
+    fireEvent.click(newsLink);
     expect(dismissMock).toHaveBeenCalledWith("n-1");
 
-    fireEvent.click(screen.getByRole("button", { name: /Event update/i }));
+    const fallbackButton = screen.getByRole("button", { name: /Event update/i });
+    fireEvent.click(fallbackButton);
+    expect(dismissMock).toHaveBeenCalledWith("n-2");
     expect(pushMock).toHaveBeenCalledWith("/settings");
+
+    fireEvent.keyDown(fallbackButton, { key: "Enter" });
+    expect(pushMock).toHaveBeenCalledTimes(2);
   });
 
   it("renders nothing when disabled or empty", () => {

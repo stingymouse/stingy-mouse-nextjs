@@ -52,6 +52,7 @@ type EditorState = {
   name: string;
   description: string;
   brand: string | null;
+  site: string | null;
   parentId: string | null;
 };
 
@@ -148,15 +149,20 @@ export function TaxonomyManager({
   const openCreate = React.useCallback(
     (parentId: string | null) => {
       setActionError(null);
+      const parentNode = parentId ? findTaxonomyNode(treeNodes, parentId) : null;
+      const defaultBrand = isFamily
+        ? (parentNode?.brand ?? (brands[0] ? String(brands[0].pkey) : null))
+        : null;
       setEditor({
         mode: "create",
         name: "",
         description: "",
-        brand: isFamily && brands[0] ? String(brands[0].pkey) : null,
+        brand: defaultBrand,
+        site: !isFamily ? (parentNode?.site ?? null) : null,
         parentId,
       });
     },
-    [brands, isFamily],
+    [brands, isFamily, treeNodes],
   );
 
   const openEdit = React.useCallback((node: TaxonomyTreeNode) => {
@@ -166,8 +172,9 @@ export function TaxonomyManager({
       id: node.id,
       name: node.name,
       description: node.description ?? "",
-      brand: null,
-      parentId: null,
+      brand: node.brand ?? null,
+      site: node.site ?? null,
+      parentId: node.parentId ?? null,
     });
   }, []);
 
@@ -211,12 +218,17 @@ export function TaxonomyManager({
           });
         }
       } else if (editor.mode === "create") {
-        await createCategory({ name, parent_pkey: editor.parentId });
+        await createCategory({
+          name,
+          parent_pkey: editor.parentId,
+          ...(editor.site ? { site: editor.site } : {}),
+        });
       } else {
         await updateCategory({
           pkey: editor.id as string,
           name,
           parent_pkey: editor.parentId,
+          ...(editor.site ? { site: editor.site } : {}),
         });
       }
 

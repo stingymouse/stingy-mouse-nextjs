@@ -72,7 +72,9 @@ export function UserProfilePage({ userId, user }: UserProfilePageProps) {
 
     let cancelled = false;
 
-    void fetchBackendWithAuth<{ data?: StatsRecord }>(`/user/stats/${userId}`)
+    void fetchBackendWithAuth<{ data?: StatsRecord }>(
+      `/user/stats/${encodeURIComponent(userId)}`,
+    )
       .then((response) => {
         if (!cancelled) {
           setStats(unwrapBackendData(response) ?? null);
