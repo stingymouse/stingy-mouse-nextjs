@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
+
 import { NewsListControls } from "@/components/page/news/news-list-controls";
 import {
   SearchCatalogIcon,
@@ -8,31 +9,37 @@ import {
   SearchPreferenceSync,
   type SearchCatalogIconKind,
 } from "@/components/page/search/search-client";
+import {
+  sumSearchCounts,
+  type SearchEntityKind,
+  type SearchTab,
+} from "@/components/page/search/search-helpers";
+import {
+  SearchResultsTable,
+  normalizeSearchTableRows,
+  type SearchTableRow,
+} from "@/components/page/search/search-results-table";
 import { EmptyStateCard } from "@/components/page/shared/empty-state-card";
-import { EntityImage } from "@/components/page/shared/entity-image";
 import { PageIntro } from "@/components/page/shared/page-intro";
 import { PaginationBar } from "@/components/page/shared/pagination-bar";
 import { getAppMessages } from "@/i18n/get-app-messages";
-import { getIntlLocale, type SupportedLocale } from "@/i18n/locale";
+import type { SupportedLocale } from "@/i18n/locale";
 import { buildLegacySearchPath, buildLegacySearchResultsPath } from "@/lib/legacy-route";
 import {
-  EntityRecord,
-  SearchCountsBundle,
-  SearchResultsBundle,
+  SEARCH_EVENT_PAGE_SIZE,
   entityListConfig,
-  formatDateLabel,
-  resolveEntityId,
-  resolveEntityImage,
-  resolveEntityTitle,
+  type SearchCountsBundle,
+  type SearchResultsBundle,
 } from "@/lib/stingy-mouse-api";
 
 type SearchPageProps = {
   keyword: string;
-  activeTab: "news" | "items" | "sites" | "brands";
+  activeTab: SearchTab;
   newsResults: SearchResultsBundle | null;
   itemResults: SearchResultsBundle | null;
   siteResults: SearchResultsBundle | null;
   brandResults: SearchResultsBundle | null;
+  eventResults: SearchResultsBundle | null;
   counts: SearchCountsBundle;
   newsSort: "" | "created_at";
   includeCrawled: boolean;
@@ -40,20 +47,8 @@ type SearchPageProps = {
   locale: SupportedLocale;
 };
 
-function formatPrice(value: unknown, locale: SupportedLocale) {
-  if (typeof value !== "number") {
-    return null;
-  }
-
-  return new Intl.NumberFormat(getIntlLocale(locale), {
-    style: "currency",
-    currency: "USD",
-    maximumFractionDigits: value % 1 === 0 ? 0 : 2,
-  }).format(value);
-}
-
-function buildTabHref(keyword: string, tab: string, extras?: Record<string, string>) {
-  const base = buildLegacySearchPath(keyword, tab);
+function buildTabHref(keyword: string, tab: SearchTab, extras?: Record<string, string>) {
+  const base = buildLegacySearchPath(keyword, tab === "all" ? "" : tab);
   const params = new URLSearchParams(extras);
   const query = params.toString();
   return query ? `${base}?${query}` : base;
@@ -97,6 +92,12 @@ function SearchLanding({
       href: "/brand-list",
       icon: "brands",
     },
+    {
+      label: messages.tabs.events,
+      description: messages.catalog.events,
+      href: "/event-list",
+      icon: "events",
+    },
   ];
 
   return (
@@ -120,6 +121,7 @@ function SearchLanding({
                 "{minimum}",
                 String(minimumLength),
               )}
+              locale={locale}
             />
           </div>
 
@@ -152,7 +154,7 @@ function SearchLanding({
           </div>
         </div>
 
-        <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
           {catalogGroups.map((group) => (
             <Link
               key={group.label}
@@ -187,7 +189,7 @@ function SearchResultsHeader({
   locale,
 }: {
   decodedKeyword: string;
-  activeTab: "news" | "items" | "sites" | "brands";
+  activeTab: SearchTab;
   counts: SearchCountsBundle;
   newsSort: "" | "created_at";
   includeCrawled: boolean;
@@ -195,6 +197,16 @@ function SearchResultsHeader({
   locale: SupportedLocale;
 }) {
   const messages = getAppMessages(locale).search;
+  const totalCount = sumSearchCounts(counts);
+
+  const tabs: Array<{ label: string; value: SearchTab; count: number }> = [
+    { label: messages.tabs.all, value: "all", count: totalCount },
+    { label: messages.tabs.brands, value: "brands", count: counts.brands },
+    { label: messages.tabs.items, value: "items", count: counts.items },
+    { label: messages.tabs.sites, value: "sites", count: counts.sites },
+    { label: messages.tabs.events, value: "events", count: counts.events },
+    { label: messages.tabs.news, value: "news", count: counts.news },
+  ];
 
   return (
     <div className="sm-card p-5 sm:p-6">
@@ -221,7 +233,7 @@ function SearchResultsHeader({
 
         <div className="w-full lg:max-w-md">
           <SearchHeroForm
-            key={decodedKeyword}
+            key={`${decodedKeyword}:${activeTab}`}
             initialKeyword={decodedKeyword}
             activeTab={activeTab}
             placeholder={messages.inputPlaceholder}
@@ -231,25 +243,24 @@ function SearchResultsHeader({
               "{minimum}",
               String(minimumLength),
             )}
+            locale={locale}
           />
         </div>
       </div>
 
       <div className="mt-5 flex flex-wrap gap-2 border-t border-[var(--sm-border-subtle)] pt-4">
-        {[
-          { label: messages.tabs.news, value: "news", count: counts.news },
-          { label: messages.tabs.items, value: "items", count: counts.items },
-          { label: messages.tabs.sites, value: "sites", count: counts.sites },
-          { label: messages.tabs.brands, value: "brands", count: counts.brands },
-        ].map((tab) => {
+        {tabs.map((tab) => {
           const isActive = activeTab === tab.value;
           return (
             <Link
               key={tab.value}
               href={buildTabHref(decodedKeyword, tab.value, {
                 ...(tab.value === "news" && newsSort ? { sort: newsSort } : {}),
-                ...(tab.value === "news" && includeCrawled ? { includeCrawled: "1" } : {}),
+                ...((tab.value === "news" || tab.value === "all") && includeCrawled
+                  ? { includeCrawled: "1" }
+                  : {}),
               })}
+              aria-current={isActive ? "page" : undefined}
               className={[
                 "inline-flex items-center gap-2 rounded-[var(--sm-radius-md)] border px-3.5 py-2 text-sm font-semibold transition",
                 isActive
@@ -286,7 +297,7 @@ function Pagination({
   locale,
 }: {
   keyword: string;
-  tab: string;
+  tab: Exclude<SearchTab, "all">;
   bundle: SearchResultsBundle | null;
   pageSize: number;
   sort?: string;
@@ -332,203 +343,24 @@ function Pagination({
   }
 
   return (
-    <PaginationBar
-      pageLabel={`${messages.page} ${bundle.page}${totalPages !== null ? ` ${messages.of} ${totalPages}` : ""}`}
-      previousLabel={messages.previous}
-      nextLabel={messages.next}
-      previousHref={previousHref}
-      nextHref={nextHref}
-      currentPage={bundle.page}
-      totalPages={totalPages}
-      totalCount={bundle.totalCount}
-      buildPageHref={(targetPage) =>
-        buildLegacySearchResultsPath(keyword, tab, {
-          page: targetPage,
-          sort,
-          includeCrawled,
-        })
-      }
-    />
-  );
-}
-
-function renderNewsResults(
-  keyword: string,
-  bundle: SearchResultsBundle | null,
-  sort: "" | "created_at",
-  includeCrawled: boolean,
-  locale: SupportedLocale,
-) {
-  const messages = getAppMessages(locale).search;
-  const appMessages = getAppMessages(locale);
-  const items = bundle?.items ?? [];
-  const currentPage = bundle?.page ?? 1;
-  const sortOptions = [
-    { label: messages.bestMatch, value: "" },
-    { label: messages.recency, value: "created_at" },
-  ].map((option) => ({
-    label: option.label,
-    href: buildLegacySearchResultsPath(keyword, "news", {
-      page: 1,
-      sort: option.value,
-      includeCrawled,
-    }),
-    active: option.value === sort,
-  }));
-
-  return (
-    <div className="sm-card p-5 sm:p-6">
-      <div className="flex flex-col gap-4 border-b border-[var(--sm-border)] pb-5 lg:flex-row lg:items-center lg:justify-between">
-        <div className="w-full max-w-2xl">
-          <NewsListControls
-            sortOptions={sortOptions}
-            groupLabel={appMessages.filterSort.sort}
-            updatesLabel={messages.updates}
-            onLabel={messages.on}
-            offLabel={messages.off}
-            includeCrawled={includeCrawled}
-            toggleHref={buildLegacySearchResultsPath(keyword, "news", {
-              page: currentPage,
-              sort,
-              includeCrawled: !includeCrawled,
-            })}
-          />
-        </div>
-        <p className="sm-numeral text-sm text-[var(--sm-text-muted)]">
-          {bundle?.totalCount?.toLocaleString() ?? items.length.toLocaleString()} {messages.results}
-        </p>
-      </div>
-
-      {items.length ? (
-        <div className="divide-y divide-[var(--sm-border-subtle)]">
-          {items.map((item) => {
-            const id = resolveEntityId(item);
-            const image = resolveEntityImage(item);
-            const title = resolveEntityTitle(item, "News");
-            const siteName =
-              typeof item.Site === "object" && item.Site ? resolveEntityTitle(item.Site as EntityRecord, "Site") : null;
-            const itemName =
-              typeof item.Item === "object" && item.Item ? resolveEntityTitle(item.Item as EntityRecord, "Item") : null;
-            const created = formatDateLabel(typeof item.created_at === "string" ? item.created_at : null);
-            const price = formatPrice(item.price, locale);
-            const shipping = formatPrice(item.shipping, locale);
-
-            return (
-              <Link
-                key={id}
-                href={`/news-detail/${encodeURIComponent(id)}`}
-                className="grid gap-4 rounded-[var(--sm-radius-md)] px-2 py-4 transition hover:bg-[var(--sm-surface-subtle)] lg:grid-cols-[8rem_1fr_auto]"
-              >
-                <div className="h-24 overflow-hidden rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)]">
-                  <EntityImage
-                    src={image}
-                    alt={title}
-                    width={288}
-                    height={224}
-                    sizes="(max-width: 1024px) 100vw, 8rem"
-                    className="h-full w-full object-cover"
-                    fallback={
-                      <div className="flex h-full items-center justify-center text-xs uppercase tracking-[0.16em] text-[var(--sm-text-muted)]">
-                        {messages.noImage}
-                      </div>
-                    }
-                  />
-                </div>
-
-                <div className="min-w-0">
-                  <h2 className="text-base font-semibold leading-6 text-[var(--sm-text)]">{title}</h2>
-                  <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-xs text-[var(--sm-text-muted)]">
-                    {siteName ? <span className="font-medium text-[var(--sm-link)]">{siteName}</span> : null}
-                    {itemName ? <span>{itemName}</span> : null}
-                    {created ? <span>{created}</span> : null}
-                  </div>
-                </div>
-
-                <div className="sm-numeral flex flex-col items-start gap-1 text-sm lg:items-end">
-                  {price ? <span className="font-bold text-[var(--sm-text)]">{price}</span> : null}
-                  {shipping ? <span className="text-xs text-[var(--sm-text-muted)]">{messages.shipping} {shipping}</span> : null}
-                </div>
-              </Link>
-            );
-          })}
-        </div>
-      ) : (
-        <div className="mt-5">
-          <EmptyStateCard>{messages.noMatchingNews}</EmptyStateCard>
-        </div>
-      )}
-
-      <Pagination
-        keyword={keyword}
-        tab="news"
-        bundle={bundle}
-        pageSize={10}
-        sort={sort}
-        includeCrawled={includeCrawled}
-        locale={locale}
-      />
-    </div>
-  );
-}
-
-function renderGridResults(
-  keyword: string,
-  tab: "items" | "sites" | "brands",
-  bundle: SearchResultsBundle | null,
-  emptyText: string,
-  detailBase: string,
-  locale: SupportedLocale,
-) {
-  const messages = getAppMessages(locale).search;
-  const items = bundle?.items ?? [];
-
-  return (
-    <div className="sm-card p-5 sm:p-6">
-      {items.length ? (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
-          {items.map((item, index) => {
-            const id = resolveEntityId(item, `${tab}-${index + 1}`);
-            const title = resolveEntityTitle(item, `${tab} ${index + 1}`);
-            const image = resolveEntityImage(item);
-
-            return (
-              <Link
-                key={id}
-                href={`${detailBase}/${encodeURIComponent(id)}`}
-                className="group overflow-hidden rounded-[var(--sm-radius-lg)] border border-[var(--sm-border)] bg-[var(--sm-surface)] transition duration-200 hover:-translate-y-0.5 hover:border-[var(--sm-border-strong)] hover:shadow-[var(--sm-shadow-hover)]"
-              >
-                <div className="flex aspect-[1.15/1] items-center justify-center bg-[var(--sm-surface-tint)] p-6">
-                  <EntityImage
-                    src={image}
-                    alt={title}
-                    width={420}
-                    height={365}
-                    sizes="(max-width: 640px) 100vw, (max-width: 1536px) 50vw, 25vw"
-                    className="h-full w-full object-contain transition duration-500 group-hover:scale-105"
-                    fallback={
-                      <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-[var(--sm-link)]">
-                        {messages.noImage}
-                      </span>
-                    }
-                  />
-                </div>
-                <div className="p-4">
-                  <h2 className="text-base font-semibold text-[var(--sm-text)]">{title}</h2>
-                </div>
-              </Link>
-            );
-          })}
-        </div>
-      ) : (
-        <EmptyStateCard>{emptyText}</EmptyStateCard>
-      )}
-
-      <Pagination
-        keyword={keyword}
-        tab={tab}
-        bundle={bundle}
-        pageSize={entityListConfig.item.pageSize}
-        locale={locale}
+    <div className="sm-card px-5 py-4">
+      <PaginationBar
+        pageLabel={`${messages.page} ${bundle.page}${totalPages !== null ? ` ${messages.of} ${totalPages}` : ""}`}
+        previousLabel={messages.previous}
+        nextLabel={messages.next}
+        previousHref={previousHref}
+        nextHref={nextHref}
+        currentPage={bundle.page}
+        totalPages={totalPages}
+        totalCount={bundle.totalCount}
+        buildPageHref={(targetPage) =>
+          buildLegacySearchResultsPath(keyword, tab, {
+            page: targetPage,
+            sort,
+            includeCrawled,
+          })
+        }
+        totalCountLabel={messages.results}
       />
     </div>
   );
@@ -541,6 +373,7 @@ export function SearchPage({
   itemResults,
   siteResults,
   brandResults,
+  eventResults,
   counts,
   newsSort,
   includeCrawled,
@@ -548,27 +381,228 @@ export function SearchPage({
   locale,
 }: SearchPageProps) {
   const messages = getAppMessages(locale).search;
-  const decodedKeyword = (keyword || "").trim();
+  const decodedKeyword = keyword.trim();
 
-  if (!decodedKeyword || decodedKeyword.length < minimumLength) {
-    return (
-      <section className="space-y-6">
-        <SearchLanding minimumLength={minimumLength} locale={locale} />
-      </section>
-    );
+  if (decodedKeyword.length < minimumLength) {
+    return <SearchLanding minimumLength={minimumLength} locale={locale} />;
   }
 
+  const totalMatches = sumSearchCounts(counts);
+
+  const buildRowsForTab = (): {
+    rows: SearchTableRow[];
+    emptyMessage: string;
+    activeBundle: SearchResultsBundle | null;
+    pageSize: number;
+    categoryFooters: Array<{ key: string; label: string; href: string }>;
+  } => {
+    if (activeTab === "all") {
+      const groupedSpecs: Array<{
+        kind: SearchEntityKind;
+        tab: Exclude<SearchTab, "all">;
+        label: string;
+        bundle: SearchResultsBundle | null;
+        count: number;
+      }> = [
+        {
+          kind: "brand",
+          tab: "brands",
+          label: messages.tabs.brands,
+          bundle: brandResults,
+          count: counts.brands,
+        },
+        {
+          kind: "item",
+          tab: "items",
+          label: messages.tabs.items,
+          bundle: itemResults,
+          count: counts.items,
+        },
+        {
+          kind: "site",
+          tab: "sites",
+          label: messages.tabs.sites,
+          bundle: siteResults,
+          count: counts.sites,
+        },
+        {
+          kind: "event",
+          tab: "events",
+          label: messages.tabs.events,
+          bundle: eventResults,
+          count: counts.events,
+        },
+        {
+          kind: "news",
+          tab: "news",
+          label: messages.tabs.news,
+          bundle: newsResults,
+          count: counts.news,
+        },
+      ];
+
+      const combinedRows: SearchTableRow[] = [];
+      const categoryFooters: Array<{ key: string; label: string; href: string }> = [];
+
+      for (const spec of groupedSpecs) {
+        const normalized = normalizeSearchTableRows(
+          spec.kind,
+          spec.bundle?.items ?? [],
+          locale,
+          messages,
+        );
+        combinedRows.push(...normalized);
+
+        if (spec.count > normalized.length) {
+          categoryFooters.push({
+            key: spec.tab,
+            label: messages.table.viewAllCategory
+              .replace("{count}", spec.count.toLocaleString())
+              .replace("{category}", spec.label),
+            href: buildTabHref(decodedKeyword, spec.tab, {
+              ...(spec.tab === "news" && includeCrawled ? { includeCrawled: "1" } : {}),
+            }),
+          });
+        }
+      }
+
+      return {
+        rows: combinedRows,
+        emptyMessage: messages.noMatchingAny,
+        activeBundle: null,
+        pageSize: 30,
+        categoryFooters,
+      };
+    }
+
+    const tabConfig: Record<
+      Exclude<SearchTab, "all">,
+      {
+        kind: SearchEntityKind;
+        bundle: SearchResultsBundle | null;
+        pageSize: number;
+        emptyMessage: string;
+      }
+    > = {
+      news: {
+        kind: "news",
+        bundle: newsResults,
+        pageSize: entityListConfig.news.pageSize,
+        emptyMessage: messages.noMatchingNews,
+      },
+      items: {
+        kind: "item",
+        bundle: itemResults,
+        pageSize: entityListConfig.item.pageSize,
+        emptyMessage: messages.noMatchingItems,
+      },
+      sites: {
+        kind: "site",
+        bundle: siteResults,
+        pageSize: entityListConfig.site.pageSize,
+        emptyMessage: messages.noMatchingSites,
+      },
+      brands: {
+        kind: "brand",
+        bundle: brandResults,
+        pageSize: entityListConfig.brand.pageSize,
+        emptyMessage: messages.noMatchingBrands,
+      },
+      events: {
+        kind: "event",
+        bundle: eventResults,
+        pageSize: SEARCH_EVENT_PAGE_SIZE,
+        emptyMessage: messages.noMatchingEvents,
+      },
+    };
+
+    const current = tabConfig[activeTab];
+    return {
+      rows: normalizeSearchTableRows(
+        current.kind,
+        current.bundle?.items ?? [],
+        locale,
+        messages,
+      ),
+      emptyMessage: current.emptyMessage,
+      activeBundle: current.bundle,
+      pageSize: current.pageSize,
+      categoryFooters: [],
+    };
+  };
+
+  const { rows, emptyMessage, activeBundle, pageSize, categoryFooters } =
+    buildRowsForTab();
+
+  const totalForCurrentView =
+    activeTab === "all"
+      ? Math.max(totalMatches, rows.length)
+      : Math.max(activeBundle?.totalCount ?? counts[activeTab], rows.length);
+
+  const tableToolbar =
+    activeTab === "news" ? (
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <p className="text-xs font-medium text-[var(--sm-text-secondary)]">
+          {messages.table.showingOf
+            .replace("{shown}", rows.length.toLocaleString())
+            .replace("{total}", totalForCurrentView.toLocaleString())}{" "}
+          {messages.results}
+        </p>
+        <NewsListControls
+          sortOptions={[
+            {
+              label: messages.bestMatch,
+              href: buildLegacySearchResultsPath(decodedKeyword, "news", {
+                page: 1,
+                includeCrawled,
+              }),
+              active: newsSort === "",
+            },
+            {
+              label: messages.recency,
+              href: buildLegacySearchResultsPath(decodedKeyword, "news", {
+                page: 1,
+                sort: "created_at",
+                includeCrawled,
+              }),
+              active: newsSort === "created_at",
+            },
+          ]}
+          groupLabel={messages.sortBy}
+          updatesLabel={messages.updates}
+          onLabel={messages.on}
+          offLabel={messages.off}
+          toggleHref={buildLegacySearchResultsPath(decodedKeyword, "news", {
+            page: 1,
+            sort: newsSort,
+            includeCrawled: !includeCrawled,
+          })}
+          includeCrawled={includeCrawled}
+        />
+      </div>
+    ) : rows.length > 0 ? (
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-xs font-medium text-[var(--sm-text-secondary)]">
+          {messages.table.showingOf
+            .replace("{shown}", rows.length.toLocaleString())
+            .replace("{total}", totalForCurrentView.toLocaleString())}{" "}
+          {messages.results}
+        </p>
+      </div>
+    ) : null;
+
   return (
-    <section className="space-y-6">
+    <div className="space-y-6">
       <Suspense fallback={null}>
         <SearchPreferenceSync includeCrawled={includeCrawled} />
       </Suspense>
+
       <PageIntro
         eyebrow={messages.eyebrow}
         title={messages.resultsTitle.replace("{keyword}", decodedKeyword)}
-        description={messages.resultsDescription}
-        compact
+        description={`${totalMatches.toLocaleString()} ${messages.results} · ${messages.tabs.brands} (${counts.brands}) · ${messages.tabs.items} (${counts.items}) · ${messages.tabs.sites} (${counts.sites}) · ${messages.tabs.events} (${counts.events}) · ${messages.tabs.news} (${counts.news})`}
       />
+
       <SearchResultsHeader
         decodedKeyword={decodedKeyword}
         activeTab={activeTab}
@@ -579,13 +613,29 @@ export function SearchPage({
         locale={locale}
       />
 
-      {activeTab === "news"
-        ? renderNewsResults(decodedKeyword, newsResults, newsSort, includeCrawled, locale)
-        : activeTab === "items"
-          ? renderGridResults(decodedKeyword, "items", itemResults, messages.noMatchingItems, "/item-detail", locale)
-          : activeTab === "sites"
-            ? renderGridResults(decodedKeyword, "sites", siteResults, messages.noMatchingSites, "/site-detail", locale)
-            : renderGridResults(decodedKeyword, "brands", brandResults, messages.noMatchingBrands, "/brand-detail", locale)}
-    </section>
+      {rows.length > 0 ? (
+        <SearchResultsTable
+          rows={rows}
+          keyword={decodedKeyword}
+          messages={messages}
+          toolbar={tableToolbar}
+          categoryFooters={categoryFooters}
+        />
+      ) : (
+        <EmptyStateCard>{emptyMessage}</EmptyStateCard>
+      )}
+
+      {activeTab !== "all" ? (
+        <Pagination
+          keyword={decodedKeyword}
+          tab={activeTab}
+          bundle={activeBundle}
+          pageSize={pageSize}
+          sort={activeTab === "news" ? newsSort : undefined}
+          includeCrawled={activeTab === "news" ? includeCrawled : undefined}
+          locale={locale}
+        />
+      ) : null}
+    </div>
   );
 }

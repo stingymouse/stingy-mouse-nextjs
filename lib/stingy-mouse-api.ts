@@ -27,6 +27,7 @@ export type SearchCountsBundle = {
   items: number;
   sites: number;
   brands: number;
+  events: number;
 };
 export type SearchResultsBundle = {
   items: EntityRecord[];
@@ -42,7 +43,9 @@ export type SearchAutocompleteBundle = {
   news: SearchAutocompleteGroup;
   items: SearchAutocompleteGroup;
   sites: SearchAutocompleteGroup;
+  events: SearchAutocompleteGroup;
 };
+export const SEARCH_EVENT_PAGE_SIZE = 30;
 export type SiteCategoriesBundle = {
   categories: EntityRecord[];
   selectedCategory: EntityRecord | null;
@@ -910,6 +913,7 @@ export async function getSearchCounts(keyword: string, includeCrawled = false) {
       items: 0,
       sites: 0,
       brands: 0,
+      events: 0,
     } satisfies SearchCountsBundle;
   }
 
@@ -947,6 +951,7 @@ export async function getSearchCounts(keyword: string, includeCrawled = false) {
     items: readCount("i"),
     sites: readCount("s"),
     brands: readCount("b"),
+    events: readCount("e"),
   } satisfies SearchCountsBundle;
 }
 
@@ -989,6 +994,7 @@ export async function getSearchAutocomplete(keyword: string, includeCrawled = fa
       news: { items: [], totalCount: 0 },
       items: { items: [], totalCount: 0 },
       sites: { items: [], totalCount: 0 },
+      events: { items: [], totalCount: 0 },
     } satisfies SearchAutocompleteBundle;
   }
 
@@ -1009,6 +1015,7 @@ export async function getSearchAutocomplete(keyword: string, includeCrawled = fa
     news: readAutocompleteGroup(payload, ["news"]),
     items: readAutocompleteGroup(payload, ["item", "items"]),
     sites: readAutocompleteGroup(payload, ["site", "sites"]),
+    events: readAutocompleteGroup(payload, ["event", "events"]),
   } satisfies SearchAutocompleteBundle;
 }
 
@@ -1046,23 +1053,44 @@ export async function getSearchNewsResults(
   page = 1,
   sort = "",
   includeCrawled = false,
+  pageSize = entityListConfig.news.pageSize,
 ) {
-  return fetchSearchResults("/search/news", keyword, page, entityListConfig.news.pageSize, {
+  return fetchSearchResults("/search/news", keyword, page, pageSize, {
     ...(sort ? { orderField: sort, orderBy: "desc" } : {}),
     includeCrawled,
   });
 }
 
-export async function getSearchItemResults(keyword: string, page = 1) {
-  return fetchSearchResults("/search/item", keyword, page, entityListConfig.item.pageSize);
+export async function getSearchItemResults(
+  keyword: string,
+  page = 1,
+  pageSize = entityListConfig.item.pageSize,
+) {
+  return fetchSearchResults("/search/item", keyword, page, pageSize);
 }
 
-export async function getSearchSiteResults(keyword: string, page = 1) {
-  return fetchSearchResults("/search/site", keyword, page, entityListConfig.site.pageSize);
+export async function getSearchSiteResults(
+  keyword: string,
+  page = 1,
+  pageSize = entityListConfig.site.pageSize,
+) {
+  return fetchSearchResults("/search/site", keyword, page, pageSize);
 }
 
-export async function getSearchBrandResults(keyword: string, page = 1) {
-  return fetchSearchResults("/search/brand", keyword, page, entityListConfig.brand.pageSize);
+export async function getSearchBrandResults(
+  keyword: string,
+  page = 1,
+  pageSize = entityListConfig.brand.pageSize,
+) {
+  return fetchSearchResults("/search/brand", keyword, page, pageSize);
+}
+
+export async function getSearchEventResults(
+  keyword: string,
+  page = 1,
+  pageSize = SEARCH_EVENT_PAGE_SIZE,
+) {
+  return fetchSearchResults("/search/event", keyword, page, pageSize);
 }
 
 export async function getEventsByRange(start: string, end: string) {
