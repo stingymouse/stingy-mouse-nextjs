@@ -1056,7 +1056,7 @@ describe("EntitySocialActions", () => {
       profile: {
         pkey: "u-1",
         User_watch: [{ entity_id: "brand-1" }, { entity_id: 123 }],
-        User_mood_foreign_entity: [{ entity_id: "brand-1" }],
+        User_reaction: [{ entity_id: "brand-1" }],
       },
     });
 
