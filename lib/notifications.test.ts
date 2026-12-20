@@ -301,4 +301,34 @@ describe("notifications store", () => {
     expect(snapshot.notifications).toEqual([]);
     expect(window.localStorage.getItem("StingyMouse-notifications-read")).toBeNull();
   });
+
+  it("ignores stale in-flight notification loads that resolve after resetNotifications", async () => {
+    let resolveFetch!: (value: ReturnType<typeof jsonResponse>) => void;
+    fetchMock.mockImplementationOnce(
+      () =>
+        new Promise<ReturnType<typeof jsonResponse>>((resolve) => {
+          resolveFetch = resolve;
+        }),
+    );
+
+    const store = await loadStore();
+    const pending = store.ensureNotificationsLoaded();
+    await vi.waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
+
+    // Account signs out before the previous user's request settles
+    store.resetNotifications();
+
+    resolveFetch(
+      jsonResponse(200, {
+        data: [{ pkey: "stale-1", kind: "item", entity_id: "e-1", title: "Stale user alert" }],
+      }),
+    );
+    await pending;
+
+    const snapshot = store.getNotificationSnapshot();
+    expect(snapshot.loaded).toBe(false);
+    expect(snapshot.notifications).toEqual([]);
+  });
 });

@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import {
   App as AntdApp,
   Button,
@@ -12,6 +11,7 @@ import {
 import React from "react";
 
 import { ItemDetailPage } from "@/components/page/item/item-detail-page";
+import { looksLikeHtml } from "@/components/page/item/item-detail-page.helpers";
 import { htmlToPlainText } from "@/components/page/item/item-save-page-client.helpers";
 import {
   ItemAssociationsSection,
@@ -19,6 +19,8 @@ import {
   ItemMediaSection,
   ItemResourcesSection,
 } from "@/components/page/item/item-save-sections";
+import { buildCurrentPageLink } from "@/components/page/request/request-page-client.helpers";
+import { AppButtonLink } from "@/components/page/shared/app-button-link";
 import { PageIntro } from "@/components/page/shared/page-intro";
 import {
   SaveEditorActionsRow,
@@ -38,8 +40,9 @@ import {
   toRemoteUploadFile,
   uploadManagedImages,
 } from "@/lib/entity-image-files";
-import { canModerateEntities, getRequestTypeForEntityChange } from "@/lib/entity-management";
+import { asRecord, canModerateEntities, getRequestTypeForEntityChange } from "@/lib/entity-management";
 import { EntityRecord, resolveEntityId } from "@/lib/stingy-mouse-api";
+import { toSafeHttpUrl } from "@/lib/utils";
 
 type ItemSavePageClientProps = {
   initialType: string;
@@ -100,10 +103,6 @@ type FamilyTreeNode = {
 
 const BARCODE_TYPES = ["ASIN", "UPC", "EAN", "ISBN", "SKU", "ePID"] as const;
 
-function asRecord(value: unknown): Record<string, unknown> | null {
-  return typeof value === "object" && value ? (value as Record<string, unknown>) : null;
-}
-
 function readString(record: Record<string, unknown> | null, keys: string[]) {
   for (const key of keys) {
     const value = record?.[key];
@@ -162,20 +161,8 @@ function mergeLookupOptions(current: LookupOption[], incoming: LookupOption[]) {
   return Array.from(byValue.values());
 }
 
-function looksLikeHtml(value: string) {
-  return /<\/?[a-z][\s\S]*>/i.test(value);
-}
-
 function sanitizeString(value: unknown) {
   return typeof value === "string" ? value.trim() : "";
-}
-
-function buildCurrentPageLink(label: string) {
-  if (typeof window === "undefined") {
-    return label;
-  }
-
-  return `[${label}](${window.location.href})`;
 }
 
 function parseResources(value: unknown) {
@@ -429,62 +416,7 @@ export function ItemSavePageClient({
     [form],
   );
 
-  React.useEffect(() => {
-    if (isEditing || !initialDraft) {
-      return;
-    }
-
-    let cancelled = false;
-
-    const loadDraft = async () => {
-      try {
-        if (initialDraft.brand) {
-          await seedBrandSelection(initialDraft.brand);
-          const families = await loadFamilies(initialDraft.brand);
-          if (!cancelled) {
-            setFamilyOptions(families);
-          }
-        }
-
-        if (cancelled) {
-          return;
-        }
-
-        setInitialDescriptionState({
-          html: "",
-          text: initialDraft.description ?? "",
-        });
-        setMediaFiles(
-          (initialDraft.images ?? []).map((url, index) => toRemoteUploadFile(url, index)),
-        );
-        form.setFieldsValue({
-          name: initialDraft.name ?? "",
-          rating: initialDraft.rating ?? 3,
-          year: initialDraft.year ?? undefined,
-          model: initialDraft.model ?? "",
-          scraping: initialDraft.scraping ?? true,
-          barcode_type: initialDraft.barcode_type ?? undefined,
-          barcode: initialDraft.barcode ?? undefined,
-          description: initialDraft.description ?? "",
-          brand: initialDraft.brand ?? undefined,
-          family: initialDraft.family ?? undefined,
-          resources: initialDraft.resources ?? [],
-        });
-      } catch (error) {
-        console.error(error);
-      } finally {
-        if (!cancelled) {
-          setLoading(false);
-        }
-      }
-    };
-
-    void loadDraft();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [form, initialDraft, isEditing, loadFamilies, seedBrandSelection]);
+  const familyRequestSeqRef = React.useRef(0);
 
   React.useEffect(() => {
     let cancelled = false;
@@ -548,6 +480,42 @@ export function ItemSavePageClient({
           return;
         }
 
+        if (initialDraft) {
+          if (initialDraft.brand) {
+            await seedBrandSelection(initialDraft.brand);
+            const families = await loadFamilies(initialDraft.brand);
+            if (!cancelled) {
+              setFamilyOptions(families);
+            }
+          }
+
+          if (cancelled) {
+            return;
+          }
+
+          setInitialDescriptionState({
+            html: "",
+            text: initialDraft.description ?? "",
+          });
+          setMediaFiles(
+            (initialDraft.images ?? []).map((url, index) => toRemoteUploadFile(url, index)),
+          );
+          form.setFieldsValue({
+            name: initialDraft.name ?? "",
+            rating: initialDraft.rating ?? 3,
+            year: initialDraft.year ?? undefined,
+            model: initialDraft.model ?? "",
+            scraping: initialDraft.scraping ?? true,
+            barcode_type: initialDraft.barcode_type ?? undefined,
+            barcode: initialDraft.barcode ?? undefined,
+            description: initialDraft.description ?? "",
+            brand: initialDraft.brand ?? undefined,
+            family: initialDraft.family ?? undefined,
+            resources: initialDraft.resources ?? [],
+          });
+          return;
+        }
+
         if (initialId && initialType === "brand") {
           await seedBrandSelection(initialId);
           const families = await loadFamilies(initialId);
@@ -574,6 +542,7 @@ export function ItemSavePageClient({
     };
   }, [
     form,
+    initialDraft,
     initialId,
     initialType,
     isEditing,
@@ -584,10 +553,9 @@ export function ItemSavePageClient({
   ]);
 
   React.useEffect(() => {
-    const timer = brandSearchTimerRef.current;
     return () => {
-      if (timer) {
-        window.clearTimeout(timer);
+      if (brandSearchTimerRef.current) {
+        window.clearTimeout(brandSearchTimerRef.current);
       }
     };
   }, []);
@@ -639,12 +607,15 @@ export function ItemSavePageClient({
   }, [runBrandSearch]);
 
   const handleBrandSelect = React.useCallback(async (brandId: string) => {
+    const requestId = ++familyRequestSeqRef.current;
     form.setFieldValue("family", undefined);
     setFamilyOptions([]);
 
     try {
       const families = await loadFamilies(brandId);
-      setFamilyOptions(families);
+      if (requestId === familyRequestSeqRef.current) {
+        setFamilyOptions(families);
+      }
     } catch (error) {
       console.error(error);
     }
@@ -701,9 +672,15 @@ export function ItemSavePageClient({
         images,
         year: Number(values.year),
         family: values.family,
-        resources: JSON.stringify((values.resources ?? []).filter((resource) => {
-          return Boolean(resource?.title?.trim() || resource?.link?.trim());
-        })),
+        resources: JSON.stringify(
+          (values.resources ?? [])
+            .map((resource) => {
+              const title = resource?.title?.trim() ?? "";
+              const safeLink = toSafeHttpUrl(resource?.link);
+              return safeLink ? { title: title || safeLink, link: safeLink } : null;
+            })
+            .filter((resource): resource is { title: string; link: string } => Boolean(resource)),
+        ),
         description: buildDescriptionForSubmit(normalizedDescription),
         barcode: sanitizeString(values.barcode),
         barcode_type: sanitizeString(values.barcode_type),
@@ -879,13 +856,17 @@ export function ItemSavePageClient({
                 {requestMode ? "Submit another request" : messages.actions.addAnother}
               </Button>,
               submittedItemId && !requestMode ? (
-                <Link key="view" href={`/item-detail/${encodeURIComponent(submittedItemId)}`}>
-                  <Button onClick={onViewItem}>{messages.actions.viewItem}</Button>
-                </Link>
+                <AppButtonLink
+                  key="view"
+                  href={`/item-detail/${encodeURIComponent(submittedItemId)}`}
+                  onClick={onViewItem}
+                >
+                  {messages.actions.viewItem}
+                </AppButtonLink>
               ) : null,
-              <Link key="browse" href="/item-list">
-                <Button>{messages.actions.browseItems}</Button>
-              </Link>,
+              <AppButtonLink key="browse" href="/item-list">
+                {messages.actions.browseItems}
+              </AppButtonLink>,
             ].filter(Boolean)}
           />
         ) : (

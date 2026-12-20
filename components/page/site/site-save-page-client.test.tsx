@@ -507,11 +507,9 @@ describe("SiteSavePageClient", () => {
     expect(messageSuccessMock).toHaveBeenCalledWith("Site created.");
     expect(screen.getByTestId("save-result")).toHaveTextContent("Site saved");
 
-    expect(screen.getByRole("link", { name: "View site" })).toHaveAttribute(
-      "href",
-      "/site-detail/site-202",
-    );
-    fireEvent.click(screen.getByRole("button", { name: "View site" }));
+    const viewSiteLink = screen.getByRole("link", { name: "View site" });
+    expect(viewSiteLink).toHaveAttribute("href", "/site-detail/site-202");
+    fireEvent.click(viewSiteLink);
     expect(onViewSite).toHaveBeenCalledTimes(1);
 
     fireEvent.click(screen.getByRole("button", { name: "Create another" }));

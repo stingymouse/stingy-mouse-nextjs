@@ -76,7 +76,8 @@ export function computeLabelsForFiles(files) {
       file.endsWith(".test.ts") ||
       file.endsWith(".test.tsx") ||
       file.endsWith(".test.mjs") ||
-      file === "vitest.config.ts"
+      file === "vitest.config.ts" ||
+      file === "vitest.config.mts"
     ) {
       matched.add("tests");
     }

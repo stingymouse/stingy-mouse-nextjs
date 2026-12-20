@@ -123,6 +123,7 @@ export function ItemDetailPage({
                       images={media}
                       alt={title}
                       fit="contain"
+                      priority
                       className="h-full"
                       frameClassName="flex min-h-[25rem] items-center justify-center border border-[#d4f1f1] bg-white p-5"
                       imageClassName="max-h-[23rem]"

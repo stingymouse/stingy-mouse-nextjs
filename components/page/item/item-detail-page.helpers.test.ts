@@ -15,7 +15,9 @@ describe("item-detail-page helpers", () => {
     expect(readNestedEntity({ Brand: { pkey: "brand-1" } }, "Brand")).toEqual({ pkey: "brand-1" });
     expect(readNestedEntity(null, "Brand")).toBeNull();
     expect(
-      parseResourceLinks('[{"title":"Specs","link":"https://example.com/specs"},{"bad":true}]'),
+      parseResourceLinks(
+        '[{"title":"Specs","link":"https://example.com/specs"},{"title":"XSS","link":"javascript:alert(1)"},{"title":"Data","link":"data:text/html,hi"},{"bad":true}]',
+      ),
     ).toEqual([{ title: "Specs", link: "https://example.com/specs" }]);
     expect(parseResourceLinks("not-json")).toEqual([]);
   });

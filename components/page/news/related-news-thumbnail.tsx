@@ -7,6 +7,7 @@ export function RelatedNewsThumbnail({ src, alt }: { src: string | null; alt: st
         src={src}
         alt={alt}
         fill
+        sizes="120px"
         unoptimized
         className="object-cover"
         fallback={

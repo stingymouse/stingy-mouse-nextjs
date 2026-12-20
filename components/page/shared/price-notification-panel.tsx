@@ -19,6 +19,7 @@ import {
   getBackendErrorMessage,
   unwrapBackendData,
 } from "@/lib/auth-backend-client";
+import { asRecord } from "@/lib/entity-management";
 import type { EntityRecord } from "@/lib/stingy-mouse-api";
 import {
   readBooleanLike,
@@ -91,10 +92,6 @@ const defaultNotificationFormValues: NotificationFormValues = {
   frequency: "now",
   method: "email",
 };
-
-function asRecord(value: unknown): EntityRecord | null {
-  return typeof value === "object" && value ? (value as EntityRecord) : null;
-}
 
 function buildNotificationFormValues(
   record: EntityRecord | null,
@@ -184,7 +181,10 @@ export function PriceNotificationPanel({
     [form],
   );
 
+  const loadSeqRef = React.useRef(0);
+
   const loadNotification = React.useEffectEvent(async () => {
+    const requestId = ++loadSeqRef.current;
     setLoading(true);
     try {
       const response = await fetchBackendWithAuth<{ data?: EntityRecord }>(
@@ -194,16 +194,24 @@ export function PriceNotificationPanel({
           body: JSON.stringify({ item: itemId }),
         },
       );
+      if (requestId !== loadSeqRef.current) {
+        return;
+      }
       const record = unwrapBackendData(response);
       setNotificationRecord(record);
       applyNotificationRecordToForm(record);
     } catch (error) {
+      if (requestId !== loadSeqRef.current) {
+        return;
+      }
       console.error(error);
       message.error(getBackendErrorMessage(error, messages.alertLoadError));
       setNotificationRecord(null);
       applyNotificationRecordToForm(null);
     } finally {
-      setLoading(false);
+      if (requestId === loadSeqRef.current) {
+        setLoading(false);
+      }
     }
   });
 
@@ -212,7 +220,10 @@ export function PriceNotificationPanel({
       void loadNotification();
     }, 0);
 
-    return () => window.clearTimeout(timeoutId);
+    return () => {
+      loadSeqRef.current += 1;
+      window.clearTimeout(timeoutId);
+    };
   }, [itemId]);
 
   async function handleSaveNotification() {

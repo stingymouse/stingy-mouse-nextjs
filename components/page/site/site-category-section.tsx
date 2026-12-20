@@ -57,7 +57,7 @@ export function SiteCategorySection({
   return (
     <div className="grid gap-6 xl:grid-cols-[0.95fr_1.05fr]">
       <div className="rounded-[1.5rem] border border-[#d9eeee] bg-white p-5 shadow-[0_16px_40px_rgba(15,23,42,0.06)]">
-        <h3 className="text-lg font-semibold text-slate-900">Browse categories</h3>
+        <h2 className="text-lg font-semibold text-slate-900">Browse categories</h2>
         <p className="mt-2 text-sm leading-6 text-slate-600">
           The old site detail page had a searchable category explorer. This version
           restores the hierarchy as routeable category selections.
@@ -86,9 +86,9 @@ export function SiteCategorySection({
       </div>
 
       <div className="rounded-[1.5rem] border border-[#d9eeee] bg-white p-5 shadow-[0_16px_40px_rgba(15,23,42,0.06)]">
-        <h3 className="text-lg font-semibold text-slate-900">
+        <h2 className="text-lg font-semibold text-slate-900">
           {selectedCategory ? resolveEntityTitle(selectedCategory, "Category") : "Choose a category"}
-        </h3>
+        </h2>
         <p className="mt-2 text-sm leading-6 text-slate-600">
           {selectedCategory
             ? "Items linked to the selected site category."

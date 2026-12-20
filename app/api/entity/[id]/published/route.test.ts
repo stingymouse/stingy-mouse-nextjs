@@ -103,6 +103,25 @@ describe("PATCH /api/entity/[id]/published", () => {
       error: "A boolean published value is required.",
     });
 
+    const traversalRes = await PATCH(
+      buildRequest(JSON.stringify({ kind: "news", published: true })),
+      { params: Promise.resolve({ id: ".." }) },
+    );
+    expect(traversalRes.status).toBe(400);
+    expect(traversalRes.headers.get("cache-control")).toBe("no-store");
+    await expect(traversalRes.json()).resolves.toEqual({
+      error: "Invalid entity id.",
+    });
+
+    const slashIdRes = await PATCH(
+      buildRequest(JSON.stringify({ kind: "news", published: true })),
+      { params: Promise.resolve({ id: "news/id 1" }) },
+    );
+    expect(slashIdRes.status).toBe(400);
+    await expect(slashIdRes.json()).resolves.toEqual({
+      error: "Invalid entity id.",
+    });
+
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -122,17 +141,18 @@ describe("PATCH /api/entity/[id]/published", () => {
         buildRequest(JSON.stringify({ kind, published: false }), {
           authorization: "Bearer jwt-token",
         }),
-        { params: Promise.resolve({ id: `${kind}/id 1` }) },
+        { params: Promise.resolve({ id: `${kind}_id-1` }) },
       );
 
       expect(response.status).toBe(200);
-      expect(response.headers.get("content-type")).toBe("application/json; charset=utf-8");
+      expect(response.headers.get("content-type")).toContain("application/json");
+      expect(response.headers.get("cache-control")).toBe("no-store");
       await expect(response.json()).resolves.toEqual({
         data: { kind, published: false },
       });
 
       const [url, init] = fetchMock.mock.calls.at(-1) as [string, RequestInit];
-      expect(url).toBe(`http://localhost:8080/${kind}/published/${encodeURIComponent(`${kind}/id 1`)}`);
+      expect(url).toBe(`http://localhost:8080/${kind}/published/${kind}_id-1`);
       expect(init.method).toBe("PUT");
       expect(init.body).toBe(JSON.stringify({ published: false }));
       const forwardedHeaders = init.headers as Headers;
@@ -141,7 +161,7 @@ describe("PATCH /api/entity/[id]/published", () => {
     }
   });
 
-  it("supports BACKEND_ORIGIN fallback, omitted auth header, empty success bodies, and backend errors", async () => {
+  it("supports BACKEND_ORIGIN fallback, omitted auth header, 204/empty bodies, and safe JSON errors", async () => {
     delete process.env.NEXT_PUBLIC_BACKEND_ORIGIN;
     process.env.BACKEND_ORIGIN = "http://backend.internal:9000/";
     const { PATCH } = await loadRoute();
@@ -160,12 +180,28 @@ describe("PATCH /api/entity/[id]/published", () => {
     );
 
     expect(emptyOkRes.status).toBe(200);
-    expect(emptyOkRes.headers.get("content-type")).toBe("application/json");
+    expect(emptyOkRes.headers.get("content-type")).toContain("application/json");
+    expect(emptyOkRes.headers.get("cache-control")).toBe("no-store");
     await expect(emptyOkRes.json()).resolves.toEqual({ success: true });
 
     const [firstUrl, firstInit] = fetchMock.mock.calls[0] as [string, RequestInit];
     expect(firstUrl).toBe("http://backend.internal:9000/item/published/item-42");
     expect((firstInit.headers as Headers).get("Authorization")).toBeNull();
+
+    // 204 No Content response
+    fetchMock.mockResolvedValueOnce({
+      ok: true,
+      status: 204,
+      headers: new Headers(),
+      text: vi.fn().mockResolvedValue(""),
+    });
+
+    const noContentRes = await PATCH(
+      buildRequest(JSON.stringify({ kind: "item", published: false })),
+      { params: Promise.resolve({ id: "item-42" }) },
+    );
+    expect(noContentRes.status).toBe(204);
+    expect(noContentRes.headers.get("cache-control")).toBe("no-store");
 
     // Empty 403 error body -> { success: false }
     fetchMock.mockResolvedValueOnce({
@@ -183,12 +219,12 @@ describe("PATCH /api/entity/[id]/published", () => {
     expect(emptyErrRes.status).toBe(403);
     await expect(emptyErrRes.json()).resolves.toEqual({ success: false });
 
-    // Backend 500 error with body forwarded verbatim
+    // Non-JSON backend 500 error wrapped safely as JSON (never reflecting upstream HTML/text)
     fetchMock.mockResolvedValueOnce({
       ok: false,
       status: 500,
-      headers: new Headers({ "content-type": "text/plain" }),
-      text: vi.fn().mockResolvedValue("Database error"),
+      headers: new Headers({ "content-type": "text/html" }),
+      text: vi.fn().mockResolvedValue("<html>Database error</html>"),
     });
 
     const textErrRes = await PATCH(
@@ -197,7 +233,23 @@ describe("PATCH /api/entity/[id]/published", () => {
     );
 
     expect(textErrRes.status).toBe(500);
-    expect(textErrRes.headers.get("content-type")).toBe("text/plain");
-    await expect(textErrRes.text()).resolves.toBe("Database error");
+    expect(textErrRes.headers.get("content-type")).toContain("application/json");
+    await expect(textErrRes.json()).resolves.toEqual({
+      error: "Upstream returned a non-JSON error response.",
+    });
+
+    // Upstream network error returns clean 502 JSON
+    fetchMock.mockRejectedValueOnce(new Error("ECONNREFUSED"));
+
+    const networkErrRes = await PATCH(
+      buildRequest(JSON.stringify({ kind: "site", published: true })),
+      { params: Promise.resolve({ id: "site-9" }) },
+    );
+
+    expect(networkErrRes.status).toBe(502);
+    expect(networkErrRes.headers.get("cache-control")).toBe("no-store");
+    await expect(networkErrRes.json()).resolves.toEqual({
+      error: "Failed to reach backend service.",
+    });
   });
 });

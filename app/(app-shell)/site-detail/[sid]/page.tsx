@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { isSafeEntityParam } from "@/lib/entity-param";
 import { buildEntityMetadata } from "@/lib/metadata";
 import { getEntityDetail } from "@/lib/stingy-mouse-api";
 import { renderSiteDetailRoute } from "./route-content";
@@ -11,7 +12,7 @@ type Props = {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { sid } = await params;
-  const entity = await getEntityDetail("site", sid, false);
+  const entity = isSafeEntityParam(sid) ? await getEntityDetail("site", sid, false) : null;
 
   return buildEntityMetadata(entity, "Store Detail", { prefix: "Store" });
 }

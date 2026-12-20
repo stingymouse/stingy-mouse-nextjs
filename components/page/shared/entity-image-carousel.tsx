@@ -13,6 +13,7 @@ type EntityImageCarouselProps = {
   imageClassName?: string;
   emptyClassName?: string;
   emptyLabel?: string;
+  priority?: boolean;
 };
 
 function joinClasses(...classes: Array<string | null | undefined | false>) {
@@ -28,6 +29,7 @@ export function EntityImageCarousel({
   imageClassName,
   emptyClassName,
   emptyLabel,
+  priority = false,
 }: EntityImageCarouselProps) {
   const normalizedImages = [...new Set(
     images.map((image) => image.trim()).filter((image) => image.length > 0),
@@ -67,6 +69,7 @@ export function EntityImageCarousel({
             alt={alt}
             className={imageClasses}
             fallback={fallback}
+            priority={priority}
             unoptimized
           />
         </div>
@@ -104,6 +107,8 @@ export function EntityImageCarousel({
                   alt={`${alt} ${index + 1}`}
                   className={imageClasses}
                   fallback={fallback}
+                  priority={priority && index === 0}
+                  fetchPriority={index === 0 ? (priority ? "high" : undefined) : "low"}
                   unoptimized
                 />
               </div>
@@ -134,18 +139,23 @@ export function EntityImageCarousel({
         {safeIndex + 1} / {normalizedImages.length}
       </div>
 
-      <div className="absolute bottom-4 left-1/2 z-10 flex -translate-x-1/2 gap-2">
+      <div className="absolute bottom-2 left-1/2 z-10 flex -translate-x-1/2 gap-2">
         {normalizedImages.map((image, index) => (
           <button
             key={`${image}-dot-${index}`}
             type="button"
             aria-label={`Go to image ${index + 1}`}
+            aria-current={index === safeIndex ? "true" : undefined}
             onClick={() => setCurrentIndex(index)}
-            className={joinClasses(
-              "h-[3px] w-8 transition",
-              index === safeIndex ? "bg-white" : "bg-white/45 hover:bg-white/70",
-            )}
-          />
+            className="flex h-6 w-8 cursor-pointer items-center justify-center"
+          >
+            <span
+              className={joinClasses(
+                "block h-[3px] w-full transition",
+                index === safeIndex ? "bg-white" : "bg-white/45 hover:bg-white/70",
+              )}
+            />
+          </button>
         ))}
       </div>
     </div>

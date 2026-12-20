@@ -1,9 +1,10 @@
 "use client";
 
-import Link from "next/link";
 import { App as AntdApp, Button, Form, Input, Result, Spin, type UploadFile } from "antd";
 import React from "react";
 
+import { buildCurrentPageLink } from "@/components/page/request/request-page-client.helpers";
+import { AppButtonLink } from "@/components/page/shared/app-button-link";
 import { SiteDetailPage } from "@/components/page/site/site-detail-page";
 import { EntityImageAssociationField } from "@/components/page/shared/entity-image-association-field";
 import { useAuth } from "@/components/providers/auth-provider";
@@ -66,14 +67,6 @@ function extractSubmittedId(payload: unknown) {
 
 function sanitizeString(value: unknown) {
   return typeof value === "string" ? value.trim() : "";
-}
-
-function buildCurrentPageLink(label: string) {
-  if (typeof window === "undefined") {
-    return label;
-  }
-
-  return `[${label}](${window.location.href})`;
 }
 
 function buildPreviewSiteEntity({
@@ -288,11 +281,13 @@ export function SiteSavePageClient({
 
   const resetForAnother = React.useCallback(() => {
     setCurrentStep(0);
-    setSubmittedId(null);
     setPreviewValues(null);
-    setMediaFiles([]);
-    form.resetFields();
-  }, [form]);
+    if (!isEditing) {
+      setSubmittedId(null);
+      setMediaFiles([]);
+      form.resetFields();
+    }
+  }, [form, isEditing]);
 
   const formDisabled = !auth.profile || auth.loading || submitting;
   const currentValues = previewValues ?? form.getFieldsValue(true);
@@ -345,9 +340,13 @@ export function SiteSavePageClient({
                     {isEditing ? "Edit again" : requestMode ? "Submit another request" : "Create another"}
                   </Button>,
                   !requestMode && submittedId ? (
-                    <Link key="view" href={`/site-detail/${encodeURIComponent(submittedId)}`}>
-                      <Button onClick={onViewSite}>View site</Button>
-                    </Link>
+                    <AppButtonLink
+                      key="view"
+                      href={`/site-detail/${encodeURIComponent(submittedId)}`}
+                      onClick={onViewSite}
+                    >
+                      View site
+                    </AppButtonLink>
                   ) : null,
                 ]}
               />

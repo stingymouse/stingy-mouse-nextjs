@@ -1,4 +1,5 @@
 import { getCommonMessages } from "@/i18n/get-common-messages";
+import { asRecord } from "@/lib/entity-management";
 import type { EntityKind, EntityRecord } from "@/lib/stingy-mouse-api";
 
 export type RequestRecordLike = {
@@ -45,10 +46,6 @@ type EnrichRequestsDependencies = {
   resolveEntityId: (entity: EntityRecord, fallback?: string) => string;
   resolveEntityTitle: (entity: EntityRecord, fallback: string) => string;
 };
-
-function asRecord(value: unknown): Record<string, unknown> | null {
-  return typeof value === "object" && value ? (value as Record<string, unknown>) : null;
-}
 
 function readString(record: Record<string, unknown> | null, key: string) {
   const value = record?.[key];

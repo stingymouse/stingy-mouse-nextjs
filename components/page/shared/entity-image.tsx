@@ -15,6 +15,7 @@ type EntityImageProps = {
   sizes?: string;
   className?: string;
   priority?: boolean;
+  fetchPriority?: "high" | "low" | "auto";
   unoptimized?: boolean;
   fallback?: ReactNode;
 };
@@ -71,6 +72,7 @@ export function EntityImage({
   sizes,
   className,
   priority = false,
+  fetchPriority,
   unoptimized = false,
   fallback = null,
 }: EntityImageProps) {
@@ -80,6 +82,7 @@ export function EntityImage({
 
   const loadDirectly = unoptimized || !canOptimizeImage(imageSrc);
   const handleError = () => setFailedSrc(imageSrc);
+  const resolvedFetchPriority = fetchPriority ?? (priority ? "high" : undefined);
 
   if (!fill && (loadDirectly || !width || !height)) {
     return (
@@ -91,6 +94,7 @@ export function EntityImage({
         height={height}
         className={className}
         loading={priority ? undefined : "lazy"}
+        fetchPriority={resolvedFetchPriority}
         onError={handleError}
         ref={(image) => {
           // A direct image can fail before React attaches the error handler.
@@ -110,6 +114,7 @@ export function EntityImage({
       sizes={sizes}
       className={className}
       preload={priority}
+      fetchPriority={resolvedFetchPriority}
       unoptimized={loadDirectly}
       onError={handleError}
     />

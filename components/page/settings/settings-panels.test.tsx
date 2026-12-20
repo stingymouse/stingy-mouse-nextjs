@@ -305,7 +305,7 @@ describe("SettingsMessagesPanel", () => {
       <SettingsMessagesPanel
         loading={false}
         detailLoading
-        threads={[{ pkey: "thread-1", name: "Alex", email: "alex@example.com" }]}
+        threads={[{ pkey: "thread-1", name: "Alex", preview: "Latest reply" }]}
         selectedThreadId="thread-1"
         setSelectedThreadId={() => {}}
         threadMessages={[]}
@@ -329,7 +329,7 @@ describe("SettingsMessagesPanel", () => {
       <SettingsMessagesPanel
         loading={false}
         detailLoading={false}
-        threads={[{ pkey: "thread-1", name: "Alex", email: "alex@example.com" }]}
+        threads={[{ pkey: "thread-1", name: "Alex", preview: "Latest reply" }]}
         selectedThreadId="thread-1"
         setSelectedThreadId={() => {}}
         threadMessages={[
@@ -1072,8 +1072,14 @@ describe("SettingsMessagesPanel", () => {
         loading={false}
         detailLoading={false}
         threads={[
-          { pkey: "thread-1", name: "Alex", email: "alex@example.com", icon: "https://cdn.example.com/a.png" },
-          { pkey: "thread-2", email: "only-email@example.com" },
+          {
+            pkey: "thread-1",
+            name: "Alex",
+            icon: "https://cdn.example.com/a.png",
+            preview: "Latest reply",
+            unreadCount: 2,
+          },
+          { pkey: "thread-2", preview: "Second thread preview" },
           { pkey: "thread-3" },
         ]}
         selectedThreadId="thread-1"
@@ -1091,10 +1097,12 @@ describe("SettingsMessagesPanel", () => {
       />,
     );
 
+    expect(screen.getByText("2")).toBeInTheDocument();
+    expect(screen.getByText("Latest reply")).toBeInTheDocument();
     expect(
       screen.getAllByText(settingsMessages.messages.conversationFallback).length,
     ).toBeGreaterThan(0);
-    fireEvent.click(screen.getByRole("button", { name: /only-email@example\.com/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Second thread preview/ }));
     expect(setSelectedThreadId).toHaveBeenCalledWith("thread-2");
 
     fireEvent.change(screen.getByPlaceholderText(settingsMessages.messages.replyPlaceholder), {

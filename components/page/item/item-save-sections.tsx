@@ -405,6 +405,7 @@ export function ItemResourcesSection({
                   danger
                   type="text"
                   icon={<MinusCircleOutlined />}
+                  aria-label="Remove resource"
                   className="mt-0 self-center md:mt-7"
                   onClick={() => remove(name)}
                 />

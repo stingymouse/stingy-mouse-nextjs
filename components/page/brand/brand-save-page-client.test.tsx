@@ -555,7 +555,7 @@ describe("BrandSavePageClient", () => {
 
     const viewLink = screen.getByRole("link", { name: "View brand" });
     expect(viewLink).toHaveAttribute("href", "/brand-detail/brand-101");
-    fireEvent.click(screen.getByRole("button", { name: "View brand" }));
+    fireEvent.click(viewLink);
     expect(onViewBrand).toHaveBeenCalledTimes(1);
 
     // Reset for another

@@ -43,6 +43,7 @@ import {
   type SupportedLocale,
 } from "@/i18n/locale";
 import { fetchBackendWithAuth, unwrapBackendData } from "@/lib/auth-backend-client";
+import { asRecord } from "@/lib/entity-management";
 import {
   buildOptionsKey,
   buildItemRequestDraft,
@@ -75,9 +76,11 @@ type SettingsPageClientProps = {
 
 type MessageThread = {
   pkey: string;
-  name?: string;
-  icon?: string;
-  email?: string;
+  name?: string | null;
+  icon?: string | null;
+  lastMessageAt?: string | null;
+  preview?: string | null;
+  unreadCount?: number;
 };
 
 type MessageRecord = {
@@ -187,10 +190,6 @@ const FALLBACK_STATE_TAXES: StateTax[] = [
   { pkey: "fl", name: "Florida", state_rate: 6, average_local_rate: 1.5 },
 ];
 
-function asRecord(value: unknown): Record<string, unknown> | null {
-  return typeof value === "object" && value ? (value as Record<string, unknown>) : null;
-}
-
 function readString(record: Record<string, unknown> | null, key: string) {
   const value = record?.[key];
   return typeof value === "string" && value.trim() ? value.trim() : null;
@@ -276,12 +275,16 @@ async function fetchThreadDetail({
   threadId,
   setLoading,
   setThreadMessages,
+  onMarkRead,
+  isStale,
   antdMessage,
   loadConversationErrorMessage,
 }: {
   threadId: string;
   setLoading: LoadingSetter;
   setThreadMessages: React.Dispatch<React.SetStateAction<MessageRecord[]>>;
+  onMarkRead?: (threadId: string) => void;
+  isStale?: () => boolean;
   antdMessage: ReturnType<typeof AntdApp.useApp>["message"];
   loadConversationErrorMessage: string;
 }) {
@@ -302,12 +305,32 @@ async function fetchThreadDetail({
       },
     );
 
+    if (isStale?.()) {
+      return;
+    }
+
     setThreadMessages(unwrapBackendData(response) ?? []);
+
+    void fetchBackendWithAuth("/user-message/read", {
+      method: "POST",
+      body: JSON.stringify({ id: threadId }),
+    })
+      .then(() => {
+        if (!isStale?.()) {
+          onMarkRead?.(threadId);
+        }
+      })
+      .catch(() => undefined);
   } catch (error) {
+    if (isStale?.()) {
+      return;
+    }
     console.error(error);
     antdMessage.error(loadConversationErrorMessage);
   } finally {
-    setLoading("messageDetail", false);
+    if (!isStale?.()) {
+      setLoading("messageDetail", false);
+    }
   }
 }
 
@@ -469,12 +492,14 @@ export function SettingsPageClient({
       ) : requestEditor.kind === "item" ? (
         <ItemSavePageClient
           initialType="item"
+          initialId={requestEditor.initialId ?? null}
           initialDraft={requestEditor.draft}
           showIntro={false}
           submissionMode="request"
         />
       ) : requestEditor.kind === "site" ? (
         <SiteSavePageClient
+          initialId={requestEditor.initialId ?? null}
           initialDraft={requestEditor.draft}
           showIntro={false}
           submissionMode="request"
@@ -607,12 +632,16 @@ export function SettingsPageClient({
   const loadMessages = React.useEffectEvent(async () => {
     setLoading("message", true);
     try {
-      const response = await fetchBackendWithAuth<{ data?: MessageThread[] }>(
-        "/user-message/threads",
-      );
+      const response = await fetchBackendWithAuth<
+        CountResponse<MessageThread[]> & { total?: number }
+      >("/user-message/threads");
       const nextThreads = unwrapBackendData(response) ?? [];
       setThreads(nextThreads);
-      setTabCount("message", nextThreads.length);
+      const total =
+        typeof response?.total === "number"
+          ? response.total
+          : readTotalCount(response) ?? nextThreads.length;
+      setTabCount("message", total);
       if (!selectedThreadId && nextThreads[0]?.pkey) {
         setSelectedThreadId(nextThreads[0].pkey);
       }
@@ -835,7 +864,9 @@ export function SettingsPageClient({
                 getTotalCount: true,
               }),
             }),
-            fetchBackendWithAuth<{ data?: MessageThread[] }>("/user-message/threads"),
+            fetchBackendWithAuth<CountResponse<MessageThread[]> & { total?: number }>(
+              "/user-message/threads",
+            ),
             fetchBackendWithAuth<CountResponse<RequestRecord[]>>("/request/get"),
           ]);
 
@@ -859,7 +890,14 @@ export function SettingsPageClient({
             "posted",
             readTotalCount(postedNewsResponse) ?? unwrapBackendData(postedNewsResponse)?.length ?? 0,
           );
-          setTabCount("message", unwrapBackendData(messageThreadsResponse)?.length ?? 0);
+          setTabCount(
+            "message",
+            typeof messageThreadsResponse?.total === "number"
+              ? messageThreadsResponse.total
+              : readTotalCount(messageThreadsResponse) ??
+                unwrapBackendData(messageThreadsResponse)?.length ??
+                0,
+          );
           setTabCount(
             "request",
             readTotalCount(requestsResponse) ?? unwrapBackendData(requestsResponse)?.length ?? 0,
@@ -874,19 +912,35 @@ export function SettingsPageClient({
   }, [profileId]);
 
   React.useEffect(() => {
-    if (selectedThreadId) {
-      const timeoutId = window.setTimeout(() => {
-        void fetchThreadDetail({
-          threadId: selectedThreadId,
-          setLoading,
-          setThreadMessages,
-          antdMessage,
-          loadConversationErrorMessage,
-        });
-      }, 0);
-
-      return () => window.clearTimeout(timeoutId);
+    if (!selectedThreadId) {
+      return;
     }
+
+    let cancelled = false;
+    const timeoutId = window.setTimeout(() => {
+      void fetchThreadDetail({
+        threadId: selectedThreadId,
+        setLoading,
+        setThreadMessages,
+        onMarkRead: (threadId) => {
+          setThreads((current) =>
+            current.map((thread) =>
+              thread.pkey === threadId && thread.unreadCount
+                ? { ...thread, unreadCount: 0 }
+                : thread,
+            ),
+          );
+        },
+        isStale: () => cancelled,
+        antdMessage,
+        loadConversationErrorMessage,
+      });
+    }, 0);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timeoutId);
+    };
   }, [loadConversationErrorMessage, antdMessage, selectedThreadId]);
 
   async function saveNotification(checked: boolean) {
@@ -1262,12 +1316,14 @@ export function SettingsPageClient({
                         type="primary"
                         size="small"
                         icon={<CheckOutlined />}
+                        aria-label="Save name"
                         loading={nameSaveLoading}
                         onClick={() => void handleNameSave()}
                       />
                       <Button
                         size="small"
                         icon={<CloseOutlined />}
+                        aria-label="Discard name changes"
                         disabled={nameSaveLoading}
                         onClick={handleNameDiscard}
                       />

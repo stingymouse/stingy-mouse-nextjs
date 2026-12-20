@@ -241,6 +241,8 @@ function EntityDiscussionThread({
                       <div className="mt-3 flex flex-wrap items-center gap-3">
                         <button
                           type="button"
+                          aria-label={`Like (${entry.likes ?? 0})`}
+                          aria-pressed={Boolean(entry.liking)}
                           disabled={Boolean(reactingIds?.[entry.pkey])}
                           onClick={() => {
                             void onReact(entry, 1);
@@ -257,6 +259,8 @@ function EntityDiscussionThread({
                         </button>
                         <button
                           type="button"
+                          aria-label={`Dislike (${entry.dislikes ?? 0})`}
+                          aria-pressed={Boolean(entry.disliking)}
                           disabled={Boolean(reactingIds?.[entry.pkey])}
                           onClick={() => {
                             void onReact(entry, 2);

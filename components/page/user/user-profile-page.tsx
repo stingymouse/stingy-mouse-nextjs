@@ -7,6 +7,7 @@ import { UserDirectMessagePanel } from "@/components/page/user/user-direct-messa
 import { UserNotificationsPanel } from "@/components/page/user/user-notifications-panel";
 import { useAuth } from "@/components/providers/auth-provider";
 import { useLocale } from "@/components/providers/locale-provider";
+import { EntityImage } from "@/components/page/shared/entity-image";
 import { PageIntro } from "@/components/page/shared/page-intro";
 import { getAppMessages } from "@/i18n/get-app-messages";
 import { getCommonMessages } from "@/i18n/get-common-messages";
@@ -111,12 +112,15 @@ export function UserProfilePage({ userId, user }: UserProfilePageProps) {
         <div className="rounded-[1.5rem] border border-[#d9eeee] bg-white p-6 shadow-[0_20px_50px_rgba(15,23,42,0.07)]">
           <div className="flex items-center gap-5">
             <div className="flex h-32 w-32 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#edf9f8] text-4xl font-semibold text-[#007c83]">
-              {icon ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={icon} alt={name} className="h-full w-full object-cover" />
-              ) : (
-                name.charAt(0).toUpperCase()
-              )}
+              <EntityImage
+                src={icon}
+                alt={name}
+                width={128}
+                height={128}
+                unoptimized
+                className="h-full w-full object-cover"
+                fallback={<span>{name.charAt(0).toUpperCase()}</span>}
+              />
             </div>
             <div>
               <h2 className="text-2xl font-semibold text-slate-900">{name}</h2>

@@ -92,7 +92,11 @@ export function readStoredLocale(): SupportedLocale | null {
     return null;
   }
 
-  return normalizeLocale(window.localStorage.getItem(LOCALE_STORAGE_KEY));
+  try {
+    return normalizeLocale(window.localStorage.getItem(LOCALE_STORAGE_KEY));
+  } catch {
+    return null;
+  }
 }
 
 export function readDocumentLocale(): SupportedLocale | null {
@@ -112,7 +116,11 @@ export function persistLocale(locale: SupportedLocale) {
     return;
   }
 
-  window.localStorage.setItem(LOCALE_STORAGE_KEY, locale);
+  try {
+    window.localStorage.setItem(LOCALE_STORAGE_KEY, locale);
+  } catch {
+    // Storage unavailable (private/sandboxed context); still update DOM and cookie.
+  }
   document.documentElement.lang = locale;
   document.cookie = `${LOCALE_COOKIE_KEY}=${encodeURIComponent(locale)}; path=/; max-age=${60 * 60 * 24 * 365}; samesite=lax`;
   window.dispatchEvent(

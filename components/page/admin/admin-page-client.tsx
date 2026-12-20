@@ -18,11 +18,12 @@ import {
 import React from "react";
 
 import { useAuth } from "@/components/providers/auth-provider";
+import { AppButtonLink } from "@/components/page/shared/app-button-link";
 import { EntityImage, EntityImagePlaceholder } from "@/components/page/shared/entity-image";
 import { PageIntro } from "@/components/page/shared/page-intro";
 import { TaxonomyManager } from "@/components/page/taxonomy/taxonomy-manager";
 import { fetchBackendWithAuth, unwrapBackendData } from "@/lib/auth-backend-client";
-import { canModerateEntities, getPermissionType } from "@/lib/entity-management";
+import { asRecord, canModerateEntities, getPermissionType } from "@/lib/entity-management";
 import { resolveEntityId, resolveEntityImage, resolveEntityTitle } from "@/lib/stingy-mouse-api";
 
 type AdminPageClientProps = {
@@ -45,10 +46,6 @@ type AdminRequestRecord = {
   User?: Record<string, unknown> | null;
   Reviewer?: Record<string, unknown> | null;
 };
-
-function asRecord(value: unknown) {
-  return typeof value === "object" && value ? (value as Record<string, unknown>) : null;
-}
 
 function readString(record: Record<string, unknown> | null, key: string) {
   const value = record?.[key];
@@ -1116,21 +1113,13 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
   ) : (
     <div className="rounded-[1.5rem] border border-[#d9eeee] bg-white p-6 shadow-[0_20px_50px_rgba(15,23,42,0.07)]">
       <div className="mb-6 flex flex-wrap gap-3 rounded-[1.25rem] border border-[#d9eeee] bg-[#f8ffff] p-4">
-        <Link href="/entity-create/item">
-          <Button>Create item</Button>
-        </Link>
-        <Link href="/entity-create/brand">
-          <Button>Create brand</Button>
-        </Link>
-        <Link href="/entity-create/site">
-          <Button>Create site</Button>
-        </Link>
-        <Link href="/entity-create/event">
-          <Button>Create event</Button>
-        </Link>
-        <Link href="/entity-create">
-          <Button type="primary">Create news</Button>
-        </Link>
+        <AppButtonLink href="/entity-create/item">Create item</AppButtonLink>
+        <AppButtonLink href="/entity-create/brand">Create brand</AppButtonLink>
+        <AppButtonLink href="/entity-create/site">Create site</AppButtonLink>
+        <AppButtonLink href="/entity-create/event">Create event</AppButtonLink>
+        <AppButtonLink href="/entity-create" type="primary">
+          Create news
+        </AppButtonLink>
       </div>
 
       <Tabs

@@ -61,13 +61,11 @@ function readProfileString(
 }
 
 function readLegacyMouseUpdatePreference() {
-  const storedValue = window.localStorage.getItem(LEGACY_MOUSE_UPDATE_KEY);
-
-  if (!storedValue) {
-    return false;
-  }
-
   try {
+    const storedValue = window.localStorage.getItem(LEGACY_MOUSE_UPDATE_KEY);
+    if (!storedValue) {
+      return false;
+    }
     return JSON.parse(storedValue) === true;
   } catch {
     return false;
@@ -482,7 +480,7 @@ export default function GlobalHeader() {
                 width={32}
                 height={32}
                 className="h-7 w-7 object-contain"
-                priority
+                loading="eager"
               />
             </span>
             <span className="hidden text-[1.02rem] font-extrabold tracking-tight text-[var(--sm-text)] sm:inline">

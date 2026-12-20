@@ -37,7 +37,8 @@ export default async function AboutUsPage() {
               width={1200}
               height={700}
               className="h-full w-full object-contain"
-              priority
+              preload
+              fetchPriority="high"
             />
           </div>
         </div>

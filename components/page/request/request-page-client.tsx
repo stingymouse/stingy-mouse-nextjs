@@ -97,11 +97,9 @@ export function RequestPageClient({
   }, [loadRequests]);
 
   React.useEffect(() => {
-    const timer = brandSearchTimerRef.current;
-
     return () => {
-      if (timer) {
-        window.clearTimeout(timer);
+      if (brandSearchTimerRef.current) {
+        window.clearTimeout(brandSearchTimerRef.current);
       }
     };
   }, []);

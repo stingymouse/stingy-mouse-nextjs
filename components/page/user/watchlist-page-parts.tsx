@@ -18,7 +18,7 @@ export function WatchlistSignIn({
   openLogin: string;
 }) {
   return (
-    <main
+    <div
       data-component={dataComponent}
       className="mx-auto w-full max-w-3xl px-4 py-10"
     >
@@ -29,7 +29,7 @@ export function WatchlistSignIn({
       >
         {openLogin}
       </Link>
-    </main>
+    </div>
   );
 }
 
@@ -53,7 +53,7 @@ export function WatchlistShell({
   detail: React.ReactNode;
 }) {
   return (
-    <main
+    <div
       data-component={dataComponent}
       className="mx-auto w-full max-w-6xl px-4 py-8"
     >
@@ -78,7 +78,7 @@ export function WatchlistShell({
           <section>{detail}</section>
         </div>
       )}
-    </main>
+    </div>
   );
 }
 

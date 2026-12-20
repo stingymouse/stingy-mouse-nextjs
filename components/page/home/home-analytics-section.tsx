@@ -713,6 +713,7 @@ export function HomeAnalyticsSection({ data }: HomeAnalyticsSectionProps) {
                         src={image}
                         alt={title}
                         fill
+                        sizes="56px"
                         unoptimized
                         className="object-cover"
                         fallback={

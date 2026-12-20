@@ -6,6 +6,7 @@ import { Dropdown, type MenuProps } from "antd";
 import { UserOutlined } from "@ant-design/icons";
 
 import { AppButtonLink } from "@/components/page/shared/app-button-link";
+import { EntityImage } from "@/components/page/shared/entity-image";
 import { canModerateEntities } from "@/lib/entity-management";
 
 type UserMenuDropdownMessages = {
@@ -90,12 +91,15 @@ export function UserMenuDropdown({
         }
       >
         {profileIcon ? (
-          <span className="block h-8 w-8 overflow-hidden rounded-full">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
+          <span className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-full">
+            <EntityImage
               src={profileIcon}
               alt={profileName ?? "Profile image"}
+              width={32}
+              height={32}
+              unoptimized
               className="h-full w-full object-cover"
+              fallback={<UserOutlined aria-hidden="true" className="text-[12px]" />}
             />
           </span>
         ) : (

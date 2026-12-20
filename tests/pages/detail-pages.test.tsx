@@ -141,10 +141,27 @@ vi.mock("@/lib/stingy-mouse-api", async (importOriginal) => {
 import AntdProvider from "@/components/providers/antd-provider";
 import { LocaleProvider } from "@/components/providers/locale-provider";
 import { ThemeProvider } from "@/components/providers/theme-provider";
-import BrandDetailPage from "@/app/(app-shell)/brand-detail/[bid]/[[...rest]]/page";
-import ItemDetailRoute from "@/app/(app-shell)/item-detail/[iid]/page";
-import NewsDetailRoute from "@/app/(app-shell)/news-detail/[nid]/page";
-import SiteDetailRoute from "@/app/(app-shell)/site-detail/[sid]/page";
+import BrandDetailPage, {
+  generateMetadata as generateBrandMetadata,
+} from "@/app/(app-shell)/brand-detail/[bid]/[[...rest]]/page";
+import ItemDetailRoute, {
+  generateMetadata as generateItemMetadata,
+} from "@/app/(app-shell)/item-detail/[iid]/page";
+import {
+  generateMetadata as generateItemViewMetadata,
+} from "@/app/(app-shell)/item-detail/[iid]/[view]/page";
+import NewsDetailRoute, {
+  generateMetadata as generateNewsMetadata,
+} from "@/app/(app-shell)/news-detail/[nid]/page";
+import {
+  generateMetadata as generateNewsViewMetadata,
+} from "@/app/(app-shell)/news-detail/[nid]/[view]/page";
+import SiteDetailRoute, {
+  generateMetadata as generateSiteMetadata,
+} from "@/app/(app-shell)/site-detail/[sid]/page";
+import {
+  generateMetadata as generateSiteViewMetadata,
+} from "@/app/(app-shell)/site-detail/[sid]/[view]/page";
 import UserPage from "@/app/(app-shell)/user/[userUuid]/page";
 
 function renderWithShell(ui: React.ReactElement) {
@@ -243,5 +260,63 @@ describe("Entity & user detail pages", () => {
         params: Promise.resolve({ bid: "brand-1", rest: ["family", "../evil"] }),
       }),
     ).rejects.toThrow("NEXT_NOT_FOUND");
+  });
+
+  it("guards generateMetadata against unsafe entity params across all detail routes", async () => {
+    const validMeta = await Promise.all([
+      generateBrandMetadata({ params: Promise.resolve({ bid: "brand-1" }) }),
+      generateItemMetadata({
+        params: Promise.resolve({ iid: "item-1" }),
+        searchParams: Promise.resolve({}),
+      }),
+      generateItemViewMetadata({
+        params: Promise.resolve({ iid: "item-1", view: "news" }),
+        searchParams: Promise.resolve({}),
+      }),
+      generateNewsMetadata({ params: Promise.resolve({ nid: "news-1" }) }),
+      generateNewsViewMetadata({ params: Promise.resolve({ nid: "news-1", view: "analytics" }) }),
+      generateSiteMetadata({
+        params: Promise.resolve({ sid: "site-1" }),
+        searchParams: Promise.resolve({}),
+      }),
+      generateSiteViewMetadata({
+        params: Promise.resolve({ sid: "site-1", view: "analytics" }),
+        searchParams: Promise.resolve({}),
+      }),
+    ]);
+    for (const meta of validMeta) {
+      expect(meta.title).toBeTruthy();
+    }
+
+    const unsafeMeta = await Promise.all([
+      generateBrandMetadata({ params: Promise.resolve({ bid: ".." }) }),
+      generateItemMetadata({
+        params: Promise.resolve({ iid: "../admin" }),
+        searchParams: Promise.resolve({}),
+      }),
+      generateItemViewMetadata({
+        params: Promise.resolve({ iid: "../admin", view: "news" }),
+        searchParams: Promise.resolve({}),
+      }),
+      generateNewsMetadata({ params: Promise.resolve({ nid: ".." }) }),
+      generateNewsViewMetadata({ params: Promise.resolve({ nid: "..", view: "analytics" }) }),
+      generateSiteMetadata({
+        params: Promise.resolve({ sid: "../admin" }),
+        searchParams: Promise.resolve({}),
+      }),
+      generateSiteViewMetadata({
+        params: Promise.resolve({ sid: "../admin", view: "analytics" }),
+        searchParams: Promise.resolve({}),
+      }),
+    ]);
+    expect(unsafeMeta.map((m) => m.title)).toEqual([
+      "Brand Detail",
+      "Item Detail",
+      "Item Detail",
+      "Deal Detail",
+      "Deal Detail",
+      "Store Detail",
+      "Store Detail",
+    ]);
   });
 });

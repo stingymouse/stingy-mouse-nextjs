@@ -416,6 +416,10 @@ describe("ItemResourcesPanel", () => {
             price: "$45",
           },
           {
+            title: "Unsafe Link Listing",
+            itemWebUrl: "javascript:alert(1)",
+          },
+          {
             title: "Unpriced Listing",
             itemWebUrl: "https://ebay.example/4",
           },
@@ -445,8 +449,11 @@ describe("ItemResourcesPanel", () => {
     expect(screen.getByText("120.00 + Free Shipping")).toBeInTheDocument();
     expect(screen.getByText("95 + 8.50")).toBeInTheDocument();
     expect(screen.getByText("$45")).toBeInTheDocument();
-    expect(screen.getAllByText("No image")).toHaveLength(2);
-    expect(screen.getByTitle("Listing 3")).toHaveAttribute("href", "#");
+    expect(screen.getAllByText("No image")).toHaveLength(3);
+    expect(screen.getByTitle("Listing 3").tagName).toBe("DIV");
+    expect(screen.getByTitle("Listing 3")).not.toHaveAttribute("href");
+    expect(screen.getByTitle("Unsafe Link Listing").tagName).toBe("DIV");
+    expect(screen.getByTitle("Unsafe Link Listing")).not.toHaveAttribute("href");
   });
 });
 

@@ -29,7 +29,6 @@ import {
   formatCalendarDayKey,
   formatEventDate,
   formatMonthPath,
-  isSameCalendarDay,
   parseMonthDateFromIso,
   readEventRelatedDeals,
   readEventUser,
@@ -103,6 +102,7 @@ function EventDetailDrawer({
             />
           </div>
           <EntityManagementPanel
+            key={resolveEntityId(event, "event")}
             kind="event"
             entityId={resolveEntityId(event, "event")}
             entityTitle={resolveEntityTitle(event, messages.table.fallbackEvent)}
@@ -186,7 +186,11 @@ export function EventListPage({
     () => parseMonthDateFromIso(monthDateIso),
     [monthDateIso],
   );
-  const today = React.useMemo(() => new Date(), []);
+  const todayKey = React.useSyncExternalStore(
+    () => () => {},
+    () => formatCalendarDayKey(new Date()),
+    () => null,
+  );
   const [listMode, setListMode] = React.useState(false);
   const [clientActiveEvent, setClientActiveEvent] = React.useState<EntityRecord | null>(null);
   const [dismissedServerEventId, setDismissedServerEventId] = React.useState<string | null>(null);
@@ -224,6 +228,15 @@ export function EventListPage({
       })),
     [currentMonthEvents, locale, messages.table.fallbackEvent, messages.table.noDescription, messages.table.notAvailable],
   );
+  const selectedEventId = selectedEvent ? resolveEntityId(selectedEvent) : null;
+  const activeEvent =
+    clientActiveEvent ?? (selectedEventId && dismissedServerEventId !== selectedEventId ? selectedEvent : null);
+
+  const handleOpenEvent = React.useCallback((event: EntityRecord) => {
+    setDismissedServerEventId(null);
+    setClientActiveEvent(event);
+  }, []);
+
   const tableColumns = React.useMemo<TableProps<EventTableRow>["columns"]>(
     () => [
       {
@@ -236,8 +249,17 @@ export function EventListPage({
         title: messages.table.columns.event,
         dataIndex: "title",
         key: "title",
-        render: (value: string) => (
-          <span className="font-semibold text-[var(--sm-text)]">{value}</span>
+        render: (value: string, record: EventTableRow) => (
+          <button
+            type="button"
+            onClick={(event) => {
+              event.stopPropagation();
+              handleOpenEvent(record.event);
+            }}
+            className="cursor-pointer text-left font-semibold text-[var(--sm-text)] hover:text-[var(--sm-link)] hover:underline"
+          >
+            {value}
+          </button>
         ),
       },
       {
@@ -259,16 +281,8 @@ export function EventListPage({
         ellipsis: true,
       },
     ],
-    [messages.table.columns.date, messages.table.columns.end, messages.table.columns.event, messages.table.columns.start, messages.table.columns.summary],
+    [handleOpenEvent, messages.table.columns.date, messages.table.columns.end, messages.table.columns.event, messages.table.columns.start, messages.table.columns.summary],
   );
-  const selectedEventId = selectedEvent ? resolveEntityId(selectedEvent) : null;
-  const activeEvent =
-    clientActiveEvent ?? (selectedEventId && dismissedServerEventId !== selectedEventId ? selectedEvent : null);
-
-  const handleOpenEvent = React.useCallback((event: EntityRecord) => {
-    setDismissedServerEventId(null);
-    setClientActiveEvent(event);
-  }, []);
 
   const handleCloseDrawer = React.useCallback(() => {
     setClientActiveEvent(null);
@@ -355,7 +369,7 @@ export function EventListPage({
                 const key = formatCalendarDayKey(day);
                 const items = dayEvents[key] ?? [];
                 const inMonth = day.getMonth() === monthDate.getMonth();
-                const isToday = isSameCalendarDay(day, today);
+                const isToday = todayKey !== null && key === todayKey;
 
                 return (
                   <div

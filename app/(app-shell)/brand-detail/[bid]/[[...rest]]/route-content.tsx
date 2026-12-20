@@ -36,11 +36,22 @@ export async function renderBrandDetailRoute(bid: string, rest?: string[]) {
           ? "analytics"
           : "info";
 
-  const [entity, families] = await Promise.all([
-    // Always track view regardless of which tab is being viewed
-    getEntityDetail("brand", bid, true),
-    getBrandFamilies(bid),
-  ]);
+  const entityPromise = getEntityDetail("brand", bid, true);
+  const familiesPromise = getBrandFamilies(bid);
+  const popularItemsPromise =
+    currentView === "info" ? getBrandPopularItems(bid) : Promise.resolve([]);
+  const latestItemsPromise =
+    currentView === "info" ? getBrandLatestItems(bid) : Promise.resolve([]);
+  const experiencesPromise =
+    currentView === "discussion" ? getEntityExperiences(bid) : Promise.resolve(null);
+  const countDataPromise =
+    currentView === "analytics" ? getBrandCount(bid) : Promise.resolve(null);
+  const statsPromise =
+    currentView === "analytics" ? getBrandRatingStats(bid) : Promise.resolve(null);
+  const latestRatedItemsPromise =
+    currentView === "analytics" ? getBrandLatestRatedItems(bid) : Promise.resolve([]);
+
+  const [entity, families] = await Promise.all([entityPromise, familiesPromise]);
   const defaultFamilyId = getDefaultBrandFamilyId(families);
 
   const selectedFamilyId =
@@ -60,24 +71,23 @@ export async function renderBrandDetailRoute(bid: string, rest?: string[]) {
     latestRatedItems,
     trendData,
     keywordNews,
-  ] =
-    await Promise.all([
-      currentView === "info" ? getBrandPopularItems(bid) : Promise.resolve([]),
-      currentView === "info" ? getBrandLatestItems(bid) : Promise.resolve([]),
-      currentView === "family" && selectedFamilyId
-        ? getFamilyBranchItems(selectedFamilyId)
-        : Promise.resolve([]),
-      currentView === "discussion" ? getEntityExperiences(bid) : Promise.resolve(null),
-      currentView === "analytics" ? getBrandCount(bid) : Promise.resolve(null),
-      currentView === "analytics" ? getBrandRatingStats(bid) : Promise.resolve(null),
-      currentView === "analytics" ? getBrandLatestRatedItems(bid) : Promise.resolve([]),
-      keywordCandidates.length
-        ? getKeywordTrendByCandidates(keywordCandidates)
-        : Promise.resolve(null),
-      keywordCandidates.length
-        ? getKeywordNewsByCandidates(keywordCandidates)
-        : Promise.resolve(null),
-    ]);
+  ] = await Promise.all([
+    popularItemsPromise,
+    latestItemsPromise,
+    currentView === "family" && selectedFamilyId
+      ? getFamilyBranchItems(selectedFamilyId)
+      : Promise.resolve([]),
+    experiencesPromise,
+    countDataPromise,
+    statsPromise,
+    latestRatedItemsPromise,
+    keywordCandidates.length
+      ? getKeywordTrendByCandidates(keywordCandidates)
+      : Promise.resolve(null),
+    keywordCandidates.length
+      ? getKeywordNewsByCandidates(keywordCandidates)
+      : Promise.resolve(null),
+  ]);
 
   return (
     <BrandDetailRouteClient

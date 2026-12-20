@@ -73,6 +73,7 @@ export function TaxonomyManager({
   const [loadError, setLoadError] = React.useState<string | null>(null);
   const [searchValue, setSearchValue] = React.useState("");
   const [selectedId, setSelectedId] = React.useState<string | null>(null);
+  const [userExpandedKeys, setUserExpandedKeys] = React.useState<React.Key[] | null>(null);
   const [editor, setEditor] = React.useState<EditorState | null>(null);
   const [saving, setSaving] = React.useState(false);
   const [actionError, setActionError] = React.useState<string | null>(null);
@@ -86,12 +87,31 @@ export function TaxonomyManager({
 
     try {
       if (isFamily) {
-        const [families, brandPage] = await Promise.all([
+        const [families, firstBrandPage] = await Promise.all([
           getFamilies(),
           getEntityList("brand", 1),
         ]);
+        const allBrands = [...firstBrandPage.items];
+        const totalBrandCount = firstBrandPage.totalCount ?? allBrands.length;
+        const pageSize = firstBrandPage.items.length;
+
+        if (pageSize > 0 && allBrands.length < totalBrandCount) {
+          const remainingPages = Math.min(
+            Math.ceil(totalBrandCount / pageSize),
+            20,
+          );
+          const extraPages = await Promise.all(
+            Array.from({ length: remainingPages - 1 }, (_, index) =>
+              getEntityList("brand", index + 2),
+            ),
+          );
+          for (const page of extraPages) {
+            allBrands.push(...page.items);
+          }
+        }
+
         setRecords(families);
-        setBrands(brandPage.items);
+        setBrands(allBrands);
       } else {
         setRecords(await getTaxonomyCategories());
       }
@@ -119,7 +139,10 @@ export function TaxonomyManager({
     [treeNodes, searchValue],
   );
 
-  const expandedKeys = React.useMemo(() => collectNodeIds(visibleNodes), [visibleNodes]);
+  const allVisibleKeys = React.useMemo(() => collectNodeIds(visibleNodes), [visibleNodes]);
+  const expandedKeys = searchValue.trim()
+    ? allVisibleKeys
+    : (userExpandedKeys ?? allVisibleKeys);
 
   const selectedNode = React.useMemo(() => {
     if (!selectedId) {
@@ -271,10 +294,8 @@ export function TaxonomyManager({
     const parent = findTaxonomyNode(treeNodes, editor.parentId);
     return parent?.name ?? editor.parentId;
   }, [editor, treeNodes]);
-  const RootTag = embedded ? ("div" as const) : ("main" as const);
-
   return (
-    <RootTag
+    <div
       className={
         embedded ? "w-full" : "mx-auto w-full max-w-5xl px-4 py-8"
       }
@@ -331,6 +352,7 @@ export function TaxonomyManager({
               blockNode
               treeData={toDataNodes(visibleNodes)}
               expandedKeys={expandedKeys}
+              onExpand={(keys) => setUserExpandedKeys(keys)}
               selectedKeys={selectedId ? [taxonomyNodeKey(selectedId)] : []}
               onSelect={(keys) => {
                 const key = keys[0];
@@ -408,27 +430,47 @@ export function TaxonomyManager({
                 Under: <span className="font-medium">{parentLabel}</span>
               </p>
             ) : null}
-            <Input
-              placeholder="Name"
-              value={editor.name}
-              onChange={(event) =>
-                setEditor((current) =>
-                  current ? { ...current, name: event.target.value } : current,
-                )
-              }
-            />
+            <div>
+              <label
+                htmlFor="taxonomy-editor-name"
+                className="mb-1 block text-xs font-medium text-neutral-700"
+              >
+                Name
+              </label>
+              <Input
+                id="taxonomy-editor-name"
+                aria-label="Name"
+                placeholder="Name"
+                value={editor.name}
+                onChange={(event) =>
+                  setEditor((current) =>
+                    current ? { ...current, name: event.target.value } : current,
+                  )
+                }
+              />
+            </div>
             {isFamily ? (
               <>
-                <Input.TextArea
-                  rows={3}
-                  placeholder="Description (optional)"
-                  value={editor.description}
-                  onChange={(event) =>
-                    setEditor((current) =>
-                      current ? { ...current, description: event.target.value } : current,
-                    )
-                  }
-                />
+                <div>
+                  <label
+                    htmlFor="taxonomy-editor-description"
+                    className="mb-1 block text-xs font-medium text-neutral-700"
+                  >
+                    Description
+                  </label>
+                  <Input.TextArea
+                    id="taxonomy-editor-description"
+                    aria-label="Description"
+                    rows={3}
+                    placeholder="Description (optional)"
+                    value={editor.description}
+                    onChange={(event) =>
+                      setEditor((current) =>
+                        current ? { ...current, description: event.target.value } : current,
+                      )
+                    }
+                  />
+                </div>
                 {editor.mode === "create" ? (
                   <select
                     aria-label="Brand"
@@ -456,6 +498,6 @@ export function TaxonomyManager({
           </div>
         ) : null}
       </Modal>
-    </RootTag>
+    </div>
   );
 }
