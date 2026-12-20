@@ -415,25 +415,31 @@ function SettingsEntitySummary({
   children?: ReactNode;
 }) {
   return (
-    <div className="flex gap-4">
-      <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-[#eef7f7]">
+    <div className="flex gap-3.5">
+      <div className="flex h-[4.5rem] w-[4.5rem] shrink-0 items-center justify-center overflow-hidden rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)]">
         <EntityImage
           src={image}
           alt={title}
-          width={80}
-          height={80}
+          width={72}
+          height={72}
           className="h-full w-full object-cover"
           unoptimized
           fallback={
-            <span className="text-xs uppercase tracking-[0.18em] text-slate-400">
+            <span className="px-1 text-center text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--sm-text-muted)]">
               {emptyImageLabel}
             </span>
           }
         />
       </div>
       <div className="min-w-0 flex-1">
-        <h3 className="text-base font-semibold text-slate-900">{title}</h3>
-        {date ? <p className="mt-2 text-sm text-slate-500">{date}</p> : null}
+        <h3 className="m-0 line-clamp-2 text-sm font-semibold leading-5 text-[var(--sm-text)] transition group-hover:text-[var(--sm-link)]">
+          {title}
+        </h3>
+        {date ? (
+          <p className="sm-numeral mt-1.5 mb-0 text-xs text-[var(--sm-text-muted)]">
+            {date}
+          </p>
+        ) : null}
         {children}
       </div>
     </div>
@@ -457,7 +463,7 @@ export function SettingsEntityListPanel({
 }) {
   if (items.length === 0) {
     return (
-      <div className="flex min-h-[320px] items-center justify-center rounded-[1.25rem] border border-slate-100 bg-[#fbfefe]">
+      <div className="flex min-h-[260px] items-center justify-center rounded-[var(--sm-radius-lg)] border border-dashed border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-6">
         <Empty description={settingsMessages.watchList.empty} />
       </div>
     );
@@ -473,7 +479,7 @@ export function SettingsEntityListPanel({
           : "/site-detail";
 
   return (
-    <div className="grid gap-4 md:grid-cols-2">
+    <div className="grid gap-3.5 md:grid-cols-2">
       {items.map((item, index) => {
         const id = resolveEntityId(item, `${kind}-${index + 1}`);
         const image = resolveEntityImage(item);
@@ -485,22 +491,24 @@ export function SettingsEntityListPanel({
         return (
           <div
             key={id}
-            className="rounded-[1.25rem] border border-slate-100 bg-[linear-gradient(180deg,#ffffff,#fbffff)] p-4 transition hover:border-[#b1e7e7] hover:shadow-[0_14px_34px_rgba(0,179,179,0.1)]"
+            className="group flex flex-col justify-between rounded-[var(--sm-radius-lg)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-4 transition duration-200 hover:-translate-y-0.5 hover:border-[var(--sm-border-strong)] hover:bg-[var(--sm-surface)] hover:shadow-[var(--sm-shadow-hover)]"
           >
-            <Link href={`${detailBase}/${encodeURIComponent(id)}`} className="block">
+            <Link href={`${detailBase}/${encodeURIComponent(id)}`} className="block no-underline">
               <SettingsEntitySummary image={image} title={title} date={date} emptyImageLabel={settingsMessages.watchList.noImage}>
                 {kind === "news" && typeof item.price === "number" ? (
-                  <p className="mt-2 text-sm font-medium text-[#007c83]">${item.price}</p>
+                  <p className="sm-numeral mt-2 mb-0 inline-flex rounded-[var(--sm-radius-xs)] bg-[var(--sm-surface-tint)] px-2 py-0.5 text-xs font-bold text-[var(--sm-link)]">
+                    ${item.price}
+                  </p>
                 ) : null}
               </SettingsEntitySummary>
             </Link>
 
             {kind === "news" && onUninterest ? (
-              <div className="mt-4">
+              <div className="mt-3.5 border-t border-[var(--sm-border-subtle)] pt-3">
                 <button
                   type="button"
                   onClick={() => onUninterest(id)}
-                  className="inline-flex items-center justify-center rounded-full border border-[#d6f0f0] bg-white px-4 py-2 text-sm font-medium text-[#41686f] transition hover:border-[#00b3b3] hover:text-[#0a3940]"
+                  className="inline-flex cursor-pointer items-center justify-center rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--sm-text-secondary)] transition hover:border-[var(--sm-brand-500)] hover:text-[var(--sm-link)]"
                 >
                   {settingsMessages.watchList.uninterest}
                 </button>
@@ -508,16 +516,16 @@ export function SettingsEntityListPanel({
             ) : null}
 
             {kind === "item" && overviewHref && notificationHref ? (
-              <div className="mt-4 flex flex-wrap gap-2">
+              <div className="mt-3.5 flex flex-wrap gap-2 border-t border-[var(--sm-border-subtle)] pt-3">
                 <Link
                   href={overviewHref}
-                  className="inline-flex items-center justify-center rounded-full border border-[#d6f0f0] bg-white px-4 py-2 text-sm font-medium text-[#41686f] transition hover:border-[#00b3b3] hover:text-[#0a3940]"
+                  className="inline-flex items-center justify-center rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--sm-text-secondary)] no-underline transition hover:border-[var(--sm-brand-500)] hover:text-[var(--sm-link)]"
                 >
                   {settingsMessages.watchList.manage}
                 </Link>
                 <Link
                   href={notificationHref}
-                  className="inline-flex items-center justify-center rounded-full border border-[#d6f0f0] bg-white px-4 py-2 text-sm font-medium text-[#41686f] transition hover:border-[#00b3b3] hover:text-[#0a3940]"
+                  className="inline-flex items-center justify-center rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--sm-text-secondary)] no-underline transition hover:border-[var(--sm-brand-500)] hover:text-[var(--sm-link)]"
                 >
                   {settingsMessages.watchList.notification}
                 </Link>
@@ -543,14 +551,14 @@ export function SettingsWatchItemsPanel({
 }) {
   if (items.length === 0) {
     return (
-      <div className="flex min-h-[320px] items-center justify-center rounded-[1.25rem] border border-slate-100 bg-[#fbfefe]">
+      <div className="flex min-h-[260px] items-center justify-center rounded-[var(--sm-radius-lg)] border border-dashed border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-6">
         <Empty description={settingsMessages.watchList.empty} />
       </div>
     );
   }
 
   return (
-    <div className="grid gap-4 md:grid-cols-2">
+    <div className="grid gap-3.5 md:grid-cols-2">
       {items.map((item, index) => {
         const id = resolveEntityId(item, `item-${index + 1}`);
         const image = resolveEntityImage(item);
@@ -561,9 +569,9 @@ export function SettingsWatchItemsPanel({
         return (
           <div
             key={id}
-            className="rounded-[1.25rem] border border-slate-100 bg-[linear-gradient(180deg,#ffffff,#fbffff)] p-4 transition hover:border-[#b1e7e7] hover:shadow-[0_14px_34px_rgba(0,179,179,0.1)]"
+            className="group rounded-[var(--sm-radius-lg)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-4 transition duration-200 hover:-translate-y-0.5 hover:border-[var(--sm-border-strong)] hover:bg-[var(--sm-surface)] hover:shadow-[var(--sm-shadow-hover)]"
           >
-            <Link href={overviewHref} className="block">
+            <Link href={overviewHref} className="block no-underline">
               <SettingsEntitySummary image={image} title={title} date={date} emptyImageLabel={settingsMessages.watchList.noImage} />
             </Link>
           </div>
@@ -660,13 +668,58 @@ export function SettingsStatsPanel({
   settingsMessages: ReturnType<typeof getCommonMessages>["settings"];
   formatDate: (value: unknown, locale: SupportedLocale, options?: Intl.DateTimeFormatOptions) => string | null;
 }) {
+  const countsByType = activities.reduce<Record<string, number>>((acc, item) => {
+    const key = getActivityTypeKey(item);
+    acc[key] = (acc[key] ?? 0) + 1;
+    return acc;
+  }, {});
+
+  const statTiles = [
+    {
+      key: "total",
+      label: settingsMessages.activities.activity,
+      value: activities.length,
+    },
+    {
+      key: "watch",
+      label: settingsMessages.activities.types.watch,
+      value: countsByType.watch ?? 0,
+    },
+    {
+      key: "priceAlert",
+      label: settingsMessages.activities.types.priceAlert,
+      value: countsByType.priceAlert ?? 0,
+    },
+    {
+      key: "engagement",
+      label: settingsMessages.activities.types.rating,
+      value: (countsByType.rating ?? 0) + (countsByType.comment ?? 0),
+    },
+  ];
+
   return (
-    <div className="space-y-6">
-      <div className="rounded-[1.25rem] border border-slate-100 bg-[#fbfefe] p-5">
-        <h3 className="text-lg font-semibold text-slate-900">
+    <div className="space-y-5">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {statTiles.map((tile) => (
+          <div
+            key={tile.key}
+            className="rounded-[var(--sm-radius-lg)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-4 py-3.5"
+          >
+            <p className="m-0 truncate text-[11px] font-bold uppercase tracking-[0.12em] text-[var(--sm-text-muted)]">
+              {tile.label}
+            </p>
+            <p className="sm-numeral mt-1.5 mb-0 text-2xl font-bold tracking-tight text-[var(--sm-text)]">
+              {tile.value.toLocaleString()}
+            </p>
+          </div>
+        ))}
+      </div>
+
+      <div className="rounded-[var(--sm-radius-lg)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-4 sm:p-5">
+        <h3 className="m-0 text-base font-bold text-[var(--sm-text)]">
           {settingsMessages.stats.recentActivities}
         </h3>
-        <div className="mt-4">
+        <div className="mt-4 overflow-x-auto">
           <Table<ActivityRecord>
             rowKey={getActivityRowKey}
             loading={loading}
@@ -680,7 +733,7 @@ export function SettingsStatsPanel({
                 key: "timestamp",
                 width: 220,
                 render: (value: unknown) => (
-                  <span className="text-sm text-slate-600">
+                  <span className="sm-numeral text-xs text-[var(--sm-text-muted)]">
                     {formatDate(value, locale) ?? settingsMessages.unknownDate}
                   </span>
                 ),
@@ -715,7 +768,7 @@ export function SettingsStatsPanel({
                   const activityText = describeActivity(record, settingsMessages.activities);
                   const activityHref = resolveActivityHref(record);
                   const content = (
-                    <div className="line-clamp-2 text-sm font-medium leading-6 text-slate-900">
+                    <div className="line-clamp-2 text-sm font-medium leading-6 text-[var(--sm-text)]">
                       {activityText}
                     </div>
                   );
@@ -725,7 +778,7 @@ export function SettingsStatsPanel({
                         <Link
                           href={activityHref}
                           data-nav-link="true"
-                          className="block text-inherit no-underline transition hover:text-[#007c83]"
+                          className="block text-inherit no-underline transition hover:text-[var(--sm-link)]"
                         >
                           {content}
                         </Link>
@@ -773,63 +826,92 @@ export function SettingsMessagesPanel({
   settingsMessages: ReturnType<typeof getCommonMessages>["settings"];
   formatDate: (value: unknown, locale: SupportedLocale, options?: Intl.DateTimeFormatOptions) => string | null;
 }) {
+  const activeThread = threads.find((thread) => thread.pkey === selectedThreadId) ?? null;
+
   return (
-    <div className="grid gap-4 lg:grid-cols-[18rem_minmax(0,1fr)]">
-      <div className="rounded-[1.25rem] border border-slate-100 bg-[#fbfefe] p-4">
-        <h3 className="text-lg font-semibold text-slate-900">
-          {settingsMessages.messages.threads}
-        </h3>
-        <div className="mt-4">
+    <div className="grid gap-4 lg:grid-cols-[17.5rem_minmax(0,1fr)]">
+      <div className="flex flex-col rounded-[var(--sm-radius-lg)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-3.5">
+        <div className="flex items-center justify-between px-1 pb-2.5">
+          <h3 className="m-0 text-sm font-bold uppercase tracking-[0.12em] text-[var(--sm-text-muted)]">
+            {settingsMessages.messages.threads}
+          </h3>
+          {threads.length > 0 ? (
+            <span className="sm-numeral rounded-[var(--sm-radius-pill)] bg-[var(--sm-surface)] px-2 py-0.5 text-[11px] font-semibold text-[var(--sm-text-secondary)]">
+              {threads.length}
+            </span>
+          ) : null}
+        </div>
+        <div className="flex-1">
           {loading ? (
-            <p className="text-sm text-slate-500">{settingsMessages.messages.loadingThreads}</p>
+            <p className="px-1 py-4 text-sm text-[var(--sm-text-muted)]">
+              {settingsMessages.messages.loadingThreads}
+            </p>
           ) : threads.length > 0 ? (
-            <div className="space-y-2">
-              {threads.map((item) => (
-                <button
-                  key={item.pkey}
-                  type="button"
-                  className={[
-                    "flex w-full cursor-pointer items-center gap-3 rounded-xl border border-transparent px-3 py-3 text-left transition",
-                    selectedThreadId === item.pkey ? "bg-[#e9f8f7]" : "hover:bg-[#f4fbfb]",
-                  ].join(" ")}
-                  onClick={() => setSelectedThreadId(item.pkey)}
-                >
-                  <Avatar src={item.icon ?? undefined}>{item.name?.charAt(0)}</Avatar>
-                  <span className="min-w-0 flex-1">
-                    <span className="flex items-center justify-between gap-2">
-                      <span className="block truncate text-sm font-medium text-slate-900">
-                        {item.name || settingsMessages.messages.conversationFallback}
+            <div className="space-y-1.5">
+              {threads.map((item) => {
+                const isSelected = selectedThreadId === item.pkey;
+                return (
+                  <button
+                    key={item.pkey}
+                    type="button"
+                    aria-current={isSelected ? "true" : undefined}
+                    className={[
+                      "flex w-full cursor-pointer items-center gap-3 rounded-[var(--sm-radius-md)] border px-3 py-2.5 text-left transition",
+                      isSelected
+                        ? "border-[var(--sm-border-strong)] bg-[var(--sm-surface-tint)]"
+                        : "border-transparent hover:border-[var(--sm-border-subtle)] hover:bg-[var(--sm-surface)]",
+                    ].join(" ")}
+                    onClick={() => setSelectedThreadId(item.pkey)}
+                  >
+                    <Avatar src={item.icon ?? undefined}>{item.name?.charAt(0)}</Avatar>
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-center justify-between gap-2">
+                        <span className="block truncate text-sm font-semibold text-[var(--sm-text)]">
+                          {item.name || settingsMessages.messages.conversationFallback}
+                        </span>
+                        {typeof item.unreadCount === "number" && item.unreadCount > 0 ? (
+                          <span className="sm-numeral inline-flex min-w-5 items-center justify-center rounded-full bg-[var(--sm-primary)] px-1.5 py-0.5 text-[11px] font-bold text-[var(--sm-primary-contrast)]">
+                            {item.unreadCount}
+                          </span>
+                        ) : null}
                       </span>
-                      {typeof item.unreadCount === "number" && item.unreadCount > 0 ? (
-                        <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-[#007c83] px-1.5 py-0.5 text-[11px] font-semibold text-white">
-                          {item.unreadCount}
+                      {item.preview ? (
+                        <span className="block truncate text-xs text-[var(--sm-text-muted)]">
+                          {item.preview}
                         </span>
                       ) : null}
                     </span>
-                    {item.preview ? (
-                      <span className="block truncate text-xs text-slate-500">
-                        {item.preview}
-                      </span>
-                    ) : null}
-                  </span>
-                </button>
-              ))}
+                  </button>
+                );
+              })}
             </div>
           ) : (
-            <Empty description={settingsMessages.messages.noMessages} />
+            <div className="py-6">
+              <Empty description={settingsMessages.messages.noMessages} />
+            </div>
           )}
         </div>
       </div>
 
-      <div className="rounded-[1.25rem] border border-slate-100 bg-[#fbfefe] p-4">
-        <h3 className="text-lg font-semibold text-slate-900">
-          {settingsMessages.messages.conversation}
-        </h3>
-        <div className="mt-4 max-h-[28rem] space-y-4 overflow-y-auto rounded-2xl border border-slate-100 bg-white p-4">
+      <div className="flex flex-col rounded-[var(--sm-radius-lg)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-4">
+        <div className="flex items-center justify-between gap-3 border-b border-[var(--sm-border-subtle)] pb-3">
+          <div className="flex min-w-0 items-center gap-2.5">
+            {activeThread ? (
+              <Avatar size={32} src={activeThread.icon ?? undefined}>
+                {activeThread.name?.charAt(0)}
+              </Avatar>
+            ) : null}
+            <h3 className="m-0 truncate text-base font-bold text-[var(--sm-text)]">
+              {activeThread?.name || settingsMessages.messages.conversation}
+            </h3>
+          </div>
+        </div>
+
+        <div className="mt-4 max-h-[26rem] min-h-[14rem] space-y-3 overflow-y-auto rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] p-4">
           {!selectedThreadId ? (
             <Empty description={settingsMessages.messages.selectThread} />
           ) : detailLoading ? (
-            <p className="text-sm text-slate-500">
+            <p className="text-sm text-[var(--sm-text-muted)]">
               {settingsMessages.messages.loadingConversation}
             </p>
           ) : threadMessages.length > 0 ? (
@@ -840,10 +922,10 @@ export function SettingsMessagesPanel({
                 <div
                   key={entry.pkey}
                   className={[
-                    "max-w-[85%] rounded-2xl px-4 py-3 text-sm leading-6",
+                    "max-w-[85%] rounded-[var(--sm-radius-lg)] border px-4 py-3 text-sm leading-6 text-[var(--sm-text)]",
                     selfAuthored
-                      ? "ml-auto bg-[#daf6f4] text-slate-700"
-                      : "bg-[#f7fbfb] text-slate-700",
+                      ? "ml-auto border-[var(--sm-border-strong)] bg-[var(--sm-surface-tint)]"
+                      : "border-[var(--sm-border)] bg-[var(--sm-surface-subtle)]",
                   ].join(" ")}
                 >
                   <MarkdownContent
@@ -851,7 +933,7 @@ export function SettingsMessagesPanel({
                     className="text-sm leading-6 text-inherit [&_p]:leading-6 [&_p+p]:mt-2"
                   />
                   {entry.timestamp ? (
-                    <p className="mt-2 text-xs uppercase tracking-[0.16em] text-slate-400">
+                    <p className="sm-numeral mt-2 mb-0 text-[11px] uppercase tracking-[0.12em] text-[var(--sm-text-muted)]">
                       {formatDate(entry.timestamp, locale)}
                     </p>
                   ) : null}
@@ -865,15 +947,29 @@ export function SettingsMessagesPanel({
 
         <div className="mt-4 space-y-3">
           <Input.TextArea
-            rows={4}
+            rows={3}
             value={threadText}
             onChange={(event) => setThreadText(event.target.value)}
+            onKeyDown={(event) => {
+              if (
+                (event.metaKey || event.ctrlKey) &&
+                event.key === "Enter" &&
+                !event.nativeEvent.isComposing &&
+                event.keyCode !== 229 &&
+                selectedThreadId
+              ) {
+                event.preventDefault();
+                onSendMessage();
+              }
+            }}
             placeholder={settingsMessages.messages.replyPlaceholder}
             disabled={!selectedThreadId}
           />
-          <Button type="primary" onClick={onSendMessage} disabled={!selectedThreadId}>
-            {settingsMessages.messages.send}
-          </Button>
+          <div className="flex justify-end">
+            <Button type="primary" onClick={onSendMessage} disabled={!selectedThreadId}>
+              {settingsMessages.messages.send}
+            </Button>
+          </div>
         </div>
       </div>
     </div>
@@ -942,17 +1038,17 @@ export function SettingsUnpublishedEntitiesPanel({
 }) {
   return (
     <div className="space-y-4">
-      <div className="inline-flex items-center gap-2 text-sm text-slate-600">
-        <span className="inline-flex items-center gap-2 font-medium text-slate-900">
+      <div className="inline-flex items-center gap-2 text-sm text-[var(--sm-text-secondary)]">
+        <span className="inline-flex items-center gap-2 font-semibold text-[var(--sm-text)]">
           Pending publish
           {typeof totalCount === "number" ? (
-            <span className="rounded-full bg-[#e8f6f6] px-2 py-0.5 text-xs text-[#007c83]">
+            <span className="sm-numeral rounded-full bg-[var(--sm-surface-tint)] px-2 py-0.5 text-xs font-semibold text-[var(--sm-link)]">
               {totalCount}
             </span>
           ) : null}
         </span>
         <Tooltip title="Entities waiting to be published by a moderator or admin.">
-          <InfoCircleOutlined className="text-slate-400" />
+          <InfoCircleOutlined className="text-[var(--sm-text-muted)]" />
         </Tooltip>
       </div>
       <Table<UnpublishedEntityRow>
@@ -986,7 +1082,7 @@ export function SettingsUnpublishedEntitiesPanel({
             title: "Title",
             key: "entity",
             render: (_value, record) => (
-              <p className="m-0 text-sm font-medium leading-6 text-slate-700">
+              <p className="m-0 text-sm font-medium leading-6 text-[var(--sm-text)]">
                 {resolveEntityTitle(record.entity, "Untitled entity")}
               </p>
             ),
@@ -1081,7 +1177,7 @@ export function SettingsRequestsPanel({
               return (
                 <Link
                   href={href}
-                  className="line-clamp-2 max-w-xl text-sm leading-6 text-[#007c83] underline"
+                  className="line-clamp-2 max-w-xl text-sm font-medium leading-6 text-[var(--sm-link)] underline"
                   onClick={(event) => event.stopPropagation()}
                 >
                   {title}
@@ -1093,7 +1189,7 @@ export function SettingsRequestsPanel({
               return (
                 <button
                   type="button"
-                  className="line-clamp-2 max-w-xl text-left text-sm leading-6 text-[#007c83] underline"
+                  className="line-clamp-2 max-w-xl cursor-pointer text-left text-sm font-medium leading-6 text-[var(--sm-link)] underline"
                   onClick={(event) => {
                     event.stopPropagation();
                     void onOpenRequestEditor(record);
@@ -1105,7 +1201,7 @@ export function SettingsRequestsPanel({
             }
 
             return (
-              <p className="m-0 line-clamp-2 max-w-xl text-sm leading-6 text-slate-600">
+              <p className="m-0 line-clamp-2 max-w-xl text-sm leading-6 text-[var(--sm-text-secondary)]">
                 {title}
               </p>
             );
@@ -1128,7 +1224,7 @@ export function SettingsRequestsPanel({
           dataIndex: "description",
           key: "description",
           render: (value: string | undefined) => (
-            <p className="m-0 line-clamp-3 max-w-xl text-sm leading-6 text-slate-600">
+            <p className="m-0 line-clamp-3 max-w-xl text-sm leading-6 text-[var(--sm-text-secondary)]">
               {value ?? settingsMessages.requests.noDescription}
             </p>
           ),
@@ -1196,24 +1292,26 @@ export function SettingsRequestsPanel({
       ]}
       expandable={{
         expandedRowRender: (record) => (
-          <div className="space-y-3 px-4 py-3 text-sm text-slate-600">
+          <div className="space-y-3 rounded-[var(--sm-radius-md)] bg-[var(--sm-surface-subtle)] px-4 py-3 text-sm text-[var(--sm-text-secondary)]">
             <div>
-              <p className="mb-1 text-sm font-medium text-slate-900">
+              <p className="mb-1 text-xs font-bold uppercase tracking-[0.12em] text-[var(--sm-text-muted)]">
                 {settingsMessages.requests.description}
               </p>
               <MarkdownContent
                 content={record.description ?? settingsMessages.requests.noDescription}
-                className="text-sm leading-6 text-slate-600"
+                className="text-sm leading-6 text-[var(--sm-text)]"
               />
             </div>
             <div>
-              <p className="mb-1 text-sm font-medium text-slate-900">
+              <p className="mb-1 text-xs font-bold uppercase tracking-[0.12em] text-[var(--sm-text-muted)]">
                 {isAdminRequestView ? "Submitter" : settingsMessages.requests.reviewer}
               </p>
-              <p className="m-0">{renderRequestOwner(record)}</p>
+              <p className="m-0 text-[var(--sm-text)]">{renderRequestOwner(record)}</p>
             </div>
             <div>
-              <p className="mb-1 text-sm font-medium text-slate-900">Reviewer comment</p>
+              <p className="mb-1 text-xs font-bold uppercase tracking-[0.12em] text-[var(--sm-text-muted)]">
+                Reviewer comment
+              </p>
               {isAdminRequestView ? (
                 <div className="space-y-3">
                   <Input.TextArea
@@ -1235,7 +1333,7 @@ export function SettingsRequestsPanel({
               ) : (
                 <MarkdownContent
                   content={record.reviewer_comment?.trim() || settingsMessages.requests.noReviewerComment}
-                  className="text-sm leading-6 text-slate-600"
+                  className="text-sm leading-6 text-[var(--sm-text)]"
                 />
               )}
             </div>
@@ -1318,10 +1416,10 @@ export function SettingsUsersPanel({
                   {(value?.trim() || record.email?.trim() || "U").slice(0, 1).toUpperCase()}
                 </Avatar>
                 <div className="min-w-0">
-                  <p className="m-0 truncate text-sm font-medium leading-6 text-slate-700">
+                  <p className="m-0 truncate text-sm font-medium leading-6 text-[var(--sm-text)]">
                     {value?.trim() || "Unknown user"}
                   </p>
-                  <p className="m-0 truncate text-xs leading-5 text-slate-500">
+                  <p className="m-0 truncate text-xs leading-5 text-[var(--sm-text-muted)]">
                     {record.email?.trim() || "N/A"}
                   </p>
                 </div>

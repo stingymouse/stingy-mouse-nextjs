@@ -11,16 +11,35 @@ import {
   Select,
   Switch,
   Table,
-  Tabs,
   Tag,
   message,
 } from "antd";
+import {
+  ApartmentOutlined,
+  AppstoreOutlined,
+  AuditOutlined,
+  CalendarOutlined,
+  DatabaseOutlined,
+  GiftOutlined,
+  InboxOutlined,
+  LockOutlined,
+  PlusOutlined,
+  ReadOutlined,
+  ReloadOutlined,
+  SafetyCertificateOutlined,
+  ShopOutlined,
+  TeamOutlined,
+} from "@ant-design/icons";
 import React from "react";
 
 import { useAuth } from "@/components/providers/auth-provider";
 import { AppButtonLink } from "@/components/page/shared/app-button-link";
 import { EntityImage, EntityImagePlaceholder } from "@/components/page/shared/entity-image";
 import { PageIntro } from "@/components/page/shared/page-intro";
+import {
+  PanelWorkspaceShell,
+  type PanelNavItem,
+} from "@/components/page/shared/panel-workspace-shell";
 import { TaxonomyManager } from "@/components/page/taxonomy/taxonomy-manager";
 import { fetchBackendWithAuth, unwrapBackendData } from "@/lib/auth-backend-client";
 import { asRecord, canModerateEntities, getPermissionType } from "@/lib/entity-management";
@@ -589,7 +608,7 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
 
     return (
       <div className="space-y-4">
-        <div className="flex flex-wrap gap-3">
+        <div className="flex flex-wrap items-center gap-3 rounded-[var(--sm-radius-lg)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-3.5">
           <Input
             aria-label="Filter entities by name"
             placeholder="Search by name"
@@ -634,103 +653,109 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
           )}
         </div>
 
-        <Table<Record<string, unknown>>
-          rowKey={(record) => readString(record, "pkey") ?? Math.random().toString()}
-          loading={loading.entities}
-          dataSource={entities}
-          locale={{ emptyText: <Empty description="No entities match the filters." /> }}
-          pagination={{
-            current: entityPage,
-            pageSize: ENTITY_PAGE_SIZE,
-            total: entityTotal,
-            showSizeChanger: false,
-            onChange: (page: number) => setEntityPage(page),
-          }}
-          columns={[
-            {
-              title: "Type",
-              render: (_, record) => (
-                <Tag className="uppercase">{readString(record, "type") ?? "unknown"}</Tag>
-              ),
-            },
-            {
-              title: "Name",
-              render: (_, record) => {
-                const type = readString(record, "type") ?? "";
-                const title = resolveEntityTitle(record, "Untitled entity");
-                const detailPath = detailPathByType[type];
-                const id = readString(record, "pkey") ?? "";
-                return detailPath ? (
-                  <Link
-                    href={`${detailPath}/${encodeURIComponent(id)}`}
-                    className="font-medium text-slate-900"
-                  >
-                    {title}
-                  </Link>
-                ) : (
-                  <span className="font-medium text-slate-900">{title}</span>
-                );
+        <div className="overflow-x-auto">
+          <Table<Record<string, unknown>>
+            rowKey={(record) => readString(record, "pkey") ?? Math.random().toString()}
+            loading={loading.entities}
+            dataSource={entities}
+            locale={{ emptyText: <Empty description="No entities match the filters." /> }}
+            pagination={{
+              current: entityPage,
+              pageSize: ENTITY_PAGE_SIZE,
+              total: entityTotal,
+              showSizeChanger: false,
+              onChange: (page: number) => setEntityPage(page),
+            }}
+            columns={[
+              {
+                title: "Type",
+                render: (_, record) => (
+                  <Tag className="uppercase">{readString(record, "type") ?? "unknown"}</Tag>
+                ),
               },
-            },
-            {
-              title: "Status",
-              render: (_, record) => renderPublishedTag(record),
-            },
-            {
-              title: "Created",
-              render: (_, record) => formatDate(record.created_at) ?? "N/A",
-            },
-            {
-              title: "Actions",
-              render: (_, record) => {
-                const id = readString(record, "pkey") ?? "";
-                const type = readString(record, "type") ?? "";
-                const destructivePath =
-                  type === "news"
-                    ? `/admin/archive-news/${encodeURIComponent(id)}`
-                    : type === "item"
-                      ? `/admin/archive-item/${encodeURIComponent(id)}`
-                      : type === "event"
-                        ? `/admin/archive-event/${encodeURIComponent(id)}`
-                        : type === "brand"
-                          ? `/admin/delete-brand/${encodeURIComponent(id)}`
-                          : type === "site"
-                            ? `/admin/delete-site/${encodeURIComponent(id)}`
-                            : null;
-                const destructiveLabel =
-                  type === "brand" || type === "site" ? "Delete" : "Archive";
-                return (
-                  <div className="flex flex-wrap gap-2">
-                    <Button size="small" onClick={() => void openEntityHistory(record)}>
-                      History
-                    </Button>
-                    {destructivePath ? (
-                      <Popconfirm
-                        title={
-                          destructiveLabel === "Delete"
-                            ? "Delete this entity permanently?"
-                            : "Archive this entity?"
-                        }
-                        onConfirm={() =>
-                          void runAdminAction(
-                            destructivePath,
+              {
+                title: "Name",
+                render: (_, record) => {
+                  const type = readString(record, "type") ?? "";
+                  const title = resolveEntityTitle(record, "Untitled entity");
+                  const detailPath = detailPathByType[type];
+                  const id = readString(record, "pkey") ?? "";
+                  return detailPath ? (
+                    <Link
+                      href={`${detailPath}/${encodeURIComponent(id)}`}
+                      className="font-medium text-[var(--sm-text)] no-underline transition hover:text-[var(--sm-link)]"
+                    >
+                      {title}
+                    </Link>
+                  ) : (
+                    <span className="font-medium text-[var(--sm-text)]">{title}</span>
+                  );
+                },
+              },
+              {
+                title: "Status",
+                render: (_, record) => renderPublishedTag(record),
+              },
+              {
+                title: "Created",
+                render: (_, record) => (
+                  <span className="sm-numeral text-xs text-[var(--sm-text-muted)]">
+                    {formatDate(record.created_at) ?? "N/A"}
+                  </span>
+                ),
+              },
+              {
+                title: "Actions",
+                render: (_, record) => {
+                  const id = readString(record, "pkey") ?? "";
+                  const type = readString(record, "type") ?? "";
+                  const destructivePath =
+                    type === "news"
+                      ? `/admin/archive-news/${encodeURIComponent(id)}`
+                      : type === "item"
+                        ? `/admin/archive-item/${encodeURIComponent(id)}`
+                        : type === "event"
+                          ? `/admin/archive-event/${encodeURIComponent(id)}`
+                          : type === "brand"
+                            ? `/admin/delete-brand/${encodeURIComponent(id)}`
+                            : type === "site"
+                              ? `/admin/delete-site/${encodeURIComponent(id)}`
+                              : null;
+                  const destructiveLabel =
+                    type === "brand" || type === "site" ? "Delete" : "Archive";
+                  return (
+                    <div className="flex flex-wrap gap-2">
+                      <Button size="small" onClick={() => void openEntityHistory(record)}>
+                        History
+                      </Button>
+                      {destructivePath ? (
+                        <Popconfirm
+                          title={
                             destructiveLabel === "Delete"
-                              ? "Entity deleted."
-                              : "Entity archived.",
-                          )
-                        }
-                      >
-                        <Button size="small" danger>
-                          {destructiveLabel}
-                        </Button>
-                      </Popconfirm>
-                    ) : null}
-                  </div>
-                );
+                              ? "Delete this entity permanently?"
+                              : "Archive this entity?"
+                          }
+                          onConfirm={() =>
+                            void runAdminAction(
+                              destructivePath,
+                              destructiveLabel === "Delete"
+                                ? "Entity deleted."
+                                : "Entity archived.",
+                            )
+                          }
+                        >
+                          <Button size="small" danger>
+                            {destructiveLabel}
+                          </Button>
+                        </Popconfirm>
+                      ) : null}
+                    </div>
+                  );
+                },
               },
-            },
-          ]}
-        />
+            ]}
+          />
+        </div>
 
         <Modal
           open={Boolean(entityHistoryTitle)}
@@ -739,25 +764,25 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
           onCancel={() => setEntityHistoryTitle(null)}
         >
           {entityHistoryLoading ? (
-            <div className="py-6 text-center text-sm text-slate-500">Loading history…</div>
+            <div className="py-6 text-center text-sm text-[var(--sm-text-muted)]">Loading history…</div>
           ) : entityHistory.length === 0 ? (
-            <div className="py-6 text-center text-sm text-slate-500">No history recorded yet.</div>
+            <div className="py-6 text-center text-sm text-[var(--sm-text-muted)]">No history recorded yet.</div>
           ) : (
-            <ul className="m-0 max-h-96 list-none space-y-3 overflow-y-auto p-0">
+            <ul className="m-0 max-h-96 list-none space-y-2.5 overflow-y-auto p-0">
               {entityHistory.map((entry, index) => (
                 <li
                   key={readString(entry, "pkey") ?? String(index)}
-                  className="rounded-[0.75rem] border border-[#e4f4f4] bg-[#fbffff] px-3 py-2 text-sm"
+                  className="rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-3.5 py-2.5 text-sm"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-semibold uppercase tracking-[0.08em] text-[#007c83]">
+                    <span className="font-semibold uppercase tracking-[0.08em] text-[var(--sm-link)]">
                       {readString(entry, "action") ?? "action"}
                     </span>
-                    <span className="text-xs text-slate-500">
+                    <span className="sm-numeral text-xs text-[var(--sm-text-muted)]">
                       {formatDate(entry.timestamp) ?? "N/A"}
                     </span>
                   </div>
-                  <div className="mt-1 text-slate-600">
+                  <div className="mt-1 text-[var(--sm-text-secondary)]">
                     {readString(entry, "actor") ?? "System"}
                     {readString(entry, "summary")
                       ? ` — ${readString(entry, "summary")}`
@@ -796,150 +821,187 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
       .filter((option) => option.value);
 
     return (
-      <div className="space-y-4">
-        <div className="flex flex-wrap items-end gap-3 rounded-[1rem] border border-[#d9eeee] bg-[#f8ffff] p-4">
-          <Select
-            aria-label="Program offering type"
-            value={programEntityType}
-            onChange={(value: string) => {
-              setProgramEntityType(value === "site" ? "site" : "brand");
-              setProgramEntityId(undefined);
-            }}
-            options={[
-              { value: "brand", label: "Brand" },
-              { value: "site", label: "Site" },
-            ]}
-            className="!w-36"
-          />
-          <Select
-            aria-label="Program offering"
-            value={programEntityId}
-            onChange={(value: string) => setProgramEntityId(value)}
-            options={entityOptions}
-            className="!w-48"
-          />
-          <Input
-            aria-label="Program name"
-            placeholder="Program name"
-            value={programName}
-            onChange={(event) => setProgramName(event.target.value)}
-            className="!w-52"
-          />
-          <Select
-            aria-label="Program type"
-            value={programType}
-            onChange={(value: string) => setProgramType(value)}
-            options={[
-              { value: "credit_card", label: "Credit card" },
-              { value: "membership", label: "Membership" },
-              { value: "other", label: "Other" },
-            ]}
-            className="!w-40"
-          />
-          <Input
-            aria-label="Program description"
-            placeholder="Description (optional)"
-            value={programDescription}
-            onChange={(event) => setProgramDescription(event.target.value)}
-            className="!w-56"
-          />
-          <Button type="primary" onClick={() => void createProgram()}>
-            Create program
-          </Button>
+      <div className="space-y-5">
+        <div className="rounded-[var(--sm-radius-lg)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-4 sm:p-5">
+          <p className="m-0 mb-3 text-xs font-bold uppercase tracking-[0.14em] text-[var(--sm-link)]">
+            Add program
+          </p>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <div>
+              <span className="mb-1 block text-xs font-semibold text-[var(--sm-text-secondary)]">
+                Offering type
+              </span>
+              <Select
+                aria-label="Program offering type"
+                value={programEntityType}
+                onChange={(value: string) => {
+                  setProgramEntityType(value === "site" ? "site" : "brand");
+                  setProgramEntityId(undefined);
+                }}
+                options={[
+                  { value: "brand", label: "Brand" },
+                  { value: "site", label: "Site" },
+                ]}
+                className="w-full"
+              />
+            </div>
+
+            <div>
+              <span className="mb-1 block text-xs font-semibold text-[var(--sm-text-secondary)]">
+                Offering
+              </span>
+              <Select
+                aria-label="Program offering"
+                value={programEntityId}
+                onChange={(value: string) => setProgramEntityId(value)}
+                options={entityOptions}
+                className="w-full"
+              />
+            </div>
+
+            <div>
+              <span className="mb-1 block text-xs font-semibold text-[var(--sm-text-secondary)]">
+                Program name
+              </span>
+              <Input
+                aria-label="Program name"
+                placeholder="Program name"
+                value={programName}
+                onChange={(event) => setProgramName(event.target.value)}
+              />
+            </div>
+
+            <div>
+              <span className="mb-1 block text-xs font-semibold text-[var(--sm-text-secondary)]">
+                Program type
+              </span>
+              <Select
+                aria-label="Program type"
+                value={programType}
+                onChange={(value: string) => setProgramType(value)}
+                options={[
+                  { value: "credit_card", label: "Credit card" },
+                  { value: "membership", label: "Membership" },
+                  { value: "other", label: "Other" },
+                ]}
+                className="w-full"
+              />
+            </div>
+
+            <div>
+              <span className="mb-1 block text-xs font-semibold text-[var(--sm-text-secondary)]">
+                Description
+              </span>
+              <Input
+                aria-label="Program description"
+                placeholder="Description (optional)"
+                value={programDescription}
+                onChange={(event) => setProgramDescription(event.target.value)}
+              />
+            </div>
+
+            <div className="flex items-end">
+              <Button type="primary" onClick={() => void createProgram()} className="w-full sm:w-auto">
+                Create program
+              </Button>
+            </div>
+          </div>
         </div>
 
-        <Table<Record<string, unknown>>
-          rowKey={(record) => readString(record, "pkey") ?? Math.random().toString()}
-          loading={loading.programs}
-          dataSource={programs}
-          locale={{ emptyText: <Empty description="No programs yet." /> }}
-          columns={[
-            {
-              title: "Program",
-              render: (_, record) => (
-                <span className="font-medium text-slate-900">
-                  {resolveEntityTitle(record, "Program")}
-                </span>
-              ),
-            },
-            {
-              title: "Type",
-              render: (_, record) => {
-                const type = readString(record, "type") ?? "";
-                return type ? (
-                  <Tag color={type === "membership" ? "gold" : "blue"}>
-                    {type.replace("_", " ")}
-                  </Tag>
-                ) : null;
+        <div className="overflow-x-auto">
+          <Table<Record<string, unknown>>
+            rowKey={(record) => readString(record, "pkey") ?? Math.random().toString()}
+            loading={loading.programs}
+            dataSource={programs}
+            locale={{ emptyText: <Empty description="No programs yet." /> }}
+            columns={[
+              {
+                title: "Program",
+                render: (_, record) => (
+                  <span className="font-medium text-[var(--sm-text)]">
+                    {resolveEntityTitle(record, "Program")}
+                  </span>
+                ),
               },
-            },
-            {
-              title: "Offered by",
-              render: (_, record) => {
-                const entityId = readString(record, "entity_id");
-                const offeringName = readString(record, "offering_name");
-                if (!entityId || !offeringName) {
-                  return <span className="text-slate-500">Unknown</span>;
-                }
-                const base =
-                  readString(record, "entity_type") === "b"
-                    ? "/brand-detail"
-                    : "/site-detail";
-                return (
-                  <Link
-                    href={`${base}/${encodeURIComponent(entityId)}`}
-                    className="font-medium text-slate-900"
-                  >
-                    {offeringName}
-                  </Link>
-                );
+              {
+                title: "Type",
+                render: (_, record) => {
+                  const type = readString(record, "type") ?? "";
+                  return type ? (
+                    <Tag color={type === "membership" ? "gold" : "blue"}>
+                      {type.replace("_", " ")}
+                    </Tag>
+                  ) : null;
+                },
               },
-            },
-            {
-              title: "Active",
-              render: (_, record) => {
-                const id = readString(record, "pkey") ?? "";
-                const active = record.active === true;
-                return (
-                  <Switch
-                    checked={active}
-                    aria-label={`Active status for ${resolveEntityTitle(record, "program")}`}
-                    onChange={(next) =>
-                      void runProgramMutation(
-                        `/program/${encodeURIComponent(id)}`,
-                        "PUT",
-                        next ? "Program activated." : "Program deactivated.",
-                        { active: next },
-                      )
-                    }
-                  />
-                );
+              {
+                title: "Offered by",
+                render: (_, record) => {
+                  const entityId = readString(record, "entity_id");
+                  const offeringName = readString(record, "offering_name");
+                  if (!entityId || !offeringName) {
+                    return <span className="text-[var(--sm-text-muted)]">Unknown</span>;
+                  }
+                  const base =
+                    readString(record, "entity_type") === "b"
+                      ? "/brand-detail"
+                      : "/site-detail";
+                  return (
+                    <Link
+                      href={`${base}/${encodeURIComponent(entityId)}`}
+                      className="font-medium text-[var(--sm-text)] no-underline transition hover:text-[var(--sm-link)]"
+                    >
+                      {offeringName}
+                    </Link>
+                  );
+                },
               },
-            },
-            {
-              title: "Actions",
-              render: (_, record) => {
-                const id = readString(record, "pkey") ?? "";
-                return (
-                  <Popconfirm
-                    title="Delete this program?"
-                    onConfirm={() =>
-                      void runProgramMutation(
-                        `/program/${encodeURIComponent(id)}`,
-                        "DELETE",
-                        "Program deleted.",
-                      )
-                    }
-                  >
-                    <Button size="small" danger>
-                      Delete
-                    </Button>
-                  </Popconfirm>
-                );
+              {
+                title: "Active",
+                render: (_, record) => {
+                  const id = readString(record, "pkey") ?? "";
+                  const active = record.active === true;
+                  return (
+                    <Switch
+                      checked={active}
+                      aria-label={`Active status for ${resolveEntityTitle(record, "program")}`}
+                      onChange={(next) =>
+                        void runProgramMutation(
+                          `/program/${encodeURIComponent(id)}`,
+                          "PUT",
+                          next ? "Program activated." : "Program deactivated.",
+                          { active: next },
+                        )
+                      }
+                    />
+                  );
+                },
               },
-            },
-          ]}
-        />
+              {
+                title: "Actions",
+                render: (_, record) => {
+                  const id = readString(record, "pkey") ?? "";
+                  return (
+                    <Popconfirm
+                      title="Delete this program?"
+                      onConfirm={() =>
+                        void runProgramMutation(
+                          `/program/${encodeURIComponent(id)}`,
+                          "DELETE",
+                          "Program deleted.",
+                        )
+                      }
+                    >
+                      <Button size="small" danger>
+                        Delete
+                      </Button>
+                    </Popconfirm>
+                  );
+                },
+              },
+            ]}
+          />
+        </div>
       </div>
     );
   }, [
@@ -969,70 +1031,81 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
       fallbackTitle: string;
       records: Record<string, unknown>[];
     }) => (
-      <div>
-        <h3 className="mb-3 text-sm font-semibold uppercase tracking-[0.14em] text-slate-500">
-          {options.heading}
-        </h3>
-        <Table<Record<string, unknown>>
-          rowKey={(record) => readString(record, "pkey") ?? Math.random().toString()}
-          loading={loading.catalog}
-          dataSource={options.records}
-          locale={{ emptyText: <Empty description={options.emptyText} /> }}
-          columns={[
-            {
-              title: options.columnTitle,
-              render: (_, record) => {
-                const id = readString(record, "pkey") ?? "";
-                return (
-                  <Link
-                    href={`${options.detailPath}/${encodeURIComponent(id)}`}
-                    className="font-medium text-slate-900"
-                  >
-                    {resolveEntityTitle(record, options.fallbackTitle)}
-                  </Link>
-                );
+      <div className="rounded-[var(--sm-radius-lg)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-4 sm:p-5">
+        <div className="mb-3 flex items-center justify-between gap-2">
+          <h3 className="m-0 text-xs font-bold uppercase tracking-[0.14em] text-[var(--sm-text-muted)]">
+            {options.heading}
+          </h3>
+          <span className="sm-numeral rounded-[var(--sm-radius-pill)] bg-[var(--sm-surface)] px-2.5 py-0.5 text-xs font-semibold text-[var(--sm-text-secondary)]">
+            {options.records.length}
+          </span>
+        </div>
+        <div className="overflow-x-auto">
+          <Table<Record<string, unknown>>
+            rowKey={(record) => readString(record, "pkey") ?? Math.random().toString()}
+            loading={loading.catalog}
+            dataSource={options.records}
+            locale={{ emptyText: <Empty description={options.emptyText} /> }}
+            columns={[
+              {
+                title: options.columnTitle,
+                render: (_, record) => {
+                  const id = readString(record, "pkey") ?? "";
+                  return (
+                    <Link
+                      href={`${options.detailPath}/${encodeURIComponent(id)}`}
+                      className="font-medium text-[var(--sm-text)] no-underline transition hover:text-[var(--sm-link)]"
+                    >
+                      {resolveEntityTitle(record, options.fallbackTitle)}
+                    </Link>
+                  );
+                },
               },
-            },
-            {
-              title: "Status",
-              render: (_, record) => renderPublishedTag(record),
-            },
-            {
-              title: "Created",
-              render: (_, record) => formatDate(record.created_at) ?? "N/A",
-            },
-            {
-              title: "Actions",
-              render: (_, record) => {
-                const id = readString(record, "pkey") ?? "";
-                const published = record.published === true;
-                return (
-                  <div className="flex flex-wrap gap-2">
-                    <Button
-                      size="small"
-                      type={published ? "default" : "primary"}
-                      onClick={() =>
-                        void toggleCatalogPublished(options.publishKind, id, !published)
-                      }
-                    >
-                      {published ? "Unpublish" : "Publish"}
-                    </Button>
-                    <Popconfirm
-                      title={options.deleteConfirmTitle}
-                      onConfirm={() =>
-                        void runAdminAction(options.deletePath(id), options.deleteSuccess)
-                      }
-                    >
-                      <Button size="small" danger>
-                        {`Delete ${options.columnTitle.toLowerCase()}`}
+              {
+                title: "Status",
+                render: (_, record) => renderPublishedTag(record),
+              },
+              {
+                title: "Created",
+                render: (_, record) => (
+                  <span className="sm-numeral text-xs text-[var(--sm-text-muted)]">
+                    {formatDate(record.created_at) ?? "N/A"}
+                  </span>
+                ),
+              },
+              {
+                title: "Actions",
+                render: (_, record) => {
+                  const id = readString(record, "pkey") ?? "";
+                  const published = record.published === true;
+                  return (
+                    <div className="flex flex-wrap gap-2">
+                      <Button
+                        size="small"
+                        type={published ? "default" : "primary"}
+                        onClick={() =>
+                          void toggleCatalogPublished(options.publishKind, id, !published)
+                        }
+                      >
+                        {published ? "Unpublish" : "Publish"}
                       </Button>
-                    </Popconfirm>
-                  </div>
-                );
+                      <Popconfirm
+                        title={options.deleteConfirmTitle}
+                        onConfirm={() =>
+                          void runAdminAction(options.deletePath(id), options.deleteSuccess)
+                        }
+                      >
+                        <Button size="small" danger>
+                          {`Delete ${options.columnTitle.toLowerCase()}`}
+                        </Button>
+                      </Popconfirm>
+                    </div>
+                  );
+                },
               },
-            },
-          ]}
-        />
+            ]}
+          />
+        </div>
       </div>
     ),
     [loading.catalog, runAdminAction, toggleCatalogPublished],
@@ -1094,396 +1167,654 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
     [loadUsers],
   );
 
-  const content = !auth.profile && !auth.loading ? (
-    <div className="rounded-[1.5rem] border border-dashed border-[#b8dddd] bg-[#f6fbfb] px-6 py-10 text-sm leading-7 text-slate-600">
-      Sign in with an admin or moderator account to access this page.
-      {" "}
-      <Link href="/login" className="font-medium text-[#007c83] underline">
-        Open login
-      </Link>
-    </div>
-  ) : auth.loading ? (
-    <div className="rounded-[1.5rem] border border-[#d9eeee] bg-white px-6 py-10 text-sm text-slate-600 shadow-[0_20px_50px_rgba(15,23,42,0.07)]">
-      Loading moderation tools…
-    </div>
-  ) : !canModerate ? (
-    <div className="rounded-[1.5rem] border border-dashed border-[#b8dddd] bg-[#f6fbfb] px-6 py-10 text-sm leading-7 text-slate-600">
-      Your current account does not have moderator access for the admin console.
-    </div>
-  ) : (
-    <div className="rounded-[1.5rem] border border-[#d9eeee] bg-white p-6 shadow-[0_20px_50px_rgba(15,23,42,0.07)]">
-      <div className="mb-6 flex flex-wrap gap-3 rounded-[1.25rem] border border-[#d9eeee] bg-[#f8ffff] p-4">
-        <AppButtonLink href="/entity-create/item">Create item</AppButtonLink>
-        <AppButtonLink href="/entity-create/brand">Create brand</AppButtonLink>
-        <AppButtonLink href="/entity-create/site">Create site</AppButtonLink>
-        <AppButtonLink href="/entity-create/event">Create event</AppButtonLink>
-        <AppButtonLink href="/entity-create" type="primary">
-          Create news
-        </AppButtonLink>
-      </div>
+  type AdminSectionDefinition = PanelNavItem & {
+    sectionDescription: string;
+    supportsRefresh?: boolean;
+    children: React.ReactNode;
+  };
 
-      <Tabs
-        activeKey={activeTab}
-        onChange={setActiveTab}
-        tabBarExtraContent={
-          activeTab === "news" || activeTab === "item" ? (
-            <Checkbox
-              checked={includeArchived}
-              onChange={(event) => setIncludeArchived(event.target.checked)}
-            >
-              Include archived
-            </Checkbox>
-          ) : null
-        }
-        items={[
-          {
-            key: "programs",
-            label: "Programs",
-            children: renderProgramsSection(),
-          },
-          {
-            key: "entities",
-            label: "Entities",
-            children: renderEntitiesSection(),
-          },
-          {
-            key: "news",
-            label: "Reviewing News",
-            children: (
-              <Table<Record<string, unknown>>
-                rowKey={(record) => readString(record, "pkey") ?? Math.random().toString()}
-                loading={loading.news}
-                dataSource={news}
-                locale={{ emptyText: <Empty description="No unpublished news." /> }}
-                columns={[
-                  {
-                    title: "News",
-                    render: (_, record) => {
-                      const id = readString(record, "pkey") ?? "";
-                      return (
-                        <Link href={`/news-detail/${encodeURIComponent(id)}`} className="font-medium text-slate-900">
-                          {resolveEntityTitle(record, "Unpublished News")}
-                        </Link>
-                      );
-                    },
-                  },
-                  {
-                    title: "Created",
-                    render: (_, record) => formatDate(record.created_at) ?? "N/A",
-                  },
-                  {
-                    title: "Submitted by",
-                    render: (_, record) =>
-                      readAuthorName(record, "User_News_user_idToUser"),
-                  },
-                  {
-                    title: "Actions",
-                    render: (_, record) => {
-                      const id = readString(record, "pkey") ?? "";
-                      return (
-                        <div className="flex gap-2">
-                          <Button size="small" type="primary" onClick={() => void runAdminAction(`/admin/publish-news/${encodeURIComponent(id)}`, "News published.")}>
-                            Publish
-                          </Button>
-                          <Button size="small" danger onClick={() => void runAdminAction(`/admin/archive-news/${encodeURIComponent(id)}`, "News archived.")}>
-                            Archive
-                          </Button>
-                        </div>
-                      );
-                    },
-                  },
-                ]}
-              />
-            ),
-          },
-          {
-            key: "item",
-            label: "Reviewing Items",
-            children: (
-              <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-                {items.length > 0 ? (
-                  items.map((item, index) => {
-                    const id = resolveEntityId(item, `item-${index + 1}`);
-                    const image = resolveEntityImage(item);
-                    return (
-                      <div key={id} className="rounded-[1.25rem] border border-slate-100 bg-[linear-gradient(180deg,#ffffff,#fbffff)] p-4">
-                        <div className="flex gap-4">
-                          <div className="flex h-20 w-20 items-center justify-center overflow-hidden rounded-2xl bg-[#eef7f7]">
-                            <EntityImage
-                              src={image}
-                              alt=""
-                              width={80}
-                              height={80}
-                              className="h-full w-full object-cover"
-                              unoptimized
-                              fallback={
-                                <EntityImagePlaceholder className="text-xs uppercase tracking-[0.18em] text-slate-400" />
-                              }
-                            />
-                          </div>
-                          <div className="min-w-0">
-                            <Link href={`/item-detail/${encodeURIComponent(id)}`} className="text-base font-semibold text-slate-900">
-                              {resolveEntityTitle(item, `Item ${index + 1}`)}
-                            </Link>
-                            <p className="mt-2 text-sm text-slate-500">
-                              {formatDate(item.created_at) ?? "No timestamp"}
-                            </p>
-                            <p className="mt-1 text-xs text-slate-500">
-                              {`Submitted by ${readAuthorName(item, "User_Item_user_idToUser")}`}
-                            </p>
-                          </div>
-                        </div>
-                        <div className="mt-4 flex gap-2">
-                          <Button size="small" type="primary" onClick={() => void runAdminAction(`/admin/publish-item/${encodeURIComponent(id)}`, "Item published.")}>
-                            Publish
-                          </Button>
-                          <Button size="small" danger onClick={() => void runAdminAction(`/admin/archive-item/${encodeURIComponent(id)}`, "Item archived.")}>
-                            Archive
-                          </Button>
-                        </div>
-                      </div>
-                    );
-                  })
-                ) : (
-                  <Empty className="col-span-full" description="No unpublished items." />
-                )}
-              </div>
-            ),
-          },
-          {
-            key: "request",
-            label: "Requests",
-            children: (
-              <div className="space-y-4">
-                <Select
-                  value={requestFilter}
-                  onChange={setRequestFilter}
-                  options={[
-                    { value: "all", label: "All" },
-                    { value: "incomplete", label: "Incomplete" },
-                    { value: "complete", label: "Complete" },
-                  ]}
-                  style={{ width: 200 }}
-                />
-                <Table<AdminRequestRecord>
-                  rowKey="pkey"
-                  loading={loading.request}
-                  dataSource={requests}
-                  pagination={false}
-                  columns={[
-                    { title: "Type", dataIndex: "type", key: "type" },
-                    { title: "Title", dataIndex: "title", key: "title" },
-                    {
-                      title: "User",
-                      render: (_, record) => {
-                        const user = asRecord(
-                          record.User ??
-                            (record as Record<string, unknown>)
-                              .User_User_request_user_idToUser,
-                        );
-                        const userId = readString(user, "pkey");
-                        const name = readString(user, "name") ?? readString(user, "email") ?? "Unknown";
-                        return userId ? <Link href={`/user/${encodeURIComponent(userId)}`}>{name}</Link> : name;
-                      },
-                    },
-                    {
-                      title: "Status",
-                      render: (_, record) => (record.completed ? "Completed" : "In review"),
-                    },
-                  ]}
-                  expandable={{
-                    expandedRowRender: (record) => (
-                      <div className="space-y-4">
-                        <p className="m-0 text-sm leading-7 text-slate-600">
-                          {record.description ?? "No request description."}
-                        </p>
-                        <Input.TextArea
-                          rows={4}
-                          value={requestComments[record.pkey] ?? ""}
-                          disabled={record.completed}
-                          onChange={(event) =>
-                            setRequestComments((current) => ({
-                              ...current,
-                              [record.pkey]: event.target.value,
-                            }))
-                          }
-                          placeholder="Reviewer comment"
-                        />
-                        <Button disabled={record.completed} onClick={() => void completeRequest(record.pkey)}>
-                          Mark as complete
-                        </Button>
-                      </div>
-                    ),
-                  }}
-                />
-              </div>
-            ),
-          },
-          {
-            key: "event",
-            label: "Events",
-            children: (
-              <Table<Record<string, unknown>>
-                rowKey={(record) => readString(record, "pkey") ?? Math.random().toString()}
-                loading={loading.event}
-                dataSource={events}
-                pagination={false}
-                columns={[
-                  {
-                    title: "Event",
-                    render: (_, record) => {
-                      const id = readString(record, "pkey") ?? "";
-                      return (
-                        <Link href={`/event-list/view/${encodeURIComponent(id)}`}>
-                          {readString(record, "name") ?? "Event"}
-                        </Link>
-                      );
-                    },
-                  },
-                  {
-                    title: "User",
-                    render: (_, record) => {
-                      const user = asRecord(record.User);
-                      const userId = readString(user, "pkey");
-                      const name = readString(user, "name") ?? "Unknown";
-                      return userId ? <Link href={`/user/${encodeURIComponent(userId)}`}>{name}</Link> : name;
-                    },
-                  },
-                  {
-                    title: "Start",
-                    render: (_, record) => formatDate(record.start_time) ?? "N/A",
-                  },
-                  {
-                    title: "Actions",
-                    render: (_, record) => {
-                      const id = readString(record, "pkey") ?? "";
-                      return (
-                        <div className="flex gap-2">
-                          <Button size="small" type="primary" onClick={() => void runAdminAction(`/admin/publish-event/${encodeURIComponent(id)}`, "Event published.")}>
-                            Publish
-                          </Button>
-                          <Button size="small" danger onClick={() => void runAdminAction(`/admin/archive-event/${encodeURIComponent(id)}`, "Event archived.")}>
-                            Archive
-                          </Button>
-                        </div>
-                      );
-                    },
-                  },
-                ]}
-              />
-            ),
-          },
-          {
-            key: "user",
-            label: "Users",
-            children: (
-              <Table<Record<string, unknown>>
-                rowKey={(record) => readString(record, "pkey") ?? Math.random().toString()}
-                loading={loading.user}
-                dataSource={users}
-                columns={[
-                  { title: "Name", render: (_, record) => readString(record, "name") ?? "Unknown" },
-                  { title: "Email", render: (_, record) => readString(record, "email") ?? "Unknown" },
-                  { title: "Last signed in", render: (_, record) => formatDate(record.last_signed_in_time) ?? "N/A" },
-                  {
-                    title: "Permission",
-                    render: (_, record) => {
-                      const id = readString(record, "pkey") ?? "";
-                      const permission = asRecord(record.Permission);
-                      const currentPermissionName = readString(permission, "name");
-                      const currentPermissionId =
-                        permissions.find((entry) => entry.name === currentPermissionName)?.pkey ??
-                        undefined;
-
-                      return isAdmin ? (
-                        <Select
-                          style={{ minWidth: 160 }}
-                          value={currentPermissionId}
-                          onChange={(value) => void updateUserPermission(id, value)}
-                          options={permissions.map((entry) => ({
-                            value: entry.pkey,
-                            label: entry.name ?? entry.type ?? entry.pkey,
-                          }))}
-                        />
-                      ) : (
-                        currentPermissionName ?? "Unknown"
-                      );
-                    },
-                  },
-                  {
-                    title: "Active",
-                    render: (_, record) => (
-                      <Switch
-                        checked={Boolean(record.active)}
-                        disabled={!isAdmin}
-                        aria-label={`Active status for ${readString(record, "name") ?? readString(record, "email") ?? "user"}`}
-                        onChange={(value) => void updateUserStatus(readString(record, "pkey") ?? "", value)}
-                      />
-                    ),
-                  },
-                ]}
-              />
-            ),
-          },
-          {
-            key: "family",
-            label: "Item families",
-            children: <TaxonomyManager kind="family" embedded />,
-          },
-          {
-            key: "category",
-            label: "Item categories",
-            children: <TaxonomyManager kind="category" embedded />,
-          },
-          ...(isAdmin
-            ? [
-                {
-                  key: "catalog",
-                  label: "Brands & Sites",
-                  children: (
-                    <div className="space-y-8">
-                      {renderCatalogSection({
-                        heading: "Brands",
-                        columnTitle: "Brand",
-                        emptyText: "No brands.",
-                        detailPath: "/brand-detail",
-                        deletePath: (id) => `/admin/delete-brand/${encodeURIComponent(id)}`,
-                        deleteConfirmTitle:
-                          "Delete this brand with all related items, families, and news?",
-                        deleteSuccess: "Brand deleted.",
-                        publishKind: "brand",
-                        fallbackTitle: "Brand",
-                        records: brands,
-                      })}
-                      {renderCatalogSection({
-                        heading: "Sites",
-                        columnTitle: "Site",
-                        emptyText: "No sites.",
-                        detailPath: "/site-detail",
-                        deletePath: (id) => `/admin/delete-site/${encodeURIComponent(id)}`,
-                        deleteConfirmTitle:
-                          "Delete this site with all its news and categories?",
-                        deleteSuccess: "Site deleted.",
-                        publishKind: "site",
-                        fallbackTitle: "Site",
-                        records: sites,
-                      })}
+  const adminSections: AdminSectionDefinition[] = [
+    {
+      key: "news",
+      group: "Moderation Queue",
+      label: "Reviewing News",
+      accessibleLabel: "Reviewing News",
+      icon: <ReadOutlined />,
+      badge: news.length > 0 ? news.length : null,
+      sectionDescription: "Approve or archive unpublished deal posts submitted by users and crawlers.",
+      supportsRefresh: true,
+      children: (
+        <div className="overflow-x-auto">
+          <Table<Record<string, unknown>>
+            rowKey={(record) => readString(record, "pkey") ?? Math.random().toString()}
+            loading={loading.news}
+            dataSource={news}
+            locale={{ emptyText: <Empty description="No unpublished news." /> }}
+            columns={[
+              {
+                title: "News",
+                render: (_, record) => {
+                  const id = readString(record, "pkey") ?? "";
+                  return (
+                    <Link
+                      href={`/news-detail/${encodeURIComponent(id)}`}
+                      className="font-medium text-[var(--sm-text)] no-underline transition hover:text-[var(--sm-link)]"
+                    >
+                      {resolveEntityTitle(record, "Unpublished News")}
+                    </Link>
+                  );
+                },
+              },
+              {
+                title: "Created",
+                render: (_, record) => (
+                  <span className="sm-numeral text-xs text-[var(--sm-text-muted)]">
+                    {formatDate(record.created_at) ?? "N/A"}
+                  </span>
+                ),
+              },
+              {
+                title: "Submitted by",
+                render: (_, record) => (
+                  <span className="text-sm text-[var(--sm-text-secondary)]">
+                    {readAuthorName(record, "User_News_user_idToUser")}
+                  </span>
+                ),
+              },
+              {
+                title: "Actions",
+                render: (_, record) => {
+                  const id = readString(record, "pkey") ?? "";
+                  return (
+                    <div className="flex gap-2">
+                      <Button
+                        size="small"
+                        type="primary"
+                        onClick={() =>
+                          void runAdminAction(`/admin/publish-news/${encodeURIComponent(id)}`, "News published.")
+                        }
+                      >
+                        Publish
+                      </Button>
+                      <Button
+                        size="small"
+                        danger
+                        onClick={() =>
+                          void runAdminAction(`/admin/archive-news/${encodeURIComponent(id)}`, "News archived.")
+                        }
+                      >
+                        Archive
+                      </Button>
                     </div>
+                  );
+                },
+              },
+            ]}
+          />
+        </div>
+      ),
+    },
+    {
+      key: "item",
+      group: "Moderation Queue",
+      label: "Reviewing Items",
+      accessibleLabel: "Reviewing Items",
+      icon: <InboxOutlined />,
+      badge: items.length > 0 ? items.length : null,
+      sectionDescription: "Inspect newly submitted catalog items before publishing them live.",
+      supportsRefresh: true,
+      children: (
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {items.length > 0 ? (
+            items.map((item, index) => {
+              const id = resolveEntityId(item, `item-${index + 1}`);
+              const image = resolveEntityImage(item);
+              return (
+                <div
+                  key={id}
+                  className="flex flex-col justify-between rounded-[var(--sm-radius-lg)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-4 transition hover:border-[var(--sm-border-strong)] hover:bg-[var(--sm-surface)] hover:shadow-[var(--sm-shadow-hover)]"
+                >
+                  <div className="flex gap-3.5">
+                    <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)]">
+                      <EntityImage
+                        src={image}
+                        alt=""
+                        width={80}
+                        height={80}
+                        className="h-full w-full object-cover"
+                        unoptimized
+                        fallback={
+                          <EntityImagePlaceholder className="px-1 text-center text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--sm-text-muted)]" />
+                        }
+                      />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <Link
+                        href={`/item-detail/${encodeURIComponent(id)}`}
+                        className="line-clamp-2 text-sm font-semibold leading-5 text-[var(--sm-text)] no-underline transition hover:text-[var(--sm-link)]"
+                      >
+                        {resolveEntityTitle(item, `Item ${index + 1}`)}
+                      </Link>
+                      <p className="sm-numeral mt-1.5 mb-0 text-xs text-[var(--sm-text-muted)]">
+                        {formatDate(item.created_at) ?? "No timestamp"}
+                      </p>
+                      <p className="mt-1 mb-0 truncate text-xs text-[var(--sm-text-secondary)]">
+                        {`Submitted by ${readAuthorName(item, "User_Item_user_idToUser")}`}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="mt-4 flex gap-2 border-t border-[var(--sm-border-subtle)] pt-3">
+                    <Button
+                      size="small"
+                      type="primary"
+                      onClick={() =>
+                        void runAdminAction(`/admin/publish-item/${encodeURIComponent(id)}`, "Item published.")
+                      }
+                    >
+                      Publish
+                    </Button>
+                    <Button
+                      size="small"
+                      danger
+                      onClick={() =>
+                        void runAdminAction(`/admin/archive-item/${encodeURIComponent(id)}`, "Item archived.")
+                      }
+                    >
+                      Archive
+                    </Button>
+                  </div>
+                </div>
+              );
+            })
+          ) : (
+            <div className="col-span-full flex min-h-[220px] items-center justify-center rounded-[var(--sm-radius-lg)] border border-dashed border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-6">
+              <Empty description="No unpublished items." />
+            </div>
+          )}
+        </div>
+      ),
+    },
+    {
+      key: "event",
+      group: "Moderation Queue",
+      label: "Events",
+      accessibleLabel: "Events",
+      icon: <CalendarOutlined />,
+      badge: events.length > 0 ? events.length : null,
+      sectionDescription: "Review community-submitted sales events and seasonal campaigns.",
+      supportsRefresh: true,
+      children: (
+        <div className="overflow-x-auto">
+          <Table<Record<string, unknown>>
+            rowKey={(record) => readString(record, "pkey") ?? Math.random().toString()}
+            loading={loading.event}
+            dataSource={events}
+            pagination={false}
+            columns={[
+              {
+                title: "Event",
+                render: (_, record) => {
+                  const id = readString(record, "pkey") ?? "";
+                  return (
+                    <Link
+                      href={`/event-list/view/${encodeURIComponent(id)}`}
+                      className="font-medium text-[var(--sm-text)] no-underline transition hover:text-[var(--sm-link)]"
+                    >
+                      {readString(record, "name") ?? "Event"}
+                    </Link>
+                  );
+                },
+              },
+              {
+                title: "User",
+                render: (_, record) => {
+                  const user = asRecord(record.User);
+                  const userId = readString(user, "pkey");
+                  const name = readString(user, "name") ?? "Unknown";
+                  return userId ? (
+                    <Link
+                      href={`/user/${encodeURIComponent(userId)}`}
+                      className="text-[var(--sm-link)] underline"
+                    >
+                      {name}
+                    </Link>
+                  ) : (
+                    <span className="text-[var(--sm-text-muted)]">{name}</span>
+                  );
+                },
+              },
+              {
+                title: "Start",
+                render: (_, record) => (
+                  <span className="sm-numeral text-xs text-[var(--sm-text-muted)]">
+                    {formatDate(record.start_time) ?? "N/A"}
+                  </span>
+                ),
+              },
+              {
+                title: "Actions",
+                render: (_, record) => {
+                  const id = readString(record, "pkey") ?? "";
+                  return (
+                    <div className="flex gap-2">
+                      <Button
+                        size="small"
+                        type="primary"
+                        onClick={() =>
+                          void runAdminAction(`/admin/publish-event/${encodeURIComponent(id)}`, "Event published.")
+                        }
+                      >
+                        Publish
+                      </Button>
+                      <Button
+                        size="small"
+                        danger
+                        onClick={() =>
+                          void runAdminAction(`/admin/archive-event/${encodeURIComponent(id)}`, "Event archived.")
+                        }
+                      >
+                        Archive
+                      </Button>
+                    </div>
+                  );
+                },
+              },
+            ]}
+          />
+        </div>
+      ),
+    },
+    {
+      key: "request",
+      group: "Moderation Queue",
+      label: "Requests",
+      accessibleLabel: "Requests",
+      icon: <AuditOutlined />,
+      badge: requests.length > 0 ? requests.length : null,
+      sectionDescription: "Triage user catalog requests, add reviewer notes, and mark completed items.",
+      supportsRefresh: true,
+      children: (
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--sm-radius-lg)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-3.5">
+            <Select
+              value={requestFilter}
+              onChange={setRequestFilter}
+              options={[
+                { value: "all", label: "All" },
+                { value: "incomplete", label: "Incomplete" },
+                { value: "complete", label: "Complete" },
+              ]}
+              style={{ width: 200 }}
+            />
+          </div>
+          <div className="overflow-x-auto">
+            <Table<AdminRequestRecord>
+              rowKey="pkey"
+              loading={loading.request}
+              dataSource={requests}
+              pagination={false}
+              columns={[
+                { title: "Type", dataIndex: "type", key: "type" },
+                { title: "Title", dataIndex: "title", key: "title" },
+                {
+                  title: "User",
+                  render: (_, record) => {
+                    const user = asRecord(
+                      record.User ??
+                        (record as Record<string, unknown>)
+                          .User_User_request_user_idToUser,
+                    );
+                    const userId = readString(user, "pkey");
+                    const name = readString(user, "name") ?? readString(user, "email") ?? "Unknown";
+                    return userId ? (
+                      <Link
+                        href={`/user/${encodeURIComponent(userId)}`}
+                        className="text-[var(--sm-link)] underline"
+                      >
+                        {name}
+                      </Link>
+                    ) : (
+                      name
+                    );
+                  },
+                },
+                {
+                  title: "Status",
+                  render: (_, record) => (
+                    <Tag color={record.completed ? "green" : "orange"}>
+                      {record.completed ? "Completed" : "In review"}
+                    </Tag>
                   ),
                 },
-              ]
-            : []),
-        ]}
-      />
+              ]}
+              expandable={{
+                expandedRowRender: (record) => (
+                  <div className="space-y-3 rounded-[var(--sm-radius-md)] bg-[var(--sm-surface-subtle)] p-4">
+                    <p className="m-0 text-sm leading-6 text-[var(--sm-text-secondary)]">
+                      {record.description ?? "No request description."}
+                    </p>
+                    <Input.TextArea
+                      rows={4}
+                      value={requestComments[record.pkey] ?? ""}
+                      disabled={record.completed}
+                      onChange={(event) =>
+                        setRequestComments((current) => ({
+                          ...current,
+                          [record.pkey]: event.target.value,
+                        }))
+                      }
+                      placeholder="Reviewer comment"
+                    />
+                    <div className="flex justify-end">
+                      <Button
+                        type="primary"
+                        disabled={record.completed}
+                        onClick={() => void completeRequest(record.pkey)}
+                      >
+                        Mark as complete
+                      </Button>
+                    </div>
+                  </div>
+                ),
+              }}
+            />
+          </div>
+        </div>
+      ),
+    },
+    {
+      key: "entities",
+      group: "Catalog & Operations",
+      label: "Entities",
+      accessibleLabel: "Entities",
+      icon: <DatabaseOutlined />,
+      badge: entityTotal > 0 ? entityTotal : null,
+      sectionDescription: "Search across all catalog records, inspect audit history, and archive or delete entries.",
+      supportsRefresh: true,
+      children: renderEntitiesSection(),
+    },
+    {
+      key: "programs",
+      group: "Catalog & Operations",
+      label: "Programs",
+      accessibleLabel: "Programs",
+      icon: <GiftOutlined />,
+      badge: programs.length > 0 ? programs.length : null,
+      sectionDescription: "Manage credit card, membership, and brand/site benefit programs.",
+      supportsRefresh: true,
+      children: renderProgramsSection(),
+    },
+    ...(isAdmin
+      ? [
+          {
+            key: "catalog",
+            group: "Catalog & Operations",
+            label: "Brands & Sites",
+            accessibleLabel: "Brands & Sites",
+            icon: <ShopOutlined />,
+            sectionDescription: "Publish, unpublish, or remove brand and retailer catalog profiles.",
+            supportsRefresh: true,
+            children: (
+              <div className="space-y-6">
+                {renderCatalogSection({
+                  heading: "Brands",
+                  columnTitle: "Brand",
+                  emptyText: "No brands.",
+                  detailPath: "/brand-detail",
+                  deletePath: (id) => `/admin/delete-brand/${encodeURIComponent(id)}`,
+                  deleteConfirmTitle:
+                    "Delete this brand with all related items, families, and news?",
+                  deleteSuccess: "Brand deleted.",
+                  publishKind: "brand",
+                  fallbackTitle: "Brand",
+                  records: brands,
+                })}
+                {renderCatalogSection({
+                  heading: "Sites",
+                  columnTitle: "Site",
+                  emptyText: "No sites.",
+                  detailPath: "/site-detail",
+                  deletePath: (id) => `/admin/delete-site/${encodeURIComponent(id)}`,
+                  deleteConfirmTitle:
+                    "Delete this site with all its news and categories?",
+                  deleteSuccess: "Site deleted.",
+                  publishKind: "site",
+                  fallbackTitle: "Site",
+                  records: sites,
+                })}
+              </div>
+            ),
+          } satisfies AdminSectionDefinition,
+        ]
+      : []),
+    {
+      key: "family",
+      group: "Catalog & Operations",
+      label: "Item families",
+      accessibleLabel: "Item families",
+      icon: <ApartmentOutlined />,
+      sectionDescription: "Organize product lines and brand family hierarchies.",
+      children: <TaxonomyManager kind="family" embedded />,
+    },
+    {
+      key: "category",
+      group: "Catalog & Operations",
+      label: "Item categories",
+      accessibleLabel: "Item categories",
+      icon: <AppstoreOutlined />,
+      sectionDescription: "Maintain item categories and store taxonomy mappings.",
+      children: <TaxonomyManager kind="category" embedded />,
+    },
+    {
+      key: "user",
+      group: "Directory",
+      label: "Users",
+      accessibleLabel: "Users",
+      icon: <TeamOutlined />,
+      badge: users.length > 0 ? users.length : null,
+      sectionDescription: isAdmin
+        ? "Manage user permissions and account activation status."
+        : "View user accounts and roles (read-only for moderators).",
+      supportsRefresh: true,
+      children: (
+        <div className="overflow-x-auto">
+          <Table<Record<string, unknown>>
+            rowKey={(record) => readString(record, "pkey") ?? Math.random().toString()}
+            loading={loading.user}
+            dataSource={users}
+            columns={[
+              {
+                title: "Name",
+                render: (_, record) => (
+                  <span className="font-medium text-[var(--sm-text)]">
+                    {readString(record, "name") ?? "Unknown"}
+                  </span>
+                ),
+              },
+              {
+                title: "Email",
+                render: (_, record) => (
+                  <span className="text-sm text-[var(--sm-text-secondary)]">
+                    {readString(record, "email") ?? "Unknown"}
+                  </span>
+                ),
+              },
+              {
+                title: "Last signed in",
+                render: (_, record) => (
+                  <span className="sm-numeral text-xs text-[var(--sm-text-muted)]">
+                    {formatDate(record.last_signed_in_time) ?? "N/A"}
+                  </span>
+                ),
+              },
+              {
+                title: "Permission",
+                render: (_, record) => {
+                  const id = readString(record, "pkey") ?? "";
+                  const permission = asRecord(record.Permission);
+                  const currentPermissionName = readString(permission, "name");
+                  const currentPermissionId =
+                    permissions.find((entry) => entry.name === currentPermissionName)?.pkey ??
+                    undefined;
+
+                  return isAdmin ? (
+                    <Select
+                      style={{ minWidth: 160 }}
+                      value={currentPermissionId}
+                      onChange={(value) => void updateUserPermission(id, value)}
+                      options={permissions.map((entry) => ({
+                        value: entry.pkey,
+                        label: entry.name ?? entry.type ?? entry.pkey,
+                      }))}
+                    />
+                  ) : (
+                    currentPermissionName ?? "Unknown"
+                  );
+                },
+              },
+              {
+                title: "Active",
+                render: (_, record) => (
+                  <Switch
+                    checked={Boolean(record.active)}
+                    disabled={!isAdmin}
+                    aria-label={`Active status for ${readString(record, "name") ?? readString(record, "email") ?? "user"}`}
+                    onChange={(value) => void updateUserStatus(readString(record, "pkey") ?? "", value)}
+                  />
+                ),
+              },
+            ]}
+          />
+        </div>
+      ),
+    },
+  ];
+
+  const activeSection =
+    adminSections.find((section) => section.key === activeTab) ?? adminSections[0];
+
+  const sectionHeaderActions = (
+    <>
+      {activeSection.key === "news" || activeSection.key === "item" ? (
+        <div className="flex items-center rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] px-3 py-1.5">
+          <Checkbox
+            checked={includeArchived}
+            onChange={(event) => setIncludeArchived(event.target.checked)}
+          >
+            Include archived
+          </Checkbox>
+        </div>
+      ) : null}
+      {activeSection.supportsRefresh ? (
+        <Button
+          size="small"
+          icon={<ReloadOutlined aria-hidden="true" />}
+          loading={Boolean(loading[activeSection.key])}
+          onClick={reloadCurrentTab}
+        >
+          Refresh
+        </Button>
+      ) : null}
+    </>
+  );
+
+  const content = !auth.profile && !auth.loading ? (
+    <div className="sm-card flex flex-col items-center gap-3 px-6 py-12 text-center">
+      <span className="flex h-12 w-12 items-center justify-center rounded-full border border-[var(--sm-border-strong)] bg-[var(--sm-surface-tint)] text-lg text-[var(--sm-link)]">
+        <LockOutlined aria-hidden="true" />
+      </span>
+      <p className="m-0 max-w-md text-sm leading-7 text-[var(--sm-text-secondary)]">
+        Sign in with an admin or moderator account to access this page.{" "}
+        <Link href="/login" className="font-semibold text-[var(--sm-link)] underline">
+          Open login
+        </Link>
+      </p>
+    </div>
+  ) : auth.loading ? (
+    <div className="sm-card space-y-4 p-6 sm:p-8">
+      <p className="m-0 text-sm font-medium text-[var(--sm-text-secondary)]">
+        Loading moderation tools…
+      </p>
+      <div className="grid gap-4 lg:grid-cols-[16.5rem_1fr]">
+        <div className="space-y-2">
+          {[0, 1, 2, 3, 4].map((row) => (
+            <div
+              key={row}
+              className="h-10 animate-pulse rounded-[var(--sm-radius-md)] bg-[var(--sm-surface-subtle)]"
+            />
+          ))}
+        </div>
+        <div className="h-56 animate-pulse rounded-[var(--sm-radius-lg)] bg-[var(--sm-surface-subtle)]" />
+      </div>
+    </div>
+  ) : !canModerate ? (
+    <div className="sm-card flex flex-col items-center gap-3 px-6 py-12 text-center">
+      <span className="flex h-12 w-12 items-center justify-center rounded-full border border-rose-500/30 bg-rose-500/10 text-lg text-[var(--sm-accent-coral)]">
+        <LockOutlined aria-hidden="true" />
+      </span>
+      <p className="m-0 max-w-md text-sm leading-7 text-[var(--sm-text-secondary)]">
+        Your current account does not have moderator access for the admin console.
+      </p>
+    </div>
+  ) : (
+    <div className="space-y-5">
+      <div className="sm-card flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-5">
+        <div className="flex items-center gap-2.5">
+          <span className="flex h-8 w-8 items-center justify-center rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-tint)] text-xs text-[var(--sm-link)]">
+            <PlusOutlined aria-hidden="true" />
+          </span>
+          <div>
+            <p className="m-0 text-xs font-bold uppercase tracking-[0.14em] text-[var(--sm-text-muted)]">
+              Quick create
+            </p>
+            <p className="m-0 text-xs text-[var(--sm-text-secondary)]">
+              Add new catalog records directly
+            </p>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <AppButtonLink href="/entity-create/item">Create item</AppButtonLink>
+          <AppButtonLink href="/entity-create/brand">Create brand</AppButtonLink>
+          <AppButtonLink href="/entity-create/site">Create site</AppButtonLink>
+          <AppButtonLink href="/entity-create/event">Create event</AppButtonLink>
+          <AppButtonLink href="/entity-create" type="primary">
+            Create news
+          </AppButtonLink>
+        </div>
+      </div>
+
+      <PanelWorkspaceShell
+        navLabel="Admin sections"
+        items={adminSections}
+        activeKey={activeSection.key}
+        onSelect={setActiveTab}
+        sidebarHeader={
+          <div className="flex items-center justify-between gap-2">
+            <span className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.14em] text-[var(--sm-text-muted)]">
+              <SafetyCertificateOutlined aria-hidden="true" className="text-[var(--sm-link)]" />
+              Console
+            </span>
+            <Tag color={isAdmin ? "cyan" : "blue"} className="!m-0">
+              {isAdmin ? "Admin" : "Moderator"}
+            </Tag>
+          </div>
+        }
+        sectionTitle={activeSection.label}
+        sectionDescription={activeSection.sectionDescription}
+        sectionIcon={activeSection.icon}
+        headerActions={sectionHeaderActions}
+      >
+        {activeSection.children}
+      </PanelWorkspaceShell>
     </div>
   );
 
   return (
-    <section className="space-y-8">
+    <section className="space-y-6">
       <PageIntro
-        eyebrow="Admin"
-        title="Moderation and publishing"
-        description="This route now restores the old admin console with real unpublished news, items, event moderation, request review, and user management data."
+        eyebrow="Admin Panel"
+        title="Moderation and catalog operations"
+        description="Review pending submissions, triage community requests, and manage catalog entities, programs, and user permissions."
       />
       {content}
     </section>
