@@ -17,7 +17,21 @@ import {
 } from "antd";
 import React from "react";
 import { Tooltip } from "antd";
-import { PlusOutlined, InfoCircleOutlined, CheckOutlined, CloseOutlined } from "@ant-design/icons";
+import {
+  AuditOutlined,
+  BarChartOutlined,
+  CheckOutlined,
+  CloseOutlined,
+  CommentOutlined,
+  FileTextOutlined,
+  InboxOutlined,
+  InfoCircleOutlined,
+  MessageOutlined,
+  PlusOutlined,
+  ReadOutlined,
+  ShopOutlined,
+  TagOutlined,
+} from "@ant-design/icons";
 
 import { BrandSavePageClient } from "@/components/page/brand/brand-save-page-client";
 import { ItemSavePageClient } from "@/components/page/item/item-save-page-client";
@@ -26,6 +40,11 @@ import { useAuth } from "@/components/providers/auth-provider";
 import { useLocale } from "@/components/providers/locale-provider";
 import { SiteSavePageClient } from "@/components/page/site/site-save-page-client";
 import { PageIntro } from "@/components/page/shared/page-intro";
+import {
+  PanelLoadingSkeleton,
+  PanelWorkspaceShell,
+  type PanelNavItem,
+} from "@/components/page/shared/panel-workspace-shell";
 import {
   SettingsEntityListPanel,
   SettingsMessagesPanel,
@@ -263,7 +282,7 @@ function renderRequestReviewer(request: RequestRecord, fallbackLabel: string) {
   }
 
   return (
-    <Link href={`/user/${encodeURIComponent(userId)}`} className="text-[#007c83] underline">
+    <Link href={`/user/${encodeURIComponent(userId)}`} className="text-[var(--sm-link)] underline">
       {userName}
     </Link>
   );
@@ -805,6 +824,18 @@ export function SettingsPageClient({
     const timeoutId = window.setTimeout(async () => {
       try {
         if (profileId) {
+          const fetchListCount = (path: string, orderField: "created_at" | "updated_at") =>
+            fetchBackendWithAuth<CountResponse<EntityRecord[]>>(path, {
+              method: "POST",
+              body: JSON.stringify({
+                offset: 0,
+                num: 1,
+                orderField,
+                orderBy: "desc",
+                getTotalCount: true,
+              }),
+            });
+
           const [
             watchNewsResponse,
             watchItemResponse,
@@ -814,56 +845,11 @@ export function SettingsPageClient({
             messageThreadsResponse,
             requestsResponse,
           ] = await Promise.all([
-            fetchBackendWithAuth<CountResponse<EntityRecord[]>>("/user-watch/watch-news", {
-              method: "POST",
-              body: JSON.stringify({
-                offset: 0,
-                num: 1,
-                orderField: "created_at",
-                orderBy: "desc",
-                getTotalCount: true,
-              }),
-            }),
-            fetchBackendWithAuth<CountResponse<EntityRecord[]>>("/user-watch/watch-item", {
-              method: "POST",
-              body: JSON.stringify({
-                offset: 0,
-                num: 1,
-                orderField: "updated_at",
-                orderBy: "desc",
-                getTotalCount: true,
-              }),
-            }),
-            fetchBackendWithAuth<CountResponse<EntityRecord[]>>("/user-watch/watch-brand", {
-              method: "POST",
-              body: JSON.stringify({
-                offset: 0,
-                num: 1,
-                orderField: "updated_at",
-                orderBy: "desc",
-                getTotalCount: true,
-              }),
-            }),
-            fetchBackendWithAuth<CountResponse<EntityRecord[]>>("/user-watch/watch-site", {
-              method: "POST",
-              body: JSON.stringify({
-                offset: 0,
-                num: 1,
-                orderField: "updated_at",
-                orderBy: "desc",
-                getTotalCount: true,
-              }),
-            }),
-            fetchBackendWithAuth<CountResponse<EntityRecord[]>>("/user/posted-news", {
-              method: "POST",
-              body: JSON.stringify({
-                offset: 0,
-                num: 1,
-                orderField: "created_at",
-                orderBy: "desc",
-                getTotalCount: true,
-              }),
-            }),
+            fetchListCount("/user-watch/watch-news", "created_at"),
+            fetchListCount("/user-watch/watch-item", "updated_at"),
+            fetchListCount("/user-watch/watch-brand", "updated_at"),
+            fetchListCount("/user-watch/watch-site", "updated_at"),
+            fetchListCount("/user/posted-news", "created_at"),
             fetchBackendWithAuth<CountResponse<MessageThread[]> & { total?: number }>(
               "/user-message/threads",
             ),
@@ -1207,203 +1193,221 @@ export function SettingsPageClient({
   );
 
   const profileSettings = (
-    <div className="space-y-6">
-      <div className="grid gap-6 lg:grid-cols-[240px_1fr]">
-        <div className="space-y-4">
-          <div className="flex justify-center">
-            <div className="flex flex-col items-center gap-3">
-              <input
-                ref={profileUploadInputRef}
-                type="file"
-                accept="image/jpeg,image/png"
-                className="hidden"
-                onChange={(event) => void handleProfileImageSelection(event)}
-              />
-              <button
-                type="button"
-                onClick={() => profileUploadInputRef.current?.click()}
-                className="group relative h-48 w-48 cursor-pointer overflow-hidden rounded-[2rem] border border-[#d9eeee] bg-white shadow-[0_16px_40px_rgba(15,23,42,0.06)] transition hover:border-[#9dd8d8]"
-              >
-                {readString(profile, "icon") ? (
-                  <>
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={readString(profile, "icon") ?? ""}
-                      alt={readString(profile, "name") ?? "Profile image"}
-                      className="h-full w-full object-cover transition-opacity duration-300 group-hover:opacity-20"
-                    />
-                  </>
-                ) : (
-                  <div className="flex h-full w-full items-center justify-center bg-[linear-gradient(180deg,#ffffff,#eef8f8)] transition-opacity duration-300 group-hover:opacity-20">
-                    <Avatar size={120}>
-                      {(readString(profile, "name") ?? readString(profile, "email") ?? "U").charAt(0).toUpperCase()}
-                    </Avatar>
-                  </div>
-                )}
-
-                <div className="pointer-events-none absolute inset-0 flex cursor-pointer flex-col items-center justify-center bg-white/70 text-[#007c83] opacity-0 transition-opacity duration-300 group-hover:opacity-100">
-                  <PlusOutlined className="text-2xl" />
-                  <span className="mt-3 text-sm font-semibold">{settingsMessages.uploadModify}</span>
+    <div className="mt-4 rounded-[var(--sm-radius-lg)] border border-[var(--sm-border)] bg-[var(--sm-surface)] p-5 shadow-[var(--sm-shadow-card)] sm:p-6">
+      <div className="grid gap-6 xl:grid-cols-[248px_minmax(0,1fr)]">
+        <div className="flex flex-col items-center gap-4 border-b border-[var(--sm-border-subtle)] pb-5 xl:border-r xl:border-b-0 xl:pr-6 xl:pb-0">
+          <div className="flex flex-col items-center gap-2.5">
+            <input
+              ref={profileUploadInputRef}
+              type="file"
+              accept="image/jpeg,image/png"
+              className="hidden"
+              onChange={(event) => void handleProfileImageSelection(event)}
+            />
+            <button
+              type="button"
+              onClick={() => profileUploadInputRef.current?.click()}
+              className="group relative h-28 w-28 cursor-pointer overflow-hidden rounded-2xl border border-[var(--sm-border-strong)] bg-[var(--sm-surface-subtle)] shadow-[var(--sm-shadow-card)] transition hover:border-[var(--sm-brand-500)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sm-brand-500)]"
+            >
+              {readString(profile, "icon") ? (
+                <>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={readString(profile, "icon") ?? ""}
+                    alt={readString(profile, "name") ?? "Profile image"}
+                    className="h-full w-full object-cover transition-opacity duration-200 group-hover:opacity-20"
+                  />
+                </>
+              ) : (
+                <div className="flex h-full w-full items-center justify-center bg-[var(--sm-surface-tint)] transition-opacity duration-200 group-hover:opacity-20">
+                  <Avatar size={72}>
+                    {(readString(profile, "name") ?? readString(profile, "email") ?? "U").charAt(0).toUpperCase()}
+                  </Avatar>
                 </div>
+              )}
 
-                {profileUploadLoading ? (
-                  <div className="absolute inset-0 z-10 flex items-center justify-center bg-white/90 text-sm font-semibold text-[#007c83]">
-                    {settingsMessages.uploading}
-                  </div>
-                ) : null}
-              </button>
-              <p className="text-center text-xs text-slate-500">
-                {settingsMessages.imageUploadHint}
-              </p>
-            </div>
-          </div>
-          
-          <div className="text-center">
-            <p className="text-sm text-slate-600">
-              {settingsMessages.memberSince}: <strong>{formatDate(readString(profile, "created_at"), locale, { month: "short", year: "numeric" })}</strong>
-            </p>
-          <div className="mt-2 space-y-2">
-            <div>
-              <Tag color={emailVerified ? "success" : "error"}>
-                {emailVerified ? settingsMessages.emailVerified : settingsMessages.emailNotVerified}
-              </Tag>
-            </div>
-            <div className="text-left text-sm text-slate-600">
-              <div>
-                <span className="font-medium text-slate-900">{settingsMessages.provider}:</span>
-                <span className="ml-2">{readString(profile, "provider") ?? settingsMessages.providerUnknown}</span>
-              </div>
-              <div>
-                <span className="font-medium text-slate-900">{settingsMessages.permission}:</span>
-                <span className="ml-2">{readString(asRecord(profile?.Permission), "name") ?? settingsMessages.permissionUser}</span>
-              </div>
-              <div>
-                <span className="font-medium text-slate-900">{settingsMessages.lastSignedIn}:</span>
-                <span className="ml-2">
-                  {formatDate(readString(profile, "last_signed_in_time"), locale, { dateStyle: "long" }) ?? settingsMessages.unknownDate}
+              <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center bg-[var(--sm-surface)]/85 text-[var(--sm-link)] opacity-0 transition-opacity duration-200 group-hover:opacity-100">
+                <PlusOutlined aria-hidden="true" className="text-lg" />
+                <span className="mt-1.5 px-2 text-center text-xs font-semibold">
+                  {settingsMessages.uploadModify}
                 </span>
               </div>
+
+              {profileUploadLoading ? (
+                <div className="absolute inset-0 z-10 flex items-center justify-center bg-[var(--sm-surface)]/90 text-xs font-semibold text-[var(--sm-link)]">
+                  {settingsMessages.uploading}
+                </div>
+              ) : null}
+            </button>
+            <p className="m-0 text-center text-[11px] leading-4 text-[var(--sm-text-muted)]">
+              {settingsMessages.imageUploadHint}
+            </p>
+          </div>
+
+          <div className="w-full space-y-2.5 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-3.5 text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <Tag color={emailVerified ? "success" : "error"} className="!m-0">
+                {emailVerified ? settingsMessages.emailVerified : settingsMessages.emailNotVerified}
+              </Tag>
+              <Tag color="cyan" className="!m-0">
+                {readString(asRecord(profile?.Permission), "name") ?? settingsMessages.permissionUser}
+              </Tag>
             </div>
+
+            <dl className="m-0 space-y-1.5 border-t border-[var(--sm-border-subtle)] pt-2.5 text-[var(--sm-text-secondary)]">
+              <div className="flex items-center justify-between gap-2">
+                <dt className="font-medium text-[var(--sm-text-muted)]">{settingsMessages.memberSince}</dt>
+                <dd className="sm-numeral m-0 font-semibold text-[var(--sm-text)]">
+                  {formatDate(readString(profile, "created_at"), locale, { month: "short", year: "numeric" }) ?? settingsMessages.unknownDate}
+                </dd>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <dt className="font-medium text-[var(--sm-text-muted)]">{settingsMessages.provider}</dt>
+                <dd className="m-0 truncate font-medium text-[var(--sm-text)]">
+                  {readString(profile, "provider") ?? settingsMessages.providerUnknown}
+                </dd>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <dt className="font-medium text-[var(--sm-text-muted)]">{settingsMessages.permission}</dt>
+                <dd className="m-0 font-medium text-[var(--sm-text)]">
+                  {readString(asRecord(profile?.Permission), "name") ?? settingsMessages.permissionUser}
+                </dd>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <dt className="font-medium text-[var(--sm-text-muted)]">{settingsMessages.lastSignedIn}</dt>
+                <dd className="sm-numeral m-0 text-right font-medium text-[var(--sm-text)]">
+                  {formatDate(readString(profile, "last_signed_in_time"), locale, { dateStyle: "long" }) ?? settingsMessages.unknownDate}
+                </dd>
+              </div>
+            </dl>
           </div>
         </div>
-      </div>
 
-        <div className="flex h-full flex-col">
-          <div className="space-y-4">
-            <div className="grid gap-4 md:grid-cols-3">
-              <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">
-                  {profileFormMessages.name}
-                  <Tooltip title={profileFormMessages.nameTooltip}>
-                    <InfoCircleOutlined className="ml-1 text-slate-400 cursor-help" />
-                  </Tooltip>
-                </label>
-                <div className="flex items-center gap-2">
-                  <Input 
-                    value={name}
-                    onChange={(e) => {
-                      updateProfileForm((current) => ({
-                        ...current,
-                        name: e.target.value,
-                        dirty: true,
-                      }));
-                    }}
-                    placeholder={profileFormMessages.namePlaceholder}
-                  />
-                  {nameChanged ? (
-                    <>
-                      <Button
-                        type="primary"
-                        size="small"
-                        icon={<CheckOutlined />}
-                        aria-label="Save name"
-                        loading={nameSaveLoading}
-                        onClick={() => void handleNameSave()}
-                      />
-                      <Button
-                        size="small"
-                        icon={<CloseOutlined />}
-                        aria-label="Discard name changes"
-                        disabled={nameSaveLoading}
-                        onClick={handleNameDiscard}
-                      />
-                    </>
-                  ) : null}
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">
-                  {profileFormMessages.email}
-                  <Tooltip title={profileFormMessages.emailTooltip}>
-                    <InfoCircleOutlined className="ml-1 text-slate-400 cursor-help" />
-                  </Tooltip>
-                </label>
-                <Input value={email} disabled />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">
-                  {profileFormMessages.occupation}
-                  <Tooltip title={profileFormMessages.occupationTooltip}>
-                    <InfoCircleOutlined className="ml-1 text-slate-400 cursor-help" />
-                  </Tooltip>
-                </label>
-                <Select
-                  value={specialOccupation}
-                  options={userTypes.map((type) => ({
-                    value: type.pkey,
-                    label: type.name ?? type.pkey,
-                  }))}
-                  onChange={(value) => {
-                    const previousValue = specialOccupation;
-                    const nextValue = value ?? null;
+        <div className="flex min-w-0 flex-col justify-between gap-5">
+          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            <div>
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.08em] text-[var(--sm-text-secondary)]">
+                {profileFormMessages.name}
+                <Tooltip title={profileFormMessages.nameTooltip}>
+                  <InfoCircleOutlined className="ml-1.5 cursor-help text-[var(--sm-text-muted)]" />
+                </Tooltip>
+              </label>
+              <div className="flex items-center gap-2">
+                <Input
+                  value={name}
+                  onChange={(e) => {
                     updateProfileForm((current) => ({
                       ...current,
-                      specialOccupation: nextValue,
+                      name: e.target.value,
+                      dirty: true,
                     }));
-                    void saveProfilePatch(
-                      { type: nextValue },
-                      () => {
-                        updateProfileForm((current) => ({
-                          ...current,
-                          specialOccupation: previousValue,
-                        }));
-                      },
-                    );
                   }}
-                  allowClear
-                  placeholder={profileFormMessages.occupationPlaceholder}
-                  className="w-full"
-                  style={{ minHeight: '42px' }}
+                  onKeyDown={(event) => {
+                    if (
+                      event.key === "Enter" &&
+                      nameChanged &&
+                      !event.nativeEvent.isComposing &&
+                      event.keyCode !== 229
+                    ) {
+                      event.preventDefault();
+                      void handleNameSave();
+                    }
+                  }}
+                  placeholder={profileFormMessages.namePlaceholder}
                 />
+                {nameChanged ? (
+                  <>
+                    <Button
+                      type="primary"
+                      size="small"
+                      icon={<CheckOutlined />}
+                      aria-label="Save name"
+                      loading={nameSaveLoading}
+                      onClick={() => void handleNameSave()}
+                    />
+                    <Button
+                      size="small"
+                      icon={<CloseOutlined />}
+                      aria-label="Discard name changes"
+                      disabled={nameSaveLoading}
+                      onClick={handleNameDiscard}
+                    />
+                  </>
+                ) : null}
               </div>
             </div>
 
-            <div className="grid gap-4 md:grid-cols-3">
-              <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">
-                  {settingsMessages.language}
-                  <Tooltip title={profileFormMessages.languageTooltip}>
-                    <InfoCircleOutlined className="ml-1 text-slate-400 cursor-help" />
-                  </Tooltip>
-                </label>
-                <Select<SupportedLocale>
-                  value={locale}
-                  onChange={saveLocale}
-                  className="w-full"
-                  style={{ minHeight: '42px' }}
-                  options={SUPPORTED_LOCALES.map((entry) => ({
-                    value: entry.value,
-                    label: entry.label,
-                  }))}
-                />
-              </div>
+            <div>
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.08em] text-[var(--sm-text-secondary)]">
+                {profileFormMessages.email}
+                <Tooltip title={profileFormMessages.emailTooltip}>
+                  <InfoCircleOutlined className="ml-1.5 cursor-help text-[var(--sm-text-muted)]" />
+                </Tooltip>
+              </label>
+              <Input value={email} disabled />
+            </div>
 
-              <div>
-                <label className="mb-1 block text-sm font-medium text-slate-700">
-                  {profileFormMessages.includeTax}
-                  <Tooltip title={
+            <div>
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.08em] text-[var(--sm-text-secondary)]">
+                {profileFormMessages.occupation}
+                <Tooltip title={profileFormMessages.occupationTooltip}>
+                  <InfoCircleOutlined className="ml-1.5 cursor-help text-[var(--sm-text-muted)]" />
+                </Tooltip>
+              </label>
+              <Select
+                value={specialOccupation}
+                options={userTypes.map((type) => ({
+                  value: type.pkey,
+                  label: type.name ?? type.pkey,
+                }))}
+                onChange={(value) => {
+                  const previousValue = specialOccupation;
+                  const nextValue = value ?? null;
+                  updateProfileForm((current) => ({
+                    ...current,
+                    specialOccupation: nextValue,
+                  }));
+                  void saveProfilePatch(
+                    { type: nextValue },
+                    () => {
+                      updateProfileForm((current) => ({
+                        ...current,
+                        specialOccupation: previousValue,
+                      }));
+                    },
+                  );
+                }}
+                allowClear
+                placeholder={profileFormMessages.occupationPlaceholder}
+                className="w-full"
+                style={{ minHeight: "42px" }}
+              />
+            </div>
+
+            <div>
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.08em] text-[var(--sm-text-secondary)]">
+                {settingsMessages.language}
+                <Tooltip title={profileFormMessages.languageTooltip}>
+                  <InfoCircleOutlined className="ml-1.5 cursor-help text-[var(--sm-text-muted)]" />
+                </Tooltip>
+              </label>
+              <Select<SupportedLocale>
+                value={locale}
+                onChange={saveLocale}
+                className="w-full"
+                style={{ minHeight: "42px" }}
+                options={SUPPORTED_LOCALES.map((entry) => ({
+                  value: entry.value,
+                  label: entry.label,
+                }))}
+              />
+            </div>
+
+            <div className="md:col-span-1 xl:col-span-2">
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.08em] text-[var(--sm-text-secondary)]">
+                {profileFormMessages.includeTax}
+                <Tooltip
+                  title={
                     <div>
                       <p>{profileFormMessages.includeTaxTooltip}</p>
                       {selectedState && targetState && (
@@ -1442,208 +1446,188 @@ export function SettingsPageClient({
                         </div>
                       )}
                     </div>
-                  }>
-                    <InfoCircleOutlined className="ml-1 cursor-help text-slate-400" />
-                  </Tooltip>
-                </label>
-                <Select
-                  value={selectedState}
-                  options={stateTaxes.map((state) => ({
-                    value: state.pkey,
-                    label: state.name ?? state.pkey,
-                  }))}
-                  onChange={(value) => {
-                    const previousSelectedState = selectedState;
-                    const nextValue = value ?? null;
-                    updateProfileForm((current) => ({
-                      ...current,
-                      selectedState: nextValue,
-                    }));
-                    void saveProfilePatch(
-                      { state: nextValue },
-                      () => {
-                        updateProfileForm((current) => ({
-                          ...current,
-                          selectedState: previousSelectedState,
-                        }));
-                      },
-                    );
-                  }}
-                  allowClear
-                  placeholder={profileFormMessages.selectState}
-                  className="w-full"
-                  style={{ minHeight: "42px" }}
+                  }
+                >
+                  <InfoCircleOutlined className="ml-1.5 cursor-help text-[var(--sm-text-muted)]" />
+                </Tooltip>
+              </label>
+              <Select
+                value={selectedState}
+                options={stateTaxes.map((state) => ({
+                  value: state.pkey,
+                  label: state.name ?? state.pkey,
+                }))}
+                onChange={(value) => {
+                  const previousSelectedState = selectedState;
+                  const nextValue = value ?? null;
+                  updateProfileForm((current) => ({
+                    ...current,
+                    selectedState: nextValue,
+                  }));
+                  void saveProfilePatch(
+                    { state: nextValue },
+                    () => {
+                      updateProfileForm((current) => ({
+                        ...current,
+                        selectedState: previousSelectedState,
+                      }));
+                    },
+                  );
+                }}
+                allowClear
+                placeholder={profileFormMessages.selectState}
+                className="w-full"
+                style={{ minHeight: "42px" }}
+              />
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-3 border-t border-[var(--sm-border-subtle)] pt-4 lg:flex-row lg:items-center lg:justify-between">
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="flex min-h-[42px] items-center gap-3 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-3.5 py-2">
+                <Switch
+                  checked={notificationEnabled}
+                  checkedChildren={settingsMessages.on}
+                  aria-label={settingsMessages.notifications}
+                  onChange={(checked) => void saveNotification(checked)}
+                  className="settings-switch"
+                  unCheckedChildren={settingsMessages.off}
                 />
+                <span className="text-sm font-medium text-[var(--sm-text)]">
+                  {settingsMessages.notifications}
+                </span>
               </div>
 
-              <div className="flex items-end">
-                <div className="flex min-h-[42px] w-full items-center rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
-                  <Checkbox
-                    checked={newsletterEnabled}
-                    onChange={handleNewsletterToggle}
-                    className="whitespace-nowrap"
-                  >
-                    <span className="whitespace-nowrap">{settingsMessages.newsletter}</span>
-                  </Checkbox>
-                </div>
+              <div className="flex min-h-[42px] items-center rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-3.5 py-2">
+                <Checkbox
+                  checked={newsletterEnabled}
+                  onChange={handleNewsletterToggle}
+                  className="whitespace-nowrap"
+                >
+                  <span className="whitespace-nowrap text-[var(--sm-text)]">
+                    {settingsMessages.newsletter}
+                  </span>
+                </Checkbox>
               </div>
             </div>
 
-          </div>
-
-          <div className="mt-6 grid gap-4 md:grid-cols-3">
-            <div className="md:col-span-3">
-              <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
-                <div className="flex flex-wrap items-center gap-3">
-                  <div className="flex min-h-[42px] items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
-                    <Switch
-                      checked={notificationEnabled}
-                      checkedChildren={settingsMessages.on}
-                      aria-label={settingsMessages.notifications}
-                      onChange={(checked) => void saveNotification(checked)}
-                      className="settings-switch"
-                      unCheckedChildren={settingsMessages.off}
-                    />
-                    <span className="text-sm font-medium text-slate-700">
-                      {settingsMessages.notifications}
-                    </span>
-                  </div>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-3 rounded-xl border border-[#b8dddd] bg-[#e8f6f6] px-3 py-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.7)]">
-                  <Button danger onClick={() => setDeleteAccountModalVisible(true)}>
-                    {settingsMessages.actions.deleteAccount}
-                  </Button>
-                </div>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <Button
+                icon={<CommentOutlined aria-hidden="true" />}
+                onClick={() => setFeedbackModalVisible(true)}
+              >
+                {feedbackModalMessages.title}
+              </Button>
+              <div className="inline-flex items-center rounded-[var(--sm-radius-md)] border border-rose-500/25 bg-rose-500/5 p-1">
+                <Button danger onClick={() => setDeleteAccountModalVisible(true)}>
+                  {settingsMessages.actions.deleteAccount}
+                </Button>
               </div>
             </div>
           </div>
-
-          {/* The Personal/Admin scope toggle and the logout button were
-              removed: admin work lives on the dedicated /admin page (reached
-              from the header user menu), and logout lives in that menu too. */}
-
         </div>
       </div>
     </div>
   );
 
-  const tabItems = watchOnly
-    ? [
-        {
-          key: "news",
-          label: formatTabLabel(settingsMessages.watchTabs.news, tabCounts.news),
-          children: (
-            <SettingsEntityListPanel
-              kind="news"
-              items={watchNews}
-              locale={locale}
-              settingsMessages={settingsMessages}
-              formatDate={formatDate}
-              onUninterest={uninterestNews}
-            />
-          ),
-        },
-        {
-          key: "item",
-          label: formatTabLabel(settingsMessages.watchTabs.item, tabCounts.item),
-          children: (
-            <SettingsWatchItemsPanel
-              items={watchItems}
-              locale={locale}
-              settingsMessages={settingsMessages}
-              formatDate={formatDate}
-            />
-          ),
-        },
-        {
-          key: "brand",
-          label: formatTabLabel(settingsMessages.watchTabs.brand, tabCounts.brand),
-          children: (
-            <SettingsEntityListPanel
-              kind="brand"
-              items={watchBrands}
-              locale={locale}
-              settingsMessages={settingsMessages}
-              formatDate={formatDate}
-            />
-          ),
-        },
-        {
-          key: "site",
-          label: formatTabLabel(settingsMessages.watchTabs.site, tabCounts.site),
-          children: (
-            <SettingsEntityListPanel
-              kind="site"
-              items={watchSites}
-              locale={locale}
-              settingsMessages={settingsMessages}
-              formatDate={formatDate}
-            />
-          ),
-        },
-      ]
+  type UserPanelTabDefinition = PanelNavItem & {
+    title: string;
+    children: React.ReactNode;
+  };
+
+  const watchTabLabels = watchOnly ? settingsMessages.watchTabs : settingsMessages.fullTabs;
+  const watchTabItems: UserPanelTabDefinition[] = [
+    {
+      key: "news",
+      group: settingsMessages.watchEyebrow,
+      icon: <ReadOutlined />,
+      title: watchTabLabels.news,
+      label: formatTabLabel(watchTabLabels.news, tabCounts.news),
+      children: (
+        <SettingsEntityListPanel
+          kind="news"
+          items={watchNews}
+          locale={locale}
+          settingsMessages={settingsMessages}
+          formatDate={formatDate}
+          onUninterest={uninterestNews}
+        />
+      ),
+    },
+    {
+      key: "item",
+      group: settingsMessages.watchEyebrow,
+      icon: <InboxOutlined />,
+      title: watchTabLabels.item,
+      label: formatTabLabel(watchTabLabels.item, tabCounts.item),
+      children: (
+        <SettingsWatchItemsPanel
+          items={watchItems}
+          locale={locale}
+          settingsMessages={settingsMessages}
+          formatDate={formatDate}
+        />
+      ),
+    },
+    {
+      key: "brand",
+      group: settingsMessages.watchEyebrow,
+      icon: <TagOutlined />,
+      title: watchTabLabels.brand,
+      label: formatTabLabel(watchTabLabels.brand, tabCounts.brand),
+      children: (
+        <SettingsEntityListPanel
+          kind="brand"
+          items={watchBrands}
+          locale={locale}
+          settingsMessages={settingsMessages}
+          formatDate={formatDate}
+        />
+      ),
+    },
+    {
+      key: "site",
+      group: settingsMessages.watchEyebrow,
+      icon: <ShopOutlined />,
+      title: watchTabLabels.site,
+      label: formatTabLabel(watchTabLabels.site, tabCounts.site),
+      children: (
+        <SettingsEntityListPanel
+          kind="site"
+          items={watchSites}
+          locale={locale}
+          settingsMessages={settingsMessages}
+          formatDate={formatDate}
+        />
+      ),
+    },
+  ];
+
+  const tabItems: UserPanelTabDefinition[] = watchOnly
+    ? watchTabItems
     : [
-        { key: "stats", label: settingsMessages.fullTabs.stats, children: statsGrid },
         {
-          key: "news",
-          label: formatTabLabel(settingsMessages.fullTabs.news, tabCounts.news),
-          children: (
-            <SettingsEntityListPanel
-              kind="news"
-              items={watchNews}
-              locale={locale}
-              settingsMessages={settingsMessages}
-              formatDate={formatDate}
-              onUninterest={uninterestNews}
-            />
-          ),
+          key: "stats",
+          group: settingsMessages.introEyebrow,
+          icon: <BarChartOutlined />,
+          title: settingsMessages.fullTabs.stats,
+          label: settingsMessages.fullTabs.stats,
+          children: statsGrid,
         },
-        {
-          key: "item",
-          label: formatTabLabel(settingsMessages.fullTabs.item, tabCounts.item),
-          children: (
-            <SettingsWatchItemsPanel
-              items={watchItems}
-              locale={locale}
-              settingsMessages={settingsMessages}
-              formatDate={formatDate}
-            />
-          ),
-        },
-        {
-          key: "brand",
-          label: formatTabLabel(settingsMessages.fullTabs.brand, tabCounts.brand),
-          children: (
-            <SettingsEntityListPanel
-              kind="brand"
-              items={watchBrands}
-              locale={locale}
-              settingsMessages={settingsMessages}
-              formatDate={formatDate}
-            />
-          ),
-        },
-        {
-          key: "site",
-          label: formatTabLabel(settingsMessages.fullTabs.site, tabCounts.site),
-          children: (
-            <SettingsEntityListPanel
-              kind="site"
-              items={watchSites}
-              locale={locale}
-              settingsMessages={settingsMessages}
-              formatDate={formatDate}
-            />
-          ),
-        },
+        ...watchTabItems,
         {
           key: "message",
+          group: settingsMessages.messages.threads,
+          icon: <MessageOutlined />,
+          title: settingsMessages.fullTabs.message,
           label: formatTabLabel(settingsMessages.fullTabs.message, tabCounts.message),
           children: messageTab,
         },
         {
           key: "posted",
+          group: settingsMessages.messages.threads,
+          icon: <FileTextOutlined />,
+          title: settingsMessages.fullTabs.posted,
           label: formatTabLabel(settingsMessages.fullTabs.posted, tabCounts.posted),
           children: (
             <SettingsPostedNewsTable
@@ -1655,6 +1639,9 @@ export function SettingsPageClient({
         },
         {
           key: "request",
+          group: settingsMessages.messages.threads,
+          icon: <AuditOutlined />,
+          title: "Requests",
           label: formatTabLabel("Requests", tabCounts.request),
           children: (
             <SettingsRequestsPanel
@@ -1768,51 +1755,35 @@ export function SettingsPageClient({
     </Modal>
   );
 
+  const activeTabItem =
+    visibleTabItems.find((tab) => tab.key === resolvedActiveTab) ?? visibleTabItems[0];
+
   return (
     <section className="space-y-6">
       {(watchOnly || auth.profile) ? (
         <PageIntro
-          eyebrow={watchOnly ? settingsMessages.watchEyebrow : settingsMessages.introTitle}
-          title={watchOnly ? settingsMessages.watchTitle : undefined}
+          eyebrow={watchOnly ? settingsMessages.watchEyebrow : settingsMessages.introEyebrow}
+          title={watchOnly ? settingsMessages.watchTitle : settingsMessages.introTitle}
           description={watchOnly ? settingsMessages.watchDescription : undefined}
-          subtitle={
-            !watchOnly && auth.profile ? profileSettings : null
-          }
+          subtitle={!watchOnly && auth.profile ? profileSettings : null}
         />
       ) : null}
 
       {!auth.profile && !auth.loading ? (
         <SettingsSignInPrompt settingsMessages={settingsMessages} />
       ) : auth.loading ? (
-        <div className="sm-hero min-h-[12rem] px-6 py-8 text-sm text-[var(--sm-text-secondary)] sm:px-8">
-          {settingsMessages.loading}
-        </div>
+        <PanelLoadingSkeleton message={settingsMessages.loading} rows={4} />
       ) : (
-        <div className="grid gap-4 lg:grid-cols-[18rem_1fr]">
-          <div className="sm-card-subtle overflow-hidden">
-            <nav className="flex flex-col">
-              {visibleTabItems.map((tab) => (
-                <button
-                  key={tab.key}
-                  type="button"
-                  onClick={() => setActiveTab(tab.key)}
-                  className={[
-                    "flex cursor-pointer items-center gap-2 border-b border-[var(--sm-border-subtle)] px-4 py-3 text-left transition",
-                    resolvedActiveTab === tab.key
-                      ? "bg-[var(--sm-surface-tint)] font-semibold text-[var(--sm-link)]"
-                      : "text-[var(--sm-text-secondary)] hover:bg-[var(--sm-surface)] hover:text-[var(--sm-text)]",
-                  ].join(" ")}
-                >
-                  <span className="text-sm">{tab.label}</span>
-                </button>
-              ))}
-            </nav>
-          </div>
-
-          <div className="sm-card p-6">
-            {visibleTabItems.find((tab) => tab.key === resolvedActiveTab)?.children}
-          </div>
-        </div>
+        <PanelWorkspaceShell
+          navLabel={watchOnly ? settingsMessages.watchEyebrow : settingsMessages.introTitle}
+          items={visibleTabItems}
+          activeKey={resolvedActiveTab}
+          onSelect={setActiveTab}
+          sectionTitle={activeTabItem?.label}
+          sectionIcon={activeTabItem?.icon}
+        >
+          {activeTabItem?.children}
+        </PanelWorkspaceShell>
       )}
 
       <Drawer
