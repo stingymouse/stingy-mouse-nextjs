@@ -89,7 +89,9 @@ export function EntitySocialActions({
   const { profileWatching, profileLiking } = React.useMemo(() => {
     const profile = asRecord(auth.profile);
     const watchedIds = readEntityIds(profile?.User_watch);
-    const likedIds = readEntityIds(profile?.User_mood_foreign_entity);
+    const likedIds = readEntityIds(
+      profile?.User_reaction ?? profile?.User_mood_foreign_entity,
+    );
 
     return {
       profileWatching: watchedIds.has(entityId),

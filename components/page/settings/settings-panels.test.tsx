@@ -881,6 +881,22 @@ describe("SettingsMessagesPanel", () => {
         entity_type: "l",
         User_mood_foreign_entity: { mood: 0, Entity: {} },
       },
+      // unified User_reaction (Phase 3): entity and activity targets
+      {
+        pkey: "act-l-ur-1",
+        entity_type: "l",
+        User_reaction: { mood: 1, Entity: { Brand: { pkey: "b-9", name: "Lenovo" } } },
+      },
+      {
+        pkey: "act-l-ur-2",
+        entity_type: "l",
+        User_reaction: {
+          mood: 1,
+          Activity: {
+            User_comment: { Entity: { Item: { pkey: "i-9", name: "ThinkPad" } } },
+          },
+        },
+      },
       // message: with named receiver, unnamed receiver without pkey, no receiver
       {
         pkey: "act-m-1",

@@ -1359,19 +1359,27 @@ export function SettingsPageClient({
                                 <th scope="row" className="pr-2 text-left font-normal">
                                   {profileFormMessages.stateTax}:
                                 </th>
-                                <td>{targetState.state_rate}%</td>
+                                <td>{Number(targetState.state_rate)}%</td>
                               </tr>
                               <tr>
                                 <th scope="row" className="pr-2 text-left font-normal">
                                   {profileFormMessages.avgLocal}:
                                 </th>
-                                <td>{targetState.average_local_rate}%</td>
+                                <td>{Number(targetState.average_local_rate)}%</td>
                               </tr>
                               <tr>
                                 <th scope="row" className="pr-2 text-left font-normal">
                                   {profileFormMessages.total}:
                                 </th>
-                                <td>{(targetState.state_rate + targetState.average_local_rate)}%</td>
+                                <td>
+                                  {Number(
+                                    (
+                                      Number(targetState.state_rate) +
+                                      Number(targetState.average_local_rate)
+                                    ).toFixed(4),
+                                  )}
+                                  %
+                                </td>
                               </tr>
                             </tbody>
                           </table>

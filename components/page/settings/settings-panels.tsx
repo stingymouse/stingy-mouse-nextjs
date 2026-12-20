@@ -153,7 +153,10 @@ function resolveActivityHref(activity: ActivityRecord) {
   }
 
   if (entityType === "l") {
-    const moodActivity = asRecord(activity.User_mood_foreign_activity);
+    const reaction = asRecord(activity.User_reaction);
+    const moodActivity =
+      (reaction?.Activity ? reaction : null) ??
+      asRecord(activity.User_mood_foreign_activity);
     if (moodActivity) {
       const nestedActivity = asRecord(moodActivity.Activity);
       const nestedComment = asRecord(nestedActivity?.User_comment);
@@ -163,7 +166,9 @@ function resolveActivityHref(activity: ActivityRecord) {
       return target ? resolveDetailHref(target.kind, target.entity) : null;
     }
 
-    const moodEntity = asRecord(activity.User_mood_foreign_entity);
+    const moodEntity =
+      (reaction?.Entity ? reaction : null) ??
+      asRecord(activity.User_mood_foreign_entity);
     const target = resolveActivityEntityTarget(moodEntity);
     return target ? resolveDetailHref(target.kind, target.entity) : null;
   }
@@ -234,8 +239,13 @@ function describeActivity(
   }
 
   if (entityType === "l") {
-    const moodActivity = asRecord(activity.User_mood_foreign_activity);
-    const moodEntity = asRecord(activity.User_mood_foreign_entity);
+    const reaction = asRecord(activity.User_reaction);
+    const moodActivity =
+      (reaction?.Activity ? reaction : null) ??
+      asRecord(activity.User_mood_foreign_activity);
+    const moodEntity =
+      (reaction && !reaction.Activity ? reaction : null) ??
+      asRecord(activity.User_mood_foreign_entity);
 
     if (moodActivity) {
       const nestedActivity = asRecord(moodActivity.Activity);
