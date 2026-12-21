@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Carousel } from "antd";
 import {
   BellOutlined,
   CalendarOutlined,
@@ -40,16 +39,10 @@ import {
   type HomeDashboardData,
   resolveEntityCount,
   resolveEntityDate,
-  resolveEntityDescription,
   resolveEntityId,
   resolveEntityImage,
   resolveEntityTitle,
 } from "@/lib/stingy-mouse-api";
-
-const NEARING_EVENTS_RANGE = {
-  start_time: new Date(Date.now() - 14 * 24 * 60 * 60 * 1000).toISOString(),
-  end_time: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString(),
-} as EntityRecord;
 
 type HomeAnalyticsSectionProps = {
   data: HomeDashboardData;
@@ -832,75 +825,6 @@ export function HomeAnalyticsSection({
         backendInflationSeries={data.inflationSeries}
         macroCopy={messages.macroContext}
       />
-
-      <AnalyticsChartCard
-        eyebrow={messages.calendarWatch.eyebrow}
-        title={messages.calendarWatch.title}
-        description={messages.calendarWatch.description}
-        controls={
-          <Link
-            href="/event-list"
-            data-nav-link="true"
-            className="inline-flex items-center gap-1 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--sm-link)] transition hover:border-[var(--sm-border-strong)] hover:bg-[var(--sm-surface-tint)]"
-          >
-            {messages.viewCalendar} →
-          </Link>
-        }
-      >
-        {data.events.length > 0 ? (
-          <div className="relative overflow-hidden rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)]">
-            <Carousel
-              autoplay={data.events.length > 1}
-              autoplaySpeed={8000}
-              arrows={data.events.length > 1}
-              dots={data.events.length > 1}
-            >
-              {data.events.map((event, index) => {
-                const id = resolveEntityId(event, `event-${index + 1}`);
-                const title = resolveEntityTitle(
-                  event,
-                  `${messages.calendarWatch.eventBadge} ${index + 1}`,
-                );
-                const summary =
-                  resolveEntityDescription(event) ??
-                  messages.calendarWatch.fallbackSummary;
-                const dateRange = buildEventDateRange(event, locale);
-
-                return (
-                  <Link
-                    key={id}
-                    href="/event-list"
-                    className="flex min-h-48 flex-col justify-center px-8 py-7 text-center transition hover:bg-[var(--sm-surface-tint)]"
-                  >
-                    <div className="mx-auto inline-flex items-center gap-2 rounded-[var(--sm-radius-pill)] border border-[var(--sm-border)] bg-[var(--sm-surface)] px-3 py-1 text-[11px] font-bold uppercase tracking-[0.18em] text-[var(--sm-link)]">
-                      <span>{messages.calendarWatch.eventBadge}</span>
-                      {dateRange ? (
-                        <>
-                          <span aria-hidden="true">·</span>
-                          <span>{dateRange}</span>
-                        </>
-                      ) : null}
-                    </div>
-                    <h3 className="mt-3 text-2xl font-bold text-[var(--sm-text)] sm:text-3xl">
-                      {title}
-                    </h3>
-                    <p className="mx-auto mt-2.5 max-w-2xl text-sm leading-7 text-[var(--sm-text-secondary)]">
-                      {summary}
-                    </p>
-                  </Link>
-                );
-              })}
-            </Carousel>
-          </div>
-        ) : (
-          <EmptyStateCard>
-            {`${messages.calendarWatch.noEventsActivePrefix} (${buildEventDateRange(
-              NEARING_EVENTS_RANGE,
-              locale,
-            )}).`}
-          </EmptyStateCard>
-        )}
-      </AnalyticsChartCard>
     </section>
   );
 }
