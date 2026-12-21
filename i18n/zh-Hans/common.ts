@@ -144,6 +144,12 @@ export const commonZhHans = {
       icon: "/assets/theme-mouse/nav/event.svg",
       matchers: ["/event-list"],
     },
+    {
+      name: "优惠项目",
+      href: "/programs",
+      icon: "/assets/theme-mouse/nav/program.svg",
+      matchers: ["/programs"],
+    },
   ],
   settings: {
     reviewerCommentPlaceholder: "添加审核人备注",

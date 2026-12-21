@@ -144,6 +144,12 @@ export const commonJa = {
       icon: "/assets/theme-mouse/nav/event.svg",
       matchers: ["/event-list"],
     },
+    {
+      name: "プログラム",
+      href: "/programs",
+      icon: "/assets/theme-mouse/nav/program.svg",
+      matchers: ["/programs"],
+    },
   ],
   settings: {
     reviewerCommentPlaceholder: "レビュー担当者のコメントを追加",

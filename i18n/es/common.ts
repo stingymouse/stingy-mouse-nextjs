@@ -144,6 +144,12 @@ export const commonEs = {
       icon: "/assets/theme-mouse/nav/event.svg",
       matchers: ["/event-list"],
     },
+    {
+      name: "Programas",
+      href: "/programs",
+      icon: "/assets/theme-mouse/nav/program.svg",
+      matchers: ["/programs"],
+    },
   ],
   settings: {
     reviewerCommentPlaceholder: "Agregar comentario del revisor",
