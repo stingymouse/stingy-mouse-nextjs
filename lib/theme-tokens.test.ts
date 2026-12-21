@@ -9,9 +9,10 @@ import {
 } from "./theme-tokens";
 
 describe("theme-tokens", () => {
-  it("defines a 20-color harmonized palette anchored in brand green #00b3b3", () => {
+  it("defines a 20-color palette anchored in StingyMouse light green #4daeaf", () => {
     expect(Object.keys(STINGYMOUSE_PALETTE)).toHaveLength(20);
-    expect(STINGYMOUSE_PALETTE.brand500).toBe("#00b3b3");
+    expect(STINGYMOUSE_PALETTE.brand400).toBe("#5ebcba");
+    expect(STINGYMOUSE_PALETTE.brand500).toBe("#4daeaf");
     expect(CHART_COLOR_SEQUENCE.length).toBeGreaterThanOrEqual(6);
   });
 

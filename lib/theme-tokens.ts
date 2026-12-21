@@ -5,34 +5,34 @@ export type ThemePreference = "light" | "dark" | "system";
 export type ResolvedTheme = "light" | "dark";
 
 /**
- * 20-color StingyMouse palette anchored in the signature brand teal-green (#00b3b3):
- * - 11-step brand green-teal tonal ramp (brand50 .. brand950)
- * - 5 harmonized porcelain-teal & obsidian-pine neutrals (neutral50 .. neutral900)
+ * 20-color StingyMouse Palette anchored in the icon light-green (#4daeaf / #5ebcba):
+ * - 11-step light aqua-mint green tonal ramp (brand50 .. brand950)
+ * - 5 clean neutral surfaces & inks (neutral50 .. neutral900) so cards & headers stay crisp
  * - 4 harmonized semantic & visualization accents (emerald, ocean, amber, coral)
  */
 export const STINGYMOUSE_PALETTE = {
-  // Brand tonal ramp (anchored in #00b3b3)
-  brand50: "#f0fdfa",
-  brand100: "#ccf6f3",
-  brand200: "#99ebe6",
-  brand300: "#5cd9d4",
-  brand400: "#2dd4bf",
-  brand500: "#00b3b3",
-  brand600: "#006e72",
-  brand700: "#04595d",
-  brand800: "#0b4f54",
-  brand900: "#0b3b40",
-  brand950: "#052326",
+  // 11-step light-green brand ramp (anchored in StingyMouse icon greens #4daeaf / #5ebcba)
+  brand50: "#f1fcf9",
+  brand100: "#d4f6ec",
+  brand200: "#a6ebda",
+  brand300: "#72dcc5",
+  brand400: "#5ebcba",
+  brand500: "#4daeaf",
+  brand600: "#1f8f84",
+  brand700: "#147269",
+  brand800: "#0f5953",
+  brand900: "#0c3f3b",
+  brand950: "#072422",
 
-  // Harmonized cool-teal neutrals
-  neutral50: "#f6fafa",
-  neutral100: "#ebf3f3",
-  neutral200: "#d5e4e5",
-  neutral500: "#4b656b",
-  neutral900: "#0b1e22",
+  // 5 clean crisp neutrals (avoiding green-washed walls)
+  neutral50: "#f7faf9",
+  neutral100: "#eef3f2",
+  neutral200: "#d8e3e1",
+  neutral500: "#526466",
+  neutral900: "#111c1e",
 
-  // Harmonized semantic & chart accents (WCAG AA >= 5.0:1 on white)
-  accentEmerald: "#047857",
+  // 4 harmonized semantic & visualization accents (WCAG AA >= 4.9:1 on white)
+  accentEmerald: "#15803d",
   accentOcean: "#0369a1",
   accentAmber: "#b45309",
   accentCoral: "#b91c1c",
