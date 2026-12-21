@@ -4,6 +4,12 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 
 import { ModernChartSurface, type ModernChartOption } from "@/components/charts/modern-chart-surface";
+import {
+  AnalyticsChartCard,
+  AnalyticsKpiCard,
+  AnalyticsSectionHeader,
+  extractChartPointEntity,
+} from "@/components/page/shared/analytics-primitives";
 import { MouseRatingDisplay } from "@/components/page/shared/mouse-rating-display";
 import {
   EntityExperienceBundle,
@@ -202,7 +208,7 @@ function buildTimeScatterOption(records: EntityRecord[]): ModernChartOption | nu
   return {
     chart: "scatter",
     title: "All Related News Rating by Time Posted",
-    data: [{ id: "Ratings", color: "#0f766e", data: points }],
+    data: [{ id: "Ratings", color: "#00b3b3", data: points }],
   };
 }
 
@@ -253,7 +259,7 @@ function buildInterestVsFeedbackOption(records: EntityRecord[]): ModernChartOpti
     title: "All Related News Interest Vs. Feedback",
     xTitle: "Feedback (Rating Count)",
     yTitle: "Interest (Page Views)",
-    data: [{ id: "News", color: "#0f766e", data: points }],
+    data: [{ id: "News", color: "#38bdf8", data: points }],
   };
 }
 
@@ -262,7 +268,9 @@ function buildScoreRows(scoreGroup: StatsRecord | null) {
   return [5, 4, 3, 2, 1].map((value) => ({
     value,
     count:
-      groups.find((entry) => (readNumber(entry.rating) ?? 0) / 2 === value)?._count ?? 0,
+      readNumber(
+        groups.find((entry) => (readNumber(entry.rating) ?? 0) / 2 === value)?._count,
+      ) ?? 0,
   }));
 }
 
@@ -276,8 +284,11 @@ export function SiteAnalyticsSection({
 }: SiteAnalyticsSectionProps) {
   const router = useRouter();
   const siteRating = readScoreGroupAverage(scoreGroup);
+  const directSiteAvg = readAverageRating(stats, "site_avg_rating");
+  const relatedNewsAvg = readAverageRating(stats, "site_news_aggr_avg_rating");
   const ratingCount = readScoreGroupCount(scoreGroup);
   const scoreRows = buildScoreRows(scoreGroup);
+  const totalScoreVotes = scoreRows.reduce((sum, row) => sum + row.count, 0);
   const comparisonOption = buildComparisonGaugeOption(title, stats);
   const distributionOption = buildRatingDistributionOption(scoreGroup, title);
   const timeOption = buildTimeScatterOption(ratingRecords);
@@ -286,101 +297,175 @@ export function SiteAnalyticsSection({
   const views = readNumber(countData?.count) ?? 0;
 
   const handleNewsPointClick = (params: unknown) => {
-    const target =
-      typeof params === "object" &&
-      params &&
-      "data" in params &&
-      typeof params.data === "object" &&
-      params.data &&
-      "entity" in params.data
-        ? ((params.data as { entity?: EntityRecord }).entity ?? null)
-        : null;
-
-    if (target && typeof target === "object") {
-      router.push(`/news-detail/${encodeURIComponent(resolveEntityId(target as EntityRecord))}`);
+    const target = extractChartPointEntity(params);
+    if (target) {
+      router.push(`/news-detail/${encodeURIComponent(resolveEntityId(target))}`);
     }
   };
 
   return (
-    <div className="space-y-6">
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,0.8fr)_minmax(0,1fr)]">
-        <div className="border border-[#d9eeee] bg-white p-5 shadow-[0_16px_40px_rgba(15,23,42,0.06)]">
-          <h3 className="text-lg font-semibold text-slate-900">
-            {title} vs. all related news rating
-          </h3>
-          <div className="mt-4">
-            <ModernChartSurface
-              option={comparisonOption}
-              height={280}
-              emptyMessage="Comparison data is not available right now."
-            />
-          </div>
-        </div>
+    <section className="space-y-6">
+      <AnalyticsSectionHeader
+        eyebrow="Store Insights"
+        title={`${title} analytics overview`}
+        description="Ratings distribution, community experience signals, and deal engagement."
+      />
 
-        <div className="border border-[#d9eeee] bg-white p-5 shadow-[0_16px_40px_rgba(15,23,42,0.06)]">
-          <h3 className="text-lg font-semibold text-slate-900">{title} Rating Detail</h3>
-          <div className="mt-4">
-            <MouseRatingDisplay value={siteRating} count={ratingCount} simple />
-          </div>
-          <div className="mt-5 space-y-3">
-            {scoreRows.map((row) => (
-              <div key={row.value} className="flex items-center justify-between text-sm text-slate-700">
-                <div className="flex items-center gap-3">
-                  <Image
-                    src={getScoreIcon(row.value)}
-                    alt=""
-                    width={28}
-                    height={28}
-                    unoptimized
-                    className="h-7 w-auto"
-                  />
-                  <span>{row.value}</span>
-                </div>
-                <span className="font-medium">{readNumber(row.count) ?? 0}</span>
-              </div>
-            ))}
-          </div>
-          <div className="mt-5 border-t border-slate-100 pt-4 text-sm font-medium text-slate-700">
-            Views: {views.toLocaleString()}
-          </div>
-        </div>
-
-        <div className="border border-[#d9eeee] bg-white p-5 shadow-[0_16px_40px_rgba(15,23,42,0.06)]">
-          <ModernChartSurface
-            option={distributionOption}
-            height={280}
-            emptyMessage="Rating distribution is not available right now."
-          />
-        </div>
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <AnalyticsKpiCard
+          label="Store Rating"
+          value={
+            (siteRating ?? directSiteAvg) !== null
+              ? `${(siteRating ?? directSiteAvg ?? 0).toFixed(2)} / 5`
+              : "—"
+          }
+          detail={`${ratingCount.toLocaleString()} reviews`}
+          accent="brand"
+        />
+        <AnalyticsKpiCard
+          label="Related News Rating"
+          value={relatedNewsAvg !== null ? `${relatedNewsAvg.toFixed(2)} / 5` : "—"}
+          detail="Average across store deals"
+          accent="emerald"
+        />
+        <AnalyticsKpiCard
+          label="Tracked Deals"
+          value={ratingRecords.length.toLocaleString()}
+          detail="News records analyzed"
+          accent="ocean"
+        />
+        <AnalyticsKpiCard
+          label="Total Views"
+          value={views.toLocaleString()}
+          detail="Store page visits"
+          accent="amber"
+        />
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_24rem]">
-        <div className="border border-[#d9eeee] bg-white p-5 shadow-[0_16px_40px_rgba(15,23,42,0.06)]">
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)_minmax(0,1fr)] xl:items-stretch">
+        <AnalyticsChartCard
+          eyebrow="Benchmark"
+          title={`${title} vs. all related news rating`}
+          className="h-full"
+        >
+          <ModernChartSurface
+            option={comparisonOption}
+            height={270}
+            emptyMessage="Comparison data is not available right now."
+          />
+        </AnalyticsChartCard>
+
+        <AnalyticsChartCard
+          eyebrow="Score Breakdown"
+          title={`${title} Rating Detail`}
+          className="h-full"
+        >
+          <div className="flex flex-1 flex-col justify-between gap-5">
+            <div>
+              <MouseRatingDisplay value={siteRating} count={ratingCount} simple />
+              <div className="mt-5 space-y-3">
+                {scoreRows.map((row) => {
+                  const share =
+                    totalScoreVotes > 0
+                      ? Math.round((row.count / totalScoreVotes) * 100)
+                      : 0;
+
+                  return (
+                    <div
+                      key={row.value}
+                      className="grid grid-cols-[auto_1fr_auto] items-center gap-3 text-sm"
+                    >
+                      <div className="flex items-center gap-2 text-[var(--sm-text)]">
+                        <Image
+                          src={getScoreIcon(row.value)}
+                          alt=""
+                          width={24}
+                          height={24}
+                          unoptimized
+                          className="h-6 w-auto"
+                        />
+                        <span className="sm-numeral font-semibold">{row.value}</span>
+                      </div>
+                      <div className="h-2 overflow-hidden rounded-full bg-[var(--sm-surface-subtle)] ring-1 ring-inset ring-[var(--sm-border-subtle)]">
+                        <div
+                          className="h-full rounded-full bg-[var(--sm-primary)] transition-all"
+                          style={{ width: `${share}%` }}
+                        />
+                      </div>
+                      <span className="sm-numeral min-w-[2rem] text-right text-xs font-semibold text-[var(--sm-text-secondary)]">
+                        {row.count}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between border-t border-[var(--sm-border-subtle)] pt-3.5 text-xs font-semibold text-[var(--sm-text-secondary)]">
+              <span>Views: {views.toLocaleString()}</span>
+              {totalScoreVotes > 0 ? (
+                <span className="sm-numeral text-[var(--sm-text-muted)]">
+                  {totalScoreVotes.toLocaleString()} scored
+                </span>
+              ) : null}
+            </div>
+          </div>
+        </AnalyticsChartCard>
+
+        <AnalyticsChartCard
+          eyebrow="Distribution"
+          title="Rating Share"
+          className="h-full"
+        >
+          <ModernChartSurface
+            option={distributionOption}
+            height={270}
+            emptyMessage="Rating distribution is not available right now."
+          />
+        </AnalyticsChartCard>
+      </div>
+
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_24rem] xl:items-stretch">
+        <AnalyticsChartCard
+          eyebrow="Timeline"
+          title="News Rating Activity Over Time"
+          description="Click any point to inspect the corresponding deal."
+          className="h-full"
+        >
           <ModernChartSurface
             option={timeOption}
-            height={360}
+            height={340}
             emptyMessage="News rating activity over time is not available right now."
             onPointClick={handleNewsPointClick}
           />
-        </div>
+        </AnalyticsChartCard>
 
-        <div className="border border-[#d9eeee] bg-white p-5 shadow-[0_16px_40px_rgba(15,23,42,0.06)]">
+        <AnalyticsChartCard
+          eyebrow="Community Tags"
+          title="Top Experience Themes"
+          description="Most frequent shopper experience keywords."
+          className="h-full"
+        >
           <ModernChartSurface
             option={radarOption}
-            height={360}
+            height={340}
             emptyMessage="Top experience themes are not available right now."
           />
-        </div>
+        </AnalyticsChartCard>
       </div>
 
-      <div className="border border-[#d9eeee] bg-white p-5 shadow-[0_16px_40px_rgba(15,23,42,0.06)]">
+      <AnalyticsChartCard
+        eyebrow="Engagement"
+        title="Interest vs. Feedback"
+        description="Compares deal page views against community rating counts. Click any point to open the deal."
+      >
         <ModernChartSurface
           option={interestOption}
-          height={360}
+          height={340}
           emptyMessage="Interest and feedback data is not available right now."
           onPointClick={handleNewsPointClick}
         />
-      </div>
-    </div>
+      </AnalyticsChartCard>
+    </section>
   );
 }

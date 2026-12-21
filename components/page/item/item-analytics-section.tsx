@@ -6,7 +6,19 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import regression from "regression";
 
-import { ModernChartSurface, type ModernChartOption, type ModernChartScatterSeries } from "@/components/charts/modern-chart-surface";
+import {
+  ModernChartSurface,
+  type ModernChartOption,
+  type ModernChartScatterSeries,
+} from "@/components/charts/modern-chart-surface";
+import {
+  AnalyticsChartCard,
+  AnalyticsKpiCard,
+  AnalyticsSectionHeader,
+  buildPricingScatterOption,
+  extractChartPointEntity,
+  formatAnalyticsUsd,
+} from "@/components/page/shared/analytics-primitives";
 import {
   ItemAnalyticsBundle,
   EntityRecord,
@@ -85,7 +97,9 @@ function normalizeChartDateValue(value: string | null) {
   }
 
   const utcLikeValue =
-    /(?:[zZ]|[+-]\d{2}:?\d{2})$/.test(mysqlLikeValue) ? mysqlLikeValue : `${mysqlLikeValue}Z`;
+    /(?:[zZ]|[+-]\d{2}:?\d{2})$/.test(mysqlLikeValue)
+      ? mysqlLikeValue
+      : `${mysqlLikeValue}Z`;
   const utcLikeDate = new Date(utcLikeValue);
   if (!Number.isNaN(utcLikeDate.getTime())) {
     return utcLikeDate.toISOString();
@@ -150,14 +164,12 @@ function buildRecentBrandNewsOption(records: EntityRecord[]): ModernChartOption 
   };
 }
 
-function buildPricingOption(
-  records: EntityRecord[],
-  showAverage: boolean,
-  showPrediction: boolean,
-): ModernChartOption | null {
-  const sorted = [...records]
+function buildNormalizedPricingEntries(records: EntityRecord[]) {
+  return [...records]
     .map((record) => {
-      const date = normalizeChartDateValue(readDateValue(record, "start_time", "created_at"));
+      const date = normalizeChartDateValue(
+        readDateValue(record, "start_time", "created_at"),
+      );
       return {
         record,
         date,
@@ -167,30 +179,41 @@ function buildPricingOption(
           readNumberValue(record, "incentive_amount"),
       };
     })
-    .filter((entry) => entry.date)
-    .sort((left, right) => Date.parse(left.date ?? "") - Date.parse(right.date ?? ""));
+    .filter((entry): entry is { record: EntityRecord; date: string; value: number } =>
+      Boolean(entry.date),
+    )
+    .sort((left, right) => Date.parse(left.date) - Date.parse(right.date));
+}
 
+function buildPricingOption(
+  sorted: Array<{ record: EntityRecord; date: string; value: number }>,
+  showAverage: boolean,
+  showPrediction: boolean,
+): ModernChartOption | null {
   if (!sorted.length) {
     return null;
   }
 
-  const firstDate = Date.parse(sorted[0].date ?? "");
+  const firstDate = Date.parse(sorted[0].date);
   const scatter = sorted.map((entry) => ({
-    x: Number(((Date.parse(entry.date ?? "") - firstDate) / 86400000).toFixed(1)),
+    x: Number(((Date.parse(entry.date) - firstDate) / 86400000).toFixed(1)),
     y: Number(entry.value.toFixed(2)),
     entity: entry.record,
   }));
 
   const series: ModernChartScatterSeries[] = [
-    { id: "Price history", color: "#00989b", data: scatter },
+    { id: "Price history", color: "#00b3b3", data: scatter },
   ];
 
   if (showPrediction && sorted.length > 1) {
     const points = sorted
-      .map((entry) => [
-        (Date.parse(entry.date ?? "") - firstDate) / 86400000,
-        entry.value,
-      ] as [number, number])
+      .map(
+        (entry) =>
+          [
+            (Date.parse(entry.date) - firstDate) / 86400000,
+            entry.value,
+          ] as [number, number],
+      )
       .slice(1);
 
     if (points.length) {
@@ -208,7 +231,7 @@ function buildPricingOption(
       }).filter((point): point is { x: number; y: number } => Boolean(point));
 
       if (prediction.length) {
-        series.push({ id: "Price Prediction", color: "#334155", data: prediction });
+        series.push({ id: "Price Prediction", color: "#38bdf8", data: prediction });
       }
     }
   }
@@ -216,26 +239,13 @@ function buildPricingOption(
   const averageValue =
     scatter.reduce((sum, point) => sum + point.y, 0) / scatter.length;
 
-  return {
-    chart: "scatter",
-    data: series,
-    xTitle: "Days from first update",
-    yTitle: "$",
-    ...(showAverage
-      ? {
-          markers: [
-            {
-              id: "average",
-              type: "line",
-              axis: "y",
-              value: Number(averageValue.toFixed(2)),
-              label: "Average",
-              stroke: "#f97316",
-            },
-          ],
-        }
-      : {}),
-  };
+  return buildPricingScatterOption({
+    series,
+    showAverage,
+    averageValue,
+    averageLabel: "Average",
+    averageStroke: "#f59e0b",
+  });
 }
 
 export function ItemAnalyticsSection({
@@ -250,126 +260,139 @@ export function ItemAnalyticsSection({
   const [showAverage, setShowAverage] = useState(true);
   const [showPrediction, setShowPrediction] = useState(true);
 
+  const itemRating = readAverageRating(analytics.itemStats);
+  const brandRating = readAverageRating(analytics.brandStats);
   const comparisonOption = buildRatingComparisonOption(
     itemName,
     brandName,
     analytics,
   );
   const recentBrandNewsOption = buildRecentBrandNewsOption(analytics.recentBrandNews);
+  const sortedPricing = buildNormalizedPricingEntries(analytics.pricingRecords);
   const pricingOption = buildPricingOption(
-    analytics.pricingRecords,
+    sortedPricing,
     showAverage,
     showPrediction,
   );
 
+  const avgPrice = sortedPricing.length
+    ? sortedPricing.reduce((sum, entry) => sum + entry.value, 0) / sortedPricing.length
+    : null;
+  const minPrice = sortedPricing.length
+    ? Math.min(...sortedPricing.map((entry) => entry.value))
+    : null;
+
+  const handleNewsClick = (params: unknown) => {
+    const target = extractChartPointEntity(params);
+    if (target) {
+      router.push(`/news-detail/${resolveEntityId(target)}`);
+    }
+  };
+
   return (
     <section className="space-y-6">
-      <div className="flex items-end justify-between gap-4">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.24em] text-[#007c83]">
-            Analytics
-          </p>
-          <h2 className="mt-2 text-2xl font-semibold text-slate-900">
-            Pricing and brand context for this item.
-          </h2>
-        </div>
-        {brandId ? (
-          <Link href={`/brand-detail/${brandId}`} className="text-sm text-slate-600">
-            {brandName}
-          </Link>
-        ) : null}
+      <AnalyticsSectionHeader
+        eyebrow="Analytics"
+        title="Pricing and brand context for this item."
+        action={
+          brandId ? (
+            <Link
+              href={`/brand-detail/${brandId}`}
+              className="inline-flex items-center rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-3 py-1.5 text-xs font-semibold text-[var(--sm-link)] transition hover:border-[var(--sm-border-strong)] hover:bg-[var(--sm-surface-tint)]"
+            >
+              {brandName}
+            </Link>
+          ) : null
+        }
+      />
+
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <AnalyticsKpiCard
+          label="Item Rating"
+          value={itemRating !== null ? `${itemRating.toFixed(2)} / 5` : "—"}
+          detail="Objective average"
+          accent="brand"
+        />
+        <AnalyticsKpiCard
+          label="Brand Rating"
+          value={brandRating !== null ? `${brandRating.toFixed(2)} / 5` : "—"}
+          detail={brandName}
+          accent="ocean"
+        />
+        <AnalyticsKpiCard
+          label="Average Price"
+          value={avgPrice !== null ? formatAnalyticsUsd(avgPrice) : "—"}
+          detail={`${sortedPricing.length.toLocaleString()} price points`}
+          accent="emerald"
+        />
+        <AnalyticsKpiCard
+          label="Lowest Price"
+          value={minPrice !== null ? formatAnalyticsUsd(minPrice) : "—"}
+          detail="Net after shipping & incentives"
+          accent="amber"
+        />
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-[0.95fr_1.05fr]">
-        <div className="space-y-6">
-          <div className="border border-[#d9eeee] bg-white p-6 shadow-[0_20px_50px_rgba(15,23,42,0.07)]">
-            <h3 className="text-lg font-semibold text-slate-900">
-              Item vs Brand Rating Comparison
-            </h3>
-            <p className="mt-2 text-sm leading-6 text-slate-600">
-              Compare objective item and brand ratings side by side for this item.
-            </p>
-            <div className="mt-5">
-              <ModernChartSurface
-                option={comparisonOption}
-                height={240}
-                emptyMessage="Rating comparison is not available for this item yet."
-              />
-            </div>
-          </div>
+      <div className="grid gap-6 xl:grid-cols-[0.92fr_1.08fr] xl:items-stretch">
+        <div className="flex flex-col gap-6">
+          <AnalyticsChartCard
+            eyebrow="Rating Signal"
+            title="Item vs Brand Rating Comparison"
+            description="Compare objective item and brand ratings side by side for this item."
+          >
+            <ModernChartSurface
+              option={comparisonOption}
+              height={240}
+              emptyMessage="Rating comparison is not available for this item yet."
+            />
+          </AnalyticsChartCard>
 
-          <div className="border border-[#d9eeee] bg-white p-6 shadow-[0_20px_50px_rgba(15,23,42,0.07)]">
-            <h3 className="text-lg font-semibold text-slate-900">
-              Latest Price Updates From This Brand
-            </h3>
-            <p className="mt-2 text-sm leading-6 text-slate-600">
-              Click a bar to open the related news record.
-            </p>
-            <div className="mt-5">
-              <ModernChartSurface
-                option={recentBrandNewsOption}
-                height={280}
-                emptyMessage="Recent brand updates are not available yet."
-                onPointClick={(params) => {
-                  const target =
-                    typeof params === "object" &&
-                    params &&
-                    "data" in params &&
-                    typeof params.data === "object" &&
-                    params.data &&
-                    "entity" in params.data
-                      ? ((params.data as { entity?: EntityRecord }).entity ?? null)
-                      : null;
-
-                  if (target) {
-                    router.push(`/news-detail/${resolveEntityId(target)}`);
-                  }
-                }}
-              />
-            </div>
-          </div>
+          <AnalyticsChartCard
+            eyebrow="Brand Pulse"
+            title="Latest Price Updates From This Brand"
+            description="Click a bar to open the related news record."
+            className="flex-1"
+          >
+            <ModernChartSurface
+              option={recentBrandNewsOption}
+              height={260}
+              emptyMessage="Recent brand updates are not available yet."
+              onPointClick={handleNewsClick}
+            />
+          </AnalyticsChartCard>
         </div>
 
-        <div className="border border-[#d9eeee] bg-white p-6 shadow-[0_20px_50px_rgba(15,23,42,0.07)]">
-          <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-            <div>
-              <h3 className="text-lg font-semibold text-slate-900">{itemName} Pricing</h3>
-              <p className="mt-2 text-sm leading-6 text-slate-600">
-                Historical public news pricing with average and prediction toggles.
-              </p>
-            </div>
-            <div className="flex flex-wrap gap-4 text-sm text-slate-700">
-              <Checkbox checked={showAverage} onChange={(event) => setShowAverage(event.target.checked)}>
+        <AnalyticsChartCard
+          eyebrow="Price History"
+          title={`${itemName} Pricing`}
+          description="Historical public news pricing with average and prediction toggles."
+          controls={
+            <div className="flex flex-wrap items-center gap-3 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] px-3 py-2 text-xs font-medium text-[var(--sm-text-secondary)]">
+              <Checkbox
+                checked={showAverage}
+                onChange={(event) => setShowAverage(event.target.checked)}
+              >
                 Show average pricing
               </Checkbox>
-              <Checkbox checked={showPrediction} onChange={(event) => setShowPrediction(event.target.checked)}>
+              <Checkbox
+                checked={showPrediction}
+                onChange={(event) => setShowPrediction(event.target.checked)}
+              >
                 Show price prediction
               </Checkbox>
             </div>
-          </div>
-          <div className="mt-5">
+          }
+          className="h-full"
+        >
+          <div className="flex-1">
             <ModernChartSurface
               option={pricingOption}
-              height={620}
+              height={500}
               emptyMessage="Pricing analytics are not available for this item yet."
-              onPointClick={(params) => {
-                const target =
-                  typeof params === "object" &&
-                  params &&
-                  "data" in params &&
-                  typeof params.data === "object" &&
-                  params.data &&
-                  "entity" in params.data
-                    ? ((params.data as { entity?: EntityRecord }).entity ?? null)
-                    : null;
-
-                if (target) {
-                  router.push(`/news-detail/${resolveEntityId(target)}`);
-                }
-              }}
+              onPointClick={handleNewsClick}
             />
           </div>
-        </div>
+        </AnalyticsChartCard>
       </div>
     </section>
   );

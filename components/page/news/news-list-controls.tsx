@@ -29,12 +29,13 @@ export function NewsListControls({
   includeCrawled,
 }: NewsListControlsProps) {
   const router = useRouter();
-  const activeOption = sortOptions.find((option) => option.active) ?? sortOptions[0] ?? null;
+  const activeOption =
+    sortOptions.find((option) => option.active) ?? sortOptions[0] ?? null;
 
   return (
     <div
       data-component="NewsListControls"
-      className="flex flex-wrap items-end gap-3 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] px-3.5 py-3 shadow-xs sm:flex-nowrap"
+      className="flex flex-wrap items-end gap-3 rounded-[var(--sm-radius-lg)] border border-[var(--sm-border)] bg-[var(--sm-surface)] px-4 py-3 shadow-xs sm:flex-nowrap"
     >
       <div className="min-w-[12rem] flex-1">
         <p className="mb-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--sm-text-muted)]">
@@ -58,11 +59,16 @@ export function NewsListControls({
         />
       </div>
 
+      <div
+        aria-hidden="true"
+        className="hidden h-9 w-px self-end bg-[var(--sm-border-subtle)] sm:block"
+      />
+
       <div className="shrink-0">
         <p className="mb-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--sm-text-muted)]">
           {updatesLabel}
         </p>
-        <div className="flex h-10 items-center gap-2.5 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-3">
+        <div className="flex h-9 items-center gap-2.5 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-3 transition hover:border-[var(--sm-border-strong)]">
           <Switch
             size="small"
             checked={includeCrawled}

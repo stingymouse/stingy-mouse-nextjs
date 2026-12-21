@@ -17,6 +17,7 @@ import {
 import { useState } from "react";
 
 import { ModernChartSurface, type ModernChartOption } from "@/components/charts/modern-chart-surface";
+import { extractChartPointEntity } from "@/components/page/shared/analytics-primitives";
 import { AppButtonLink } from "@/components/page/shared/app-button-link";
 import { EmptyStateCard } from "@/components/page/shared/empty-state-card";
 import { EntityImage } from "@/components/page/shared/entity-image";
@@ -767,15 +768,7 @@ export function HomeAnalyticsSection({ data }: HomeAnalyticsSectionProps) {
             height={320}
             emptyMessage={messages.itemPulse.noData}
             onPointClick={(params) => {
-              const target =
-                typeof params === "object" &&
-                params &&
-                "data" in params &&
-                typeof params.data === "object" &&
-                params.data &&
-                "entity" in params.data
-                  ? ((params.data as { entity?: EntityRecord }).entity ?? null)
-                  : null;
+              const target = extractChartPointEntity(params);
 
               if (target) {
                 router.push(`/item-detail/${resolveEntityId(target)}`);
@@ -822,15 +815,7 @@ export function HomeAnalyticsSection({ data }: HomeAnalyticsSectionProps) {
                 : messages.trafficSplit.noSiteData
             }
             onPointClick={(params) => {
-              const target =
-                typeof params === "object" &&
-                params &&
-                "data" in params &&
-                typeof params.data === "object" &&
-                params.data &&
-                "entity" in params.data
-                  ? ((params.data as { entity?: EntityRecord }).entity ?? null)
-                  : null;
+              const target = extractChartPointEntity(params);
 
               if (!target) {
                 return;
