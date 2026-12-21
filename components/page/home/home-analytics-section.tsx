@@ -211,7 +211,7 @@ function buildPopularPieOption(
   items: EntityRecord[],
   fallbackItem: string,
 ): ModernChartOption | null {
-  // Keep link labels crisp and skip smaller slices (< 24°) so labels never overlap
+  // Keep link labels crisp and skip tiny slivers (< 12°) so labels stay readable
   const ranked = sortByCount(items).slice(0, 7);
 
   if (!ranked.length) {
@@ -223,7 +223,7 @@ function buildPopularPieOption(
     innerRadius: 0.56,
     enableArcLinkLabels: true,
     enableArcLabels: false,
-    arcLinkLabelsSkipAngle: 24,
+    arcLinkLabelsSkipAngle: 12,
     enableLegend: false,
     data: ranked.map((item, index) => ({
       id: resolveEntityId(item, `popular-item-${index}`),

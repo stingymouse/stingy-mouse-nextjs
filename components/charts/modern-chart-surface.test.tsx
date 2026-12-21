@@ -305,7 +305,7 @@ describe("ModernChartSurface", () => {
       themeMode: "light",
       enableArcLinkLabels: true,
       enableArcLabels: false,
-      arcLinkLabelsSkipAngle: 24,
+      arcLinkLabelsSkipAngle: 12,
       legend: { enabled: false },
     });
 
