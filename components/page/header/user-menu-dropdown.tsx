@@ -166,7 +166,7 @@ export function UserMenuDropdown({
         // its own checkbox for theme items while the locale keys never matched,
         // leaving the two submenus with inconsistent indicators.
       }}
-      trigger={profile ? ["click"] : ["hover"]}
+      trigger={profile ? ["hover", "click"] : ["hover"]}
       placement="bottomRight"
     >
       {profile ? (
