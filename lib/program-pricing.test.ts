@@ -4,6 +4,7 @@ import {
   computeProgramAdjustedPricing,
   extractUserSalesTax,
   formatProgramBenefitBadge,
+  formatProgramTypeLabel,
   isValidUsZipcode,
   normalizeProgramRecord,
 } from "./program-pricing";
@@ -137,5 +138,34 @@ describe("program-pricing", () => {
     expect(unjoined.joinedPrograms).toHaveLength(0);
     expect(unjoined.bestUnjoinedProgram?.pkey).toBe("p-bh");
     expect(unjoined.potentialUnjoinedSavings).toBe(87.5);
+  });
+
+  it("handles normalization edge cases, type labels, fractional badges, and null sales tax", () => {
+    expect(normalizeProgramRecord({ pkey: "p1" })).toBeNull();
+    expect(
+      normalizeProgramRecord({
+        id: "p2",
+        name: "Perks",
+        benefit_type: "unknown_type",
+        benefit_value: "bad",
+      }),
+    ).toMatchObject({
+      pkey: "p2",
+      benefit_type: "info",
+      benefit_value: null,
+    });
+    expect(
+      formatProgramBenefitBadge({ benefit_type: "percent_off", benefit_value: 2.5 }),
+    ).toBe("2.5% off");
+    expect(
+      formatProgramBenefitBadge({ benefit_type: "dollar_off", benefit_value: 12.5 }),
+    ).toBe("$12.50 off");
+    expect(
+      formatProgramBenefitBadge({ benefit_type: "info", benefit_value: null }),
+    ).toBeNull();
+    expect(formatProgramTypeLabel("credit_card")).toBe("Credit Card");
+    expect(formatProgramTypeLabel("membership")).toBe("Membership");
+    expect(formatProgramTypeLabel("other")).toBe("Program");
+    expect(extractUserSalesTax({ State_sales_tax: null })).toBeNull();
   });
 });

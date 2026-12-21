@@ -75,6 +75,7 @@ vi.mock("antd", () => ({
   ),
 }));
 
+import ProgramDetailRoute from "@/app/(app-shell)/programs/[id]/page";
 import { ProgramDetailPage } from "./program-detail-page";
 
 describe("ProgramDetailPage", () => {
@@ -156,18 +157,125 @@ describe("ProgramDetailPage", () => {
         "Removed program from your account.",
       );
     });
+
+    // Association mutation error displays toast
+    const consoleSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    fetchBackendWithAuthMock.mockRejectedValueOnce(new Error("toggle failed"));
+    fireEvent.click(
+      screen.getByRole("button", { name: /Associate with my account/i }),
+    );
+    await waitFor(() => {
+      expect(messageErrorMock).toHaveBeenCalledWith(
+        "We couldn't update your program association.",
+      );
+    });
+    consoleSpy.mockRestore();
   });
 
-  it("shows empty state when program is not found", async () => {
+  it("renders percent_off, dollar_off, and info benefit copy, fallback signup steps, and signed-out CTA via route", async () => {
     useAuthMock.mockReturnValue({ user: null, profile: null, loading: false });
-    fetchBackendWithAuthMock.mockResolvedValue({ data: null });
+    fetchBackendWithAuthMock.mockResolvedValueOnce({
+      data: {
+        pkey: "prog-5pct",
+        entity_id: "brand-1",
+        entity_type: "b",
+        name: "Brand 5% Card",
+        type: "membership",
+        benefit_type: "percent_off",
+        benefit_value: 5,
+        offering_name: "Acme",
+        active: true,
+      },
+    });
 
-    render(<ProgramDetailPage programId="missing" />);
+    const routeEl = await ProgramDetailRoute({
+      params: Promise.resolve({ id: "prog-5pct" }),
+    });
+    const { unmount } = render(routeEl);
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole("heading", { name: "Brand 5% Card" }),
+      ).toBeInTheDocument();
+    });
+    expect(screen.getByText(/automatically previews 5% off/i)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Acme" })).toHaveAttribute(
+      "href",
+      "/brand-detail/brand-1",
+    );
+    expect(
+      screen.getByRole("link", { name: /Sign in to associate/i }),
+    ).toHaveAttribute("href", "/login?redirect=%2Fprograms%2Fprog-payboo");
+    unmount();
+
+    fetchBackendWithAuthMock.mockResolvedValueOnce({
+      data: {
+        pkey: "prog-dollar",
+        entity_id: "site-1",
+        entity_type: "s",
+        name: "$15 Cash Card",
+        type: "other",
+        benefit_type: "dollar_off",
+        benefit_value: 15,
+        signup_url: "https://example.com/enroll",
+        active: true,
+      },
+    });
+    const second = render(<ProgramDetailPage programId="prog-dollar" />);
+    await waitFor(() => {
+      expect(
+        screen.getByRole("heading", { name: "$15 Cash Card" }),
+      ).toBeInTheDocument();
+    });
+    expect(screen.getByText(/automatically deducts \$15/i)).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: /Sign up for program/i }),
+    ).toHaveAttribute("href", "https://example.com/enroll");
+    second.unmount();
+
+    fetchBackendWithAuthMock.mockResolvedValueOnce({
+      data: {
+        pkey: "prog-info",
+        entity_id: "",
+        entity_type: "s",
+        name: "VIP Club",
+        type: "membership",
+        benefit_type: "info",
+        active: true,
+      },
+    });
+    render(<ProgramDetailPage programId="prog-info" />);
+    await waitFor(() => {
+      expect(
+        screen.getByRole("heading", { name: "VIP Club" }),
+      ).toBeInTheDocument();
+    });
+    expect(
+      screen.getByText(/so you never miss your perks/i),
+    ).toBeInTheDocument();
+  });
+
+  it("shows empty state when program is not found or load fails", async () => {
+    useAuthMock.mockReturnValue({ user: null, profile: null, loading: false });
+    fetchBackendWithAuthMock.mockResolvedValueOnce({ data: null });
+
+    const { unmount } = render(<ProgramDetailPage programId="missing" />);
 
     await waitFor(() => {
       expect(
         screen.getByText("We couldn't find that program."),
       ).toBeInTheDocument();
     });
+    unmount();
+
+    const consoleSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    fetchBackendWithAuthMock.mockRejectedValueOnce(new Error("offline"));
+    render(<ProgramDetailPage programId="broken" />);
+    await waitFor(() => {
+      expect(
+        screen.getByText("We couldn't find that program."),
+      ).toBeInTheDocument();
+    });
+    consoleSpy.mockRestore();
   });
 });

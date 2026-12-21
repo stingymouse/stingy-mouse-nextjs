@@ -223,4 +223,126 @@ describe("News program pricing and tags", () => {
       "/programs/prog-payboo",
     );
   });
+
+  it("handles tax-exempt joined programs, brand+site deduplication, dollar_off unjoined hints, null prices, and fetch failures", async () => {
+    const profile = {
+      pkey: "u-3",
+      zipcode: "94105",
+      State_sales_tax: {
+        pkey: "ca",
+        name: "California",
+        state_rate: 7.25,
+        average_local_rate: 1.5,
+      },
+    };
+    useAuthMock.mockReturnValue({
+      user: { uid: "u-3" },
+      profile,
+    });
+    fetchBackendWithAuthMock.mockImplementation(async (path: string, init?: RequestInit) => {
+      if (path === "/program/list") {
+        const body = typeof init?.body === "string" ? init.body : "";
+        if (body.includes('"brand"')) {
+          return {
+            data: [
+              {
+                pkey: "prog-payboo",
+                entity_id: "site-bh",
+                entity_type: "s",
+                name: "B&H Payboo",
+                type: "credit_card",
+                benefit_type: "tax_exempt",
+                active: true,
+              },
+              {
+                pkey: "prog-cash",
+                entity_id: "brand-sony",
+                entity_type: "b",
+                name: "Sony Rewards",
+                type: "membership",
+                benefit_type: "dollar_off",
+                benefit_value: 25,
+                active: true,
+              },
+              {
+                pkey: "prog-pct",
+                entity_id: "brand-sony",
+                entity_type: "b",
+                name: "Sony 10% Card",
+                type: "credit_card",
+                benefit_type: "percent_off",
+                benefit_value: 10,
+                active: true,
+              },
+            ],
+          };
+        }
+        return {
+          data: [
+            {
+              pkey: "prog-payboo",
+              entity_id: "site-bh",
+              entity_type: "s",
+              name: "B&H Payboo",
+              type: "credit_card",
+              benefit_type: "tax_exempt",
+              active: true,
+            },
+          ],
+        };
+      }
+      if (path === "/program/mine") {
+        return { data: [{ pkey: "prog-payboo" }] };
+      }
+      return { data: [] };
+    });
+
+    const { unmount } = render(
+      <Harness
+        siteId="site-bh"
+        brandId="brand-sony"
+        basePrice={400}
+        profile={profile}
+      />,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId("news-program-price-summary")).toHaveTextContent(
+        /Sales tax waived with your program/,
+      );
+    });
+    expect(
+      screen.getByTestId("unjoined-program-tag-prog-cash"),
+    ).toHaveTextContent(/save \$25/);
+    expect(
+      screen.getByTestId("unjoined-program-tag-prog-pct"),
+    ).toHaveTextContent(/save \$40/);
+    unmount();
+
+    // Null price renders nothing from NewsProgramPriceSummary
+    const emptyPricing = computeProgramAdjustedPricing({
+      basePrice: null,
+      matchingPrograms: [],
+      joinedProgramIds: new Set(),
+    });
+    const { container } = render(
+      <NewsProgramPriceSummary
+        numericPrice={null}
+        pricing={emptyPricing}
+        salesTax={null}
+      />,
+    );
+    expect(container).toBeEmptyDOMElement();
+
+    // Fetch failure is handled gracefully
+    const consoleSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    fetchBackendWithAuthMock.mockRejectedValueOnce(new Error("offline"));
+    render(
+      <Harness siteId="site-err" brandId="" basePrice={100} profile={null} />,
+    );
+    await waitFor(() => {
+      expect(consoleSpy).toHaveBeenCalled();
+    });
+    consoleSpy.mockRestore();
+  });
 });

@@ -285,4 +285,69 @@ describe("ProgramsPageClient", () => {
     });
     consoleSpy.mockRestore();
   });
+
+  it("filters programs by type and search query, and renders benefit badge, signup steps, and external signup link", async () => {
+    useAuthMock.mockReturnValue({
+      user: { uid: "u-1" },
+      profile: { pkey: "u-1" },
+      loading: false,
+    });
+    fetchBackendWithAuthMock.mockImplementation(async (path: string) => {
+      if (path === "/program/list") {
+        return {
+          data: [
+            programFixture({
+              benefit_type: "tax_exempt",
+              signup_url: "https://www.bhphotovideo.com/credit-cards",
+              signup_steps: "Apply online and choose Payboo at checkout.",
+            }),
+            programFixture({
+              pkey: "p-2",
+              name: "Warehouse Club",
+              type: "membership",
+              benefit_type: "percent_off",
+              benefit_value: 5,
+              entity_id: "brand-1",
+              entity_type: "b",
+              offering_name: "Best Buy",
+            }),
+          ],
+        };
+      }
+      if (path === "/program/mine") {
+        return { data: [] };
+      }
+      return { data: {} };
+    });
+
+    render(<ProgramsPageClient />);
+
+    await waitFor(() => {
+      expect(screen.getByText("Tax Pay Card")).toBeInTheDocument();
+      expect(screen.getByText("Warehouse Club")).toBeInTheDocument();
+    });
+
+    expect(screen.getByText("Saves sales tax")).toBeInTheDocument();
+    expect(screen.getByText("5% off")).toBeInTheDocument();
+    expect(
+      screen.getByText("Apply online and choose Payboo at checkout."),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Sign up" })).toHaveAttribute(
+      "href",
+      "https://www.bhphotovideo.com/credit-cards",
+    );
+
+    // Filter by Membership type
+    fireEvent.click(screen.getByRole("button", { name: "Membership" }));
+    expect(screen.queryByText("Tax Pay Card")).not.toBeInTheDocument();
+    expect(screen.getByText("Warehouse Club")).toBeInTheDocument();
+
+    // Reset to All types and filter by search query
+    fireEvent.click(screen.getByRole("button", { name: "All types" }));
+    fireEvent.change(screen.getByLabelText("Search programs or stores"), {
+      target: { value: "payboo" },
+    });
+    expect(screen.getByText("Tax Pay Card")).toBeInTheDocument();
+    expect(screen.queryByText("Warehouse Club")).not.toBeInTheDocument();
+  });
 });
