@@ -314,15 +314,20 @@
     background: var(--sm-surface-subtle);
   }
 
-  .sm-btn-primary {
+  .sm-btn-primary,
+  a.sm-btn-primary,
+  a.sm-btn-primary:visited {
     border: 1px solid var(--sm-primary);
     background: var(--sm-primary-gradient);
     color: var(--sm-primary-contrast);
   }
 
-  .sm-btn-primary:hover {
+  .sm-btn-primary:hover,
+  a.sm-btn-primary:hover,
+  a.sm-btn-primary:focus-visible {
     border-color: var(--sm-primary-hover);
     background: var(--sm-primary-gradient-hover);
+    color: var(--sm-primary-contrast);
   }
 
   .sm-hero {

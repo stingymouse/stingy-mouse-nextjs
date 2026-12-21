@@ -5,6 +5,7 @@ import { useLocaleOrDefault } from "@/components/providers/locale-provider";
 import { getAppMessages } from "@/i18n/get-app-messages";
 import {
   Alert,
+  App,
   Button,
   Input,
   Modal,
@@ -12,7 +13,6 @@ import {
   Space,
   Spin,
   Tree,
-  message,
 } from "antd";
 import type { DataNode } from "antd/es/tree";
 import { useAuth } from "@/components/providers/auth-provider";
@@ -67,6 +67,7 @@ export function TaxonomyManager({
   embedded = false,
 }: TaxonomyManagerProps) {
   const auth = useAuth();
+  const { message } = App.useApp();
   const canManage = canModerateEntities(auth.profile ?? {});
 
   const [records, setRecords] = React.useState<EntityRecord[]>([]);
@@ -268,7 +269,7 @@ export function TaxonomyManager({
     } finally {
       setSaving(false);
     }
-  }, [editor, isFamily, load, messages.brandRequired, messages.created, messages.nameRequired, messages.saveFailed, messages.saved]);
+  }, [editor, isFamily, load, message, messages.brandRequired, messages.created, messages.nameRequired, messages.saveFailed, messages.saved]);
 
   const handleDelete = React.useCallback(
     async (node: TaxonomyTreeNode) => {
@@ -288,7 +289,7 @@ export function TaxonomyManager({
         setActionError(getBackendErrorMessage(error, messages.deleteFailed));
       }
     },
-    [isFamily, load, messages.deleted, messages.deleteFailed],
+    [isFamily, load, message, messages.deleted, messages.deleteFailed],
   );
 
   const parentLabel = React.useMemo(() => {

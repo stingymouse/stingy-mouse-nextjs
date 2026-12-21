@@ -36,6 +36,14 @@ vi.mock("@/lib/auth-backend-client", () => ({
 }));
 
 vi.mock("antd", () => ({
+  App: {
+    useApp: () => ({
+      message: {
+        success: messageSuccessMock,
+        error: messageErrorMock,
+      },
+    }),
+  },
   Button: ({
     children,
     onClick,

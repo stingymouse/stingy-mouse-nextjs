@@ -265,6 +265,7 @@ vi.mock("antd", () => {
 
   return {
     Alert,
+    App: { useApp: () => ({ message: { success: messageSuccessMock } }) },
     Button,
     Form,
     Input,

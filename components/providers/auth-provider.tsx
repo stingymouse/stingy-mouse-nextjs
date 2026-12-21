@@ -1,6 +1,6 @@
 "use client";
 
-import { message } from "antd";
+import { App } from "antd";
 import {
   FacebookAuthProvider,
   GithubAuthProvider,
@@ -90,6 +90,11 @@ function createEmailNotVerifiedError() {
 }
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
+  const { message } = App.useApp();
+  const messageRef = React.useRef(message);
+  React.useEffect(() => {
+    messageRef.current = message;
+  }, [message]);
   const configured = isFirebaseConfigured();
   const [user, setUser] = React.useState<AuthUser | null>(null);
   const [profile, setProfile] = React.useState<AuthProfile>(null);
@@ -155,7 +160,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (epoch !== authStateEpochRef.current) {
           return;
         }
-        message.warning(
+        messageRef.current.warning(
           "We couldn't reach your StingyMouse profile right now. Your session is still active — try refreshing in a moment.",
         );
         setProfile(null);

@@ -37,9 +37,13 @@ vi.mock("@/components/providers/auth-provider", () => ({
 // teardown (ReferenceError: window is not defined in CI coverage runs).
 vi.mock("antd", async () => {
   const actual = await vi.importActual<typeof import("antd")>("antd");
+  const mockMessage = { ...actual.message, success: vi.fn(), error: vi.fn() };
   return {
     ...actual,
-    message: { ...actual.message, success: vi.fn(), error: vi.fn() },
+    App: {
+      useApp: () => ({ message: mockMessage }),
+    },
+    message: mockMessage,
   };
 });
 
