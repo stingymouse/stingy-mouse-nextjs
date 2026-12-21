@@ -119,7 +119,7 @@ export function VerifyEmailPageClient() {
       </div>
 
       <div className="border border-[#d9eeee] bg-[linear-gradient(135deg,#e9fbfb,#f8ffff)] p-8 shadow-[0_20px_50px_rgba(15,23,42,0.07)]">
-        <p className="text-xs font-semibold uppercase tracking-[0.24em] text-[#007c83]">
+        <p className="text-xs font-semibold uppercase tracking-[0.24em] text-[var(--sm-link)]">
           {messages.eyebrow}
         </p>
         <h2 className="mt-3 text-3xl font-semibold text-slate-900">

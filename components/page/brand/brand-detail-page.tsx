@@ -96,7 +96,7 @@ export function BrandDetailPage({
     <section className="relative">
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[44rem] bg-[radial-gradient(circle_at_top_left,rgba(0,179,179,0.18),transparent_34%),radial-gradient(circle_at_top_right,rgba(0,179,179,0.10),transparent_28%),linear-gradient(180deg,#f7ffff_0%,#eefcfc_42%,#f8fefe_100%)]"
+        className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[44rem] bg-[radial-gradient(circle_at_top_left,rgba(108,214,182,0.22),transparent_36%),radial-gradient(circle_at_top_right,rgba(77,174,175,0.14),transparent_30%),linear-gradient(180deg,#f2fcf8_0%,#e4f8f0_42%,#f5fcf9_100%)]"
       />
       {!isPublished ? (
         <div className="pointer-events-none absolute inset-0 z-20 overflow-hidden">
@@ -169,7 +169,7 @@ export function BrandDetailPage({
                             href={href}
                             target="_blank"
                             rel="noreferrer"
-                            className="transition hover:text-[#00a3a8]"
+                            className="transition hover:text-[var(--sm-link)]"
                           >
                             {title}
                           </a>

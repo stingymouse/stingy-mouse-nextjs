@@ -209,7 +209,7 @@ export function WatchItemManagementPanel({
                 {latestNews ? (
                   <div className="mt-4 space-y-2 text-sm text-slate-700">
                     {latestNewsTotal !== null ? (
-                      <p className="text-lg font-semibold text-[#007c83]">
+                      <p className="text-lg font-semibold text-[var(--sm-link)]">
                         {formatPrice(latestNewsTotal) ?? latestNewsTotal.toString()}
                       </p>
                     ) : null}
@@ -218,7 +218,7 @@ export function WatchItemManagementPanel({
                         <span className="font-medium text-slate-900">{watchListMessages.from}: </span>
                         <Link
                           href={`/site-detail/${encodeURIComponent(resolveEntityId(latestNewsSite, ""))}`}
-                          className="text-[#007c83] hover:text-[#0a3940]"
+                          className="text-[var(--sm-link)] hover:text-[var(--sm-link-hover)]"
                         >
                           {resolveEntityTitle(latestNewsSite, watchListMessages.from)}
                         </Link>
@@ -244,7 +244,7 @@ export function WatchItemManagementPanel({
                       <span className="font-medium text-slate-900">{watchListMessages.brand}: </span>
                       <Link
                         href={`/brand-detail/${encodeURIComponent(resolveEntityId(overviewBrand, ""))}`}
-                        className="text-[#007c83] hover:text-[#0a3940]"
+                        className="text-[var(--sm-link)] hover:text-[var(--sm-link-hover)]"
                       >
                         {resolveEntityTitle(overviewBrand, watchListMessages.brand)}
                       </Link>
@@ -255,7 +255,7 @@ export function WatchItemManagementPanel({
                       <span className="font-medium text-slate-900">{watchListMessages.family}: </span>
                       <Link
                         href={`/brand-detail/${encodeURIComponent(resolveEntityId(overviewBrand, ""))}/family/${encodeURIComponent(resolveEntityId(overviewFamily, ""))}`}
-                        className="text-[#007c83] hover:text-[#0a3940]"
+                        className="text-[var(--sm-link)] hover:text-[var(--sm-link-hover)]"
                       >
                         {resolveEntityTitle(overviewFamily, watchListMessages.family)}
                       </Link>
