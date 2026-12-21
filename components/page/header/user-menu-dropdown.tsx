@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Dropdown, type MenuProps } from "antd";
 import { CheckOutlined, UserOutlined } from "@ant-design/icons";
@@ -14,7 +15,6 @@ type UserMenuDropdownMessages = {
   openAdmin: string;
   logOut: string;
   openLogin: string;
-  login: string;
   themeLabel: string;
   languageLabel: string;
 };
@@ -46,9 +46,11 @@ type UserMenuDropdownProps = {
 
 /**
  * Profile control in the top-right of the header. One dropdown serves every
- * visitor: signed-out users get Login, everyone gets the Theme and Language
- * submenus (they used to be standalone header buttons), and signed-in users
- * additionally get User Panel, Admin (moderators/admins only), and Log out.
+ * visitor: signed-out users get Theme and Language submenus (their icon is a
+ * link that navigates straight to the login page on click, with the dropdown
+ * appearing on hover), and signed-in users additionally get User Panel, Admin
+ * (moderators/admins only), and Log out. There is no Login menu item — for
+ * guests the icon itself is the login entry point.
  */
 export function UserMenuDropdown({
   profile,
@@ -73,7 +75,7 @@ export function UserMenuDropdown({
           : []),
         { type: "divider" as const },
       ]
-    : [{ key: "login", label: messages.login }];
+    : [];
 
   // Both submenus mark the active option through this explicit treatment so
   // theme and language always show exactly one consistent indicator.
@@ -125,14 +127,34 @@ export function UserMenuDropdown({
       router.push("/admin-panel");
     } else if (key === "logout") {
       router.push("/logout");
-    } else if (key === "login") {
-      router.push(loginHref);
     } else if (key.startsWith("theme:")) {
       onThemeChange(key.slice("theme:".length) as ThemeOption["key"]);
     } else if (key.startsWith("locale:")) {
       onLocaleChange(key.slice("locale:".length));
     }
   };
+
+  // Shared trigger styling for both the signed-in button and the guest link.
+  const triggerClassName = profileIcon
+    ? "h-9 w-9 shrink-0 cursor-pointer overflow-hidden rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] p-0 transition hover:border-[var(--sm-border-strong)]"
+    : "inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] text-[var(--sm-text-secondary)] transition hover:border-[var(--sm-border-strong)] hover:bg-[var(--sm-surface-subtle)] hover:text-[var(--sm-text)]";
+
+  const renderTriggerContent = () =>
+    profileIcon ? (
+      <span className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-[var(--sm-radius-sm)]">
+        <EntityImage
+          src={profileIcon}
+          alt={profileName ?? "Profile image"}
+          width={32}
+          height={32}
+          unoptimized
+          className="h-full w-full object-cover"
+          fallback={<UserOutlined aria-hidden="true" className="text-[12px]" />}
+        />
+      </span>
+    ) : (
+      <UserOutlined aria-hidden="true" className="text-[12px]" />
+    );
 
   return (
     <Dropdown
@@ -144,34 +166,38 @@ export function UserMenuDropdown({
         // its own checkbox for theme items while the locale keys never matched,
         // leaving the two submenus with inconsistent indicators.
       }}
-      trigger={["click"]}
+      trigger={profile ? ["click"] : ["hover"]}
       placement="bottomRight"
     >
-      <button
-        type="button"
-        aria-label={profile ? messages.openUserSettings : messages.openLogin}
-        className={
-          profileIcon
-            ? "h-9 w-9 shrink-0 cursor-pointer overflow-hidden rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] p-0 transition hover:border-[var(--sm-border-strong)]"
-            : "inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] text-[var(--sm-text-secondary)] transition hover:border-[var(--sm-border-strong)] hover:bg-[var(--sm-surface-subtle)] hover:text-[var(--sm-text)]"
-        }
-      >
-        {profileIcon ? (
-          <span className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-[var(--sm-radius-sm)]">
-            <EntityImage
-              src={profileIcon}
-              alt={profileName ?? "Profile image"}
-              width={32}
-              height={32}
-              unoptimized
-              className="h-full w-full object-cover"
-              fallback={<UserOutlined aria-hidden="true" className="text-[12px]" />}
-            />
-          </span>
-        ) : (
-          <UserOutlined aria-hidden="true" className="text-[12px]" />
-        )}
-      </button>
+      {profile ? (
+        <button
+          type="button"
+          aria-label={messages.openUserSettings}
+          className={cn(
+            triggerClassName,
+            profileIcon
+              ? undefined
+              : "inline-flex items-center justify-center",
+          )}
+        >
+          {renderTriggerContent()}
+        </button>
+      ) : (
+        // Guest: the icon itself is the login entry point — clicking navigates
+        // to the login page; the dropdown only appears on hover.
+        <Link
+          href={loginHref}
+          aria-label={messages.openLogin}
+          className={cn(
+            triggerClassName,
+            profileIcon
+              ? undefined
+              : "inline-flex items-center justify-center",
+          )}
+        >
+          {renderTriggerContent()}
+        </Link>
+      )}
     </Dropdown>
   );
 }
