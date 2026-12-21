@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
+import localFont from "next/font/local";
+import { JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { AntdRegistry } from "@ant-design/nextjs-registry";
 import GlobalHeader from "@/components/page/header";
@@ -17,11 +18,20 @@ import { getRequestLocale } from "@/i18n/get-request-locale";
 import { getRequestTheme } from "@/lib/get-request-theme";
 import { THEME_INIT_SCRIPT } from "@/lib/theme-tokens";
 
-const plusJakartaSans = Plus_Jakarta_Sans({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800"],
+// Roboto is vendored in the repo (app/fonts/roboto) and served via
+// next/font/local — no Google Fonts network access for the app font, and the
+// single variable woff2 covers every weight from 400 to 800.
+const roboto = localFont({
+  src: [
+    {
+      path: "./fonts/roboto/roboto-latin-variable.woff2",
+      weight: "400 800",
+      style: "normal",
+    },
+  ],
   variable: "--font-sans",
   display: "swap",
+  fallback: ["system-ui", "-apple-system", "Segoe UI", "sans-serif"],
 });
 
 const jetBrainsMono = JetBrains_Mono({
@@ -73,7 +83,7 @@ export default async function RootLayout({
       data-theme={initialResolved}
       data-theme-pref={preference}
       className={[
-        plusJakartaSans.variable,
+        roboto.variable,
         jetBrainsMono.variable,
         initialResolved === "dark" ? "dark" : "",
       ]
