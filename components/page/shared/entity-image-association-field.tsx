@@ -146,6 +146,7 @@ export function EntityImageAssociationField({
               value={externalUrl}
               disabled={disabled}
               placeholder={externalUrlPlaceholder}
+              aria-label={externalUrlPlaceholder}
               className="flex-1"
               onChange={(event) => setExternalUrl(event.target.value)}
               onPressEnter={(event) => {

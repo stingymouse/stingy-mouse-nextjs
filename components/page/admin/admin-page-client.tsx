@@ -1407,6 +1407,7 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
             <Select
               value={requestFilter}
               onChange={setRequestFilter}
+              aria-label="Filter requests"
               options={[
                 { value: "all", label: "All" },
                 { value: "incomplete", label: "Incomplete" },
@@ -1472,6 +1473,7 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
                         }))
                       }
                       placeholder="Reviewer comment"
+                      aria-label="Reviewer comment"
                     />
                     <div className="flex justify-end">
                       <Button

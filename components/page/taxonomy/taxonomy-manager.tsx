@@ -336,6 +336,7 @@ export function TaxonomyManager({
         >
           <Input.Search
             placeholder={isFamily ? "Search families" : "Search categories"}
+            aria-label={isFamily ? "Search families" : "Search categories"}
             allowClear
             value={searchValue}
             onChange={(event) => setSearchValue(event.target.value)}

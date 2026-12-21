@@ -422,6 +422,7 @@ function EntityDiscussionComposer({
                 void onExperienceCommit?.(values);
               }}
               placeholder={entityDetail.reviewComposer.experiencePlaceholder}
+              aria-label={entityDetail.reviewComposer.experiencePlaceholder}
               className="w-full"
               disabled={submitting}
               options={experienceOptions
@@ -447,6 +448,7 @@ function EntityDiscussionComposer({
               value={textValue}
               onValueChange={onTextChange}
               placeholder={textPlaceholder}
+              aria-label={textPlaceholder}
               maxLength={textMaxLength}
               showCount={textMaxLength !== undefined}
               className="[&_textarea]:!rounded-[var(--sm-radius-md)]"

@@ -1314,6 +1314,7 @@ export function SettingsPageClient({
                     }
                   }}
                   placeholder={profileFormMessages.namePlaceholder}
+                  aria-label={profileFormMessages.namePlaceholder}
                 />
                 {nameChanged ? (
                   <>
@@ -1379,6 +1380,7 @@ export function SettingsPageClient({
                 }}
                 allowClear
                 placeholder={profileFormMessages.occupationPlaceholder}
+                aria-label={profileFormMessages.occupationPlaceholder}
                 className="w-full"
                 style={{ minHeight: "42px" }}
               />
@@ -1476,6 +1478,7 @@ export function SettingsPageClient({
                 }}
                 allowClear
                 placeholder={profileFormMessages.selectState}
+                aria-label={profileFormMessages.selectState}
                 className="w-full"
                 style={{ minHeight: "42px" }}
               />
@@ -1744,6 +1747,7 @@ export function SettingsPageClient({
           value={deleteReason}
           onChange={setDeleteReason}
           placeholder={deleteAccountModalMessages.placeholder}
+          aria-label={deleteAccountModalMessages.placeholder}
           style={{ width: '100%' }}
           options={[
             { value: "no longer using stingymouse", label: deleteAccountModalMessages.noLongerUsing },
