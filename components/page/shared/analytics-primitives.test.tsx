@@ -10,9 +10,39 @@ import {
 } from "./analytics-primitives";
 
 describe("extractChartPointEntity", () => {
-  it("extracts nested entity records from chart click payloads", () => {
+  it("extracts nested entity records from direct and modern-charts click payloads", () => {
     const entity = { pkey: "news-1", title: "Sample" };
     expect(extractChartPointEntity({ data: { entity } })).toEqual(entity);
+    expect(
+      extractChartPointEntity({
+        type: "click",
+        target: "pieSlice",
+        category: "item",
+        data: {
+          id: "brand-1",
+          label: "Apple",
+          value: 42,
+          datum: { id: "brand-1", label: "Apple", value: 42, entity },
+        },
+      }),
+    ).toEqual(entity);
+    expect(
+      extractChartPointEntity({
+        type: "click",
+        target: "label",
+        category: "label",
+        data: {
+          id: "brand-1",
+          labelType: "arc-link",
+          datum: { id: "brand-1", entity },
+        },
+      }),
+    ).toEqual(entity);
+    expect(
+      extractChartPointEntity({
+        data: { raw: { entity } },
+      }),
+    ).toEqual(entity);
   });
 
   it("returns null for malformed or missing payloads", () => {
@@ -22,6 +52,8 @@ describe("extractChartPointEntity", () => {
     expect(extractChartPointEntity({ data: null })).toBeNull();
     expect(extractChartPointEntity({ data: {} })).toBeNull();
     expect(extractChartPointEntity({ data: { entity: "not-an-object" } })).toBeNull();
+    expect(extractChartPointEntity({ data: { datum: null } })).toBeNull();
+    expect(extractChartPointEntity({ data: { datum: { entity: "bad" } } })).toBeNull();
   });
 });
 

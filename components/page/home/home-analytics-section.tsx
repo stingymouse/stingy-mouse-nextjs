@@ -828,15 +828,16 @@ export function HomeAnalyticsSection({
               }
               onPointClick={(params) => {
                 const target = extractChartPointEntity(params);
+                const entityId = target ? resolveEntityId(target, "") : "";
 
-                if (!target) {
+                if (!entityId) {
                   return;
                 }
 
                 router.push(
                   entityTab === "brands"
-                    ? `/brand-detail/${resolveEntityId(target)}`
-                    : `/site-detail/${resolveEntityId(target)}`,
+                    ? `/brand-detail/${encodeURIComponent(entityId)}`
+                    : `/site-detail/${encodeURIComponent(entityId)}`,
                 );
               }}
             />
