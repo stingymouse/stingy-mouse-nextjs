@@ -5,7 +5,6 @@ import { Checkbox, Form, Input, Select } from "antd";
 
 import { EmojiTextArea } from "@/components/page/shared/emoji-text-area";
 import { EntityImageAssociationField } from "@/components/page/shared/entity-image-association-field";
-import { MarkdownEditorPreview } from "@/components/page/shared/markdown-content";
 import { MouseRatingInput } from "@/components/page/shared/mouse-rating-input";
 import { SaveEditorSection } from "@/components/page/shared/save-editor-chrome";
 import { useAuth } from "@/components/providers/auth-provider";
@@ -97,7 +96,6 @@ type NewsExtrasSectionProps = {
   descriptionLabel: string;
   descriptionRequired: string;
   descriptionPlaceholder: string;
-  descriptionPreview: string | undefined;
   imagesLabel: string;
   uploadHint: string;
   uploadButton: string;
@@ -481,7 +479,6 @@ export function NewsExtrasSection({
   descriptionLabel,
   descriptionRequired,
   descriptionPlaceholder,
-  descriptionPreview,
   imagesLabel,
   uploadHint,
   uploadButton,
@@ -513,20 +510,14 @@ export function NewsExtrasSection({
       </div>
 
       <div className="md:col-span-2">
-        <MarkdownEditorPreview
-          preview={descriptionPreview}
-          previewClassName="p-4"
-          editor={
-            <Form.Item
-              name="description"
-              label={descriptionLabel}
-              rules={[{ required: true, message: descriptionRequired }]}
-              className="!mb-0"
-            >
-              <EmojiTextArea rows={6} placeholder={descriptionPlaceholder} />
-            </Form.Item>
-          }
-        />
+        <Form.Item
+          name="description"
+          label={descriptionLabel}
+          rules={[{ required: true, message: descriptionRequired }]}
+          className="!mb-0"
+        >
+          <EmojiTextArea rows={6} placeholder={descriptionPlaceholder} />
+        </Form.Item>
       </div>
 
       <div className="md:col-span-2">

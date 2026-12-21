@@ -368,7 +368,6 @@ export function ItemSavePageClient({
   const canManageItems = canModerateEntities(auth.profile);
   const requestMode = submissionMode === "request" && !canManageItems;
   const currentRating = Form.useWatch("rating", form);
-  const descriptionPreview = Form.useWatch("description", form);
 
   const familyTree = React.useMemo(() => buildFamilyTree(familyOptions), [familyOptions]);
 
@@ -898,7 +897,6 @@ export function ItemSavePageClient({
                   descriptionPlaceholder={messages.fields.descriptionPlaceholder}
                   descriptionRequired={messages.validation.descriptionRequired}
                   currentRating={currentRating}
-                  descriptionPreview={descriptionPreview}
                   formDisabled={formDisabled}
                   isEditing={isEditing}
                   barcodeTypes={BARCODE_TYPES}

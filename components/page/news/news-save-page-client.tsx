@@ -370,7 +370,6 @@ export function NewsSavePageClient({
   const timed = Form.useWatch("timed", form);
   const incentiveAmount = Form.useWatch("incentive_amount", form);
   const currentRating = Form.useWatch("rating", form);
-  const descriptionPreview = Form.useWatch("description", form);
 
   const searchTimersRef = React.useRef<Record<"site" | "item" | "event", number | null>>({
     site: null,
@@ -1085,7 +1084,6 @@ export function NewsSavePageClient({
               descriptionLabel={messages.fields.descriptionLabel}
               descriptionRequired={messages.validation.descriptionRequired}
               descriptionPlaceholder={messages.fields.descriptionPlaceholder}
-              descriptionPreview={descriptionPreview}
               imagesLabel={messages.fields.imagesLabel}
               uploadHint={messages.uploadHint}
               uploadButton={messages.uploadButton}

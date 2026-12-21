@@ -20,7 +20,6 @@ import {
 
 import { EmojiTextArea } from "@/components/page/shared/emoji-text-area";
 import { EntityImageAssociationField } from "@/components/page/shared/entity-image-association-field";
-import { MarkdownEditorPreview } from "@/components/page/shared/markdown-content";
 import { MouseRatingInput } from "@/components/page/shared/mouse-rating-input";
 import { SaveEditorSection } from "@/components/page/shared/save-editor-chrome";
 import { isHttpUrl } from "@/lib/entity-image-files";
@@ -73,7 +72,6 @@ type ItemBasicsSectionProps = {
   descriptionPlaceholder: string;
   descriptionRequired: string;
   currentRating: number | undefined;
-  descriptionPreview: string | undefined;
   formDisabled: boolean;
   isEditing: boolean;
   barcodeTypes: readonly string[];
@@ -142,7 +140,6 @@ export function ItemBasicsSection({
   descriptionPlaceholder,
   descriptionRequired,
   currentRating,
-  descriptionPreview,
   formDisabled,
   isEditing,
   barcodeTypes,
@@ -225,19 +222,14 @@ export function ItemBasicsSection({
       </div>
 
       <div className="md:col-span-2">
-        <MarkdownEditorPreview
-          preview={descriptionPreview}
-          editor={
-            <Form.Item
-              name="description"
-              label={descriptionLabel}
-              rules={[{ required: true, message: descriptionRequired }]}
-              className="!mb-0"
-            >
-              <EmojiTextArea rows={10} placeholder={descriptionPlaceholder} />
-            </Form.Item>
-          }
-        />
+        <Form.Item
+          name="description"
+          label={descriptionLabel}
+          rules={[{ required: true, message: descriptionRequired }]}
+          className="!mb-0"
+        >
+          <EmojiTextArea rows={10} placeholder={descriptionPlaceholder} />
+        </Form.Item>
       </div>
     </SaveEditorSection>
   );

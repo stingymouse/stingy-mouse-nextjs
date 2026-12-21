@@ -4,7 +4,6 @@ import Link from "next/link";
 import { App as AntdApp, Button, Form, Input, Select, Table } from "antd";
 import React from "react";
 
-import { MarkdownEditorPreview } from "@/components/page/shared/markdown-content";
 import { PageIntro } from "@/components/page/shared/page-intro";
 import {
   SaveEditorErrorAlert,
@@ -60,7 +59,6 @@ export function RequestPageClient({
   const [brandOptions, setBrandOptions] = React.useState<LookupOption[]>([]);
   const [brandSearchLoading, setBrandSearchLoading] = React.useState(false);
   const requestType = Form.useWatch("type", form);
-  const descriptionPreview = Form.useWatch("description", form);
   const brandSearchTimerRef = React.useRef<number | null>(null);
 
   const selectedType = React.useMemo(() => {
@@ -297,22 +295,17 @@ export function RequestPageClient({
               </Form.Item>
             ) : null}
 
-            <MarkdownEditorPreview
-              preview={descriptionPreview}
-              editor={
-                <Form.Item
-                  name="description"
-                  label={messages.descriptionLabel}
-                  rules={[{ required: true, message: messages.descriptionRequired }]}
-                  className="!mb-0"
-                >
-                  <Input.TextArea
-                    rows={8}
-                    placeholder={messages.descriptionPlaceholder}
-                  />
-                </Form.Item>
-              }
-            />
+            <Form.Item
+              name="description"
+              label={messages.descriptionLabel}
+              rules={[{ required: true, message: messages.descriptionRequired }]}
+              className="!mb-0"
+            >
+              <Input.TextArea
+                rows={8}
+                placeholder={messages.descriptionPlaceholder}
+              />
+            </Form.Item>
 
             <div className="flex justify-end border-t border-[var(--sm-border-subtle)] pt-5">
               <Button

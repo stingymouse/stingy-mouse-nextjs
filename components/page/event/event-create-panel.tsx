@@ -7,9 +7,6 @@ import React from "react";
 import { buildCurrentPageLink } from "@/components/page/request/request-page-client.helpers";
 import { AppButtonLink } from "@/components/page/shared/app-button-link";
 import { EntityImageAssociationField } from "@/components/page/shared/entity-image-association-field";
-import {
-  MarkdownEditorPreview,
-} from "@/components/page/shared/markdown-content";
 import { PageIntro } from "@/components/page/shared/page-intro";
 import {
   SaveEditorErrorAlert,
@@ -335,7 +332,6 @@ export function EventCreatePanel({
   const [recentDealOptions, setRecentDealOptions] = React.useState<DealOption[]>([]);
   const [linkedDealOptions, setLinkedDealOptions] = React.useState<DealOption[]>([]);
   const [dealsLoading, setDealsLoading] = React.useState(false);
-  const descriptionPreview = Form.useWatch("description", form);
   const allDay = Form.useWatch("allday", form);
   const startTime = Form.useWatch("start_time", form);
   const endTime = Form.useWatch("end_time", form);
@@ -834,22 +830,17 @@ export function EventCreatePanel({
               </SaveEditorSection>
 
               <SaveEditorSection step="03" title="Description & media" gridClassName="grid gap-5">
-                <MarkdownEditorPreview
-                  preview={descriptionPreview}
-                  editor={
-                    <Form.Item
-                      name="description"
-                      label="Description"
-                      rules={[{ required: true, message: "Description is required." }]}
-                      className="!mb-0"
-                    >
-                      <Input.TextArea
-                        rows={6}
-                        placeholder="Write the event details in Markdown."
-                      />
-                    </Form.Item>
-                  }
-                />
+                <Form.Item
+                  name="description"
+                  label="Description"
+                  rules={[{ required: true, message: "Description is required." }]}
+                  className="!mb-0"
+                >
+                  <Input.TextArea
+                    rows={6}
+                    placeholder="Write the event details in Markdown."
+                  />
+                </Form.Item>
 
                 <EntityImageAssociationField
                   label="Event images"

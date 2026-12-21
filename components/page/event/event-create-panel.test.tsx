@@ -466,21 +466,6 @@ vi.mock("@/components/page/shared/page-intro", () => ({
   ),
 }));
 
-vi.mock("@/components/page/shared/markdown-content", () => ({
-  MarkdownEditorPreview: ({
-    editor,
-    preview,
-  }: {
-    editor: React.ReactNode;
-    preview?: string;
-  }) => (
-    <div>
-      {editor}
-      <div data-testid="markdown-preview">{preview ?? ""}</div>
-    </div>
-  ),
-}));
-
 vi.mock("@/components/page/shared/entity-image-association-field", () => ({
   EntityImageAssociationField: ({
     fileList,
@@ -671,7 +656,7 @@ describe("EventCreatePanel", () => {
     });
     fireEvent.click(screen.getByTestId("add-mock-image"));
     expect(screen.getByTestId("image-count")).toHaveTextContent("1");
-    expect(screen.getByTestId("markdown-preview")).toHaveTextContent("**Big savings**");
+    expect(screen.queryByTestId("markdown-preview")).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Create event" }));
 
