@@ -25,7 +25,7 @@ export function WatchlistSignIn({
       <p className="text-sm text-slate-600">{prompt}</p>
       <Link
         href="/login"
-        className="mt-3 inline-block text-sm font-medium text-[var(--sm-link)] hover:underline"
+        className="mt-3 inline-block text-sm font-medium text-[#007c83] hover:underline"
       >
         {openLogin}
       </Link>
@@ -159,7 +159,7 @@ export function WatchNewsSection({
         {latestNews ? (
           <Link
             href={`/news-detail/${encodeURIComponent(latestNews.pkey)}`}
-            className="max-w-[60%] truncate text-sm text-[var(--sm-link)] hover:underline"
+            className="max-w-[60%] truncate text-sm text-[#007c83] hover:underline"
           >
             {latestUpdateText}: {latestNews.title}
           </Link>
@@ -189,7 +189,7 @@ export function WatchNewsSection({
                   <td className="max-w-[24rem] truncate py-2 pr-3">
                     <Link
                       href={`/news-detail/${encodeURIComponent(entry.pkey)}`}
-                      className="text-[var(--sm-link)] hover:underline"
+                      className="text-[#007c83] hover:underline"
                     >
                       {entry.title}
                     </Link>

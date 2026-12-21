@@ -30,7 +30,7 @@ export default async function AboutUsPage() {
         </div>
 
         <div className="sm-card flex overflow-hidden p-3">
-          <div className="relative flex min-h-[16rem] w-full items-center justify-center overflow-hidden rounded-[var(--sm-radius-md)] bg-gradient-to-br from-[var(--sm-brand-150)] via-[var(--sm-brand-100)] to-[var(--sm-brand-200)]">
+          <div className="relative flex min-h-[16rem] w-full items-center justify-center overflow-hidden rounded-[var(--sm-radius-md)] bg-[#b2dcd8]">
             <Image
               src="/static-pages/images/about1.jpg"
               alt={messages.imageAlt}

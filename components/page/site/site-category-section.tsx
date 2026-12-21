@@ -33,8 +33,8 @@ function renderCategoryLinks(
             "block border px-4 py-3 text-sm font-medium transition",
             depth > 0 ? "ml-4" : "",
             active
-              ? "sm-btn-primary"
-              : "border-[var(--sm-border)] bg-[var(--sm-surface)] text-[var(--sm-text-secondary)] hover:border-[var(--sm-border-strong)] hover:text-[var(--sm-text)]",
+              ? "border-[#00b3b3] bg-[#00b3b3] text-white"
+              : "border-slate-200 bg-white text-slate-700 hover:border-[#9adede] hover:text-slate-900",
           ].join(" ")}
         >
           {resolveEntityTitle(node, "Category")}
@@ -70,8 +70,8 @@ export function SiteCategorySection({
               className={[
                 "block border px-4 py-3 text-sm font-medium transition",
                 !selectedId
-                  ? "sm-btn-primary"
-                  : "border-[var(--sm-border)] bg-[var(--sm-surface)] text-[var(--sm-text-secondary)] hover:border-[var(--sm-border-strong)] hover:text-[var(--sm-text)]",
+                  ? "border-[#00b3b3] bg-[#00b3b3] text-white"
+                  : "border-slate-200 bg-white text-slate-700 hover:border-[#9adede] hover:text-slate-900",
               ].join(" ")}
             >
               All categories
@@ -107,15 +107,15 @@ export function SiteCategorySection({
                   <Link
                     key={id}
                     href={`/item-detail/${encodeURIComponent(id)}`}
-                    className="sm-card group overflow-hidden transition hover:-translate-y-1 hover:border-[var(--sm-border-strong)] hover:shadow-[var(--sm-shadow-hover)]"
+                    className="group overflow-hidden border border-slate-200 bg-[linear-gradient(180deg,#ffffff,#fbffff)] transition hover:-translate-y-1 hover:border-[#b1e7e7] hover:shadow-[0_18px_45px_rgba(0,179,179,0.12)]"
                   >
-                    <div className="flex aspect-[1.15/1] items-center justify-center bg-gradient-to-br from-[var(--sm-brand-100)] to-[var(--sm-brand-50)] p-6">
+                    <div className="flex aspect-[1.15/1] items-center justify-center bg-[linear-gradient(135deg,#d8f5f5,#f5fbfb)] p-6">
                       <EntityImage
                         src={image}
                         alt={title}
                         className="max-h-full max-w-full object-contain transition duration-500 group-hover:scale-105"
                         fallback={
-                          <EntityImagePlaceholder className="text-xs font-semibold uppercase tracking-[0.25em] text-[var(--sm-link)]" />
+                          <EntityImagePlaceholder className="text-xs font-semibold uppercase tracking-[0.25em] text-[#007c83]" />
                         }
                       />
                     </div>

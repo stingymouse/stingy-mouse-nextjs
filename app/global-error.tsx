@@ -38,20 +38,19 @@ export default function GlobalError({ error, retry, reset }: GlobalErrorProps) {
           padding: "24px",
           fontFamily:
             'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
-          background:
-            "radial-gradient(circle at 12% 0%, rgba(108, 214, 182, 0.24), transparent 40%), linear-gradient(135deg, #f2fcf8 0%, #dcf7ec 100%)",
-          color: "#0b231e",
+          backgroundColor: "#f8fafc",
+          color: "#0f172a",
         }}
       >
         <main
           style={{
             maxWidth: "36rem",
             width: "100%",
-            borderRadius: "8px",
-            border: "1px solid #c8e4da",
-            background: "linear-gradient(180deg, #ffffff 0%, #f5fcf9 100%)",
+            borderRadius: "16px",
+            border: "1px solid #e2e8f0",
+            backgroundColor: "#ffffff",
             padding: "32px",
-            boxShadow: "0 12px 32px rgba(8, 62, 53, 0.1)",
+            boxShadow: "0 10px 30px rgba(15, 23, 42, 0.08)",
           }}
         >
           <p
@@ -61,7 +60,7 @@ export default function GlobalError({ error, retry, reset }: GlobalErrorProps) {
               fontWeight: 700,
               letterSpacing: "0.2em",
               textTransform: "uppercase",
-              color: "#be2424",
+              color: "#dc2626",
             }}
           >
             Unexpected Error
@@ -69,7 +68,7 @@ export default function GlobalError({ error, retry, reset }: GlobalErrorProps) {
           <h1 style={{ margin: "12px 0 0", fontSize: "28px", lineHeight: 1.25 }}>
             Something went wrong
           </h1>
-          <p style={{ margin: "12px 0 24px", fontSize: "15px", lineHeight: 1.6, color: "#42635b" }}>
+          <p style={{ margin: "12px 0 24px", fontSize: "15px", lineHeight: 1.6, color: "#475569" }}>
             We hit an unexpected problem loading this page. Try reloading, or head back to the
             home page.
           </p>
@@ -79,11 +78,10 @@ export default function GlobalError({ error, retry, reset }: GlobalErrorProps) {
               onClick={handleRetry}
               style={{
                 cursor: "pointer",
-                borderRadius: "6px",
+                borderRadius: "10px",
                 border: "none",
-                background:
-                  "linear-gradient(135deg, #7ee4ca 0%, #56d1bc 54%, #45bfba 100%)",
-                color: "#062923",
+                backgroundColor: "#2563eb",
+                color: "#ffffff",
                 fontWeight: 600,
                 fontSize: "14px",
                 padding: "10px 18px",
@@ -96,10 +94,9 @@ export default function GlobalError({ error, retry, reset }: GlobalErrorProps) {
               style={{
                 display: "inline-flex",
                 alignItems: "center",
-                borderRadius: "6px",
-                border: "1px solid #88dac0",
-                backgroundColor: "#ffffff",
-                color: "#0b5b4d",
+                borderRadius: "10px",
+                border: "1px solid #cbd5e1",
+                color: "#0f172a",
                 textDecoration: "none",
                 fontWeight: 600,
                 fontSize: "14px",

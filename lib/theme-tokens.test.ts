@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 
 import {
   CHART_COLOR_SEQUENCE,
-  STINGYMOUSE_GRADIENTS,
   STINGYMOUSE_PALETTE,
   STINGYMOUSE_RADIUS,
   normalizeThemePreference,
@@ -10,16 +9,10 @@ import {
 } from "./theme-tokens";
 
 describe("theme-tokens", () => {
-  it("defines a 20-color light-green palette anchored in StingyMouse icon seafoam greens", () => {
+  it("defines a 20-color harmonized palette anchored in brand green #00b3b3", () => {
     expect(Object.keys(STINGYMOUSE_PALETTE)).toHaveLength(20);
-    expect(STINGYMOUSE_PALETTE.brand400).toBe("#5ebcba");
-    expect(STINGYMOUSE_PALETTE.brand450).toBe("#4daeaf");
-    expect(STINGYMOUSE_PALETTE.brand500).toBe("#33c3a5");
+    expect(STINGYMOUSE_PALETTE.brand500).toBe("#00b3b3");
     expect(CHART_COLOR_SEQUENCE.length).toBeGreaterThanOrEqual(6);
-    expect(Object.keys(STINGYMOUSE_GRADIENTS).length).toBeGreaterThanOrEqual(8);
-    for (const gradient of Object.values(STINGYMOUSE_GRADIENTS)) {
-      expect(gradient).toContain("linear-gradient(");
-    }
   });
 
   it("uses a restrained unified border-radius scale", () => {

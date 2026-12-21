@@ -201,7 +201,7 @@ export function ProgramsPageClient() {
                   {offeringName && offeringEntityId ? (
                     <Link
                       href={`${offeringType === "b" ? "/brand-detail" : "/site-detail"}/${encodeURIComponent(offeringEntityId)}`}
-                      className="text-sm font-medium text-[var(--sm-link)] hover:underline"
+                      className="text-sm font-medium text-[#007c83] hover:underline"
                     >
                       {offeringName}
                     </Link>

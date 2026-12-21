@@ -143,7 +143,7 @@ export function UserSiteWatchlistPageClient() {
                 className={[
                   "block w-full rounded-[var(--sm-radius-md)] border px-4 py-3 text-left transition",
                   row.pkey === selectedPkey
-                    ? "border-[var(--sm-border-strong)] bg-[var(--sm-surface-tint)]"
+                    ? "border-[#007c83] bg-[#f0fafa]"
                     : "border-slate-200 bg-white hover:border-slate-300",
                 ].join(" ")}
               >

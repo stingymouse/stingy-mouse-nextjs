@@ -213,7 +213,7 @@ export function UserDirectMessagePanel({
         <div className="mt-6 rounded-[1.25rem] border border-dashed border-[#b8dddd] bg-[#f6fbfb] px-5 py-10 text-sm leading-7 text-slate-600">
           {copy.signInPrefix} {userName}.
           {" "}
-          <Link href="/login" className="font-medium text-[var(--sm-link)] underline">
+          <Link href="/login" className="font-medium text-[#007c83] underline">
             {copy.openLogin}
           </Link>
         </div>

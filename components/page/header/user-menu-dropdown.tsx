@@ -152,8 +152,8 @@ export function UserMenuDropdown({
         aria-label={profile ? messages.openUserSettings : messages.openLogin}
         className={
           profileIcon
-            ? "h-9 w-9 shrink-0 cursor-pointer overflow-hidden rounded-[var(--sm-radius-md)] border border-white/60 bg-white/95 p-0 transition hover:border-white"
-            : "inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-[var(--sm-radius-md)] border border-[var(--sm-header-control-border)] bg-[var(--sm-header-control-bg)] text-[var(--sm-header-text)] transition hover:bg-[var(--sm-header-control-hover)]"
+            ? "h-9 w-9 shrink-0 cursor-pointer overflow-hidden rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] p-0 transition hover:border-[var(--sm-border-strong)]"
+            : "inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] text-[var(--sm-text-secondary)] transition hover:border-[var(--sm-border-strong)] hover:bg-[var(--sm-surface-subtle)] hover:text-[var(--sm-text)]"
         }
       >
         {profileIcon ? (

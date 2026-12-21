@@ -28,7 +28,6 @@ import {
   resolveEntityId,
   resolveEntityTitle,
 } from "@/lib/stingy-mouse-api";
-import { CHART_COLOR_SEQUENCE } from "@/lib/theme-tokens";
 import {
   buildPricingHistoryEntries,
   buildPricingPredictionSeries,
@@ -206,7 +205,14 @@ function buildPricingOption(
 
   const averagePrice =
     sorted.reduce((sum, entry) => sum + entry.value, 0) / sorted.length;
-  const vendorPalette = CHART_COLOR_SEQUENCE;
+  const vendorPalette = [
+    "#00b3b3",
+    "#38bdf8",
+    "#10b981",
+    "#f59e0b",
+    "#f87171",
+    "#a78bfa",
+  ];
   const groupedByVendor = new Map<
     string,
     Array<{ x: number; y: number; entity: EntityRecord }>
