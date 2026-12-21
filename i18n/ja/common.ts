@@ -145,6 +145,9 @@ export const commonJa = {
     },
   ],
   settings: {
+    reviewerCommentPlaceholder: "レビュー担当者のコメントを追加",
+    userSearchPlaceholder: "名前またはメールで検索",
+    setPermissionPlaceholder: "権限を設定",
     language: "言語",
     languageUpdated: "言語設定を更新しました。",
     introEyebrow: "設定",

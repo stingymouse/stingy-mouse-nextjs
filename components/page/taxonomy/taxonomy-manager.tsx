@@ -1,6 +1,8 @@
 "use client";
 
 import React from "react";
+import { useLocaleOrDefault } from "@/components/providers/locale-provider";
+import { getAppMessages } from "@/i18n/get-app-messages";
 import {
   Alert,
   Button,
@@ -79,7 +81,10 @@ export function TaxonomyManager({
   const [actionError, setActionError] = React.useState<string | null>(null);
 
   const isFamily = kind === "family";
-  const title = isFamily ? "Item Families" : "Item Categories";
+  const locale = useLocaleOrDefault();
+  const messages = getAppMessages(locale).taxonomy;
+
+  const title = isFamily ? messages.titleFamilies : messages.titleCategories;
 
   const load = React.useCallback(async () => {
     setLoading(true);
@@ -116,11 +121,11 @@ export function TaxonomyManager({
         setRecords(await getTaxonomyCategories());
       }
     } catch (error) {
-      setLoadError(getBackendErrorMessage(error, "Failed to load the taxonomy."));
+      setLoadError(getBackendErrorMessage(error, messages.loadFailed));
     } finally {
       setLoading(false);
     }
-  }, [isFamily]);
+  }, [isFamily, messages.loadFailed]);
 
   React.useEffect(() => {
     // Initial + refresh data fetch; setLoading mirrors the loading=true initial
@@ -208,7 +213,7 @@ export function TaxonomyManager({
 
     const name = editor.name.trim();
     if (!name) {
-      setActionError("A name is required.");
+      setActionError(messages.nameRequired);
       return;
     }
 
@@ -222,7 +227,7 @@ export function TaxonomyManager({
         if (editor.mode === "create") {
           const brandId = typeof editor.brand === "string" ? editor.brand : null;
           if (!brandId) {
-            setActionError("Pick a brand for the new family.");
+            setActionError(messages.brandRequired);
             return;
           }
 
@@ -255,15 +260,15 @@ export function TaxonomyManager({
         });
       }
 
-      message.success(editor.mode === "create" ? "Created." : "Saved.");
+      message.success(editor.mode === "create" ? messages.created : messages.saved);
       setEditor(null);
       await load();
     } catch (error) {
-      setActionError(getBackendErrorMessage(error, "Failed to save."));
+      setActionError(getBackendErrorMessage(error, messages.saveFailed));
     } finally {
       setSaving(false);
     }
-  }, [editor, isFamily, load]);
+  }, [editor, isFamily, load, messages.brandRequired, messages.created, messages.nameRequired, messages.saveFailed, messages.saved]);
 
   const handleDelete = React.useCallback(
     async (node: TaxonomyTreeNode) => {
@@ -277,13 +282,13 @@ export function TaxonomyManager({
         }
 
         setSelectedId(null);
-        message.success("Deleted.");
+        message.success(messages.deleted);
         await load();
       } catch (error) {
-        setActionError(getBackendErrorMessage(error, "Failed to delete."));
+        setActionError(getBackendErrorMessage(error, messages.deleteFailed));
       }
     },
-    [isFamily, load],
+    [isFamily, load, messages.deleted, messages.deleteFailed],
   );
 
   const parentLabel = React.useMemo(() => {
@@ -307,17 +312,17 @@ export function TaxonomyManager({
             <p className="text-sm text-neutral-500">
               {canManage
                 ? isFamily
-                  ? "Manage the brand → family hierarchy. Members see this page read-only."
-                  : "Manage the site → category hierarchy. Members see this page read-only."
+                  ? messages.manageFamilies
+                  : messages.manageCategories
                 : isFamily
-                  ? "Browse the brand → family hierarchy of tracked products."
-                  : "Browse the site → category hierarchy of tracked products."}
+                  ? messages.browseFamilies
+                  : messages.browseCategories}
             </p>
           </div>
         )}
         {canManage ? (
           <Button type="primary" onClick={() => openCreate(null)}>
-            {isFamily ? "New family" : "New category"}
+            {isFamily ? messages.newFamily : messages.newCategory}
           </Button>
         ) : null}
       </header>
@@ -335,7 +340,7 @@ export function TaxonomyManager({
           className="border border-[#d4f1f1] bg-[linear-gradient(180deg,#fdffff,#f2fbfb)] p-4"
         >
           <Input.Search
-            placeholder={isFamily ? "Search families" : "Search categories"}
+            placeholder={isFamily ? messages.searchFamilies : messages.searchCategories}
             allowClear
             value={searchValue}
             onChange={(event) => setSearchValue(event.target.value)}
@@ -345,7 +350,7 @@ export function TaxonomyManager({
             <Spin />
           ) : visibleNodes.length === 0 ? (
             <p className="text-sm text-neutral-500">
-              {searchValue.trim() ? "No matches." : "Nothing here yet."}
+              {searchValue.trim() ? messages.noMatches : messages.emptyState}
             </p>
           ) : (
             <Tree
@@ -375,33 +380,33 @@ export function TaxonomyManager({
                 ) : null}
                 {typeof selectedNode.itemCount === "number" ? (
                   <p className="mt-1 text-xs text-neutral-500">
-                    {selectedNode.itemCount} item{selectedNode.itemCount === 1 ? "" : "s"}
+                    {selectedNode.itemCount} {selectedNode.itemCount === 1 ? messages.item : messages.items}
                   </p>
                 ) : null}
               </div>
               {canManage ? (
                 <Space direction="vertical" className="w-full">
                   <Button block onClick={() => openCreate(selectedNode.id)}>
-                    {isFamily ? "Add sub-family" : "Add sub-category"}
+                    {isFamily ? messages.addSubFamily : messages.addSubCategory}
                   </Button>
                   <Button block onClick={() => openEdit(selectedNode)}>
-                    Edit
+                    {messages.edit}
                   </Button>
                   <Popconfirm
-                    title={`Delete "${selectedNode.name}"?`}
+                    title={messages.deleteConfirm.replace("{name}", selectedNode.name)}
                     onConfirm={() => void handleDelete(selectedNode)}
-                    okText="Delete"
-                    cancelText="Cancel"
+                    okText={messages.delete}
+                    cancelText={messages.cancel}
                   >
                     <Button block danger>
-                      Delete
+                      {messages.delete}
                     </Button>
                   </Popconfirm>
                 </Space>
               ) : null}
             </div>
           ) : (
-            <p className="text-sm text-neutral-500">Select a node to see details.</p>
+            <p className="text-sm text-neutral-500">{messages.selectNode}</p>
           )}
         </aside>
       </div>
@@ -410,24 +415,24 @@ export function TaxonomyManager({
         title={
           editor?.mode === "create"
             ? isFamily
-              ? "New family"
-              : "New category"
+              ? messages.newFamily
+              : messages.newCategory
             : isFamily
-              ? "Edit family"
-              : "Edit category"
+              ? messages.editFamily
+              : messages.editCategory
         }
         onCancel={() => setEditor(null)}
         onOk={() => void handleSave()}
         confirmLoading={saving}
-        okText="Save"
-        cancelText="Cancel"
+        okText={messages.save}
+        cancelText={messages.cancel}
         destroyOnHidden
       >
         {editor ? (
           <div className="space-y-3 pt-2">
             {parentLabel ? (
               <p className="text-xs text-neutral-500">
-                Under: <span className="font-medium">{parentLabel}</span>
+                {messages.under} <span className="font-medium">{parentLabel}</span>
               </p>
             ) : null}
             <div>
@@ -435,12 +440,12 @@ export function TaxonomyManager({
                 htmlFor="taxonomy-editor-name"
                 className="mb-1 block text-xs font-medium text-neutral-700"
               >
-                Name
+                {messages.namePlaceholder}
               </label>
               <Input
                 id="taxonomy-editor-name"
-                aria-label="Name"
-                placeholder="Name"
+                aria-label={messages.namePlaceholder}
+                placeholder={messages.namePlaceholder}
                 value={editor.name}
                 onChange={(event) =>
                   setEditor((current) =>
@@ -460,9 +465,9 @@ export function TaxonomyManager({
                   </label>
                   <Input.TextArea
                     id="taxonomy-editor-description"
-                    aria-label="Description"
+                    aria-label={messages.descriptionOptional}
                     rows={3}
-                    placeholder="Description (optional)"
+                    placeholder={messages.descriptionOptional}
                     value={editor.description}
                     onChange={(event) =>
                       setEditor((current) =>
@@ -482,7 +487,7 @@ export function TaxonomyManager({
                       )
                     }
                   >
-                    <option value="">Pick a brand…</option>
+                    <option value="">{messages.pickBrand}</option>
                     {brands.map((brand) => (
                       <option key={String(brand.pkey)} value={String(brand.pkey)}>
                         {String(brand.name)}

@@ -145,6 +145,9 @@ export const commonEn = {
     },
   ],
   settings: {
+    reviewerCommentPlaceholder: "Add reviewer comment",
+    userSearchPlaceholder: "Search by name or email",
+    setPermissionPlaceholder: "Set permission",
     language: "Language",
     languageUpdated: "Language preference updated.",
     introEyebrow: "Settings",
