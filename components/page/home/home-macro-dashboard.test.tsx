@@ -47,10 +47,6 @@ vi.mock("antd", () => ({
 }));
 
 import type { HomeMacroSnapshot } from "@/lib/macro-data";
-import {
-  computeHomeSavingsPercent,
-  extractHomeChartEntity,
-} from "./home-dashboard-primitives";
 import { HomeMacroDashboard } from "./home-macro-dashboard";
 
 const MACRO_COPY = {
@@ -268,18 +264,5 @@ describe("HomeMacroDashboard", () => {
     expect(
       screen.getByText("Category CPI breakdown is temporarily unavailable."),
     ).toBeInTheDocument();
-  });
-
-  it("covers home-dashboard-primitives helpers", () => {
-    expect(computeHomeSavingsPercent(75, 100)).toBe(25);
-    expect(computeHomeSavingsPercent("49.99", "99.99")).toBe(50);
-    expect(computeHomeSavingsPercent(98, 100)).toBeNull();
-    expect(computeHomeSavingsPercent(120, 100)).toBeNull();
-    expect(computeHomeSavingsPercent("bad", 100)).toBeNull();
-
-    const entity = { id: "item-1" };
-    expect(extractHomeChartEntity({ data: { entity } })).toEqual(entity);
-    expect(extractHomeChartEntity(null)).toBeNull();
-    expect(extractHomeChartEntity({ data: { entity: "nope" } })).toBeNull();
   });
 });

@@ -185,10 +185,10 @@ export function parseBlsSeriesPoints(rows: unknown): MacroTimePoint[] {
       continue;
     }
     const obs = row as RawBlsObservation;
-    const yearNum = typeof obs.year === "string" ? Number(obs.year) : NaN;
+    const yearNum = typeof obs.year === "string" ? Number(obs.year) : Number.NaN;
     const period = typeof obs.period === "string" ? obs.period : "";
     const monthIndex = MONTH_INDEX[period];
-    const value = typeof obs.value === "string" ? Number(obs.value) : NaN;
+    const value = typeof obs.value === "string" ? Number(obs.value) : Number.NaN;
 
     if (!Number.isInteger(yearNum) || monthIndex === undefined || !Number.isFinite(value)) {
       continue;

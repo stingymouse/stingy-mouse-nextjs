@@ -1,0 +1,151 @@
+import React from "react";
+import { render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+
+import {
+  NewsFeedItem,
+  NewsFeedPagination,
+  computeSavingsPercent,
+} from "./news-feed-item";
+
+vi.mock("next/image", () => ({
+  default: ({ alt, src, className }: { alt?: string; src?: string; className?: string }) => (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img alt={alt ?? ""} src={typeof src === "string" ? src : ""} className={className} />
+  ),
+}));
+
+vi.mock("next/link", () => ({
+  default: ({
+    href,
+    children,
+    ...rest
+  }: React.AnchorHTMLAttributes<HTMLAnchorElement> & { href: string }) => (
+    <a href={href} {...rest}>
+      {children}
+    </a>
+  ),
+}));
+
+describe("computeSavingsPercent", () => {
+  it("computes rounded discount percentages of at least 5%", () => {
+    expect(computeSavingsPercent(75, 100)).toBe(25);
+    expect(computeSavingsPercent("49.99", "99.99")).toBe(50);
+    expect(computeSavingsPercent(0, 100)).toBe(100);
+  });
+
+  it("returns null for tiny discounts, non-discounts, or invalid inputs", () => {
+    expect(computeSavingsPercent(97, 100)).toBeNull();
+    expect(computeSavingsPercent(100, 100)).toBeNull();
+    expect(computeSavingsPercent(120, 100)).toBeNull();
+    expect(computeSavingsPercent(-10, 100)).toBeNull();
+    expect(computeSavingsPercent(50, 0)).toBeNull();
+    expect(computeSavingsPercent("bad", 100)).toBeNull();
+  });
+});
+
+describe("NewsFeedItem", () => {
+  it("renders status badges, linked store/item, pricing, and children", () => {
+    render(
+      <NewsFeedItem
+        id="deal 1"
+        title="OLED Monitor Sale"
+        image="https://cdn.example.com/oled.png"
+        createdLabel="2 days ago"
+        siteName="Best Buy"
+        siteId="site-1"
+        itemName="LG C4 42"
+        itemId="item-1"
+        averageRating={4.5}
+        ratingCount={12}
+        price="$799"
+        formalPrice="$1,199"
+        savingsPercent={33}
+        shippingLabel="Shipping $10"
+        bulkQuantityLabel="Min 2"
+        expired
+        expiredLabel="Expired"
+        ymmv
+        ymmvLabel="YMMV"
+      >
+        <span>Custom tag</span>
+      </NewsFeedItem>,
+    );
+
+    expect(screen.getByRole("link", { name: "Open OLED Monitor Sale" })).toHaveAttribute(
+      "href",
+      "/news-detail/deal%201",
+    );
+    expect(screen.getByText("-33%")).toBeInTheDocument();
+    expect(screen.getByText("YMMV")).toBeInTheDocument();
+    expect(screen.getByText("Expired")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Best Buy" })).toHaveAttribute(
+      "href",
+      "/site-detail/site-1",
+    );
+    expect(screen.getByRole("link", { name: "LG C4 42" })).toHaveAttribute(
+      "href",
+      "/item-detail/item-1",
+    );
+    expect(screen.getByText("$799")).toBeInTheDocument();
+    expect(screen.getByText("$1,199")).toBeInTheDocument();
+    expect(screen.getByText("Shipping $10")).toBeInTheDocument();
+    expect(screen.getByText("Min 2")).toBeInTheDocument();
+    expect(screen.getByText("Custom tag")).toBeInTheDocument();
+  });
+
+  it("renders unlinked metadata, popularity fallback, and custom no-image text", () => {
+    render(
+      <NewsFeedItem
+        id="deal-2"
+        title="Plain Deal"
+        image={null}
+        noImageLabel="Sin imagen"
+        siteName="Local Store"
+        itemName="Widget"
+        popularityLabel="54 views"
+      />,
+    );
+
+    expect(screen.getByText("Sin imagen")).toBeInTheDocument();
+    expect(screen.getByText("Local Store")).toBeInTheDocument();
+    expect(screen.getByText("Widget")).toBeInTheDocument();
+    expect(screen.getByText("54 views")).toBeInTheDocument();
+  });
+});
+
+describe("NewsFeedPagination", () => {
+  it("renders page indicator with optional total pages and navigation links", () => {
+    const { rerender } = render(
+      <NewsFeedPagination
+        currentPage={2}
+        totalPages={5}
+        previousHref="/news?page=1"
+        nextHref="/news?page=3"
+      />,
+    );
+
+    expect(screen.getByText("Page 2 of 5")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Previous" })).toHaveAttribute(
+      "href",
+      "/news?page=1",
+    );
+    expect(screen.getByRole("link", { name: "Next" })).toHaveAttribute(
+      "href",
+      "/news?page=3",
+    );
+
+    rerender(
+      <NewsFeedPagination
+        currentPage={1}
+        totalPages={null}
+        previousHref={null}
+        nextHref={null}
+      />,
+    );
+
+    expect(screen.getByText("Page 1")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Previous" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Next" })).not.toBeInTheDocument();
+  });
+});

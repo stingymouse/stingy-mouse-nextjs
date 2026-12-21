@@ -9,10 +9,10 @@ import {
   type ModernChartOption,
 } from "@/components/charts/modern-chart-surface";
 import {
-  HomeKpiTile,
-  HomePanelCard,
-  HomeSectionHeader,
-} from "@/components/page/home/home-dashboard-primitives";
+  AnalyticsChartCard,
+  AnalyticsKpiCard,
+  AnalyticsSectionHeader,
+} from "@/components/page/shared/analytics-primitives";
 import {
   type BlsSeriesSummary,
   type FxCurrencyCode,
@@ -402,7 +402,7 @@ export function HomeMacroDashboard({
 
   return (
     <section aria-label="Consumer Macro Intelligence" className="space-y-6">
-      <HomeSectionHeader
+      <AnalyticsSectionHeader
         eyebrow={macroCopy.eyebrow}
         title="Inflation, Purchasing Power & Global Price Context"
         description="Official U.S. Bureau of Labor Statistics consumer price indices, retail staple prices, wage trends, and European Central Bank FX benchmarks."
@@ -435,7 +435,7 @@ export function HomeMacroDashboard({
 
       {hasRichMacro ? (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <HomeKpiTile
+          <AnalyticsKpiCard
             label="Headline CPI (YoY)"
             value={formatDeltaPercent(headlineCpi?.yoyPercent ?? null)}
             detail={
@@ -451,7 +451,7 @@ export function HomeMacroDashboard({
                   : "emerald"
             }
           />
-          <HomeKpiTile
+          <AnalyticsKpiCard
             label="Real Wage Gap"
             value={formatDeltaPercent(realWageGap)}
             detail={
@@ -461,7 +461,7 @@ export function HomeMacroDashboard({
             }
             accent={realWageGap !== null && realWageGap >= 0 ? "emerald" : "coral"}
           />
-          <HomeKpiTile
+          <AnalyticsKpiCard
             label="U.S. Unemployment"
             value={
               unemploymentSeries?.latestValue !== null &&
@@ -476,7 +476,7 @@ export function HomeMacroDashboard({
             }
             accent="ocean"
           />
-          <HomeKpiTile
+          <AnalyticsKpiCard
             label="USD Global Snapshot"
             value={eurRate ? `${eurRate.symbol}${formatFxRate(eurRate.latestRate, "EUR")}` : "—"}
             detail={
@@ -490,7 +490,7 @@ export function HomeMacroDashboard({
       ) : null}
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1.25fr)_minmax(20rem,0.75fr)] xl:items-stretch">
-        <HomePanelCard
+        <AnalyticsChartCard
           eyebrow="BLS CPI Explorer"
           title={macroCopy.title}
           description={macroCopy.description}
@@ -542,9 +542,9 @@ export function HomeMacroDashboard({
             height={300}
             emptyMessage={macroCopy.noData}
           />
-        </HomePanelCard>
+        </AnalyticsChartCard>
 
-        <HomePanelCard
+        <AnalyticsChartCard
           eyebrow="Category Pressure"
           title="12-Month Inflation by Category"
           description="Compare which shopping categories are rising fastest versus cooling down."
@@ -555,12 +555,12 @@ export function HomeMacroDashboard({
             height={300}
             emptyMessage="Category CPI breakdown is temporarily unavailable."
           />
-        </HomePanelCard>
+        </AnalyticsChartCard>
       </div>
 
       {hasRichMacro ? (
         <div className="grid gap-6 xl:grid-cols-2 xl:items-stretch">
-          <HomePanelCard
+          <AnalyticsChartCard
             eyebrow="Purchasing Power"
             title={
               laborTab === "wages"
@@ -603,9 +603,9 @@ export function HomeMacroDashboard({
               height={280}
               emptyMessage="BLS wage and labor series are temporarily unavailable."
             />
-          </HomePanelCard>
+          </AnalyticsChartCard>
 
-          <HomePanelCard
+          <AnalyticsChartCard
             eyebrow="Global Import Context"
             title="USD Global Purchasing Power (90-Day ECB FX)"
             description={
@@ -683,12 +683,12 @@ export function HomeMacroDashboard({
                 </div>
               ) : null}
             </div>
-          </HomePanelCard>
+          </AnalyticsChartCard>
         </div>
       ) : null}
 
       {stapleSeries.length > 0 ? (
-        <HomePanelCard
+        <AnalyticsChartCard
           eyebrow="BLS Average Retail Prices"
           title="Everyday Consumer Price Basket"
           description="Select any household staple to inspect its 3-year U.S. city average retail price trajectory."
@@ -773,7 +773,7 @@ export function HomeMacroDashboard({
               />
             </div>
           </div>
-        </HomePanelCard>
+        </AnalyticsChartCard>
       ) : null}
     </section>
   );

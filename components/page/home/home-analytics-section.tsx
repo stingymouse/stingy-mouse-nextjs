@@ -20,12 +20,12 @@ import {
   ModernChartSurface,
   type ModernChartOption,
 } from "@/components/charts/modern-chart-surface";
-import {
-  HomePanelCard,
-  computeHomeSavingsPercent,
-  extractHomeChartEntity,
-} from "@/components/page/home/home-dashboard-primitives";
 import { HomeMacroDashboard } from "@/components/page/home/home-macro-dashboard";
+import { computeSavingsPercent } from "@/components/page/news/news-feed-item";
+import {
+  AnalyticsChartCard,
+  extractChartPointEntity,
+} from "@/components/page/shared/analytics-primitives";
 import { AppButtonLink } from "@/components/page/shared/app-button-link";
 import { EmptyStateCard } from "@/components/page/shared/empty-state-card";
 import { EntityImage } from "@/components/page/shared/entity-image";
@@ -586,7 +586,7 @@ export function HomeAnalyticsSection({
       </div>
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1.2fr)_minmax(21rem,0.8fr)] xl:items-stretch">
-        <HomePanelCard
+        <AnalyticsChartCard
           eyebrow={messages.attentionBoard.eyebrow}
           title={
             usingRecentNewsFallback
@@ -619,7 +619,7 @@ export function HomeAnalyticsSection({
                 const price = formatPrice(item.price, locale);
                 const formalPrice = formatPrice(item.formal_price, locale);
                 const shipping = formatPrice(item.shipping, locale);
-                const savingsPct = computeHomeSavingsPercent(
+                const savingsPct = computeSavingsPercent(
                   item.price,
                   item.formal_price,
                 );
@@ -704,9 +704,9 @@ export function HomeAnalyticsSection({
           ) : (
             <EmptyStateCard>{messages.attentionBoard.noData}</EmptyStateCard>
           )}
-        </HomePanelCard>
+        </AnalyticsChartCard>
 
-        <HomePanelCard
+        <AnalyticsChartCard
           eyebrow={messages.itemPulse.eyebrow}
           title={messages.itemPulse.title}
           description={messages.itemPulse.description}
@@ -718,7 +718,7 @@ export function HomeAnalyticsSection({
               height={290}
               emptyMessage={messages.itemPulse.noData}
               onPointClick={(params) => {
-                const target = extractHomeChartEntity(params);
+                const target = extractChartPointEntity(params);
                 if (target) {
                   router.push(`/item-detail/${resolveEntityId(target)}`);
                 }
@@ -753,11 +753,11 @@ export function HomeAnalyticsSection({
               </div>
             ) : null}
           </div>
-        </HomePanelCard>
+        </AnalyticsChartCard>
       </div>
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1.15fr)_minmax(21rem,0.85fr)] xl:items-stretch">
-        <HomePanelCard
+        <AnalyticsChartCard
           eyebrow={messages.trafficSplit.eyebrow}
           title={
             entityTab === "brands"
@@ -798,7 +798,7 @@ export function HomeAnalyticsSection({
                 : messages.trafficSplit.noSiteData
             }
             onPointClick={(params) => {
-              const target = extractHomeChartEntity(params);
+              const target = extractChartPointEntity(params);
 
               if (!target) {
                 return;
@@ -811,9 +811,9 @@ export function HomeAnalyticsSection({
               );
             }}
           />
-        </HomePanelCard>
+        </AnalyticsChartCard>
 
-        <HomePanelCard
+        <AnalyticsChartCard
           eyebrow="30-Day Momentum"
           title="Community Activity Comparison"
           description="Current 30-day deal posts, item updates, and ratings compared with the prior 30-day window."
@@ -824,7 +824,7 @@ export function HomeAnalyticsSection({
             height={300}
             emptyMessage="Community activity comparisons will appear once recent updates are recorded."
           />
-        </HomePanelCard>
+        </AnalyticsChartCard>
       </div>
 
       <HomeMacroDashboard
@@ -833,7 +833,7 @@ export function HomeAnalyticsSection({
         macroCopy={messages.macroContext}
       />
 
-      <HomePanelCard
+      <AnalyticsChartCard
         eyebrow={messages.calendarWatch.eyebrow}
         title={messages.calendarWatch.title}
         description={messages.calendarWatch.description}
@@ -900,7 +900,7 @@ export function HomeAnalyticsSection({
             )}).`}
           </EmptyStateCard>
         )}
-      </HomePanelCard>
+      </AnalyticsChartCard>
     </section>
   );
 }

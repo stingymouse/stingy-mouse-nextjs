@@ -67,8 +67,8 @@ describe("getHomeMacroSnapshot", () => {
       }));
 
     const fetchMock = vi.fn(async (input: string | URL) => {
-      const url = String(input);
-      if (url.includes("api.bls.gov")) {
+      const hostname = new URL(String(input)).hostname;
+      if (hostname === "api.bls.gov") {
         return new Response(
           JSON.stringify({
             status: "REQUEST_SUCCEEDED",
@@ -121,7 +121,7 @@ describe("getHomeMacroSnapshot", () => {
 
   it("falls back gracefully when BLS or ECB APIs return errors or reject", async () => {
     globalThis.fetch = vi.fn(async (input: string | URL) => {
-      if (String(input).includes("api.bls.gov")) {
+      if (new URL(String(input)).hostname === "api.bls.gov") {
         return new Response("rate limited", { status: 429 });
       }
       throw new Error("network down");
