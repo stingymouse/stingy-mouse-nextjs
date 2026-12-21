@@ -44,6 +44,11 @@ import {
 import { TaxonomyManager } from "@/components/page/taxonomy/taxonomy-manager";
 import { fetchBackendWithAuth, unwrapBackendData } from "@/lib/auth-backend-client";
 import { asRecord, canModerateEntities, getPermissionType } from "@/lib/entity-management";
+import {
+  formatProgramBenefitBadge,
+  normalizeProgramRecord,
+  type ProgramBenefitType,
+} from "@/lib/program-pricing";
 import { resolveEntityId, resolveEntityImage, resolveEntityTitle } from "@/lib/stingy-mouse-api";
 
 type AdminPageClientProps = {
@@ -151,6 +156,11 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
   const [programEntityId, setProgramEntityId] = React.useState<string | undefined>(undefined);
   const [programName, setProgramName] = React.useState("");
   const [programType, setProgramType] = React.useState("credit_card");
+  const [programBenefitType, setProgramBenefitType] =
+    React.useState<ProgramBenefitType>("info");
+  const [programBenefitValue, setProgramBenefitValue] = React.useState("");
+  const [programSignupUrl, setProgramSignupUrl] = React.useState("");
+  const [programSignupSteps, setProgramSignupSteps] = React.useState("");
   const [programDescription, setProgramDescription] = React.useState("");
 
   const setTabLoading = React.useCallback((key: string, next: boolean) => {
@@ -480,6 +490,14 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
       return;
     }
 
+    const needsValue =
+      programBenefitType === "percent_off" || programBenefitType === "dollar_off";
+    const parsedValue = needsValue ? Number(programBenefitValue) : null;
+    if (needsValue && (!Number.isFinite(parsedValue) || (parsedValue ?? 0) <= 0)) {
+      message.error("Please enter a positive benefit value.");
+      return;
+    }
+
     try {
       await fetchBackendWithAuth("/program/create", {
         method: "POST",
@@ -488,6 +506,16 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
           entity_id: programEntityId,
           name,
           type: programType,
+          benefit_type: programBenefitType,
+          ...(needsValue && parsedValue !== null
+            ? { benefit_value: parsedValue }
+            : {}),
+          ...(programSignupUrl.trim()
+            ? { signup_url: programSignupUrl.trim() }
+            : {}),
+          ...(programSignupSteps.trim()
+            ? { signup_steps: programSignupSteps.trim() }
+            : {}),
           ...(programDescription.trim()
             ? { description: programDescription.trim() }
             : {}),
@@ -496,6 +524,10 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
       message.success("Program created.");
       setProgramName("");
       setProgramEntityId(undefined);
+      setProgramBenefitType("info");
+      setProgramBenefitValue("");
+      setProgramSignupUrl("");
+      setProgramSignupSteps("");
       setProgramDescription("");
       void loadPrograms();
     } catch (error) {
@@ -505,10 +537,14 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
   }, [
     loadPrograms,
     message,
+    programBenefitType,
+    programBenefitValue,
     programDescription,
     programEntityId,
     programEntityType,
     programName,
+    programSignupSteps,
+    programSignupUrl,
     programType,
   ]);
 
@@ -932,17 +968,93 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
 
             <div>
               <span className="mb-1 block text-xs font-semibold text-[var(--sm-text-secondary)]">
+                Benefit type
+              </span>
+              <Select
+                aria-label="Program benefit type"
+                value={programBenefitType}
+                onChange={(value: string) => {
+                  const next =
+                    value === "tax_exempt" ||
+                    value === "percent_off" ||
+                    value === "dollar_off"
+                      ? value
+                      : "info";
+                  setProgramBenefitType(next);
+                  if (next !== "percent_off" && next !== "dollar_off") {
+                    setProgramBenefitValue("");
+                  }
+                }}
+                options={[
+                  { value: "info", label: "Info / Perk only" },
+                  { value: "tax_exempt", label: "Saves sales tax" },
+                  { value: "percent_off", label: "Percent off (%)" },
+                  { value: "dollar_off", label: "Dollar off ($)" },
+                ]}
+                className="w-full"
+              />
+            </div>
+
+            {programBenefitType === "percent_off" ||
+            programBenefitType === "dollar_off" ? (
+              <div>
+                <span className="mb-1 block text-xs font-semibold text-[var(--sm-text-secondary)]">
+                  {programBenefitType === "percent_off"
+                    ? "Discount (%)"
+                    : "Discount ($)"}
+                </span>
+                <Input
+                  type="number"
+                  min={0.01}
+                  step="any"
+                  aria-label="Program benefit value"
+                  placeholder={
+                    programBenefitType === "percent_off" ? "e.g. 5" : "e.g. 10"
+                  }
+                  value={programBenefitValue}
+                  onChange={(event) => setProgramBenefitValue(event.target.value)}
+                />
+              </div>
+            ) : null}
+
+            <div>
+              <span className="mb-1 block text-xs font-semibold text-[var(--sm-text-secondary)]">
+                Sign-up URL
+              </span>
+              <Input
+                aria-label="Program sign-up URL"
+                placeholder="https://... (optional)"
+                value={programSignupUrl}
+                onChange={(event) => setProgramSignupUrl(event.target.value)}
+              />
+            </div>
+
+            <div className="sm:col-span-2 lg:col-span-2">
+              <span className="mb-1 block text-xs font-semibold text-[var(--sm-text-secondary)]">
                 Description
               </span>
               <Input
                 aria-label="Program description"
-                placeholder="Description (optional)"
+                placeholder="What does this program offer? (optional)"
                 value={programDescription}
                 onChange={(event) => setProgramDescription(event.target.value)}
               />
             </div>
 
-            <div className="flex items-end">
+            <div className="sm:col-span-2 lg:col-span-3">
+              <span className="mb-1 block text-xs font-semibold text-[var(--sm-text-secondary)]">
+                How to sign up (steps)
+              </span>
+              <Input.TextArea
+                rows={3}
+                aria-label="Program sign-up steps"
+                placeholder="1. Visit the store's card page...\n2. Apply and link your account... (optional, supports Markdown)"
+                value={programSignupSteps}
+                onChange={(event) => setProgramSignupSteps(event.target.value)}
+              />
+            </div>
+
+            <div className="flex items-end sm:col-span-2 lg:col-span-3">
               <Button type="primary" onClick={() => void createProgram()} className="w-full sm:w-auto">
                 Create program
               </Button>
@@ -959,11 +1071,22 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
             columns={[
               {
                 title: "Program",
-                render: (_, record) => (
-                  <span className="font-medium text-[var(--sm-text)]">
-                    {resolveEntityTitle(record, "Program")}
-                  </span>
-                ),
+                render: (_, record) => {
+                  const id = readString(record, "pkey");
+                  const title = resolveEntityTitle(record, "Program");
+                  return id ? (
+                    <Link
+                      href={`/programs/${encodeURIComponent(id)}`}
+                      className="font-medium text-[var(--sm-text)] no-underline transition hover:text-[var(--sm-link)] hover:underline"
+                    >
+                      {title}
+                    </Link>
+                  ) : (
+                    <span className="font-medium text-[var(--sm-text)]">
+                      {title}
+                    </span>
+                  );
+                },
               },
               {
                 title: "Type",
@@ -974,6 +1097,22 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
                       {type.replace("_", " ")}
                     </Tag>
                   ) : null;
+                },
+              },
+              {
+                title: "Benefit",
+                render: (_, record) => {
+                  const normalized = normalizeProgramRecord(record);
+                  const badge = normalized
+                    ? formatProgramBenefitBadge(normalized)
+                    : null;
+                  return badge ? (
+                    <Tag color="green">{badge}</Tag>
+                  ) : (
+                    <span className="text-xs text-[var(--sm-text-muted)]">
+                      Info only
+                    </span>
+                  );
                 },
               },
               {
@@ -1049,11 +1188,15 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
   }, [
     createProgram,
     loading.programs,
+    programBenefitType,
+    programBenefitValue,
     programBrands,
     programDescription,
     programEntityId,
     programEntityType,
     programName,
+    programSignupSteps,
+    programSignupUrl,
     programSites,
     programType,
     programs,

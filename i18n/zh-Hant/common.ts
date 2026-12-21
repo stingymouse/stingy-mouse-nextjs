@@ -83,6 +83,7 @@ export const commonZhHant = {
         title: "使用情境",
         links: [
           { label: "價格追蹤", href: "/watch" },
+          { label: "優惠方案", href: "/programs" },
           { label: "商品估值", href: "/valuation" },
           { label: "品牌／商家分析", href: "/analytics" },
         ],
@@ -201,6 +202,18 @@ export const commonZhHant = {
       occupationPlaceholder: "選擇身分類型",
       includeTax: "包含銷售稅",
       includeTaxTooltip: "選擇州別後，顯示價格會加入預估銷售稅。這只會影響你的價格顯示，不會影響全站分析。",
+      zipcode: "郵遞區號",
+      zipcodeTooltip:
+        "我們會使用你的 5 位美國郵遞區號為你計算預估銷售稅。這只會影響你的價格顯示，不會影響全站分析。",
+      zipcodePlaceholder: "輸入 5 位美國郵遞區號",
+      zipcodeInvalid: "請輸入有效的 5 位美國郵遞區號。",
+      programs: "我的優惠計畫",
+      programsTooltip:
+        "選擇你已持有的信用卡或會員計畫（例如 B&H Payboo 或 Target 5% 折扣卡），系統會自動為你調整符合條件的優惠價格。",
+      programsPlaceholder: "選擇你使用的計畫",
+      programsBrowseLink: "瀏覽全部計畫與申請方式",
+      programsUpdated: "計畫已更新。",
+      programsUpdateError: "目前無法更新你的計畫。",
       enabled: "啟用",
       selectState: "選擇你的州別",
       stateRequired: "啟用包含銷售稅時必須選擇州別。",

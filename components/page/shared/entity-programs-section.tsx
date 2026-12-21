@@ -1,9 +1,18 @@
 "use client";
 
 import React from "react";
+import Link from "next/link";
 import { Tag } from "antd";
 
-import { fetchBackendWithAuth, unwrapBackendData } from "@/lib/auth-backend-client";
+import {
+  fetchBackendWithAuth,
+  unwrapBackendData,
+} from "@/lib/auth-backend-client";
+import {
+  formatProgramBenefitBadge,
+  normalizeProgramRecord,
+  type ProgramSummary,
+} from "@/lib/program-pricing";
 
 type EntityProgramsSectionProps = {
   entityId: string;
@@ -19,7 +28,7 @@ export function EntityProgramsSection({
   entityId,
   entityType,
 }: EntityProgramsSectionProps) {
-  const [programs, setPrograms] = React.useState<Record<string, unknown>[]>([]);
+  const [programs, setPrograms] = React.useState<ProgramSummary[]>([]);
   const [loaded, setLoaded] = React.useState(false);
 
   React.useEffect(() => {
@@ -41,7 +50,11 @@ export function EntityProgramsSection({
         });
         const data = unwrapBackendData(response);
         if (!cancelled && Array.isArray(data)) {
-          setPrograms(data);
+          setPrograms(
+            data
+              .map((item) => normalizeProgramRecord(item))
+              .filter((item): item is ProgramSummary => item !== null),
+          );
         }
       } catch (error) {
         console.error(error);
@@ -63,37 +76,62 @@ export function EntityProgramsSection({
 
   return (
     <section className="mt-6" data-testid="entity-programs-section">
-      <h2 className="mb-3 text-sm font-semibold uppercase tracking-[0.14em] text-slate-500">
-        Programs
-      </h2>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <h2 className="m-0 text-xs font-bold uppercase tracking-[0.14em] text-[var(--sm-text-muted)]">
+          Programs
+        </h2>
+        <Link
+          href="/programs"
+          className="text-xs font-semibold text-[var(--sm-link)] transition hover:underline"
+        >
+          Browse all programs →
+        </Link>
+      </div>
       <div className="grid gap-3 md:grid-cols-2">
-        {programs.map((program, index) => {
-          const name =
-            typeof program.name === "string" && program.name
-              ? program.name
-              : `Program ${index + 1}`;
-          const type = typeof program.type === "string" ? program.type : "";
-          const description =
-            typeof program.description === "string" ? program.description : "";
-          const pkey =
-            typeof program.pkey === "string" ? program.pkey : String(index);
+        {programs.map((program) => {
+          const benefit = formatProgramBenefitBadge(program);
 
           return (
             <div
-              key={pkey}
-              className="rounded-[1rem] border border-[#d9eeee] bg-[#fbffff] p-4"
+              key={program.pkey}
+              className="sm-card flex flex-col justify-between gap-2 p-4"
             >
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="font-medium text-slate-900">{name}</span>
-                {type ? (
-                  <Tag color={type === "membership" ? "gold" : "blue"}>
-                    {type.replace("_", " ")}
-                  </Tag>
+              <div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Link
+                    href={`/programs/${encodeURIComponent(program.pkey)}`}
+                    className="font-semibold text-[var(--sm-text)] no-underline transition hover:text-[var(--sm-link)] hover:underline"
+                  >
+                    {program.name}
+                  </Link>
+                  {program.type ? (
+                    <Tag
+                      color={program.type === "membership" ? "gold" : "blue"}
+                      className="!m-0"
+                    >
+                      {program.type.replace("_", " ")}
+                    </Tag>
+                  ) : null}
+                  {benefit ? (
+                    <Tag color="green" className="!m-0">
+                      {benefit}
+                    </Tag>
+                  ) : null}
+                </div>
+                {program.description ? (
+                  <p className="m-0 mt-1.5 text-sm text-[var(--sm-text-secondary)]">
+                    {program.description}
+                  </p>
                 ) : null}
               </div>
-              {description ? (
-                <p className="m-0 mt-1 text-sm text-slate-600">{description}</p>
-              ) : null}
+              <div className="flex items-center justify-between gap-2 pt-1 text-xs">
+                <Link
+                  href={`/programs/${encodeURIComponent(program.pkey)}`}
+                  className="font-semibold text-[var(--sm-link)] hover:underline"
+                >
+                  How to sign up & associate →
+                </Link>
+              </div>
             </div>
           );
         })}

@@ -83,6 +83,7 @@ export const commonZhHans = {
         title: "使用场景",
         links: [
           { label: "价格追踪", href: "/watch" },
+          { label: "优惠项目", href: "/programs" },
           { label: "商品估值", href: "/valuation" },
           { label: "品牌 / 商家分析", href: "/analytics" },
         ],
@@ -204,6 +205,18 @@ export const commonZhHans = {
       includeTax: "包含销售税",
       includeTaxTooltip:
         "选择所在州后，显示的商品价格将包含预估销售税。此设置仅影响你的价格视图，不会影响全站分析。",
+      zipcode: "邮政编码",
+      zipcodeTooltip:
+        "我们会使用你的 5 位美国邮政编码为你计算预估销售税。此设置仅影响你的价格视图，不会影响全站分析。",
+      zipcodePlaceholder: "输入 5 位美国邮编",
+      zipcodeInvalid: "请输入有效的 5 位美国邮政编码。",
+      programs: "我的优惠计划",
+      programsTooltip:
+        "选择你已持有的信用卡或会员计划（例如 B&H Payboo 免税卡或 Target 5% 折扣卡），系统会自动为你调整符合条件的优惠价格。",
+      programsPlaceholder: "选择你使用的计划",
+      programsBrowseLink: "查看全部计划与申请指南",
+      programsUpdated: "计划已更新。",
+      programsUpdateError: "暂时无法更新你的计划。",
       enabled: "已启用",
       selectState: "选择所在州",
       stateRequired: "启用“包含销售税”时必须选择所在州。",

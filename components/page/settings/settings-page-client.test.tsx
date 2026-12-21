@@ -68,41 +68,61 @@ vi.mock("antd", () => {
       options,
       placeholder,
       allowClear,
+      mode,
       children,
     }: {
-      value?: string | null;
-      onChange?: (value: string | undefined) => void;
+      value?: string | string[] | null;
+      onChange?: (value: string | string[] | undefined) => void;
       options?: Array<{ value: string; label: string }>;
       placeholder?: string;
       allowClear?: boolean;
+      mode?: "multiple" | "tags";
       children?: React.ReactNode;
-    }) => (
-      <div data-testid={`select-wrapper-${placeholder ?? "default"}`}>
-        <select
-          aria-label={placeholder ?? "select"}
-          value={value ?? ""}
-          onChange={(event) => onChange?.(event.target.value || undefined)}
-        >
-          <option value="">--</option>
-          {options
-            ? options.map((opt) => (
-                <option key={opt.value} value={opt.value}>
-                  {opt.label}
-                </option>
-              ))
-            : children}
-        </select>
-        {allowClear ? (
-          <button
-            type="button"
-            data-testid={`clear-${placeholder ?? "select"}`}
-            onClick={() => onChange?.(undefined)}
+    }) => {
+      const isMultiple = mode === "multiple" || mode === "tags";
+      const normalizedValue = isMultiple
+        ? Array.isArray(value)
+          ? value
+          : []
+        : (typeof value === "string" ? value : "");
+      return (
+        <div data-testid={`select-wrapper-${placeholder ?? "default"}`}>
+          <select
+            aria-label={placeholder ?? "select"}
+            multiple={isMultiple}
+            value={normalizedValue}
+            onChange={(event) => {
+              if (isMultiple) {
+                const selected = Array.from(event.target.selectedOptions)
+                  .map((option) => option.value)
+                  .filter(Boolean);
+                onChange?.(selected);
+              } else {
+                onChange?.(event.target.value || undefined);
+              }
+            }}
           >
-            clear
-          </button>
-        ) : null}
-      </div>
-    ),
+            {!isMultiple ? <option value="">--</option> : null}
+            {options
+              ? options.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))
+              : children}
+          </select>
+          {allowClear ? (
+            <button
+              type="button"
+              data-testid={`clear-${placeholder ?? "select"}`}
+              onClick={() => onChange?.(isMultiple ? [] : undefined)}
+            >
+              clear
+            </button>
+          ) : null}
+        </div>
+      );
+    },
     { Option },
   );
 
@@ -110,18 +130,24 @@ vi.mock("antd", () => {
     ({
       value,
       onChange,
+      onKeyDown,
       placeholder,
       disabled,
+      "aria-label": ariaLabel,
     }: {
       value?: string;
       onChange?: (event: { target: { value: string } }) => void;
+      onKeyDown?: React.KeyboardEventHandler<HTMLInputElement>;
       placeholder?: string;
       disabled?: boolean;
+      "aria-label"?: string;
     }) => (
       <input
         value={value ?? ""}
         placeholder={placeholder}
+        aria-label={ariaLabel}
         disabled={disabled}
+        onKeyDown={onKeyDown}
         onChange={(event) => onChange?.({ target: { value: event.target.value } })}
       />
     ),
@@ -162,13 +188,15 @@ vi.mock("antd", () => {
       onClick,
       disabled,
       icon,
+      "aria-label": ariaLabel,
     }: {
       children?: React.ReactNode;
       onClick?: () => void;
       disabled?: boolean;
       icon?: React.ReactNode;
+      "aria-label"?: string;
     }) => (
-      <button type="button" onClick={onClick} disabled={disabled}>
+      <button type="button" onClick={onClick} disabled={disabled} aria-label={ariaLabel}>
         {icon}
         {children}
       </button>
@@ -634,12 +662,36 @@ function createDefaultBackendMock() {
     if (path === "/user-type/") {
       return { data: [{ pkey: "student", name: "Student" }, { pkey: "teacher", name: null }] };
     }
-    if (path === "/state-sales-tax/") {
+    if (path === "/program/list") {
       return {
         data: [
-          { pkey: "ca", name: "California", state_rate: 7.25, average_local_rate: 1.5 },
-          { pkey: "or", name: null, state_rate: 0, average_local_rate: 0 },
+          {
+            pkey: "prog-payboo",
+            entity_id: "site-bh",
+            entity_type: "s",
+            name: "B&H Payboo",
+            type: "credit_card",
+            benefit_type: "tax_exempt",
+            offering_name: "B&H Photo",
+            active: true,
+          },
+          {
+            pkey: "prog-redcard",
+            entity_id: "site-target",
+            entity_type: "s",
+            name: "Target Circle Card",
+            type: "credit_card",
+            benefit_type: "percent_off",
+            benefit_value: 5,
+            offering_name: "Target",
+            active: true,
+          },
         ],
+      };
+    }
+    if (path === "/program/mine") {
+      return {
+        data: [{ pkey: "prog-payboo", name: "B&H Payboo" }],
       };
     }
     if (path === "/permission/") {
@@ -733,7 +785,14 @@ describe("SettingsPageClient", () => {
         name: "Alice",
         email: "alice@example.com",
         type: "student",
-        state: "California",
+        zipcode: "94105",
+        state: "ca",
+        State_sales_tax: {
+          pkey: "ca",
+          name: "California",
+          state_rate: 7.25,
+          average_local_rate: 1.5,
+        },
         notification: 1,
         newsletter: 0,
         email_verified: true,
@@ -751,11 +810,12 @@ describe("SettingsPageClient", () => {
 
     await waitFor(() => {
       expect(fetchBackendWithAuthMock).toHaveBeenCalledWith("/user-type/");
-      expect(fetchBackendWithAuthMock).toHaveBeenCalledWith("/state-sales-tax/");
+      expect(fetchBackendWithAuthMock).toHaveBeenCalledWith("/program/list", expect.anything());
+      expect(fetchBackendWithAuthMock).toHaveBeenCalledWith("/program/mine", expect.anything());
       expect(screen.getByTestId("stats-panel")).toHaveTextContent("count:1");
     });
 
-    // Tax tooltip shows California rates
+    // Tax tooltip shows California rates resolved from ZIP code
     expect(screen.getByText("7.25%")).toBeInTheDocument();
     expect(screen.getByText("1.5%")).toBeInTheDocument();
     expect(screen.getByText("8.75%")).toBeInTheDocument();
@@ -763,15 +823,15 @@ describe("SettingsPageClient", () => {
     // Name edit: discard, empty validation, save success, save failure
     const nameInput = screen.getByDisplayValue("Alice");
     fireEvent.change(nameInput, { target: { value: "Alice Temp" } });
-    fireEvent.click(screen.getByRole("button", { name: "close" }));
+    fireEvent.click(screen.getByRole("button", { name: "Discard name changes" }));
     expect(screen.getByDisplayValue("Alice")).toBeInTheDocument();
 
     fireEvent.change(nameInput, { target: { value: "   " } });
-    fireEvent.click(screen.getByRole("button", { name: "check" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save name" }));
     expect(messageErrorMock).toHaveBeenCalled();
 
     fireEvent.change(nameInput, { target: { value: "Alice New" } });
-    fireEvent.click(screen.getByRole("button", { name: "check" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save name" }));
     await waitFor(() => {
       expect(fetchBackendWithAuthMock).toHaveBeenCalledWith(
         "/user/profile",
@@ -783,7 +843,7 @@ describe("SettingsPageClient", () => {
 
     // Name save failure
     fetchBackendWithAuthMock.mockRejectedValueOnce(new Error("save failed"));
-    fireEvent.click(screen.getByRole("button", { name: "check" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save name" }));
     await waitFor(() => {
       expect(messageErrorMock).toHaveBeenCalledTimes(2);
     });
@@ -807,22 +867,60 @@ describe("SettingsPageClient", () => {
       expect(occupationSelect).toHaveValue("teacher");
     });
 
-    // Locale switching lives in the header dropdown now; the settings form
-    // no longer carries a language select.
+    // ZIP code edit: discard, invalid length validation, save success
+    const zipInput = screen.getByLabelText(settingsMessages.profileForm.zipcodePlaceholder);
+    expect(zipInput).toHaveValue("94105");
+    fireEvent.change(zipInput, { target: { value: "100" } });
+    fireEvent.click(screen.getByRole("button", { name: "Discard ZIP code changes" }));
+    expect(zipInput).toHaveValue("94105");
 
-    // State change success & rollback on error
-    const stateSelect = screen.getByLabelText(settingsMessages.profileForm.selectState);
-    fireEvent.change(stateSelect, { target: { value: "or" } });
+    fireEvent.change(zipInput, { target: { value: "100" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save ZIP code" }));
+    expect(messageErrorMock).toHaveBeenCalledWith(settingsMessages.profileForm.zipcodeInvalid);
+
+    fireEvent.change(zipInput, { target: { value: "10001" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save ZIP code" }));
     await waitFor(() => {
       expect(fetchBackendWithAuthMock).toHaveBeenCalledWith(
         "/user/profile",
-        expect.objectContaining({ body: JSON.stringify({ state: "or" }) }),
+        expect.objectContaining({
+          method: "PUT",
+          body: JSON.stringify({ zipcode: "10001" }),
+        }),
       );
     });
-    fetchBackendWithAuthMock.mockRejectedValueOnce(new Error("state failed"));
-    fireEvent.click(screen.getByTestId(`clear-${settingsMessages.profileForm.selectState}`));
+
+    // Programs multi-select syncs via PUT /program/mine and links to /programs
+    expect(
+      screen.getByRole("link", { name: new RegExp(settingsMessages.profileForm.programsBrowseLink) }),
+    ).toHaveAttribute("href", "/programs");
+    const programsSelect = screen.getByLabelText(
+      settingsMessages.profileForm.programsPlaceholder,
+    ) as HTMLSelectElement;
+    Array.from(programsSelect.options).forEach((option) => {
+      option.selected = option.value === "prog-payboo" || option.value === "prog-redcard";
+    });
+    fireEvent.change(programsSelect);
     await waitFor(() => {
-      expect(stateSelect).toHaveValue("or");
+      expect(fetchBackendWithAuthMock).toHaveBeenCalledWith(
+        "/program/mine",
+        expect.objectContaining({
+          method: "PUT",
+          body: JSON.stringify({ program_ids: ["prog-payboo", "prog-redcard"] }),
+        }),
+      );
+      expect(messageSuccessMock).toHaveBeenCalledWith(
+        settingsMessages.profileForm.programsUpdated,
+      );
+    });
+
+    // Program rollback on error
+    fetchBackendWithAuthMock.mockRejectedValueOnce(new Error("programs failed"));
+    fireEvent.click(screen.getByTestId(`clear-${settingsMessages.profileForm.programsPlaceholder}`));
+    await waitFor(() => {
+      expect(messageErrorMock).toHaveBeenCalledWith(
+        settingsMessages.profileForm.programsUpdateError,
+      );
     });
 
     // Newsletter toggle success & error rollback
