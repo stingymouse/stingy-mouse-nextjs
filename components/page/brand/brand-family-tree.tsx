@@ -3,6 +3,8 @@
 import React from "react";
 import { Input, Tree } from "antd";
 import { useRouter } from "next/navigation";
+import { useLocaleOrDefault } from "@/components/providers/locale-provider";
+import { getAppMessages } from "@/i18n/get-app-messages";
 import type { DataNode } from "antd/es/tree";
 import {
   buildBrandFamilyPath,
@@ -35,6 +37,8 @@ export function BrandFamilyTree({
   selectedFamilyId,
 }: BrandFamilyTreeProps) {
   const router = useRouter();
+  const locale = useLocaleOrDefault();
+  const taxonomyMessages = getAppMessages(locale).taxonomy;
   const [searchValue, setSearchValue] = React.useState("");
   const [userExpandedKeys, setUserExpandedKeys] = React.useState<string[]>([]);
 
@@ -115,8 +119,8 @@ export function BrandFamilyTree({
   return (
     <div className="border border-[#d4f1f1] bg-[linear-gradient(180deg,#fdffff,#f2fbfb)] p-4">
       <Input.Search
-        placeholder="Search product family"
-        aria-label="Search product family"
+        placeholder={taxonomyMessages.searchFamily}
+        aria-label={taxonomyMessages.searchFamily}
         allowClear
         value={searchValue}
         onChange={(event) => setSearchValue(event.target.value)}

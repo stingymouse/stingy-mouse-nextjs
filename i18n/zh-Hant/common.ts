@@ -145,6 +145,9 @@ export const commonZhHant = {
     },
   ],
   settings: {
+    reviewerCommentPlaceholder: "新增審核人備註",
+    userSearchPlaceholder: "依姓名或電子郵件搜尋",
+    setPermissionPlaceholder: "設定權限",
     language: "語言 (Language)",
     languageUpdated: "語言偏好已更新。",
     introEyebrow: "設定",

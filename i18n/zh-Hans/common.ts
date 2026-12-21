@@ -145,6 +145,9 @@ export const commonZhHans = {
     },
   ],
   settings: {
+    reviewerCommentPlaceholder: "添加审核人备注",
+    userSearchPlaceholder: "按姓名或邮箱搜索",
+    setPermissionPlaceholder: "设置权限",
     language: "语言 (Language)",
     languageUpdated: "语言偏好已更新。",
     introEyebrow: "设置",

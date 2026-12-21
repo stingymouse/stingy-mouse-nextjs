@@ -1319,7 +1319,7 @@ export function SettingsRequestsPanel({
                     rows={4}
                     value={requestCommentDrafts[record.pkey] ?? record.reviewer_comment ?? ""}
                     onChange={(event) => onRequestCommentDraftChange(record.pkey, event.target.value)}
-                    placeholder="Add reviewer comment"
+                    placeholder={settingsMessages.reviewerCommentPlaceholder}
                   />
                   <div className="flex justify-end">
                     <Button
@@ -1385,12 +1385,14 @@ export function SettingsUsersPanel({
   onPermissionChange: (record: AdminUserRecord, nextPermissionPkey: string) => void | Promise<void>;
   onPageChange: (page: number) => void;
 }) {
+  const settingsMessages = getCommonMessages(locale).settings;
+
   return (
     <div className="space-y-4">
       <Input.Search
         allowClear
-        placeholder="Search by name or email"
-        aria-label="Search by name or email"
+        placeholder={settingsMessages.userSearchPlaceholder}
+        aria-label={settingsMessages.userSearchPlaceholder}
         value={searchDraft}
         onChange={(event) => onSearchDraftChange(event.target.value)}
         onSearch={onSearch}
@@ -1451,8 +1453,8 @@ export function SettingsUsersPanel({
             render: (_value: unknown, record) => (
               <Select
                 value={resolveCurrentPermissionPkey(record) ?? undefined}
-                placeholder="Set permission"
-                aria-label="Set permission"
+                placeholder={settingsMessages.setPermissionPlaceholder}
+                aria-label={settingsMessages.setPermissionPlaceholder}
                 style={{ width: 180 }}
                 loading={permissionActionId === record.pkey}
                 disabled={isPermissionChangeDisabled(record)}
