@@ -283,4 +283,20 @@ describe("EmojiTextArea", () => {
     expect(utils.textarea.selectionStart).toBe(2);
     expect(utils.textarea.selectionEnd).toBe(4);
   });
+
+  it("groups toolbar, borderless textarea, emoji trigger, and quick-picks inside one bordered editor container", () => {
+    const { container } = renderTextArea({
+      value: "hello",
+      onValueChange: vi.fn(),
+      quickPickChars: ["👍", "🔥"],
+    });
+
+    const editor = container.querySelector('[data-rich-text-editor="true"]');
+    expect(editor).toBeTruthy();
+    expect(editor?.className).toContain("border");
+    expect(editor?.contains(screen.getByRole("group", { name: "Formatting" }))).toBe(true);
+    expect(editor?.contains(screen.getByTitle("Insert emoji"))).toBe(true);
+    expect(editor?.contains(screen.getByTitle("👍"))).toBe(true);
+    expect(editor?.contains(getTextarea(container))).toBe(true);
+  });
 });
