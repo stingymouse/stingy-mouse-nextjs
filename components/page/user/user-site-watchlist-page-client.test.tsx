@@ -83,7 +83,7 @@ describe("UserSiteWatchlistPageClient", () => {
     render(<UserSiteWatchlistPageClient />);
 
     expect(
-      screen.getByText(/Sign in to view your watched sites/),
+      screen.getByText(/Sign in to view your bookmarked sites/),
     ).toBeTruthy();
     expect(fetchBackendWithAuthMock).not.toHaveBeenCalled();
   });
@@ -141,7 +141,7 @@ describe("UserSiteWatchlistPageClient", () => {
     render(<UserSiteWatchlistPageClient />);
 
     expect(
-      await screen.findByText(/You're not watching any sites yet/),
+      await screen.findByText(/You haven't bookmarked any sites yet/),
     ).toBeTruthy();
   });
 
@@ -151,7 +151,7 @@ describe("UserSiteWatchlistPageClient", () => {
     render(<UserSiteWatchlistPageClient />);
 
     expect(
-      await screen.findByText(/couldn't load your site watchlist/),
+      await screen.findByText(/couldn't load your site bookmarks/),
     ).toBeTruthy();
   });
 });

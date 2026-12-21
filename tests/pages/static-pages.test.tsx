@@ -79,7 +79,7 @@ describe("Static shell pages", () => {
 
   it("renders /watch page", () => {
     renderWithShell(<WatchPage />);
-    expect(screen.getByRole("heading", { name: /price watch/i })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Bookmarks" })).toBeInTheDocument();
   });
 
   it("renders /valuation page", () => {

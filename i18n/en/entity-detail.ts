@@ -1,28 +1,28 @@
 export const entityDetailEn = {
   socialActions: {
-    watchLabel: "Watch",
-    watchingLabel: "Watching",
-    interestLabel: "I'm interested",
-    interestedLabel: "Interested",
+    watchLabel: "Bookmark",
+    watchingLabel: "Bookmarked",
+    interestLabel: "Bookmark",
+    interestedLabel: "Bookmarked",
     likeLabel: "Like",
     likedLabel: "Liked",
     tooltipWatch(watching: boolean) {
-      return watching ? "Stop watching this entity" : "Watch this entity";
+      return watching ? "Remove this bookmark" : "Bookmark this entity";
     },
     tooltipInterest(watching: boolean) {
       return watching
-        ? "You're interested in this news — click to remove your interest"
-        : "Express interest in this news; commenting also marks you as interested";
+        ? "You bookmarked this news — click to remove the bookmark"
+        : "Bookmark this news; commenting also adds it to your bookmarks";
     },
     tooltipLike(liking: boolean) {
       return liking ? "Remove your like from this entity" : "Like this entity";
     },
-    tooltipSignInToWatch: "Sign in to watch this entity",
-    tooltipSignInToInterest: "Sign in to express interest in this news",
+    tooltipSignInToWatch: "Sign in to bookmark this entity",
+    tooltipSignInToInterest: "Sign in to bookmark this news",
     tooltipSignInToLike: "Sign in to like this entity",
     errors: {
-      watch: "We couldn't update your watch state.",
-      interest: "We couldn't update your interest.",
+      watch: "We couldn't update your bookmark.",
+      interest: "We couldn't update your bookmark.",
       like: "We couldn't update your like.",
     },
   },

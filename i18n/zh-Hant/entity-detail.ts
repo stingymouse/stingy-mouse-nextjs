@@ -1,28 +1,28 @@
 export const entityDetailZhHant = {
   socialActions: {
-    watchLabel: "追蹤",
-    watchingLabel: "已追蹤",
-    interestLabel: "感興趣",
-    interestedLabel: "已感興趣",
+    watchLabel: "書籤",
+    watchingLabel: "已加書籤",
+    interestLabel: "書籤",
+    interestedLabel: "已加書籤",
     likeLabel: "喜歡",
     likedLabel: "已喜歡",
     tooltipWatch(watching: boolean) {
-      return watching ? "停止追蹤這個項目" : "追蹤這個項目";
+      return watching ? "移除此書籤" : "為此項目加書籤";
     },
     tooltipInterest(watching: boolean) {
       return watching
-        ? "你對這則消息感興趣——點擊以取消興趣"
-        : "表達你對這則消息的興趣;留言也會自動標記為感興趣";
+        ? "這則消息已加書籤——點擊以移除"
+        : "為這則消息加書籤;留言也會自動加書籤";
     },
     tooltipLike(liking: boolean) {
       return liking ? "移除你對這個項目的喜歡" : "喜歡這個項目";
     },
-    tooltipSignInToWatch: "登入後即可追蹤這個項目",
-    tooltipSignInToInterest: "登入後即可表達對這則消息的興趣",
+    tooltipSignInToWatch: "登入後即可為此項目加書籤",
+    tooltipSignInToInterest: "登入後即可為這則消息加書籤",
     tooltipSignInToLike: "登入後即可喜歡這個項目",
     errors: {
-      watch: "無法更新你的追蹤狀態。",
-      interest: "無法更新你的興趣狀態。",
+      watch: "無法更新你的書籤。",
+      interest: "無法更新你的書籤。",
       like: "無法更新你的喜歡狀態。",
     },
   },

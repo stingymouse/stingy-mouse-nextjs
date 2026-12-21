@@ -53,7 +53,7 @@ export const appEn = {
       eyebrow: "Support",
       title: "Frequently Asked Questions",
       description:
-        "Quick answers about how StingyMouse organizes pricing, ratings, watchlists, and user contributions.",
+        "Quick answers about how StingyMouse organizes pricing, ratings, bookmarks, and user contributions.",
       entries: [
         {
           question: "What is StingyMouse for?",
@@ -61,7 +61,7 @@ export const appEn = {
             "StingyMouse helps people compare items, brands, and sites through pricing signals, related news, ratings, and shared user experience.",
         },
         {
-          question: "Why do some pages show ratings, comments, or watch actions?",
+          question: "Why do some pages show ratings, comments, or bookmark actions?",
           answer:
             "Those features let signed-in users save entities, react to them, and contribute context that makes product and retailer decisions easier to interpret over time.",
         },
@@ -78,17 +78,17 @@ export const appEn = {
         {
           question: "Do I need an account to browse?",
           answer:
-            "No. Most discovery and reading flows are public. You only need an account for personal features such as watching, messaging, ratings, and submissions.",
+            "No. Most discovery and reading flows are public. You only need an account for personal features such as bookmarking, messaging, ratings, and submissions.",
         },
         {
-          question: "What kinds of things can I watch?",
+          question: "What kinds of things can I bookmark?",
           answer:
-            "You can watch news, items, brands, and sites. The watch route in the footer explains the workflow, while the account settings area handles the personalized lists.",
+            "You can bookmark news, items, brands, and sites. The bookmarks route in the footer explains the workflow, while the account settings area handles the personalized lists.",
         },
         {
           question: "How do notifications work?",
           answer:
-            "StingyMouse notifies you about activity around what you watch — new related news, price movement, and community responses. The bell in the header collects your notifications, and account settings control what you receive.",
+            "StingyMouse notifies you about activity around what you bookmark — new related news, price movement, and community responses. The bell in the header collects your notifications, and account settings control what you receive.",
         },
         {
           question: "What are events?",
@@ -123,14 +123,14 @@ export const appEn = {
       "We collect the minimum information needed to run StingyMouse: account details you provide when you sign up, content you publish, and basic usage data that keeps the site secure and functional.",
     collectionList: [
       "Account information such as your email address, display name, and sign-in provider.",
-      "Content you submit, including news posts, ratings, reviews, comments, and watch requests.",
+      "Content you submit, including news posts, ratings, reviews, comments, and bookmark requests.",
       "Basic technical data such as browser type and pages visited, used for security and product improvement.",
     ],
     useTitle: "How We Use Information",
     useBody:
       "Your information is used to operate the service, not sold to advertisers. We use it to:",
     useList: [
-      "Provide accounts, price alerts, watchlists, and other features you enable.",
+      "Provide accounts, price alerts, bookmarks, and other features you enable.",
       "Display content you contribute to other members where you have chosen to share it.",
       "Monitor abuse, enforce our terms, and keep the service reliable.",
     ],
@@ -359,12 +359,12 @@ export const appEn = {
     secondaryCta: "Open analytics",
   },
   watchLanding: {
-    eyebrow: "Watch",
-    title: "Price Watch",
+    eyebrow: "Bookmarks",
+    title: "Bookmarks",
     description:
-      "A static overview of how StingyMouse watchlists work, what can be followed, and where the personalized experience lives.",
+      "A static overview of how StingyMouse bookmarks work, what can be saved, and where the personalized experience lives.",
     howItWorksEyebrow: "How It Works",
-    howItWorksTitle: "The watch flow is simple once an entity matters to you",
+    howItWorksTitle: "The bookmark flow is simple once an entity matters to you",
     steps: [
       {
         title: "Pick an entity",
@@ -372,18 +372,18 @@ export const appEn = {
           "Open a news item, product, brand, or site page and decide whether it is something you want to keep monitoring.",
       },
       {
-        title: "Save the watch",
+        title: "Save the bookmark",
         body:
-          "Use the watch action when signed in. StingyMouse stores the relationship so that the entity can reappear in your personal account view.",
+          "Use the bookmark action when signed in. StingyMouse stores the relationship so that the entity can reappear in your personal account view.",
       },
       {
         title: "Return for context",
         body:
-          "Your watchlists are most useful when they bring you back to updated pricing, new related content, and activity around the same entities.",
+          "Your bookmarks are most useful when they bring you back to updated pricing, new related content, and activity around the same entities.",
       },
     ],
     coverageEyebrow: "Coverage",
-    coverageTitle: "What can be watched",
+    coverageTitle: "What can be bookmarked",
     coverage: [
       {
         title: "News",
@@ -403,10 +403,10 @@ export const appEn = {
       },
     ],
     ctaEyebrow: "Personal View",
-    ctaTitle: "The live watchlists still belong in your account area",
+    ctaTitle: "Your live bookmarks still belong in your account area",
     ctaBody:
-      "This page is a static explainer of how watching works. For your actual saved watches, open the settings area after signing in.",
-    primaryCta: "Open watchlists",
+      "This page is a static explainer of how bookmarking works. For your actual saved bookmarks, open the settings area after signing in.",
+    primaryCta: "Open bookmarks",
     secondaryCta: "Browse items",
   },
   request: {
@@ -1019,7 +1019,7 @@ export const appEn = {
     visionEyebrow: "Our Vision",
     visionTitle: "Bringing buyer and seller together with more context",
     vision: [
-      "StingyMouse is built as one unified platform for modern purchase and analysis. Whether someone is watching prices, comparing inventory, evaluating brands, or sharing experience, the product should make those decisions more visible and less fragmented.",
+      "StingyMouse is built as one unified platform for modern purchase and analysis. Whether someone is tracking prices, comparing inventory, evaluating brands, or sharing experience, the product should make those decisions more visible and less fragmented.",
       "A better buying experience comes from clearer signals, broader comparison, and a stronger feedback loop between data and community.",
     ],
     valueEyebrow: "Our Value",

@@ -1926,7 +1926,7 @@ export function SettingsPageClient({
         size={640}
         title={
           selectedWatchItem
-            ? resolveEntityTitle(selectedWatchItem, "Watched item")
+            ? resolveEntityTitle(selectedWatchItem, "Bookmarked item")
             : undefined
         }
       >
