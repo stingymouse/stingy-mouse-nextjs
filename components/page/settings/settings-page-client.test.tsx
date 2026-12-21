@@ -724,10 +724,9 @@ describe("SettingsPageClient", () => {
     expect(screen.getByText(/Loading/i)).toBeInTheDocument();
   });
 
-  it("handles profile editing, tax tooltip, locale, notifications, newsletter, avatar upload, and account deletion", async () => {
+  it("handles profile editing, tax tooltip, notifications, newsletter, avatar upload, and account deletion", async () => {
     const refreshProfile = vi.fn().mockResolvedValue(undefined);
-    const setLocale = vi.fn();
-    useLocaleMock.mockReturnValue({ locale: "en", setLocale });
+    useLocaleMock.mockReturnValue({ locale: "en", setLocale: vi.fn() });
     useAuthMock.mockReturnValue({
       profile: {
         pkey: "user-1",
@@ -808,10 +807,8 @@ describe("SettingsPageClient", () => {
       expect(occupationSelect).toHaveValue("teacher");
     });
 
-    // Locale change
-    const localeSelect = screen.getByLabelText("select");
-    fireEvent.change(localeSelect, { target: { value: "es" } });
-    expect(setLocale).toHaveBeenCalledWith("es");
+    // Locale switching lives in the header dropdown now; the settings form
+    // no longer carries a language select.
 
     // State change success & rollback on error
     const stateSelect = screen.getByLabelText(settingsMessages.profileForm.selectState);

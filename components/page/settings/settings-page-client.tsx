@@ -57,7 +57,6 @@ import {
 import { WatchItemManagementPanel } from "@/components/page/settings/watch-item-management-panel";
 import { getCommonMessages } from "@/i18n/get-common-messages";
 import {
-  SUPPORTED_LOCALES,
   getIntlLocale,
   type SupportedLocale,
 } from "@/i18n/locale";
@@ -362,7 +361,7 @@ export function SettingsPageClient({
   const auth = useAuth();
   const pathname = usePathname();
   const router = useRouter();
-  const { locale, setLocale } = useLocale();
+  const { locale } = useLocale();
   const commonMessages = getCommonMessages(locale);
   const settingsMessages = commonMessages.settings;
   const statsLoadErrorMessage = settingsMessages.statsLoadError;
@@ -947,14 +946,6 @@ export function SettingsPageClient({
     }
   }
 
-  const saveLocale = React.useCallback(
-    (nextLocale: SupportedLocale) => {
-      setLocale(nextLocale);
-      antdMessage.success(getCommonMessages(nextLocale).settings.languageUpdated);
-    },
-    [antdMessage, setLocale],
-  );
-
   async function sendMessage() {
     if (!selectedThreadId || !threadText.trim()) {
       return;
@@ -1383,25 +1374,6 @@ export function SettingsPageClient({
                 aria-label={profileFormMessages.occupationPlaceholder}
                 className="w-full"
                 style={{ minHeight: "42px" }}
-              />
-            </div>
-
-            <div>
-              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.08em] text-[var(--sm-text-secondary)]">
-                {settingsMessages.language}
-                <Tooltip title={profileFormMessages.languageTooltip}>
-                  <InfoCircleOutlined className="ml-1.5 cursor-help text-[var(--sm-text-muted)]" />
-                </Tooltip>
-              </label>
-              <Select<SupportedLocale>
-                value={locale}
-                onChange={saveLocale}
-                className="w-full"
-                style={{ minHeight: "42px" }}
-                options={SUPPORTED_LOCALES.map((entry) => ({
-                  value: entry.value,
-                  label: entry.label,
-                }))}
               />
             </div>
 

@@ -148,8 +148,6 @@ export const commonEn = {
     reviewerCommentPlaceholder: "Add reviewer comment",
     userSearchPlaceholder: "Search by name or email",
     setPermissionPlaceholder: "Set permission",
-    language: "Language",
-    languageUpdated: "Language preference updated.",
     introEyebrow: "Settings",
     introTitle: "User Settings",
     watchEyebrow: "Watch",
@@ -203,7 +201,6 @@ export const commonEn = {
       occupationTooltip:
         "Select a qualifying category if certain deals or discounts apply to you. Leave it empty if none apply.",
       occupationPlaceholder: "Select occupation",
-      languageTooltip: "Changes the language used across the StingyMouse interface.",
       includeTax: "Include Sales Tax",
       includeTaxTooltip:
         "Choose your state to include estimated sales tax in displayed prices. This only affects your price view, not sitewide analytics.",

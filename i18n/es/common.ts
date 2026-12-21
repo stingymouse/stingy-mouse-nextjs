@@ -148,8 +148,6 @@ export const commonEs = {
     reviewerCommentPlaceholder: "Agregar comentario del revisor",
     userSearchPlaceholder: "Buscar por nombre o correo",
     setPermissionPlaceholder: "Establecer permiso",
-    language: "Idioma",
-    languageUpdated: "Preferencia de idioma actualizada.",
     introEyebrow: "Configuración",
     introTitle: "Configuración de usuario",
     watchEyebrow: "Seguimiento",
@@ -204,7 +202,6 @@ export const commonEs = {
       occupationTooltip:
         "Selecciona una categoría elegible si ciertas ofertas o descuentos aplican para ti. Déjalo vacío si no aplica ninguna.",
       occupationPlaceholder: "Selecciona una ocupación",
-      languageTooltip: "Cambia el idioma utilizado en toda la interfaz de StingyMouse.",
       includeTax: "Incluir impuesto sobre ventas",
       includeTaxTooltip:
         "Elige tu estado para incluir el impuesto sobre ventas estimado en los precios mostrados. Esto solo afecta tu vista de precios, no los análisis globales del sitio.",

@@ -148,8 +148,6 @@ export const commonZhHans = {
     reviewerCommentPlaceholder: "添加审核人备注",
     userSearchPlaceholder: "按姓名或邮箱搜索",
     setPermissionPlaceholder: "设置权限",
-    language: "语言 (Language)",
-    languageUpdated: "语言偏好已更新。",
     introEyebrow: "设置",
     introTitle: "用户设置",
     watchEyebrow: "关注",
@@ -203,7 +201,6 @@ export const commonZhHans = {
       occupationTooltip:
         "如果你符合特定身份专属优惠或折扣条件，可在此选择；若不适用可留空。",
       occupationPlaceholder: "选择身份类别",
-      languageTooltip: "更改 StingyMouse 界面使用的语言。",
       includeTax: "包含销售税",
       includeTaxTooltip:
         "选择所在州后，显示的商品价格将包含预估销售税。此设置仅影响你的价格视图，不会影响全站分析。",

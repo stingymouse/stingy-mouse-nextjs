@@ -73,9 +73,9 @@ export function AccountPreferences() {
       synced: false,
     };
     lastPushedRef.current = { ...appliedRef.current };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- preference/locale are
-    // intentionally read once at sign-in; re-running on every local change would
-    // fight the user's choices.
+    // preference/locale are intentionally read once at sign-in; re-running on
+    // every local change would fight the user's choices.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [identity, profile, setTheme, setLocale]);
 
   // Push local changes onto the account while signed in.
