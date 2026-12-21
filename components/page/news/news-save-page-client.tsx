@@ -23,15 +23,21 @@ import { useLocale } from "@/components/providers/locale-provider";
 import { PageIntro } from "@/components/page/shared/page-intro";
 import {
   SaveEditorActionsRow,
+  SaveEditorErrorAlert,
   SaveEditorNotices,
+  SaveEditorPreviewBanner,
   SaveEditorSteps,
+  SaveEditorSurface,
 } from "@/components/page/shared/save-editor-chrome";
 import { getAppMessages } from "@/i18n/get-app-messages";
 import {
   fetchBackendWithAuth,
   unwrapBackendData,
 } from "@/lib/auth-backend-client";
-import { reportSubmitError } from "@/lib/report-submit-error";
+import {
+  isFormFieldsValid,
+  useEntityFormSubmit,
+} from "@/lib/entity-form-submit";
 import {
   buildPreviewImageUrls,
   isHttpUrl,
@@ -344,7 +350,9 @@ export function NewsSavePageClient({
   const messages = getAppMessages(locale).newsSave;
   const [form] = Form.useForm<NewsFormValues>();
   const [loading, setLoading] = React.useState(true);
-  const [submitting, setSubmitting] = React.useState(false);
+  const { submitting, submitError, clearSubmitError, runSubmit } = useEntityFormSubmit(
+    messages.submitError,
+  );
   const [currentStep, setCurrentStep] = React.useState(0);
   const [conditionOptions, setConditionOptions] = React.useState<LookupOption[]>([]);
   const [userTypeOptions, setUserTypeOptions] = React.useState<LookupOption[]>([]);
@@ -356,7 +364,6 @@ export function NewsSavePageClient({
   const [eventSearchLoading, setEventSearchLoading] = React.useState(false);
   const [mediaFiles, setMediaFiles] = React.useState<UploadFile[]>([]);
   const [previewValues, setPreviewValues] = React.useState<NewsFormValues | null>(null);
-  const submitInFlightRef = React.useRef(false);
   const [submittedNewsId, setSubmittedNewsId] = React.useState<string | null>(null);
   const [loadedEntity, setLoadedEntity] = React.useState<OptionRecord | null>(null);
   const isEditing = initialType === "news" && Boolean(initialId);
@@ -778,20 +785,15 @@ export function NewsSavePageClient({
   }, [mediaFiles, messages.uploadUrlError]);
 
   const handleNext = React.useCallback(async () => {
-    try {
-      await form.validateFields();
-      setPreviewValues(form.getFieldsValue(true) as NewsFormValues);
-      setCurrentStep(1);
-    } catch {
-      // antd renders per-field validation errors inline; nothing else to do.
-    }
-  }, [form]);
-
-  const handleSubmit = React.useCallback(async () => {
-    if (submitInFlightRef.current) {
+    if (!(await isFormFieldsValid(form))) {
       return;
     }
+    clearSubmitError();
+    setPreviewValues(form.getFieldsValue(true) as NewsFormValues);
+    setCurrentStep(1);
+  }, [clearSubmitError, form]);
 
+  const handleSubmit = React.useCallback(async () => {
     // handleNext validates before advancing, so preview values are the
     // source of truth by the time submit is reachable.
     const values = previewValues ?? (form.getFieldsValue(true) as NewsFormValues);
@@ -820,10 +822,7 @@ export function NewsSavePageClient({
       return;
     }
 
-    submitInFlightRef.current = true;
-    setSubmitting(true);
-
-    try {
+    await runSubmit(async () => {
       const images = await uploadLocalImages();
       const payload: Record<string, unknown> = {
         title: normalizedTitle,
@@ -864,23 +863,18 @@ export function NewsSavePageClient({
       setSubmittedNewsId(values.pkey ?? extractSubmittedNewsId(response) ?? null);
       message.success(values.pkey ? messages.updateSuccess : messages.submitSuccess);
       setCurrentStep(2);
-    } catch (error) {
-      reportSubmitError(error, message, messages.submitError);
-    } finally {
-      submitInFlightRef.current = false;
-      setSubmitting(false);
-    }
+    });
   }, [
     form,
     message,
     messages.validation.descriptionRequired,
     messages.validation.linkInvalid,
     messages.validation.linkRequired,
-    messages.submitError,
     messages.submitSuccess,
     messages.updateSuccess,
     messages.validation.titleRequired,
     previewValues,
+    runSubmit,
     uploadLocalImages,
   ]);
 
@@ -959,7 +953,7 @@ export function NewsSavePageClient({
         />
       ) : null}
 
-      <div className="rounded-[1.5rem] border border-[#d9eeee] bg-white p-5 shadow-[0_20px_50px_rgba(15,23,42,0.07)] sm:p-6">
+      <SaveEditorSurface>
         <SaveEditorNotices
           showSignInNotice={!auth.profile && !auth.loading}
           signInPrompt={messages.signInPrompt}
@@ -972,10 +966,9 @@ export function NewsSavePageClient({
           detailsLabel={messages.steps.details}
           previewLabel={messages.steps.preview}
           doneLabel={messages.steps.done}
-          className="mb-6"
         />
 
-        <div className="h-3" aria-hidden="true" />
+        <SaveEditorErrorAlert error={submitError} onDismiss={clearSubmitError} />
 
         {currentStep !== 0 ? <Form form={form} component={false} /> : null}
 
@@ -1011,7 +1004,7 @@ export function NewsSavePageClient({
             form={form}
             layout="vertical"
             disabled={formDisabled}
-            className="grid gap-x-3 md:grid-cols-2 [&_.ant-form-item]:mb-4"
+            className="grid gap-5 md:grid-cols-2 [&_.ant-form-item]:mb-3"
           >
             <NewsBasicsSection
               isEditing={isEditing}
@@ -1111,7 +1104,8 @@ export function NewsSavePageClient({
             />
           </Form>
         ) : (
-          <div className="space-y-4">
+          <div className="space-y-5">
+            <SaveEditorPreviewBanner />
             <NewsDetailPage
               entityId="preview-news"
               entity={previewEntity}
@@ -1137,7 +1131,7 @@ export function NewsSavePageClient({
             />
           </div>
         )}
-      </div>
+      </SaveEditorSurface>
     </section>
   );
 }

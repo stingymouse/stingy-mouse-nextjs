@@ -13,9 +13,11 @@ vi.mock("antd", () => ({
 
 import { BackendHttpError } from "@/lib/auth-backend-client";
 import {
+  createEndAfterStartValidator,
   isFormFieldsValid,
   isFormValidationError,
   useEntityFormSubmit,
+  validateOptionalHttpUrl,
 } from "@/lib/entity-form-submit";
 
 describe("entity form submit helpers", () => {
@@ -37,13 +39,82 @@ describe("entity form submit helpers", () => {
     await expect(
       isFormFieldsValid({ validateFields: async () => undefined }),
     ).resolves.toBe(true);
+    const scrollToField = vi.fn();
     await expect(
       isFormFieldsValid({
         validateFields: async () => {
-          throw new Error("invalid");
+          throw { errorFields: [{ name: ["title"] }] };
+        },
+        scrollToField,
+      }),
+    ).resolves.toBe(false);
+    expect(scrollToField).toHaveBeenCalledWith(["title"], {
+      behavior: "smooth",
+      block: "center",
+    });
+
+    await expect(
+      isFormFieldsValid({
+        validateFields: async () => {
+          throw { errorFields: [{ name: ["title"] }] };
+        },
+        scrollToField: () => {
+          throw new Error("no scroll");
         },
       }),
     ).resolves.toBe(false);
+
+    await expect(
+      isFormFieldsValid({
+        validateFields: async () => {
+          throw new Error("plain error");
+        },
+        scrollToField,
+      }),
+    ).resolves.toBe(false);
+    await expect(
+      isFormFieldsValid({
+        validateFields: async () => {
+          throw { errorFields: [] };
+        },
+        scrollToField,
+      }),
+    ).resolves.toBe(false);
+    await expect(
+      isFormFieldsValid({
+        validateFields: async () => {
+          throw { errorFields: [{}] };
+        },
+        scrollToField,
+      }),
+    ).resolves.toBe(false);
+    await expect(
+      isFormFieldsValid({
+        validateFields: async () => {
+          throw { errorFields: [{ name: null }] };
+        },
+        scrollToField,
+      }),
+    ).resolves.toBe(false);
+  });
+
+  it("validates optional HTTP URLs and end-after-start timestamps", async () => {
+    await expect(validateOptionalHttpUrl({}, undefined)).resolves.toBeUndefined();
+    await expect(validateOptionalHttpUrl({}, "   ")).resolves.toBeUndefined();
+    await expect(validateOptionalHttpUrl({}, "https://example.com")).resolves.toBeUndefined();
+    await expect(validateOptionalHttpUrl({}, "not-a-url")).rejects.toThrow(
+      "Enter a valid http or https URL.",
+    );
+
+    const validator = createEndAfterStartValidator(() => "2026-05-10T10:00");
+    await expect(validator({}, undefined)).resolves.toBeUndefined();
+    await expect(validator({}, "2026-05-11T10:00")).resolves.toBeUndefined();
+    await expect(validator({}, "2026-05-09T10:00")).rejects.toThrow(
+      "End time must be after start time.",
+    );
+
+    const noStartValidator = createEndAfterStartValidator(() => null);
+    await expect(noStartValidator({}, "2026-05-09T10:00")).resolves.toBeUndefined();
   });
 
   it("runs the action once and ignores concurrent submissions", async () => {
@@ -88,7 +159,13 @@ describe("entity form submit helpers", () => {
     });
 
     expect(messageErrorMock).toHaveBeenCalledWith("Brand already exists");
+    expect(result.current.submitError).toBe("Brand already exists");
     expect(consoleErrorSpy).not.toHaveBeenCalled();
+
+    act(() => {
+      result.current.clearSubmitError();
+    });
+    expect(result.current.submitError).toBeNull();
   });
 
   it("reports unknown errors with the fallback and logs them", async () => {

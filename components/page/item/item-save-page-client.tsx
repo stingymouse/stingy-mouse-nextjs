@@ -24,8 +24,11 @@ import { AppButtonLink } from "@/components/page/shared/app-button-link";
 import { PageIntro } from "@/components/page/shared/page-intro";
 import {
   SaveEditorActionsRow,
+  SaveEditorErrorAlert,
   SaveEditorNotices,
+  SaveEditorPreviewBanner,
   SaveEditorSteps,
+  SaveEditorSurface,
 } from "@/components/page/shared/save-editor-chrome";
 import { useAuth } from "@/components/providers/auth-provider";
 import { useLocale } from "@/components/providers/locale-provider";
@@ -34,7 +37,10 @@ import {
   fetchBackendWithAuth,
   unwrapBackendData,
 } from "@/lib/auth-backend-client";
-import { reportSubmitError } from "@/lib/report-submit-error";
+import {
+  isFormFieldsValid,
+  useEntityFormSubmit,
+} from "@/lib/entity-form-submit";
 import {
   buildPreviewImageUrls,
   toRemoteUploadFile,
@@ -343,14 +349,15 @@ export function ItemSavePageClient({
   const messages = getAppMessages(locale).itemSave;
   const [form] = Form.useForm<ItemFormValues>();
   const [loading, setLoading] = React.useState(true);
-  const [submitting, setSubmitting] = React.useState(false);
+  const { submitting, submitError, clearSubmitError, runSubmit } = useEntityFormSubmit(
+    messages.submitError,
+  );
   const [currentStep, setCurrentStep] = React.useState(0);
   const [brandOptions, setBrandOptions] = React.useState<LookupOption[]>([]);
   const [brandSearchLoading, setBrandSearchLoading] = React.useState(false);
   const [familyOptions, setFamilyOptions] = React.useState<FamilyRecord[]>([]);
   const [mediaFiles, setMediaFiles] = React.useState<UploadFile[]>([]);
   const [previewValues, setPreviewValues] = React.useState<ItemFormValues | null>(null);
-  const submitInFlightRef = React.useRef(false);
   const [submittedItemId, setSubmittedItemId] = React.useState<string | null>(null);
   const [initialDescriptionState, setInitialDescriptionState] = React.useState({
     html: "",
@@ -643,24 +650,19 @@ export function ItemSavePageClient({
   }, [initialDescriptionState.html, initialDescriptionState.text, isEditing]);
 
   const handleNext = React.useCallback(async () => {
-    try {
-      await form.validateFields();
-      setPreviewValues(form.getFieldsValue(true) as ItemFormValues);
-      setCurrentStep(1);
-    } catch {
-      // antd renders per-field validation errors inline; nothing else to do.
-    }
-  }, [form]);
-
-  const handleSubmit = React.useCallback(async () => {
-    if (submitInFlightRef.current) {
+    if (!(await isFormFieldsValid(form))) {
       return;
     }
-    submitInFlightRef.current = true;
-    setSubmitting(true);
+    clearSubmitError();
+    setPreviewValues(form.getFieldsValue(true) as ItemFormValues);
+    setCurrentStep(1);
+  }, [clearSubmitError, form]);
 
-    try {
-      const values = previewValues ?? ((await form.validateFields(), form.getFieldsValue(true)) as ItemFormValues);
+  const handleSubmit = React.useCallback(async () => {
+    await runSubmit(async () => {
+      const values =
+        previewValues ??
+        ((await form.validateFields(), form.getFieldsValue(true)) as ItemFormValues);
       const normalizedName = sanitizeString(values.name);
       const normalizedModel = sanitizeString(values.model);
       const normalizedDescription = sanitizeString(values.description);
@@ -746,21 +748,16 @@ export function ItemSavePageClient({
         message.success(effectivePkey ? messages.updateSuccess : messages.submitSuccess);
       }
       setCurrentStep(2);
-    } catch (error) {
-      reportSubmitError(error, message, messages.submitError);
-    } finally {
-      submitInFlightRef.current = false;
-      setSubmitting(false);
-    }
+    });
   }, [
     buildDescriptionForSubmit,
     form,
     message,
-    messages.submitError,
     messages.submitSuccess,
     messages.updateSuccess,
     previewValues,
     requestMode,
+    runSubmit,
     autoPublishOnCreate,
     autoPublishOnUpdate,
     canManageItems,
@@ -822,7 +819,7 @@ export function ItemSavePageClient({
         />
       ) : null}
 
-      <div className="rounded-[1.5rem] border border-[#d9eeee] bg-white p-6 shadow-[0_20px_50px_rgba(15,23,42,0.07)]">
+      <SaveEditorSurface>
         <SaveEditorNotices
           showSignInNotice={!auth.profile && !auth.loading}
           signInPrompt={messages.signInPrompt}
@@ -835,10 +832,9 @@ export function ItemSavePageClient({
           detailsLabel={messages.steps.details}
           previewLabel={messages.steps.preview}
           doneLabel={messages.steps.done}
-          className="mb-10"
         />
 
-        <div className="h-8" aria-hidden="true" />
+        <SaveEditorErrorAlert error={submitError} onDismiss={clearSubmitError} />
 
         {currentStep !== 0 ? <Form form={form} component={false} /> : null}
 
@@ -876,7 +872,7 @@ export function ItemSavePageClient({
                 form={form}
                 layout="vertical"
                 disabled={formDisabled}
-                className="grid gap-x-4 md:grid-cols-2"
+                className="grid gap-5 md:grid-cols-2 [&_.ant-form-item]:mb-3"
               >
                 <ItemBasicsSection
                   sectionTitle={messages.sections.basics}
@@ -962,7 +958,8 @@ export function ItemSavePageClient({
                 />
               </Form>
             ) : (
-              <div className="space-y-6">
+              <div className="space-y-5">
+                <SaveEditorPreviewBanner />
                 <ItemDetailPage
                   entityId="preview-item"
                   entity={previewEntity}
@@ -999,7 +996,7 @@ export function ItemSavePageClient({
             />
           </>
         )}
-      </div>
+      </SaveEditorSurface>
     </section>
   );
 }

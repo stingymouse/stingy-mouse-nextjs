@@ -11,8 +11,12 @@ import { useAuth } from "@/components/providers/auth-provider";
 import { PageIntro } from "@/components/page/shared/page-intro";
 import {
   SaveEditorActionsRow,
+  SaveEditorErrorAlert,
   SaveEditorNotices,
+  SaveEditorPreviewBanner,
+  SaveEditorSection,
   SaveEditorSteps,
+  SaveEditorSurface,
 } from "@/components/page/shared/save-editor-chrome";
 import {
   fetchBackendWithAuth,
@@ -21,8 +25,13 @@ import {
 import {
   isFormFieldsValid,
   useEntityFormSubmit,
+  validateOptionalHttpUrl,
 } from "@/lib/entity-form-submit";
-import { buildPreviewImageUrls, toRemoteUploadFile, uploadManagedImages } from "@/lib/entity-image-files";
+import {
+  buildPreviewImageUrls,
+  toRemoteUploadFile,
+  uploadManagedImages,
+} from "@/lib/entity-image-files";
 import {
   asRecord,
   canModerateEntities,
@@ -109,7 +118,7 @@ export function SiteSavePageClient({
   const { message } = AntdApp.useApp();
   const [form] = Form.useForm<SiteFormValues>();
   const [loading, setLoading] = React.useState(Boolean(initialId));
-  const { submitting, runSubmit } = useEntityFormSubmit(
+  const { submitting, submitError, clearSubmitError, runSubmit } = useEntityFormSubmit(
     "We couldn't save that site.",
   );
   const [currentStep, setCurrentStep] = React.useState(0);
@@ -196,9 +205,10 @@ export function SiteSavePageClient({
     if (!(await isFormFieldsValid(form))) {
       return;
     }
+    clearSubmitError();
     setPreviewValues(form.getFieldsValue(true) as SiteFormValues);
     setCurrentStep(1);
-  }, [form]);
+  }, [clearSubmitError, form]);
 
   const handleSubmit = React.useCallback(async () => {
     await runSubmit(async () => {
@@ -308,7 +318,7 @@ export function SiteSavePageClient({
         />
       ) : null}
 
-      <div className="rounded-[1.5rem] border border-[#d9eeee] bg-white p-6 shadow-[0_20px_50px_rgba(15,23,42,0.07)]">
+      <SaveEditorSurface>
         <SaveEditorNotices
           showSignInNotice={!auth.profile && !auth.loading}
           signInPrompt="Sign in with a moderator or admin account to manage sites."
@@ -318,7 +328,9 @@ export function SiteSavePageClient({
 
         <SaveEditorSteps currentStep={currentStep} />
 
-        <Form form={form} layout="vertical" disabled={formDisabled} className="grid gap-4 md:grid-cols-2">
+        <SaveEditorErrorAlert error={submitError} onDismiss={clearSubmitError} />
+
+        <Form form={form} layout="vertical" disabled={formDisabled} className="grid gap-5 md:grid-cols-2">
           {loading ? (
             <div className="md:col-span-2 flex min-h-[220px] items-center justify-center">
               <Spin size="large" />
@@ -353,6 +365,7 @@ export function SiteSavePageClient({
             </div>
           ) : currentStep === 1 ? (
             <>
+              <SaveEditorPreviewBanner />
               <div className="md:col-span-2">
                 <SiteDetailPage
                   entityId="preview-site"
@@ -388,46 +401,60 @@ export function SiteSavePageClient({
             </>
           ) : (
             <>
-            <Form.Item
-              name="name"
-              label="Site name"
-              rules={[{ required: true, message: "Site name is required." }]}
-            >
-              <Input size="large" placeholder="Amazon" />
-            </Form.Item>
+              <SaveEditorSection
+                step="01"
+                title="Storefront details"
+                description="Store name, official website, and optional Wikipedia lookup title."
+              >
+                <Form.Item
+                  name="name"
+                  label="Site name"
+                  rules={[{ required: true, message: "Site name is required." }]}
+                >
+                  <Input size="large" placeholder="Amazon" />
+                </Form.Item>
 
-            <Form.Item name="url" label="Site URL">
-              <Input size="large" placeholder="https://www.example.com" />
-            </Form.Item>
+                <Form.Item
+                  name="url"
+                  label="Site URL"
+                  rules={[{ validator: validateOptionalHttpUrl }]}
+                >
+                  <Input size="large" placeholder="https://www.example.com" />
+                </Form.Item>
 
-            <Form.Item name="wiki_query_title" label="Wiki query title">
-              <Input size="large" placeholder="Amazon (company)" />
-            </Form.Item>
+                <Form.Item
+                  name="wiki_query_title"
+                  label="Wiki query title"
+                  className="md:col-span-2"
+                >
+                  <Input size="large" placeholder="Amazon (company)" />
+                </Form.Item>
+              </SaveEditorSection>
 
-            <div className="md:col-span-2">
-              <EntityImageAssociationField
-                label="Site image"
-                hint="Use either a direct image upload or an external image URL. The first image becomes the site image."
-                fileList={mediaFiles}
-                onChange={setMediaFiles}
-                multiple={false}
-                maxCount={1}
-                uploadButtonLabel="Upload site image"
-                externalUrlPlaceholder="https://cdn.example.com/site.png"
-                invalidUrlMessage="Enter a valid site image URL."
+              <SaveEditorSection step="02" title="Site media" gridClassName="grid gap-4">
+                <EntityImageAssociationField
+                  label="Site image"
+                  hint="Use either a direct image upload or an external image URL. The first image becomes the site image."
+                  fileList={mediaFiles}
+                  onChange={setMediaFiles}
+                  multiple={false}
+                  maxCount={1}
+                  uploadButtonLabel="Upload site image"
+                  externalUrlPlaceholder="https://cdn.example.com/site.png"
+                  invalidUrlMessage="Enter a valid site image URL."
+                />
+              </SaveEditorSection>
+
+              <SaveEditorActionsRow
+                footerAction={footerAction}
+                showNext
+                nextDisabled={formDisabled}
+                onNext={() => void handleNext()}
               />
-            </div>
-
-            <SaveEditorActionsRow
-              footerAction={footerAction}
-              showNext
-              nextDisabled={formDisabled}
-              onNext={() => void handleNext()}
-            />
             </>
           )}
         </Form>
-      </div>
+      </SaveEditorSurface>
     </section>
   );
 }
