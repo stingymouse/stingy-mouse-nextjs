@@ -30,7 +30,8 @@ export function EventCreateAction() {
     return (
       <Link
         href="/entity-create/event"
-        className="inline-flex h-9 items-center rounded-[var(--sm-radius-md)] border border-[var(--sm-primary)] bg-[var(--sm-primary)] px-3.5 text-sm font-semibold text-[var(--sm-primary-contrast)] transition hover:border-[var(--sm-primary-hover)] hover:bg-[var(--sm-primary-hover)]"
+        data-button-link="true"
+        className="sm-btn-primary inline-flex h-9 items-center rounded-[var(--sm-radius-md)] px-3.5 text-sm font-semibold shadow-xs transition"
       >
         {messages.create}
       </Link>
@@ -40,7 +41,8 @@ export function EventCreateAction() {
   return (
     <Link
       href="/entity-create/event"
-      className="inline-flex h-9 items-center rounded-[var(--sm-radius-md)] border border-[var(--sm-border-strong)] bg-[var(--sm-surface-tint)] px-3.5 text-sm font-semibold text-[var(--sm-link)] transition hover:border-[var(--sm-primary)]"
+      data-button-link="true"
+      className="inline-flex h-9 items-center rounded-[var(--sm-radius-md)] border border-[var(--sm-border-strong)] bg-[var(--sm-surface-tint)] px-3.5 text-sm font-semibold text-[var(--sm-link)] transition hover:border-[var(--sm-primary)] hover:text-[var(--sm-link)]"
     >
       {messages.request}
     </Link>

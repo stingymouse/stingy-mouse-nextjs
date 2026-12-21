@@ -385,7 +385,7 @@ export function NewsDetailPage({
                   target="_blank"
                   rel="noreferrer"
                   data-button-link="true"
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-[var(--sm-radius-md)] border border-transparent bg-[var(--sm-primary)] px-4 py-3 text-sm font-bold text-[var(--sm-primary-contrast)] shadow-xs transition hover:bg-[var(--sm-primary-hover)]"
+                  className="sm-btn-primary inline-flex w-full items-center justify-center gap-2 rounded-[var(--sm-radius-md)] px-4 py-3 text-sm font-bold shadow-xs transition"
                 >
                   <span>{messages.page.cta.goToDeal}</span>
                   <ExportOutlined aria-hidden="true" className="text-xs" />

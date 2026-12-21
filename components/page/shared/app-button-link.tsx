@@ -36,8 +36,8 @@ function getSizeClasses(size: ButtonProps["size"]) {
 function getVariantClasses(type: ButtonProps["type"], danger?: boolean) {
   if (danger) {
     return type === "primary"
-      ? "border border-[#dc2626] bg-[#dc2626] text-white hover:border-[#b91c1c] hover:bg-[#b91c1c]"
-      : "border border-[#fca5a5] bg-[var(--sm-surface)] text-[#dc2626] hover:border-[#f87171] hover:bg-[#fef2f2]";
+      ? "border border-[#dc2626] bg-[#dc2626] text-white hover:border-[#b91c1c] hover:bg-[#b91c1c] hover:text-white"
+      : "border border-[#fca5a5] bg-[var(--sm-surface)] text-[#dc2626] hover:border-[#f87171] hover:bg-[#fef2f2] hover:text-[#dc2626]";
   }
 
   switch (type) {
@@ -48,7 +48,7 @@ function getVariantClasses(type: ButtonProps["type"], danger?: boolean) {
     case "link":
       return "border border-transparent bg-transparent px-0 text-[var(--sm-link)] hover:text-[var(--sm-link-hover)] hover:underline";
     default:
-      return "border border-[var(--sm-border)] bg-[var(--sm-surface)] text-[var(--sm-text)] hover:border-[var(--sm-border-strong)] hover:bg-[var(--sm-surface-subtle)]";
+      return "border border-[var(--sm-border)] bg-[var(--sm-surface)] text-[var(--sm-text)] hover:border-[var(--sm-border-strong)] hover:bg-[var(--sm-surface-subtle)] hover:text-[var(--sm-text)]";
   }
 }
 
