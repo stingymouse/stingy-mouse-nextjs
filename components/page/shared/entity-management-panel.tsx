@@ -429,7 +429,7 @@ export function EntityManagementPanel({
         <div className="rounded-[1.5rem] border border-[#d9eeee] bg-white p-5 shadow-[0_20px_50px_rgba(15,23,42,0.07)]">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--sm-link)]">
+              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#007c83]">
                 Record workflow
               </p>
               <p className="mt-2 text-sm leading-7 text-slate-600">

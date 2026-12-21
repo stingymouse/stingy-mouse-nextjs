@@ -25,7 +25,6 @@ import {
   resolveEntityId,
   resolveEntityTitle,
 } from "@/lib/stingy-mouse-api";
-import { STINGYMOUSE_PALETTE } from "@/lib/theme-tokens";
 
 type ItemAnalyticsSectionProps = {
   entity: EntityRecord | null;
@@ -203,7 +202,7 @@ function buildPricingOption(
   }));
 
   const series: ModernChartScatterSeries[] = [
-    { id: "Price history", color: STINGYMOUSE_PALETTE.brand500, data: scatter },
+    { id: "Price history", color: "#00b3b3", data: scatter },
   ];
 
   if (showPrediction && sorted.length > 1) {
@@ -232,7 +231,7 @@ function buildPricingOption(
       }).filter((point): point is { x: number; y: number } => Boolean(point));
 
       if (prediction.length) {
-        series.push({ id: "Price Prediction", color: STINGYMOUSE_PALETTE.accentOcean, data: prediction });
+        series.push({ id: "Price Prediction", color: "#38bdf8", data: prediction });
       }
     }
   }
@@ -245,7 +244,7 @@ function buildPricingOption(
     showAverage,
     averageValue,
     averageLabel: "Average",
-    averageStroke: STINGYMOUSE_PALETTE.accentAmber,
+    averageStroke: "#f59e0b",
   });
 }
 

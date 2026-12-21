@@ -198,7 +198,7 @@ export function DetailHeroStats({
         const badge = (
           <span
             className={joinClasses(
-              "inline-flex cursor-default items-center gap-2 rounded-md border border-[var(--sm-border-strong)] bg-[var(--sm-card-gradient)] px-3 py-1.5 shadow-[var(--sm-shadow-card)]",
+              "inline-flex cursor-default items-center gap-2 rounded-md border border-[#d2f0f0] bg-[linear-gradient(180deg,rgba(255,255,255,0.95),rgba(242,251,251,0.95))] px-3 py-1.5 shadow-[0_12px_24px_rgba(0,179,179,0.08)]",
               badgeClassName,
             )}
             aria-label={entityDetail.heroStats.tooltip(stat)}

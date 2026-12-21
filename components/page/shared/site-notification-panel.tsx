@@ -232,7 +232,7 @@ export function SiteNotificationPanel({
               type="primary"
               loading={saving}
               onClick={handleSave}
-              className="sm-btn-primary !rounded-full"
+              className="!rounded-full !bg-[#007c83] !text-white"
             >
               {messages.save}
             </Button>

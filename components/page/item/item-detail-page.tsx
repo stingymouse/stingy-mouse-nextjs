@@ -101,7 +101,7 @@ export function ItemDetailPage({
     <section className="relative pt-8 lg:pt-10">
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[44rem] bg-[radial-gradient(circle_at_top_left,rgba(108,214,182,0.22),transparent_36%),radial-gradient(circle_at_top_right,rgba(77,174,175,0.14),transparent_30%),linear-gradient(180deg,#f2fcf8_0%,#e4f8f0_42%,#f5fcf9_100%)]"
+        className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[44rem] bg-[radial-gradient(circle_at_top_left,rgba(0,179,179,0.18),transparent_34%),radial-gradient(circle_at_top_right,rgba(0,179,179,0.10),transparent_28%),linear-gradient(180deg,#f7ffff_0%,#eefcfc_42%,#f8fefe_100%)]"
       />
       {!isPublished ? (
         <div className="pointer-events-none absolute inset-0 z-20 overflow-hidden">
@@ -171,7 +171,7 @@ export function ItemDetailPage({
                         {brand && brandId ? (
                           <Link
                             href={`/brand-detail/${brandId}`}
-                            className="mt-2 inline-block font-semibold text-[var(--sm-link)] transition hover:text-[var(--sm-link-hover)]"
+                            className="mt-2 inline-block font-semibold text-[#007f88] transition hover:text-[#00a3a8]"
                           >
                             {resolveEntityTitle(brand, "Brand")}
                           </Link>
@@ -186,7 +186,7 @@ export function ItemDetailPage({
                         {family && brandId && familyId ? (
                           <Link
                             href={`/brand-detail/${brandId}/family/${familyId}`}
-                            className="mt-2 inline-block font-semibold text-[var(--sm-link)] transition hover:text-[var(--sm-link-hover)]"
+                            className="mt-2 inline-block font-semibold text-[#007f88] transition hover:text-[#00a3a8]"
                           >
                             {resolveEntityTitle(family, "Family")}
                           </Link>
@@ -203,12 +203,12 @@ export function ItemDetailPage({
                             {year && brandId && familyId ? (
                               <Link
                                 href={`/brand-detail/${brandId}/family/${familyId}/${encodeURIComponent(year)}`}
-                                className="font-semibold text-[var(--sm-link)] transition hover:text-[var(--sm-link-hover)]"
+                                className="font-semibold text-[#007f88] transition hover:text-[#00a3a8]"
                               >
                                 {year}
                               </Link>
                             ) : year ? (
-                              <span className="font-semibold text-[var(--sm-link)]">{year}</span>
+                              <span className="font-semibold text-[#007f88]">{year}</span>
                             ) : null}
                             {model ? <span>{model}</span> : null}
                           </div>
@@ -219,7 +219,7 @@ export function ItemDetailPage({
                         <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#5f99a0]">
                           {barcodeType}
                         </p>
-                        <p className="mt-2 font-semibold text-[var(--sm-link)]">{barcode}</p>
+                        <p className="mt-2 font-semibold text-[#007f88]">{barcode}</p>
                       </div>
                     ) : null}
                   </div>

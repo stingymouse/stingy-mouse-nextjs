@@ -46,8 +46,8 @@ export function BrandItemCardGrid({
             key={id}
             href={`/item-detail/${encodeURIComponent(id)}`}
             className={[
-              "sm-card group overflow-hidden transition hover:-translate-y-1 hover:border-[var(--sm-border-strong)] hover:shadow-[var(--sm-shadow-hover)]",
-              compact ? "shadow-[var(--sm-shadow-card)]" : "",
+              "group overflow-hidden border border-slate-200 bg-[linear-gradient(180deg,#ffffff,#fbffff)] transition hover:-translate-y-1 hover:border-[#b1e7e7] hover:shadow-[0_18px_45px_rgba(0,179,179,0.12)]",
+              compact ? "shadow-[0_12px_28px_rgba(0,179,179,0.08)]" : "",
             ].join(" ")}
           >
             <div
@@ -68,7 +68,7 @@ export function BrandItemCardGrid({
                 ].join(" ")}
                 fallback={
                   <EntityImagePlaceholder
-                    className={`flex h-full items-center justify-center font-medium uppercase tracking-[0.2em] text-[var(--sm-link)] ${compact ? "text-xs" : "text-sm"}`}
+                    className={`flex h-full items-center justify-center font-medium uppercase tracking-[0.2em] text-[#007c83] ${compact ? "text-xs" : "text-sm"}`}
                   />
                 }
               />
