@@ -10,7 +10,6 @@ import {
 } from "@/components/charts/modern-chart-surface";
 import {
   AnalyticsChartCard,
-  AnalyticsKpiCard,
   AnalyticsSectionHeader,
 } from "@/components/page/shared/analytics-primitives";
 import {
@@ -39,6 +38,7 @@ type HomeMacroDashboardProps = {
   macroCopy: MacroCopy;
 };
 
+type BlsViewTab = "cpi" | "categories" | "labor";
 type CpiPreset = "core" | "shopping" | "autoHealth";
 type LaborTab = "wages" | "unemployment";
 type FxFilter = "all" | FxCurrencyCode;
@@ -111,7 +111,9 @@ export function buildBackendInflationOption(
           }
 
           const value =
-            "value" in row && typeof row.value === "string" ? Number(row.value) : null;
+            "value" in row && typeof row.value === "string"
+              ? Number(row.value)
+              : null;
           const date = new Date(`${row.periodName} 1, ${row.year}`);
           if (value === null || Number.isNaN(date.getTime())) {
             return null;
@@ -128,7 +130,8 @@ export function buildBackendInflationOption(
                 return null;
               }
               const previous = allRows[index - 12];
-              const percent = ((row.value - previous.value) / previous.value) * 100;
+              const percent =
+                ((row.value - previous.value) / previous.value) * 100;
               return [row.date, Number(percent.toFixed(2))] as [string, number];
             })
             .filter((row): row is [string, number] => Boolean(row))
@@ -242,7 +245,10 @@ function buildLaborChartOption(
         {
           id: "Unemployment Rate",
           color: "#38bdf8",
-          data: unemploymentSeries.points.map((pt) => ({ x: pt.date, y: pt.value })),
+          data: unemploymentSeries.points.map((pt) => ({
+            x: pt.date,
+            y: pt.value,
+          })),
         },
       ],
     };
@@ -341,31 +347,121 @@ function buildStapleTrendOption(
   };
 }
 
+function getBlsTabDescription(
+  blsView: BlsViewTab,
+  laborTab: LaborTab,
+  fallbackDescription: string,
+): string {
+  if (blsView === "categories") {
+    return "12-month YoY inflation across 11 BLS consumer categories, ranked fastest to slowest.";
+  }
+  if (blsView === "labor") {
+    return laborTab === "wages"
+      ? "Hourly earnings growth vs. headline CPI inflation — positive gap means rising purchasing power."
+      : "Seasonally adjusted U.S. unemployment rate from the Bureau of Labor Statistics.";
+  }
+  return fallbackDescription;
+}
+
+function getCpiToneClass(yoyPercent: number | null | undefined): string {
+  if (yoyPercent === null || yoyPercent === undefined) {
+    return "text-[var(--sm-text)]";
+  }
+  if (yoyPercent > 3) {
+    return "text-[var(--sm-accent-coral)]";
+  }
+  if (yoyPercent > 2) {
+    return "text-[var(--sm-accent-amber)]";
+  }
+  return "text-[var(--sm-accent-emerald)]";
+}
+
+function BlsHeadlineStrip({
+  headlineCpi,
+  realWageGap,
+  wageSeries,
+  unemploymentSeries,
+}: {
+  headlineCpi: BlsSeriesSummary | null;
+  realWageGap: number | null;
+  wageSeries: BlsSeriesSummary | null;
+  unemploymentSeries: BlsSeriesSummary | null;
+}) {
+  return (
+    <div className="grid grid-cols-3 gap-2 rounded-[var(--sm-radius-md)] border border-[var(--sm-border-subtle)] bg-[var(--sm-surface-subtle)] px-3 py-2.5">
+      <div className="min-w-0">
+        <p className="truncate text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--sm-text-muted)]">
+          Headline CPI
+        </p>
+        <p
+          className={[
+            "sm-numeral mt-0.5 text-sm font-bold sm:text-base",
+            getCpiToneClass(headlineCpi?.yoyPercent),
+          ].join(" ")}
+        >
+          {formatDeltaPercent(headlineCpi?.yoyPercent ?? null)}
+        </p>
+      </div>
+      <div className="min-w-0 border-l border-[var(--sm-border-subtle)] pl-3">
+        <p className="truncate text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--sm-text-muted)]">
+          Real Wage Gap
+        </p>
+        <p
+          className={[
+            "sm-numeral mt-0.5 text-sm font-bold sm:text-base",
+            realWageGap !== null && realWageGap >= 0
+              ? "text-[var(--sm-accent-emerald)]"
+              : "text-[var(--sm-accent-coral)]",
+          ].join(" ")}
+        >
+          {formatDeltaPercent(realWageGap)}
+          {wageSeries?.latestValue ? (
+            <span className="ml-1.5 hidden text-[11px] font-medium text-[var(--sm-text-muted)] sm:inline">
+              (${wageSeries.latestValue.toFixed(2)}/hr)
+            </span>
+          ) : null}
+        </p>
+      </div>
+      <div className="min-w-0 border-l border-[var(--sm-border-subtle)] pl-3">
+        <p className="truncate text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--sm-text-muted)]">
+          Unemployment
+        </p>
+        <p className="sm-numeral mt-0.5 text-sm font-bold text-[var(--sm-accent-ocean)] sm:text-base">
+          {unemploymentSeries?.latestValue !== null &&
+          unemploymentSeries?.latestValue !== undefined
+            ? `${unemploymentSeries.latestValue.toFixed(1)}%`
+            : "—"}
+        </p>
+      </div>
+    </div>
+  );
+}
+
 export function HomeMacroDashboard({
   macro,
   backendInflationSeries,
   macroCopy,
 }: HomeMacroDashboardProps) {
+  const [blsView, setBlsView] = useState<BlsViewTab>("cpi");
   const [percentMode, setPercentMode] = useState(true);
   const [cpiPreset, setCpiPreset] = useState<CpiPreset>("core");
   const [laborTab, setLaborTab] = useState<LaborTab>("wages");
   const [fxFilter, setFxFilter] = useState<FxFilter>("all");
-  const [selectedStapleId, setSelectedStapleId] = useState<string>("APU0000708111");
+  const [selectedStapleId, setSelectedStapleId] =
+    useState<string>("APU0000708111");
 
   const cpiSeries = macro?.cpiSeries ?? [];
   const stapleSeries = macro?.stapleSeries ?? [];
   const fxCurrencies = macro?.fxCurrencies ?? [];
-  const headlineCpi = cpiSeries.find((entry) => entry.id === "CUUR0000SA0") ?? null;
+  const headlineCpi =
+    cpiSeries.find((entry) => entry.id === "CUUR0000SA0") ?? null;
   const wageSeries = macro?.wageSeries ?? null;
   const unemploymentSeries = macro?.unemploymentSeries ?? null;
 
   const hasLiveBls = cpiSeries.length > 0;
-  const hasRichMacro =
-    hasLiveBls ||
-    stapleSeries.length > 0 ||
-    fxCurrencies.length > 0 ||
-    Boolean(unemploymentSeries) ||
-    Boolean(wageSeries);
+  const hasLaborData = Boolean(wageSeries || unemploymentSeries);
+  const hasStaples = stapleSeries.length > 0;
+  const hasFx = fxCurrencies.length > 0;
 
   const cpiOption = hasLiveBls
     ? buildBlsCpiLineOption(cpiSeries, cpiPreset, percentMode)
@@ -397,15 +493,22 @@ export function HomeMacroDashboard({
       ? Number((wageSeries.yoyPercent - headlineCpi.yoyPercent).toFixed(2))
       : null;
 
-  const eurRate = fxCurrencies.find((item) => item.code === "EUR") ?? null;
-  const jpyRate = fxCurrencies.find((item) => item.code === "JPY") ?? null;
+  let activeBlsChartOption = cpiOption;
+  let activeBlsEmptyMessage = macroCopy.noData;
+  if (hasLiveBls && blsView === "categories") {
+    activeBlsChartOption = categoryBarOption;
+    activeBlsEmptyMessage = "Category CPI breakdown is temporarily unavailable.";
+  } else if (hasLiveBls && blsView === "labor") {
+    activeBlsChartOption = laborOption;
+    activeBlsEmptyMessage = "BLS wage and labor series are temporarily unavailable.";
+  }
 
   return (
-    <section aria-label="Consumer Macro Intelligence" className="space-y-6">
+    <section aria-label="Consumer Macro Intelligence" className="space-y-5">
       <AnalyticsSectionHeader
         eyebrow={macroCopy.eyebrow}
-        title="Inflation, Purchasing Power & Global Price Context"
-        description="Official U.S. Bureau of Labor Statistics consumer price indices, retail staple prices, wage trends, and European Central Bank FX benchmarks."
+        title="Consumer Macro & Purchasing Power"
+        description="Live U.S. Bureau of Labor Statistics inflation, retail staples, and European Central Bank FX benchmarks."
         action={
           <div className="flex flex-wrap items-center gap-2 text-xs">
             {macro?.blsUpdatedLabel ? (
@@ -421,83 +524,90 @@ export function HomeMacroDashboard({
             >
               {macroCopy.blsSource}
             </a>
-            <a
-              href="https://www.frankfurter.dev/"
-              target="_blank"
-              rel="noreferrer"
-              className="rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] px-2.5 py-1 font-semibold text-[var(--sm-link)] transition hover:border-[var(--sm-border-strong)] hover:bg-[var(--sm-surface-tint)]"
-            >
-              ECB FX
-            </a>
+            {hasFx ? (
+              <a
+                href="https://www.frankfurter.dev/"
+                target="_blank"
+                rel="noreferrer"
+                className="rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] px-2.5 py-1 font-semibold text-[var(--sm-link)] transition hover:border-[var(--sm-border-strong)] hover:bg-[var(--sm-surface-tint)]"
+              >
+                ECB FX
+              </a>
+            ) : null}
           </div>
         }
       />
 
-      {hasRichMacro ? (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <AnalyticsKpiCard
-            label="Headline CPI (YoY)"
-            value={formatDeltaPercent(headlineCpi?.yoyPercent ?? null)}
-            detail={
-              headlineCpi?.latestValue
-                ? `Index ${headlineCpi.latestValue.toFixed(1)} · BLS`
-                : "U.S. city average · BLS"
-            }
-            accent={
-              (headlineCpi?.yoyPercent ?? 0) > 3
-                ? "coral"
-                : (headlineCpi?.yoyPercent ?? 0) > 2
-                  ? "amber"
-                  : "emerald"
-            }
-          />
-          <AnalyticsKpiCard
-            label="Real Wage Gap"
-            value={formatDeltaPercent(realWageGap)}
-            detail={
-              wageSeries?.latestValue
-                ? `Avg $${wageSeries.latestValue.toFixed(2)}/hr (${formatDeltaPercent(wageSeries.yoyPercent)} YoY)`
-                : "Hourly earnings vs. CPI · BLS"
-            }
-            accent={realWageGap !== null && realWageGap >= 0 ? "emerald" : "coral"}
-          />
-          <AnalyticsKpiCard
-            label="U.S. Unemployment"
-            value={
-              unemploymentSeries?.latestValue !== null &&
-              unemploymentSeries?.latestValue !== undefined
-                ? `${unemploymentSeries.latestValue.toFixed(1)}%`
-                : "—"
-            }
-            detail={
-              unemploymentSeries?.latestLabel
-                ? `Seasonally adjusted · ${unemploymentSeries.latestLabel}`
-                : "BLS labor force survey"
-            }
-            accent="ocean"
-          />
-          <AnalyticsKpiCard
-            label="USD Global Snapshot"
-            value={eurRate ? `${eurRate.symbol}${formatFxRate(eurRate.latestRate, "EUR")}` : "—"}
-            detail={
-              jpyRate
-                ? `1 USD = ${jpyRate.symbol}${formatFxRate(jpyRate.latestRate, "JPY")} JPY · ECB`
-                : "ECB daily reference rates"
-            }
-            accent="brand"
-          />
-        </div>
-      ) : null}
-
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1.25fr)_minmax(20rem,0.75fr)] xl:items-stretch">
+      <div
+        className={
+          hasStaples
+            ? "grid gap-6 xl:grid-cols-[minmax(0,1.25fr)_minmax(21rem,0.75fr)] xl:items-stretch"
+            : "grid gap-6"
+        }
+      >
         <AnalyticsChartCard
-          eyebrow="BLS CPI Explorer"
+          eyebrow="BLS Inflation & Labor"
           title={macroCopy.title}
-          description={macroCopy.description}
+          description={getBlsTabDescription(
+            hasLiveBls ? blsView : "cpi",
+            laborTab,
+            macroCopy.description,
+          )}
           className="h-full"
           controls={
-            <div className="flex flex-wrap items-center gap-2.5 text-xs">
-              {hasLiveBls ? (
+            hasLiveBls ? (
+              <div className="inline-flex rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] p-0.5 text-xs">
+                {(
+                  [
+                    { key: "cpi", label: "CPI Trends" },
+                    { key: "categories", label: "By Category" },
+                    ...(hasLaborData
+                      ? ([{ key: "labor", label: "Wages & Jobs" }] as const)
+                      : []),
+                  ] as const
+                ).map((tab) => (
+                  <button
+                    key={tab.key}
+                    type="button"
+                    onClick={() => setBlsView(tab.key)}
+                    className={[
+                      "cursor-pointer rounded-[var(--sm-radius-sm)] px-2.5 py-1 font-semibold transition",
+                      blsView === tab.key
+                        ? "bg-[var(--sm-primary)] text-[var(--sm-primary-contrast)]"
+                        : "text-[var(--sm-text-secondary)] hover:text-[var(--sm-text)]",
+                    ].join(" ")}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <div className="flex items-center gap-2 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] px-2.5 py-1.5 text-xs text-[var(--sm-text-secondary)]">
+                <Switch
+                  size="small"
+                  checked={percentMode}
+                  onChange={setPercentMode}
+                  aria-label={`${macroCopy.title}: ${percentMode ? macroCopy.percent : macroCopy.value}`}
+                />
+                <span className="font-semibold">
+                  {percentMode ? macroCopy.percent : macroCopy.value}
+                </span>
+              </div>
+            )
+          }
+        >
+          <div className="space-y-4">
+            {hasLiveBls ? (
+              <BlsHeadlineStrip
+                headlineCpi={headlineCpi}
+                realWageGap={realWageGap}
+                wageSeries={wageSeries}
+                unemploymentSeries={unemploymentSeries}
+              />
+            ) : null}
+
+            {hasLiveBls && blsView === "cpi" ? (
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                 <div className="inline-flex rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] p-0.5">
                   {(
                     [
@@ -521,102 +631,153 @@ export function HomeMacroDashboard({
                     </button>
                   ))}
                 </div>
-              ) : null}
 
-              <div className="flex items-center gap-2 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] px-2.5 py-1.5 text-[var(--sm-text-secondary)]">
-                <Switch
-                  size="small"
-                  checked={percentMode}
-                  onChange={setPercentMode}
-                  aria-label={`${macroCopy.title}: ${percentMode ? macroCopy.percent : macroCopy.value}`}
-                />
-                <span className="font-semibold">
-                  {percentMode ? macroCopy.percent : macroCopy.value}
-                </span>
+                <div className="flex items-center gap-2 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] px-2.5 py-1 text-[var(--sm-text-secondary)]">
+                  <Switch
+                    size="small"
+                    checked={percentMode}
+                    onChange={setPercentMode}
+                    aria-label={`${macroCopy.title}: ${percentMode ? macroCopy.percent : macroCopy.value}`}
+                  />
+                  <span className="font-semibold">
+                    {percentMode ? macroCopy.percent : macroCopy.value}
+                  </span>
+                </div>
               </div>
-            </div>
-          }
-        >
-          <ModernChartSurface
-            option={cpiOption}
-            height={300}
-            emptyMessage={macroCopy.noData}
-          />
+            ) : null}
+
+            {hasLiveBls && blsView === "labor" ? (
+              <div className="flex items-center justify-between gap-2 text-xs">
+                <div className="inline-flex rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] p-0.5">
+                  {(
+                    [
+                      { key: "wages", label: "Wages vs. CPI" },
+                      { key: "unemployment", label: "Unemployment" },
+                    ] as const
+                  ).map((option) => (
+                    <button
+                      key={option.key}
+                      type="button"
+                      onClick={() => setLaborTab(option.key)}
+                      className={[
+                        "cursor-pointer rounded-[var(--sm-radius-sm)] px-2.5 py-1 font-semibold transition",
+                        laborTab === option.key
+                          ? "bg-[var(--sm-primary)] text-[var(--sm-primary-contrast)]"
+                          : "text-[var(--sm-text-secondary)] hover:text-[var(--sm-text)]",
+                      ].join(" ")}
+                    >
+                      {option.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : null}
+
+            <ModernChartSurface
+              option={activeBlsChartOption}
+              height={275}
+              emptyMessage={activeBlsEmptyMessage}
+            />
+          </div>
         </AnalyticsChartCard>
 
-        <AnalyticsChartCard
-          eyebrow="Category Pressure"
-          title="12-Month Inflation by Category"
-          description="Compare which shopping categories are rising fastest versus cooling down."
-          className="h-full"
-        >
-          <ModernChartSurface
-            option={categoryBarOption}
-            height={300}
-            emptyMessage="Category CPI breakdown is temporarily unavailable."
-          />
-        </AnalyticsChartCard>
-      </div>
-
-      {hasRichMacro ? (
-        <div className="grid gap-6 xl:grid-cols-2 xl:items-stretch">
+        {hasStaples ? (
           <AnalyticsChartCard
-            eyebrow="Purchasing Power"
-            title={
-              laborTab === "wages"
-                ? "Hourly Wage Growth vs. Headline CPI"
-                : "U.S. Unemployment Rate Trend"
-            }
-            description={
-              laborTab === "wages"
-                ? "When hourly earnings growth stays above CPI inflation, household purchasing power expands."
-                : "Monthly seasonally adjusted U.S. unemployment rate from the Bureau of Labor Statistics."
-            }
+            eyebrow="BLS Retail Prices"
+            title="Everyday Price Basket"
+            description="U.S. city average retail price trajectory."
             className="h-full"
             controls={
-              <div className="inline-flex rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] p-0.5 text-xs">
-                {(
-                  [
-                    { key: "wages", label: "Wages vs. CPI" },
-                    { key: "unemployment", label: "Unemployment" },
-                  ] as const
-                ).map((option) => (
-                  <button
-                    key={option.key}
-                    type="button"
-                    onClick={() => setLaborTab(option.key)}
-                    className={[
-                      "cursor-pointer rounded-[var(--sm-radius-sm)] px-3 py-1 font-semibold transition",
-                      laborTab === option.key
-                        ? "bg-[var(--sm-primary)] text-[var(--sm-primary-contrast)]"
-                        : "text-[var(--sm-text-secondary)] hover:text-[var(--sm-text)]",
-                    ].join(" ")}
-                  >
-                    {option.label}
-                  </button>
-                ))}
-              </div>
+              activeStaple ? (
+                <div className="sm-numeral flex items-center gap-1.5 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] px-2.5 py-1 text-xs">
+                  <span className="font-bold text-[var(--sm-text)]">
+                    {formatStaplePrice(
+                      activeStaple.latestValue,
+                      activeStaple.unit,
+                    )}
+                    <span className="ml-0.5 font-medium text-[var(--sm-text-muted)]">
+                      {activeStaple.unit ?? ""}
+                    </span>
+                  </span>
+                  {activeStaple.yoyPercent !== null ? (
+                    <span
+                      className={[
+                        "font-bold",
+                        activeStaple.yoyPercent <= 0
+                          ? "text-[var(--sm-accent-emerald)]"
+                          : "text-[var(--sm-accent-coral)]",
+                      ].join(" ")}
+                    >
+                      {formatDeltaPercent(activeStaple.yoyPercent)}
+                    </span>
+                  ) : null}
+                </div>
+              ) : null
             }
           >
-            <ModernChartSurface
-              option={laborOption}
-              height={280}
-              emptyMessage="BLS wage and labor series are temporarily unavailable."
-            />
-          </AnalyticsChartCard>
+            <div className="space-y-4">
+              <div className="flex flex-wrap gap-1.5">
+                {stapleSeries.map((staple) => {
+                  const isSelected = activeStaple?.id === staple.id;
+                  const isCooling = (staple.yoyPercent ?? 0) <= 0;
 
-          <AnalyticsChartCard
-            eyebrow="Global Import Context"
-            title="USD Global Purchasing Power (90-Day ECB FX)"
-            description={
-              macro?.fxDate
-                ? `Daily European Central Bank reference rates through ${macro.fxDate}.`
-                : "90-day USD exchange rate movement across major international shopping currencies."
-            }
-            className="h-full"
-            controls={
-              <div className="inline-flex flex-wrap rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] p-0.5 text-xs">
-                {(["all", "EUR", "GBP", "JPY", "CAD", "CNY"] as const).map((code) => (
+                  return (
+                    <button
+                      key={staple.id}
+                      type="button"
+                      aria-pressed={isSelected}
+                      onClick={() => setSelectedStapleId(staple.id)}
+                      className={[
+                        "inline-flex cursor-pointer items-center gap-1.5 rounded-[var(--sm-radius-pill)] border px-2.5 py-1 text-xs transition",
+                        isSelected
+                          ? "border-[var(--sm-border-strong)] bg-[var(--sm-surface-tint)] font-bold text-[var(--sm-text)]"
+                          : "border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] font-medium text-[var(--sm-text-secondary)] hover:border-[var(--sm-border-strong)] hover:text-[var(--sm-text)]",
+                      ].join(" ")}
+                    >
+                      <span>{staple.shortLabel}</span>
+                      <span className="sm-numeral text-[11px] font-semibold text-[var(--sm-text)]">
+                        {formatStaplePrice(staple.latestValue, staple.unit)}
+                      </span>
+                      {staple.yoyPercent !== null ? (
+                        <span
+                          className={[
+                            "sm-numeral text-[10px] font-bold",
+                            isCooling
+                              ? "text-[var(--sm-accent-emerald)]"
+                              : "text-[var(--sm-accent-coral)]",
+                          ].join(" ")}
+                        >
+                          {formatDeltaPercent(staple.yoyPercent)}
+                        </span>
+                      ) : null}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <ModernChartSurface
+                option={stapleOption}
+                height={255}
+                emptyMessage="Price basket history is temporarily unavailable."
+              />
+            </div>
+          </AnalyticsChartCard>
+        ) : null}
+      </div>
+
+      {hasFx ? (
+        <AnalyticsChartCard
+          eyebrow="Global Import Context"
+          title="USD Purchasing Power (90-Day ECB FX)"
+          description={
+            macro?.fxDate
+              ? `Daily European Central Bank reference rates through ${macro.fxDate}.`
+              : "90-day USD exchange rate movement across major international shopping currencies."
+          }
+          controls={
+            <div className="inline-flex flex-wrap rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] p-0.5 text-xs">
+              {(["all", "EUR", "GBP", "JPY", "CAD", "CNY"] as const).map(
+                (code) => (
                   <button
                     key={code}
                     type="button"
@@ -630,136 +791,47 @@ export function HomeMacroDashboard({
                   >
                     {code === "all" ? "Indexed" : code}
                   </button>
-                ))}
-              </div>
-            }
-          >
-            <div className="space-y-4">
-              <ModernChartSurface
-                option={fxOption}
-                height={230}
-                emptyMessage="ECB currency rates are temporarily unavailable."
-              />
-
-              {fxCurrencies.length > 0 ? (
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
-                  {fxCurrencies.map((currency) => {
-                    const isPositive = (currency.change90dPercent ?? 0) >= 0;
-                    const isSelected = fxFilter === currency.code;
-                    return (
-                      <button
-                        key={currency.code}
-                        type="button"
-                        onClick={() =>
-                          setFxFilter(isSelected ? "all" : currency.code)
-                        }
-                        className={[
-                          "cursor-pointer rounded-[var(--sm-radius-md)] border px-2.5 py-2 text-left transition",
-                          isSelected
-                            ? "border-[var(--sm-border-strong)] bg-[var(--sm-surface-tint)]"
-                            : "border-[var(--sm-border-subtle)] bg-[var(--sm-surface-subtle)] hover:border-[var(--sm-border-strong)]",
-                        ].join(" ")}
-                      >
-                        <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--sm-text-muted)]">
-                          USD/{currency.code}
-                        </p>
-                        <p className="sm-numeral mt-0.5 text-sm font-bold text-[var(--sm-text)]">
-                          {currency.symbol}
-                          {formatFxRate(currency.latestRate, currency.code)}
-                        </p>
-                        <p
-                          className={[
-                            "sm-numeral mt-0.5 text-[11px] font-semibold",
-                            isPositive
-                              ? "text-[var(--sm-accent-emerald)]"
-                              : "text-[var(--sm-accent-coral)]",
-                          ].join(" ")}
-                        >
-                          {formatDeltaPercent(currency.change90dPercent)}
-                        </p>
-                      </button>
-                    );
-                  })}
-                </div>
-              ) : null}
+                ),
+              )}
             </div>
-          </AnalyticsChartCard>
-        </div>
-      ) : null}
-
-      {stapleSeries.length > 0 ? (
-        <AnalyticsChartCard
-          eyebrow="BLS Average Retail Prices"
-          title="Everyday Consumer Price Basket"
-          description="Select any household staple to inspect its 3-year U.S. city average retail price trajectory."
-          controls={
-            activeStaple ? (
-              <div className="sm-numeral flex items-center gap-2 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] px-3 py-1.5 text-xs">
-                <span className="font-semibold text-[var(--sm-text-secondary)]">
-                  {activeStaple.label}:
-                </span>
-                <span className="font-bold text-[var(--sm-text)]">
-                  {formatStaplePrice(activeStaple.latestValue, activeStaple.unit)}{" "}
-                  {activeStaple.unit ?? ""}
-                </span>
-                {activeStaple.yoyPercent !== null ? (
-                  <span
-                    className={[
-                      "rounded-[var(--sm-radius-pill)] px-2 py-0.5 text-[11px] font-bold",
-                      activeStaple.yoyPercent <= 0
-                        ? "bg-[var(--sm-surface-tint)] text-[var(--sm-accent-emerald)]"
-                        : "bg-[var(--sm-surface-subtle)] text-[var(--sm-accent-coral)]",
-                    ].join(" ")}
-                  >
-                    {formatDeltaPercent(activeStaple.yoyPercent)} YoY
-                  </span>
-                ) : null}
-              </div>
-            ) : null
           }
         >
-          <div className="grid gap-5 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:items-center">
-            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-2">
-              {stapleSeries.map((staple) => {
-                const isSelected = activeStaple?.id === staple.id;
-                const isCooling = (staple.yoyPercent ?? 0) <= 0;
-
+          <div className="grid gap-4 lg:grid-cols-[minmax(0,16rem)_minmax(0,1fr)] lg:items-center">
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-5 lg:grid-cols-1">
+              {fxCurrencies.map((currency) => {
+                const isPositive = (currency.change90dPercent ?? 0) >= 0;
+                const isSelected = fxFilter === currency.code;
                 return (
                   <button
-                    key={staple.id}
+                    key={currency.code}
                     type="button"
-                    aria-pressed={isSelected}
-                    onClick={() => setSelectedStapleId(staple.id)}
+                    onClick={() =>
+                      setFxFilter(isSelected ? "all" : currency.code)
+                    }
                     className={[
-                      "cursor-pointer rounded-[var(--sm-radius-md)] border p-3 text-left transition",
+                      "flex cursor-pointer items-center justify-between gap-2 rounded-[var(--sm-radius-md)] border px-3 py-2 text-left transition",
                       isSelected
-                        ? "border-[var(--sm-border-strong)] bg-[var(--sm-surface-tint)] shadow-2xs"
-                        : "border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] hover:border-[var(--sm-border-strong)] hover:bg-[var(--sm-surface)]",
+                        ? "border-[var(--sm-border-strong)] bg-[var(--sm-surface-tint)]"
+                        : "border-[var(--sm-border-subtle)] bg-[var(--sm-surface-subtle)] hover:border-[var(--sm-border-strong)]",
                     ].join(" ")}
                   >
-                    <div className="flex items-center justify-between gap-1.5">
-                      <span className="truncate text-xs font-bold text-[var(--sm-text)]">
-                        {staple.shortLabel}
-                      </span>
-                      {staple.yoyPercent !== null ? (
-                        <span
-                          className={[
-                            "sm-numeral shrink-0 text-[11px] font-bold",
-                            isCooling
-                              ? "text-[var(--sm-accent-emerald)]"
-                              : "text-[var(--sm-accent-coral)]",
-                          ].join(" ")}
-                        >
-                          {formatDeltaPercent(staple.yoyPercent)}
-                        </span>
-                      ) : null}
-                    </div>
-                    <p className="sm-numeral mt-1.5 text-base font-bold text-[var(--sm-text)]">
-                      {formatStaplePrice(staple.latestValue, staple.unit)}
-                      <span className="ml-1 text-[11px] font-medium text-[var(--sm-text-muted)]">
-                        {staple.unit ?? ""}
-                      </span>
-                    </p>
+                    <span className="text-[11px] font-bold uppercase tracking-[0.1em] text-[var(--sm-text-muted)]">
+                      USD/{currency.code}
+                    </span>
+                    <span className="sm-numeral text-xs font-bold text-[var(--sm-text)]">
+                      {currency.symbol}
+                      {formatFxRate(currency.latestRate, currency.code)}
+                    </span>
+                    <span
+                      className={[
+                        "sm-numeral text-[11px] font-semibold",
+                        isPositive
+                          ? "text-[var(--sm-accent-emerald)]"
+                          : "text-[var(--sm-accent-coral)]",
+                      ].join(" ")}
+                    >
+                      {formatDeltaPercent(currency.change90dPercent)}
+                    </span>
                   </button>
                 );
               })}
@@ -767,9 +839,9 @@ export function HomeMacroDashboard({
 
             <div className="min-w-0">
               <ModernChartSurface
-                option={stapleOption}
-                height={265}
-                emptyMessage="Price basket history is temporarily unavailable."
+                option={fxOption}
+                height={220}
+                emptyMessage="ECB currency rates are temporarily unavailable."
               />
             </div>
           </div>

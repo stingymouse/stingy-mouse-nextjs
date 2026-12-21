@@ -194,7 +194,7 @@ describe("HomeMacroDashboard", () => {
     capturedCharts.length = 0;
   });
 
-  it("renders live BLS + ECB KPIs and interactive macro charts", () => {
+  it("renders consolidated 3-card BLS + ECB macro section with tabbed views", () => {
     render(
       <HomeMacroDashboard
         macro={SAMPLE_MACRO}
@@ -207,27 +207,75 @@ describe("HomeMacroDashboard", () => {
     expect(screen.getByText("+2.80%")).toBeInTheDocument();
     expect(screen.getByText("+1.30%")).toBeInTheDocument();
     expect(screen.getByText("4.0%")).toBeInTheDocument();
-    expect(screen.getAllByText("€0.934").length).toBeGreaterThanOrEqual(2);
+    expect(screen.getByText("€0.934")).toBeInTheDocument();
 
-    // Switch CPI presets & YoY/Index mode
+    // Only 3 chart surfaces rendered across the consolidated 3 cards
+    expect(screen.getAllByTestId("modern-chart-surface")).toHaveLength(3);
+
+    // Switch CPI presets & YoY/Index mode inside Card 1
     fireEvent.click(screen.getByRole("button", { name: "Shopping & Tech" }));
     fireEvent.click(screen.getByRole("button", { name: "Auto & Health" }));
     fireEvent.click(screen.getByRole("switch"));
 
-    // Toggle Labor chart to Unemployment and back
-    fireEvent.click(screen.getByRole("button", { name: "Unemployment" }));
-    expect(screen.getByText("U.S. Unemployment Rate Trend")).toBeInTheDocument();
+    // Switch Card 1 tabs: By Category -> Wages & Jobs -> Unemployment -> CPI Trends
+    fireEvent.click(screen.getByRole("button", { name: "By Category" }));
+    expect(
+      screen.getByText(/12-month YoY inflation across 11 BLS consumer categories/i),
+    ).toBeInTheDocument();
+    expect(capturedCharts.some((entry) => entry.option?.chart === "bar")).toBe(
+      true,
+    );
 
-    // Toggle FX currency view via filter and rate card
+    fireEvent.click(screen.getByRole("button", { name: "Wages & Jobs" }));
+    expect(
+      screen.getByText(/Hourly earnings growth vs\. headline CPI inflation/i),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Unemployment" }));
+    expect(
+      screen.getByText(/Seasonally adjusted U\.S\. unemployment rate/i),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "CPI Trends" }));
+
+    // Toggle FX currency view via filter and currency row in Card 3
     fireEvent.click(screen.getByRole("button", { name: "EUR" }));
     fireEvent.click(screen.getByRole("button", { name: /USD\/EUR/i }));
 
-    // Switch Everyday Price Basket staple to Electricity (3 decimal kWh formatting)
+    // Switch Everyday Price Basket staple to Electricity (3 decimal kWh formatting) in Card 2
     fireEvent.click(screen.getByRole("button", { name: /Electricity/i }));
     expect(screen.getAllByText(/\$0\.194/).length).toBeGreaterThanOrEqual(1);
   });
 
-  it("falls back to backend inflationSeries when live macro data is absent", () => {
+  it("handles high/low CPI tones and missing optional macro sub-series", () => {
+    render(
+      <HomeMacroDashboard
+        macro={{
+          ...SAMPLE_MACRO,
+          cpiSeries: [
+            {
+              ...SAMPLE_MACRO.cpiSeries[0],
+              yoyPercent: 3.6,
+            },
+          ],
+          unemploymentSeries: null,
+          wageSeries: null,
+          stapleSeries: [],
+          fxCurrencies: [],
+        }}
+        backendInflationSeries={[]}
+        macroCopy={MACRO_COPY}
+      />,
+    );
+
+    // Only Card 1 renders when staples & FX are absent
+    expect(screen.getAllByTestId("modern-chart-surface")).toHaveLength(1);
+    expect(screen.getByText("+3.60%")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Wages & Jobs" }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText("ECB FX")).not.toBeInTheDocument();
+  });
+
+  it("falls back to single backend inflation card when live macro data is absent", () => {
     const backendRows = Array.from({ length: 14 }, (_, idx) => ({
       year: idx < 12 ? "2025" : "2026",
       periodName: [
@@ -260,9 +308,9 @@ describe("HomeMacroDashboard", () => {
       />,
     );
 
+    expect(screen.getAllByTestId("modern-chart-surface")).toHaveLength(1);
     expect(screen.getByText("chart:line")).toBeInTheDocument();
-    expect(
-      screen.getByText("Category CPI breakdown is temporarily unavailable."),
-    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("switch"));
+    expect(screen.getByText("Index")).toBeInTheDocument();
   });
 });
