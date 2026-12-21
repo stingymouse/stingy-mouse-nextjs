@@ -550,7 +550,7 @@ export function HomeMacroDashboard({
           className="h-full"
           controls={
             hasLiveBls ? (
-              <div className="inline-flex rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] p-0.5 text-xs">
+              <div className="inline-flex flex-wrap gap-0.5 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] p-0.5 text-xs">
                 {(
                   [
                     { key: "cpi", label: "CPI Trends" },
@@ -565,7 +565,7 @@ export function HomeMacroDashboard({
                     type="button"
                     onClick={() => setBlsView(tab.key)}
                     className={[
-                      "cursor-pointer rounded-[var(--sm-radius-sm)] px-2.5 py-1 font-semibold transition",
+                      "cursor-pointer whitespace-nowrap rounded-[var(--sm-radius-sm)] px-2.5 py-1 font-semibold transition",
                       blsView === tab.key
                         ? "bg-[var(--sm-primary)] text-[var(--sm-primary-contrast)]"
                         : "text-[var(--sm-text-secondary)] hover:text-[var(--sm-text)]",
@@ -602,7 +602,7 @@ export function HomeMacroDashboard({
 
             {hasLiveBls && blsView === "cpi" ? (
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                <div className="inline-flex rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] p-0.5">
+                <div className="inline-flex flex-wrap gap-0.5 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] p-0.5">
                   {(
                     [
                       { key: "core", label: "Essentials" },
@@ -615,7 +615,7 @@ export function HomeMacroDashboard({
                       type="button"
                       onClick={() => setCpiPreset(option.key)}
                       className={[
-                        "cursor-pointer rounded-[var(--sm-radius-sm)] px-2.5 py-1 font-semibold transition",
+                        "cursor-pointer whitespace-nowrap rounded-[var(--sm-radius-sm)] px-2.5 py-1 font-semibold transition",
                         cpiPreset === option.key
                           ? "bg-[var(--sm-primary)] text-[var(--sm-primary-contrast)]"
                           : "text-[var(--sm-text-secondary)] hover:text-[var(--sm-text)]",
@@ -642,7 +642,7 @@ export function HomeMacroDashboard({
 
             {hasLiveBls && blsView === "labor" ? (
               <div className="flex items-center justify-between gap-2 text-xs">
-                <div className="inline-flex rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] p-0.5">
+                <div className="inline-flex flex-wrap gap-0.5 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] p-0.5">
                   {(
                     [
                       { key: "wages", label: "Wages vs. CPI" },
@@ -654,7 +654,7 @@ export function HomeMacroDashboard({
                       type="button"
                       onClick={() => setLaborTab(option.key)}
                       className={[
-                        "cursor-pointer rounded-[var(--sm-radius-sm)] px-2.5 py-1 font-semibold transition",
+                        "cursor-pointer whitespace-nowrap rounded-[var(--sm-radius-sm)] px-2.5 py-1 font-semibold transition",
                         laborTab === option.key
                           ? "bg-[var(--sm-primary)] text-[var(--sm-primary-contrast)]"
                           : "text-[var(--sm-text-secondary)] hover:text-[var(--sm-text)]",
@@ -777,7 +777,7 @@ export function HomeMacroDashboard({
                     type="button"
                     onClick={() => setFxFilter(code)}
                     className={[
-                      "cursor-pointer rounded-[var(--sm-radius-sm)] px-2.5 py-1 font-semibold transition",
+                      "cursor-pointer whitespace-nowrap rounded-[var(--sm-radius-sm)] px-2.5 py-1 font-semibold transition",
                       fxFilter === code
                         ? "bg-[var(--sm-primary)] text-[var(--sm-primary-contrast)]"
                         : "text-[var(--sm-text-secondary)] hover:text-[var(--sm-text)]",

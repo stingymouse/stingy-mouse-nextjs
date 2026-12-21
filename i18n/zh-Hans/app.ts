@@ -510,16 +510,6 @@ export const appZhHans = {
       noBrandData: "暂无热门品牌数据。",
       noSiteData: "暂无热门商家数据。",
     },
-    itemPulse: {
-      eyebrow: "商品脉动",
-      title: "大家正在浏览的热门商品",
-      description: "近 30 天内全站关注度最高的单品概览。",
-      noData: "暂无热门商品数据。",
-      chartTitle: "热门商品",
-      viewsSuffix: "次浏览",
-      fallbackItem: "商品",
-      viewsSubtitle: "近 30 天浏览量",
-    },
     macroContext: {
       eyebrow: "宏观背景",
       title: "通胀趋势线",

@@ -512,16 +512,6 @@ export const appJa = {
       noBrandData: "人気ブランドのデータはまだありません。",
       noSiteData: "人気サイトのデータはまだありません。",
     },
-    itemPulse: {
-      eyebrow: "商品トレンド",
-      title: "よく見られている人気商品",
-      description: "サイト全体で直近30日間に最も注目を集めた個別商品の一覧です。",
-      noData: "人気商品のデータはまだありません。",
-      chartTitle: "人気商品",
-      viewsSuffix: "回閲覧",
-      fallbackItem: "商品",
-      viewsSubtitle: "直近30日間の閲覧数",
-    },
     macroContext: {
       eyebrow: "マクロ動向",
       title: "インフレ推移トレンド",

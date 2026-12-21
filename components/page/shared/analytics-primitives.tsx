@@ -187,7 +187,7 @@ export function AnalyticsChartCard({
       {hasHeader ? (
         <div
           style={{ background: "var(--sm-card-header-gradient)" }}
-          className="flex flex-col gap-3 border-b border-[var(--sm-border-subtle)] px-5 py-4 lg:flex-row lg:items-center lg:justify-between"
+          className="flex flex-col gap-3 border-b border-[var(--sm-border-subtle)] px-5 py-4 lg:flex-row lg:flex-wrap lg:items-center lg:justify-between"
         >
           <div className="min-w-0">
             {eyebrow ? (
