@@ -760,9 +760,9 @@ describe("Shell, home, search, controls, events, and login interactive workflows
         </LocaleProvider>
       </ThemeProvider>,
     );
-    // The guest trigger stays visible while the session resolves; the old
-    // "..." text button was replaced by the icon dropdown trigger.
-    expect(screen.getByRole("button", { name: "Open login" })).toBeInTheDocument();
+    // The guest trigger stays visible while the session resolves; it is a link
+    // to the login page (the dropdown opens on hover).
+    expect(screen.getByRole("link", { name: "Open login" })).toBeInTheDocument();
 
     // Exercise chart date UTC regex branches, discussion thread entries, and LogoutPageClient error fallback
     expect(normalizeChartDateValue("2026-01-01 10:00:00Z")).toBe("2026-01-01T10:00:00.000Z");

@@ -7,11 +7,13 @@ const {
   onThemeChangeMock,
   onLocaleChangeMock,
   capturedMenuMock,
+  capturedTriggerMock,
 } = vi.hoisted(() => ({
   pushMock: vi.fn(),
   onThemeChangeMock: vi.fn(),
   onLocaleChangeMock: vi.fn(),
   capturedMenuMock: vi.fn(),
+  capturedTriggerMock: vi.fn(),
 }));
 
 vi.mock("next/navigation", () => ({
@@ -28,6 +30,7 @@ type MockMenuItem = {
 vi.mock("antd", () => ({
   Dropdown: ({
     menu,
+    trigger,
     children,
   }: {
     menu: {
@@ -35,9 +38,11 @@ vi.mock("antd", () => ({
       onClick?: (info: { key: string }) => void;
       selectedKeys?: string[];
     };
+    trigger?: string[];
     children?: React.ReactNode;
   }) => {
     capturedMenuMock(menu);
+    capturedTriggerMock(trigger);
     return (
     <div>
       {children}
@@ -126,15 +131,20 @@ describe("UserMenuDropdown", () => {
     onLocaleChangeMock.mockClear();
   });
 
-  it("gives signed-out visitors a dropdown with Login plus theme and language", () => {
+  it("makes the guest icon a login link with theme and language only", () => {
+    capturedTriggerMock.mockClear();
     renderMenu();
 
-    expect(screen.getByRole("button", { name: "Open login" })).toBeTruthy();
+    // The guest trigger is a link that navigates straight to the login page.
+    const triggerLink = screen.getByRole("link", { name: "Open login" });
+    expect(triggerLink.getAttribute("href")).toBe("/login?redirect=%2Fhome");
+
+    // The dropdown appears on hover for guests, not on click.
+    expect(capturedTriggerMock).toHaveBeenLastCalledWith(["hover"]);
+
+    // No Login menu item — the icon itself is the login entry point.
+    expect(screen.queryByTestId("menu-item-login")).toBeNull();
     expect(screen.getByTestId("user-menu")).toBeTruthy();
-
-    fireEvent.click(screen.getByTestId("menu-item-login"));
-    expect(pushMock).toHaveBeenCalledWith("/login?redirect=%2Fhome");
-
     expect(screen.getByTestId("menu-group-theme-group")).toBeTruthy();
     expect(screen.getByTestId("menu-group-language-group")).toBeTruthy();
     expect(screen.queryByTestId("menu-item-settings")).toBeNull();

@@ -3,6 +3,7 @@ import localFont from "next/font/local";
 import { JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { AntdRegistry } from "@ant-design/nextjs-registry";
+import { AccountPreferences } from "@/components/providers/account-preferences";
 import GlobalHeader from "@/components/page/header";
 import GlobalFooter from "@/components/page/footer";
 import AntdProvider from "@/components/providers/antd-provider";
@@ -112,6 +113,7 @@ export default async function RootLayout({
               <AntdProvider>
                 <GlobalLoadingProvider>
                   <AuthProvider>
+                    <AccountPreferences />
                     <a href="#main-content" className="skip-to-content">
                       {common.header.skipToContent}
                     </a>

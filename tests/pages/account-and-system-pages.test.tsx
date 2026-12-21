@@ -182,7 +182,9 @@ describe("Account, creator, shell, and system pages", () => {
 
   it("renders GlobalHeader with theme and language submenus in the user dropdown", async () => {
     renderWithShell(<GlobalHeader />);
-    fireEvent.click(screen.getByRole("button", { name: "Open login" }));
+    // Guest trigger is a link (click navigates to login); the dropdown opens
+    // on hover now.
+    fireEvent.mouseEnter(screen.getByRole("link", { name: "Open login" }));
     // Submenu titles carry a caret icon, so their accessible name is
     // "Theme right"/"Language right" — match loosely. Submenus expand on
     // hover in antd popup menus, so use mouseEnter like a desktop pointer.
@@ -194,7 +196,7 @@ describe("Account, creator, shell, and system pages", () => {
     fireEvent.click(screen.getByRole("menuitem", { name: "Dark" }));
     expect(document.documentElement.dataset.theme).toBe("dark");
 
-    fireEvent.click(screen.getByRole("button", { name: "Open login" }));
+    fireEvent.mouseEnter(screen.getByRole("link", { name: "Open login" }));
     const languageTrigger = await screen.findByRole("menuitem", { name: /Language/ });
     fireEvent.mouseEnter(languageTrigger);
     expect(await screen.findByRole("menuitem", { name: "English" })).toBeInTheDocument();
