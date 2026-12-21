@@ -457,4 +457,79 @@ describe("ModernChartSurface", () => {
       ],
     });
   });
+
+  it("includes the year in x-axis tick labels for multi-year time series while leaving y-axis and short spans untouched", async () => {
+    const { unmount } = render(
+      <ModernChartSurface
+        option={{
+          chart: "line",
+          data: [
+            {
+              id: "Eggs",
+              data: [
+                { x: "2023-06-01", y: 2.2 },
+                { x: "2024-06-01", y: 2.8 },
+                { x: "2026-06-01", y: 3.5 },
+              ],
+            },
+          ],
+        }}
+      />,
+    );
+
+    await waitFor(() => {
+      expect(document.getElementsByTagName("mc-line-chart")).toHaveLength(1);
+    });
+
+    const multiYearConfig = readChartConfigs("mc-line-chart")[0] as {
+      labels: Array<{
+        target: string;
+        formatter?: (
+          text: string,
+          descriptor?: { datum?: { axis?: string; value?: unknown } },
+        ) => string;
+      }>;
+    };
+    const formatter = multiYearConfig.labels[0]?.formatter;
+    expect(formatter).toBeTypeOf("function");
+
+    const formattedX = formatter?.("Jan 01", {
+      datum: { axis: "x", value: new Date(2024, 0, 1) },
+    });
+    expect(formattedX).toContain("2024");
+    expect(
+      formatter?.("$3.50", { datum: { axis: "y", value: 3.5 } }),
+    ).toBe("$3.50");
+    expect(
+      formatter?.("fallback", { datum: { axis: "x", value: "not-a-date" } }),
+    ).toBe("fallback");
+
+    unmount();
+
+    render(
+      <ModernChartSurface
+        option={{
+          chart: "line",
+          data: [
+            {
+              id: "FX",
+              data: [
+                { x: "2026-01-01", y: 0.91 },
+                { x: "2026-03-15", y: 0.93 },
+              ],
+            },
+          ],
+        }}
+      />,
+    );
+
+    await waitFor(() => {
+      expect(document.getElementsByTagName("mc-line-chart")).toHaveLength(1);
+    });
+
+    const shortSpanConfig = readChartConfigs("mc-line-chart")[0] as {
+      labels: Array<{ formatter?: unknown }>;
+    };
+    expect(shortSpanConfig.labels[0]?.formatter).toBeUndefined();
+  });
 });
