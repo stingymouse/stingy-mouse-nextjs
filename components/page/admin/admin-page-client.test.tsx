@@ -394,7 +394,9 @@ describe("AdminPageClient", () => {
     expect(screen.getByDisplayValue("initial comment")).toBeInTheDocument();
 
     act(() => {
-      fireEvent.click(screen.getByRole("button", { name: "incomplete" }));
+      // The filter Select is labeled "Filter requests"; clicking it (via the
+      // antd mock) switches to another option and triggers the refetch.
+      fireEvent.click(screen.getByRole("button", { name: "Filter requests" }));
     });
 
     await waitFor(() => {
