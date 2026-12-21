@@ -154,7 +154,7 @@ function EmojiPickerPanel({
     <div
       role="dialog"
       aria-label={messages.open}
-      className="absolute bottom-full left-0 z-30 mb-2 w-72 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] p-3 shadow-[0_18px_45px_rgba(15,23,42,0.12)]"
+      className="absolute right-0 top-full z-30 mt-2 w-72 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] p-3 shadow-[0_18px_45px_rgba(15,23,42,0.12)]"
     >
       <input
         type="text"
@@ -312,73 +312,99 @@ export function EmojiTextArea({
     onBlur?.(event);
   };
 
+  const hasQuickPicks = Boolean(
+    !textareaDisabled && quickPickChars && quickPickChars.length > 0,
+  );
+  const hasError =
+    rest.status === "error" ||
+    rest["aria-invalid"] === true ||
+    rest["aria-invalid"] === "true";
+
   return (
-    <div ref={wrapperRef} className="flex flex-col gap-1.5">
+    <div
+      ref={wrapperRef}
+      data-rich-text-editor="true"
+      className={cn(
+        "rounded-[var(--sm-radius-md)] border bg-[var(--sm-surface)] transition-colors",
+        hasError
+          ? "border-[var(--sm-accent-coral)] focus-within:border-[var(--sm-accent-coral)] focus-within:ring-2 focus-within:ring-[var(--sm-accent-coral)]/15"
+          : "border-[var(--sm-border)] hover:border-[var(--sm-border-strong)] focus-within:border-[var(--sm-brand-500)] focus-within:ring-2 focus-within:ring-[var(--sm-brand-500)]/15 [.ant-form-item-has-error_&]:border-[var(--sm-accent-coral)]",
+        textareaDisabled && "bg-[var(--sm-surface-subtle)] opacity-75",
+      )}
+    >
       {!textareaDisabled ? (
-        <div
-          role="group"
-          aria-label={formatting.toolbar}
-          className="flex flex-wrap items-center gap-0.5"
-        >
-          {toolbarActions.map((action) => (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-t-[var(--sm-radius-md)] border-b border-[var(--sm-border-subtle)] bg-[var(--sm-surface-subtle)]/75 px-2 py-1.5">
+          <div
+            role="group"
+            aria-label={formatting.toolbar}
+            className="flex flex-wrap items-center gap-0.5"
+          >
+            {toolbarActions.map((action) => (
+              <button
+                key={action.key}
+                type="button"
+                title={action.label}
+                aria-label={action.label}
+                // Keep focus (and the selection) in the textarea when a toolbar
+                // button is clicked.
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => handleToolbarAction(action.run)}
+                className={cn(
+                  "inline-flex h-7 min-w-7 cursor-pointer items-center justify-center rounded-[var(--sm-radius-xs)] border border-transparent px-1.5 text-xs text-[var(--sm-text-secondary)] transition hover:border-[var(--sm-border)] hover:bg-[var(--sm-surface)] hover:text-[var(--sm-text)]",
+                  action.glyphClassName,
+                )}
+              >
+                <span aria-hidden="true">{action.glyph}</span>
+              </button>
+            ))}
+          </div>
+          <div className="relative flex items-center">
             <button
-              key={action.key}
               type="button"
-              title={action.label}
-              aria-label={action.label}
-              // Keep focus (and the selection) in the textarea when a toolbar
-              // button is clicked.
+              title={messages.open}
+              aria-label={messages.open}
+              aria-expanded={pickerOpen}
               onMouseDown={(event) => event.preventDefault()}
-              onClick={() => handleToolbarAction(action.run)}
-              className={cn(
-                "inline-flex h-7 min-w-7 cursor-pointer items-center justify-center rounded-[var(--sm-radius-xs)] border border-transparent px-1.5 text-xs text-[var(--sm-text-secondary)] transition hover:border-[var(--sm-border)] hover:bg-[var(--sm-surface-subtle)] hover:text-[var(--sm-text)]",
-                action.glyphClassName,
-              )}
+              onClick={() => setPickerOpen((prev) => !prev)}
+              className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-[var(--sm-radius-xs)] border border-transparent text-sm transition hover:border-[var(--sm-border)] hover:bg-[var(--sm-surface)]"
             >
-              <span aria-hidden="true">{action.glyph}</span>
+              <span aria-hidden="true">😀</span>
             </button>
-          ))}
+            {pickerOpen ? (
+              <EmojiPickerPanel
+                query={query}
+                onQueryChange={setQuery}
+                onPick={handlePick}
+              />
+            ) : null}
+          </div>
         </div>
       ) : null}
-      <div className="flex items-start gap-2">
-        <Input.TextArea
-          {...rest}
-          value={value}
-          onChange={(event) => {
-            onChange?.(event);
-            onValueChange?.(event.target.value);
-          }}
-          onBlur={handleBlur}
-        />
-        <div className="relative">
-          <button
-            type="button"
-            aria-label={messages.open}
-            aria-expanded={pickerOpen}
-            onClick={() => setPickerOpen((prev) => !prev)}
-            className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-[var(--sm-radius-sm)] border border-[var(--sm-border)] bg-[var(--sm-surface)] text-sm transition hover:border-[var(--sm-border-strong)] hover:bg-[var(--sm-surface-subtle)]"
-          >
-            <span aria-hidden="true">😀</span>
-          </button>
-          {pickerOpen ? (
-            <EmojiPickerPanel
-              query={query}
-              onQueryChange={setQuery}
-              onPick={handlePick}
-            />
-          ) : null}
-        </div>
-      </div>
-      {quickPickChars && quickPickChars.length > 0 ? (
-        <div className="flex flex-wrap gap-1">
+      <Input.TextArea
+        {...rest}
+        variant="borderless"
+        className={cn(
+          "!border-0 !bg-transparent !px-3 !py-2.5 !shadow-none focus:!shadow-none",
+          rest.className,
+        )}
+        value={value}
+        onChange={(event) => {
+          onChange?.(event);
+          onValueChange?.(event.target.value);
+        }}
+        onBlur={handleBlur}
+      />
+      {hasQuickPicks && quickPickChars ? (
+        <div className="flex flex-wrap items-center gap-1 rounded-b-[var(--sm-radius-md)] border-t border-[var(--sm-border-subtle)] bg-[var(--sm-surface-subtle)]/45 px-2.5 py-1.5">
           {quickPickChars.map((char) => (
             <button
               key={char}
               type="button"
               title={char}
               aria-label={messages.open}
+              onMouseDown={(event) => event.preventDefault()}
               onClick={() => handlePick(char)}
-              className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-[var(--sm-radius-xs)] border border-transparent text-base transition hover:border-[var(--sm-border)] hover:bg-[var(--sm-surface-subtle)]"
+              className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-[var(--sm-radius-xs)] border border-transparent text-base transition hover:border-[var(--sm-border)] hover:bg-[var(--sm-surface)]"
             >
               <span aria-hidden="true">{char}</span>
             </button>
