@@ -5,6 +5,40 @@ import {
   getBackendErrorMessage,
   isBackendHttpError,
 } from "@/lib/auth-backend-client";
+import { isHttpUrl } from "@/lib/entity-image-files";
+
+export function validateOptionalHttpUrl(
+  _: unknown,
+  value: string | undefined,
+): Promise<void> {
+  if (!value || !value.trim() || isHttpUrl(value)) {
+    return Promise.resolve();
+  }
+
+  return Promise.reject(new Error("Enter a valid http or https URL."));
+}
+
+export function createEndAfterStartValidator(
+  getStartValue: () => unknown,
+  message = "End time must be after start time.",
+) {
+  return (_: unknown, value: string | undefined): Promise<void> => {
+    if (!value) {
+      return Promise.resolve();
+    }
+
+    const currentStart = getStartValue();
+    if (
+      typeof currentStart === "string" &&
+      currentStart &&
+      new Date(value) < new Date(currentStart)
+    ) {
+      return Promise.reject(new Error(message));
+    }
+
+    return Promise.resolve();
+  };
+}
 
 export function isFormValidationError(error: unknown): boolean {
   return Boolean(error && typeof error === "object" && "errorFields" in error);

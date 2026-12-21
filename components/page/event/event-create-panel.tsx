@@ -22,6 +22,7 @@ import {
   unwrapBackendData,
 } from "@/lib/auth-backend-client";
 import {
+  createEndAfterStartValidator,
   isFormFieldsValid,
   useEntityFormSubmit,
 } from "@/lib/entity-form-submit";
@@ -810,22 +811,9 @@ export function EventCreatePanel({
                     dependencies={["start_time"]}
                     rules={[
                       {
-                        validator: (_, value: string | undefined) => {
-                          if (!value) {
-                            return Promise.resolve();
-                          }
-                          const currentStart = form.getFieldValue("start_time");
-                          if (
-                            typeof currentStart === "string" &&
-                            currentStart &&
-                            new Date(value) < new Date(currentStart)
-                          ) {
-                            return Promise.reject(
-                              new Error("End time must be after start time."),
-                            );
-                          }
-                          return Promise.resolve();
-                        },
+                        validator: createEndAfterStartValidator(() =>
+                          form.getFieldValue("start_time"),
+                        ),
                       },
                     ]}
                   >

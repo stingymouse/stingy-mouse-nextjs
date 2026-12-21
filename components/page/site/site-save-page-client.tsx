@@ -25,10 +25,10 @@ import {
 import {
   isFormFieldsValid,
   useEntityFormSubmit,
+  validateOptionalHttpUrl,
 } from "@/lib/entity-form-submit";
 import {
   buildPreviewImageUrls,
-  isHttpUrl,
   toRemoteUploadFile,
   uploadManagedImages,
 } from "@/lib/entity-image-files";
@@ -417,14 +417,7 @@ export function SiteSavePageClient({
                 <Form.Item
                   name="url"
                   label="Site URL"
-                  rules={[
-                    {
-                      validator: (_, value: string | undefined) =>
-                        !value || !value.trim() || isHttpUrl(value)
-                          ? Promise.resolve()
-                          : Promise.reject(new Error("Enter a valid http or https URL.")),
-                    },
-                  ]}
+                  rules={[{ validator: validateOptionalHttpUrl }]}
                 >
                   <Input size="large" placeholder="https://www.example.com" />
                 </Form.Item>

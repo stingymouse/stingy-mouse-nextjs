@@ -121,5 +121,28 @@ describe("save-editor-chrome", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("Duplicate entry");
     fireEvent.click(screen.getByRole("button", { name: "Dismiss error" }));
     expect(onDismiss).toHaveBeenCalledTimes(1);
+
+    rerender(<SaveEditorErrorAlert error="No dismiss" />);
+    expect(screen.queryByRole("button", { name: "Dismiss error" })).not.toBeInTheDocument();
+  });
+
+  it("renders minimal chrome states without optional props", () => {
+    render(
+      <SaveEditorSurface>
+        <SaveEditorNotices
+          showSignInNotice={false}
+          signInPrompt="Hidden"
+          showRequestNotice={false}
+          requestPrompt="Hidden"
+        />
+        <SaveEditorSection title="Plain Section">
+          <span>Body</span>
+        </SaveEditorSection>
+        <SaveEditorActionsRow />
+      </SaveEditorSurface>,
+    );
+
+    expect(screen.queryByText("Hidden")).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Plain Section" })).toBeInTheDocument();
   });
 });
