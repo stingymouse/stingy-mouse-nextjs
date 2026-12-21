@@ -1,0 +1,320 @@
+export type ProgramBenefitType =
+  | "tax_exempt"
+  | "percent_off"
+  | "dollar_off"
+  | "info";
+
+export type ProgramSummary = {
+  pkey: string;
+  entity_id: string;
+  entity_type: string;
+  name: string;
+  type: string;
+  description: string | null;
+  benefit_type: ProgramBenefitType;
+  benefit_value: number | null;
+  signup_url: string | null;
+  signup_steps: string | null;
+  offering_name: string | null;
+  active: boolean;
+};
+
+export type SalesTaxSummary = {
+  pkey: string | null;
+  name: string | null;
+  stateRate: number;
+  avgLocalRate: number;
+  totalRate: number;
+};
+
+const VALID_BENEFIT_TYPES = new Set<ProgramBenefitType>([
+  "tax_exempt",
+  "percent_off",
+  "dollar_off",
+  "info",
+]);
+
+const US_ZIPCODE_RE = /^\d{5}$/;
+
+export function isValidUsZipcode(value: string): boolean {
+  return US_ZIPCODE_RE.test(value.trim());
+}
+
+function readOptionalString(
+  record: Record<string, unknown>,
+  key: string,
+): string | null {
+  const value = record[key];
+  return typeof value === "string" && value.trim() ? value.trim() : null;
+}
+
+function readOptionalNumber(
+  record: Record<string, unknown>,
+  key: string,
+): number | null {
+  const value = record[key];
+  if (typeof value === "number" && Number.isFinite(value)) {
+    return value;
+  }
+  if (typeof value === "string" && value.trim()) {
+    const parsed = Number(value);
+    if (Number.isFinite(parsed)) {
+      return parsed;
+    }
+  }
+  return null;
+}
+
+export function normalizeProgramRecord(
+  raw: Record<string, unknown> | null | undefined,
+): ProgramSummary | null {
+  if (!raw || typeof raw !== "object") {
+    return null;
+  }
+
+  const pkey = readOptionalString(raw, "pkey") ?? readOptionalString(raw, "id");
+  const name = readOptionalString(raw, "name");
+  if (!pkey || !name) {
+    return null;
+  }
+
+  const rawBenefitType = readOptionalString(raw, "benefit_type");
+  const benefitType: ProgramBenefitType =
+    rawBenefitType &&
+    VALID_BENEFIT_TYPES.has(rawBenefitType as ProgramBenefitType)
+      ? (rawBenefitType as ProgramBenefitType)
+      : "info";
+
+  const benefitValue =
+    benefitType === "percent_off" || benefitType === "dollar_off"
+      ? readOptionalNumber(raw, "benefit_value")
+      : null;
+
+  return {
+    pkey,
+    entity_id: readOptionalString(raw, "entity_id") ?? "",
+    entity_type: readOptionalString(raw, "entity_type") ?? "",
+    name,
+    type: readOptionalString(raw, "type") ?? "other",
+    description: readOptionalString(raw, "description"),
+    benefit_type: benefitType,
+    benefit_value: benefitValue,
+    signup_url: readOptionalString(raw, "signup_url"),
+    signup_steps: readOptionalString(raw, "signup_steps"),
+    offering_name: readOptionalString(raw, "offering_name"),
+    active: raw.active !== false,
+  };
+}
+
+export function formatProgramBenefitBadge(
+  program: Pick<ProgramSummary, "benefit_type" | "benefit_value">,
+): string | null {
+  if (program.benefit_type === "tax_exempt") {
+    return "Saves sales tax";
+  }
+  if (
+    program.benefit_type === "percent_off" &&
+    program.benefit_value !== null &&
+    program.benefit_value > 0
+  ) {
+    const formatted = Number.isInteger(program.benefit_value)
+      ? String(program.benefit_value)
+      : program.benefit_value.toFixed(1).replace(/\.0$/, "");
+    return `${formatted}% off`;
+  }
+  if (
+    program.benefit_type === "dollar_off" &&
+    program.benefit_value !== null &&
+    program.benefit_value > 0
+  ) {
+    const formatted = Number.isInteger(program.benefit_value)
+      ? String(program.benefit_value)
+      : program.benefit_value.toFixed(2);
+    return `$${formatted} off`;
+  }
+  return null;
+}
+
+export function formatProgramTypeLabel(type: string): string {
+  switch (type) {
+    case "credit_card":
+      return "Credit Card";
+    case "membership":
+      return "Membership";
+    default:
+      return "Program";
+  }
+}
+
+export function extractUserSalesTax(
+  profile: Record<string, unknown> | null | undefined,
+): SalesTaxSummary | null {
+  if (!profile || typeof profile !== "object") {
+    return null;
+  }
+
+  const rawTax = profile.State_sales_tax;
+  if (!rawTax || typeof rawTax !== "object") {
+    return null;
+  }
+
+  const record = rawTax as Record<string, unknown>;
+  const stateRate = readOptionalNumber(record, "state_rate") ?? 0;
+  const avgLocalRate = readOptionalNumber(record, "average_local_rate") ?? 0;
+  const totalRate = Number((stateRate + avgLocalRate).toFixed(4));
+
+  return {
+    pkey: readOptionalString(record, "pkey"),
+    name: readOptionalString(record, "name"),
+    stateRate,
+    avgLocalRate,
+    totalRate,
+  };
+}
+
+export type ProgramPricingResult = {
+  joinedPrograms: ProgramSummary[];
+  unjoinedPrograms: ProgramSummary[];
+  programDiscountAmount: number;
+  adjustedItemPrice: number;
+  estimatedTaxAmount: number | null;
+  effectiveTaxAmount: number | null;
+  taxExemptApplied: boolean;
+  taxSavedAmount: number;
+  totalProgramSavings: number;
+  adjustedTotalWithTax: number | null;
+  baselineTotalWithTax: number | null;
+  bestUnjoinedProgram: ProgramSummary | null;
+  potentialUnjoinedSavings: number;
+};
+
+function computeSingleProgramItemDiscount(
+  program: ProgramSummary,
+  basePrice: number,
+): number {
+  if (
+    program.benefit_type === "percent_off" &&
+    program.benefit_value !== null &&
+    program.benefit_value > 0
+  ) {
+    return Math.min(basePrice, (basePrice * program.benefit_value) / 100);
+  }
+  if (
+    program.benefit_type === "dollar_off" &&
+    program.benefit_value !== null &&
+    program.benefit_value > 0
+  ) {
+    return Math.min(basePrice, program.benefit_value);
+  }
+  return 0;
+}
+
+function roundCurrency(value: number): number {
+  return Math.round(value * 100) / 100;
+}
+
+export function computeProgramAdjustedPricing(params: {
+  basePrice: number | null;
+  shipping?: number | null;
+  taxRatePercent?: number | null;
+  matchingPrograms: ProgramSummary[];
+  joinedProgramIds: ReadonlySet<string>;
+}): ProgramPricingResult {
+  const {
+    basePrice,
+    shipping = 0,
+    taxRatePercent = null,
+    matchingPrograms,
+    joinedProgramIds,
+  } = params;
+
+  const joinedPrograms = matchingPrograms.filter((program) =>
+    joinedProgramIds.has(program.pkey),
+  );
+  const unjoinedPrograms = matchingPrograms.filter(
+    (program) => !joinedProgramIds.has(program.pkey),
+  );
+
+  const safePrice = basePrice !== null && basePrice > 0 ? basePrice : 0;
+  const safeShipping = shipping !== null && shipping > 0 ? shipping : 0;
+  const hasTaxRate =
+    taxRatePercent !== null && Number.isFinite(taxRatePercent) && taxRatePercent >= 0;
+
+  // Apply the strongest joined item-level discount (credit card / membership discounts
+  // typically do not stack multiplicatively on the same store checkout).
+  let rawDiscount = 0;
+  for (const program of joinedPrograms) {
+    const discount = computeSingleProgramItemDiscount(program, safePrice);
+    if (discount > rawDiscount) {
+      rawDiscount = discount;
+    }
+  }
+  const programDiscountAmount = roundCurrency(rawDiscount);
+  const adjustedItemPrice = roundCurrency(
+    Math.max(0, safePrice - programDiscountAmount),
+  );
+
+  const taxExemptApplied = joinedPrograms.some(
+    (program) => program.benefit_type === "tax_exempt",
+  );
+  const estimatedTaxAmount =
+    basePrice !== null && hasTaxRate
+      ? roundCurrency((safePrice * taxRatePercent) / 100)
+      : null;
+  const effectiveTaxAmount =
+    basePrice !== null && hasTaxRate
+      ? taxExemptApplied
+        ? 0
+        : roundCurrency((adjustedItemPrice * taxRatePercent) / 100)
+      : null;
+
+  const taxSavedAmount =
+    taxExemptApplied && estimatedTaxAmount !== null ? estimatedTaxAmount : 0;
+  const totalProgramSavings = roundCurrency(
+    programDiscountAmount + taxSavedAmount,
+  );
+
+  const baselineTotalWithTax =
+    basePrice !== null && estimatedTaxAmount !== null
+      ? roundCurrency(safePrice + safeShipping + estimatedTaxAmount)
+      : null;
+  const adjustedTotalWithTax =
+    basePrice !== null && effectiveTaxAmount !== null
+      ? roundCurrency(adjustedItemPrice + safeShipping + effectiveTaxAmount)
+      : null;
+
+  // Find the most valuable unjoined program so we can tell non-tagged users how much
+  // extra they could save by associating with that program.
+  let bestUnjoinedProgram: ProgramSummary | null = null;
+  let potentialUnjoinedSavings = 0;
+  for (const program of unjoinedPrograms) {
+    const itemSave = computeSingleProgramItemDiscount(program, safePrice);
+    const taxSave =
+      program.benefit_type === "tax_exempt" &&
+      !taxExemptApplied &&
+      estimatedTaxAmount !== null
+        ? estimatedTaxAmount
+        : 0;
+    const totalSave = roundCurrency(itemSave + taxSave);
+    if (!bestUnjoinedProgram || totalSave > potentialUnjoinedSavings) {
+      bestUnjoinedProgram = program;
+      potentialUnjoinedSavings = totalSave;
+    }
+  }
+
+  return {
+    joinedPrograms,
+    unjoinedPrograms,
+    programDiscountAmount,
+    adjustedItemPrice,
+    estimatedTaxAmount,
+    effectiveTaxAmount,
+    taxExemptApplied,
+    taxSavedAmount,
+    totalProgramSavings,
+    adjustedTotalWithTax,
+    baselineTotalWithTax,
+    bestUnjoinedProgram,
+    potentialUnjoinedSavings,
+  };
+}

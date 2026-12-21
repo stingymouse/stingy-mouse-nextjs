@@ -4,23 +4,40 @@ import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { App, Button, Empty, Tag } from "antd";
+import {
+  CheckCircleFilled,
+  ExportOutlined,
+  SearchOutlined,
+} from "@ant-design/icons";
 
 import { AppButtonLink } from "@/components/page/shared/app-button-link";
+import { PageIntro } from "@/components/page/shared/page-intro";
 import { useAuth } from "@/components/providers/auth-provider";
 import { buildLoginHref } from "@/lib/auth-redirect";
-import { fetchBackendWithAuth, unwrapBackendData } from "@/lib/auth-backend-client";
-import { resolveEntityId } from "@/lib/stingy-mouse-api";
+import {
+  fetchBackendWithAuth,
+  unwrapBackendData,
+} from "@/lib/auth-backend-client";
+import {
+  formatProgramBenefitBadge,
+  normalizeProgramRecord,
+  type ProgramSummary,
+} from "@/lib/program-pricing";
+import { resolveEntityId, type EntityRecord } from "@/lib/stingy-mouse-api";
+import { toSafeHttpUrl } from "@/lib/utils";
 
-type ProgramRecord = Record<string, unknown>;
+type ProgramTypeFilter = "all" | "credit_card" | "membership" | "other";
 
 export function ProgramsPageClient() {
   const auth = useAuth();
   const { message } = App.useApp();
   const pathname = usePathname();
-  const [programs, setPrograms] = React.useState<ProgramRecord[]>([]);
+  const [programs, setPrograms] = React.useState<ProgramSummary[]>([]);
   const [joinedIds, setJoinedIds] = React.useState<Set<string>>(new Set());
   const [loading, setLoading] = React.useState(true);
   const [myOnly, setMyOnly] = React.useState(false);
+  const [typeFilter, setTypeFilter] = React.useState<ProgramTypeFilter>("all");
+  const [searchQuery, setSearchQuery] = React.useState("");
   const [savingId, setSavingId] = React.useState<string | null>(null);
 
   React.useEffect(() => {
@@ -29,32 +46,36 @@ export function ProgramsPageClient() {
     void (async () => {
       setLoading(true);
       try {
-        const response = await fetchBackendWithAuth<{ data?: ProgramRecord[] }>(
-          "/program/list",
-          {
-            method: "POST",
-            body: JSON.stringify({ offset: 0, num: 50, active_only: true }),
-          },
-        );
+        const response = await fetchBackendWithAuth<{
+          data?: Record<string, unknown>[];
+        }>("/program/list", {
+          method: "POST",
+          body: JSON.stringify({ offset: 0, num: 100, active_only: true }),
+        });
         const data = unwrapBackendData(response);
         if (!cancelled && Array.isArray(data)) {
-          setPrograms(data);
+          setPrograms(
+            data
+              .map((item) => normalizeProgramRecord(item))
+              .filter((item): item is ProgramSummary => item !== null),
+          );
         }
 
         if (auth.user) {
-          const mineResponse = await fetchBackendWithAuth<{ data?: ProgramRecord[] }>(
-            "/program/mine",
-            {
-              method: "POST",
-              body: JSON.stringify({ offset: 0, num: 50 }),
-            },
-          );
+          const mineResponse = await fetchBackendWithAuth<{
+            data?: Record<string, unknown>[];
+          }>("/program/mine", {
+            method: "POST",
+            body: JSON.stringify({ offset: 0, num: 100 }),
+          });
           const mineData = unwrapBackendData(mineResponse);
           if (!cancelled && Array.isArray(mineData)) {
             setJoinedIds(
               new Set(
                 mineData
-                  .map((program) => resolveEntityId(program, ""))
+                  .map((program) =>
+                    resolveEntityId(program as EntityRecord, ""),
+                  )
                   .filter(Boolean),
               ),
             );
@@ -75,8 +96,8 @@ export function ProgramsPageClient() {
   }, [auth.user]);
 
   const toggleJoin = React.useCallback(
-    async (program: ProgramRecord) => {
-      const id = resolveEntityId(program, "");
+    async (program: ProgramSummary) => {
+      const id = program.pkey;
       if (!id || !auth.user) {
         return;
       }
@@ -84,10 +105,13 @@ export function ProgramsPageClient() {
       const joined = joinedIds.has(id);
       setSavingId(id);
       try {
-        await fetchBackendWithAuth(joined ? "/program/leave" : "/program/join", {
-          method: "POST",
-          body: JSON.stringify({ program_id: id }),
-        });
+        await fetchBackendWithAuth(
+          joined ? "/program/leave" : "/program/join",
+          {
+            method: "POST",
+            body: JSON.stringify({ program_id: id }),
+          },
+        );
         setJoinedIds((current) => {
           const next = new Set(current);
           if (joined) {
@@ -108,45 +132,117 @@ export function ProgramsPageClient() {
     [auth.user, joinedIds, message],
   );
 
-  const visiblePrograms = myOnly
-    ? programs.filter((program) => joinedIds.has(resolveEntityId(program, "")))
-    : programs;
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+  const visiblePrograms = programs.filter((program) => {
+    if (myOnly && !joinedIds.has(program.pkey)) {
+      return false;
+    }
+    if (typeFilter !== "all" && program.type !== typeFilter) {
+      return false;
+    }
+    if (normalizedQuery) {
+      const haystack = [
+        program.name,
+        program.offering_name ?? "",
+        program.description ?? "",
+        program.signup_steps ?? "",
+      ]
+        .join(" ")
+        .toLowerCase();
+      if (!haystack.includes(normalizedQuery)) {
+        return false;
+      }
+    }
+    return true;
+  });
 
   return (
-    <div className="mx-auto w-full max-w-5xl px-4 py-8">
-      <h1 className="text-2xl font-semibold tracking-[-0.02em] text-slate-900">
-        Programs
-      </h1>
-      <p className="mt-1 text-sm text-slate-600">
-        Credit-card perks, cash back, and membership programs offered by brands
-        and sites. Join the ones you use and keep them in your My programs.
-      </p>
+    <section className="space-y-6">
+      <PageIntro
+        eyebrow="Savings Programs"
+        title="Programs"
+        description="Explore store credit cards, memberships, and loyalty perks offered by brands and retailers. Associate the programs you use here or in User Settings to see personalized discounts and tax savings on matching deals."
+        aside={
+          auth.user ? (
+            <AppButtonLink href="/user-panel#programs" type="default">
+              Manage in User Settings
+            </AppButtonLink>
+          ) : null
+        }
+        compact
+      />
 
-      <div className="mt-4 flex flex-wrap gap-2">
-        <Button
-          type={myOnly ? "default" : "primary"}
-          onClick={() => setMyOnly(false)}
-        >
-          All programs
-        </Button>
-        {auth.user ? (
+      <div className="sm-card flex flex-col gap-3 p-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+        <div className="flex flex-wrap items-center gap-2">
           <Button
-            type={myOnly ? "primary" : "default"}
-            onClick={() => setMyOnly(true)}
+            type={myOnly ? "default" : "primary"}
+            onClick={() => setMyOnly(false)}
           >
-            {joinedIds.size > 0
-              ? `My programs (${joinedIds.size})`
-              : "My programs"}
+            All programs
           </Button>
-        ) : null}
+          {auth.user ? (
+            <Button
+              type={myOnly ? "primary" : "default"}
+              onClick={() => setMyOnly(true)}
+            >
+              {joinedIds.size > 0
+                ? `My programs (${joinedIds.size})`
+                : "My programs"}
+            </Button>
+          ) : null}
+
+          <div
+            className="ml-0 flex flex-wrap items-center gap-1.5 sm:ml-2 sm:border-l sm:border-[var(--sm-border-subtle)] sm:pl-3"
+            role="group"
+            aria-label="Filter by program type"
+          >
+            {(
+              [
+                ["all", "All types"],
+                ["credit_card", "Credit card"],
+                ["membership", "Membership"],
+                ["other", "Other"],
+              ] as const
+            ).map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setTypeFilter(key)}
+                className={[
+                  "cursor-pointer rounded-[var(--sm-radius-pill)] border px-3 py-1 text-xs font-semibold transition",
+                  typeFilter === key
+                    ? "border-[var(--sm-brand-500)] bg-[var(--sm-surface-tint)] text-[var(--sm-link)]"
+                    : "border-[var(--sm-border)] bg-[var(--sm-surface)] text-[var(--sm-text-secondary)] hover:border-[var(--sm-border-strong)]",
+                ].join(" ")}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <label className="relative flex items-center sm:w-64">
+          <SearchOutlined
+            aria-hidden="true"
+            className="pointer-events-none absolute left-3 text-xs text-[var(--sm-text-muted)]"
+          />
+          <input
+            type="search"
+            value={searchQuery}
+            onChange={(event) => setSearchQuery(event.target.value)}
+            placeholder="Search programs or stores..."
+            aria-label="Search programs or stores"
+            className="w-full rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] py-1.5 pr-3 pl-8 text-sm text-[var(--sm-text)] placeholder:text-[var(--sm-text-muted)] focus:border-[var(--sm-brand-500)] focus:outline-none"
+          />
+        </label>
       </div>
 
       {loading ? (
-        <div className="py-10 text-center text-sm text-slate-500">
+        <div className="sm-card py-12 text-center text-sm text-[var(--sm-text-muted)]">
           Loading programs…
         </div>
       ) : visiblePrograms.length === 0 ? (
-        <div className="py-10">
+        <div className="sm-card py-12">
           <Empty
             description={
               myOnly && auth.user
@@ -156,84 +252,126 @@ export function ProgramsPageClient() {
           />
         </div>
       ) : (
-        <div className="mt-4 grid gap-3 md:grid-cols-2">
-          {visiblePrograms.map((program, index) => {
-            const id = resolveEntityId(program, `program-${index}`);
-            const name =
-              typeof program.name === "string" && program.name
-                ? program.name
-                : "Program";
-            const type = typeof program.type === "string" ? program.type : "";
-            const description =
-              typeof program.description === "string"
-                ? program.description
-                : "";
-            const offeringName =
-              typeof program.offering_name === "string"
-                ? program.offering_name
-                : "";
-            const offeringEntityId =
-              typeof program.entity_id === "string" ? program.entity_id : "";
-            const offeringType =
-              typeof program.entity_type === "string"
-                ? program.entity_type
-                : "";
-            const joined = joinedIds.has(id);
+        <div className="grid gap-4 md:grid-cols-2">
+          {visiblePrograms.map((program) => {
+            const joined = joinedIds.has(program.pkey);
+            const benefitBadge = formatProgramBenefitBadge(program);
+            const safeSignupUrl = toSafeHttpUrl(program.signup_url);
 
             return (
-              <div
-                key={id}
-                className="rounded-[1rem] border border-[#d9eeee] bg-[#fbffff] p-4"
+              <article
+                key={program.pkey}
+                className="sm-card flex flex-col justify-between gap-4 p-5 transition hover:border-[var(--sm-border-strong)]"
               >
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-medium text-slate-900">{name}</span>
-                  {type ? (
-                    <Tag color={type === "membership" ? "gold" : "blue"}>
-                      {type.replace("_", " ")}
-                    </Tag>
+                <div className="space-y-2.5">
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Link
+                        href={`/programs/${encodeURIComponent(program.pkey)}`}
+                        className="text-base font-bold text-[var(--sm-text)] no-underline transition hover:text-[var(--sm-link)] hover:underline"
+                      >
+                        {program.name}
+                      </Link>
+                      {program.type ? (
+                        <Tag
+                          color={
+                            program.type === "membership" ? "gold" : "blue"
+                          }
+                          className="!m-0"
+                        >
+                          {program.type.replace("_", " ")}
+                        </Tag>
+                      ) : null}
+                      {benefitBadge ? (
+                        <Tag color="green" className="!m-0">
+                          {benefitBadge}
+                        </Tag>
+                      ) : null}
+                    </div>
+                    {joined ? (
+                      <span className="inline-flex items-center gap-1 rounded-[var(--sm-radius-pill)] bg-emerald-500/12 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+                        <CheckCircleFilled aria-hidden="true" />
+                        Associated
+                      </span>
+                    ) : null}
+                  </div>
+
+                  {program.description ? (
+                    <p className="m-0 text-sm leading-6 text-[var(--sm-text-secondary)]">
+                      {program.description}
+                    </p>
+                  ) : null}
+
+                  {program.signup_steps ? (
+                    <div className="rounded-[var(--sm-radius-md)] border border-[var(--sm-border-subtle)] bg-[var(--sm-surface-subtle)] px-3.5 py-2.5">
+                      <p className="m-0 text-[11px] font-bold uppercase tracking-[0.12em] text-[var(--sm-text-muted)]">
+                        How to sign up
+                      </p>
+                      <p className="m-0 mt-1 line-clamp-2 whitespace-pre-line text-xs leading-5 text-[var(--sm-text-secondary)]">
+                        {program.signup_steps}
+                      </p>
+                    </div>
                   ) : null}
                 </div>
-                {description ? (
-                  <p className="m-0 mt-1 text-sm text-slate-600">
-                    {description}
-                  </p>
-                ) : null}
-                <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-                  {offeringName && offeringEntityId ? (
+
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--sm-border-subtle)] pt-3">
+                  <div className="flex flex-wrap items-center gap-3 text-sm">
+                    {program.offering_name && program.entity_id ? (
+                      <Link
+                        href={`${program.entity_type === "b" ? "/brand-detail" : "/site-detail"}/${encodeURIComponent(program.entity_id)}`}
+                        className="font-semibold text-[var(--sm-link)] hover:underline"
+                      >
+                        {program.offering_name}
+                      </Link>
+                    ) : (
+                      <span className="text-[var(--sm-text-muted)]">
+                        Offering unavailable
+                      </span>
+                    )}
                     <Link
-                      href={`${offeringType === "b" ? "/brand-detail" : "/site-detail"}/${encodeURIComponent(offeringEntityId)}`}
-                      className="text-sm font-medium text-[#007c83] hover:underline"
+                      href={`/programs/${encodeURIComponent(program.pkey)}`}
+                      className="text-xs font-semibold text-[var(--sm-text-secondary)] transition hover:text-[var(--sm-link)] hover:underline"
                     >
-                      {offeringName}
+                      Guide & details →
                     </Link>
-                  ) : (
-                    <span className="text-sm text-slate-400">
-                      Offering unavailable
-                    </span>
-                  )}
-                  {auth.user ? (
-                    <Button
-                      size="small"
-                      type={joined ? "default" : "primary"}
-                      loading={savingId === id}
-                      onClick={() => void toggleJoin(program)}
-                    >
-                      {joined ? "Leave" : "Join"}
-                    </Button>
-                  ) : (
-                    <AppButtonLink
-                      href={buildLoginHref(pathname)}
-                      size="small"
-                    >
-                      Join
-                    </AppButtonLink>
-                  )}
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    {safeSignupUrl ? (
+                      <a
+                        href={safeSignupUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-2.5 py-1 text-xs font-semibold text-[var(--sm-link)] no-underline transition hover:border-[var(--sm-brand-500)]"
+                      >
+                        <span>Sign up</span>
+                        <ExportOutlined aria-hidden="true" className="text-[11px]" />
+                      </a>
+                    ) : null}
+                    {auth.user ? (
+                      <Button
+                        size="small"
+                        type={joined ? "default" : "primary"}
+                        loading={savingId === program.pkey}
+                        onClick={() => void toggleJoin(program)}
+                      >
+                        {joined ? "Leave" : "Join"}
+                      </Button>
+                    ) : (
+                      <AppButtonLink
+                        href={buildLoginHref(pathname)}
+                        size="small"
+                      >
+                        Join
+                      </AppButtonLink>
+                    )}
+                  </div>
                 </div>
-              </div>
+              </article>
             );
           })}
         </div>
       )}
-    </div>
+    </section>
   );
 }

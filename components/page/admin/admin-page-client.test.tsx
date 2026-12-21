@@ -148,14 +148,17 @@ vi.mock("antd", () => {
           onChange,
           placeholder,
           disabled,
+          "aria-label": ariaLabel,
         }: {
           value?: string;
           onChange?: (event: { target: { value: string } }) => void;
           placeholder?: string;
           disabled?: boolean;
+          "aria-label"?: string;
         }) => (
           <textarea
-            value={value}
+            aria-label={ariaLabel}
+            value={value ?? ""}
             onChange={(event) => onChange?.({ target: { value: event.target.value } })}
             placeholder={placeholder}
             disabled={disabled}
@@ -186,18 +189,29 @@ vi.mock("antd", () => {
       onChange?: (value: string) => void;
       "aria-label"?: string;
     }) => (
-      <button
-        type="button"
-        aria-label={ariaLabel}
-        onClick={() => {
-          const next = options.find((option) => option.value !== value) ?? options[0];
-          if (next) {
-            onChange?.(next.value);
-          }
-        }}
-      >
-        {value ?? "select"}
-      </button>
+      <span>
+        <button
+          type="button"
+          aria-label={ariaLabel}
+          onClick={() => {
+            const next = options.find((option) => option.value !== value) ?? options[0];
+            if (next) {
+              onChange?.(next.value);
+            }
+          }}
+        >
+          {value ?? "select"}
+        </button>
+        {options.map((option) => (
+          <button
+            key={option.value}
+            type="button"
+            data-testid={`select-opt-${ariaLabel ?? "default"}-${option.value}`}
+            onClick={() => onChange?.(option.value)}
+            hidden
+          />
+        ))}
+      </span>
     ),
     Switch: ({
       checked,
@@ -1000,6 +1014,7 @@ describe("AdminPageClient", () => {
               pkey: "prog-1",
               name: "Tax Pay Card",
               type: "credit_card",
+              benefit_type: "tax_exempt",
               entity_id: "site-1",
               entity_type: "s",
               offering_name: "BHPhoto",
@@ -1009,6 +1024,7 @@ describe("AdminPageClient", () => {
               pkey: "prog-2",
               name: "Costco Access",
               type: "membership",
+              benefit_type: "info",
               entity_id: "site-2",
               entity_type: "s",
               offering_name: "Costco",
@@ -1039,6 +1055,12 @@ describe("AdminPageClient", () => {
     });
     expect(screen.getByText("credit card")).toBeInTheDocument();
     expect(screen.getByText("membership")).toBeInTheDocument();
+    expect(screen.getByText("Saves sales tax")).toBeInTheDocument();
+    expect(screen.getByText("Info only")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Tax Pay Card" })).toHaveAttribute(
+      "href",
+      "/programs/prog-1",
+    );
     expect(screen.getByRole("link", { name: "BHPhoto" })).toHaveAttribute(
       "href",
       "/site-detail/site-1",
@@ -1057,16 +1079,47 @@ describe("AdminPageClient", () => {
       expect(messageSuccessMock).toHaveBeenCalledWith("Program activated.");
     });
 
-    // Create a new program for a brand
+    // Create a new percent_off program with benefit value, sign-up URL, and steps
     fireEvent.change(screen.getByRole("textbox", { name: "Program name" }), {
       target: { value: "5% Back Card" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Program offering" }));
+    fireEvent.click(
+      screen.getByTestId("select-opt-Program benefit type-percent_off"),
+    );
+    // Missing positive benefit value triggers validation error
+    fireEvent.click(screen.getByRole("button", { name: "Create program" }));
+    expect(messageErrorMock).toHaveBeenCalledWith(
+      "Please enter a positive benefit value.",
+    );
+
+    fireEvent.change(screen.getByLabelText("Program benefit value"), {
+      target: { value: "5" },
+    });
+    fireEvent.change(screen.getByRole("textbox", { name: "Program sign-up URL" }), {
+      target: { value: "https://example.com/signup" },
+    });
+    fireEvent.change(screen.getByRole("textbox", { name: "Program description" }), {
+      target: { value: "Save 5% on every order." },
+    });
+    fireEvent.change(screen.getByRole("textbox", { name: "Program sign-up steps" }), {
+      target: { value: "1. Apply online\n2. Add card to wallet" },
+    });
     fireEvent.click(screen.getByRole("button", { name: "Create program" }));
     await waitFor(() => {
       expect(fetchBackendWithAuthMock).toHaveBeenCalledWith("/program/create", {
         method: "POST",
-        body: expect.stringContaining('"name":"5% Back Card"'),
+        body: JSON.stringify({
+          entity_type: "brand",
+          entity_id: "brand-1",
+          name: "5% Back Card",
+          type: "credit_card",
+          benefit_type: "percent_off",
+          benefit_value: 5,
+          signup_url: "https://example.com/signup",
+          signup_steps: "1. Apply online\n2. Add card to wallet",
+          description: "Save 5% on every order.",
+        }),
       });
       expect(messageSuccessMock).toHaveBeenCalledWith("Program created.");
     });

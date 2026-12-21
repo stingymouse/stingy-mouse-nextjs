@@ -83,6 +83,7 @@ export const commonEs = {
         title: "Casos de uso",
         links: [
           { label: "Seguimiento de precios", href: "/watch" },
+          { label: "Programas", href: "/programs" },
           { label: "Valoración de productos", href: "/valuation" },
           { label: "Análisis de marcas y sitios", href: "/analytics" },
         ],
@@ -205,6 +206,18 @@ export const commonEs = {
       includeTax: "Incluir impuesto sobre ventas",
       includeTaxTooltip:
         "Elige tu estado para incluir el impuesto sobre ventas estimado en los precios mostrados. Esto solo afecta tu vista de precios, no los análisis globales del sitio.",
+      zipcode: "Código postal (ZIP)",
+      zipcodeTooltip:
+        "Usamos tu código postal de EE. UU. de 5 dígitos para calcular el impuesto sobre ventas estimado en las ofertas. Solo afecta tu vista personal de precios.",
+      zipcodePlaceholder: "Ingresa código ZIP de 5 dígitos",
+      zipcodeInvalid: "Ingresa un código postal de EE. UU. válido de 5 dígitos.",
+      programs: "Mis programas",
+      programsTooltip:
+        "Asocia tarjetas de crédito o membresías que ya tengas (como B&H Payboo o Target Circle Card) para ajustar los precios elegibles automáticamente.",
+      programsPlaceholder: "Selecciona los programas que usas",
+      programsBrowseLink: "Explorar y ver cómo registrarse",
+      programsUpdated: "Programas actualizados.",
+      programsUpdateError: "No pudimos actualizar tus programas.",
       enabled: "Activado",
       selectState: "Selecciona tu estado",
       stateRequired: "Selecciona un estado cuando la opción Incluir impuesto sobre ventas esté activada.",

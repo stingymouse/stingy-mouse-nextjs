@@ -83,6 +83,7 @@ export const commonJa = {
         title: "活用シーン",
         links: [
           { label: "価格ウォッチ", href: "/watch" },
+          { label: "プログラム", href: "/programs" },
           { label: "商品の価値評価", href: "/valuation" },
           { label: "ブランド・サイト分析", href: "/analytics" },
         ],
@@ -204,6 +205,18 @@ export const commonJa = {
       includeTax: "売上税を含める",
       includeTaxTooltip:
         "お住まいの州を選択すると、表示価格に推定売上税を含めて表示します。ご自身の価格表示のみに適用され、サイト全体の分析には影響しません。",
+      zipcode: "郵便番号 (ZIP)",
+      zipcodeTooltip:
+        "5桁の米国郵便番号から推定売上税を計算して表示します。ご自身の価格表示のみに適用され、サイト全体の分析には影響しません。",
+      zipcodePlaceholder: "5桁の郵便番号を入力",
+      zipcodeInvalid: "有効な5桁の米国郵便番号を入力してください。",
+      programs: "利用中のプログラム",
+      programsTooltip:
+        "お持ちのクレジットカードや会員プログラム（B&H PaybooやTargetカードなど）を選択すると、対象の価格表示が自動調整されます。",
+      programsPlaceholder: "利用中のプログラムを選択",
+      programsBrowseLink: "プログラム一覧・登録方法を見る",
+      programsUpdated: "プログラムを更新しました。",
+      programsUpdateError: "プログラムを更新できませんでした。",
       enabled: "有効",
       selectState: "州を選択",
       stateRequired: "売上税を含める場合は州を選択してください。",

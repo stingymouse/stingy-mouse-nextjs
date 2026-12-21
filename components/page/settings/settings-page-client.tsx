@@ -63,7 +63,6 @@ import {
 import { fetchBackendWithAuth, unwrapBackendData } from "@/lib/auth-backend-client";
 import { asRecord } from "@/lib/entity-management";
 import {
-  buildOptionsKey,
   buildItemRequestDraft,
   buildNewsRequestDraft,
   buildRequestEntityHref,
@@ -74,11 +73,17 @@ import {
   formatRequestDisplayTitle,
   formatRequestStatusLabel,
   normalizeRequestStatus,
-  normalizeStateValue,
   readBooleanLike,
   readTotalCount,
   resolveRequestEditorInitialId,
 } from "@/components/page/settings/settings-page-client.helpers";
+import {
+  extractUserSalesTax,
+  formatProgramBenefitBadge,
+  isValidUsZipcode,
+  normalizeProgramRecord,
+  type ProgramSummary,
+} from "@/lib/program-pricing";
 import {
   EntityRecord,
   resolveEntityId,
@@ -134,13 +139,6 @@ type UserType = {
   name: string | null;
 };
 
-type StateTax = {
-  pkey: string;
-  name: string | null;
-  state_rate: number;
-  average_local_rate: number;
-};
-
 type CountResponse<T> = {
   data?: T;
   totalCount?: number | null;
@@ -160,7 +158,7 @@ type ProfileFormState = {
   name: string;
   email: string;
   specialOccupation: string | null;
-  selectedState: string | null;
+  zipcode: string;
   dirty: boolean;
 };
 
@@ -199,13 +197,6 @@ const FALLBACK_USER_TYPES: UserType[] = [
   { pkey: "senior", name: "Senior Citizen" },
   { pkey: "veteran", name: "Veteran" },
   { pkey: "military", name: "Military Personnel" },
-];
-
-const FALLBACK_STATE_TAXES: StateTax[] = [
-  { pkey: "ca", name: "California", state_rate: 7.25, average_local_rate: 1.5 },
-  { pkey: "ny", name: "New York", state_rate: 4, average_local_rate: 4 },
-  { pkey: "tx", name: "Texas", state_rate: 6.25, average_local_rate: 2 },
-  { pkey: "fl", name: "Florida", state_rate: 6, average_local_rate: 1.5 },
 ];
 
 function readString(record: Record<string, unknown> | null, key: string) {
@@ -414,7 +405,10 @@ export function SettingsPageClient({
   const [newsletterOverride, setNewsletterOverride] = React.useState<boolean | null>(null);
   const [tabLoading, setTabLoading] = React.useState<Record<string, boolean>>({});
   const [userTypes, setUserTypes] = React.useState<UserType[]>(FALLBACK_USER_TYPES);
-  const [stateTaxes, setStateTaxes] = React.useState<StateTax[]>(FALLBACK_STATE_TAXES);
+  const [availablePrograms, setAvailablePrograms] = React.useState<ProgramSummary[]>([]);
+  const [joinedProgramIds, setJoinedProgramIds] = React.useState<string[]>([]);
+  const [programsLoading, setProgramsLoading] = React.useState(false);
+  const [programsSaving, setProgramsSaving] = React.useState(false);
   const profileNotificationEnabled =
     profile?.notification === 1 || profile?.notification === "1" || profile?.notification === true;
   const profileNewsletterEnabled = readBooleanLike(profile, "newsletter");
@@ -436,20 +430,20 @@ export function SettingsPageClient({
   const profileName = readString(profile, "name") ?? "";
   const profileEmail = readString(profile, "email") ?? "";
   const profileSpecialOccupation = readString(profile, "type") ?? null;
-  const profileState = readString(profile, "state") ?? null;
+  const profileZipcode = readString(profile, "zipcode") ?? "";
+  const resolvedSalesTax = extractUserSalesTax(profile);
   const initialProfileFormState: ProfileFormState = {
     sourceKey: JSON.stringify([
       profileId,
       profileName,
       profileEmail,
       profileSpecialOccupation,
-      profileState,
-      buildOptionsKey(stateTaxes),
+      profileZipcode,
     ]),
     name: profileName,
     email: profileEmail,
     specialOccupation: profileSpecialOccupation,
-    selectedState: normalizeStateValue(profileState, stateTaxes),
+    zipcode: profileZipcode,
     dirty: false,
   };
   const [profileForm, setProfileForm] = React.useState<ProfileFormState>(initialProfileFormState);
@@ -461,9 +455,10 @@ export function SettingsPageClient({
     name,
     email,
     specialOccupation,
-    selectedState,
+    zipcode,
   } = currentProfileForm;
   const nameChanged = name !== profileName;
+  const zipcodeChanged = zipcode.trim() !== profileZipcode;
   const [feedbackModalVisible, setFeedbackModalVisible] = React.useState(false);
   const [deleteAccountModalVisible, setDeleteAccountModalVisible] = React.useState(false);
   const [feedbackCategory, setFeedbackCategory] = React.useState("");
@@ -471,6 +466,7 @@ export function SettingsPageClient({
   const [deleteReason, setDeleteReason] = React.useState("");
   const [profileUploadLoading, setProfileUploadLoading] = React.useState(false);
   const [nameSaveLoading, setNameSaveLoading] = React.useState(false);
+  const [zipcodeSaveLoading, setZipcodeSaveLoading] = React.useState(false);
   const profileUploadInputRef = React.useRef<HTMLInputElement | null>(null);
   
   const selectedWatchItem = effectiveSelectedWatchItemId
@@ -533,7 +529,6 @@ export function SettingsPageClient({
     </Modal>
   ) : null;
 
-  const targetState = stateTaxes.find((r) => r.pkey === selectedState);
   function updateProfileForm(updater: (current: ProfileFormState) => ProfileFormState) {
     setProfileForm((current) => {
       const base =
@@ -792,20 +787,11 @@ export function SettingsPageClient({
   React.useEffect(() => {
     const timeoutId = window.setTimeout(async () => {
       try {
-        const [userTypeResponse, stateTaxResponse] = await Promise.all([
-          fetchBackendWithAuth<{ data?: UserType[] }>("/user-type/"),
-          fetchBackendWithAuth<{ data?: StateTax[] }>("/state-sales-tax/"),
-        ]);
-
+        const userTypeResponse = await fetchBackendWithAuth<{ data?: UserType[] }>("/user-type/");
         const nextUserTypes = unwrapBackendData(userTypeResponse);
-        const nextStateTaxes = unwrapBackendData(stateTaxResponse);
 
         if (nextUserTypes?.length) {
           setUserTypes(nextUserTypes);
-        }
-
-        if (nextStateTaxes?.length) {
-          setStateTaxes(nextStateTaxes);
         }
       } catch (error) {
         console.error(error);
@@ -814,6 +800,62 @@ export function SettingsPageClient({
 
     return () => window.clearTimeout(timeoutId);
   }, []);
+
+  React.useEffect(() => {
+    if (!profileId || watchOnly) {
+      return;
+    }
+
+    let cancelled = false;
+    const timeoutId = window.setTimeout(async () => {
+      setProgramsLoading(true);
+      try {
+        const [allProgramsResponse, myProgramsResponse] = await Promise.all([
+          fetchBackendWithAuth<{ data?: Record<string, unknown>[] }>("/program/list", {
+            method: "POST",
+            body: JSON.stringify({ offset: 0, num: 100, active_only: true }),
+          }),
+          fetchBackendWithAuth<{ data?: Record<string, unknown>[] }>("/program/mine", {
+            method: "POST",
+            body: JSON.stringify({ offset: 0, num: 100 }),
+          }),
+        ]);
+
+        if (cancelled) {
+          return;
+        }
+
+        const rawAll = unwrapBackendData(allProgramsResponse);
+        if (Array.isArray(rawAll)) {
+          setAvailablePrograms(
+            rawAll
+              .map((item) => normalizeProgramRecord(item))
+              .filter((item): item is ProgramSummary => item !== null),
+          );
+        }
+
+        const rawMine = unwrapBackendData(myProgramsResponse);
+        if (Array.isArray(rawMine)) {
+          setJoinedProgramIds(
+            rawMine
+              .map((item) => resolveEntityId(item as EntityRecord, ""))
+              .filter(Boolean),
+          );
+        }
+      } catch (error) {
+        console.error(error);
+      } finally {
+        if (!cancelled) {
+          setProgramsLoading(false);
+        }
+      }
+    }, 0);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timeoutId);
+    };
+  }, [profileId, watchOnly]);
 
   React.useEffect(() => {
     if (!profileId) {
@@ -1024,6 +1066,57 @@ export function SettingsPageClient({
       name: profileName,
       dirty: false,
     }));
+  }
+
+  async function handleZipcodeSave() {
+    const trimmed = zipcode.trim();
+    if (trimmed && !isValidUsZipcode(trimmed)) {
+      antdMessage.error(profileFormMessages.zipcodeInvalid);
+      return;
+    }
+
+    setZipcodeSaveLoading(true);
+    try {
+      await fetchBackendWithAuth("/user/profile", {
+        method: "PUT",
+        body: JSON.stringify({
+          zipcode: trimmed || null,
+        }),
+      });
+      await auth.refreshProfile();
+      antdMessage.success(settingsMessages.profileUpdated);
+    } catch (error) {
+      console.error(error);
+      antdMessage.error(settingsMessages.profileUpdateFailed);
+    } finally {
+      setZipcodeSaveLoading(false);
+    }
+  }
+
+  function handleZipcodeDiscard() {
+    updateProfileForm((current) => ({
+      ...current,
+      zipcode: profileZipcode,
+    }));
+  }
+
+  async function handleProgramsChange(nextIds: string[]) {
+    const previousIds = joinedProgramIds;
+    setJoinedProgramIds(nextIds);
+    setProgramsSaving(true);
+    try {
+      await fetchBackendWithAuth("/program/mine", {
+        method: "PUT",
+        body: JSON.stringify({ program_ids: nextIds }),
+      });
+      antdMessage.success(profileFormMessages.programsUpdated);
+    } catch (error) {
+      console.error(error);
+      setJoinedProgramIds(previousIds);
+      antdMessage.error(profileFormMessages.programsUpdateError);
+    } finally {
+      setProgramsSaving(false);
+    }
   }
 
   async function handleProfileImageSelection(
@@ -1377,80 +1470,143 @@ export function SettingsPageClient({
               />
             </div>
 
-            <div className="md:col-span-1 xl:col-span-2">
-              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.08em] text-[var(--sm-text-secondary)]">
-                {profileFormMessages.includeTax}
-                <Tooltip
-                  title={
-                    <div>
-                      <p>{profileFormMessages.includeTaxTooltip}</p>
-                      {selectedState && targetState && (
-                        <div className="mt-2">
-                          <strong>{targetState.name}:</strong>
-                          <table className="mt-1 text-xs">
-                            <tbody>
-                              <tr>
-                                <th scope="row" className="pr-2 text-left font-normal">
-                                  {profileFormMessages.stateTax}:
-                                </th>
-                                <td>{Number(targetState.state_rate)}%</td>
-                              </tr>
-                              <tr>
-                                <th scope="row" className="pr-2 text-left font-normal">
-                                  {profileFormMessages.avgLocal}:
-                                </th>
-                                <td>{Number(targetState.average_local_rate)}%</td>
-                              </tr>
-                              <tr>
-                                <th scope="row" className="pr-2 text-left font-normal">
-                                  {profileFormMessages.total}:
-                                </th>
-                                <td>
-                                  {Number(
-                                    (
-                                      Number(targetState.state_rate) +
-                                      Number(targetState.average_local_rate)
-                                    ).toFixed(4),
-                                  )}
-                                  %
-                                </td>
-                              </tr>
-                            </tbody>
-                          </table>
-                        </div>
-                      )}
-                    </div>
-                  }
-                >
-                  <InfoCircleOutlined className="ml-1.5 cursor-help text-[var(--sm-text-muted)]" />
-                </Tooltip>
+            <div>
+              <label className="mb-1.5 flex items-center justify-between gap-2 text-xs font-semibold uppercase tracking-[0.08em] text-[var(--sm-text-secondary)]">
+                <span className="inline-flex items-center">
+                  {profileFormMessages.zipcode}
+                  <Tooltip
+                    title={
+                      <div>
+                        <p className="m-0">{profileFormMessages.zipcodeTooltip}</p>
+                        {resolvedSalesTax ? (
+                          <div className="mt-2">
+                            <strong>{resolvedSalesTax.name}:</strong>
+                            <table className="mt-1 text-xs">
+                              <tbody>
+                                <tr>
+                                  <th scope="row" className="pr-2 text-left font-normal">
+                                    {profileFormMessages.stateTax}:
+                                  </th>
+                                  <td>{resolvedSalesTax.stateRate}%</td>
+                                </tr>
+                                <tr>
+                                  <th scope="row" className="pr-2 text-left font-normal">
+                                    {profileFormMessages.avgLocal}:
+                                  </th>
+                                  <td>{resolvedSalesTax.avgLocalRate}%</td>
+                                </tr>
+                                <tr>
+                                  <th scope="row" className="pr-2 text-left font-normal">
+                                    {profileFormMessages.total}:
+                                  </th>
+                                  <td>{resolvedSalesTax.totalRate}%</td>
+                                </tr>
+                              </tbody>
+                            </table>
+                          </div>
+                        ) : null}
+                      </div>
+                    }
+                  >
+                    <InfoCircleOutlined className="ml-1.5 cursor-help text-[var(--sm-text-muted)]" />
+                  </Tooltip>
+                </span>
+                {resolvedSalesTax ? (
+                  <span className="sm-numeral text-[11px] font-medium normal-case tracking-normal text-[var(--sm-text-muted)]">
+                    {resolvedSalesTax.name} · {resolvedSalesTax.totalRate}%
+                  </span>
+                ) : null}
               </label>
+              <div className="flex items-center gap-2">
+                <Input
+                  value={zipcode}
+                  maxLength={5}
+                  inputMode="numeric"
+                  onChange={(e) => {
+                    const digitsOnly = e.target.value.replace(/\D/g, "").slice(0, 5);
+                    updateProfileForm((current) => ({
+                      ...current,
+                      zipcode: digitsOnly,
+                    }));
+                  }}
+                  onKeyDown={(event) => {
+                    if (
+                      event.key === "Enter" &&
+                      zipcodeChanged &&
+                      !event.nativeEvent.isComposing &&
+                      event.keyCode !== 229
+                    ) {
+                      event.preventDefault();
+                      void handleZipcodeSave();
+                    }
+                  }}
+                  placeholder={profileFormMessages.zipcodePlaceholder}
+                  aria-label={profileFormMessages.zipcodePlaceholder}
+                />
+                {zipcodeChanged ? (
+                  <>
+                    <Button
+                      type="primary"
+                      size="small"
+                      icon={<CheckOutlined />}
+                      aria-label="Save ZIP code"
+                      loading={zipcodeSaveLoading}
+                      onClick={() => void handleZipcodeSave()}
+                    />
+                    <Button
+                      size="small"
+                      icon={<CloseOutlined />}
+                      aria-label="Discard ZIP code changes"
+                      disabled={zipcodeSaveLoading}
+                      onClick={handleZipcodeDiscard}
+                    />
+                  </>
+                ) : null}
+              </div>
+            </div>
+
+            <div id="programs" className="scroll-mt-24 md:col-span-2 xl:col-span-2">
+              <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+                <label className="text-xs font-semibold uppercase tracking-[0.08em] text-[var(--sm-text-secondary)]">
+                  {profileFormMessages.programs}
+                  <Tooltip title={profileFormMessages.programsTooltip}>
+                    <InfoCircleOutlined className="ml-1.5 cursor-help text-[var(--sm-text-muted)]" />
+                  </Tooltip>
+                </label>
+                <Link
+                  href="/programs"
+                  className="text-xs font-semibold text-[var(--sm-link)] transition hover:underline"
+                >
+                  {profileFormMessages.programsBrowseLink} →
+                </Link>
+              </div>
               <Select
-                value={selectedState}
-                options={stateTaxes.map((state) => ({
-                  value: state.pkey,
-                  label: state.name ?? state.pkey,
-                }))}
-                onChange={(value) => {
-                  const previousSelectedState = selectedState;
-                  const nextValue = value ?? null;
-                  updateProfileForm((current) => ({
-                    ...current,
-                    selectedState: nextValue,
-                  }));
-                  void saveProfilePatch(
-                    { state: nextValue },
-                    () => {
-                      updateProfileForm((current) => ({
-                        ...current,
-                        selectedState: previousSelectedState,
-                      }));
-                    },
-                  );
-                }}
+                mode="multiple"
                 allowClear
-                placeholder={profileFormMessages.selectState}
-                aria-label={profileFormMessages.selectState}
+                showSearch
+                optionFilterProp="label"
+                value={joinedProgramIds}
+                loading={programsLoading || programsSaving}
+                disabled={programsSaving}
+                options={availablePrograms.map((program) => {
+                  const benefit = formatProgramBenefitBadge(program);
+                  const offeringPart = program.offering_name
+                    ? ` · ${program.offering_name}`
+                    : "";
+                  const benefitPart = benefit ? ` (${benefit})` : "";
+                  return {
+                    value: program.pkey,
+                    label: `${program.name}${offeringPart}${benefitPart}`,
+                  };
+                })}
+                onChange={(values) => {
+                  const nextIds = Array.isArray(values)
+                    ? values.filter((item): item is string => typeof item === "string")
+                    : [];
+                  void handleProgramsChange(nextIds);
+                }}
+                placeholder={profileFormMessages.programsPlaceholder}
+                aria-label={profileFormMessages.programsPlaceholder}
                 className="w-full"
                 style={{ minHeight: "42px" }}
               />

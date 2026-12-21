@@ -83,6 +83,7 @@ export const commonEn = {
         title: "Use Cases",
         links: [
           { label: "Price Watch", href: "/watch" },
+          { label: "Programs", href: "/programs" },
           { label: "Commodity Valuation", href: "/valuation" },
           { label: "Brand/Site Analytics", href: "/analytics" },
         ],
@@ -204,6 +205,18 @@ export const commonEn = {
       includeTax: "Include Sales Tax",
       includeTaxTooltip:
         "Choose your state to include estimated sales tax in displayed prices. This only affects your price view, not sitewide analytics.",
+      zipcode: "ZIP Code",
+      zipcodeTooltip:
+        "We use your 5-digit U.S. ZIP code to estimate sales tax on deals for you. This only affects your personal price view, not sitewide analytics.",
+      zipcodePlaceholder: "Enter 5-digit ZIP code",
+      zipcodeInvalid: "Enter a valid 5-digit U.S. ZIP code.",
+      programs: "My Programs",
+      programsTooltip:
+        "Associate credit cards or memberships you already have (e.g., B&H Payboo or Target Circle Card) so eligible deal prices are adjusted for you.",
+      programsPlaceholder: "Select programs you use",
+      programsBrowseLink: "Browse & learn how to sign up",
+      programsUpdated: "Programs updated.",
+      programsUpdateError: "We couldn't update your programs.",
       enabled: "Enabled",
       selectState: "Select your state",
       stateRequired: "Select a state when Include Sales Tax is enabled.",

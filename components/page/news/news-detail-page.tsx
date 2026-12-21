@@ -7,6 +7,11 @@ import { NewsAnalyticsSection } from "@/components/page/news/news-analytics-sect
 import { NewsDiscussionPanel } from "@/components/page/news/news-discussion-panel";
 import { NewsDetailTabs } from "@/components/page/news/news-detail-tabs";
 import { computeSavingsPercent } from "@/components/page/news/news-feed-item";
+import {
+  NewsProgramPriceSummary,
+  NewsProgramTagsBanner,
+  useNewsPrograms,
+} from "@/components/page/news/news-program-pricing";
 import { ClampedTextTooltip } from "@/components/page/shared/clamped-text-tooltip";
 import { CommodityCondition } from "@/components/page/shared/commodity-condition";
 import { DetailHeroStats } from "@/components/page/shared/detail-hero-stats";
@@ -27,6 +32,11 @@ import {
 import { useAuth } from "@/components/providers/auth-provider";
 import { useLocale } from "@/components/providers/locale-provider";
 import { getNewsDetailMessages } from "@/i18n/get-news-detail-messages";
+import { asRecord } from "@/lib/entity-management";
+import {
+  computeProgramAdjustedPricing,
+  extractUserSalesTax,
+} from "@/lib/program-pricing";
 import {
   EntityExperienceBundle,
   EntityRecord,
@@ -164,6 +174,30 @@ export function NewsDetailPage({
   const activeTab = currentView === "analytics" ? "analytics" : "discussion";
   const showInteractivePanels = !isPreview;
   const isPublished = readPublishedState(entity);
+  const { matchingPrograms, joinedProgramIds } = useNewsPrograms({
+    siteId,
+    brandId,
+    enabled: showInteractivePanels,
+  });
+  const userSalesTax = extractUserSalesTax(asRecord(auth.profile));
+  const programPricing = computeProgramAdjustedPricing({
+    basePrice: numericPrice,
+    shipping: numericShipping,
+    taxRatePercent: userSalesTax?.totalRate ?? null,
+    matchingPrograms,
+    joinedProgramIds,
+  });
+  const hasProgramDiscount =
+    numericPrice !== null && programPricing.programDiscountAmount > 0;
+  const displayedPrice = hasProgramDiscount
+    ? formatPrice(programPricing.adjustedItemPrice)
+    : price;
+  const effectiveSavingsPercent = hasProgramDiscount
+    ? computeSavingsPercent(
+        programPricing.adjustedItemPrice,
+        numericFormalPrice ?? numericPrice,
+      )
+    : savingsPercent;
   const heroStats = [
     { label: "interested", value: watchings.toLocaleString(), kind: "interested" },
     {
@@ -200,15 +234,20 @@ export function NewsDetailPage({
                   {formalPrice}
                 </span>
               ) : null}
-              {savingsPercent ? (
+              {hasProgramDiscount && price && price !== formalPrice ? (
+                <span className="text-sm font-medium text-[var(--sm-text-muted)] line-through">
+                  {price}
+                </span>
+              ) : null}
+              {effectiveSavingsPercent ? (
                 <span className="inline-flex items-center rounded-[var(--sm-radius-pill)] bg-[var(--sm-surface-tint)] px-2 py-0.5 text-xs font-bold text-[var(--sm-accent-emerald)]">
-                  -{savingsPercent}%
+                  -{effectiveSavingsPercent}%
                 </span>
               ) : null}
             </div>
 
             <p className="mt-1 text-3xl font-extrabold tracking-[-0.04em] text-[var(--sm-text)] sm:text-4xl">
-              {price ?? messages.page.noPrice}
+              {displayedPrice ?? messages.page.noPrice}
             </p>
 
             {entity?.bulk_deal ? (
@@ -233,6 +272,12 @@ export function NewsDetailPage({
                 {messages.page.saveLabel(savings)}
               </p>
             ) : null}
+
+            <NewsProgramPriceSummary
+              numericPrice={numericPrice}
+              pricing={programPricing}
+              salesTax={userSalesTax}
+            />
           </div>
         }
         compact
@@ -343,6 +388,13 @@ export function NewsDetailPage({
                 </SpecTile>
               ) : null}
             </div>
+
+            {showInteractivePanels ? (
+              <NewsProgramTagsBanner
+                numericPrice={numericPrice}
+                pricing={programPricing}
+              />
+            ) : null}
 
             <div className="flex-1 rounded-[var(--sm-radius-md)] border border-[var(--sm-border-subtle)] bg-[var(--sm-surface)] p-5">
               <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--sm-text-muted)]">
