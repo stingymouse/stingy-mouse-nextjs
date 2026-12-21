@@ -58,7 +58,7 @@ export default function GlobalHeader() {
   const router = useRouter();
   const auth = useAuth();
   const { locale, setLocale } = useLocale();
-  const { preference: themePreference, isDark, setTheme } = useTheme();
+  const { preference: themePreference, setTheme } = useTheme();
   const messages = getCommonMessages(locale);
   const primaryNav = getPrimaryNav(locale);
   const [query, setQuery] = React.useState("");
@@ -162,12 +162,14 @@ export default function GlobalHeader() {
       style={{
         background: "var(--sm-header-bg)",
         borderBottomColor: "var(--sm-header-border)",
+        color: "var(--sm-header-text)",
       }}
-      className="sticky top-0 z-50 border-b text-[var(--sm-text)] backdrop-blur-xl transition-colors"
+      className="sticky top-0 z-50 border-b shadow-[0_6px_22px_rgba(8,62,53,0.18)] backdrop-blur-xl transition-colors"
     >
       <div
         aria-hidden="true"
-        className="h-[2.5px] w-full bg-gradient-to-r from-[var(--sm-brand-600)] via-[var(--sm-brand-500)] to-[var(--sm-brand-300)]"
+        style={{ background: "var(--sm-header-shimmer)" }}
+        className="h-[3px] w-full"
       />
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:gap-5 lg:px-8">
         <div className="flex min-w-0 flex-1 items-center gap-3 lg:gap-6">
@@ -176,7 +178,7 @@ export default function GlobalHeader() {
             onClick={() => setMobileMenuOpen(true)}
             aria-label={messages.header.openMenu}
             aria-expanded={mobileMenuOpen}
-            className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] text-[var(--sm-text)] transition hover:border-[var(--sm-border-strong)] hover:bg-[var(--sm-surface-subtle)] lg:hidden"
+            className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-[var(--sm-radius-md)] border border-white/25 bg-white/12 text-white transition hover:border-white/45 hover:bg-white/22 lg:hidden"
           >
             <MenuOutlined aria-hidden="true" className="text-sm" />
           </button>
@@ -185,16 +187,9 @@ export default function GlobalHeader() {
             href="/home"
             data-nav-link="true"
             aria-label="StingyMouse"
-            className="group flex shrink-0 items-center gap-2.5 text-[var(--sm-text)] no-underline"
+            className="group flex shrink-0 items-center gap-2.5 text-white no-underline"
           >
-            <span
-              className={cn(
-                "flex h-9 w-9 items-center justify-center rounded-[var(--sm-radius-md)] border transition-transform duration-200 group-hover:scale-105",
-                isDark
-                  ? "border-[var(--sm-border-strong)] bg-white/95"
-                  : "border-[var(--sm-brand-200)] bg-[var(--sm-brand-50)]",
-              )}
-            >
+            <span className="flex h-9 w-9 items-center justify-center rounded-[var(--sm-radius-md)] border border-white/45 bg-white/95 shadow-xs transition-transform duration-200 group-hover:scale-105">
               <Image
                 src="/assets/theme-mouse/logo.svg"
                 alt=""
@@ -205,8 +200,8 @@ export default function GlobalHeader() {
                 loading="eager"
               />
             </span>
-            <span className="hidden text-[1.02rem] font-extrabold tracking-tight text-[var(--sm-text)] sm:inline">
-              Stingy<span className="text-[var(--sm-link)]">Mouse</span>
+            <span className="hidden text-[1.04rem] font-extrabold tracking-tight text-white sm:inline">
+              Stingy<span className="text-[var(--sm-brand-150)]">Mouse</span>
             </span>
           </Link>
 
@@ -226,8 +221,8 @@ export default function GlobalHeader() {
                   className={cn(
                     "relative shrink-0 rounded-[var(--sm-radius-md)] px-3 py-1.5 text-sm font-semibold transition-colors",
                     active
-                      ? "bg-[var(--sm-surface-tint)] text-[var(--sm-link)]"
-                      : "text-[var(--sm-text-secondary)] hover:bg-[var(--sm-surface-subtle)] hover:text-[var(--sm-text)]",
+                      ? "bg-[var(--sm-header-active-bg)] text-white ring-1 ring-white/25"
+                      : "text-[var(--sm-header-text-muted)] hover:bg-[var(--sm-header-hover)] hover:text-white",
                   )}
                 >
                   {item.name}
@@ -253,7 +248,7 @@ export default function GlobalHeader() {
             }}
             aria-label={messages.header.toggleSearch}
             aria-expanded={mobileSearchOpen}
-            className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] text-[var(--sm-text-secondary)] transition hover:border-[var(--sm-border-strong)] hover:text-[var(--sm-text)] lg:hidden"
+            className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-[var(--sm-radius-md)] border border-white/25 bg-white/12 text-white transition hover:border-white/45 hover:bg-white/22 lg:hidden"
           >
             {mobileSearchOpen ? (
               <CloseOutlined aria-hidden="true" className="text-sm" />
@@ -266,11 +261,11 @@ export default function GlobalHeader() {
             <Tooltip title={messages.header.create}>
               <AppButtonLink
                 href="/entity-create"
-                type="primary"
+                type="default"
                 size="medium"
                 aria-label={messages.header.create}
                 icon={<PlusOutlined aria-hidden="true" className="text-[12px]" />}
-                className="h-9 w-9 px-0 xl:w-auto xl:px-3"
+                className="h-9 w-9 border-white/30 bg-white/16 px-0 text-white hover:border-white/50 hover:bg-white/26 hover:text-white xl:w-auto xl:px-3"
               >
                 <span className="hidden xl:inline">{messages.header.create}</span>
               </AppButtonLink>

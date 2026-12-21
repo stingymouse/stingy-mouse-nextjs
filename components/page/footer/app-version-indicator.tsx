@@ -60,7 +60,7 @@ export function AppVersionIndicator() {
   return (
     <p
       data-testid="app-version-indicator"
-      className="text-xs text-[#7fa8ab]"
+      className="text-xs text-[#d4f7ea]"
     >
       <span data-testid="app-version">v{appVersion}</span>
       {backendVersion ? (

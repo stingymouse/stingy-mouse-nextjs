@@ -114,7 +114,7 @@ export function UserWatchlistPageClient() {
       data: [
         {
           id: "effective-price",
-          color: "#007c83",
+          color: "var(--sm-link)",
           data: ascending.map((entry) => ({
             x: formatDate(entry.created_at, locale),
             y: Number(effectivePrice(entry).toFixed(2)),
@@ -191,7 +191,7 @@ export function UserWatchlistPageClient() {
                 className={[
                   "block w-full rounded-[var(--sm-radius-md)] border px-4 py-3 text-left transition",
                   row.pkey === selectedPkey
-                    ? "border-[#007c83] bg-[#f0fafa]"
+                    ? "border-[var(--sm-border-strong)] bg-[var(--sm-surface-tint)]"
                     : "border-slate-200 bg-white hover:border-slate-300",
                 ].join(" ")}
               >

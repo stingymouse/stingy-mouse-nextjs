@@ -35,21 +35,21 @@ export function EntityRecentArticlesCard({
 
               return (
                 <li key={index} className="flex gap-3">
-                  <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#007f88]" />
+                  <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--sm-brand-500)]" />
                   <div className="min-w-0">
                     {isExternal ? (
                       <a
                         href={articleUrl}
                         target="_blank"
                         rel="noreferrer"
-                        className="text-sm font-medium text-slate-900 transition hover:text-[#007f88]"
+                        className="text-sm font-medium text-slate-900 transition hover:text-[var(--sm-link)]"
                       >
                         {articleTitle}
                       </a>
                     ) : articleHref ? (
                       <Link
                         href={articleHref}
-                        className="text-sm font-medium text-slate-900 transition hover:text-[#007f88]"
+                        className="text-sm font-medium text-slate-900 transition hover:text-[var(--sm-link)]"
                       >
                         {articleTitle}
                       </Link>

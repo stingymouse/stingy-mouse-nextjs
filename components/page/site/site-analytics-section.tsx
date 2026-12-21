@@ -17,6 +17,7 @@ import {
   StatsRecord,
   resolveEntityId,
 } from "@/lib/stingy-mouse-api";
+import { STINGYMOUSE_PALETTE } from "@/lib/theme-tokens";
 
 type SiteAnalyticsSectionProps = {
   title: string;
@@ -208,7 +209,7 @@ function buildTimeScatterOption(records: EntityRecord[]): ModernChartOption | nu
   return {
     chart: "scatter",
     title: "All Related News Rating by Time Posted",
-    data: [{ id: "Ratings", color: "#00b3b3", data: points }],
+    data: [{ id: "Ratings", color: STINGYMOUSE_PALETTE.brand500, data: points }],
   };
 }
 
@@ -259,7 +260,7 @@ function buildInterestVsFeedbackOption(records: EntityRecord[]): ModernChartOpti
     title: "All Related News Interest Vs. Feedback",
     xTitle: "Feedback (Rating Count)",
     yTitle: "Interest (Page Views)",
-    data: [{ id: "News", color: "#38bdf8", data: points }],
+    data: [{ id: "News", color: STINGYMOUSE_PALETTE.brand450, data: points }],
   };
 }
 

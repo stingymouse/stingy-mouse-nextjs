@@ -20,6 +20,7 @@ import {
   computeYoYSeries,
 } from "@/lib/macro-data";
 import type { EntityRecord } from "@/lib/stingy-mouse-api";
+import { CHART_COLOR_SEQUENCE, STINGYMOUSE_PALETTE } from "@/lib/theme-tokens";
 
 type MacroCopy = {
   eyebrow: string;
@@ -43,14 +44,7 @@ type CpiPreset = "core" | "shopping" | "autoHealth";
 type LaborTab = "wages" | "unemployment";
 type FxFilter = "all" | FxCurrencyCode;
 
-const LINE_PALETTE = [
-  "#00b3b3",
-  "#38bdf8",
-  "#f59e0b",
-  "#10b981",
-  "#f87171",
-  "#a78bfa",
-];
+const LINE_PALETTE = CHART_COLOR_SEQUENCE;
 
 function formatDeltaPercent(value: number | null): string {
   if (value === null || !Number.isFinite(value)) {
@@ -244,7 +238,7 @@ function buildLaborChartOption(
       data: [
         {
           id: "Unemployment Rate",
-          color: "#38bdf8",
+          color: STINGYMOUSE_PALETTE.brand450,
           data: unemploymentSeries.points.map((pt) => ({
             x: pt.date,
             y: pt.value,
@@ -260,7 +254,7 @@ function buildLaborChartOption(
     if (wageYoY.length) {
       series.push({
         id: "Hourly Wage YoY %",
-        color: "#10b981",
+        color: STINGYMOUSE_PALETTE.brand500,
         data: wageYoY.map((pt) => ({ x: pt.date, y: pt.value })),
       });
     }
@@ -270,7 +264,7 @@ function buildLaborChartOption(
     if (cpiYoY.length) {
       series.push({
         id: "Headline CPI YoY %",
-        color: "#f59e0b",
+        color: STINGYMOUSE_PALETTE.accentAmber,
         data: cpiYoY.map((pt) => ({ x: pt.date, y: pt.value })),
       });
     }
@@ -308,7 +302,7 @@ function buildFxLineOption(
       data: [
         {
           id: `1 USD in ${selected.code}`,
-          color: "#00b3b3",
+          color: STINGYMOUSE_PALETTE.brand500,
           data: selected.points.map((pt) => ({ x: pt.date, y: pt.rate })),
         },
       ],
@@ -340,7 +334,7 @@ function buildStapleTrendOption(
     data: [
       {
         id: staple.label,
-        color: "#00b3b3",
+        color: STINGYMOUSE_PALETTE.brand500,
         data: staple.points.map((pt) => ({ x: pt.date, y: pt.value })),
       },
     ],
