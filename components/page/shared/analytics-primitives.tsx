@@ -65,22 +65,34 @@ export function buildPricingScatterOption(params: {
   };
 }
 
-export function extractChartPointEntity(params: unknown): EntityRecord | null {
-  if (
-    typeof params === "object" &&
-    params &&
-    "data" in params &&
-    typeof params.data === "object" &&
-    params.data &&
-    "entity" in params.data
-  ) {
-    const candidate = (params.data as { entity?: unknown }).entity;
-    return typeof candidate === "object" && candidate
-      ? (candidate as EntityRecord)
-      : null;
+function readEntityRecord(container: unknown): EntityRecord | null {
+  if (typeof container !== "object" || !container || !("entity" in container)) {
+    return null;
   }
 
-  return null;
+  const candidate = (container as { entity?: unknown }).entity;
+  return typeof candidate === "object" && candidate
+    ? (candidate as EntityRecord)
+    : null;
+}
+
+export function extractChartPointEntity(params: unknown): EntityRecord | null {
+  if (typeof params !== "object" || !params || !("data" in params)) {
+    return null;
+  }
+
+  const payloadData = (params as { data?: unknown }).data;
+  if (typeof payloadData !== "object" || !payloadData) {
+    return null;
+  }
+
+  // Direct shape ({ data: { entity } }) and modern-charts mc-click shape
+  // ({ data: { datum: { entity } } } for pie slices, arc-link labels, bars, and line points).
+  return (
+    readEntityRecord(payloadData) ??
+    readEntityRecord((payloadData as { datum?: unknown }).datum) ??
+    readEntityRecord((payloadData as { raw?: unknown }).raw)
+  );
 }
 
 type AnalyticsSectionHeaderProps = {
