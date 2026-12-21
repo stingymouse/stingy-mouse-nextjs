@@ -3,7 +3,18 @@
 import Link from "next/link";
 
 import { ModernChartSurface } from "@/components/charts/modern-chart-surface";
-import { EntityRecord, StatsRecord, formatDateLabel, resolveEntityId } from "@/lib/stingy-mouse-api";
+import {
+  AnalyticsChartCard,
+  AnalyticsKpiCard,
+  AnalyticsSectionHeader,
+} from "@/components/page/shared/analytics-primitives";
+import { EmptyStateCard } from "@/components/page/shared/empty-state-card";
+import {
+  EntityRecord,
+  StatsRecord,
+  formatDateLabel,
+  resolveEntityId,
+} from "@/lib/stingy-mouse-api";
 import {
   buildComparisonOption,
   buildExperienceOption,
@@ -32,106 +43,110 @@ export function BrandAnalyticsSection({
   const experienceOption = buildExperienceOption(stats);
 
   return (
-    <div className="space-y-6">
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-        <div className="rounded-[1.25rem] border border-[#d8eeee] bg-[linear-gradient(180deg,#ffffff,#f9fdfd)] px-4 py-4">
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-400">
-            Brand Rating
-          </p>
-          <p className="mt-3 text-3xl font-semibold text-slate-900">
-            {brandRating !== null ? brandRating.toFixed(2) : "N/A"}
-          </p>
-        </div>
-        <div className="rounded-[1.25rem] border border-[#d8eeee] bg-[linear-gradient(180deg,#ffffff,#f9fdfd)] px-4 py-4">
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-400">
-            Related Item Rating
-          </p>
-          <p className="mt-3 text-3xl font-semibold text-slate-900">
-            {itemRating !== null ? itemRating.toFixed(2) : "N/A"}
-          </p>
-        </div>
-        <div className="rounded-[1.25rem] border border-[#d8eeee] bg-[linear-gradient(180deg,#ffffff,#f9fdfd)] px-4 py-4">
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-400">
-            Page Views
-          </p>
-          <p className="mt-3 text-3xl font-semibold text-slate-900">
-            {views.toLocaleString()}
-          </p>
-        </div>
-        <div className="rounded-[1.25rem] border border-[#d8eeee] bg-[linear-gradient(180deg,#ffffff,#f9fdfd)] px-4 py-4">
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-400">
-            Rated Items
-          </p>
-          <p className="mt-3 text-3xl font-semibold text-slate-900">
-            {latestRatedItems.length.toLocaleString()}
-          </p>
-        </div>
+    <section className="space-y-6">
+      <AnalyticsSectionHeader
+        eyebrow="Brand Insights"
+        title={`${title} performance overview`}
+        description="Ratings, community experience signals, and recent item feedback."
+      />
+
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <AnalyticsKpiCard
+          label="Brand Rating"
+          value={brandRating !== null ? brandRating.toFixed(2) : "N/A"}
+          detail="Direct brand average"
+          accent="brand"
+        />
+        <AnalyticsKpiCard
+          label="Related Item Rating"
+          value={itemRating !== null ? itemRating.toFixed(2) : "N/A"}
+          detail="Across catalog items"
+          accent="emerald"
+        />
+        <AnalyticsKpiCard
+          label="Page Views"
+          value={views.toLocaleString()}
+          detail="Total brand traffic"
+          accent="ocean"
+        />
+        <AnalyticsKpiCard
+          label="Rated Items"
+          value={latestRatedItems.length.toLocaleString()}
+          detail="Recently reviewed"
+          accent="amber"
+        />
       </div>
 
       <div className="grid gap-6 xl:grid-cols-2">
-        <div className="rounded-[1.5rem] border border-[#d9eeee] bg-white p-5 shadow-[0_16px_40px_rgba(15,23,42,0.06)]">
-          <h2 className="text-lg font-semibold text-slate-900">
-            Brand vs. related item rating
-          </h2>
-          <p className="mt-2 text-sm leading-6 text-slate-600">
-            Compare the brand&apos;s rating with ratings across related items.
-          </p>
-          <div className="mt-5">
-            <ModernChartSurface
-              option={comparisonOption}
-              height={300}
-              emptyMessage="Brand comparison data is not available yet for this record."
-            />
-          </div>
-        </div>
+        <AnalyticsChartCard
+          eyebrow="Rating Comparison"
+          title="Brand vs. related item rating"
+          description="Compare the brand's rating with ratings across related items."
+        >
+          <ModernChartSurface
+            option={comparisonOption}
+            height={300}
+            emptyMessage="Brand comparison data is not available yet for this record."
+          />
+        </AnalyticsChartCard>
 
-        <div className="rounded-[1.5rem] border border-[#d9eeee] bg-white p-5 shadow-[0_16px_40px_rgba(15,23,42,0.06)]">
-          <h2 className="text-lg font-semibold text-slate-900">
-            Top experience themes
-          </h2>
-          <p className="mt-2 text-sm leading-6 text-slate-600">
-            Comparing direct brand tags with experience tags from related items.
-          </p>
-          <div className="mt-5">
-            <ModernChartSurface
-              option={experienceOption}
-              height={300}
-              emptyMessage="No experience trend data is available for this brand yet."
-            />
-          </div>
-        </div>
+        <AnalyticsChartCard
+          eyebrow="Experience Signals"
+          title="Top experience themes"
+          description="Comparing direct brand tags with experience tags from related items."
+        >
+          <ModernChartSurface
+            option={experienceOption}
+            height={300}
+            emptyMessage="No experience trend data is available for this brand yet."
+          />
+        </AnalyticsChartCard>
       </div>
 
-      <div className="rounded-[1.5rem] border border-[#d9eeee] bg-white p-5 shadow-[0_16px_40px_rgba(15,23,42,0.06)]">
-        <h2 className="text-lg font-semibold text-slate-900">Recently rated items</h2>
-        <p className="mt-2 text-sm leading-6 text-slate-600">
-          See which items under this brand were rated most recently.
-        </p>
-
+      <AnalyticsChartCard
+        eyebrow="Catalog Activity"
+        title="Recently rated items"
+        description="See which items under this brand were rated most recently."
+      >
         {latestRatedItems.length > 0 ? (
-          <div className="mt-5 overflow-x-auto">
-            <table className="min-w-full border-separate border-spacing-0 text-left text-sm">
+          <div className="overflow-x-auto rounded-[var(--sm-radius-md)] border border-[var(--sm-border)]">
+            <table className="min-w-full border-collapse text-left text-sm">
               <thead>
-                <tr className="text-slate-400">
-                  <th className="border-b border-slate-100 px-3 py-3 font-medium">Item</th>
-                  <th className="border-b border-slate-100 px-3 py-3 font-medium">Family</th>
-                  <th className="border-b border-slate-100 px-3 py-3 font-medium">Year</th>
-                  <th className="border-b border-slate-100 px-3 py-3 font-medium">Rated At</th>
+                <tr className="border-b border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--sm-text-muted)]">
+                  <th scope="col" className="px-4 py-3">
+                    Item
+                  </th>
+                  <th scope="col" className="px-4 py-3">
+                    Family
+                  </th>
+                  <th scope="col" className="px-4 py-3">
+                    Year
+                  </th>
+                  <th scope="col" className="px-4 py-3">
+                    Rated At
+                  </th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody className="divide-y divide-[var(--sm-border-subtle)] bg-[var(--sm-surface)]">
                 {latestRatedItems.map((entry, index) => {
                   const itemNode =
-                    typeof entry.Entity === "object" && entry.Entity && "Item" in entry.Entity
-                      ? (entry.Entity as { Item?: EntityRecord }).Item ?? null
+                    typeof entry.Entity === "object" &&
+                    entry.Entity &&
+                    "Item" in entry.Entity
+                      ? ((entry.Entity as { Item?: EntityRecord }).Item ?? null)
                       : null;
-                  const itemId = itemNode ? resolveEntityId(itemNode, `item-${index + 1}`) : null;
+                  const itemId = itemNode
+                    ? resolveEntityId(itemNode, `item-${index + 1}`)
+                    : null;
                   const itemName = itemNode ? readNestedName(itemNode) : null;
-                  const familyName = itemNode ? readNestedName(itemNode.Item_family) : null;
+                  const familyName = itemNode
+                    ? readNestedName(itemNode.Item_family)
+                    : null;
                   const year =
                     itemNode &&
                     "year" in itemNode &&
-                    (typeof itemNode.year === "number" || typeof itemNode.year === "string")
+                    (typeof itemNode.year === "number" ||
+                      typeof itemNode.year === "string")
                       ? String(itemNode.year)
                       : null;
                   const ratedAt = formatDateLabel(
@@ -139,12 +154,15 @@ export function BrandAnalyticsSection({
                   );
 
                   return (
-                    <tr key={typeof entry.pkey === "string" ? entry.pkey : `rated-${index}`}>
-                      <td className="border-b border-slate-100 px-3 py-3 text-slate-700">
+                    <tr
+                      key={typeof entry.pkey === "string" ? entry.pkey : `rated-${index}`}
+                      className="transition hover:bg-[var(--sm-surface-subtle)]"
+                    >
+                      <td className="px-4 py-3 font-medium text-[var(--sm-text)]">
                         {itemId && itemName ? (
                           <Link
                             href={`/item-detail/${encodeURIComponent(itemId)}`}
-                            className="transition hover:text-[#007c83]"
+                            className="font-semibold text-[var(--sm-link)] transition hover:underline"
                           >
                             {itemName}
                           </Link>
@@ -152,13 +170,13 @@ export function BrandAnalyticsSection({
                           itemName ?? "Unknown"
                         )}
                       </td>
-                      <td className="border-b border-slate-100 px-3 py-3 text-slate-600">
+                      <td className="px-4 py-3 text-[var(--sm-text-secondary)]">
                         {familyName ?? "N/A"}
                       </td>
-                      <td className="border-b border-slate-100 px-3 py-3 text-slate-600">
+                      <td className="sm-numeral px-4 py-3 text-[var(--sm-text-secondary)]">
                         {year ?? "N/A"}
                       </td>
-                      <td className="border-b border-slate-100 px-3 py-3 text-slate-600">
+                      <td className="sm-numeral px-4 py-3 text-[var(--sm-text-muted)]">
                         {ratedAt ?? "Unknown"}
                       </td>
                     </tr>
@@ -168,11 +186,11 @@ export function BrandAnalyticsSection({
             </table>
           </div>
         ) : (
-          <div className="mt-5 rounded-[1.25rem] border border-dashed border-[#cfeaea] bg-[#f7fcfc] px-5 py-8 text-sm leading-7 text-slate-600">
+          <EmptyStateCard>
             No recently rated items are available for this brand yet.
-          </div>
+          </EmptyStateCard>
         )}
-      </div>
-    </div>
+      </AnalyticsChartCard>
+    </section>
   );
 }

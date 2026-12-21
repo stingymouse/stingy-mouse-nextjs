@@ -75,9 +75,18 @@ export function NewsDetailTabs({
         {
           key: "discussion",
           label: (
-            <span title={messages.page.tabs.discussion} aria-label={messages.page.tabs.discussion}>
-              {messages.page.tabs.discussion}
-              <span aria-hidden="true"> ({discussionCount})</span>
+            <span
+              title={messages.page.tabs.discussion}
+              aria-label={messages.page.tabs.discussion}
+              className="inline-flex items-center gap-2"
+            >
+              <span>{messages.page.tabs.discussion}</span>
+              <span
+                aria-hidden="true"
+                className="sm-numeral inline-flex min-w-[1.5rem] items-center justify-center rounded-[var(--sm-radius-pill)] bg-[var(--sm-surface-tint)] px-2 py-0.5 text-xs font-bold text-[var(--sm-link)]"
+              >
+                {discussionCount}
+              </span>
             </span>
           ),
         },
@@ -89,12 +98,13 @@ export function NewsDetailTabs({
       className={[
         "[&_.ant-tabs-body-holder]:hidden",
         "[&_.ant-tabs-nav]:mb-0",
-        "[&_.ant-tabs-nav::before]:border-[#d8f2f2]",
-        "[&_.ant-tabs-tab]:px-0 [&_.ant-tabs-tab]:pb-4 [&_.ant-tabs-tab]:pt-0",
-        "[&_.ant-tabs-tab]:text-base [&_.ant-tabs-tab]:font-medium [&_.ant-tabs-tab]:text-[#4a6d73]",
+        "[&_.ant-tabs-nav::before]:border-[var(--sm-border)]",
+        "[&_.ant-tabs-tab]:px-1 [&_.ant-tabs-tab]:pb-3.5 [&_.ant-tabs-tab]:pt-0",
+        "[&_.ant-tabs-tab]:text-sm [&_.ant-tabs-tab]:font-semibold [&_.ant-tabs-tab]:text-[var(--sm-text-secondary)]",
+        "[&_.ant-tabs-tab:hover_.ant-tabs-tab-btn]:text-[var(--sm-text)]",
         "[&_.ant-tabs-tab+.ant-tabs-tab]:ml-6",
-        "[&_.ant-tabs-tab-active_.ant-tabs-tab-btn]:text-[#00a3a8]",
-        "[&_.ant-tabs-ink-bar]:bg-[#00a3a8]",
+        "[&_.ant-tabs-tab-active_.ant-tabs-tab-btn]:text-[var(--sm-link)]",
+        "[&_.ant-tabs-ink-bar]:h-0.5 [&_.ant-tabs-ink-bar]:bg-[var(--sm-primary)]",
       ].join(" ")}
     />
   );

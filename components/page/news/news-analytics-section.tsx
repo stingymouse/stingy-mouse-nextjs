@@ -4,9 +4,21 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Checkbox, Tooltip } from "antd";
-import { ReactNode, useState } from "react";
+import { useState } from "react";
 
-import { ModernChartSurface, type ModernChartOption, type ModernChartScatterSeries } from "@/components/charts/modern-chart-surface";
+import {
+  ModernChartSurface,
+  type ModernChartOption,
+  type ModernChartScatterSeries,
+} from "@/components/charts/modern-chart-surface";
+import {
+  AnalyticsChartCard,
+  AnalyticsKpiCard,
+  AnalyticsSectionHeader,
+  buildPricingScatterOption,
+  extractChartPointEntity,
+  formatAnalyticsUsd,
+} from "@/components/page/shared/analytics-primitives";
 import { useLocale } from "@/components/providers/locale-provider";
 import { getNewsDetailMessages } from "@/i18n/get-news-detail-messages";
 import { getIntlLocale } from "@/i18n/locale";
@@ -32,36 +44,6 @@ type NewsAnalyticsSectionProps = {
   entity: EntityRecord | null;
   analytics: NewsAnalyticsBundle;
 };
-
-function AnalyticsCardHeader({
-  eyebrow,
-  title,
-  description,
-}: {
-  eyebrow: string;
-  title: ReactNode;
-  description?: string;
-}) {
-  return (
-    <div>
-      <p className="text-[0.68rem] font-semibold uppercase tracking-[0.22em] text-[#00a3a8]">
-        {eyebrow}
-      </p>
-      <h3 className="mt-2 text-[1.14rem] font-semibold leading-[1.3] tracking-[-0.02em] text-[#0a3940]">
-        {title}
-      </h3>
-      {description ? (
-        <p className="mt-2 max-w-[44rem] text-sm leading-6 text-[#40686f]">
-          {description}
-        </p>
-      ) : null}
-    </div>
-  );
-}
-
-
-
-
 
 function buildRatingComparisonOption(
   itemName: string,
@@ -111,43 +93,46 @@ function ComparisonTooltipCard({
     experiences: EntityRecord[],
   ) => (
     <div className="grid min-w-0 grid-rows-[auto_1fr]">
-      <div className="flex h-[5.5rem] items-start bg-[linear-gradient(135deg,#19afb5,#159da8)] px-5 py-4 text-white">
-        <h4 className="m-0 line-clamp-2 text-[1.08rem] font-medium leading-8 break-words">
+      <div
+        className="flex h-[5rem] items-start px-4 py-3.5 text-white"
+        style={{ background: "var(--sm-cta-bg)" }}
+      >
+        <h4 className="m-0 line-clamp-2 text-sm font-semibold leading-6 break-words">
           {title}
         </h4>
       </div>
-      <div className="flex min-h-[8rem] flex-col justify-between gap-3 bg-[linear-gradient(180deg,#ffffff,#f8fcfc)] px-5 py-4 text-[#264b53]">
-        <div className="rounded-[0.9rem] border border-[#dceef0] bg-white/95 px-4 py-3 shadow-[0_8px_18px_rgba(15,23,42,0.04)]">
-          <p className="m-0 text-[0.72rem] font-semibold uppercase tracking-[0.18em] text-[#6d949a]">
+      <div className="flex min-h-[8rem] flex-col justify-between gap-3 bg-[var(--sm-surface)] px-4 py-4 text-[var(--sm-text)]">
+        <div className="rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-3.5 py-2.5">
+          <p className="m-0 text-[10px] font-bold uppercase tracking-[0.16em] text-[var(--sm-text-muted)]">
             {messages.analytics.averageRatingLabel}
           </p>
           <div className="mt-2 flex items-center gap-2.5">
             <Image
               src={getRatingIconPath(rating)}
               alt=""
-              width={36}
-              height={36}
-              className="h-9 w-9 shrink-0"
+              width={32}
+              height={32}
+              className="h-8 w-8 shrink-0"
               aria-hidden="true"
             />
-            <span className="text-[1.05rem] font-semibold text-[#21464e]">
+            <span className="sm-numeral text-sm font-bold text-[var(--sm-text)]">
               {rating.toFixed(2)} ({count})
             </span>
           </div>
         </div>
         {experiences.length ? (
           <div>
-            <p className="mb-2 text-[0.72rem] font-semibold uppercase tracking-[0.18em] text-[#6d949a]">
+            <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.16em] text-[var(--sm-text-muted)]">
               {messages.analytics.topExperiencesLabel}
             </p>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-1.5">
               {experiences.map((entry, index) => {
                 const name = resolveEntityTitle(entry, `Experience ${index + 1}`);
                 const countValue = typeof entry._count === "number" ? entry._count : 0;
                 return (
                   <span
                     key={`${name}-${index}`}
-                    className="inline-flex items-center border border-[#d7eeee] bg-[#eef7f8] px-2.5 py-1 text-xs text-[#47636a]"
+                    className="inline-flex items-center rounded-[var(--sm-radius-pill)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--sm-text-secondary)]"
                   >
                     {name} ({countValue})
                   </span>
@@ -156,7 +141,7 @@ function ComparisonTooltipCard({
             </div>
           </div>
         ) : (
-          <div className="rounded-[0.85rem] border border-dashed border-[#d9ecee] bg-[#fbfefe] px-4 py-3 text-xs text-[#7b969b]">
+          <div className="rounded-[var(--sm-radius-md)] border border-dashed border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-3 py-2.5 text-xs text-[var(--sm-text-muted)]">
             {messages.analytics.noExperiencesLabel}
           </div>
         )}
@@ -165,7 +150,7 @@ function ComparisonTooltipCard({
   );
 
   return (
-    <div className="grid w-[470px] grid-cols-2 overflow-hidden rounded-[var(--sm-radius-md)] border border-[#d5e8ea] bg-white shadow-[0_24px_48px_rgba(15,23,42,0.14)]">
+    <div className="grid w-[min(470px,calc(100vw-2rem))] grid-cols-2 divide-x divide-[var(--sm-border)] overflow-hidden rounded-[var(--sm-radius-lg)] border border-[var(--sm-border-strong)] bg-[var(--sm-surface)] shadow-xl">
       {renderColumn(itemName, itemRating, itemCount, itemExperiences)}
       {renderColumn(siteName, siteRating, siteCount, siteExperiences)}
     </div>
@@ -221,12 +206,12 @@ function buildPricingOption(
   const averagePrice =
     sorted.reduce((sum, entry) => sum + entry.value, 0) / sorted.length;
   const vendorPalette = [
-    "#6f88d8",
-    "#9cd67f",
-    "#f5c96a",
-    "#f07c7e",
-    "#67c6e3",
-    "#b28ae6",
+    "#00b3b3",
+    "#38bdf8",
+    "#10b981",
+    "#f59e0b",
+    "#f87171",
+    "#a78bfa",
   ];
   const groupedByVendor = new Map<
     string,
@@ -261,26 +246,13 @@ function buildPricingOption(
     }
   }
 
-  return {
-    chart: "scatter",
-    data: series,
-    xTitle: "Days from first update",
-    yTitle: "$",
-    ...(showAverage
-      ? {
-          markers: [
-            {
-              id: "average",
-              type: "line",
-              axis: "y",
-              value: Number(averagePrice.toFixed(2)),
-              label: `${messages.analytics.averageLabel}: $${averagePrice.toFixed(0)}`,
-              stroke: "#8b909a",
-            },
-          ],
-        }
-      : {}),
-  };
+  return buildPricingScatterOption({
+    series,
+    showAverage,
+    averageValue: averagePrice,
+    averageLabel: `${messages.analytics.averageLabel}: $${averagePrice.toFixed(0)}`,
+    averageStroke: "#8b909a",
+  });
 }
 
 export function NewsAnalyticsSection({
@@ -292,8 +264,12 @@ export function NewsAnalyticsSection({
   const messages = getNewsDetailMessages(locale);
   const item = getNestedEntity(entity, "Item");
   const site = getNestedEntity(entity, "Site");
-  const itemName = item ? resolveEntityTitle(item, messages.analytics.itemFallback) : messages.analytics.itemFallback;
-  const siteName = site ? resolveEntityTitle(site, messages.analytics.siteFallback) : messages.analytics.siteFallback;
+  const itemName = item
+    ? resolveEntityTitle(item, messages.analytics.itemFallback)
+    : messages.analytics.itemFallback;
+  const siteName = site
+    ? resolveEntityTitle(site, messages.analytics.siteFallback)
+    : messages.analytics.siteFallback;
   const itemId = item ? resolveEntityId(item, "") : "";
   const siteId = site ? resolveEntityId(site, "") : "";
   const [showAverage, setShowAverage] = useState(true);
@@ -302,6 +278,7 @@ export function NewsAnalyticsSection({
   const comparisonOption = buildRatingComparisonOption(itemName, siteName, analytics);
   const comparisonGuidance = getComparisonGuidance(analytics, messages);
   const recentNewsOption = buildRecentNewsOption(analytics.recentSiteNews, locale);
+  const pricingEntries = buildPricingHistoryEntries(analytics.pricingRecords);
   const pricingOption = buildPricingOption(
     analytics.pricingRecords,
     showAverage,
@@ -309,37 +286,84 @@ export function NewsAnalyticsSection({
     messages,
   );
 
+  const averagePrice = pricingEntries.length
+    ? pricingEntries.reduce((sum, entry) => sum + entry.value, 0) / pricingEntries.length
+    : null;
+  const lowestPrice = pricingEntries.length
+    ? Math.min(...pricingEntries.map((entry) => entry.value))
+    : null;
+  const itemRating = readAverageRating(analytics.itemStats);
+  const siteRating = readAverageRating(analytics.siteStats);
+  const showKpiStrip =
+    averagePrice !== null || itemRating !== null || siteRating !== null;
+
+  const handleNewsClick = (params: unknown) => {
+    const target = extractChartPointEntity(params);
+    if (target) {
+      router.push(`/news-detail/${resolveEntityId(target)}`);
+    }
+  };
+
   return (
     <section className="space-y-6">
-      <div>
-        <p className="text-xs font-semibold uppercase tracking-[0.24em] text-[#00a3a8]">
-          {messages.analytics.eyebrow}
-        </p>
-        <h2 className="mt-2 text-2xl font-semibold text-[#0a3940]">
-          {messages.analytics.title}
-        </h2>
-      </div>
+      <AnalyticsSectionHeader
+        eyebrow={messages.analytics.eyebrow}
+        title={messages.analytics.title}
+      />
 
-      <div className="border border-[#c8eeee] bg-[linear-gradient(180deg,#ffffff,#f6fdfd)] p-6 shadow-[0_24px_60px_rgba(0,179,179,0.08)]">
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          <AnalyticsCardHeader
-            eyebrow={messages.analytics.priceHistoryEyebrow}
-            title={
-              <>
-                {messages.analytics.trackPricingTitle}:{" "}
-                {itemId ? (
-                  <Link href={`/item-detail/${itemId}`} className="text-[#00a3a8] transition hover:text-[#008f95]">
-                    {itemName}
-                  </Link>
-                ) : (
-                  <span className="text-[#00a3a8]">{itemName}</span>
-                )}
-              </>
-            }
-            description={messages.analytics.pricingDescription}
+      {showKpiStrip ? (
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <AnalyticsKpiCard
+            label={messages.analytics.averageLabel}
+            value={averagePrice !== null ? formatAnalyticsUsd(averagePrice) : "—"}
+            detail={`${pricingEntries.length.toLocaleString()} updates`}
+            accent="brand"
           />
-          <div className="flex flex-wrap gap-4 text-sm text-[#426970]">
-            <Checkbox checked={showAverage} onChange={(event) => setShowAverage(event.target.checked)}>
+          <AnalyticsKpiCard
+            label="Lowest Recorded"
+            value={lowestPrice !== null ? formatAnalyticsUsd(lowestPrice) : "—"}
+            detail={messages.analytics.priceHistoryEyebrow}
+            accent="emerald"
+          />
+          <AnalyticsKpiCard
+            label={messages.analytics.itemFallback}
+            value={itemRating !== null ? `${itemRating.toFixed(2)} / 5` : "—"}
+            detail={`${readRatingCount(analytics.itemStats).toLocaleString()} ratings`}
+            accent="ocean"
+          />
+          <AnalyticsKpiCard
+            label={messages.analytics.siteFallback}
+            value={siteRating !== null ? `${siteRating.toFixed(2)} / 5` : "—"}
+            detail={`${readRatingCount(analytics.siteStats).toLocaleString()} ratings`}
+            accent="amber"
+          />
+        </div>
+      ) : null}
+
+      <AnalyticsChartCard
+        eyebrow={messages.analytics.priceHistoryEyebrow}
+        title={
+          <>
+            {messages.analytics.trackPricingTitle}:{" "}
+            {itemId ? (
+              <Link
+                href={`/item-detail/${itemId}`}
+                className="text-[var(--sm-link)] transition hover:underline"
+              >
+                {itemName}
+              </Link>
+            ) : (
+              <span className="text-[var(--sm-link)]">{itemName}</span>
+            )}
+          </>
+        }
+        description={messages.analytics.pricingDescription}
+        controls={
+          <div className="flex flex-wrap items-center gap-3 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] px-3 py-2 text-xs font-medium text-[var(--sm-text-secondary)]">
+            <Checkbox
+              checked={showAverage}
+              onChange={(event) => setShowAverage(event.target.checked)}
+            >
               {messages.analytics.showAveragePricing}
             </Checkbox>
             <Checkbox
@@ -349,39 +373,24 @@ export function NewsAnalyticsSection({
               {messages.analytics.showPricePrediction}
             </Checkbox>
           </div>
-        </div>
-        <div className="mt-5">
-          <ModernChartSurface
-            option={pricingOption}
-            height={300}
-            emptyMessage={messages.analytics.pricingEmpty}
-            onPointClick={(params) => {
-              const target =
-                typeof params === "object" &&
-                params &&
-                "data" in params &&
-                typeof params.data === "object" &&
-                params.data &&
-                "entity" in params.data
-                  ? ((params.data as { entity?: EntityRecord }).entity ?? null)
-                  : null;
+        }
+      >
+        <ModernChartSurface
+          option={pricingOption}
+          height={320}
+          emptyMessage={messages.analytics.pricingEmpty}
+          onPointClick={handleNewsClick}
+        />
+      </AnalyticsChartCard>
 
-              if (target) {
-                router.push(`/news-detail/${resolveEntityId(target)}`);
-              }
-            }}
-          />
-        </div>
-      </div>
-
-      <div className="grid gap-6 xl:grid-cols-[350px_minmax(0,1fr)] xl:items-stretch">
-        <div className="flex h-full flex-col border border-[#c8eeee] bg-[linear-gradient(180deg,#ffffff,#f6fdfd)] p-6 shadow-[0_24px_60px_rgba(0,179,179,0.08)]">
-          <AnalyticsCardHeader
-            eyebrow={messages.analytics.signalReadEyebrow}
-            title={comparisonGuidance.title}
-            description={comparisonGuidance.description}
-          />
-          <div className="mt-5 flex-1">
+      <div className="grid gap-6 xl:grid-cols-[360px_minmax(0,1fr)] xl:items-stretch">
+        <AnalyticsChartCard
+          eyebrow={messages.analytics.signalReadEyebrow}
+          title={comparisonGuidance.title}
+          description={comparisonGuidance.description}
+          className="h-full"
+        >
+          <div className="flex-1">
             {comparisonOption ? (
               <Tooltip
                 title={
@@ -413,47 +422,36 @@ export function NewsAnalyticsSection({
               />
             )}
           </div>
-        </div>
+        </AnalyticsChartCard>
 
-        <div className="flex h-full flex-col border border-[#c8eeee] bg-[linear-gradient(180deg,#ffffff,#f6fdfd)] p-6 shadow-[0_24px_60px_rgba(0,179,179,0.08)]">
-          <AnalyticsCardHeader
-            eyebrow={messages.analytics.sellerActivityEyebrow}
-            title={
-              <>
-                {siteId ? (
-                  <Link href={`/site-detail/${siteId}`} className="text-[#00a3a8] transition hover:text-[#008f95]">
-                    {messages.analytics.followNewsTitle(siteName)}
-                  </Link>
-                ) : (
-                  <span className="text-[#00a3a8]">{messages.analytics.followNewsTitle(siteName)}</span>
-                )}
-              </>
-            }
-            description={messages.analytics.recentDescription}
-          />
-          <div className="mt-5 flex-1">
+        <AnalyticsChartCard
+          eyebrow={messages.analytics.sellerActivityEyebrow}
+          title={
+            siteId ? (
+              <Link
+                href={`/site-detail/${siteId}`}
+                className="text-[var(--sm-link)] transition hover:underline"
+              >
+                {messages.analytics.followNewsTitle(siteName)}
+              </Link>
+            ) : (
+              <span className="text-[var(--sm-link)]">
+                {messages.analytics.followNewsTitle(siteName)}
+              </span>
+            )
+          }
+          description={messages.analytics.recentDescription}
+          className="h-full"
+        >
+          <div className="flex-1">
             <ModernChartSurface
               option={recentNewsOption}
               height={300}
               emptyMessage={messages.analytics.recentEmpty}
-              onPointClick={(params) => {
-                const target =
-                  typeof params === "object" &&
-                  params &&
-                  "data" in params &&
-                  typeof params.data === "object" &&
-                  params.data &&
-                  "entity" in params.data
-                    ? ((params.data as { entity?: EntityRecord }).entity ?? null)
-                    : null;
-
-                if (target) {
-                  router.push(`/news-detail/${resolveEntityId(target)}`);
-                }
-              }}
+              onPointClick={handleNewsClick}
             />
           </div>
-        </div>
+        </AnalyticsChartCard>
       </div>
     </section>
   );

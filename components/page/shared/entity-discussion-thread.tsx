@@ -2,9 +2,9 @@
 
 import React from "react";
 import { Avatar, Button, Empty, Pagination, Select } from "antd";
-import { EmojiTextArea } from "@/components/page/shared/emoji-text-area";
 
 import { AppButtonLink } from "@/components/page/shared/app-button-link";
+import { EmojiTextArea } from "@/components/page/shared/emoji-text-area";
 import {
   MarkdownContent,
   MarkdownEditorPreview,
@@ -180,10 +180,18 @@ function EntityDiscussionThread({
 
   return (
     <div data-component="EntityDiscussionThread" className="space-y-6">
-      <div className="border border-[#daf3f3] bg-[linear-gradient(180deg,#fbffff,#f2fbfb)] p-4">
-        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#66979d]">
-          {communityTagsLabel}
-        </p>
+      <div className="rounded-[var(--sm-radius-lg)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-4 sm:p-5">
+        <div className="flex items-center justify-between gap-2">
+          <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--sm-text-muted)]">
+            {communityTagsLabel}
+          </p>
+          {topExperiences.length > 0 ? (
+            <span className="sm-numeral rounded-[var(--sm-radius-pill)] bg-[var(--sm-surface)] px-2 py-0.5 text-[11px] font-semibold text-[var(--sm-text-muted)] ring-1 ring-inset ring-[var(--sm-border-subtle)]">
+              {topExperiences.length}
+            </span>
+          ) : null}
+        </div>
+
         {topExperiences.length > 0 ? (
           <div className="mt-3 flex flex-wrap gap-2">
             {topExperiences.map((entry, index) => {
@@ -194,93 +202,134 @@ function EntityDiscussionThread({
               return (
                 <span
                   key={`${label}-${index}`}
-                  className="rounded-full border border-[#cdeff0] bg-[#fbffff] px-3 py-1.5 text-sm font-medium text-[#315e65]"
+                  className="inline-flex items-center rounded-[var(--sm-radius-pill)] border border-[var(--sm-border)] bg-[var(--sm-surface)] px-3 py-1 text-xs font-semibold text-[var(--sm-text-secondary)] shadow-2xs"
                 >
-                  {label} {count ? `(${count})` : ""}
+                  {count ? `${label} (${count})` : label}
                 </span>
               );
             })}
           </div>
         ) : (
-          <p className="mt-3 text-sm leading-6 text-[#467078]">{noTagsText}</p>
+          <p className="mt-2.5 text-sm leading-6 text-[var(--sm-text-muted)]">
+            {noTagsText}
+          </p>
         )}
       </div>
 
       <div className="space-y-3">
         {loading ? (
-          <p className="text-sm text-[#609197]">{loadingText}</p>
-        ) : discussionFeed.length > 0 ? (
-          <>
-            {paginatedDiscussionFeed.map((entry) => (
+          <div role="status" className="space-y-3">
+            <p className="text-xs font-medium text-[var(--sm-text-muted)]">
+              {loadingText}
+            </p>
+            {[0, 1].map((placeholder) => (
               <div
-                key={entry.id}
-                className="border border-[#ddf3f3] bg-[linear-gradient(180deg,#ffffff,#fbffff)] p-4"
+                key={placeholder}
+                aria-hidden="true"
+                className="animate-pulse rounded-[var(--sm-radius-lg)] border border-[var(--sm-border-subtle)] bg-[var(--sm-surface-subtle)] p-4"
               >
-                <div className="flex items-start gap-3">
-                  <Avatar src={entry.user?.icon ?? undefined}>
-                    {getUserInitial(entry.user, fallbackUserText)}
-                  </Avatar>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                      <p className="m-0 text-sm font-semibold text-[#0a3940]">
-                        {getUserLabel(entry.user, fallbackUserText)}
-                      </p>
-                      {formatDateTime(entry.timestamp, locale) ? (
-                        <p className="m-0 text-xs uppercase tracking-[0.16em] text-[#7ca8ad]">
-                          {formatDateTime(entry.timestamp, locale)}
-                        </p>
-                      ) : null}
-                    </div>
-
-                    <MarkdownContent
-                      content={entry.content ?? ""}
-                      className="mt-3 text-sm text-[#40686f]"
-                    />
-
-                    {onReact ? (
-                      <div className="mt-3 flex flex-wrap items-center gap-3">
-                        <button
-                          type="button"
-                          aria-label={`Like (${entry.likes ?? 0})`}
-                          aria-pressed={Boolean(entry.liking)}
-                          disabled={Boolean(reactingIds?.[entry.pkey])}
-                          onClick={() => {
-                            void onReact(entry, 1);
-                          }}
-                          className={[
-                            "inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] transition disabled:cursor-not-allowed disabled:opacity-60",
-                            entry.liking
-                              ? "text-[#008f95]"
-                              : "text-[#78a6ab] hover:text-[#315e65]",
-                          ].join(" ")}
-                        >
-                          <span aria-hidden="true">👍🏻</span>
-                          <span>{entry.likes ?? 0}</span>
-                        </button>
-                        <button
-                          type="button"
-                          aria-label={`Dislike (${entry.dislikes ?? 0})`}
-                          aria-pressed={Boolean(entry.disliking)}
-                          disabled={Boolean(reactingIds?.[entry.pkey])}
-                          onClick={() => {
-                            void onReact(entry, 2);
-                          }}
-                          className={[
-                            "inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] transition disabled:cursor-not-allowed disabled:opacity-60",
-                            entry.disliking
-                              ? "text-[#b45353]"
-                              : "text-[#78a6ab] hover:text-[#315e65]",
-                          ].join(" ")}
-                        >
-                          <span aria-hidden="true">👎🏻</span>
-                          <span>{entry.dislikes ?? 0}</span>
-                        </button>
-                      </div>
-                    ) : null}
+                <div className="flex items-center gap-3">
+                  <div className="h-9 w-9 rounded-full bg-[var(--sm-border)]" />
+                  <div className="space-y-2">
+                    <div className="h-3.5 w-28 rounded bg-[var(--sm-border)]" />
+                    <div className="h-2.5 w-20 rounded bg-[var(--sm-border-subtle)]" />
                   </div>
+                </div>
+                <div className="mt-4 space-y-2 pl-12">
+                  <div className="h-3 w-4/5 rounded bg-[var(--sm-border)]" />
+                  <div className="h-3 w-3/5 rounded bg-[var(--sm-border-subtle)]" />
                 </div>
               </div>
             ))}
+          </div>
+        ) : discussionFeed.length > 0 ? (
+          <>
+            {paginatedDiscussionFeed.map((entry) => {
+              const formattedDate = formatDateTime(entry.timestamp, locale);
+
+              return (
+                <article
+                  key={entry.id}
+                  className="rounded-[var(--sm-radius-lg)] border border-[var(--sm-border)] bg-[var(--sm-surface)] p-4 transition hover:border-[var(--sm-border-strong)] sm:p-5"
+                >
+                  <div className="flex items-start gap-3.5">
+                    <div className="shrink-0 pt-0.5">
+                      <Avatar
+                        src={entry.user?.icon ?? undefined}
+                        className="!bg-[var(--sm-surface-tint)] !font-semibold !text-[var(--sm-link)] ring-2 ring-[var(--sm-border-subtle)]"
+                      >
+                        {getUserInitial(entry.user, fallbackUserText)}
+                      </Avatar>
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <p className="m-0 text-sm font-semibold text-[var(--sm-text)]">
+                            {getUserLabel(entry.user, fallbackUserText)}
+                          </p>
+                          {entry.kind === "review" ? (
+                            <span className="inline-flex items-center rounded-[var(--sm-radius-pill)] bg-[var(--sm-surface-tint)] px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--sm-link)]">
+                              Review
+                            </span>
+                          ) : null}
+                        </div>
+                        {formattedDate ? (
+                          <time className="text-xs font-medium text-[var(--sm-text-muted)]">
+                            {formattedDate}
+                          </time>
+                        ) : null}
+                      </div>
+
+                      <MarkdownContent
+                        content={entry.content ?? ""}
+                        className="mt-3 text-sm leading-relaxed text-[var(--sm-text-secondary)]"
+                      />
+
+                      {onReact ? (
+                        <div className="mt-3.5 flex flex-wrap items-center gap-2 border-t border-[var(--sm-border-subtle)] pt-3">
+                          <button
+                            type="button"
+                            aria-label={`Like (${entry.likes ?? 0})`}
+                            aria-pressed={Boolean(entry.liking)}
+                            disabled={Boolean(reactingIds?.[entry.pkey])}
+                            onClick={() => {
+                              void onReact(entry, 1);
+                            }}
+                            className={[
+                              "sm-numeral inline-flex cursor-pointer items-center gap-1.5 rounded-[var(--sm-radius-pill)] border px-3 py-1 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-60",
+                              entry.liking
+                                ? "border-[var(--sm-border-strong)] bg-[var(--sm-surface-tint)] text-[var(--sm-link)]"
+                                : "border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] text-[var(--sm-text-muted)] hover:border-[var(--sm-border-strong)] hover:text-[var(--sm-text)]",
+                            ].join(" ")}
+                          >
+                            <span aria-hidden="true">👍🏻</span>
+                            <span>{entry.likes ?? 0}</span>
+                          </button>
+                          <button
+                            type="button"
+                            aria-label={`Dislike (${entry.dislikes ?? 0})`}
+                            aria-pressed={Boolean(entry.disliking)}
+                            disabled={Boolean(reactingIds?.[entry.pkey])}
+                            onClick={() => {
+                              void onReact(entry, 2);
+                            }}
+                            className={[
+                              "sm-numeral inline-flex cursor-pointer items-center gap-1.5 rounded-[var(--sm-radius-pill)] border px-3 py-1 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-60",
+                              entry.disliking
+                                ? "border-[var(--sm-accent-coral)]/45 bg-[var(--sm-surface-subtle)] text-[var(--sm-accent-coral)]"
+                                : "border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] text-[var(--sm-text-muted)] hover:border-[var(--sm-border-strong)] hover:text-[var(--sm-text)]",
+                            ].join(" ")}
+                          >
+                            <span aria-hidden="true">👎🏻</span>
+                            <span>{entry.dislikes ?? 0}</span>
+                          </button>
+                        </div>
+                      ) : null}
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
             {discussionFeed.length > pageSize ? (
               <div className="flex justify-end pt-2">
                 <Pagination
@@ -294,7 +343,9 @@ function EntityDiscussionThread({
             ) : null}
           </>
         ) : (
-          <Empty description={noFeedText} />
+          <div className="rounded-[var(--sm-radius-lg)] border border-dashed border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-5 py-8">
+            <Empty description={noFeedText} />
+          </div>
         )}
       </div>
     </div>
@@ -332,58 +383,65 @@ function EntityDiscussionComposer({
   return (
     <div
       data-component="EntityDiscussionComposer"
-      className="border border-[#d8f2f2] bg-[linear-gradient(180deg,#fbffff,#f1fbfb)] p-4"
+      className="overflow-hidden rounded-[var(--sm-radius-lg)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)]"
     >
-      <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#66979d]">
-        {title}
-      </p>
-      <p className="mt-2 text-sm leading-6 text-[#40686f]">{description}</p>
-      <div className="mb-4 mt-4 grid gap-4 lg:grid-cols-[13rem_minmax(0,1fr)]">
-        <div className="space-y-3">
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#66979d]">
-            {activeRatingLabel}
-          </p>
-          <MouseRatingInput
-            value={rating}
-            disabled={submitting}
-            onChange={(value) => {
-               onRatingChange(value);
-               void onRatingCommit?.(value);
-            }}
-          />
-        </div>
-        <div className="min-w-0 space-y-3">
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#66979d]">
-            {activeExperienceLabel}
-          </p>
-          <Select
-            mode="tags"
-            value={selectedExperienceNames}
-            onChange={(values) => {
-              onExperienceChange(values);
-              void onExperienceCommit?.(values);
-            }}
-            placeholder={entityDetail.reviewComposer.experiencePlaceholder}
-            className="w-full"
-            disabled={submitting}
-            options={experienceOptions
-              .filter(
-                (entry): entry is EntityDiscussionExperienceOption & { name: string } =>
-                  typeof entry.name === "string" && entry.name.trim().length > 0,
-              )
-              .map((entry) => ({
-                value: entry.name.trim(),
-                label: entry.name.trim(),
-              }))}
-            tokenSeparators={[","]}
-          />
-        </div>
+      <div className="border-b border-[var(--sm-border-subtle)] bg-[var(--sm-surface)] px-5 py-4">
+        <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--sm-link)]">
+          {title}
+        </p>
+        <p className="mt-1 text-sm leading-6 text-[var(--sm-text-secondary)]">
+          {description}
+        </p>
       </div>
-      <div className="mt-4">
+
+      <div className="space-y-4 p-5">
+        <div className="grid gap-4 lg:grid-cols-[14rem_minmax(0,1fr)]">
+          <div className="space-y-2.5 rounded-[var(--sm-radius-md)] border border-[var(--sm-border-subtle)] bg-[var(--sm-surface)] p-4">
+            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--sm-text-muted)]">
+              {activeRatingLabel}
+            </p>
+            <MouseRatingInput
+              value={rating}
+              disabled={submitting}
+              onChange={(value) => {
+                onRatingChange(value);
+                void onRatingCommit?.(value);
+              }}
+            />
+          </div>
+
+          <div className="min-w-0 space-y-2.5 rounded-[var(--sm-radius-md)] border border-[var(--sm-border-subtle)] bg-[var(--sm-surface)] p-4">
+            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--sm-text-muted)]">
+              {activeExperienceLabel}
+            </p>
+            <Select
+              mode="tags"
+              value={selectedExperienceNames}
+              onChange={(values) => {
+                onExperienceChange(values);
+                void onExperienceCommit?.(values);
+              }}
+              placeholder={entityDetail.reviewComposer.experiencePlaceholder}
+              className="w-full"
+              disabled={submitting}
+              options={experienceOptions
+                .filter(
+                  (entry): entry is EntityDiscussionExperienceOption & { name: string } =>
+                    typeof entry.name === "string" && entry.name.trim().length > 0,
+                )
+                .map((entry) => ({
+                  value: entry.name.trim(),
+                  label: entry.name.trim(),
+                }))}
+              tokenSeparators={[","]}
+            />
+          </div>
+        </div>
+
         <MarkdownEditorPreview
           preview={textValue}
           previewLabel={null}
-          editor={(
+          editor={
             <EmojiTextArea
               rows={5}
               value={textValue}
@@ -393,16 +451,13 @@ function EntityDiscussionComposer({
               showCount={textMaxLength !== undefined}
               className="[&_textarea]:!rounded-[var(--sm-radius-md)]"
             />
-          )}
+          }
         />
       </div>
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-4">
-        <p className="text-sm text-[#609197]">{helperText}</p>
-        <Button
-          type="primary"
-          loading={submitting}
-          onClick={onSubmit}
-        >
+
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--sm-border-subtle)] bg-[var(--sm-surface)] px-5 py-3.5">
+        <p className="text-xs leading-5 text-[var(--sm-text-muted)]">{helperText}</p>
+        <Button type="primary" loading={submitting} onClick={onSubmit}>
           {activeSubmitLabel}
         </Button>
       </div>
@@ -416,29 +471,22 @@ export function EntityDiscussionSection({
   ...threadProps
 }: EntityDiscussionSectionProps) {
   return (
-    <div
-      data-component="EntityDiscussionSection"
-      className="border border-[#c8eeee] bg-[linear-gradient(180deg,#ffffff,#f6fdfd)] p-6 shadow-[0_20px_50px_rgba(0,179,179,0.08)]"
-    >
+    <div data-component="EntityDiscussionSection" className="space-y-6">
       <EntityDiscussionThread {...threadProps} />
 
       {signInPrompt ? (
-        <div className="mt-6 rounded-[1.25rem] border border-dashed border-[#cdeff0] bg-[#f4fcfc] px-5 py-8 text-sm leading-7 text-[#467078]">
-          {signInPrompt.bodyText}
-          <div className="mt-4">
-            <AppButtonLink
-              href={signInPrompt.href}
-              type="primary"
-              className="!border-[#00b3b3] !bg-[#00b3b3] !px-4 !text-sm !font-medium !text-white !shadow-none hover:!border-[#008f95] hover:!bg-[#008f95]"
-            >
+        <div className="flex flex-col items-start justify-between gap-4 rounded-[var(--sm-radius-lg)] border border-dashed border-[var(--sm-border-strong)] bg-[var(--sm-surface-subtle)] px-5 py-6 sm:flex-row sm:items-center">
+          <p className="text-sm leading-6 text-[var(--sm-text-secondary)]">
+            {signInPrompt.bodyText}
+          </p>
+          <div className="shrink-0">
+            <AppButtonLink href={signInPrompt.href} type="primary">
               {signInPrompt.ctaLabel}
             </AppButtonLink>
           </div>
         </div>
       ) : composer ? (
-        <div className="mt-6">
-          <EntityDiscussionComposer {...composer} />
-        </div>
+        <EntityDiscussionComposer {...composer} />
       ) : null}
     </div>
   );
