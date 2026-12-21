@@ -1,9 +1,15 @@
 "use client";
 
 import React from "react";
-import { Avatar, Button, Empty, Pagination, Select } from "antd";
+import { Avatar, Button, Dropdown, Empty, Pagination, Select } from "antd";
+import { SmileOutlined } from "@ant-design/icons";
 
 import { AppButtonLink } from "@/components/page/shared/app-button-link";
+import {
+  REACTION_PALETTE,
+  resolveEntryReactions,
+  type ReactionChip,
+} from "@/components/page/shared/discussion-reactions";
 import { EmojiTextArea } from "@/components/page/shared/emoji-text-area";
 import {
   MarkdownContent,
@@ -31,6 +37,7 @@ export type EntityDiscussionEntry = {
   dislikes?: number;
   liking?: boolean;
   disliking?: boolean;
+  reactions?: ReactionChip[];
   user?: EntityDiscussionUser | null;
 };
 
@@ -50,7 +57,7 @@ type EntityDiscussionThreadProps = {
   fallbackUserText: string;
   communityTagsLabel: string;
   reactingIds?: Record<string, boolean>;
-  onReact?: (entry: EntityDiscussionEntry, requestedMood: 1 | 2) => void | Promise<void>;
+  onReact?: (entry: EntityDiscussionEntry, emoji: string) => void | Promise<void>;
   pageSize?: number;
 };
 
@@ -287,42 +294,54 @@ function EntityDiscussionThread({
 
                       {onReact ? (
                         <div className="mt-3.5 flex flex-wrap items-center gap-2 border-t border-[var(--sm-border-subtle)] pt-3">
-                          <button
-                            type="button"
-                            aria-label={`Like (${entry.likes ?? 0})`}
-                            aria-pressed={Boolean(entry.liking)}
-                            disabled={Boolean(reactingIds?.[entry.pkey])}
-                            onClick={() => {
-                              void onReact(entry, 1);
+                          {resolveEntryReactions(entry).map((reaction) => (
+                            <button
+                              key={reaction.emoji}
+                              type="button"
+                              aria-label={`React with ${reaction.emoji} (${reaction.count})`}
+                              aria-pressed={Boolean(reaction.mine)}
+                              disabled={Boolean(reactingIds?.[entry.pkey])}
+                              onClick={() => {
+                                void onReact(entry, reaction.emoji);
+                              }}
+                              className={[
+                                "sm-numeral inline-flex cursor-pointer items-center gap-1.5 rounded-[var(--sm-radius-pill)] border px-3 py-1 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-60",
+                                reaction.mine
+                                  ? "border-[var(--sm-border-strong)] bg-[var(--sm-surface-tint)] text-[var(--sm-link)]"
+                                  : "border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] text-[var(--sm-text-muted)] hover:border-[var(--sm-border-strong)] hover:text-[var(--sm-text)]",
+                              ].join(" ")}
+                            >
+                              <span aria-hidden="true">{reaction.emoji}</span>
+                              <span>{reaction.count}</span>
+                            </button>
+                          ))}
+                          {/* The picker always sits rightmost: saved chips render
+                              to its left, and clicking an existing chip above
+                              adds "me too" on that emoji. */}
+                          <Dropdown
+                            trigger={["click"]}
+                            placement="topLeft"
+                            menu={{
+                              // REACTION_PALETTE already lists the popular row
+                              // first, then the extended palette.
+                              items: REACTION_PALETTE.map((emoji) => ({
+                                key: emoji,
+                                label: emoji,
+                              })),
+                              onClick: ({ key }) => {
+                                void onReact(entry, key);
+                              },
                             }}
-                            className={[
-                              "sm-numeral inline-flex cursor-pointer items-center gap-1.5 rounded-[var(--sm-radius-pill)] border px-3 py-1 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-60",
-                              entry.liking
-                                ? "border-[var(--sm-border-strong)] bg-[var(--sm-surface-tint)] text-[var(--sm-link)]"
-                                : "border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] text-[var(--sm-text-muted)] hover:border-[var(--sm-border-strong)] hover:text-[var(--sm-text)]",
-                            ].join(" ")}
                           >
-                            <span aria-hidden="true">👍🏻</span>
-                            <span>{entry.likes ?? 0}</span>
-                          </button>
-                          <button
-                            type="button"
-                            aria-label={`Dislike (${entry.dislikes ?? 0})`}
-                            aria-pressed={Boolean(entry.disliking)}
-                            disabled={Boolean(reactingIds?.[entry.pkey])}
-                            onClick={() => {
-                              void onReact(entry, 2);
-                            }}
-                            className={[
-                              "sm-numeral inline-flex cursor-pointer items-center gap-1.5 rounded-[var(--sm-radius-pill)] border px-3 py-1 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-60",
-                              entry.disliking
-                                ? "border-[var(--sm-accent-coral)]/45 bg-[var(--sm-surface-subtle)] text-[var(--sm-accent-coral)]"
-                                : "border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] text-[var(--sm-text-muted)] hover:border-[var(--sm-border-strong)] hover:text-[var(--sm-text)]",
-                            ].join(" ")}
-                          >
-                            <span aria-hidden="true">👎🏻</span>
-                            <span>{entry.dislikes ?? 0}</span>
-                          </button>
+                            <button
+                              type="button"
+                              aria-label="Add reaction"
+                              disabled={Boolean(reactingIds?.[entry.pkey])}
+                              className="inline-flex cursor-pointer items-center justify-center rounded-[var(--sm-radius-pill)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-2.5 py-1 text-xs text-[var(--sm-text-muted)] transition hover:border-[var(--sm-border-strong)] hover:text-[var(--sm-text)] disabled:cursor-not-allowed disabled:opacity-60"
+                            >
+                              <SmileOutlined aria-hidden="true" />
+                            </button>
+                          </Dropdown>
                         </div>
                       ) : null}
                     </div>
