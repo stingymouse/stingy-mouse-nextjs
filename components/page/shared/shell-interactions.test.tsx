@@ -530,7 +530,8 @@ describe("Shell, home, search, controls, events, and login interactive workflows
     expect(
       screen.getAllByText("TechOutlet Long Storefront Name").length,
     ).toBeGreaterThanOrEqual(1);
-    expect(screen.getAllByText("Winter Tech Expo").length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByText("OLED Monitor (27 in)")).toBeInTheDocument();
+    expect(screen.getByText("USB-C / HDMI Hub")).toBeInTheDocument();
     expect(screen.getAllByText("-30%").length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText("Most Popular Store")).toBeInTheDocument();
     expect(screen.getByText("OLED Monitor Drop")).toBeInTheDocument();
