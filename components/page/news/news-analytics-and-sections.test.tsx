@@ -113,21 +113,6 @@ vi.mock("@/components/page/shared/entity-image-association-field", () => ({
   ),
 }));
 
-vi.mock("@/components/page/shared/markdown-content", () => ({
-  MarkdownEditorPreview: ({
-    editor,
-    preview,
-  }: {
-    editor: React.ReactNode;
-    preview?: string;
-  }) => (
-    <div data-testid="markdown-editor-preview">
-      {editor}
-      <div data-testid="markdown-preview">{preview ?? ""}</div>
-    </div>
-  ),
-}));
-
 vi.mock("@/components/page/shared/mouse-rating-input", () => ({
   MouseRatingInput: ({
     value,
@@ -681,7 +666,6 @@ describe("news-save-sections", () => {
       descriptionLabel: "Description",
       descriptionRequired: "Description required",
       descriptionPlaceholder: "Write markdown",
-      descriptionPreview: "Preview text",
       imagesLabel: "Images",
       uploadHint: "Upload up to 5 images",
       uploadButton: "Add Image",
@@ -696,7 +680,8 @@ describe("news-save-sections", () => {
     );
 
     expect(screen.getByPlaceholderText("Promo code details")).toBeDisabled();
-    expect(screen.getByTestId("markdown-preview")).toHaveTextContent("Preview text");
+    expect(screen.getByPlaceholderText("Write markdown")).toBeInTheDocument();
+    expect(screen.queryByTestId("markdown-preview")).not.toBeInTheDocument();
     expect(screen.getByTestId("entity-image-association-field")).toHaveTextContent("Add Image");
 
     rerender(<NewsExtrasSection {...baseProps} incentiveAmount="15" />);
