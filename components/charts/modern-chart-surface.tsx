@@ -178,11 +178,32 @@ function getMaxLineSeriesPoints(series: ModernChartLineSeries[]): number {
   return maxLen;
 }
 
+// Temporary workaround for https://github.com/jingcai86/modern-charts/issues/372:
+// modern-charts' autoSize pass skips Y-axis tick measurement and locks margin.left to 52px.
+function estimateHorizontalBarLeftMargin(option: ModernChartBarOption): number {
+  let maxChars = 0;
+  for (const row of option.data) {
+    const raw = row[option.indexBy];
+    if (raw !== undefined && raw !== null) {
+      const len = String(raw).length;
+      if (len > maxChars) {
+        maxChars = len;
+      }
+    }
+  }
+  return Math.min(136, Math.max(68, Math.ceil(maxChars * 7.4) + 26));
+}
+
 function buildChartConfigs(option: ModernChartOption): Array<Record<string, unknown>> {
   switch (option.chart) {
     case "bar": {
       const isHorizontal = option.layout === "horizontal";
       const multiKey = (option.keys?.length ?? 1) > 1;
+      const leftMargin = isHorizontal ? estimateHorizontalBarLeftMargin(option) : null;
+      const horizontalBottom =
+        (option.xTitle ? 48 : 32) + (multiKey ? 28 : 0);
+      const horizontalTop = option.title ? 38 : 16;
+
       return [
         {
           data: option.data,
@@ -193,16 +214,25 @@ function buildChartConfigs(option: ModernChartOption): Array<Record<string, unkn
           ...(option.xTitle ? { xTitle: option.xTitle } : {}),
           ...(option.yTitle ? { yTitle: option.yTitle } : {}),
           ...(option.title ? { title: option.title } : {}),
-          ...(isHorizontal
-            ? { xScale: { type: "linear", tickCount: 5 } }
+          ...(isHorizontal && leftMargin !== null
+            ? {
+                autoSize: false,
+                margin: {
+                  top: horizontalTop,
+                  right: 20,
+                  bottom: horizontalBottom,
+                  left: leftMargin,
+                },
+                xScale: { type: "linear", tickCount: 5 },
+              }
             : { yScale: { type: "linear", tickCount: 5 } }),
           enableLabels: false,
           labels: [
             {
-              target: "axis",
+              target: "axis-tick",
               overflow: {
                 strategy: "truncate",
-                maxWidth: 110,
+                maxWidth: leftMargin !== null ? Math.max(54, leftMargin - 14) : 110,
                 enableTooltip: true,
               },
             },
@@ -250,7 +280,7 @@ function buildChartConfigs(option: ModernChartOption): Array<Record<string, unkn
           // Scope overflow strictly to axis ticks so modern-charts never turns on per-point data labels.
           labels: [
             {
-              target: "axis",
+              target: "axis-tick",
               overflow: isTime
                 ? { strategy: "truncate", maxWidth: 96, enableTooltip: true }
                 : {
@@ -290,7 +320,7 @@ function buildChartConfigs(option: ModernChartOption): Array<Record<string, unkn
           arcLinkLabelsStraightLength: 12,
           labels: [
             {
-              target: "arcLink",
+              target: "arc-link",
               overflow: {
                 strategy: "truncate",
                 maxWidth: 88,
@@ -334,7 +364,7 @@ function buildChartConfigs(option: ModernChartOption): Array<Record<string, unkn
           yScale: { type: "linear", tickCount: 5 },
           labels: [
             {
-              target: "axis",
+              target: "axis-tick",
               overflow: {
                 strategy: "truncate",
                 maxWidth: 96,
@@ -361,7 +391,7 @@ function buildChartConfigs(option: ModernChartOption): Array<Record<string, unkn
           ...(option.title ? { title: option.title } : {}),
           labels: [
             {
-              target: "axis",
+              target: "axis-tick",
               overflow: {
                 strategy: "truncate",
                 maxWidth: 96,
@@ -450,6 +480,7 @@ export function ModernChartSurface({
 
     let disposed = false;
     let settleTimer: number | null = null;
+    let resizeObserver: ResizeObserver | null = null;
 
     void MODULE_LOADERS[option.chart]()
       .then(() => {
@@ -466,20 +497,66 @@ export function ModernChartSurface({
         row.style.width = "100%";
         row.style.height = `${height}px`;
 
+        const manualSizedEntries: Array<{
+          element: HTMLElement & { config?: unknown };
+          baseConfig: Record<string, unknown>;
+        }> = [];
+        const initialWidth = Math.round(wrapper.clientWidth);
+
         for (const config of buildChartConfigs(option)) {
-          const element = document.createElement(TAG_BY_CHART[option.chart]);
+          const element = document.createElement(
+            TAG_BY_CHART[option.chart],
+          ) as HTMLElement & { config?: unknown };
           element.style.display = "block";
           element.style.flex = "1 1 0";
           element.style.minWidth = "0";
           element.style.height = "100%";
-          (element as HTMLElement & { config?: unknown }).config = {
+
+          const baseConfig: Record<string, unknown> = {
             ...config,
             themeMode,
           };
+          if (config.autoSize === false) {
+            manualSizedEntries.push({ element, baseConfig });
+            element.config = {
+              ...baseConfig,
+              ...(initialWidth > 0 ? { width: initialWidth } : {}),
+              height,
+            };
+          } else {
+            element.config = baseConfig;
+          }
           row.appendChild(element);
         }
 
         target.appendChild(row);
+
+        if (
+          manualSizedEntries.length > 0 &&
+          typeof ResizeObserver !== "undefined"
+        ) {
+          let lastWidth = initialWidth;
+          resizeObserver = new ResizeObserver((entries) => {
+            if (disposed) {
+              return;
+            }
+            const nextWidth = Math.round(
+              entries[0]?.contentRect.width ?? wrapper.clientWidth,
+            );
+            if (nextWidth > 0 && nextWidth !== lastWidth) {
+              lastWidth = nextWidth;
+              for (const entry of manualSizedEntries) {
+                entry.element.config = {
+                  ...entry.baseConfig,
+                  width: nextWidth,
+                  height,
+                };
+              }
+            }
+          });
+          resizeObserver.observe(wrapper);
+        }
+
         settleTimer = window.setTimeout(() => {
           if (!disposed) {
             setRendered({ option, themeMode });
@@ -513,6 +590,7 @@ export function ModernChartSurface({
       if (settleTimer !== null) {
         window.clearTimeout(settleTimer);
       }
+      resizeObserver?.disconnect();
       wrapper.removeEventListener("mc-click", handleClick);
       container.replaceChildren();
     };
