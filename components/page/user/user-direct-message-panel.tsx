@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Button, message } from "antd";
+import { App, Button } from "antd";
 import { EmojiTextArea } from "@/components/page/shared/emoji-text-area";
 import React from "react";
 
@@ -49,6 +49,7 @@ export function UserDirectMessagePanel({
   userName,
 }: UserDirectMessagePanelProps) {
   const auth = useAuth();
+  const { message } = App.useApp();
   const { locale } = useLocale();
   const copy = getAppMessages(locale).userProfile.directMessage;
   const [directMessages, setDirectMessages] = React.useState<MessageRecord[]>([]);
@@ -161,7 +162,7 @@ export function UserDirectMessagePanel({
         setLoading(false);
       }
     }
-  }, [auth.profile, copy.loadError, userId]);
+  }, [auth.profile, copy.loadError, message, userId]);
 
   React.useEffect(() => {
     const timeoutId = window.setTimeout(() => {
@@ -199,7 +200,7 @@ export function UserDirectMessagePanel({
     } finally {
       setSending(false);
     }
-  }, [copy.sendError, copy.sendSuccess, loadMessages, text, userId]);
+  }, [copy.sendError, copy.sendSuccess, loadMessages, message, text, userId]);
 
   return (
     <div className="rounded-[1.5rem] border border-[#d9eeee] bg-white p-6 shadow-[0_20px_50px_rgba(15,23,42,0.07)]">

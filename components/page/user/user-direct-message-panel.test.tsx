@@ -41,6 +41,14 @@ vi.mock("antd", () => {
   );
 
   return {
+    App: {
+      useApp: () => ({
+        message: {
+          success: messageSuccessMock,
+          error: messageErrorMock,
+        },
+      }),
+    },
     Button: ({
       children,
       onClick,

@@ -204,6 +204,69 @@
     border-radius: var(--sm-radius-sm);
   }
 
+  img {
+    display: block;
+  }
+
+  button,
+  input,
+  textarea,
+  select {
+    font: inherit;
+  }
+
+  ::selection {
+    background: rgba(0, 179, 179, 0.22);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@layer components {
+  /* Reusable semantic design primitives */
+  .sm-card {
+    border-radius: var(--sm-radius-lg);
+    border: 1px solid var(--sm-border);
+    background: var(--sm-surface);
+    box-shadow: var(--sm-shadow-card);
+  }
+
+  .sm-card-subtle {
+    border-radius: var(--sm-radius-lg);
+    border: 1px solid var(--sm-border);
+    background: var(--sm-surface-subtle);
+  }
+
+  .sm-btn-primary,
+  a.sm-btn-primary,
+  a.sm-btn-primary:visited {
+    border: 1px solid var(--sm-primary);
+    background: var(--sm-primary-gradient);
+    color: var(--sm-primary-contrast);
+  }
+
+  .sm-btn-primary:hover,
+  a.sm-btn-primary:hover,
+  a.sm-btn-primary:focus-visible,
+  a.sm-btn-primary:active {
+    border-color: var(--sm-primary-hover);
+    background: var(--sm-primary-gradient-hover);
+    color: var(--sm-primary-contrast);
+  }
+
+  /* Ant Design overrides live in @layer components so they outrank @layer antd */
   body .ant-btn-primary:not(.ant-btn-dangerous):not(:disabled):not(.ant-btn-disabled) {
     background: var(--sm-primary-gradient);
     border-color: var(--sm-primary);
@@ -267,62 +330,6 @@
 
   body [data-rounded="true"] {
     border-radius: var(--sm-radius-pill) !important;
-  }
-
-  img {
-    display: block;
-  }
-
-  button,
-  input,
-  textarea,
-  select {
-    font: inherit;
-  }
-
-  ::selection {
-    background: rgba(0, 179, 179, 0.22);
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    html {
-      scroll-behavior: auto;
-    }
-
-    *,
-    *::before,
-    *::after {
-      animation-duration: 0.01ms !important;
-      animation-iteration-count: 1 !important;
-      transition-duration: 0.01ms !important;
-    }
-  }
-}
-
-@layer components {
-  /* Reusable semantic design primitives */
-  .sm-card {
-    border-radius: var(--sm-radius-lg);
-    border: 1px solid var(--sm-border);
-    background: var(--sm-surface);
-    box-shadow: var(--sm-shadow-card);
-  }
-
-  .sm-card-subtle {
-    border-radius: var(--sm-radius-lg);
-    border: 1px solid var(--sm-border);
-    background: var(--sm-surface-subtle);
-  }
-
-  .sm-btn-primary {
-    border: 1px solid var(--sm-primary);
-    background: var(--sm-primary-gradient);
-    color: var(--sm-primary-contrast);
-  }
-
-  .sm-btn-primary:hover {
-    border-color: var(--sm-primary-hover);
-    background: var(--sm-primary-gradient-hover);
   }
 
   .sm-hero {

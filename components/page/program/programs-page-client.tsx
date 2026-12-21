@@ -3,7 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Button, Empty, Tag, message } from "antd";
+import { App, Button, Empty, Tag } from "antd";
 
 import { AppButtonLink } from "@/components/page/shared/app-button-link";
 import { useAuth } from "@/components/providers/auth-provider";
@@ -15,6 +15,7 @@ type ProgramRecord = Record<string, unknown>;
 
 export function ProgramsPageClient() {
   const auth = useAuth();
+  const { message } = App.useApp();
   const pathname = usePathname();
   const [programs, setPrograms] = React.useState<ProgramRecord[]>([]);
   const [joinedIds, setJoinedIds] = React.useState<Set<string>>(new Set());
@@ -104,7 +105,7 @@ export function ProgramsPageClient() {
         setSavingId(null);
       }
     },
-    [auth.user, joinedIds],
+    [auth.user, joinedIds, message],
   );
 
   const visiblePrograms = myOnly

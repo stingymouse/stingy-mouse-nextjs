@@ -163,6 +163,14 @@ vi.mock("antd", () => {
         ),
       },
     ),
+    App: {
+      useApp: () => ({
+        message: {
+          success: messageSuccessMock,
+          error: messageErrorMock,
+        },
+      }),
+    },
     message: {
       success: messageSuccessMock,
       error: messageErrorMock,

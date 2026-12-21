@@ -1,6 +1,6 @@
 "use client";
 
-import { Alert, Button, Form, Input, message } from "antd";
+import { Alert, App, Button, Form, Input } from "antd";
 import {
   FacebookFilled,
   GithubOutlined,
@@ -22,6 +22,7 @@ type SocialProviderName = "google" | "facebook" | "twitter" | "github";
 
 export function LoginPageClient() {
   const router = useRouter();
+  const { message } = App.useApp();
   const searchParams = useSearchParams();
   const auth = useAuth();
   const { locale } = useLocale();

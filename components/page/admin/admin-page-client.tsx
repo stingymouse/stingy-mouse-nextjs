@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import {
+  App,
   Button,
   Checkbox,
   Empty,
@@ -12,7 +13,6 @@ import {
   Switch,
   Table,
   Tag,
-  message,
 } from "antd";
 import {
   ApartmentOutlined,
@@ -117,6 +117,7 @@ const ENTITY_PAGE_SIZE = 10;
 
 export function AdminPageClient({ initialTab }: AdminPageClientProps) {
   const auth = useAuth();
+  const { message } = App.useApp();
   const permissionType = getPermissionType(auth.profile);
   const canModerate = canModerateEntities(auth.profile);
   const isAdmin = permissionType === "admin";
@@ -170,7 +171,7 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
       console.error(error);
       message.error("We couldn't load permission options.");
     }
-  }, [isAdmin]);
+  }, [isAdmin, message]);
 
   const loadNews = React.useCallback(async () => {
     setTabLoading("news", true);
@@ -196,7 +197,7 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
     } finally {
       setTabLoading("news", false);
     }
-  }, [includeArchived, setTabLoading]);
+  }, [includeArchived, message, setTabLoading]);
 
   const loadItems = React.useCallback(async () => {
     setTabLoading("item", true);
@@ -222,7 +223,7 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
     } finally {
       setTabLoading("item", false);
     }
-  }, [includeArchived, setTabLoading]);
+  }, [includeArchived, message, setTabLoading]);
 
   const loadEvents = React.useCallback(async () => {
     setTabLoading("event", true);
@@ -247,7 +248,7 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
     } finally {
       setTabLoading("event", false);
     }
-  }, [setTabLoading]);
+  }, [message, setTabLoading]);
 
   const loadRequests = React.useCallback(async () => {
     setTabLoading("request", true);
@@ -271,7 +272,7 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
     } finally {
       setTabLoading("request", false);
     }
-  }, [requestFilter, setTabLoading]);
+  }, [message, requestFilter, setTabLoading]);
 
   const loadUsers = React.useCallback(async () => {
     setTabLoading("user", true);
@@ -296,7 +297,7 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
     } finally {
       setTabLoading("user", false);
     }
-  }, [setTabLoading]);
+  }, [message, setTabLoading]);
 
   const loadBrandsAndSites = React.useCallback(async () => {
     if (!isAdmin) {
@@ -349,7 +350,7 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
     } finally {
       setTabLoading("catalog", false);
     }
-  }, [isAdmin, setTabLoading]);
+  }, [isAdmin, message, setTabLoading]);
 
   const loadEntities = React.useCallback(async () => {
     setTabLoading("entities", true);
@@ -386,6 +387,7 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
     entityPage,
     entityTypeFilter,
     entityStatusFilter,
+    message,
     setTabLoading,
   ]);
 
@@ -409,7 +411,7 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
     } finally {
       setEntityHistoryLoading(false);
     }
-  }, []);
+  }, [message]);
 
   const loadPrograms = React.useCallback(async () => {
     setTabLoading("programs", true);
@@ -447,7 +449,7 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
     } finally {
       setTabLoading("programs", false);
     }
-  }, [setTabLoading]);
+  }, [message, setTabLoading]);
 
   const runProgramMutation = React.useCallback(
     async (
@@ -468,7 +470,7 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
         message.error("The action could not be completed.");
       }
     },
-    [loadPrograms],
+    [loadPrograms, message],
   );
 
   const createProgram = React.useCallback(async () => {
@@ -502,6 +504,7 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
     }
   }, [
     loadPrograms,
+    message,
     programDescription,
     programEntityId,
     programEntityType,
@@ -565,7 +568,7 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
         message.error("The action could not be completed.");
       }
     },
-    [reloadCurrentTab],
+    [message, reloadCurrentTab],
   );
 
   const renderPublishArchiveButtons = React.useCallback(
@@ -618,7 +621,7 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
         message.error("The action could not be completed.");
       }
     },
-    [loadBrandsAndSites],
+    [loadBrandsAndSites, message],
   );
 
   const renderEntitiesSection = React.useCallback(() => {
@@ -1167,7 +1170,7 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
         message.error("We couldn't update that request.");
       }
     },
-    [loadRequests, requestComments],
+    [loadRequests, message, requestComments],
   );
 
   const updateUserPermission = React.useCallback(
@@ -1184,7 +1187,7 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
         message.error("We couldn't update that permission.");
       }
     },
-    [loadUsers],
+    [loadUsers, message],
   );
 
   const updateUserStatus = React.useCallback(
@@ -1203,7 +1206,7 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
         message.error("We couldn't update that user.");
       }
     },
-    [loadUsers],
+    [loadUsers, message],
   );
 
   type AdminSectionDefinition = PanelNavItem & {

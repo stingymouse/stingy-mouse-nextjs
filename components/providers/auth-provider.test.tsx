@@ -63,8 +63,12 @@ const {
 });
 
 vi.mock("antd", () => ({
-  message: {
-    warning: (...args: unknown[]) => messageWarningMock(...args),
+  App: {
+    useApp: () => ({
+      message: {
+        warning: (...args: unknown[]) => messageWarningMock(...args),
+      },
+    }),
   },
 }));
 
