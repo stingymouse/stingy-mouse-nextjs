@@ -472,9 +472,11 @@ export const appEn = {
     topBrand: "Top Brand",
     upcomingEvent: "Upcoming Event",
     topStore: "Top Store",
+    topItems: "Most Viewed Items",
     noBrandActivity: "No brand activity yet.",
     noEventScheduled: "No event scheduled yet.",
     noSiteActivity: "No site activity yet.",
+    noItemActivity: "No item activity yet.",
     metrics: {
       ratingsActivity: "Ratings Activity",
       ratingsComparison: "30D vs prior 30D",

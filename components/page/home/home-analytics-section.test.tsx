@@ -40,7 +40,41 @@ vi.mock("next/link", () => ({
   },
 }));
 
-import { PostDealCta } from "./home-analytics-section";
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn() }),
+}));
+
+vi.mock("@/components/providers/locale-provider", () => ({
+  useLocale: () => ({ locale: "en", setLocale: vi.fn() }),
+}));
+
+vi.mock("@/components/charts/modern-chart-surface", () => ({
+  ModernChartSurface: () => <div data-testid="mock-chart" />,
+}));
+
+vi.mock("@/components/page/home/home-macro-dashboard", () => ({
+  HomeMacroDashboard: () => <div data-testid="mock-macro" />,
+}));
+
+import type { HomeDashboardData } from "@/lib/stingy-mouse-api";
+import { HomeAnalyticsSection, PostDealCta } from "./home-analytics-section";
+
+function buildDashboardData(
+  overrides: Partial<HomeDashboardData> = {},
+): HomeDashboardData {
+  return {
+    news: [],
+    items: [],
+    sites: [],
+    brands: [],
+    events: [],
+    newsUpdatedCount: [],
+    itemUpdatedCount: [],
+    ratingUpdatedCount: [],
+    inflationSeries: [],
+    ...overrides,
+  };
+}
 
 describe("PostDealCta", () => {
   beforeEach(() => {
@@ -74,5 +108,40 @@ describe("PostDealCta", () => {
     const { container } = render(<PostDealCta label="Post a Deal" />);
 
     expect(container).toBeEmptyDOMElement();
+  });
+});
+
+describe("HomeAnalyticsSection Live Leaders", () => {
+  it("renders the top 3 most viewed items sorted by views with item detail links", () => {
+    render(
+      <HomeAnalyticsSection
+        data={buildDashboardData({
+          items: [
+            { pkey: "item-4", name: "Fourth Place Mouse", count: 5 },
+            { pkey: "item-2", name: "Second Place AirPods", count: 42 },
+            { pkey: "item-1", name: "Top MacBook Pro", count: 120 },
+            { pkey: "item-3", name: "Third Place Monitor", count: 19 },
+          ],
+        })}
+      />,
+    );
+
+    expect(screen.getByText("Most Viewed Items")).toBeInTheDocument();
+
+    const firstLink = screen.getByRole("link", { name: /Top MacBook Pro/i });
+    const secondLink = screen.getByRole("link", { name: /Second Place AirPods/i });
+    const thirdLink = screen.getByRole("link", { name: /Third Place Monitor/i });
+
+    expect(firstLink).toHaveAttribute("href", "/item-detail/item-1");
+    expect(secondLink).toHaveAttribute("href", "/item-detail/item-2");
+    expect(thirdLink).toHaveAttribute("href", "/item-detail/item-3");
+    expect(screen.queryByText("Fourth Place Mouse")).not.toBeInTheDocument();
+    expect(screen.getByText("120")).toBeInTheDocument();
+  });
+
+  it("shows the empty fallback when there is no item activity yet", () => {
+    render(<HomeAnalyticsSection data={buildDashboardData()} />);
+
+    expect(screen.getByText("No item activity yet.")).toBeInTheDocument();
   });
 });

@@ -472,9 +472,11 @@ export const appJa = {
     topBrand: "人気ブランド",
     upcomingEvent: "今後のイベント",
     topStore: "人気ストア",
+    topItems: "注目アイテム",
     noBrandActivity: "ブランドのアクティビティはまだありません。",
     noEventScheduled: "予定されているイベントはまだありません。",
     noSiteActivity: "サイトのアクティビティはまだありません。",
+    noItemActivity: "アイテムのアクティビティはまだありません。",
     metrics: {
       ratingsActivity: "評価アクティビティ",
       ratingsComparison: "直近30日 vs 前30日",

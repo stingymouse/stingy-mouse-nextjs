@@ -470,9 +470,11 @@ export const appZhHans = {
     topBrand: "热门品牌",
     upcomingEvent: "即将到来的活动",
     topStore: "热门商家",
+    topItems: "热门商品",
     noBrandActivity: "暂无品牌动态。",
     noEventScheduled: "暂无已安排的活动。",
     noSiteActivity: "暂无商家动态。",
+    noItemActivity: "暂无商品动态。",
     metrics: {
       ratingsActivity: "评分动态",
       ratingsComparison: "近 30 天 vs 前 30 天",
