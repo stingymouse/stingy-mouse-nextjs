@@ -275,7 +275,7 @@ function buildChartConfigs(option: ModernChartOption): Array<Record<string, unkn
     case "pie": {
       const showLegend = option.enableLegend ?? false;
       const showLinkLabels = option.enableArcLinkLabels ?? true;
-      const skipAngle = option.arcLinkLabelsSkipAngle ?? 24;
+      const skipAngle = option.arcLinkLabelsSkipAngle ?? 12;
       return [
         {
           data: option.data,
@@ -286,14 +286,14 @@ function buildChartConfigs(option: ModernChartOption): Array<Record<string, unkn
           enableArcLinkLabels: showLinkLabels,
           enableArcLabels: option.enableArcLabels ?? false,
           arcLinkLabelsSkipAngle: skipAngle,
-          arcLinkLabelsDiagonalLength: 12,
-          arcLinkLabelsStraightLength: 14,
+          arcLinkLabelsDiagonalLength: 10,
+          arcLinkLabelsStraightLength: 12,
           labels: [
             {
               target: "arcLink",
               overflow: {
                 strategy: "truncate",
-                maxWidth: 96,
+                maxWidth: 88,
                 enableTooltip: true,
               },
             },
