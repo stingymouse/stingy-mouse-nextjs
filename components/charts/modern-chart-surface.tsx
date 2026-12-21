@@ -19,13 +19,16 @@ export type ModernChartBarOption = {
 export type ModernChartLineSeries = {
   id: string;
   color?: string;
-  data: Array<{ x: string | number; y: number }>;
+  data: Array<{ x: string | number | Date; y: number }>;
 };
 
 export type ModernChartLineOption = {
   chart: "line";
   data: ModernChartLineSeries[];
   enableArea?: boolean;
+  enablePoints?: boolean;
+  xTickCount?: number;
+  yTickCount?: number;
   xTitle?: string;
   yTitle?: string;
   title?: string;
@@ -42,6 +45,8 @@ export type ModernChartPieOption = {
   chart: "pie";
   data: ModernChartPieDatum[];
   innerRadius?: number;
+  enableArcLinkLabels?: boolean;
+  enableArcLabels?: boolean;
   title?: string;
 };
 
@@ -125,9 +130,52 @@ const MODULE_LOADERS: Record<
   radar: () => import("modern-charts/radar"),
 };
 
+const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}(?:$|[T\s])/;
+
+function isTimeLikeLineSeries(series: ModernChartLineSeries[]): boolean {
+  const sampleValues: Array<string | number | Date> = [];
+  for (const entry of series) {
+    for (const pt of entry.data) {
+      if (pt && pt.x !== undefined && pt.x !== null) {
+        sampleValues.push(pt.x);
+        if (sampleValues.length >= 4) {
+          break;
+        }
+      }
+    }
+    if (sampleValues.length >= 4) {
+      break;
+    }
+  }
+
+  if (!sampleValues.length) {
+    return false;
+  }
+
+  return sampleValues.every(
+    (value) =>
+      value instanceof Date ||
+      (typeof value === "string" &&
+        ISO_DATE_RE.test(value) &&
+        !Number.isNaN(new Date(value).getTime())),
+  );
+}
+
+function getMaxLineSeriesPoints(series: ModernChartLineSeries[]): number {
+  let maxLen = 0;
+  for (const entry of series) {
+    if (entry.data.length > maxLen) {
+      maxLen = entry.data.length;
+    }
+  }
+  return maxLen;
+}
+
 function buildChartConfigs(option: ModernChartOption): Array<Record<string, unknown>> {
   switch (option.chart) {
-    case "bar":
+    case "bar": {
+      const isHorizontal = option.layout === "horizontal";
+      const multiKey = (option.keys?.length ?? 1) > 1;
       return [
         {
           data: option.data,
@@ -138,18 +186,62 @@ function buildChartConfigs(option: ModernChartOption): Array<Record<string, unkn
           ...(option.xTitle ? { xTitle: option.xTitle } : {}),
           ...(option.yTitle ? { yTitle: option.yTitle } : {}),
           ...(option.title ? { title: option.title } : {}),
+          ...(isHorizontal
+            ? { xScale: { type: "linear", tickCount: 5 } }
+            : { yScale: { type: "linear", tickCount: 5 } }),
+          labelOverflow: {
+            strategy: "truncate",
+            maxWidth: 110,
+            enableTooltip: true,
+          },
+          legend: {
+            enabled: multiKey,
+            position: "bottom",
+            wrap: true,
+            maxItemWidth: 130,
+            itemGap: 12,
+            rowGap: 6,
+          },
         },
       ];
-    case "line":
+    }
+    case "line": {
+      const isTime = isTimeLikeLineSeries(option.data);
+      const maxPoints = getMaxLineSeriesPoints(option.data);
+      const showPoints =
+        option.enablePoints !== undefined ? option.enablePoints : maxPoints <= 18;
       return [
         {
           data: option.data,
           ...(option.enableArea ? { enableArea: true } : {}),
+          enablePoints: showPoints,
+          ...(showPoints ? { pointSize: 5 } : {}),
           ...(option.xTitle ? { xTitle: option.xTitle } : {}),
           ...(option.yTitle ? { yTitle: option.yTitle } : {}),
           ...(option.title ? { title: option.title } : {}),
+          xScale: isTime
+            ? { type: "time", tickCount: option.xTickCount ?? 5 }
+            : { type: "point", tickCount: option.xTickCount ?? 5 },
+          yScale: { type: "linear", tickCount: option.yTickCount ?? 5 },
+          labelOverflow: isTime
+            ? { strategy: "truncate", maxWidth: 96, enableTooltip: true }
+            : {
+                strategy: "both",
+                maxRotation: -35,
+                maxWidth: 84,
+                enableTooltip: true,
+              },
+          legend: {
+            enabled: option.data.length > 1,
+            position: "bottom",
+            wrap: true,
+            maxItemWidth: 140,
+            itemGap: 12,
+            rowGap: 6,
+          },
         },
       ];
+    }
     case "pie":
       return [
         {
@@ -158,6 +250,22 @@ function buildChartConfigs(option: ModernChartOption): Array<Record<string, unkn
             ? { innerRadius: option.innerRadius }
             : {}),
           ...(option.title ? { title: option.title } : {}),
+          enableArcLinkLabels: option.enableArcLinkLabels ?? false,
+          enableArcLabels: option.enableArcLabels ?? true,
+          minArcAngleForLabel: 32,
+          labelOverflow: {
+            strategy: "truncate",
+            maxWidth: 110,
+            enableTooltip: true,
+          },
+          legend: {
+            enabled: true,
+            position: "bottom",
+            wrap: true,
+            maxItemWidth: 130,
+            itemGap: 12,
+            rowGap: 6,
+          },
         },
       ];
     case "gauge":
@@ -179,6 +287,21 @@ function buildChartConfigs(option: ModernChartOption): Array<Record<string, unkn
           ...(option.xTitle ? { xTitle: option.xTitle } : {}),
           ...(option.yTitle ? { yTitle: option.yTitle } : {}),
           ...(option.title ? { title: option.title } : {}),
+          xScale: { type: "linear", tickCount: 5 },
+          yScale: { type: "linear", tickCount: 5 },
+          labelOverflow: {
+            strategy: "truncate",
+            maxWidth: 96,
+            enableTooltip: true,
+          },
+          legend: {
+            enabled: option.data.length > 1,
+            position: "bottom",
+            wrap: true,
+            maxItemWidth: 140,
+            itemGap: 12,
+            rowGap: 6,
+          },
         },
       ];
     case "radar":
@@ -188,6 +311,17 @@ function buildChartConfigs(option: ModernChartOption): Array<Record<string, unkn
           indexBy: option.indexBy,
           ...(option.keys ? { keys: option.keys } : {}),
           ...(option.title ? { title: option.title } : {}),
+          labelOverflow: {
+            strategy: "truncate",
+            maxWidth: 96,
+            enableTooltip: true,
+          },
+          legend: {
+            enabled: (option.keys?.length ?? 1) > 1,
+            position: "bottom",
+            wrap: true,
+            maxItemWidth: 130,
+          },
         },
       ];
   }
