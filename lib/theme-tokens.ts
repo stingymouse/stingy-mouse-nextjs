@@ -7,31 +7,31 @@ export type ResolvedTheme = "light" | "dark";
 /**
  * 20-color StingyMouse Light-Green & Seafoam-Mint Palette:
  * Anchored directly in the bespoke StingyMouse icon greens (#5ebcba vote /
- * #4daeaf score icons) and legacy seafoam-mint identity, expanded into:
- * - 12-step luminous light-green & seafoam-mint tonal ramp (brand50 .. brand900)
+ * #4daeaf score icons) and legacy light-green identity, expanded into:
+ * - 12-step bright, airy seafoam-mint to jade tonal ramp (brand50 .. brand900)
  * - 4 mint-tinted architectural neutrals (neutral50 .. neutral900)
  * - 4 botanical semantic & visualization accents (emerald, ocean, amber, coral)
  */
 export const STINGYMOUSE_PALETTE = {
-  // 12-step luminous light-green & seafoam-mint tonal ramp
-  brand50: "#f2fcf8",
-  brand100: "#dcf7ec",
-  brand150: "#c0f0de",
-  brand200: "#98e4ca",
-  brand300: "#6cd6b6",
+  // 12-step bright light-green & seafoam-mint tonal ramp
+  brand50: "#f3fdf9",
+  brand100: "#def9ef",
+  brand150: "#c4f4e4",
+  brand200: "#9eead3",
+  brand300: "#7ee4ca",
   brand400: "#5ebcba", // StingyMouse vote icon seafoam green
   brand450: "#4daeaf", // StingyMouse 15-icon score mint green
-  brand500: "#28b596", // Core vibrant mint-jade brand green
-  brand600: "#15947a", // Rich meadow jade
-  brand700: "#0e7562", // WCAG AA (>= 5.5:1 on white) primary & link green
-  brand800: "#0b5b4d", // WCAG AAA (>= 8.1:1 on white) forest jade
-  brand900: "#083e35", // Deep pine anchor
+  brand500: "#33c3a5", // Bright core mint-jade green
+  brand600: "#1da68b", // Luminous meadow jade
+  brand700: "#117f6c", // WCAG AA (>= 4.9:1 on white) link & active text green
+  brand800: "#0d6253", // Deep jade accent
+  brand900: "#09463c", // Pine anchor
 
   // 4 mint-harmonized architectural neutrals
-  neutral50: "#f5fcf9",
-  neutral200: "#c8e4da",
-  neutral500: "#42635b",
-  neutral900: "#0b231e",
+  neutral50: "#f4fcf9",
+  neutral200: "#bfe5d8",
+  neutral500: "#3b635b",
+  neutral900: "#072b25",
 
   // 4 botanical semantic & visualization accents (WCAG AA >= 4.9:1 on white)
   accentEmerald: "#217a3c",
@@ -42,23 +42,23 @@ export const STINGYMOUSE_PALETTE = {
 
 export const STINGYMOUSE_GRADIENTS = {
   headerLight:
-    "linear-gradient(108deg, #0b5e4f 0%, #107865 50%, #158474 100%)",
+    "linear-gradient(108deg, #8fe8d0 0%, #63d8be 52%, #4ec2bc 100%)",
   headerDark:
-    "linear-gradient(108deg, #072620 0%, #0b3a31 52%, #0e473d 100%)",
+    "linear-gradient(108deg, #174941 0%, #1d5c52 52%, #226b62 100%)",
   primaryLight:
-    "linear-gradient(135deg, #0c6957 0%, #107a66 54%, #148573 100%)",
+    "linear-gradient(135deg, #7ee4ca 0%, #56d1bc 54%, #45bfba 100%)",
   primaryDark:
-    "linear-gradient(135deg, #6cd6b6 0%, #5ebcba 54%, #4daeaf 100%)",
+    "linear-gradient(135deg, #8fe8d0 0%, #63d8be 54%, #4ec2bc 100%)",
   heroLight:
-    "linear-gradient(135deg, #ffffff 0%, #eafaf3 52%, #dcf7ec 100%)",
+    "linear-gradient(135deg, #ffffff 0%, #e4faf2 52%, #ccf5e8 100%)",
   heroDark:
-    "linear-gradient(135deg, #0e2c26 0%, #091e1a 56%, #0f322c 100%)",
+    "linear-gradient(135deg, #1b4a42 0%, #153933 56%, #1f554c 100%)",
   footerLight:
-    "linear-gradient(125deg, #083e35 0%, #0d5e50 50%, #137667 100%)",
+    "linear-gradient(125deg, #85e5cc 0%, #5ed3bc 52%, #4bc1bc 100%)",
   footerDark:
-    "linear-gradient(125deg, #051c18 0%, #092d26 52%, #0c3b33 100%)",
+    "linear-gradient(125deg, #15423b 0%, #1b564d 52%, #21665d 100%)",
   shimmer:
-    "linear-gradient(90deg, #98e4ca 0%, #6cd6b6 32%, #4daeaf 68%, #28b596 100%)",
+    "linear-gradient(90deg, #def9ef 0%, #9eead3 32%, #5ebcba 68%, #33c3a5 100%)",
 } as const;
 
 export const STINGYMOUSE_RADIUS = {

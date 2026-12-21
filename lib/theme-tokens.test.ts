@@ -14,7 +14,7 @@ describe("theme-tokens", () => {
     expect(Object.keys(STINGYMOUSE_PALETTE)).toHaveLength(20);
     expect(STINGYMOUSE_PALETTE.brand400).toBe("#5ebcba");
     expect(STINGYMOUSE_PALETTE.brand450).toBe("#4daeaf");
-    expect(STINGYMOUSE_PALETTE.brand500).toBe("#28b596");
+    expect(STINGYMOUSE_PALETTE.brand500).toBe("#33c3a5");
     expect(CHART_COLOR_SEQUENCE.length).toBeGreaterThanOrEqual(6);
     expect(Object.keys(STINGYMOUSE_GRADIENTS).length).toBeGreaterThanOrEqual(8);
     for (const gradient of Object.values(STINGYMOUSE_GRADIENTS)) {
