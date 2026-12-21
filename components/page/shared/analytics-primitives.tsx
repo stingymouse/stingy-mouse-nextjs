@@ -185,7 +185,7 @@ export function AnalyticsChartCard({
       ].join(" ")}
     >
       {hasHeader ? (
-        <div className="flex flex-col gap-3 border-b border-[var(--sm-border-subtle)] bg-[var(--sm-surface-subtle)]/65 px-5 py-4 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex flex-col gap-3 border-b border-[var(--sm-border-subtle)] bg-[var(--sm-surface-subtle)]/65 px-5 py-4 lg:flex-row lg:flex-wrap lg:items-center lg:justify-between">
           <div className="min-w-0">
             {eyebrow ? (
               <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--sm-link)]">

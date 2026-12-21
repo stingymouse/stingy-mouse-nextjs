@@ -508,16 +508,6 @@ export const appZhHant = {
       noBrandData: "目前沒有熱門品牌資料。",
       noSiteData: "目前沒有熱門商家資料。",
     },
-    itemPulse: {
-      eyebrow: "商品脈動",
-      title: "大家正在瀏覽的熱門商品",
-      description: "近 30 天內最受關注的個別商品概況。",
-      noData: "目前沒有熱門商品資料。",
-      chartTitle: "熱門商品",
-      viewsSuffix: "次瀏覽",
-      fallbackItem: "商品",
-      viewsSubtitle: "近 30 天瀏覽量",
-    },
     macroContext: {
       eyebrow: "總體背景",
       title: "通膨趨勢",

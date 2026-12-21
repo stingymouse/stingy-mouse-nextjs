@@ -224,78 +224,7 @@ function buildPopularPieOption(
   };
 }
 
-function buildPopularBarOption(
-  items: EntityRecord[],
-  fallbackEntity: string,
-): ModernChartOption | null {
-  const ranked = sortByCount(items).slice(0, 8);
 
-  if (!ranked.length) {
-    return null;
-  }
-
-  return {
-    chart: "bar",
-    layout: "horizontal",
-    indexBy: "name",
-    keys: ["views"],
-    data: ranked.map((item) => {
-      const label = resolveEntityTitle(item, fallbackEntity);
-      const rating = toRating(item.rating);
-
-      return {
-        name: label.length > 16 ? `${label.slice(0, 15)}…` : label,
-        views: toNumber(item.count),
-        rating: rating ?? 0,
-        entity: item,
-      };
-    }),
-  };
-}
-
-function buildActivityMomentumOption(
-  newsUpdates: { current: number; previous: number },
-  itemUpdates: { current: number; previous: number },
-  ratingUpdates: { current: number; previous: number },
-  labels: { news: string; items: string; ratings: string },
-): ModernChartOption | null {
-  const totalActivity =
-    newsUpdates.current +
-    newsUpdates.previous +
-    itemUpdates.current +
-    itemUpdates.previous +
-    ratingUpdates.current +
-    ratingUpdates.previous;
-
-  if (totalActivity === 0) {
-    return null;
-  }
-
-  return {
-    chart: "bar",
-    groupMode: "grouped",
-    indexBy: "channel",
-    keys: ["Current 30d", "Prior 30d"],
-    yTitle: "Updates",
-    data: [
-      {
-        channel: labels.news,
-        "Current 30d": newsUpdates.current,
-        "Prior 30d": newsUpdates.previous,
-      },
-      {
-        channel: labels.items,
-        "Current 30d": itemUpdates.current,
-        "Prior 30d": itemUpdates.previous,
-      },
-      {
-        channel: labels.ratings,
-        "Current 30d": ratingUpdates.current,
-        "Prior 30d": ratingUpdates.previous,
-      },
-    ],
-  };
-}
 
 function buildEventDateRange(event: EntityRecord, locale: SupportedLocale) {
   const formatShortDate = (value: unknown) => {
@@ -408,7 +337,6 @@ export function HomeAnalyticsSection({
 
   const rankedBrands = sortByCount(data.brands);
   const rankedSites = sortByCount(data.sites);
-  const rankedItems = sortByCount(data.items);
   const rankedNews = sortByCount(data.news);
   const usingRecentNewsFallback =
     rankedNews.length > 0 &&
@@ -417,22 +345,10 @@ export function HomeAnalyticsSection({
   const topSite = rankedSites[0] ?? null;
   const featuredEvent = data.events[0] ?? null;
 
-  const itemOption = buildPopularPieOption(
-    data.items,
-    messages.itemPulse.fallbackItem,
-  );
-  const siteOption = buildPopularBarOption(data.sites, messages.topStore);
-  const brandOption = buildPopularBarOption(data.brands, messages.topBrand);
-  const momentumOption = buildActivityMomentumOption(
-    newsUpdates,
-    itemUpdates,
-    ratingUpdates,
-    {
-      news: messages.metrics.newsUpdates,
-      items: messages.metrics.itemUpdates,
-      ratings: messages.metrics.ratingsActivity,
-    },
-  );
+  // The traffic-split donut reuses the pie builder: brands/sites carry the
+  // same {pkey, name, count} shape as items.
+  const siteOption = buildPopularPieOption(data.sites, messages.topStore);
+  const brandOption = buildPopularPieOption(data.brands, messages.topBrand);
 
   return (
     <section className="space-y-8">
@@ -585,7 +501,6 @@ export function HomeAnalyticsSection({
         />
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1.2fr)_minmax(21rem,0.8fr)] xl:items-stretch">
         <AnalyticsChartCard
           eyebrow={messages.attentionBoard.eyebrow}
           title={
@@ -706,57 +621,7 @@ export function HomeAnalyticsSection({
           )}
         </AnalyticsChartCard>
 
-        <AnalyticsChartCard
-          eyebrow={messages.itemPulse.eyebrow}
-          title={messages.itemPulse.title}
-          description={messages.itemPulse.description}
-          className="h-full"
-        >
-          <div className="flex flex-1 flex-col justify-between gap-4">
-            <ModernChartSurface
-              option={itemOption}
-              height={290}
-              emptyMessage={messages.itemPulse.noData}
-              onPointClick={(params) => {
-                const target = extractChartPointEntity(params);
-                if (target) {
-                  router.push(`/item-detail/${resolveEntityId(target)}`);
-                }
-              }}
-            />
 
-            {rankedItems.length > 0 ? (
-              <div className="border-t border-[var(--sm-border-subtle)] pt-3.5">
-                <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.16em] text-[var(--sm-text-muted)]">
-                  Top Tracked Items
-                </p>
-                <div className="flex flex-wrap gap-1.5">
-                  {rankedItems.slice(0, 5).map((item, index) => {
-                    const id = resolveEntityId(item, `top-item-${index}`);
-                    const label = buildCompactPieLabel(
-                      resolveEntityTitle(item, messages.itemPulse.fallbackItem),
-                    );
-                    return (
-                      <Link
-                        key={id}
-                        href={`/item-detail/${encodeURIComponent(id)}`}
-                        className="inline-flex max-w-full items-center gap-1.5 rounded-[var(--sm-radius-pill)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-2.5 py-1 text-xs font-medium text-[var(--sm-text-secondary)] transition hover:border-[var(--sm-border-strong)] hover:bg-[var(--sm-surface-tint)] hover:text-[var(--sm-link)]"
-                      >
-                        <span className="truncate">{label}</span>
-                        <span className="sm-numeral shrink-0 text-[11px] font-bold text-[var(--sm-link)]">
-                          {toNumber(item.count).toLocaleString()}
-                        </span>
-                      </Link>
-                    );
-                  })}
-                </div>
-              </div>
-            ) : null}
-          </div>
-        </AnalyticsChartCard>
-      </div>
-
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1.15fr)_minmax(21rem,0.85fr)] xl:items-stretch">
         <AnalyticsChartCard
           eyebrow={messages.trafficSplit.eyebrow}
           title={
@@ -767,7 +632,7 @@ export function HomeAnalyticsSection({
           description={messages.trafficSplit.description}
           className="h-full"
           controls={
-            <div className="inline-flex rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] p-0.5">
+            <div className="inline-flex flex-wrap gap-0.5 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] p-0.5">
               {[
                 { key: "brands", label: messages.trafficSplit.tabs.brands },
                 { key: "sites", label: messages.trafficSplit.tabs.sites },
@@ -777,7 +642,7 @@ export function HomeAnalyticsSection({
                   type="button"
                   onClick={() => setEntityTab(option.key as "sites" | "brands")}
                   className={[
-                    "cursor-pointer rounded-[var(--sm-radius-sm)] px-3.5 py-1.5 text-xs font-semibold transition",
+                    "cursor-pointer whitespace-nowrap rounded-[var(--sm-radius-sm)] px-3.5 py-1.5 text-xs font-semibold transition",
                     entityTab === option.key
                       ? "bg-[var(--sm-primary)] text-[var(--sm-primary-contrast)]"
                       : "text-[var(--sm-text-secondary)] hover:text-[var(--sm-text)]",
@@ -813,19 +678,6 @@ export function HomeAnalyticsSection({
           />
         </AnalyticsChartCard>
 
-        <AnalyticsChartCard
-          eyebrow="30-Day Momentum"
-          title="Community Activity Comparison"
-          description="Current 30-day deal posts, item updates, and ratings compared with the prior 30-day window."
-          className="h-full"
-        >
-          <ModernChartSurface
-            option={momentumOption}
-            height={300}
-            emptyMessage="Community activity comparisons will appear once recent updates are recorded."
-          />
-        </AnalyticsChartCard>
-      </div>
 
       <HomeMacroDashboard
         macro={macro}

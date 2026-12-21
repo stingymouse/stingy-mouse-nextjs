@@ -512,17 +512,6 @@ export const appEs = {
       noBrandData: "Aún no hay datos de marcas populares disponibles.",
       noSiteData: "Aún no hay datos de sitios populares disponibles.",
     },
-    itemPulse: {
-      eyebrow: "Pulso de artículos",
-      title: "Artículos populares que la gente está viendo",
-      description:
-        "Una vista de 30 días de los artículos individuales que atraen mayor atención en todo el sitio.",
-      noData: "Aún no hay datos de artículos populares disponibles.",
-      chartTitle: "Artículos populares",
-      viewsSuffix: "vistas",
-      fallbackItem: "Artículo",
-      viewsSubtitle: "Vistas durante los últimos 30 días",
-    },
     macroContext: {
       eyebrow: "Contexto macro",
       title: "Tendencia de la inflación",

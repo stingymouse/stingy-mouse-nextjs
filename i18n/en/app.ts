@@ -512,16 +512,6 @@ export const appEn = {
       noBrandData: "Popular brand data is not available yet.",
       noSiteData: "Popular site data is not available yet.",
     },
-    itemPulse: {
-      eyebrow: "Item Pulse",
-      title: "Popular items people are viewing",
-      description: "A 30-day view of the individual items drawing the most attention across the site.",
-      noData: "Popular item data is not available yet.",
-      chartTitle: "Popular Items",
-      viewsSuffix: "views",
-      fallbackItem: "Item",
-      viewsSubtitle: "Views over the last 30 days",
-    },
     macroContext: {
       eyebrow: "Macro Context",
       title: "Inflation trendline",
