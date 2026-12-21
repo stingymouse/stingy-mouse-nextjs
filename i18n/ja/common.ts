@@ -148,8 +148,6 @@ export const commonJa = {
     reviewerCommentPlaceholder: "レビュー担当者のコメントを追加",
     userSearchPlaceholder: "名前またはメールで検索",
     setPermissionPlaceholder: "権限を設定",
-    language: "言語",
-    languageUpdated: "言語設定を更新しました。",
     introEyebrow: "設定",
     introTitle: "ユーザー設定",
     watchEyebrow: "ウォッチ",
@@ -203,7 +201,6 @@ export const commonJa = {
       occupationTooltip:
         "特定の割引やキャンペーンの対象となる区分を選択してください。該当しない場合は空欄のままで構いません。",
       occupationPlaceholder: "区分を選択",
-      languageTooltip: "StingyMouseの表示言語を変更します。",
       includeTax: "売上税を含める",
       includeTaxTooltip:
         "お住まいの州を選択すると、表示価格に推定売上税を含めて表示します。ご自身の価格表示のみに適用され、サイト全体の分析には影響しません。",
