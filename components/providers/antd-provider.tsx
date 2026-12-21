@@ -37,28 +37,30 @@ export default function AntdProvider({ children }: PropsWithChildren) {
       algorithm: isDark ? antdTheme.darkAlgorithm : antdTheme.defaultAlgorithm,
       token: {
         colorPrimary: isDark
-          ? STINGYMOUSE_PALETTE.brand400
+          ? STINGYMOUSE_PALETTE.brand500
           : STINGYMOUSE_PALETTE.brand700,
         colorInfo: STINGYMOUSE_PALETTE.brand500,
-        colorSuccess: isDark ? "#4ade80" : STINGYMOUSE_PALETTE.accentEmerald,
+        colorSuccess: isDark
+          ? STINGYMOUSE_PALETTE.brand300
+          : STINGYMOUSE_PALETTE.brand700,
         colorWarning: isDark ? "#fbbf24" : STINGYMOUSE_PALETTE.accentAmber,
         colorError: isDark ? "#f87171" : STINGYMOUSE_PALETTE.accentCoral,
         colorLink: isDark
-          ? STINGYMOUSE_PALETTE.brand400
+          ? STINGYMOUSE_PALETTE.brand300
           : STINGYMOUSE_PALETTE.brand700,
         colorLinkHover: isDark
-          ? STINGYMOUSE_PALETTE.brand300
-          : STINGYMOUSE_PALETTE.brand600,
+          ? STINGYMOUSE_PALETTE.brand100
+          : STINGYMOUSE_PALETTE.brand500,
         colorBgBase: isDark ? "#091114" : STINGYMOUSE_PALETTE.neutral50,
         colorBgContainer: isDark ? "#101b1f" : "#ffffff",
         colorBgElevated: isDark ? "#162429" : "#ffffff",
         colorBorder: isDark ? "#23373d" : STINGYMOUSE_PALETTE.neutral200,
-        colorBorderSecondary: isDark ? "#1a2a2f" : "#e7efed",
-        colorText: isDark ? "#edf5f4" : STINGYMOUSE_PALETTE.neutral900,
-        colorTextSecondary: isDark ? "#b9cfd1" : STINGYMOUSE_PALETTE.neutral500,
-        colorTextTertiary: isDark ? "#8fa8ab" : STINGYMOUSE_PALETTE.neutral500,
-        colorTextDescription: isDark ? "#a3bcbf" : STINGYMOUSE_PALETTE.neutral500,
-        colorTextPlaceholder: isDark ? "#8fa8ab" : STINGYMOUSE_PALETTE.neutral500,
+        colorBorderSecondary: isDark ? "#1a2a2f" : "#eaf0ef",
+        colorText: isDark ? "#edf5f5" : STINGYMOUSE_PALETTE.neutral900,
+        colorTextSecondary: isDark ? "#b9cfd1" : "#516466",
+        colorTextTertiary: isDark ? "#8fa8ab" : "#516466",
+        colorTextDescription: isDark ? "#a3bcbf" : "#516466",
+        colorTextPlaceholder: isDark ? "#8fa8ab" : "#516466",
         borderRadius: STINGYMOUSE_RADIUS.md,
         borderRadiusSM: STINGYMOUSE_RADIUS.sm,
         borderRadiusLG: STINGYMOUSE_RADIUS.lg,
@@ -74,7 +76,7 @@ export default function AntdProvider({ children }: PropsWithChildren) {
           borderRadius: STINGYMOUSE_RADIUS.md,
           borderRadiusLG: STINGYMOUSE_RADIUS.md,
           borderRadiusSM: STINGYMOUSE_RADIUS.sm,
-          primaryColor: isDark ? STINGYMOUSE_PALETTE.brand950 : "#ffffff",
+          primaryColor: isDark ? STINGYMOUSE_PALETTE.brand900 : "#ffffff",
           primaryShadow: "none",
           defaultShadow: "none",
         },
@@ -82,7 +84,7 @@ export default function AntdProvider({ children }: PropsWithChildren) {
           controlHeight: 40,
           controlHeightLG: 44,
           activeBorderColor: isDark
-            ? STINGYMOUSE_PALETTE.brand400
+            ? STINGYMOUSE_PALETTE.brand300
             : STINGYMOUSE_PALETTE.brand500,
           hoverBorderColor: isDark
             ? STINGYMOUSE_PALETTE.brand300
@@ -107,18 +109,18 @@ export default function AntdProvider({ children }: PropsWithChildren) {
         },
         Tabs: {
           inkBarColor: isDark
-            ? STINGYMOUSE_PALETTE.brand400
+            ? STINGYMOUSE_PALETTE.brand300
             : STINGYMOUSE_PALETTE.brand700,
           itemSelectedColor: isDark
-            ? STINGYMOUSE_PALETTE.brand400
+            ? STINGYMOUSE_PALETTE.brand300
             : STINGYMOUSE_PALETTE.brand700,
           itemHoverColor: isDark
-            ? STINGYMOUSE_PALETTE.brand300
-            : STINGYMOUSE_PALETTE.brand600,
+            ? STINGYMOUSE_PALETTE.brand100
+            : STINGYMOUSE_PALETTE.brand500,
         },
         Switch: {
           colorPrimary: isDark
-            ? STINGYMOUSE_PALETTE.brand400
+            ? STINGYMOUSE_PALETTE.brand500
             : STINGYMOUSE_PALETTE.brand700,
         },
       },

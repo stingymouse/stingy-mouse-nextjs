@@ -7,32 +7,34 @@
 :root {
   --in-oklab: ;
 
-  /* === 20-color StingyMouse Palette (anchored in icon light-green #4daeaf) === */
-  /* 11-step light aqua-mint green tonal ramp */
-  --sm-brand-50: #f1fcf9;
-  --sm-brand-100: #d4f6ec;
-  --sm-brand-200: #a6ebda;
-  --sm-brand-300: #72dcc5;
-  --sm-brand-400: #5ebcba;
+  /* === 10-color StingyMouse Palette (anchored in single icon light-green #4daeaf) === */
+  /* 5-step light-green ramp derived from #4daeaf */
+  --sm-brand-100: #e6f6f5;
+  --sm-brand-300: #8cd2d2;
   --sm-brand-500: #4daeaf;
-  --sm-brand-600: #1f8f84;
-  --sm-brand-700: #147269;
-  --sm-brand-800: #0f5953;
-  --sm-brand-900: #0c3f3b;
-  --sm-brand-950: #072422;
+  --sm-brand-700: #1f7374;
+  --sm-brand-900: #0c2f31;
 
-  /* 5 clean crisp neutrals */
+  /* 3 clean neutrals */
   --sm-neutral-50: #f7faf9;
-  --sm-neutral-100: #eef3f2;
-  --sm-neutral-200: #d8e3e1;
-  --sm-neutral-500: #526466;
-  --sm-neutral-900: #111c1e;
+  --sm-neutral-200: #d8e4e3;
+  --sm-neutral-900: #111e20;
 
-  /* 4 harmonized semantic & visualization accents (WCAG AA >= 4.9:1 on light surfaces) */
-  --sm-accent-emerald: #15803d;
-  --sm-accent-ocean: #0369a1;
+  /* 2 functional status accents (WCAG AA >= 5.0:1 on white) */
   --sm-accent-amber: #b45309;
   --sm-accent-coral: #b91c1c;
+
+  /* Component-compatible aliases mapped strictly onto the 10-color palette */
+  --sm-brand-50: var(--sm-brand-100);
+  --sm-brand-200: var(--sm-brand-300);
+  --sm-brand-400: var(--sm-brand-500);
+  --sm-brand-600: var(--sm-brand-700);
+  --sm-brand-800: var(--sm-brand-900);
+  --sm-brand-950: var(--sm-brand-900);
+  --sm-neutral-100: var(--sm-neutral-50);
+  --sm-neutral-500: #516466;
+  --sm-accent-emerald: var(--sm-brand-700);
+  --sm-accent-ocean: var(--sm-brand-500);
 
   /* === Unified, Restrained Border-Radius Scale === */
   --sm-radius-xs: 3px;
@@ -41,34 +43,34 @@
   --sm-radius-lg: 8px;
   --sm-radius-pill: 9999px;
 
-  /* === Semantic Light Theme Tokens (Clean White/Neutral Surfaces + Light-Green Accents) === */
-  --sm-bg: #f7faf9;
+  /* === Semantic Light Theme Tokens (Clean White/Neutral Surfaces + #4daeaf Green Accents) === */
+  --sm-bg: var(--sm-neutral-50);
   --sm-bg-mesh-1: rgba(77, 174, 175, 0.08);
-  --sm-bg-mesh-2: rgba(114, 220, 197, 0.06);
+  --sm-bg-mesh-2: rgba(140, 210, 210, 0.07);
   --sm-surface: #ffffff;
-  --sm-surface-subtle: #f4f8f7;
+  --sm-surface-subtle: #f3f7f7;
   --sm-surface-elevated: #ffffff;
-  --sm-surface-tint: #eaf8f4;
-  --sm-border: #dce6e4;
-  --sm-border-subtle: #eaf1ef;
-  --sm-border-strong: #9fdacf;
-  --sm-text: #111c1e;
+  --sm-surface-tint: var(--sm-brand-100);
+  --sm-border: var(--sm-neutral-200);
+  --sm-border-subtle: #eaf0ef;
+  --sm-border-strong: var(--sm-brand-300);
+  --sm-text: var(--sm-neutral-900);
   --sm-text-secondary: #374a4d;
-  --sm-text-muted: #526466;
-  --sm-primary: #147269;
-  --sm-primary-hover: #0f5953;
+  --sm-text-muted: var(--sm-neutral-500);
+  --sm-primary: var(--sm-brand-700);
+  --sm-primary-hover: var(--sm-brand-900);
   --sm-primary-contrast: #ffffff;
-  --sm-primary-soft: #e2f6f0;
-  --sm-primary-gradient: linear-gradient(135deg var(--in-oklab), #147269 0%, #1a8076 100%);
-  --sm-primary-gradient-hover: linear-gradient(135deg var(--in-oklab), #0f5953 0%, #147269 100%);
-  --sm-link: #147269;
-  --sm-link-hover: #1f8f84;
+  --sm-primary-soft: var(--sm-brand-100);
+  --sm-primary-gradient: linear-gradient(135deg var(--in-oklab), #1f7374 0%, #257d7e 100%);
+  --sm-primary-gradient-hover: linear-gradient(135deg var(--in-oklab), #155859 0%, #1f7374 100%);
+  --sm-link: var(--sm-brand-700);
+  --sm-link-hover: var(--sm-brand-500);
   --sm-header-bg: rgba(255, 255, 255, 0.92);
-  --sm-header-border: rgba(17, 28, 30, 0.09);
-  --sm-footer-bg: linear-gradient(135deg var(--in-oklab), #0b181a 0%, #102629 58%, #0d1f22 100%);
-  --sm-cta-bg: linear-gradient(135deg var(--in-oklab), #0c2224 0%, #123638 55%, #0e2a2c 100%);
-  --sm-shadow-card: 0 1px 2px rgba(17, 28, 30, 0.04), 0 8px 24px rgba(17, 28, 30, 0.05);
-  --sm-shadow-hover: 0 4px 12px rgba(17, 28, 30, 0.06), 0 16px 32px rgba(20, 114, 105, 0.11);
+  --sm-header-border: rgba(17, 30, 32, 0.09);
+  --sm-footer-bg: linear-gradient(135deg var(--in-oklab), #09181a 0%, #0c2f31 58%, #0a2022 100%);
+  --sm-cta-bg: linear-gradient(135deg var(--in-oklab), #0c2f31 0%, #16494b 55%, #0e3335 100%);
+  --sm-shadow-card: 0 1px 2px rgba(17, 30, 32, 0.04), 0 8px 24px rgba(17, 30, 32, 0.05);
+  --sm-shadow-hover: 0 4px 12px rgba(17, 30, 32, 0.06), 0 16px 32px rgba(31, 115, 116, 0.12);
 
   --background: var(--sm-bg);
   --foreground: var(--sm-text);
@@ -82,39 +84,39 @@
 }
 
 [data-theme="dark"] {
-  /* Dark-tuned semantic accents for WCAG AA/AAA readability on dark charcoal surfaces */
-  --sm-accent-emerald: #4ade80;
-  --sm-accent-ocean: #38bdf8;
+  /* Dark-tuned semantic accents mapped onto the 10-color light-green palette */
+  --sm-accent-emerald: var(--sm-brand-300);
+  --sm-accent-ocean: var(--sm-brand-500);
   --sm-accent-amber: #fbbf24;
   --sm-accent-coral: #f87171;
 
   --sm-bg: #091114;
-  --sm-bg-mesh-1: rgba(77, 174, 175, 0.11);
-  --sm-bg-mesh-2: rgba(114, 220, 197, 0.05);
+  --sm-bg-mesh-1: rgba(77, 174, 175, 0.12);
+  --sm-bg-mesh-2: rgba(140, 210, 210, 0.06);
   --sm-surface: #101b1f;
   --sm-surface-subtle: #162429;
   --sm-surface-elevated: #1c2d33;
-  --sm-surface-tint: #133131;
+  --sm-surface-tint: #133133;
   --sm-border: #23373d;
   --sm-border-subtle: #1a2a2f;
   --sm-border-strong: #32575a;
-  --sm-text: #edf5f4;
+  --sm-text: #edf5f5;
   --sm-text-secondary: #b9cfd1;
   --sm-text-muted: #8fa8ab;
-  --sm-primary: #5ebcba;
-  --sm-primary-hover: #72dcc5;
-  --sm-primary-contrast: #072422;
-  --sm-primary-soft: rgba(94, 188, 186, 0.16);
-  --sm-primary-gradient: linear-gradient(135deg var(--in-oklab), #5ebcba 0%, #72dcc5 100%);
-  --sm-primary-gradient-hover: linear-gradient(135deg var(--in-oklab), #72dcc5 0%, #a6ebda 100%);
-  --sm-link: #64d2c7;
-  --sm-link-hover: #9be8de;
+  --sm-primary: var(--sm-brand-500);
+  --sm-primary-hover: var(--sm-brand-300);
+  --sm-primary-contrast: var(--sm-brand-900);
+  --sm-primary-soft: rgba(77, 174, 175, 0.18);
+  --sm-primary-gradient: linear-gradient(135deg var(--in-oklab), #4daeaf 0%, #8cd2d2 100%);
+  --sm-primary-gradient-hover: linear-gradient(135deg var(--in-oklab), #67bfbf 0%, #a5dfdf 100%);
+  --sm-link: var(--sm-brand-300);
+  --sm-link-hover: var(--sm-brand-100);
   --sm-header-bg: rgba(11, 20, 23, 0.9);
-  --sm-header-border: rgba(114, 220, 197, 0.12);
-  --sm-footer-bg: linear-gradient(135deg var(--in-oklab), #060e10 0%, #0b1b1e 58%, #081316 100%);
-  --sm-cta-bg: linear-gradient(135deg var(--in-oklab), #0d2224 0%, #143436 55%, #0f2729 100%);
+  --sm-header-border: rgba(140, 210, 210, 0.14);
+  --sm-footer-bg: linear-gradient(135deg var(--in-oklab), #060e10 0%, #0c2426 58%, #081316 100%);
+  --sm-cta-bg: linear-gradient(135deg var(--in-oklab), #0c2527 0%, #143a3c 55%, #0e2a2c 100%);
   --sm-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.38), 0 10px 28px rgba(0, 0, 0, 0.3);
-  --sm-shadow-hover: 0 6px 18px rgba(0, 0, 0, 0.44), 0 16px 36px rgba(77, 174, 175, 0.13);
+  --sm-shadow-hover: 0 6px 18px rgba(0, 0, 0, 0.44), 0 16px 36px rgba(77, 174, 175, 0.14);
 
   --background: var(--sm-bg);
   --foreground: var(--sm-text);
