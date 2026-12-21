@@ -20,11 +20,18 @@ import { THEME_INIT_SCRIPT } from "@/lib/theme-tokens";
 
 // Roboto is vendored in the repo (app/fonts/roboto) and served via
 // next/font/local — no Google Fonts network access for the app font, and the
-// single variable woff2 covers every weight from 400 to 800.
+// variable woff2 files cover every weight from 400 to 800. Two subsets ship:
+// "latin" (English letters, U+0000-00FF et al.) and "latin-ext" (accented/
+// extended Latin required by this app's Spanish and Chinese locale content).
 const roboto = localFont({
   src: [
     {
       path: "./fonts/roboto/roboto-latin-variable.woff2",
+      weight: "400 800",
+      style: "normal",
+    },
+    {
+      path: "./fonts/roboto/roboto-latin-ext-variable.woff2",
       weight: "400 800",
       style: "normal",
     },
