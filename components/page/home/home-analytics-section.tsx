@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Carousel, Switch } from "antd";
+import { Carousel } from "antd";
 import {
   BellOutlined,
   CalendarOutlined,
@@ -16,17 +16,26 @@ import {
 } from "@ant-design/icons";
 import { useState } from "react";
 
-import { ModernChartSurface, type ModernChartOption } from "@/components/charts/modern-chart-surface";
-import { extractChartPointEntity } from "@/components/page/shared/analytics-primitives";
+import {
+  ModernChartSurface,
+  type ModernChartOption,
+} from "@/components/charts/modern-chart-surface";
+import { HomeMacroDashboard } from "@/components/page/home/home-macro-dashboard";
+import { computeSavingsPercent } from "@/components/page/news/news-feed-item";
+import {
+  AnalyticsChartCard,
+  extractChartPointEntity,
+} from "@/components/page/shared/analytics-primitives";
 import { AppButtonLink } from "@/components/page/shared/app-button-link";
 import { EmptyStateCard } from "@/components/page/shared/empty-state-card";
 import { EntityImage } from "@/components/page/shared/entity-image";
+import { MouseRatingDisplay } from "@/components/page/shared/mouse-rating-display";
 import { PageIntro } from "@/components/page/shared/page-intro";
 import { useAuth } from "@/components/providers/auth-provider";
 import { useLocale } from "@/components/providers/locale-provider";
 import { getAppMessages } from "@/i18n/get-app-messages";
 import { getIntlLocale, type SupportedLocale } from "@/i18n/locale";
-
+import type { HomeMacroSnapshot } from "@/lib/macro-data";
 import {
   type EntityRecord,
   type HomeDashboardData,
@@ -45,14 +54,7 @@ const NEARING_EVENTS_RANGE = {
 
 type HomeAnalyticsSectionProps = {
   data: HomeDashboardData;
-};
-
-type SectionCardProps = {
-  eyebrow: string;
-  title: string;
-  description?: string;
-  action?: React.ReactNode;
-  children: React.ReactNode;
+  macro?: HomeMacroSnapshot | null;
 };
 
 type MetricCardProps = {
@@ -108,6 +110,17 @@ function toRating(value: unknown) {
   return null;
 }
 
+function toRatingCount(value: unknown) {
+  if (typeof value === "object" && value && "_count" in value) {
+    const count = (value as { _count?: unknown })._count;
+    if (typeof count === "number") {
+      return count;
+    }
+  }
+
+  return null;
+}
+
 function formatPrice(value: unknown, locale: SupportedLocale) {
   if (typeof value !== "number") {
     return null;
@@ -130,21 +143,13 @@ function formatRelativeDate(value: unknown, locale: SupportedLocale) {
     return null;
   }
 
-  const diffMs = date.getTime() - Date.now();
-  const diffDays = Math.round(diffMs / (1000 * 60 * 60 * 24));
+  const diffDays = Math.round((date.getTime() - Date.now()) / 86_400_000);
   const absDays = Math.abs(diffDays);
   const formatter = new Intl.RelativeTimeFormat(getIntlLocale(locale), { numeric: "auto" });
 
-  if (absDays >= 365) {
-    return formatter.format(Math.round(diffDays / 365), "year");
-  }
-  if (absDays >= 30) {
-    return formatter.format(Math.round(diffDays / 30), "month");
-  }
-  if (absDays >= 7) {
-    return formatter.format(Math.round(diffDays / 7), "week");
-  }
-
+  if (absDays >= 365) return formatter.format(Math.round(diffDays / 365), "year");
+  if (absDays >= 30) return formatter.format(Math.round(diffDays / 30), "month");
+  if (absDays >= 7) return formatter.format(Math.round(diffDays / 7), "week");
   return formatter.format(diffDays, "day");
 }
 
@@ -198,11 +203,7 @@ function buildCompactPieLabel(title: string) {
 
 function buildPopularPieOption(
   items: EntityRecord[],
-  _locale: SupportedLocale,
-  messages: {
-    fallbackItem: string;
-    viewsSuffix: string;
-  },
+  fallbackItem: string,
 ): ModernChartOption | null {
   const ranked = sortByCount(items).slice(0, 10);
 
@@ -215,8 +216,8 @@ function buildPopularPieOption(
     innerRadius: 0.58,
     data: ranked.map((item, index) => ({
       id: resolveEntityId(item, `popular-item-${index}`),
-      label: buildCompactPieLabel(resolveEntityTitle(item, messages.fallbackItem)),
-      fullName: resolveEntityTitle(item, messages.fallbackItem),
+      label: buildCompactPieLabel(resolveEntityTitle(item, fallbackItem)),
+      fullName: resolveEntityTitle(item, fallbackItem),
       value: toNumber(item.count),
       entity: item,
     })),
@@ -224,13 +225,8 @@ function buildPopularPieOption(
 }
 
 function buildPopularBarOption(
-  _title: string,
   items: EntityRecord[],
-  _locale: SupportedLocale,
-  messages: {
-    fallbackEntity: string;
-    viewsSuffix: string;
-  },
+  fallbackEntity: string,
 ): ModernChartOption | null {
   const ranked = sortByCount(items).slice(0, 8);
 
@@ -244,7 +240,7 @@ function buildPopularBarOption(
     indexBy: "name",
     keys: ["views"],
     data: ranked.map((item) => {
-      const label = resolveEntityTitle(item, messages.fallbackEntity);
+      const label = resolveEntityTitle(item, fallbackEntity);
       const rating = toRating(item.rating);
 
       return {
@@ -257,103 +253,47 @@ function buildPopularBarOption(
   };
 }
 
-function buildInflationLineOption(
-  series: EntityRecord[],
-  percentMode: boolean,
-  fallbackName: string,
+function buildActivityMomentumOption(
+  newsUpdates: { current: number; previous: number },
+  itemUpdates: { current: number; previous: number },
+  ratingUpdates: { current: number; previous: number },
+  labels: { news: string; items: string; ratings: string },
 ): ModernChartOption | null {
-  const lines = series
-    .map((entry) => {
-      const result =
-        entry.data &&
-        typeof entry.data === "object" &&
-        "Results" in entry.data &&
-        typeof entry.data.Results === "object" &&
-        entry.data.Results &&
-        "series" in entry.data.Results &&
-        Array.isArray(entry.data.Results.series)
-          ? entry.data.Results.series[0]
-          : null;
+  const totalActivity =
+    newsUpdates.current +
+    newsUpdates.previous +
+    itemUpdates.current +
+    itemUpdates.previous +
+    ratingUpdates.current +
+    ratingUpdates.previous;
 
-      const rows =
-        result &&
-        typeof result === "object" &&
-        "data" in result &&
-        Array.isArray(result.data)
-          ? result.data
-          : [];
-
-      const parsed = [...rows]
-        .reverse()
-        .map((row) => {
-          if (
-            typeof row !== "object" ||
-            !row ||
-            typeof row.year !== "string" ||
-            typeof row.periodName !== "string"
-          ) {
-            return null;
-          }
-
-          const value =
-            "value" in row && typeof row.value === "string" ? Number(row.value) : null;
-          const date = new Date(`${row.periodName} 1, ${row.year}`);
-          if (value === null || Number.isNaN(date.getTime())) {
-            return null;
-          }
-
-          return {
-            date: date.toISOString(),
-            value,
-          };
-        })
-        .filter((row): row is { date: string; value: number } => Boolean(row));
-
-      const values = percentMode
-        ? parsed
-            .map((row, index, allRows) => {
-              if (index < 12) {
-                return null;
-              }
-              const previous = allRows[index - 12];
-              const percent = ((row.value - previous.value) / previous.value) * 100;
-              return [row.date, Number(percent.toFixed(2))];
-            })
-            .filter((row): row is [string, number] => Boolean(row))
-        : parsed.map((row) => [row.date, row.value] as [string, number]);
-
-      if (!values.length) {
-        return null;
-      }
-
-      return {
-        name:
-          typeof entry.name === "string" && entry.name.trim()
-            ? entry.name.trim()
-            : fallbackName,
-        values,
-      };
-    })
-    .filter(
-      (
-        line,
-      ): line is {
-        name: string;
-        values: Array<[string, number]>;
-      } => Boolean(line),
-    );
-
-  if (!lines.length) {
+  if (totalActivity === 0) {
     return null;
   }
 
   return {
-    chart: "line",
-    data: lines.map((line) => ({
-      id: line.name,
-      data: line.values.map(([date, value]) => ({ x: date, y: value })),
-    })),
-    ...(percentMode ? { yTitle: "%" } : {}),
+    chart: "bar",
+    groupMode: "grouped",
+    indexBy: "channel",
+    keys: ["Current 30d", "Prior 30d"],
+    yTitle: "Updates",
+    data: [
+      {
+        channel: labels.news,
+        "Current 30d": newsUpdates.current,
+        "Prior 30d": newsUpdates.previous,
+      },
+      {
+        channel: labels.items,
+        "Current 30d": itemUpdates.current,
+        "Prior 30d": itemUpdates.previous,
+      },
+      {
+        channel: labels.ratings,
+        "Current 30d": ratingUpdates.current,
+        "Prior 30d": ratingUpdates.previous,
+      },
+    ],
   };
 }
 
@@ -382,38 +322,6 @@ function buildEventDateRange(event: EntityRecord, locale: SupportedLocale) {
   }
 
   return start ?? end;
-}
-
-function SectionCard({
-  eyebrow,
-  title,
-  description,
-  action,
-  children,
-}: SectionCardProps) {
-  return (
-    <div className="sm-card flex h-full flex-col overflow-visible">
-      <div className="border-b border-[var(--sm-border)] px-6 py-4">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-          <div className="min-w-0">
-            <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--sm-link)]">
-              {eyebrow}
-            </p>
-            <h2 className="mt-1 text-lg font-bold tracking-tight text-[var(--sm-text)]">
-              {title}
-            </h2>
-            {description ? (
-              <p className="mt-1 max-w-2xl text-sm leading-6 text-[var(--sm-text-secondary)]">
-                {description}
-              </p>
-            ) : null}
-          </div>
-          {action ? <div className="shrink-0">{action}</div> : null}
-        </div>
-      </div>
-      <div className="flex flex-1 flex-col justify-center p-5 sm:p-6">{children}</div>
-    </div>
-  );
 }
 
 function MetricCard({
@@ -463,9 +371,6 @@ function MetricCard({
 export function PostDealCta({ label }: { label: string }) {
   const auth = useAuth();
 
-  // Posting deals requires an account, so the CTA stays hidden for signed-out
-  // visitors — and while auth is still resolving — instead of dead-ending
-  // them on the sign-in flow.
   if (!auth.user) {
     return null;
   }
@@ -481,11 +386,13 @@ export function PostDealCta({ label }: { label: string }) {
   );
 }
 
-export function HomeAnalyticsSection({ data }: HomeAnalyticsSectionProps) {
+export function HomeAnalyticsSection({
+  data,
+  macro = null,
+}: HomeAnalyticsSectionProps) {
   const router = useRouter();
   const { locale } = useLocale();
   const messages = getAppMessages(locale).home;
-  const [percentMode, setPercentMode] = useState(false);
   const [entityTab, setEntityTab] = useState<"sites" | "brands">("brands");
 
   const newsUpdates = readUpdateCounts(data.newsUpdatedCount);
@@ -501,6 +408,7 @@ export function HomeAnalyticsSection({ data }: HomeAnalyticsSectionProps) {
 
   const rankedBrands = sortByCount(data.brands);
   const rankedSites = sortByCount(data.sites);
+  const rankedItems = sortByCount(data.items);
   const rankedNews = sortByCount(data.news);
   const usingRecentNewsFallback =
     rankedNews.length > 0 &&
@@ -509,26 +417,25 @@ export function HomeAnalyticsSection({ data }: HomeAnalyticsSectionProps) {
   const topSite = rankedSites[0] ?? null;
   const featuredEvent = data.events[0] ?? null;
 
-  const itemOption = buildPopularPieOption(data.items, locale, {
-    fallbackItem: messages.itemPulse.fallbackItem,
-    viewsSuffix: messages.itemPulse.viewsSuffix,
-  });
-  const siteOption = buildPopularBarOption(messages.topStore, data.sites, locale, {
-    fallbackEntity: messages.topStore,
-    viewsSuffix: messages.metrics.views,
-  });
-  const brandOption = buildPopularBarOption(messages.topBrand, data.brands, locale, {
-    fallbackEntity: messages.topBrand,
-    viewsSuffix: messages.metrics.views,
-  });
-  const inflationOption = buildInflationLineOption(
-    data.inflationSeries,
-    percentMode,
-    messages.macroContext.seriesFallback,
+  const itemOption = buildPopularPieOption(
+    data.items,
+    messages.itemPulse.fallbackItem,
+  );
+  const siteOption = buildPopularBarOption(data.sites, messages.topStore);
+  const brandOption = buildPopularBarOption(data.brands, messages.topBrand);
+  const momentumOption = buildActivityMomentumOption(
+    newsUpdates,
+    itemUpdates,
+    ratingUpdates,
+    {
+      news: messages.metrics.newsUpdates,
+      items: messages.metrics.itemUpdates,
+      ratings: messages.metrics.ratingsActivity,
+    },
   );
 
   return (
-    <section className="space-y-6">
+    <section className="space-y-8">
       <PageIntro
         title={messages.title}
         description={messages.subtitle}
@@ -541,7 +448,12 @@ export function HomeAnalyticsSection({ data }: HomeAnalyticsSectionProps) {
             <AppButtonLink
               href="/watch"
               size="large"
-              icon={<BellOutlined aria-hidden="true" className="text-xs text-[var(--sm-link)]" />}
+              icon={
+                <BellOutlined
+                  aria-hidden="true"
+                  className="text-xs text-[var(--sm-link)]"
+                />
+              }
             >
               {messages.ctaPriceWatch}
             </AppButtonLink>
@@ -658,7 +570,11 @@ export function HomeAnalyticsSection({ data }: HomeAnalyticsSectionProps) {
         />
         <MetricCard
           label={messages.metrics.mostViewedBrand}
-          value={topBrand ? resolveEntityTitle(topBrand, messages.topBrand) : messages.metrics.noActivity}
+          value={
+            topBrand
+              ? resolveEntityTitle(topBrand, messages.topBrand)
+              : messages.metrics.noActivity
+          }
           detail={
             topBrand
               ? `${toNumber(topBrand.count).toLocaleString()} ${messages.metrics.views}`
@@ -669,8 +585,8 @@ export function HomeAnalyticsSection({ data }: HomeAnalyticsSectionProps) {
         />
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1.15fr)_minmax(21rem,0.85fr)] xl:items-stretch">
-        <SectionCard
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1.2fr)_minmax(21rem,0.8fr)] xl:items-stretch">
+        <AnalyticsChartCard
           eyebrow={messages.attentionBoard.eyebrow}
           title={
             usingRecentNewsFallback
@@ -682,41 +598,48 @@ export function HomeAnalyticsSection({ data }: HomeAnalyticsSectionProps) {
               ? messages.attentionBoard.latestNewsDescription
               : messages.attentionBoard.popularNewsDescription
           }
-          action={
+          className="h-full"
+          controls={
             <Link
               href="/news-list"
               data-nav-link="true"
-              className="inline-flex items-center gap-1 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-3 py-1.5 text-xs font-semibold text-[var(--sm-link)] transition hover:border-[var(--sm-border-strong)] hover:bg-[var(--sm-surface-tint)]"
+              className="inline-flex items-center gap-1 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--sm-link)] transition hover:border-[var(--sm-border-strong)] hover:bg-[var(--sm-surface-tint)]"
             >
               {messages.viewAll} →
             </Link>
           }
         >
           {rankedNews.length > 0 ? (
-            <div className="divide-y divide-[var(--sm-border-subtle)]">
+            <div className="space-y-2.5">
               {rankedNews.slice(0, 6).map((item, index) => {
                 const id = resolveEntityId(item, `news-${index + 1}`);
                 const title = resolveEntityTitle(item, `News ${index + 1}`);
                 const date = formatRelativeDate(resolveEntityDate(item), locale);
                 const image = resolveEntityImage(item);
                 const price = formatPrice(item.price, locale);
+                const formalPrice = formatPrice(item.formal_price, locale);
                 const shipping = formatPrice(item.shipping, locale);
+                const savingsPct = computeSavingsPercent(
+                  item.price,
+                  item.formal_price,
+                );
                 const rating = toRating(item.rating);
+                const ratingCount = toRatingCount(item.rating);
 
                 return (
                   <Link
                     key={id}
                     href={`/news-detail/${encodeURIComponent(id)}`}
-                    className="grid gap-4 rounded-[var(--sm-radius-md)] px-2 py-3.5 transition hover:bg-[var(--sm-surface-subtle)] md:grid-cols-[3.5rem_minmax(0,1fr)_auto]"
+                    className="group grid gap-3.5 rounded-[var(--sm-radius-md)] border border-[var(--sm-border-subtle)] bg-[var(--sm-surface-subtle)]/55 p-3 transition hover:border-[var(--sm-border-strong)] hover:bg-[var(--sm-surface-subtle)] md:grid-cols-[3.75rem_minmax(0,1fr)_auto] md:items-center"
                   >
-                    <div className="relative flex h-14 w-14 items-center justify-center overflow-hidden rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)]">
+                    <div className="relative flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)]">
                       <EntityImage
                         src={image}
                         alt={title}
                         fill
                         sizes="56px"
                         unoptimized
-                        className="object-cover"
+                        className="object-cover transition duration-300 group-hover:scale-[1.04]"
                         fallback={
                           <span className="text-[0.65rem] uppercase tracking-[0.1em] text-[var(--sm-text-muted)]">
                             {messages.attentionBoard.noImage}
@@ -725,24 +648,49 @@ export function HomeAnalyticsSection({ data }: HomeAnalyticsSectionProps) {
                       />
                     </div>
                     <div className="min-w-0">
-                      <h3 className="text-[0.98rem] font-semibold text-[var(--sm-text)]">
-                        {title}
-                      </h3>
-                      <div className="mt-1 flex flex-wrap items-center gap-3 text-xs text-[var(--sm-text-muted)]">
-                        {date ? <span>{messages.attentionBoard.postedPrefix} {date}</span> : null}
-                        {rating !== null ? (
-                          <span className="text-[var(--sm-link)]">
-                            {"◔".repeat(Math.max(1, Math.min(5, Math.round(rating))))}
+                      <div className="flex flex-wrap items-center gap-2">
+                        {savingsPct ? (
+                          <span className="rounded-[var(--sm-radius-pill)] bg-[var(--sm-surface-tint)] px-2 py-0.5 text-[10px] font-bold text-[var(--sm-accent-emerald)]">
+                            -{savingsPct}%
                           </span>
+                        ) : null}
+                        <h3 className="truncate text-[0.95rem] font-semibold text-[var(--sm-text)] transition group-hover:text-[var(--sm-link)]">
+                          {title}
+                        </h3>
+                      </div>
+                      <div className="mt-1 flex flex-wrap items-center gap-3 text-xs text-[var(--sm-text-muted)]">
+                        {date ? (
+                          <span>
+                            {messages.attentionBoard.postedPrefix} {date}
+                          </span>
+                        ) : null}
+                        {rating !== null ? (
+                          <MouseRatingDisplay
+                            value={rating}
+                            count={ratingCount}
+                            simple
+                            className="text-xs"
+                          />
                         ) : null}
                       </div>
                     </div>
-                    <div className="sm-numeral text-right text-sm font-semibold text-[var(--sm-text)]">
+                    <div className="sm-numeral text-left md:text-right">
                       {price ? (
-                        <span>
-                          {price}
-                          {shipping ? ` + ${shipping}` : ""}
-                        </span>
+                        <div>
+                          <span className="text-sm font-bold text-[var(--sm-text)]">
+                            {price}
+                          </span>
+                          {formalPrice ? (
+                            <span className="ml-1.5 text-xs text-[var(--sm-text-muted)] line-through">
+                              {formalPrice}
+                            </span>
+                          ) : null}
+                          {shipping ? (
+                            <p className="text-[11px] text-[var(--sm-text-muted)]">
+                              + {shipping}
+                            </p>
+                          ) : null}
+                        </div>
                       ) : (
                         <span className="text-xs font-normal text-[var(--sm-text-muted)]">
                           {messages.attentionBoard.noPrice}
@@ -756,35 +704,70 @@ export function HomeAnalyticsSection({ data }: HomeAnalyticsSectionProps) {
           ) : (
             <EmptyStateCard>{messages.attentionBoard.noData}</EmptyStateCard>
           )}
-        </SectionCard>
+        </AnalyticsChartCard>
 
-        <SectionCard
+        <AnalyticsChartCard
           eyebrow={messages.itemPulse.eyebrow}
           title={messages.itemPulse.title}
           description={messages.itemPulse.description}
+          className="h-full"
         >
-          <ModernChartSurface
-            option={itemOption}
-            height={320}
-            emptyMessage={messages.itemPulse.noData}
-            onPointClick={(params) => {
-              const target = extractChartPointEntity(params);
+          <div className="flex flex-1 flex-col justify-between gap-4">
+            <ModernChartSurface
+              option={itemOption}
+              height={290}
+              emptyMessage={messages.itemPulse.noData}
+              onPointClick={(params) => {
+                const target = extractChartPointEntity(params);
+                if (target) {
+                  router.push(`/item-detail/${resolveEntityId(target)}`);
+                }
+              }}
+            />
 
-              if (target) {
-                router.push(`/item-detail/${resolveEntityId(target)}`);
-              }
-            }}
-          />
-        </SectionCard>
+            {rankedItems.length > 0 ? (
+              <div className="border-t border-[var(--sm-border-subtle)] pt-3.5">
+                <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.16em] text-[var(--sm-text-muted)]">
+                  Top Tracked Items
+                </p>
+                <div className="flex flex-wrap gap-1.5">
+                  {rankedItems.slice(0, 5).map((item, index) => {
+                    const id = resolveEntityId(item, `top-item-${index}`);
+                    const label = buildCompactPieLabel(
+                      resolveEntityTitle(item, messages.itemPulse.fallbackItem),
+                    );
+                    return (
+                      <Link
+                        key={id}
+                        href={`/item-detail/${encodeURIComponent(id)}`}
+                        className="inline-flex max-w-full items-center gap-1.5 rounded-[var(--sm-radius-pill)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-2.5 py-1 text-xs font-medium text-[var(--sm-text-secondary)] transition hover:border-[var(--sm-border-strong)] hover:bg-[var(--sm-surface-tint)] hover:text-[var(--sm-link)]"
+                      >
+                        <span className="truncate">{label}</span>
+                        <span className="sm-numeral shrink-0 text-[11px] font-bold text-[var(--sm-link)]">
+                          {toNumber(item.count).toLocaleString()}
+                        </span>
+                      </Link>
+                    );
+                  })}
+                </div>
+              </div>
+            ) : null}
+          </div>
+        </AnalyticsChartCard>
       </div>
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1.15fr)_minmax(21rem,0.85fr)] xl:items-stretch">
-        <SectionCard
+        <AnalyticsChartCard
           eyebrow={messages.trafficSplit.eyebrow}
-          title={entityTab === "brands" ? messages.trafficSplit.brandsTitle : messages.trafficSplit.sitesTitle}
+          title={
+            entityTab === "brands"
+              ? messages.trafficSplit.brandsTitle
+              : messages.trafficSplit.sitesTitle
+          }
           description={messages.trafficSplit.description}
-          action={
-            <div className="inline-flex rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-0.5">
+          className="h-full"
+          controls={
+            <div className="inline-flex rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] p-0.5">
               {[
                 { key: "brands", label: messages.trafficSplit.tabs.brands },
                 { key: "sites", label: messages.trafficSplit.tabs.sites },
@@ -828,53 +811,37 @@ export function HomeAnalyticsSection({ data }: HomeAnalyticsSectionProps) {
               );
             }}
           />
-        </SectionCard>
+        </AnalyticsChartCard>
 
-        <SectionCard
-          eyebrow={messages.macroContext.eyebrow}
-          title={messages.macroContext.title}
-          description={messages.macroContext.description}
-          action={
-            <div className="flex items-center gap-3 text-xs text-[var(--sm-text-secondary)]">
-              <div className="flex items-center gap-2 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-2.5 py-1.5">
-                <Switch
-                  size="small"
-                  checked={percentMode}
-                  onChange={setPercentMode}
-                  aria-label={`${messages.macroContext.title}: ${percentMode ? messages.macroContext.percent : messages.macroContext.value}`}
-                />
-                <span className="font-medium">
-                  {percentMode ? messages.macroContext.percent : messages.macroContext.value}
-                </span>
-              </div>
-              <a
-                href="https://www.bls.gov/"
-                target="_blank"
-                rel="noreferrer"
-                className="font-semibold text-[var(--sm-link)] hover:underline"
-              >
-                {messages.macroContext.blsSource}
-              </a>
-            </div>
-          }
+        <AnalyticsChartCard
+          eyebrow="30-Day Momentum"
+          title="Community Activity Comparison"
+          description="Current 30-day deal posts, item updates, and ratings compared with the prior 30-day window."
+          className="h-full"
         >
           <ModernChartSurface
-            option={inflationOption}
-            height={280}
-            emptyMessage={messages.macroContext.noData}
+            option={momentumOption}
+            height={300}
+            emptyMessage="Community activity comparisons will appear once recent updates are recorded."
           />
-        </SectionCard>
+        </AnalyticsChartCard>
       </div>
 
-      <SectionCard
+      <HomeMacroDashboard
+        macro={macro}
+        backendInflationSeries={data.inflationSeries}
+        macroCopy={messages.macroContext}
+      />
+
+      <AnalyticsChartCard
         eyebrow={messages.calendarWatch.eyebrow}
         title={messages.calendarWatch.title}
         description={messages.calendarWatch.description}
-        action={
+        controls={
           <Link
             href="/event-list"
             data-nav-link="true"
-            className="inline-flex items-center gap-1 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-3 py-1.5 text-xs font-semibold text-[var(--sm-link)] transition hover:border-[var(--sm-border-strong)] hover:bg-[var(--sm-surface-tint)]"
+            className="inline-flex items-center gap-1 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--sm-link)] transition hover:border-[var(--sm-border-strong)] hover:bg-[var(--sm-surface-tint)]"
           >
             {messages.viewCalendar} →
           </Link>
@@ -890,7 +857,10 @@ export function HomeAnalyticsSection({ data }: HomeAnalyticsSectionProps) {
             >
               {data.events.map((event, index) => {
                 const id = resolveEntityId(event, `event-${index + 1}`);
-                const title = resolveEntityTitle(event, `${messages.calendarWatch.eventBadge} ${index + 1}`);
+                const title = resolveEntityTitle(
+                  event,
+                  `${messages.calendarWatch.eventBadge} ${index + 1}`,
+                );
                 const summary =
                   resolveEntityDescription(event) ??
                   messages.calendarWatch.fallbackSummary;
@@ -900,22 +870,23 @@ export function HomeAnalyticsSection({ data }: HomeAnalyticsSectionProps) {
                   <Link
                     key={id}
                     href="/event-list"
-                    className="flex min-h-64 flex-col justify-center px-8 py-9 text-center transition hover:bg-[var(--sm-surface-tint)]"
+                    className="flex min-h-56 flex-col justify-center px-8 py-8 text-center transition hover:bg-[var(--sm-surface-tint)]"
                   >
-                    <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[var(--sm-link)]">
-                      {messages.calendarWatch.eventBadge}
-                    </p>
-                    <h3 className="mt-2.5 text-2xl font-bold text-[var(--sm-text)] sm:text-3xl">
+                    <div className="mx-auto inline-flex items-center gap-2 rounded-[var(--sm-radius-pill)] border border-[var(--sm-border)] bg-[var(--sm-surface)] px-3 py-1 text-[11px] font-bold uppercase tracking-[0.18em] text-[var(--sm-link)]">
+                      <span>{messages.calendarWatch.eventBadge}</span>
+                      {dateRange ? (
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <span>{dateRange}</span>
+                        </>
+                      ) : null}
+                    </div>
+                    <h3 className="mt-3 text-2xl font-bold text-[var(--sm-text)] sm:text-3xl">
                       {title}
                     </h3>
-                    <p className="mx-auto mt-3 max-w-2xl text-sm leading-7 text-[var(--sm-text-secondary)]">
+                    <p className="mx-auto mt-2.5 max-w-2xl text-sm leading-7 text-[var(--sm-text-secondary)]">
                       {summary}
                     </p>
-                    {dateRange ? (
-                      <p className="mt-5 text-xs font-bold uppercase tracking-[0.16em] text-[var(--sm-link)]">
-                        {dateRange}
-                      </p>
-                    ) : null}
                   </Link>
                 );
               })}
@@ -929,7 +900,7 @@ export function HomeAnalyticsSection({ data }: HomeAnalyticsSectionProps) {
             )}).`}
           </EmptyStateCard>
         )}
-      </SectionCard>
+      </AnalyticsChartCard>
     </section>
   );
 }
