@@ -470,9 +470,11 @@ export const appZhHant = {
     topBrand: "熱門品牌",
     upcomingEvent: "即將到來的活動",
     topStore: "熱門商家",
+    topItems: "熱門商品",
     noBrandActivity: "目前沒有品牌熱度。",
     noEventScheduled: "目前沒有安排活動。",
     noSiteActivity: "目前沒有商家熱度。",
+    noItemActivity: "目前沒有商品熱度。",
     metrics: {
       ratingsActivity: "評分動態",
       ratingsComparison: "近 30 天 vs 前 30 天",
