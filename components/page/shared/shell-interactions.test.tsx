@@ -492,6 +492,7 @@ describe("Shell, home, search, controls, events, and login interactive workflows
               title: "OLED Monitor Drop",
               count: 420,
               price: 699,
+              formal_price: 999,
               shipping: 15,
               created_at: new Date().toISOString(),
               rating: { _avg: { rating: 9 } },
@@ -526,8 +527,12 @@ describe("Shell, home, search, controls, events, and login interactive workflows
     );
 
     expect(screen.getAllByText("ApexDisplay").length).toBeGreaterThanOrEqual(1);
-    expect(screen.getByText("TechOutlet Long Storefront Name")).toBeInTheDocument();
+    expect(
+      screen.getAllByText("TechOutlet Long Storefront Name").length,
+    ).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByText("Winter Tech Expo").length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText("-30%").length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByText("Most Popular Store")).toBeInTheDocument();
     expect(screen.getByText("OLED Monitor Drop")).toBeInTheDocument();
 
     // Exercise point click callbacks
@@ -545,18 +550,38 @@ describe("Shell, home, search, controls, events, and login interactive workflows
       fireEvent.click(switches[0]);
     }
 
-    // Also render negative-change and recent-news fallback state
+    // Also render negative-change and recent-news fallback state (with BLS KPI fallback)
     rerender(
       <ThemeProvider initialPreference="light" initialResolved="light">
         <LocaleProvider initialLocale="en">
           <AntdProvider>
             <HomeAnalyticsSection
+              macro={{
+                blsUpdatedLabel: "Nov 2026",
+                cpiSeries: [
+                  {
+                    id: "CUUR0000SA0",
+                    label: "All Items",
+                    shortLabel: "All Items",
+                    group: "core",
+                    latestValue: 330,
+                    latestLabel: "Nov 2026",
+                    yoyPercent: 2.75,
+                    points: [],
+                  },
+                ],
+                stapleSeries: [],
+                unemploymentSeries: null,
+                wageSeries: null,
+                fxDate: null,
+                fxCurrencies: [],
+              }}
               data={{
                 news: [{ id: "n-fallback", title: "Fresh News Without Views" }],
                 items: [],
                 sites: [],
                 brands: [],
-                events: [{ id: "e-2", title: "Single Start Event", start_time: "2026-12-10T00:00:00Z" }],
+                events: [],
                 newsUpdatedCount: [{ count: 10 }, { count: 20 }],
                 itemUpdatedCount: [{ count: 5 }, { count: 15 }],
                 ratingUpdatedCount: [{ count: 10 }, { count: 25 }],
@@ -568,6 +593,7 @@ describe("Shell, home, search, controls, events, and login interactive workflows
       </ThemeProvider>,
     );
     expect(screen.getByText("Fresh News Without Views")).toBeInTheDocument();
+    expect(screen.getAllByText("+2.75%").length).toBeGreaterThanOrEqual(1);
   });
 
   it("toggles NewsListControls, BrandListControls, ItemListControls, and EventListPage views & drawer", () => {

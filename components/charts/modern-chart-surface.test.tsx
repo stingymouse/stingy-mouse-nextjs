@@ -52,6 +52,8 @@ describe("ModernChartSurface", () => {
       keys: ["views"],
       layout: "horizontal",
       data: [{ label: "Brand A", views: 12 }],
+      xScale: { type: "linear", tickCount: 5 },
+      labelOverflow: { strategy: "truncate", maxWidth: 110, enableTooltip: true },
       themeMode: "light",
     });
   });
@@ -132,7 +134,14 @@ describe("ModernChartSurface", () => {
     });
 
     const [lineConfig] = readChartConfigs("mc-line-chart");
-    expect(lineConfig).toMatchObject({ enableArea: true, yTitle: "CPI" });
+    expect(lineConfig).toMatchObject({
+      enableArea: true,
+      yTitle: "CPI",
+      enablePoints: true,
+      xScale: { type: "time", tickCount: 5 },
+      yScale: { type: "linear", tickCount: 5 },
+      legend: { enabled: false, position: "bottom", wrap: true },
+    });
     unmountLine();
 
     render(
@@ -263,6 +272,10 @@ describe("ModernChartSurface", () => {
     });
     expect(readChartConfigs("mc-pie-chart")[0]).toMatchObject({
       themeMode: "light",
+      enableArcLinkLabels: false,
+      enableArcLabels: true,
+      minArcAngleForLabel: 32,
+      legend: { enabled: true, position: "bottom", wrap: true },
     });
 
     fireEvent.click(screen.getByRole("button", { name: "Go Dark" }));
@@ -271,6 +284,61 @@ describe("ModernChartSurface", () => {
       const configs = readChartConfigs("mc-pie-chart");
       expect(configs.length).toBeGreaterThan(0);
       expect(configs[configs.length - 1]).toMatchObject({ themeMode: "dark" });
+    });
+  });
+
+  it("hides dense line points and rotates categorical line labels to prevent overlap", async () => {
+    const densePoints = Array.from({ length: 24 }, (_, idx) => ({
+      x: `2026-01-${String(idx + 1).padStart(2, "0")}`,
+      y: idx + 1,
+    }));
+
+    const { unmount } = render(
+      <ModernChartSurface
+        option={{
+          chart: "line",
+          data: [
+            { id: "EUR", data: densePoints },
+            { id: "JPY", data: densePoints },
+          ],
+        }}
+      />,
+    );
+
+    await waitFor(() => {
+      expect(document.getElementsByTagName("mc-line-chart")).toHaveLength(1);
+    });
+    expect(readChartConfigs("mc-line-chart")[0]).toMatchObject({
+      enablePoints: false,
+      xScale: { type: "time", tickCount: 5 },
+      legend: { enabled: true, position: "bottom", wrap: true },
+    });
+    unmount();
+
+    render(
+      <ModernChartSurface
+        option={{
+          chart: "line",
+          data: [
+            {
+              id: "Categories",
+              data: [
+                { x: "Groceries", y: 2.1 },
+                { x: "Electronics", y: -1.4 },
+              ],
+            },
+          ],
+        }}
+      />,
+    );
+
+    await waitFor(() => {
+      expect(document.getElementsByTagName("mc-line-chart")).toHaveLength(1);
+    });
+    expect(readChartConfigs("mc-line-chart")[0]).toMatchObject({
+      enablePoints: true,
+      xScale: { type: "point", tickCount: 5 },
+      labelOverflow: { strategy: "both", maxRotation: -35, enableTooltip: true },
     });
   });
 });
