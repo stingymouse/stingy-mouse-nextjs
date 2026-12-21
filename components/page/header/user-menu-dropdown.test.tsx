@@ -188,9 +188,11 @@ describe("UserMenuDropdown", () => {
     }
   });
 
-  it("shows User Panel and Log out but not Admin for regular members", () => {
+  it("shows User Panel and Log out on hover or click but not Admin for regular members", () => {
+    capturedTriggerMock.mockClear();
     renderMenu({ profile: { pkey: "u-1", Permission: { type: "user" } } });
 
+    expect(capturedTriggerMock).toHaveBeenLastCalledWith(["hover", "click"]);
     expect(screen.getByTestId("menu-item-settings")).toBeTruthy();
     expect(screen.getByTestId("menu-item-logout")).toBeTruthy();
     expect(screen.getAllByTestId("menu-divider").length).toBeGreaterThanOrEqual(2);
