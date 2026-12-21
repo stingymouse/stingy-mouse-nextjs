@@ -5,35 +5,25 @@ export type ThemePreference = "light" | "dark" | "system";
 export type ResolvedTheme = "light" | "dark";
 
 /**
- * 20-color StingyMouse palette anchored in the signature brand teal-green (#00b3b3):
- * - 11-step brand green-teal tonal ramp (brand50 .. brand950)
- * - 5 harmonized porcelain-teal & obsidian-pine neutrals (neutral50 .. neutral900)
- * - 4 harmonized semantic & visualization accents (emerald, ocean, amber, coral)
+ * 10-color StingyMouse Palette anchored in the single icon light-green (#4daeaf):
+ * - 5-step light-green tonal ramp derived from #4daeaf (brand100 .. brand900)
+ * - 3 clean neutrals (neutral50, neutral200, neutral900) so surfaces stay crisp
+ * - 2 functional status accents (accentAmber, accentCoral)
  */
 export const STINGYMOUSE_PALETTE = {
-  // Brand tonal ramp (anchored in #00b3b3)
-  brand50: "#f0fdfa",
-  brand100: "#ccf6f3",
-  brand200: "#99ebe6",
-  brand300: "#5cd9d4",
-  brand400: "#2dd4bf",
-  brand500: "#00b3b3",
-  brand600: "#006e72",
-  brand700: "#04595d",
-  brand800: "#0b4f54",
-  brand900: "#0b3b40",
-  brand950: "#052326",
+  // 5-step light-green tonal ramp anchored in #4daeaf
+  brand100: "#e6f6f5",
+  brand300: "#8cd2d2",
+  brand500: "#4daeaf", // Single StingyMouse icon light-green anchor
+  brand700: "#1f7374", // WCAG AA (5.6:1 on white) primary & link green
+  brand900: "#0c2f31", // Deep green anchor & dark-mode primary contrast
 
-  // Harmonized cool-teal neutrals
-  neutral50: "#f6fafa",
-  neutral100: "#ebf3f3",
-  neutral200: "#d5e4e5",
-  neutral500: "#4b656b",
-  neutral900: "#0b1e22",
+  // 3 clean neutrals
+  neutral50: "#f7faf9",
+  neutral200: "#d8e4e3",
+  neutral900: "#111e20",
 
-  // Harmonized semantic & chart accents (WCAG AA >= 5.0:1 on white)
-  accentEmerald: "#047857",
-  accentOcean: "#0369a1",
+  // 2 functional status accents (WCAG AA >= 5.0:1 on white)
   accentAmber: "#b45309",
   accentCoral: "#b91c1c",
 } as const;
@@ -48,13 +38,11 @@ export const STINGYMOUSE_RADIUS = {
 
 export const CHART_COLOR_SEQUENCE = [
   STINGYMOUSE_PALETTE.brand500,
-  STINGYMOUSE_PALETTE.accentEmerald,
-  STINGYMOUSE_PALETTE.accentOcean,
-  STINGYMOUSE_PALETTE.accentAmber,
   STINGYMOUSE_PALETTE.brand700,
+  STINGYMOUSE_PALETTE.accentAmber,
+  STINGYMOUSE_PALETTE.brand300,
   STINGYMOUSE_PALETTE.accentCoral,
-  STINGYMOUSE_PALETTE.brand400,
-  STINGYMOUSE_PALETTE.brand800,
+  STINGYMOUSE_PALETTE.brand900,
 ] as const;
 
 export function normalizeThemePreference(

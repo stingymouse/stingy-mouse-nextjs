@@ -120,6 +120,7 @@ export function BrandFamilyTree({
     <div className="border border-[#d4f1f1] bg-[linear-gradient(180deg,#fdffff,#f2fbfb)] p-4">
       <Input.Search
         placeholder={taxonomyMessages.searchFamily}
+        aria-label={taxonomyMessages.searchFamily}
         allowClear
         value={searchValue}
         onChange={(event) => setSearchValue(event.target.value)}

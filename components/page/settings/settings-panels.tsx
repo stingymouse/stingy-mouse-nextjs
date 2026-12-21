@@ -963,6 +963,7 @@ export function SettingsMessagesPanel({
               }
             }}
             placeholder={settingsMessages.messages.replyPlaceholder}
+            aria-label={settingsMessages.messages.replyPlaceholder}
             disabled={!selectedThreadId}
           />
           <div className="flex justify-end">
@@ -1391,6 +1392,7 @@ export function SettingsUsersPanel({
       <Input.Search
         allowClear
         placeholder={settingsMessages.userSearchPlaceholder}
+        aria-label={settingsMessages.userSearchPlaceholder}
         value={searchDraft}
         onChange={(event) => onSearchDraftChange(event.target.value)}
         onSearch={onSearch}
@@ -1452,6 +1454,7 @@ export function SettingsUsersPanel({
               <Select
                 value={resolveCurrentPermissionPkey(record) ?? undefined}
                 placeholder={settingsMessages.setPermissionPlaceholder}
+                aria-label={settingsMessages.setPermissionPlaceholder}
                 style={{ width: 180 }}
                 loading={permissionActionId === record.pkey}
                 disabled={isPermissionChangeDisabled(record)}

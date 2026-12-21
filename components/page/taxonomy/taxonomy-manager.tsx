@@ -341,6 +341,7 @@ export function TaxonomyManager({
         >
           <Input.Search
             placeholder={isFamily ? messages.searchFamilies : messages.searchCategories}
+            aria-label={isFamily ? messages.searchFamilies : messages.searchCategories}
             allowClear
             value={searchValue}
             onChange={(event) => setSearchValue(event.target.value)}
