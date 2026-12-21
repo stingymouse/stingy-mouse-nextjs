@@ -11,6 +11,11 @@ import {
   EntityDiscussionExperienceOption,
   EntityDiscussionSection,
 } from "@/components/page/shared/entity-discussion-thread";
+import {
+  applyEmojiReaction,
+  resolveEntryReactions,
+  type ReactionChip,
+} from "@/components/page/shared/discussion-reactions";
 import { fetchBackendWithAuth, unwrapBackendData } from "@/lib/auth-backend-client";
 import { EntityExperienceBundle } from "@/lib/stingy-mouse-api";
 
@@ -18,6 +23,7 @@ type CommentRecord = {
   pkey: string;
   content?: string | null;
   created_at?: string | null;
+  reactions?: ReactionChip[];
   likes?: number;
   dislikes?: number;
   liking?: boolean;
@@ -36,6 +42,7 @@ type ReviewRecord = {
   review?: string | null;
   updated_at?: string | null;
   created_at?: string | null;
+  reactions?: ReactionChip[];
   likes?: number;
   dislikes?: number;
   liking?: boolean;
@@ -51,14 +58,6 @@ type ReviewRecord = {
 type ListResponse<T> = {
   data?: T[];
   totalCount?: number;
-};
-
-type ReactionRecord = {
-  pkey: string;
-  likes?: number;
-  dislikes?: number;
-  liking?: boolean;
-  disliking?: boolean;
 };
 
 export type EntityManagedDiscussionCopy = {
@@ -112,42 +111,6 @@ function ratingToStars(value: number | null | undefined) {
 
 function normalizeExperienceName(value: string) {
   return value.trim().toLowerCase();
-}
-
-function getReactionMood(record: ReactionRecord) {
-  if (record.liking) {
-    return 1;
-  }
-  if (record.disliking) {
-    return 2;
-  }
-  return 0;
-}
-
-function applyReaction<T extends ReactionRecord>(record: T, nextMood: 0 | 1 | 2): T {
-  const currentMood = getReactionMood(record);
-  let likes = record.likes ?? 0;
-  let dislikes = record.dislikes ?? 0;
-
-  if (currentMood === 1) {
-    likes = Math.max(0, likes - 1);
-  } else if (currentMood === 2) {
-    dislikes = Math.max(0, dislikes - 1);
-  }
-
-  if (nextMood === 1) {
-    likes += 1;
-  } else if (nextMood === 2) {
-    dislikes += 1;
-  }
-
-  return {
-    ...record,
-    likes,
-    dislikes,
-    liking: nextMood === 1,
-    disliking: nextMood === 2,
-  };
 }
 
 const INITIAL_FETCH_SIZE = 20;
@@ -674,6 +637,7 @@ export function EntityManagedDiscussionPanel({
       dislikes: entry.dislikes,
       liking: entry.liking,
       disliking: entry.disliking,
+      reactions: entry.reactions,
       user: entry.User,
     })),
     ...reviews
@@ -688,6 +652,7 @@ export function EntityManagedDiscussionPanel({
         dislikes: entry.dislikes,
         liking: entry.liking,
         disliking: entry.disliking,
+      reactions: entry.reactions,
         user: entry.User,
       })),
   ].sort((left, right) => {
@@ -717,40 +682,47 @@ export function EntityManagedDiscussionPanel({
   }, [commentTotalCount, countEventName, countMode, entityId, reviewTotalCount]);
 
   const reactToActivity = React.useCallback(
-    async (discussionEntry: EntityDiscussionEntry, requestedMood: 1 | 2) => {
+    async (discussionEntry: EntityDiscussionEntry, emoji: string) => {
       if (!auth.user) {
         message.info(copy.messages.signInToReact);
         return;
       }
 
-      const nextMood = getReactionMood(discussionEntry) === requestedMood ? 0 : requestedMood;
       const previousComment =
         comments.find((entry) => entry.pkey === discussionEntry.pkey) ?? null;
       const previousReview =
         reviews.find((entry) => entry.pkey === discussionEntry.pkey) ?? null;
+      const nextReactions = applyEmojiReaction(
+        resolveEntryReactions(discussionEntry),
+        emoji,
+      );
 
       setReactingIds((current) => ({ ...current, [discussionEntry.pkey]: true }));
 
       if (discussionEntry.kind === "comment") {
         setComments((current) =>
           current.map((comment) =>
-            comment.pkey === discussionEntry.pkey ? applyReaction(comment, nextMood) : comment,
+            comment.pkey === discussionEntry.pkey
+              ? { ...comment, reactions: nextReactions }
+              : comment,
           ),
         );
       } else {
         setReviews((current) =>
           current.map((review) =>
-            review.pkey === discussionEntry.pkey ? applyReaction(review, nextMood) : review,
+            review.pkey === discussionEntry.pkey
+              ? { ...review, reactions: nextReactions }
+              : review,
           ),
         );
       }
 
       try {
-        await fetchBackendWithAuth("/user-mood-activity/like", {
+        await fetchBackendWithAuth("/user-mood-activity/emoji", {
           method: "PUT",
           body: JSON.stringify({
             id: discussionEntry.pkey,
-            mood: nextMood,
+            emoji,
           }),
         });
       } catch (error) {

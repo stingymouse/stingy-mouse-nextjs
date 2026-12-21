@@ -146,6 +146,31 @@ vi.mock("antd", () => {
     Empty: ({ description }: { description?: React.ReactNode }) => (
       <div data-testid="discussion-empty">{description}</div>
     ),
+    Dropdown: ({
+      menu,
+      children,
+    }: {
+      menu?: {
+        items?: Array<{ key?: string; label?: React.ReactNode }>;
+        onClick?: (info: { key: string }) => void;
+      };
+      children?: React.ReactNode;
+    }) => (
+      <span>
+        {children}
+        <span data-testid="reaction-picker-menu">
+          {(menu?.items ?? []).map((item) => (
+            <button
+              key={item.key}
+              type="button"
+              onClick={() => menu?.onClick?.({ key: item.key ?? "" })}
+            >
+              {item.label}
+            </button>
+          ))}
+        </span>
+      </span>
+    ),
     Input: { TextArea },
     Pagination,
     Select,
@@ -476,13 +501,10 @@ describe("EntityManagedDiscussionPanel & EntityDiscussionThread", () => {
           },
         };
       }
-      if (path === "/user-mood-activity/like") {
+      if (path === "/user-mood-activity/emoji") {
         const body = JSON.parse(String(init?.body ?? "{}"));
-        if (body.id === "c-1" && body.mood === 2) {
-          throw new Error("Comment reaction failed");
-        }
-        if (body.id === "r-1" && body.mood === 2) {
-          throw new Error("Review reaction failed");
+        if (body.emoji === "👎") {
+          throw new Error("Reaction failed");
         }
         return { data: { ok: true } };
       }
@@ -522,48 +544,51 @@ describe("EntityManagedDiscussionPanel & EntityDiscussionThread", () => {
     // Return to page 1 and test reactions
     fireEvent.click(screen.getByRole("button", { name: "Page 1" }));
 
-    // Review r-1 is first (liking=true, likes=1, dislikes=0)
-    const allButtons = screen.getAllByRole("button");
-    const likeButtons = allButtons.filter((btn) => btn.textContent?.includes("👍🏻"));
-    const dislikeButtons = allButtons.filter((btn) => btn.textContent?.includes("👎🏻"));
-    const reviewLikeBtn = likeButtons[0];
-    const reviewDislikeBtn = dislikeButtons[0];
+    // Review r-1 renders a legacy 👍 chip (liking=true, likes=1) plus the
+    // always-visible picker (one picker per thread entry).
+    expect(
+      screen.getAllByRole("button", { name: "Add reaction" }).length,
+    ).toBeGreaterThan(0);
+    const reviewChip = screen.getByRole("button", { name: "React with 👍 (1)" });
 
-    // Toggle off review like (mood: 0) -> succeeds
-    fireEvent.click(reviewLikeBtn);
+    // Toggle off our own 👍 -> PUT /emoji, chip disappears at count 0.
+    fireEvent.click(reviewChip);
     await waitFor(() => {
       expect(fetchBackendWithAuthMock).toHaveBeenCalledWith(
-        "/user-mood-activity/like",
+        "/user-mood-activity/emoji",
         expect.objectContaining({
           method: "PUT",
-          body: JSON.stringify({ id: "r-1", mood: 0 }),
+          body: JSON.stringify({ id: "r-1", emoji: "👍" }),
         }),
       );
     });
-    expect(reviewLikeBtn).toHaveTextContent("0");
+    expect(
+      screen.queryByRole("button", { name: "React with 👍 (1)" }),
+    ).toBeNull();
 
-    // Dislike review r-1 (mood: 2) -> fails & rolls back
-    fireEvent.click(reviewDislikeBtn);
+    // Comment c-1 renders legacy chips 👍(5) and 👎(1).
+    const commentLikeChip = screen.getByRole("button", { name: "React with 👍 (5)" });
+    const commentDislikeChip = screen.getByRole("button", { name: "React with 👎 (1)" });
+
+    // "Me too" on the 👍 chip -> count 6.
+    fireEvent.click(commentLikeChip);
+    await waitFor(() => {
+      expect(
+        screen.getByRole("button", { name: "React with 👍 (6)" }),
+      ).toBeInTheDocument();
+    });
+
+    // 👎 pick fails -> error message and optimistic rollback.
+    fireEvent.click(screen.getByRole("button", { name: "React with 👎 (1)" }));
     await waitFor(() => {
       expect(messageErrorMock).toHaveBeenCalledWith(copy.messages.reactionFailed);
     });
-    expect(reviewDislikeBtn).toHaveTextContent("0");
-
-    // Like comment c-1 (second item, likes=5, dislikes=1) -> succeeds (mood: 1, likes becomes 6)
-    const commentLikeBtn = likeButtons[1];
-    const commentDislikeBtn = dislikeButtons[1];
-    fireEvent.click(commentLikeBtn);
-    await waitFor(() => {
-      expect(commentLikeBtn).toHaveTextContent("6");
-    });
-
-    // Switch comment c-1 to dislike (mood: 2) -> fails & rolls back to likes=6, dislikes=1
-    fireEvent.click(commentDislikeBtn);
-    await waitFor(() => {
-      expect(messageErrorMock).toHaveBeenCalledTimes(2);
-    });
-    expect(commentLikeBtn).toHaveTextContent("6");
-    expect(commentDislikeBtn).toHaveTextContent("1");
+    expect(
+      screen.getByRole("button", { name: "React with 👎 (1)" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "React with 👍 (6)" }),
+    ).toBeInTheDocument();
   });
 
   it("submits comments, ratings, and experience tags (including existing+fresh tags) and handles errors", async () => {
