@@ -66,7 +66,7 @@ export default function AntdProvider({ children }: PropsWithChildren) {
         borderRadiusLG: STINGYMOUSE_RADIUS.lg,
         borderRadiusXS: STINGYMOUSE_RADIUS.xs,
         fontFamily:
-          'var(--font-sans), "Plus Jakarta Sans", "Inter", system-ui, -apple-system, sans-serif',
+          'var(--font-sans), system-ui, -apple-system, "Segoe UI", sans-serif',
       },
       components: {
         Button: {
