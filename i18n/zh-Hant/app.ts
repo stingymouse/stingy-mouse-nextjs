@@ -465,7 +465,6 @@ export const appZhHant = {
     ctaPostDeal: "發佈優惠",
     ctaPriceWatch: "價格追蹤",
     viewAll: "查看全部",
-    viewCalendar: "查看行事曆",
     liveLeaders: "即時焦點",
     topBrand: "熱門品牌",
     upcomingEvent: "即將到來的活動",
@@ -519,14 +518,6 @@ export const appZhHant = {
       blsSource: "BLS 資料來源",
       noData: "目前無法取得通膨資料。",
       seriesFallback: "CPI 序列",
-    },
-    calendarWatch: {
-      eyebrow: "活動日曆",
-      title: "值得留意的近期活動",
-      description: "把近期與即將到來的活動整理在一起，讓首頁在圖表較安靜時仍然有用。",
-      eventBadge: "即將到來的活動",
-      fallbackSummary: "值得留意的近期活動。",
-      noEventsActivePrefix: "目前沒有正在進行中的活動",
     },
   },
   eventsPage: {

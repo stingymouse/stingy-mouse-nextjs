@@ -465,7 +465,6 @@ export const appZhHans = {
     ctaPostDeal: "发布优惠",
     ctaPriceWatch: "价格追踪",
     viewAll: "查看全部",
-    viewCalendar: "查看日历",
     liveLeaders: "实时焦点",
     topBrand: "热门品牌",
     upcomingEvent: "即将到来的活动",
@@ -522,15 +521,6 @@ export const appZhHans = {
       blsSource: "BLS 数据来源",
       noData: "暂时无法获取通胀数据。",
       seriesFallback: "CPI 序列",
-    },
-    calendarWatch: {
-      eyebrow: "活动日历",
-      title: "值得留意的近期活动",
-      description:
-        "将近期和即将到来的活动汇集在一处，即使在图表较安静时首页依然有参考价值。",
-      eventBadge: "即将到来的活动",
-      fallbackSummary: "一项值得留意的近期活动。",
-      noEventsActivePrefix: "当前没有进行中的活动",
     },
   },
   eventsPage: {

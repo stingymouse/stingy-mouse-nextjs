@@ -467,7 +467,6 @@ export const appEn = {
     ctaPostDeal: "Post a Deal",
     ctaPriceWatch: "Price Watch",
     viewAll: "View all",
-    viewCalendar: "View calendar",
     liveLeaders: "Live Leaders",
     topBrand: "Top Brand",
     upcomingEvent: "Upcoming Event",
@@ -524,15 +523,6 @@ export const appEn = {
       blsSource: "BLS source",
       noData: "Inflation data is not available right now.",
       seriesFallback: "CPI Series",
-    },
-    calendarWatch: {
-      eyebrow: "Calendar Watch",
-      title: "Upcoming events worth keeping an eye on",
-      description:
-        "Recent and upcoming events pulled into one space so the home page stays useful even when charts are quiet.",
-      eventBadge: "Upcoming Event",
-      fallbackSummary: "An upcoming event worth keeping an eye on.",
-      noEventsActivePrefix: "No events are active right now",
     },
   },
   eventsPage: {

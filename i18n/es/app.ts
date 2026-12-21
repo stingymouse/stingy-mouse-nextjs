@@ -467,7 +467,6 @@ export const appEs = {
     ctaPostDeal: "Publicar una oferta",
     ctaPriceWatch: "Seguimiento de precios",
     viewAll: "Ver todo",
-    viewCalendar: "Ver calendario",
     liveLeaders: "Destacados en vivo",
     topBrand: "Marca destacada",
     upcomingEvent: "Próximo evento",
@@ -524,15 +523,6 @@ export const appEs = {
       blsSource: "Fuente BLS",
       noData: "Los datos de inflación no están disponibles en este momento.",
       seriesFallback: "Serie IPC",
-    },
-    calendarWatch: {
-      eyebrow: "Agenda en seguimiento",
-      title: "Próximos eventos que vale la pena vigilar",
-      description:
-        "Eventos recientes y próximos reunidos en un mismo espacio para que la página principal siga siendo útil incluso cuando los gráficos están tranquilos.",
-      eventBadge: "Próximo evento",
-      fallbackSummary: "Un próximo evento que vale la pena tener en cuenta.",
-      noEventsActivePrefix: "No hay eventos activos en este momento",
     },
   },
   eventsPage: {

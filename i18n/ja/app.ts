@@ -467,7 +467,6 @@ export const appJa = {
     ctaPostDeal: "お得情報を投稿",
     ctaPriceWatch: "価格ウォッチ",
     viewAll: "すべて見る",
-    viewCalendar: "カレンダーを見る",
     liveLeaders: "注目のトップ",
     topBrand: "人気ブランド",
     upcomingEvent: "今後のイベント",
@@ -524,15 +523,6 @@ export const appJa = {
       blsSource: "出典: BLS",
       noData: "現在インフレデータは利用できません。",
       seriesFallback: "CPI系列",
-    },
-    calendarWatch: {
-      eyebrow: "カレンダーウォッチ",
-      title: "チェックしておきたい今後のイベント",
-      description:
-        "直近および今後のイベントをひとまとめに表示し、グラフの動きが少ない時でもホームページから最新予定を把握できます。",
-      eventBadge: "今後のイベント",
-      fallbackSummary: "チェックしておきたい今後のイベントです。",
-      noEventsActivePrefix: "現在開催中のイベントはありません",
     },
   },
   eventsPage: {
