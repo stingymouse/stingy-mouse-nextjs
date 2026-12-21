@@ -138,6 +138,57 @@ const MODULE_LOADERS: Record<
 
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}(?:$|[T\s])/;
 const CHART_TRANSITION_MS = 140;
+const MULTI_YEAR_SPAN_MS = 270 * 24 * 60 * 60 * 1000;
+
+function spansMultipleYears(series: ModernChartLineSeries[]): boolean {
+  let minTime = Infinity;
+  let maxTime = -Infinity;
+
+  for (const entry of series) {
+    for (const pt of entry.data) {
+      const value = pt?.x;
+      if (value === undefined || value === null) {
+        continue;
+      }
+      const timestamp =
+        value instanceof Date ? value.getTime() : new Date(String(value)).getTime();
+      if (Number.isNaN(timestamp)) {
+        continue;
+      }
+      if (timestamp < minTime) {
+        minTime = timestamp;
+      }
+      if (timestamp > maxTime) {
+        maxTime = timestamp;
+      }
+    }
+  }
+
+  return Number.isFinite(minTime) && Number.isFinite(maxTime)
+    ? maxTime - minTime >= MULTI_YEAR_SPAN_MS
+    : false;
+}
+
+function buildMultiYearXTickFormatter() {
+  const formatter = new Intl.DateTimeFormat(undefined, {
+    month: "short",
+    year: "numeric",
+  });
+
+  return (
+    text: string,
+    descriptor?: { datum?: { axis?: string; value?: unknown } },
+  ) => {
+    if (descriptor?.datum?.axis !== "x") {
+      return text;
+    }
+    const value = descriptor.datum.value;
+    if (!(value instanceof Date) || Number.isNaN(value.getTime())) {
+      return text;
+    }
+    return formatter.format(value);
+  };
+}
 
 function isTimeLikeLineSeries(series: ModernChartLineSeries[]): boolean {
   const sampleValues: Array<string | number | Date> = [];
@@ -250,6 +301,7 @@ function buildChartConfigs(option: ModernChartOption): Array<Record<string, unkn
     }
     case "line": {
       const isTime = isTimeLikeLineSeries(option.data);
+      const includeYear = isTime && spansMultipleYears(option.data);
       const maxPoints = getMaxLineSeriesPoints(option.data);
       const shouldHidePoints =
         option.hidePoints !== undefined ? option.hidePoints : maxPoints > 12;
@@ -281,6 +333,7 @@ function buildChartConfigs(option: ModernChartOption): Array<Record<string, unkn
           labels: [
             {
               target: "axis-tick",
+              ...(includeYear ? { formatter: buildMultiYearXTickFormatter() } : {}),
               overflow: isTime
                 ? { strategy: "truncate", maxWidth: 96, enableTooltip: true }
                 : {
