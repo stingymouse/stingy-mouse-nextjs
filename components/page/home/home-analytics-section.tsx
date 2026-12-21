@@ -9,9 +9,7 @@ import {
   PlusOutlined,
   ReadOutlined,
   ShopOutlined,
-  ShoppingOutlined,
   StarOutlined,
-  TagOutlined,
 } from "@ant-design/icons";
 import { useMemo, useState } from "react";
 
@@ -257,33 +255,6 @@ function findBestSavingsDeal(news: EntityRecord[]): {
   return best;
 }
 
-function buildEventDateRange(event: EntityRecord, locale: SupportedLocale) {
-  const formatShortDate = (value: unknown) => {
-    if (typeof value !== "string") {
-      return null;
-    }
-
-    const date = new Date(value);
-    if (Number.isNaN(date.getTime())) {
-      return null;
-    }
-
-    return new Intl.DateTimeFormat(getIntlLocale(locale), {
-      month: "short",
-      day: "numeric",
-    }).format(date);
-  };
-
-  const start = formatShortDate(event.start_time);
-  const end = formatShortDate(event.end_time);
-
-  if (start && end) {
-    return `${start} – ${end}`;
-  }
-
-  return start ?? end;
-}
-
 function MetricCard({
   label,
   value,
@@ -473,135 +444,56 @@ export function HomeAnalyticsSection({
         aside={
           <div className="w-full max-w-sm rounded-[var(--sm-radius-lg)] border border-[var(--sm-border)] bg-[var(--sm-surface)] p-4 shadow-xs">
             <div className="flex items-center justify-between border-b border-[var(--sm-border-subtle)] pb-2.5">
-              <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--sm-link)]">
-                {messages.liveLeaders}
-              </p>
+              <div>
+                <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--sm-link)]">
+                  {messages.liveLeaders}
+                </p>
+                <p className="mt-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--sm-text-muted)]">
+                  {messages.topItems}
+                </p>
+              </div>
               <span className="inline-flex h-2 w-2 rounded-full bg-[var(--sm-brand-500)]" />
             </div>
-            <div className="mt-3 divide-y divide-[var(--sm-border-subtle)]">
-              <div className="flex items-center gap-3 py-2.5 first:pt-0">
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--sm-radius-md)] bg-[var(--sm-surface-tint)] text-[var(--sm-link)]">
-                  <TagOutlined aria-hidden="true" className="text-xs" />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--sm-text-muted)]">
-                    {messages.topBrand}
-                  </p>
-                  {topBrand ? (
-                    <Link
-                      href={`/brand-detail/${resolveEntityId(topBrand)}`}
-                      className="block truncate text-sm font-semibold text-[var(--sm-text)] transition hover:text-[var(--sm-link)]"
+            {topItems.length > 0 ? (
+              <ol className="mt-3 divide-y divide-[var(--sm-border-subtle)]">
+                {topItems.map((item, index) => {
+                  const id = resolveEntityId(item, `item-${index + 1}`);
+                  const title = resolveEntityTitle(
+                    item,
+                    `${messages.topItems} ${index + 1}`,
+                  );
+                  const views = resolveEntityCount(item);
+                  return (
+                    <li
+                      key={id}
+                      className="flex items-center gap-3 py-2.5 first:pt-0 last:pb-0"
                     >
-                      {resolveEntityTitle(topBrand, messages.topBrand)}
-                    </Link>
-                  ) : (
-                    <p className="truncate text-xs text-[var(--sm-text-muted)]">
-                      {messages.noBrandActivity}
-                    </p>
-                  )}
-                </div>
-              </div>
-
-              <div className="flex items-center gap-3 py-2.5">
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--sm-radius-md)] bg-[var(--sm-surface-tint)] text-[var(--sm-link)]">
-                  <ShopOutlined aria-hidden="true" className="text-xs" />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--sm-text-muted)]">
-                    {messages.topStore}
-                  </p>
-                  {topSite ? (
-                    <Link
-                      href={`/site-detail/${resolveEntityId(topSite)}`}
-                      className="block truncate text-sm font-semibold text-[var(--sm-text)] transition hover:text-[var(--sm-link)]"
-                    >
-                      {resolveEntityTitle(topSite, messages.topStore)}
-                    </Link>
-                  ) : (
-                    <p className="truncate text-xs text-[var(--sm-text-muted)]">
-                      {messages.noSiteActivity}
-                    </p>
-                  )}
-                </div>
-              </div>
-
-              <div className="flex items-center gap-3 py-2.5">
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--sm-radius-md)] bg-[var(--sm-surface-tint)] text-[var(--sm-link)]">
-                  <CalendarOutlined aria-hidden="true" className="text-xs" />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--sm-text-muted)]">
-                    {messages.upcomingEvent}
-                  </p>
-                  {featuredEvent ? (
-                    <Link
-                      href="/event-list"
-                      className="block truncate text-sm font-semibold text-[var(--sm-text)] transition hover:text-[var(--sm-link)]"
-                    >
-                      {resolveEntityTitle(featuredEvent, messages.upcomingEvent)}
-                    </Link>
-                  ) : (
-                    <p className="truncate text-xs text-[var(--sm-text-muted)]">
-                      {messages.noEventScheduled}
-                    </p>
-                  )}
-                  {featuredEvent && buildEventDateRange(featuredEvent, locale) ? (
-                    <p className="mt-0.5 text-[11px] font-semibold text-[var(--sm-link)]">
-                      {buildEventDateRange(featuredEvent, locale)}
-                    </p>
-                  ) : null}
-                </div>
-              </div>
-
-              <div className="flex items-start gap-3 py-2.5 last:pb-0">
-                <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--sm-radius-md)] bg-[var(--sm-surface-tint)] text-[var(--sm-link)]">
-                  <ShoppingOutlined aria-hidden="true" className="text-xs" />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--sm-text-muted)]">
-                    {messages.topItems}
-                  </p>
-                  {topItems.length > 0 ? (
-                    <ol className="mt-1.5 space-y-1.5">
-                      {topItems.map((item, index) => {
-                        const id = resolveEntityId(item, `item-${index + 1}`);
-                        const title = resolveEntityTitle(
-                          item,
-                          `${messages.topItems} ${index + 1}`,
-                        );
-                        const views = resolveEntityCount(item);
-                        return (
-                          <li
-                            key={id}
-                            className="flex items-center justify-between gap-2"
-                          >
-                            <Link
-                              href={`/item-detail/${encodeURIComponent(id)}`}
-                              title={title}
-                              className="group flex min-w-0 flex-1 items-center gap-2 text-xs font-semibold text-[var(--sm-text)] transition hover:text-[var(--sm-link)]"
-                            >
-                              <span className="sm-numeral inline-flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded-[var(--sm-radius-sm)] bg-[var(--sm-surface-subtle)] text-[10px] font-bold text-[var(--sm-link)]">
-                                {index + 1}
-                              </span>
-                              <span className="truncate">{title}</span>
-                            </Link>
-                            {views !== null && views > 0 ? (
-                              <span className="sm-numeral shrink-0 text-[11px] font-semibold text-[var(--sm-text-muted)]">
-                                {views.toLocaleString()}
-                              </span>
-                            ) : null}
-                          </li>
-                        );
-                      })}
-                    </ol>
-                  ) : (
-                    <p className="mt-0.5 truncate text-xs text-[var(--sm-text-muted)]">
-                      {messages.noItemActivity}
-                    </p>
-                  )}
-                </div>
-              </div>
-            </div>
+                      <span className="sm-numeral flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--sm-radius-md)] bg-[var(--sm-surface-tint)] text-xs font-bold text-[var(--sm-link)]">
+                        #{index + 1}
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <Link
+                          href={`/item-detail/${encodeURIComponent(id)}`}
+                          title={title}
+                          className="block truncate text-sm font-semibold text-[var(--sm-text)] transition hover:text-[var(--sm-link)]"
+                        >
+                          {title}
+                        </Link>
+                        {views !== null && views > 0 ? (
+                          <p className="sm-numeral mt-0.5 text-[11px] font-medium text-[var(--sm-text-muted)]">
+                            {views.toLocaleString()} {messages.metrics.views}
+                          </p>
+                        ) : null}
+                      </div>
+                    </li>
+                  );
+                })}
+              </ol>
+            ) : (
+              <p className="mt-3 text-xs text-[var(--sm-text-muted)]">
+                {messages.noItemActivity}
+              </p>
+            )}
           </div>
         }
       />
