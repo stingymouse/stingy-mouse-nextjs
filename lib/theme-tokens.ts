@@ -5,37 +5,60 @@ export type ThemePreference = "light" | "dark" | "system";
 export type ResolvedTheme = "light" | "dark";
 
 /**
- * 20-color StingyMouse palette anchored in the signature brand teal-green (#00b3b3):
- * - 11-step brand green-teal tonal ramp (brand50 .. brand950)
- * - 5 harmonized porcelain-teal & obsidian-pine neutrals (neutral50 .. neutral900)
- * - 4 harmonized semantic & visualization accents (emerald, ocean, amber, coral)
+ * 20-color StingyMouse Light-Green & Seafoam-Mint Palette:
+ * Anchored directly in the bespoke StingyMouse icon greens (#5ebcba vote /
+ * #4daeaf score icons) and legacy seafoam-mint identity, expanded into:
+ * - 12-step luminous light-green & seafoam-mint tonal ramp (brand50 .. brand900)
+ * - 4 mint-tinted architectural neutrals (neutral50 .. neutral900)
+ * - 4 botanical semantic & visualization accents (emerald, ocean, amber, coral)
  */
 export const STINGYMOUSE_PALETTE = {
-  // Brand tonal ramp (anchored in #00b3b3)
-  brand50: "#f0fdfa",
-  brand100: "#ccf6f3",
-  brand200: "#99ebe6",
-  brand300: "#5cd9d4",
-  brand400: "#2dd4bf",
-  brand500: "#00b3b3",
-  brand600: "#006e72",
-  brand700: "#04595d",
-  brand800: "#0b4f54",
-  brand900: "#0b3b40",
-  brand950: "#052326",
+  // 12-step luminous light-green & seafoam-mint tonal ramp
+  brand50: "#f2fcf8",
+  brand100: "#dcf7ec",
+  brand150: "#c0f0de",
+  brand200: "#98e4ca",
+  brand300: "#6cd6b6",
+  brand400: "#5ebcba", // StingyMouse vote icon seafoam green
+  brand450: "#4daeaf", // StingyMouse 15-icon score mint green
+  brand500: "#28b596", // Core vibrant mint-jade brand green
+  brand600: "#15947a", // Rich meadow jade
+  brand700: "#0e7562", // WCAG AA (>= 5.5:1 on white) primary & link green
+  brand800: "#0b5b4d", // WCAG AAA (>= 8.1:1 on white) forest jade
+  brand900: "#083e35", // Deep pine anchor
 
-  // Harmonized cool-teal neutrals
-  neutral50: "#f6fafa",
-  neutral100: "#ebf3f3",
-  neutral200: "#d5e4e5",
-  neutral500: "#4b656b",
-  neutral900: "#0b1e22",
+  // 4 mint-harmonized architectural neutrals
+  neutral50: "#f5fcf9",
+  neutral200: "#c8e4da",
+  neutral500: "#42635b",
+  neutral900: "#0b231e",
 
-  // Harmonized semantic & chart accents (WCAG AA >= 5.0:1 on white)
-  accentEmerald: "#047857",
-  accentOcean: "#0369a1",
-  accentAmber: "#b45309",
-  accentCoral: "#b91c1c",
+  // 4 botanical semantic & visualization accents (WCAG AA >= 4.9:1 on white)
+  accentEmerald: "#217a3c",
+  accentOcean: "#0b7285",
+  accentAmber: "#a85d00",
+  accentCoral: "#be2424",
+} as const;
+
+export const STINGYMOUSE_GRADIENTS = {
+  headerLight:
+    "linear-gradient(108deg, #0b5e4f 0%, #107865 50%, #158474 100%)",
+  headerDark:
+    "linear-gradient(108deg, #072620 0%, #0b3a31 52%, #0e473d 100%)",
+  primaryLight:
+    "linear-gradient(135deg, #0c6957 0%, #107a66 54%, #148573 100%)",
+  primaryDark:
+    "linear-gradient(135deg, #6cd6b6 0%, #5ebcba 54%, #4daeaf 100%)",
+  heroLight:
+    "linear-gradient(135deg, #ffffff 0%, #eafaf3 52%, #dcf7ec 100%)",
+  heroDark:
+    "linear-gradient(135deg, #0e2c26 0%, #091e1a 56%, #0f322c 100%)",
+  footerLight:
+    "linear-gradient(125deg, #083e35 0%, #0d5e50 50%, #137667 100%)",
+  footerDark:
+    "linear-gradient(125deg, #051c18 0%, #092d26 52%, #0c3b33 100%)",
+  shimmer:
+    "linear-gradient(90deg, #98e4ca 0%, #6cd6b6 32%, #4daeaf 68%, #28b596 100%)",
 } as const;
 
 export const STINGYMOUSE_RADIUS = {
@@ -48,13 +71,13 @@ export const STINGYMOUSE_RADIUS = {
 
 export const CHART_COLOR_SEQUENCE = [
   STINGYMOUSE_PALETTE.brand500,
+  STINGYMOUSE_PALETTE.brand450,
   STINGYMOUSE_PALETTE.accentEmerald,
   STINGYMOUSE_PALETTE.accentOcean,
   STINGYMOUSE_PALETTE.accentAmber,
   STINGYMOUSE_PALETTE.brand700,
   STINGYMOUSE_PALETTE.accentCoral,
-  STINGYMOUSE_PALETTE.brand400,
-  STINGYMOUSE_PALETTE.brand800,
+  STINGYMOUSE_PALETTE.brand300,
 ] as const;
 
 export function normalizeThemePreference(

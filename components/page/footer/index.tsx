@@ -19,10 +19,15 @@ export default function GlobalFooter() {
     <footer
       style={{
         background: "var(--sm-footer-bg)",
-        borderTopColor: "rgba(92, 217, 212, 0.16)",
+        borderTopColor: "rgba(152, 228, 202, 0.24)",
       }}
-      className="relative mt-16 border-t text-[#eefaf9]"
+      className="relative mt-16 border-t text-[#f2fcf8]"
     >
+      <div
+        aria-hidden="true"
+        style={{ background: "var(--sm-header-shimmer)" }}
+        className="h-[3px] w-full opacity-90"
+      />
       <div className="mx-auto max-w-7xl px-5 py-12 sm:px-6 lg:px-8">
         <div className="grid gap-10 lg:grid-cols-[1.35fr_repeat(4,minmax(0,1fr))]">
           <div className="space-y-4">
@@ -31,7 +36,7 @@ export default function GlobalFooter() {
               data-nav-link="true"
               className="inline-flex items-center gap-2.5 text-white no-underline"
             >
-              <span className="flex h-9 w-9 items-center justify-center rounded-[var(--sm-radius-md)] border border-white/15 bg-white/95">
+              <span className="flex h-9 w-9 items-center justify-center rounded-[var(--sm-radius-md)] border border-white/25 bg-white/95 shadow-xs">
                 <Image
                   src="/assets/theme-mouse/logo.svg"
                   alt=""
@@ -42,17 +47,17 @@ export default function GlobalFooter() {
                 />
               </span>
               <span className="text-base font-extrabold tracking-tight text-white">
-                Stingy<span className="text-[#5cd9d4]">Mouse</span>
+                Stingy<span className="text-[var(--sm-brand-150)]">Mouse</span>
               </span>
             </Link>
-            <p className="max-w-xs text-sm leading-6 text-[#b2d4d6]">
+            <p className="max-w-xs text-sm leading-6 text-[#d4f7ea]">
               {homeMessages.subtitle}
             </p>
           </div>
 
           {footerSections.map((section) => (
             <section key={section.title}>
-              <h2 className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#7adcd8]">
+              <h2 className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#dcf7ec]">
                 {section.title}
               </h2>
               <ul className="mt-4 flex flex-col gap-2.5 text-sm">
@@ -61,7 +66,7 @@ export default function GlobalFooter() {
                     <Link
                       href={link.href}
                       data-nav-link="true"
-                      className="inline-block text-[#d8f1f0] transition-colors hover:text-white hover:underline"
+                      className="inline-block text-[#e6faf3] transition-colors hover:text-white hover:underline"
                     >
                       {link.label}
                     </Link>
@@ -72,9 +77,9 @@ export default function GlobalFooter() {
           ))}
         </div>
 
-        <div className="mt-10 flex flex-col gap-5 border-t border-white/12 pt-7 lg:flex-row lg:items-center lg:justify-between">
+        <div className="mt-10 flex flex-col gap-5 border-t border-white/15 pt-7 lg:flex-row lg:items-center lg:justify-between">
           <AppVersionIndicator />
-          <p className="text-xs text-[#9ec7c9]">
+          <p className="text-xs text-[#d4f7ea]">
             {messages.footer.copyright}
           </p>
         </div>

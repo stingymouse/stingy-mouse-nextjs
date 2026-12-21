@@ -523,7 +523,7 @@ export function PriceNotificationPanel({
               type="primary"
               loading={saving}
               onClick={() => void handleSaveNotification()}
-              className="!rounded-full !bg-[#007c83] !px-5 !font-medium !shadow-none hover:!bg-[#0a6a71]"
+              className="sm-btn-primary !rounded-full !px-5 !font-medium !shadow-none"
             >
               {messages.save}
             </Button>

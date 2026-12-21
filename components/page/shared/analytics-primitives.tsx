@@ -19,11 +19,11 @@ const ACCENT_DOT_STYLES: Record<AnalyticsAccent, string> = {
 };
 
 const ACCENT_BAR_STYLES: Record<AnalyticsAccent, string> = {
-  brand: "from-[var(--sm-brand-500)]/60 to-transparent",
-  emerald: "from-[var(--sm-accent-emerald)]/60 to-transparent",
-  ocean: "from-[var(--sm-accent-ocean)]/60 to-transparent",
-  amber: "from-[var(--sm-accent-amber)]/60 to-transparent",
-  coral: "from-[var(--sm-accent-coral)]/60 to-transparent",
+  brand: "from-[var(--sm-brand-300)] via-[var(--sm-brand-500)] to-transparent",
+  emerald: "from-[var(--sm-accent-emerald)]/70 to-transparent",
+  ocean: "from-[var(--sm-accent-ocean)]/70 to-transparent",
+  amber: "from-[var(--sm-accent-amber)]/70 to-transparent",
+  coral: "from-[var(--sm-accent-coral)]/70 to-transparent",
 };
 
 export function formatAnalyticsUsd(value: number) {
@@ -132,7 +132,7 @@ export function AnalyticsKpiCard({
   accent = "brand",
 }: AnalyticsKpiCardProps) {
   return (
-    <div className="relative overflow-hidden rounded-[var(--sm-radius-lg)] border border-[var(--sm-border)] bg-[var(--sm-surface)] px-4 py-4 shadow-xs">
+    <div className="sm-card relative overflow-hidden px-4 py-4">
       <div
         aria-hidden="true"
         className={`pointer-events-none absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r ${ACCENT_BAR_STYLES[accent]}`}
@@ -185,7 +185,10 @@ export function AnalyticsChartCard({
       ].join(" ")}
     >
       {hasHeader ? (
-        <div className="flex flex-col gap-3 border-b border-[var(--sm-border-subtle)] bg-[var(--sm-surface-subtle)]/65 px-5 py-4 lg:flex-row lg:flex-wrap lg:items-center lg:justify-between">
+        <div
+          style={{ background: "var(--sm-card-header-gradient)" }}
+          className="flex flex-col gap-3 border-b border-[var(--sm-border-subtle)] px-5 py-4 lg:flex-row lg:flex-wrap lg:items-center lg:justify-between"
+        >
           <div className="min-w-0">
             {eyebrow ? (
               <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--sm-link)]">

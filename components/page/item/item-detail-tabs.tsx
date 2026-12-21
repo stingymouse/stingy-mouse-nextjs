@@ -104,8 +104,8 @@ export function ItemDetailTabs({
         "[&_.ant-tabs-tab]:px-0 [&_.ant-tabs-tab]:pb-4 [&_.ant-tabs-tab]:pt-0",
         "[&_.ant-tabs-tab]:text-base [&_.ant-tabs-tab]:font-medium [&_.ant-tabs-tab]:text-[#4a6d73]",
         "[&_.ant-tabs-tab+.ant-tabs-tab]:ml-6",
-        "[&_.ant-tabs-tab-active_.ant-tabs-tab-btn]:text-[#00a3a8]",
-        "[&_.ant-tabs-ink-bar]:bg-[#00a3a8]",
+        "[&_.ant-tabs-tab-active_.ant-tabs-tab-btn]:text-[var(--sm-link)]",
+        "[&_.ant-tabs-ink-bar]:bg-[var(--sm-brand-500)]",
       ].join(" ")}
     />
   );

@@ -42,7 +42,7 @@ function getVariantClasses(type: ButtonProps["type"], danger?: boolean) {
 
   switch (type) {
     case "primary":
-      return "border border-[var(--sm-primary)] bg-[var(--sm-primary)] text-[var(--sm-primary-contrast)] shadow-xs hover:border-[var(--sm-primary-hover)] hover:bg-[var(--sm-primary-hover)]";
+      return "sm-btn-primary";
     case "text":
       return "border border-transparent bg-transparent text-[var(--sm-text-secondary)] hover:bg-[var(--sm-surface-subtle)] hover:text-[var(--sm-text)]";
     case "link":

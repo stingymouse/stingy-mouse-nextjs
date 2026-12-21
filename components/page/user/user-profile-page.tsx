@@ -111,7 +111,7 @@ export function UserProfilePage({ userId, user }: UserProfilePageProps) {
       <div className="grid gap-6 xl:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
         <div className="rounded-[1.5rem] border border-[#d9eeee] bg-white p-6 shadow-[0_20px_50px_rgba(15,23,42,0.07)]">
           <div className="flex items-center gap-5">
-            <div className="flex h-32 w-32 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#edf9f8] text-4xl font-semibold text-[#007c83]">
+            <div className="flex h-32 w-32 shrink-0 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-[var(--sm-brand-100)] to-[var(--sm-brand-200)] text-4xl font-semibold text-[var(--sm-link)]">
               <EntityImage
                 src={icon}
                 alt={name}
