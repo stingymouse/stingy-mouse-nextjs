@@ -144,6 +144,12 @@ export const commonEn = {
       icon: "/assets/theme-mouse/nav/event.svg",
       matchers: ["/event-list"],
     },
+    {
+      name: "Programs",
+      href: "/programs",
+      icon: "/assets/theme-mouse/nav/program.svg",
+      matchers: ["/programs"],
+    },
   ],
   settings: {
     reviewerCommentPlaceholder: "Add reviewer comment",

@@ -144,6 +144,12 @@ export const commonZhHant = {
       icon: "/assets/theme-mouse/nav/event.svg",
       matchers: ["/event-list"],
     },
+    {
+      name: "優惠方案",
+      href: "/programs",
+      icon: "/assets/theme-mouse/nav/program.svg",
+      matchers: ["/programs"],
+    },
   ],
   settings: {
     reviewerCommentPlaceholder: "新增審核人備註",
