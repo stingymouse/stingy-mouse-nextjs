@@ -28,7 +28,26 @@ describe("ModernChartSurface", () => {
     expect(screen.getByText("Nothing here yet.")).toBeInTheDocument();
   });
 
-  it("mounts the matching web component and assigns its config", async () => {
+  it("shows a loading overlay while mounting and clears it after settling", async () => {
+    render(
+      <ModernChartSurface
+        option={{
+          chart: "pie",
+          data: [{ id: "a", value: 10 }],
+        }}
+      />,
+    );
+
+    expect(screen.getByTestId("modern-chart-loading")).toBeInTheDocument();
+
+    await waitFor(() => {
+      expect(
+        screen.queryByTestId("modern-chart-loading"),
+      ).not.toBeInTheDocument();
+    });
+  });
+
+  it("mounts the matching bar web component with axis-scoped overflow and no data labels", async () => {
     render(
       <ModernChartSurface
         option={{
@@ -53,7 +72,13 @@ describe("ModernChartSurface", () => {
       layout: "horizontal",
       data: [{ label: "Brand A", views: 12 }],
       xScale: { type: "linear", tickCount: 5 },
-      labelOverflow: { strategy: "truncate", maxWidth: 110, enableTooltip: true },
+      enableLabels: false,
+      labels: [
+        {
+          target: "axis",
+          overflow: { strategy: "truncate", maxWidth: 110, enableTooltip: true },
+        },
+      ],
       themeMode: "light",
     });
   });
@@ -109,13 +134,17 @@ describe("ModernChartSurface", () => {
     });
   });
 
-  it("mounts line and radar web components with their configs", async () => {
+  it("mounts line and radar web components with axis-scoped overflow, hidden points, and markers", async () => {
     const { unmount: unmountLine } = render(
       <ModernChartSurface
         option={{
           chart: "line",
           enableArea: true,
+          hidePoints: true,
           yTitle: "CPI",
+          yMin: 2.5,
+          yMax: 4.0,
+          markers: [{ id: "high", type: "point", x: "2026-02-01", y: 3.4, label: "3.4%" }],
           data: [
             {
               id: "CPI",
@@ -136,10 +165,12 @@ describe("ModernChartSurface", () => {
     const [lineConfig] = readChartConfigs("mc-line-chart");
     expect(lineConfig).toMatchObject({
       enableArea: true,
+      enablePointLabels: false,
+      pointSize: 0,
+      layers: ["grid", "axes", "areas", "lines", "markers", "slices", "legends"],
       yTitle: "CPI",
-      enablePoints: true,
       xScale: { type: "time", tickCount: 5 },
-      yScale: { type: "linear", tickCount: 5 },
+      yScale: { type: "linear", tickCount: 5, min: 2.5, max: 4.0, nice: false },
       legend: { enabled: false, position: "bottom", wrap: true },
     });
     unmountLine();
@@ -246,7 +277,7 @@ describe("ModernChartSurface", () => {
     expect(config).toMatchObject({ themeMode: "dark" });
   });
 
-  it("rebuilds charts with the new theme mode when the theme changes", async () => {
+  it("configures pie charts with link labels, skip angle for small slices, and no legend by default", async () => {
     function ThemeToggleWrapper() {
       const { setTheme } = useTheme();
       return (
@@ -272,10 +303,10 @@ describe("ModernChartSurface", () => {
     });
     expect(readChartConfigs("mc-pie-chart")[0]).toMatchObject({
       themeMode: "light",
-      enableArcLinkLabels: false,
-      enableArcLabels: true,
-      minArcAngleForLabel: 32,
-      legend: { enabled: true, position: "bottom", wrap: true },
+      enableArcLinkLabels: true,
+      enableArcLabels: false,
+      arcLinkLabelsSkipAngle: 24,
+      legend: { enabled: false },
     });
 
     fireEvent.click(screen.getByRole("button", { name: "Go Dark" }));
@@ -287,7 +318,7 @@ describe("ModernChartSurface", () => {
     });
   });
 
-  it("hides dense line points and rotates categorical line labels to prevent overlap", async () => {
+  it("hides dense line points automatically and rotates categorical axis labels without enabling point labels", async () => {
     const densePoints = Array.from({ length: 24 }, (_, idx) => ({
       x: `2026-01-${String(idx + 1).padStart(2, "0")}`,
       y: idx + 1,
@@ -309,7 +340,8 @@ describe("ModernChartSurface", () => {
       expect(document.getElementsByTagName("mc-line-chart")).toHaveLength(1);
     });
     expect(readChartConfigs("mc-line-chart")[0]).toMatchObject({
-      enablePoints: false,
+      enablePointLabels: false,
+      pointSize: 0,
       xScale: { type: "time", tickCount: 5 },
       legend: { enabled: true, position: "bottom", wrap: true },
     });
@@ -336,9 +368,15 @@ describe("ModernChartSurface", () => {
       expect(document.getElementsByTagName("mc-line-chart")).toHaveLength(1);
     });
     expect(readChartConfigs("mc-line-chart")[0]).toMatchObject({
-      enablePoints: true,
+      enablePointLabels: false,
+      pointSize: 6,
       xScale: { type: "point", tickCount: 5 },
-      labelOverflow: { strategy: "both", maxRotation: -35, enableTooltip: true },
+      labels: [
+        {
+          target: "axis",
+          overflow: { strategy: "both", maxRotation: -35, enableTooltip: true },
+        },
+      ],
     });
   });
 });

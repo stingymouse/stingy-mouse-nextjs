@@ -236,8 +236,33 @@ describe("HomeMacroDashboard", () => {
     ).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "CPI Trends" }));
 
-    // Toggle FX currency view via filter and currency row in Card 3
+    // Verify initial charts: Inflation line (hidePoints + High/Low markers), Staple line, and FX 90d Change bar chart
+    const initialLineCharts = capturedCharts.filter(
+      (entry) => entry.option?.chart === "line",
+    );
+    expect(initialLineCharts.length).toBeGreaterThanOrEqual(2);
+    for (const chart of initialLineCharts) {
+      expect(chart.option?.hidePoints).toBe(true);
+      expect(Array.isArray(chart.option?.markers)).toBe(true);
+    }
+    expect(
+      capturedCharts.some(
+        (entry) =>
+          entry.option?.chart === "bar" && entry.option?.indexBy === "currency",
+      ),
+    ).toBe(true);
+
+    // Toggle FX currency view via filter (switches from 90d Change bar -> tight-scaled EUR line) and back
     fireEvent.click(screen.getByRole("button", { name: "EUR" }));
+    const fxLine = capturedCharts.find(
+      (entry) =>
+        entry.option?.chart === "line" &&
+        entry.option?.yTitle === "USD / EUR",
+    );
+    expect(fxLine?.option?.hidePoints).toBe(true);
+    expect(typeof fxLine?.option?.yMin).toBe("number");
+    expect((fxLine?.option?.yMin as number) > 0.85).toBe(true);
+    expect((fxLine?.option?.yMax as number) < 1).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: /USD\/EUR/i }));
 
     // Switch Everyday Price Basket staple to Electricity (3 decimal kWh formatting) in Card 2

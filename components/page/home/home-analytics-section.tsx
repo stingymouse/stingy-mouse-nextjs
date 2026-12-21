@@ -13,7 +13,7 @@ import {
   StarOutlined,
   TagOutlined,
 } from "@ant-design/icons";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 
 import {
   ModernChartSurface,
@@ -211,7 +211,7 @@ function buildPopularPieOption(
   items: EntityRecord[],
   fallbackItem: string,
 ): ModernChartOption | null {
-  // Keep the donut crisp and legible (top 7 entities + wrapped bottom legend)
+  // Keep link labels crisp and skip smaller slices (< 24°) so labels never overlap
   const ranked = sortByCount(items).slice(0, 7);
 
   if (!ranked.length) {
@@ -221,8 +221,10 @@ function buildPopularPieOption(
   return {
     chart: "pie",
     innerRadius: 0.56,
-    enableArcLinkLabels: false,
-    enableArcLabels: true,
+    enableArcLinkLabels: true,
+    enableArcLabels: false,
+    arcLinkLabelsSkipAngle: 24,
+    enableLegend: false,
     data: ranked.map((item, index) => ({
       id: resolveEntityId(item, `popular-item-${index}`),
       label: buildCompactPieLabel(resolveEntityTitle(item, fallbackItem)),
@@ -392,8 +394,14 @@ export function HomeAnalyticsSection({
   const headlineCpi =
     macro?.cpiSeries.find((entry) => entry.id === "CUUR0000SA0") ?? null;
 
-  const siteOption = buildPopularPieOption(data.sites, messages.topStore);
-  const brandOption = buildPopularPieOption(data.brands, messages.topBrand);
+  const siteOption = useMemo(
+    () => buildPopularPieOption(data.sites, messages.topStore),
+    [data.sites, messages.topStore],
+  );
+  const brandOption = useMemo(
+    () => buildPopularPieOption(data.brands, messages.topBrand),
+    [data.brands, messages.topBrand],
+  );
   const activeTrafficList = entityTab === "brands" ? rankedBrands : rankedSites;
 
   let secondKpi: {

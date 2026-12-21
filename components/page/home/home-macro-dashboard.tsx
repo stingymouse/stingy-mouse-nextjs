@@ -1,7 +1,7 @@
 "use client";
 
 import { Switch } from "antd";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 
 import {
   ModernChartSurface,
@@ -20,6 +20,7 @@ import {
   computeYoYSeries,
 } from "@/lib/macro-data";
 import type { EntityRecord } from "@/lib/stingy-mouse-api";
+import { CHART_COLOR_SEQUENCE, STINGYMOUSE_PALETTE } from "@/lib/theme-tokens";
 
 type MacroCopy = {
   eyebrow: string;
@@ -43,14 +44,7 @@ type CpiPreset = "core" | "shopping" | "autoHealth";
 type LaborTab = "wages" | "unemployment";
 type FxFilter = "all" | FxCurrencyCode;
 
-const LINE_PALETTE = [
-  "#00b3b3",
-  "#38bdf8",
-  "#f59e0b",
-  "#10b981",
-  "#f87171",
-  "#a78bfa",
-];
+const LINE_PALETTE = CHART_COLOR_SEQUENCE;
 
 function formatDeltaPercent(value: number | null): string {
   if (value === null || !Number.isFinite(value)) {
@@ -58,6 +52,11 @@ function formatDeltaPercent(value: number | null): string {
   }
   const sign = value > 0 ? "+" : "";
   return `${sign}${value.toFixed(2)}%`;
+}
+
+function formatCompactPercent(value: number): string {
+  const sign = value > 0 ? "+" : "";
+  return `${sign}${value.toFixed(1)}%`;
 }
 
 function formatStaplePrice(value: number | null, unit?: string): string {
@@ -70,6 +69,91 @@ function formatStaplePrice(value: number | null, unit?: string): string {
 
 function formatFxRate(rate: number, code: FxCurrencyCode): string {
   return code === "JPY" ? rate.toFixed(2) : rate.toFixed(3);
+}
+
+export function computeTightYBounds(
+  series: ModernChartLineSeries[],
+  padRatio = 0.18,
+): { yMin?: number; yMax?: number } {
+  let minVal = Number.POSITIVE_INFINITY;
+  let maxVal = Number.NEGATIVE_INFINITY;
+
+  for (const entry of series) {
+    for (const pt of entry.data) {
+      if (Number.isFinite(pt.y)) {
+        if (pt.y < minVal) minVal = pt.y;
+        if (pt.y > maxVal) maxVal = pt.y;
+      }
+    }
+  }
+
+  if (!Number.isFinite(minVal) || !Number.isFinite(maxVal)) {
+    return {};
+  }
+
+  const span = maxVal - minVal;
+  const pad =
+    span > 0
+      ? span * padRatio
+      : Math.max(Math.abs(maxVal) * 0.05, 0.5);
+
+  return {
+    yMin: Number((minVal - pad).toFixed(4)),
+    yMax: Number((maxVal + pad).toFixed(4)),
+  };
+}
+
+export function buildSeriesMinMaxMarkers(
+  series: ModernChartLineSeries[],
+  formatValue: (value: number) => string,
+): Array<Record<string, unknown>> {
+  const markers: Array<Record<string, unknown>> = [];
+
+  for (const entry of series) {
+    if (entry.data.length < 2) {
+      continue;
+    }
+
+    let maxPt = entry.data[0];
+    let minPt = entry.data[0];
+    for (const pt of entry.data) {
+      if (pt.y > maxPt.y) maxPt = pt;
+      if (pt.y < minPt.y) minPt = pt;
+    }
+
+    const fill = entry.color ?? STINGYMOUSE_PALETTE.brand500;
+    markers.push({
+      id: `${entry.id}-high`,
+      type: "point",
+      x: maxPt.x,
+      y: maxPt.y,
+      symbol: "circle",
+      size: 8,
+      fill,
+      stroke: "#ffffff",
+      strokeWidth: 2,
+      label: formatValue(maxPt.y),
+      labelPadding: 6,
+    });
+
+    if (minPt.x !== maxPt.x || minPt.y !== maxPt.y) {
+      markers.push({
+        id: `${entry.id}-low`,
+        type: "point",
+        x: minPt.x,
+        y: minPt.y,
+        symbol: "circle",
+        size: 8,
+        fill,
+        stroke: "#ffffff",
+        strokeWidth: 2,
+        label: formatValue(minPt.y),
+        labelOffsetY: 22,
+      });
+    }
+  }
+
+  return markers;
 }
 
 export function buildBackendInflationOption(
@@ -157,13 +241,20 @@ export function buildBackendInflationOption(
     return null;
   }
 
+  const chartSeries: ModernChartLineSeries[] = lines.map((line, index) => ({
+    id: line.name,
+    color: LINE_PALETTE[index % LINE_PALETTE.length],
+    data: line.values.map(([date, value]) => ({ x: date, y: value })),
+  }));
+
   return {
     chart: "line",
-    data: lines.map((line, index) => ({
-      id: line.name,
-      color: LINE_PALETTE[index % LINE_PALETTE.length],
-      data: line.values.map(([date, value]) => ({ x: date, y: value })),
-    })),
+    hidePoints: true,
+    data: chartSeries,
+    markers: buildSeriesMinMaxMarkers(chartSeries, (val) =>
+      percentMode ? formatCompactPercent(val) : val.toFixed(1),
+    ),
+    ...computeTightYBounds(chartSeries, 0.2),
     ...(percentMode ? { yTitle: "%" } : {}),
   };
 }
@@ -196,7 +287,12 @@ function buildBlsCpiLineOption(
 
   return {
     chart: "line",
+    hidePoints: true,
     data: lines,
+    markers: buildSeriesMinMaxMarkers(lines, (val) =>
+      percentMode ? formatCompactPercent(val) : val.toFixed(1),
+    ),
+    ...computeTightYBounds(lines, 0.22),
     yTitle: percentMode ? "YoY %" : "CPI Index",
   };
 }
@@ -237,20 +333,25 @@ function buildLaborChartOption(
       return null;
     }
 
+    const series: ModernChartLineSeries[] = [
+      {
+        id: "Unemployment Rate",
+        color: STINGYMOUSE_PALETTE.brand500,
+        data: unemploymentSeries.points.map((pt) => ({
+          x: pt.date,
+          y: pt.value,
+        })),
+      },
+    ];
+
     return {
       chart: "line",
       enableArea: true,
+      hidePoints: true,
       yTitle: "Rate %",
-      data: [
-        {
-          id: "Unemployment Rate",
-          color: "#38bdf8",
-          data: unemploymentSeries.points.map((pt) => ({
-            x: pt.date,
-            y: pt.value,
-          })),
-        },
-      ],
+      data: series,
+      markers: buildSeriesMinMaxMarkers(series, (val) => `${val.toFixed(1)}%`),
+      ...computeTightYBounds(series, 0.25),
     };
   }
 
@@ -260,7 +361,7 @@ function buildLaborChartOption(
     if (wageYoY.length) {
       series.push({
         id: "Hourly Wage YoY %",
-        color: "#10b981",
+        color: STINGYMOUSE_PALETTE.brand500,
         data: wageYoY.map((pt) => ({ x: pt.date, y: pt.value })),
       });
     }
@@ -270,7 +371,7 @@ function buildLaborChartOption(
     if (cpiYoY.length) {
       series.push({
         id: "Headline CPI YoY %",
-        color: "#f59e0b",
+        color: STINGYMOUSE_PALETTE.accentAmber,
         data: cpiYoY.map((pt) => ({ x: pt.date, y: pt.value })),
       });
     }
@@ -282,12 +383,15 @@ function buildLaborChartOption(
 
   return {
     chart: "line",
+    hidePoints: true,
     yTitle: "YoY %",
     data: series,
+    markers: buildSeriesMinMaxMarkers(series, formatCompactPercent),
+    ...computeTightYBounds(series, 0.22),
   };
 }
 
-function buildFxLineOption(
+function buildFxOption(
   currencies: FxCurrencySummary[],
   filter: FxFilter,
 ): ModernChartOption | null {
@@ -301,28 +405,52 @@ function buildFxLineOption(
       return null;
     }
 
+    const series: ModernChartLineSeries[] = [
+      {
+        id: `1 USD in ${selected.code}`,
+        color: STINGYMOUSE_PALETTE.brand500,
+        data: selected.points.map((pt) => ({ x: pt.date, y: pt.rate })),
+      },
+    ];
+
     return {
       chart: "line",
       enableArea: true,
+      hidePoints: true,
       yTitle: `USD / ${selected.code}`,
-      data: [
-        {
-          id: `1 USD in ${selected.code}`,
-          color: "#00b3b3",
-          data: selected.points.map((pt) => ({ x: pt.date, y: pt.rate })),
-        },
-      ],
+      data: series,
+      // Tight min-to-max scale so real currency swings are clearly visible (not squashed to 0)
+      ...computeTightYBounds(series, 0.2),
+      markers: buildSeriesMinMaxMarkers(
+        series,
+        (val) => `${selected.symbol}${formatFxRate(val, selected.code)}`,
+      ),
     };
   }
 
+  // Horizontal bar chart comparing 90-day USD % change across currencies
+  const rows = currencies
+    .filter((entry) => entry.change90dPercent !== null)
+    .sort(
+      (left, right) =>
+        (right.change90dPercent ?? 0) - (left.change90dPercent ?? 0),
+    )
+    .map((entry) => ({
+      currency: `USD/${entry.code}`,
+      change: entry.change90dPercent ?? 0,
+    }));
+
+  if (!rows.length) {
+    return null;
+  }
+
   return {
-    chart: "line",
-    yTitle: "Indexed (Base 100)",
-    data: currencies.map((currency, index) => ({
-      id: currency.code,
-      color: LINE_PALETTE[index % LINE_PALETTE.length],
-      data: currency.points.map((pt) => ({ x: pt.date, y: pt.indexed })),
-    })),
+    chart: "bar",
+    layout: "horizontal",
+    indexBy: "currency",
+    keys: ["change"],
+    xTitle: "90-Day Change %",
+    data: rows,
   };
 }
 
@@ -333,17 +461,24 @@ function buildStapleTrendOption(
     return null;
   }
 
+  const series: ModernChartLineSeries[] = [
+    {
+      id: staple.label,
+      color: STINGYMOUSE_PALETTE.brand500,
+      data: staple.points.map((pt) => ({ x: pt.date, y: pt.value })),
+    },
+  ];
+
   return {
     chart: "line",
     enableArea: true,
+    hidePoints: true,
     yTitle: "USD",
-    data: [
-      {
-        id: staple.label,
-        color: "#00b3b3",
-        data: staple.points.map((pt) => ({ x: pt.date, y: pt.value })),
-      },
-    ],
+    data: series,
+    ...computeTightYBounds(series, 0.22),
+    markers: buildSeriesMinMaxMarkers(series, (val) =>
+      formatStaplePrice(val, staple.unit),
+    ),
   };
 }
 
@@ -450,11 +585,19 @@ export function HomeMacroDashboard({
   const [selectedStapleId, setSelectedStapleId] =
     useState<string>("APU0000708111");
 
-  const cpiSeries = macro?.cpiSeries ?? [];
-  const stapleSeries = macro?.stapleSeries ?? [];
-  const fxCurrencies = macro?.fxCurrencies ?? [];
-  const headlineCpi =
-    cpiSeries.find((entry) => entry.id === "CUUR0000SA0") ?? null;
+  const cpiSeries = useMemo(() => macro?.cpiSeries ?? [], [macro?.cpiSeries]);
+  const stapleSeries = useMemo(
+    () => macro?.stapleSeries ?? [],
+    [macro?.stapleSeries],
+  );
+  const fxCurrencies = useMemo(
+    () => macro?.fxCurrencies ?? [],
+    [macro?.fxCurrencies],
+  );
+  const headlineCpi = useMemo(
+    () => cpiSeries.find((entry) => entry.id === "CUUR0000SA0") ?? null,
+    [cpiSeries],
+  );
   const wageSeries = macro?.wageSeries ?? null;
   const unemploymentSeries = macro?.unemploymentSeries ?? null;
 
@@ -463,27 +606,54 @@ export function HomeMacroDashboard({
   const hasStaples = stapleSeries.length > 0;
   const hasFx = fxCurrencies.length > 0;
 
-  const cpiOption = hasLiveBls
-    ? buildBlsCpiLineOption(cpiSeries, cpiPreset, percentMode)
-    : buildBackendInflationOption(
-        backendInflationSeries,
-        percentMode,
-        macroCopy.seriesFallback,
-      );
-  const categoryBarOption = buildCategoryYoYBarOption(cpiSeries);
-  const laborOption = buildLaborChartOption(
-    laborTab,
-    headlineCpi,
-    wageSeries,
-    unemploymentSeries,
+  const cpiOption = useMemo(
+    () =>
+      hasLiveBls
+        ? buildBlsCpiLineOption(cpiSeries, cpiPreset, percentMode)
+        : buildBackendInflationOption(
+            backendInflationSeries,
+            percentMode,
+            macroCopy.seriesFallback,
+          ),
+    [
+      backendInflationSeries,
+      cpiPreset,
+      cpiSeries,
+      hasLiveBls,
+      macroCopy.seriesFallback,
+      percentMode,
+    ],
   );
-  const fxOption = buildFxLineOption(fxCurrencies, fxFilter);
+  const categoryBarOption = useMemo(
+    () => buildCategoryYoYBarOption(cpiSeries),
+    [cpiSeries],
+  );
+  const laborOption = useMemo(
+    () =>
+      buildLaborChartOption(
+        laborTab,
+        headlineCpi,
+        wageSeries,
+        unemploymentSeries,
+      ),
+    [headlineCpi, laborTab, unemploymentSeries, wageSeries],
+  );
+  const fxOption = useMemo(
+    () => buildFxOption(fxCurrencies, fxFilter),
+    [fxCurrencies, fxFilter],
+  );
 
-  const activeStaple =
-    stapleSeries.find((entry) => entry.id === selectedStapleId) ??
-    stapleSeries[0] ??
-    null;
-  const stapleOption = buildStapleTrendOption(activeStaple);
+  const activeStaple = useMemo(
+    () =>
+      stapleSeries.find((entry) => entry.id === selectedStapleId) ??
+      stapleSeries[0] ??
+      null,
+    [selectedStapleId, stapleSeries],
+  );
+  const stapleOption = useMemo(
+    () => buildStapleTrendOption(activeStaple),
+    [activeStaple],
+  );
 
   const realWageGap =
     wageSeries?.yoyPercent !== null &&
@@ -500,7 +670,8 @@ export function HomeMacroDashboard({
     activeBlsEmptyMessage = "Category CPI breakdown is temporarily unavailable.";
   } else if (hasLiveBls && blsView === "labor") {
     activeBlsChartOption = laborOption;
-    activeBlsEmptyMessage = "BLS wage and labor series are temporarily unavailable.";
+    activeBlsEmptyMessage =
+      "BLS wage and labor series are temporarily unavailable.";
   }
 
   return (
@@ -675,7 +846,7 @@ export function HomeMacroDashboard({
 
             <ModernChartSurface
               option={activeBlsChartOption}
-              height={275}
+              height={285}
               emptyMessage={activeBlsEmptyMessage}
             />
           </div>
@@ -685,7 +856,7 @@ export function HomeMacroDashboard({
           <AnalyticsChartCard
             eyebrow="BLS Retail Prices"
             title="Everyday Price Basket"
-            description="U.S. city average retail price trajectory."
+            description="3-year U.S. city average retail price with high & low markers."
             className="h-full"
             controls={
               activeStaple ? (
@@ -757,7 +928,7 @@ export function HomeMacroDashboard({
 
               <ModernChartSurface
                 option={stapleOption}
-                height={255}
+                height={260}
                 emptyMessage="Price basket history is temporarily unavailable."
               />
             </div>
@@ -768,14 +939,18 @@ export function HomeMacroDashboard({
       {hasFx ? (
         <AnalyticsChartCard
           eyebrow="Global Import Context"
-          title="USD Purchasing Power (90-Day ECB FX)"
+          title={
+            fxFilter === "all"
+              ? "USD 90-Day Change vs. Major Currencies (ECB)"
+              : `USD / ${fxFilter} 90-Day Rate Trend (ECB)`
+          }
           description={
             macro?.fxDate
-              ? `Daily European Central Bank reference rates through ${macro.fxDate}.`
+              ? `Daily European Central Bank reference rates through ${macro.fxDate}. Select any currency to inspect its min-to-max trend.`
               : "90-day USD exchange rate movement across major international shopping currencies."
           }
           controls={
-            <div className="inline-flex flex-wrap rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] p-0.5 text-xs">
+            <div className="inline-flex flex-wrap gap-0.5 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] p-0.5 text-xs">
               {(["all", "EUR", "GBP", "JPY", "CAD", "CNY"] as const).map(
                 (code) => (
                   <button
@@ -789,7 +964,7 @@ export function HomeMacroDashboard({
                         : "text-[var(--sm-text-secondary)] hover:text-[var(--sm-text)]",
                     ].join(" ")}
                   >
-                    {code === "all" ? "Indexed" : code}
+                    {code === "all" ? "90d Change" : code}
                   </button>
                 ),
               )}
@@ -840,7 +1015,7 @@ export function HomeMacroDashboard({
             <div className="min-w-0">
               <ModernChartSurface
                 option={fxOption}
-                height={220}
+                height={235}
                 emptyMessage="ECB currency rates are temporarily unavailable."
               />
             </div>

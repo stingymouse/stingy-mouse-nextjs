@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { useTheme } from "@/components/providers/theme-provider";
 
@@ -26,9 +26,12 @@ export type ModernChartLineOption = {
   chart: "line";
   data: ModernChartLineSeries[];
   enableArea?: boolean;
-  enablePoints?: boolean;
+  hidePoints?: boolean;
+  markers?: Array<Record<string, unknown>>;
   xTickCount?: number;
   yTickCount?: number;
+  yMin?: number;
+  yMax?: number;
   xTitle?: string;
   yTitle?: string;
   title?: string;
@@ -47,6 +50,8 @@ export type ModernChartPieOption = {
   innerRadius?: number;
   enableArcLinkLabels?: boolean;
   enableArcLabels?: boolean;
+  arcLinkLabelsSkipAngle?: number;
+  enableLegend?: boolean;
   title?: string;
 };
 
@@ -105,6 +110,7 @@ export type ModernChartOption =
 type ModernChartSurfaceProps = {
   option: ModernChartOption | null;
   height?: number;
+  loading?: boolean;
   emptyMessage?: string;
   onPointClick?: (params: unknown) => void;
 };
@@ -131,6 +137,7 @@ const MODULE_LOADERS: Record<
 };
 
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}(?:$|[T\s])/;
+const CHART_TRANSITION_MS = 140;
 
 function isTimeLikeLineSeries(series: ModernChartLineSeries[]): boolean {
   const sampleValues: Array<string | number | Date> = [];
@@ -189,11 +196,17 @@ function buildChartConfigs(option: ModernChartOption): Array<Record<string, unkn
           ...(isHorizontal
             ? { xScale: { type: "linear", tickCount: 5 } }
             : { yScale: { type: "linear", tickCount: 5 } }),
-          labelOverflow: {
-            strategy: "truncate",
-            maxWidth: 110,
-            enableTooltip: true,
-          },
+          enableLabels: false,
+          labels: [
+            {
+              target: "axis",
+              overflow: {
+                strategy: "truncate",
+                maxWidth: 110,
+                enableTooltip: true,
+              },
+            },
+          ],
           legend: {
             enabled: multiKey,
             position: "bottom",
@@ -208,29 +221,46 @@ function buildChartConfigs(option: ModernChartOption): Array<Record<string, unkn
     case "line": {
       const isTime = isTimeLikeLineSeries(option.data);
       const maxPoints = getMaxLineSeriesPoints(option.data);
-      const showPoints =
-        option.enablePoints !== undefined ? option.enablePoints : maxPoints <= 18;
+      const shouldHidePoints =
+        option.hidePoints !== undefined ? option.hidePoints : maxPoints > 12;
+      const layers = shouldHidePoints
+        ? ["grid", "axes", "areas", "lines", "markers", "slices", "legends"]
+        : ["grid", "axes", "areas", "lines", "points", "markers", "slices", "legends"];
+
       return [
         {
           data: option.data,
           ...(option.enableArea ? { enableArea: true } : {}),
-          enablePoints: showPoints,
-          ...(showPoints ? { pointSize: 5 } : {}),
+          enablePointLabels: false,
+          pointSize: shouldHidePoints ? 0 : 6,
+          layers,
+          ...(option.markers?.length ? { markers: option.markers } : {}),
           ...(option.xTitle ? { xTitle: option.xTitle } : {}),
           ...(option.yTitle ? { yTitle: option.yTitle } : {}),
           ...(option.title ? { title: option.title } : {}),
           xScale: isTime
             ? { type: "time", tickCount: option.xTickCount ?? 5 }
             : { type: "point", tickCount: option.xTickCount ?? 5 },
-          yScale: { type: "linear", tickCount: option.yTickCount ?? 5 },
-          labelOverflow: isTime
-            ? { strategy: "truncate", maxWidth: 96, enableTooltip: true }
-            : {
-                strategy: "both",
-                maxRotation: -35,
-                maxWidth: 84,
-                enableTooltip: true,
-              },
+          yScale: {
+            type: "linear",
+            tickCount: option.yTickCount ?? 5,
+            ...(typeof option.yMin === "number" ? { min: option.yMin, nice: false } : {}),
+            ...(typeof option.yMax === "number" ? { max: option.yMax, nice: false } : {}),
+          },
+          // Scope overflow strictly to axis ticks so modern-charts never turns on per-point data labels.
+          labels: [
+            {
+              target: "axis",
+              overflow: isTime
+                ? { strategy: "truncate", maxWidth: 96, enableTooltip: true }
+                : {
+                    strategy: "both",
+                    maxRotation: -35,
+                    maxWidth: 84,
+                    enableTooltip: true,
+                  },
+            },
+          ],
           legend: {
             enabled: option.data.length > 1,
             position: "bottom",
@@ -242,7 +272,10 @@ function buildChartConfigs(option: ModernChartOption): Array<Record<string, unkn
         },
       ];
     }
-    case "pie":
+    case "pie": {
+      const showLegend = option.enableLegend ?? false;
+      const showLinkLabels = option.enableArcLinkLabels ?? true;
+      const skipAngle = option.arcLinkLabelsSkipAngle ?? 24;
       return [
         {
           data: option.data,
@@ -250,24 +283,34 @@ function buildChartConfigs(option: ModernChartOption): Array<Record<string, unkn
             ? { innerRadius: option.innerRadius }
             : {}),
           ...(option.title ? { title: option.title } : {}),
-          enableArcLinkLabels: option.enableArcLinkLabels ?? false,
-          enableArcLabels: option.enableArcLabels ?? true,
-          minArcAngleForLabel: 32,
-          labelOverflow: {
-            strategy: "truncate",
-            maxWidth: 110,
-            enableTooltip: true,
-          },
-          legend: {
-            enabled: true,
-            position: "bottom",
-            wrap: true,
-            maxItemWidth: 130,
-            itemGap: 12,
-            rowGap: 6,
-          },
+          enableArcLinkLabels: showLinkLabels,
+          enableArcLabels: option.enableArcLabels ?? false,
+          arcLinkLabelsSkipAngle: skipAngle,
+          arcLinkLabelsDiagonalLength: 12,
+          arcLinkLabelsStraightLength: 14,
+          labels: [
+            {
+              target: "arcLink",
+              overflow: {
+                strategy: "truncate",
+                maxWidth: 96,
+                enableTooltip: true,
+              },
+            },
+          ],
+          legend: showLegend
+            ? {
+                enabled: true,
+                position: "bottom",
+                wrap: true,
+                maxItemWidth: 130,
+                itemGap: 12,
+                rowGap: 6,
+              }
+            : { enabled: false },
         },
       ];
+    }
     case "gauge":
       return option.data.map((datum) => ({
         ...(typeof option.min === "number" ? { min: option.min } : {}),
@@ -289,11 +332,16 @@ function buildChartConfigs(option: ModernChartOption): Array<Record<string, unkn
           ...(option.title ? { title: option.title } : {}),
           xScale: { type: "linear", tickCount: 5 },
           yScale: { type: "linear", tickCount: 5 },
-          labelOverflow: {
-            strategy: "truncate",
-            maxWidth: 96,
-            enableTooltip: true,
-          },
+          labels: [
+            {
+              target: "axis",
+              overflow: {
+                strategy: "truncate",
+                maxWidth: 96,
+                enableTooltip: true,
+              },
+            },
+          ],
           legend: {
             enabled: option.data.length > 1,
             position: "bottom",
@@ -311,11 +359,16 @@ function buildChartConfigs(option: ModernChartOption): Array<Record<string, unkn
           indexBy: option.indexBy,
           ...(option.keys ? { keys: option.keys } : {}),
           ...(option.title ? { title: option.title } : {}),
-          labelOverflow: {
-            strategy: "truncate",
-            maxWidth: 96,
-            enableTooltip: true,
-          },
+          labels: [
+            {
+              target: "axis",
+              overflow: {
+                strategy: "truncate",
+                maxWidth: 96,
+                enableTooltip: true,
+              },
+            },
+          ],
           legend: {
             enabled: (option.keys?.length ?? 1) > 1,
             position: "bottom",
@@ -327,12 +380,46 @@ function buildChartConfigs(option: ModernChartOption): Array<Record<string, unkn
   }
 }
 
+function ChartLoadingOverlay({ chart }: { chart: ModernChartOption["chart"] }) {
+  return (
+    <div
+      role="status"
+      aria-label="Loading chart"
+      data-testid="modern-chart-loading"
+      className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 rounded-[var(--sm-radius-md)] bg-[var(--sm-surface)]/85 backdrop-blur-[1px]"
+    >
+      {chart === "pie" ? (
+        <div
+          aria-hidden="true"
+          className="h-24 w-24 animate-pulse rounded-full border-[14px] border-[var(--sm-brand-100)] border-t-[var(--sm-brand-500)] border-r-[var(--sm-brand-300)]"
+        />
+      ) : (
+        <div
+          aria-hidden="true"
+          className="flex h-24 w-44 items-end justify-center gap-2 rounded-[var(--sm-radius-md)] border border-[var(--sm-border-subtle)] bg-[var(--sm-surface-subtle)]/70 px-4 py-3"
+        >
+          <span className="h-6 w-3 animate-pulse rounded-t-[2px] bg-[var(--sm-brand-300)]/60" />
+          <span className="h-12 w-3 animate-pulse rounded-t-[2px] bg-[var(--sm-brand-500)]/70" />
+          <span className="h-9 w-3 animate-pulse rounded-t-[2px] bg-[var(--sm-brand-300)]/70" />
+          <span className="h-16 w-3 animate-pulse rounded-t-[2px] bg-[var(--sm-brand-500)]/80" />
+          <span className="h-10 w-3 animate-pulse rounded-t-[2px] bg-[var(--sm-brand-300)]/60" />
+        </div>
+      )}
+      <span className="text-xs font-semibold tracking-wide text-[var(--sm-text-muted)]">
+        Loading chart…
+      </span>
+    </div>
+  );
+}
+
 export function ModernChartSurface({
   option,
   height = 320,
+  loading = false,
   emptyMessage = "No chart data is available yet.",
   onPointClick,
 }: ModernChartSurfaceProps) {
+  const wrapperRef = useRef<HTMLDivElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const onPointClickRef = useRef(onPointClick);
   const { isDark } = useTheme();
@@ -340,18 +427,29 @@ export function ModernChartSurface({
   // attribute and defaults to "light", so without this every chart keeps a
   // white surface in dark mode. Mirror the app's resolved theme instead.
   const themeMode = isDark ? "dark" : "light";
+  const [rendered, setRendered] = useState<{
+    option: ModernChartOption | null;
+    themeMode: "light" | "dark";
+  }>({ option: null, themeMode });
+
+  const isLoading =
+    Boolean(loading) ||
+    (option !== null &&
+      (rendered.option !== option || rendered.themeMode !== themeMode));
 
   useEffect(() => {
     onPointClickRef.current = onPointClick;
   }, [onPointClick]);
 
   useEffect(() => {
+    const wrapper = wrapperRef.current;
     const container = containerRef.current;
-    if (!container || !option) {
+    if (!container || !wrapper || !option) {
       return;
     }
 
     let disposed = false;
+    let settleTimer: number | null = null;
 
     void MODULE_LOADERS[option.chart]()
       .then(() => {
@@ -382,8 +480,17 @@ export function ModernChartSurface({
         }
 
         target.appendChild(row);
+        settleTimer = window.setTimeout(() => {
+          if (!disposed) {
+            setRendered({ option, themeMode });
+          }
+        }, CHART_TRANSITION_MS);
       })
-      .catch(() => undefined);
+      .catch(() => {
+        if (!disposed) {
+          setRendered({ option, themeMode });
+        }
+      });
 
     const handleClick = (event: Event) => {
       const detail = (event as CustomEvent).detail;
@@ -399,11 +506,14 @@ export function ModernChartSurface({
       onPointClickRef.current?.(payload);
     };
 
-    container.addEventListener("mc-click", handleClick);
+    wrapper.addEventListener("mc-click", handleClick);
 
     return () => {
       disposed = true;
-      container.removeEventListener("mc-click", handleClick);
+      if (settleTimer !== null) {
+        window.clearTimeout(settleTimer);
+      }
+      wrapper.removeEventListener("mc-click", handleClick);
       container.replaceChildren();
     };
   }, [option, height, themeMode]);
@@ -431,5 +541,19 @@ export function ModernChartSurface({
     );
   }
 
-  return <div ref={containerRef} style={{ height, width: "100%" }} />;
+  return (
+    <div
+      ref={wrapperRef}
+      className="relative"
+      style={{ height, width: "100%" }}
+      aria-busy={isLoading}
+    >
+      <div
+        ref={containerRef}
+        style={{ height, width: "100%" }}
+        className={isLoading ? "opacity-35 transition-opacity duration-150" : "opacity-100 transition-opacity duration-150"}
+      />
+      {isLoading ? <ChartLoadingOverlay chart={option.chart} /> : null}
+    </div>
+  );
 }
