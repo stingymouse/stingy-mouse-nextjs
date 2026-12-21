@@ -1,28 +1,28 @@
 export const entityDetailJa = {
   socialActions: {
-    watchLabel: "ウォッチ",
-    watchingLabel: "ウォッチ中",
-    interestLabel: "関心がある",
-    interestedLabel: "興味あり",
+    watchLabel: "ブックマーク",
+    watchingLabel: "ブックマーク済み",
+    interestLabel: "ブックマーク",
+    interestedLabel: "ブックマーク済み",
     likeLabel: "いいね",
     likedLabel: "いいね済み",
     tooltipWatch(watching: boolean) {
-      return watching ? "この項目のウォッチを解除" : "この項目をウォッチ";
+      return watching ? "ブックマークを削除" : "この項目をブックマーク";
     },
     tooltipInterest(watching: boolean) {
       return watching
-        ? "このニュースに関心があります — クリックすると興味を削除します"
-        : "このニュースに関心を示す;コメントすると自動的に興味ありとして記録されます";
+        ? "このニュースはブックマーク済みです — クリックすると削除します"
+        : "このニュースをブックマーク;コメントすると自動的にブックマークされます";
     },
     tooltipLike(liking: boolean) {
       return liking ? "この項目のいいねを取り消す" : "この項目にいいねする";
     },
-    tooltipSignInToWatch: "ログインしてこの項目をウォッチ",
-    tooltipSignInToInterest: "ログインしてこのニュースに関心を示す",
+    tooltipSignInToWatch: "ログインしてこの項目をブックマーク",
+    tooltipSignInToInterest: "ログインしてこのニュースをブックマーク",
     tooltipSignInToLike: "ログインしてこの項目にいいね",
     errors: {
-      watch: "ウォッチ状態を更新できませんでした。",
-      interest: "関心の状態を更新できませんでした。",
+      watch: "ブックマークを更新できませんでした。",
+      interest: "ブックマークを更新できませんでした。",
       like: "いいねの状態を更新できませんでした。",
     },
   },

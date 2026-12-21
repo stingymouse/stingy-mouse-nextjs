@@ -43,7 +43,7 @@ function readNumber(obj: Record<string, unknown> | null, key: string) {
 }
 
 const statConfig = [
-  { key: "watch", label: "Watching" },
+  { key: "watch", label: "Bookmarked" },
   { key: "message", label: "Message Sent" },
   { key: "pricewatch", label: "Price Watch" },
   { key: "rating", label: "Ratings" },

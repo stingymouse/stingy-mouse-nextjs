@@ -1,28 +1,28 @@
 export const entityDetailZhHans = {
   socialActions: {
-    watchLabel: "关注",
-    watchingLabel: "已关注",
-    interestLabel: "感兴趣",
-    interestedLabel: "已感兴趣",
+    watchLabel: "书签",
+    watchingLabel: "已加书签",
+    interestLabel: "书签",
+    interestedLabel: "已加书签",
     likeLabel: "喜欢",
     likedLabel: "已喜欢",
     tooltipWatch(watching: boolean) {
-      return watching ? "取消关注此项目" : "关注此项目";
+      return watching ? "移除此书签" : "为此项目加书签";
     },
     tooltipInterest(watching: boolean) {
       return watching
-        ? "你对这则消息感兴趣——点击以取消兴趣"
-        : "表达你对这则消息的兴趣;留言也会自动标记为感兴趣";
+        ? "这则消息已加书签——点击以移除"
+        : "为这则消息加书签;留言也会自动加书签";
     },
     tooltipLike(liking: boolean) {
       return liking ? "取消你对此项目的喜欢" : "喜欢此项目";
     },
-    tooltipSignInToWatch: "登录后即可关注此项目",
-    tooltipSignInToInterest: "登录后即可表达对这则消息的兴趣",
+    tooltipSignInToWatch: "登录后即可为此项目加书签",
+    tooltipSignInToInterest: "登录后即可为这则消息加书签",
     tooltipSignInToLike: "登录后即可喜欢此项目",
     errors: {
-      watch: "无法更新你的关注状态。",
-      interest: "无法更新你的兴趣状态。",
+      watch: "无法更新你的书签。",
+      interest: "无法更新你的书签。",
       like: "无法更新你的喜欢状态。",
     },
   },

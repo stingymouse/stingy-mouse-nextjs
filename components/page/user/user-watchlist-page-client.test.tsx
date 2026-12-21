@@ -109,7 +109,7 @@ const NEWS = [
     render(<UserWatchlistPageClient />);
 
     expect(
-      screen.getByText("Sign in to view your watchlist and price alerts."),
+      screen.getByText("Sign in to view your bookmarks and price alerts."),
     ).toBeTruthy();
     expect(
       screen.getByRole("link", { name: "Open login" }).getAttribute("href"),
@@ -194,7 +194,7 @@ const NEWS = [
     render(<UserWatchlistPageClient />);
 
     expect(
-      await screen.findByText(/not watching any items with price alerts/i),
+      await screen.findByText(/haven't bookmarked any items with price alerts/i),
     ).toBeTruthy();
   });
 
@@ -209,7 +209,7 @@ const NEWS = [
 
     expect(await screen.findByRole("alert")).toBeTruthy();
     expect(screen.getByRole("alert").textContent).toBe(
-      "We couldn't load your watchlist.",
+      "We couldn't load your bookmarks.",
     );
   });
 
@@ -343,7 +343,7 @@ const NEWS = [
 
     expect(
       await screen.findByText(
-        "Sign in to view your watchlist and price alerts.",
+        "Sign in to view your bookmarks and price alerts.",
       ),
     ).toBeTruthy();
     expect(screen.queryByText("Hat")).toBeNull();

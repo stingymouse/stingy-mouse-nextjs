@@ -1,28 +1,28 @@
 export const entityDetailEs = {
   socialActions: {
-    watchLabel: "Seguir",
-    watchingLabel: "Siguiendo",
-    interestLabel: "Me interesa",
-    interestedLabel: "Interesado",
+    watchLabel: "Guardar",
+    watchingLabel: "Guardado",
+    interestLabel: "Guardar",
+    interestedLabel: "Guardado",
     likeLabel: "Me gusta",
     likedLabel: "Te gusta",
     tooltipWatch(watching: boolean) {
-      return watching ? "Dejar de seguir esta entidad" : "Seguir esta entidad";
+      return watching ? "Quitar este marcador" : "Guardar esta entidad";
     },
     tooltipInterest(watching: boolean) {
       return watching
-        ? "Te interesa esta noticia — haz clic para quitar tu interés"
-        : "Expresa interés en esta noticia; comentar también te marca como interesado";
+        ? "Tienes esta noticia en marcadores — haz clic para quitarla"
+        : "Guarda esta noticia; comentar también la añade a tus marcadores";
     },
     tooltipLike(liking: boolean) {
       return liking ? "Quitar tu Me gusta de esta entidad" : "Dar Me gusta a esta entidad";
     },
-    tooltipSignInToWatch: "Inicia sesión para seguir esta entidad",
-    tooltipSignInToInterest: "Inicia sesión para expresar interés en esta noticia",
+    tooltipSignInToWatch: "Inicia sesión para guardar esta entidad",
+    tooltipSignInToInterest: "Inicia sesión para guardar esta noticia",
     tooltipSignInToLike: "Inicia sesión para dar Me gusta a esta entidad",
     errors: {
-      watch: "No pudimos actualizar tu estado de seguimiento.",
-      interest: "No pudimos actualizar tu interés.",
+      watch: "No pudimos actualizar tu marcador.",
+      interest: "No pudimos actualizar tu marcador.",
       like: "No pudimos actualizar tu Me gusta.",
     },
   },
