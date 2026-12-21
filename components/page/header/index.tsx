@@ -164,7 +164,7 @@ export default function GlobalHeader() {
         borderBottomColor: "var(--sm-header-border)",
         color: "var(--sm-header-text)",
       }}
-      className="sticky top-0 z-50 border-b shadow-[0_6px_22px_rgba(8,62,53,0.18)] backdrop-blur-xl transition-colors"
+      className="sticky top-0 z-50 border-b shadow-[0_6px_22px_rgba(17,127,108,0.12)] backdrop-blur-xl transition-colors"
     >
       <div
         aria-hidden="true"
@@ -178,7 +178,7 @@ export default function GlobalHeader() {
             onClick={() => setMobileMenuOpen(true)}
             aria-label={messages.header.openMenu}
             aria-expanded={mobileMenuOpen}
-            className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-[var(--sm-radius-md)] border border-white/25 bg-white/12 text-white transition hover:border-white/45 hover:bg-white/22 lg:hidden"
+            className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-[var(--sm-radius-md)] border border-[var(--sm-header-control-border)] bg-[var(--sm-header-control-bg)] text-[var(--sm-header-text)] transition hover:bg-[var(--sm-header-control-hover)] lg:hidden"
           >
             <MenuOutlined aria-hidden="true" className="text-sm" />
           </button>
@@ -187,9 +187,9 @@ export default function GlobalHeader() {
             href="/home"
             data-nav-link="true"
             aria-label="StingyMouse"
-            className="group flex shrink-0 items-center gap-2.5 text-white no-underline"
+            className="group flex shrink-0 items-center gap-2.5 text-[var(--sm-header-text)] no-underline"
           >
-            <span className="flex h-9 w-9 items-center justify-center rounded-[var(--sm-radius-md)] border border-white/45 bg-white/95 shadow-xs transition-transform duration-200 group-hover:scale-105">
+            <span className="flex h-9 w-9 items-center justify-center rounded-[var(--sm-radius-md)] border border-white/60 bg-white/95 shadow-xs transition-transform duration-200 group-hover:scale-105">
               <Image
                 src="/assets/theme-mouse/logo.svg"
                 alt=""
@@ -200,8 +200,9 @@ export default function GlobalHeader() {
                 loading="eager"
               />
             </span>
-            <span className="hidden text-[1.04rem] font-extrabold tracking-tight text-white sm:inline">
-              Stingy<span className="text-[var(--sm-brand-150)]">Mouse</span>
+            <span className="hidden text-[1.04rem] font-extrabold tracking-tight text-[var(--sm-header-text)] sm:inline">
+              Stingy
+              <span className="text-[var(--sm-header-brand-accent)]">Mouse</span>
             </span>
           </Link>
 
@@ -221,8 +222,8 @@ export default function GlobalHeader() {
                   className={cn(
                     "relative shrink-0 rounded-[var(--sm-radius-md)] px-3 py-1.5 text-sm font-semibold transition-colors",
                     active
-                      ? "bg-[var(--sm-header-active-bg)] text-white ring-1 ring-white/25"
-                      : "text-[var(--sm-header-text-muted)] hover:bg-[var(--sm-header-hover)] hover:text-white",
+                      ? "bg-[var(--sm-header-active-bg)] text-[var(--sm-header-active-text)] ring-1 ring-[var(--sm-header-active-ring)]"
+                      : "text-[var(--sm-header-text-muted)] hover:bg-[var(--sm-header-hover)] hover:text-[var(--sm-header-text)]",
                   )}
                 >
                   {item.name}
@@ -248,7 +249,7 @@ export default function GlobalHeader() {
             }}
             aria-label={messages.header.toggleSearch}
             aria-expanded={mobileSearchOpen}
-            className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-[var(--sm-radius-md)] border border-white/25 bg-white/12 text-white transition hover:border-white/45 hover:bg-white/22 lg:hidden"
+            className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-[var(--sm-radius-md)] border border-[var(--sm-header-control-border)] bg-[var(--sm-header-control-bg)] text-[var(--sm-header-text)] transition hover:bg-[var(--sm-header-control-hover)] lg:hidden"
           >
             {mobileSearchOpen ? (
               <CloseOutlined aria-hidden="true" className="text-sm" />
@@ -265,7 +266,7 @@ export default function GlobalHeader() {
                 size="medium"
                 aria-label={messages.header.create}
                 icon={<PlusOutlined aria-hidden="true" className="text-[12px]" />}
-                className="h-9 w-9 border-white/30 bg-white/16 px-0 text-white hover:border-white/50 hover:bg-white/26 hover:text-white xl:w-auto xl:px-3"
+                className="h-9 w-9 border-[var(--sm-header-control-border)] bg-[var(--sm-header-control-bg)] px-0 text-[var(--sm-header-text)] hover:border-[var(--sm-header-active-ring)] hover:bg-[var(--sm-header-control-hover)] hover:text-[var(--sm-header-text)] xl:w-auto xl:px-3"
               >
                 <span className="hidden xl:inline">{messages.header.create}</span>
               </AppButtonLink>

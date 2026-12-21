@@ -82,8 +82,8 @@ export default function GlobalError({ error, retry, reset }: GlobalErrorProps) {
                 borderRadius: "6px",
                 border: "none",
                 background:
-                  "linear-gradient(135deg, #0c6957 0%, #107a66 54%, #148573 100%)",
-                color: "#ffffff",
+                  "linear-gradient(135deg, #7ee4ca 0%, #56d1bc 54%, #45bfba 100%)",
+                color: "#062923",
                 fontWeight: 600,
                 fontSize: "14px",
                 padding: "10px 18px",

@@ -38,7 +38,7 @@ export default function AntdProvider({ children }: PropsWithChildren) {
       token: {
         colorPrimary: isDark
           ? STINGYMOUSE_PALETTE.brand300
-          : STINGYMOUSE_PALETTE.brand700,
+          : STINGYMOUSE_PALETTE.brand500,
         colorInfo: STINGYMOUSE_PALETTE.brand500,
         colorSuccess: isDark ? "#69db7c" : STINGYMOUSE_PALETTE.accentEmerald,
         colorWarning: isDark ? "#fbbf24" : STINGYMOUSE_PALETTE.accentAmber,
@@ -49,16 +49,16 @@ export default function AntdProvider({ children }: PropsWithChildren) {
         colorLinkHover: isDark
           ? STINGYMOUSE_PALETTE.brand200
           : STINGYMOUSE_PALETTE.brand600,
-        colorBgBase: isDark ? "#071613" : STINGYMOUSE_PALETTE.brand50,
-        colorBgContainer: isDark ? "#0c211d" : "#ffffff",
-        colorBgElevated: isDark ? "#163630" : "#ffffff",
-        colorBorder: isDark ? "#1e473f" : STINGYMOUSE_PALETTE.neutral200,
-        colorBorderSecondary: isDark ? "#15352f" : "#e0f2ea",
-        colorText: isDark ? "#e9faf4" : STINGYMOUSE_PALETTE.neutral900,
-        colorTextSecondary: isDark ? "#b2d8cc" : STINGYMOUSE_PALETTE.neutral500,
-        colorTextTertiary: isDark ? "#84b4a7" : STINGYMOUSE_PALETTE.neutral500,
-        colorTextDescription: isDark ? "#9cc8bb" : STINGYMOUSE_PALETTE.neutral500,
-        colorTextPlaceholder: isDark ? "#84b4a7" : STINGYMOUSE_PALETTE.neutral500,
+        colorBgBase: isDark ? "#102a26" : "#effcf7",
+        colorBgContainer: isDark ? "#163832" : "#ffffff",
+        colorBgElevated: isDark ? "#22534a" : "#ffffff",
+        colorBorder: isDark ? "#2f6e62" : STINGYMOUSE_PALETTE.neutral200,
+        colorBorderSecondary: isDark ? "#23554c" : "#dcf4eb",
+        colorText: isDark ? "#f0fdf9" : STINGYMOUSE_PALETTE.neutral900,
+        colorTextSecondary: isDark ? "#c4ece1" : STINGYMOUSE_PALETTE.neutral500,
+        colorTextTertiary: isDark ? "#96d1c2" : STINGYMOUSE_PALETTE.neutral500,
+        colorTextDescription: isDark ? "#b2e2d5" : STINGYMOUSE_PALETTE.neutral500,
+        colorTextPlaceholder: isDark ? "#96d1c2" : STINGYMOUSE_PALETTE.neutral500,
         borderRadius: STINGYMOUSE_RADIUS.md,
         borderRadiusSM: STINGYMOUSE_RADIUS.sm,
         borderRadiusLG: STINGYMOUSE_RADIUS.lg,
@@ -74,7 +74,7 @@ export default function AntdProvider({ children }: PropsWithChildren) {
           borderRadius: STINGYMOUSE_RADIUS.md,
           borderRadiusLG: STINGYMOUSE_RADIUS.md,
           borderRadiusSM: STINGYMOUSE_RADIUS.sm,
-          primaryColor: isDark ? "#06211c" : "#ffffff",
+          primaryColor: "#062923",
           primaryShadow: "none",
           defaultShadow: "none",
         },
@@ -103,23 +103,23 @@ export default function AntdProvider({ children }: PropsWithChildren) {
           borderRadiusLG: STINGYMOUSE_RADIUS.lg,
         },
         Drawer: {
-          colorBgElevated: isDark ? "#0c211d" : "#ffffff",
+          colorBgElevated: isDark ? "#163832" : "#ffffff",
         },
         Tabs: {
           inkBarColor: isDark
             ? STINGYMOUSE_PALETTE.brand300
-            : STINGYMOUSE_PALETTE.brand600,
+            : STINGYMOUSE_PALETTE.brand500,
           itemSelectedColor: isDark
             ? STINGYMOUSE_PALETTE.brand300
             : STINGYMOUSE_PALETTE.brand700,
           itemHoverColor: isDark
             ? STINGYMOUSE_PALETTE.brand200
-            : STINGYMOUSE_PALETTE.brand500,
+            : STINGYMOUSE_PALETTE.brand600,
         },
         Switch: {
           colorPrimary: isDark
             ? STINGYMOUSE_PALETTE.brand300
-            : STINGYMOUSE_PALETTE.brand600,
+            : STINGYMOUSE_PALETTE.brand500,
         },
       },
     }),
