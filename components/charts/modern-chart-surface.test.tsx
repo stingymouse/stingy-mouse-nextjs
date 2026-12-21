@@ -70,17 +70,89 @@ describe("ModernChartSurface", () => {
       indexBy: "label",
       keys: ["views"],
       layout: "horizontal",
+      autoSize: false,
+      height: 280,
+      margin: {
+        top: 16,
+        right: 20,
+        bottom: 32,
+        left: 78,
+      },
       data: [{ label: "Brand A", views: 12 }],
       xScale: { type: "linear", tickCount: 5 },
       enableLabels: false,
       labels: [
         {
-          target: "axis",
-          overflow: { strategy: "truncate", maxWidth: 110, enableTooltip: true },
+          target: "axis-tick",
+          overflow: { strategy: "truncate", maxWidth: 64, enableTooltip: true },
         },
       ],
       themeMode: "light",
     });
+  });
+
+  it("resizes manually-sized horizontal bar charts via ResizeObserver", async () => {
+    const observerRef: { current: ResizeObserverCallback | null } = {
+      current: null,
+    };
+    const disconnect = vi.fn();
+    const observe = vi.fn();
+
+    class MockResizeObserver {
+      constructor(cb: ResizeObserverCallback) {
+        observerRef.current = cb;
+      }
+      observe = observe;
+      unobserve = vi.fn();
+      disconnect = disconnect;
+    }
+
+    vi.stubGlobal("ResizeObserver", MockResizeObserver);
+
+    try {
+      const { unmount } = render(
+        <ModernChartSurface
+          option={{
+            chart: "bar",
+            indexBy: "currency",
+            keys: ["change"],
+            layout: "horizontal",
+            xTitle: "90-Day Change %",
+            data: [
+              { currency: "USD/EUR", change: -1.4 },
+              { currency: "USD/JPY", change: 2.1 },
+            ],
+          }}
+          height={250}
+        />,
+      );
+
+      await waitFor(() => {
+        expect(document.getElementsByTagName("mc-bar-chart")).toHaveLength(1);
+      });
+
+      expect(observe).toHaveBeenCalledTimes(1);
+      expect(readChartConfigs("mc-bar-chart")[0]).toMatchObject({
+        autoSize: false,
+        height: 250,
+        margin: { top: 16, right: 20, bottom: 48, left: 78 },
+      });
+
+      observerRef.current?.(
+        [{ contentRect: { width: 512 } } as ResizeObserverEntry],
+        {} as ResizeObserver,
+      );
+
+      expect(readChartConfigs("mc-bar-chart")[0]).toMatchObject({
+        width: 512,
+        height: 250,
+      });
+
+      unmount();
+      expect(disconnect).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("renders one gauge element per datum", async () => {
@@ -306,6 +378,12 @@ describe("ModernChartSurface", () => {
       enableArcLinkLabels: true,
       enableArcLabels: false,
       arcLinkLabelsSkipAngle: 12,
+      labels: [
+        {
+          target: "arc-link",
+          overflow: { strategy: "truncate", maxWidth: 88, enableTooltip: true },
+        },
+      ],
       legend: { enabled: false },
     });
 
@@ -373,7 +451,7 @@ describe("ModernChartSurface", () => {
       xScale: { type: "point", tickCount: 5 },
       labels: [
         {
-          target: "axis",
+          target: "axis-tick",
           overflow: { strategy: "both", maxRotation: -35, enableTooltip: true },
         },
       ],
