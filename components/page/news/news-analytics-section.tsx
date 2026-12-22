@@ -240,8 +240,9 @@ export function NewsAnalyticsSection({
 
   const handleNewsClick = (params: unknown) => {
     const target = extractChartPointEntity(params);
-    if (target) {
-      router.push(`/news-detail/${resolveEntityId(target)}`);
+    const newsId = target ? resolveEntityId(target, "") : "";
+    if (newsId) {
+      router.push(`/news-detail/${encodeURIComponent(newsId)}`);
     }
   };
 

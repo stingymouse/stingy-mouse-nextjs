@@ -570,6 +570,22 @@ function buildChartConfigs(option: ModernChartOption): Array<Record<string, unkn
   }
 }
 
+function findScatterPointDatum(seriesList: ModernChartScatterSeries[], clickData: object) {
+  const { index, seriesId, x, y } = clickData as Record<string, unknown>;
+  if (typeof index !== "number" || !Number.isInteger(index) || index < 0) return undefined;
+
+  // Scatter events use a global index across series and omit the source datum.
+  let indexInSeries = index;
+  for (const series of seriesList) {
+    if (indexInSeries < series.data.length) {
+      const datum = series.data[indexInSeries];
+      return series.id === seriesId && datum?.x === x && datum?.y === y ? datum : undefined;
+    }
+    indexInSeries -= series.data.length;
+  }
+  return undefined;
+}
+
 function ChartLoadingOverlay({ chart }: { chart: ModernChartOption["chart"] }) {
   return (
     <div
@@ -735,9 +751,18 @@ export function ModernChartSurface({
         return;
       }
 
-      const payload = detail as { type?: string; data?: unknown };
+      const payload = detail as { type?: string; target?: string; data?: unknown };
       if (payload.type !== "click") {
         return;
+      }
+
+      const { data } = payload;
+      if (option.chart === "scatter" && payload.target === "scatterPoint" && data && typeof data === "object") {
+        const datum = findScatterPointDatum(option.data, data);
+        if (datum) {
+          onPointClickRef.current?.({ ...payload, data: { ...data, datum } });
+          return;
+        }
       }
 
       onPointClickRef.current?.(payload);

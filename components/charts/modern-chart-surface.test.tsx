@@ -452,6 +452,59 @@ describe("ModernChartSurface", () => {
     expect(document.getElementsByTagName("mc-pie-chart")).toHaveLength(0);
   });
 
+  it("restores the exact scatter datum on point clicks", async () => {
+    const onPointClick = vi.fn();
+    const first = { x: 1, y: 250, entity: { pkey: "first-news" } };
+    const second = { x: 1, y: 250, entity: { pkey: "second-news" } };
+    const prediction = { x: 1, y: 245 };
+    const { container } = render(
+      <ModernChartSurface
+        option={{
+          chart: "scatter",
+          data: [
+            { id: "Other store", data: [{ x: 0, y: 280 }] },
+            { id: "Store", data: [first, second] },
+            { id: "Price Prediction", data: [prediction] },
+          ],
+        }}
+        onPointClick={onPointClick}
+      />,
+    );
+
+    await waitFor(() => expect(container.querySelector("mc-scatter-chart")).toBeInTheDocument());
+    const chart = container.querySelector("mc-scatter-chart");
+    const click = (data: Record<string, unknown>) => {
+      const detail = { type: "click", target: "scatterPoint", data };
+      chart?.dispatchEvent(new CustomEvent("mc-click", { bubbles: true, detail }));
+      return detail;
+    };
+
+    const recordedClick = click({ seriesId: "Store", index: 2, x: 1, y: 250 });
+    expect(onPointClick).toHaveBeenLastCalledWith({
+      ...recordedClick,
+      data: { ...recordedClick.data, datum: second },
+    });
+
+    const predictionClick = click({ seriesId: "Price Prediction", index: 3, x: 1, y: 245 });
+    expect(onPointClick).toHaveBeenLastCalledWith({
+      ...predictionClick,
+      data: { ...predictionClick.data, datum: prediction },
+    });
+
+    for (const invalidPoint of [
+      { seriesId: "Other store", index: 2, x: 1, y: 250 },
+      { seriesId: "Store", index: 2, x: 2, y: 250 },
+      { seriesId: "Store", index: 2, x: 1, y: 260 },
+      { seriesId: "Store", index: "2", x: 1, y: 250 },
+      { seriesId: "Store", index: 1.5, x: 1, y: 250 },
+      { seriesId: "Store", index: -1, x: 1, y: 250 },
+      { seriesId: "Store", index: 4, x: 1, y: 250 },
+    ]) {
+      const invalidClick = click(invalidPoint);
+      expect(onPointClick).toHaveBeenLastCalledWith(invalidClick);
+    }
+  });
+
   it("passes the dark theme mode from the app theme into chart configs", async () => {
     render(
       <ThemeProvider initialPreference="dark" initialResolved="dark">

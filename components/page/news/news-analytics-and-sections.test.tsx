@@ -370,14 +370,15 @@ describe("NewsAnalyticsSection", () => {
     expect(pricingOption.chart).toBe("scatter");
     expect(pricingOption.data.map((s) => s.id)).toContain("B&H Photo");
     expect(pricingOption.data.map((s) => s.id)).toContain("Adorama");
-    expect(pricingOption.data.find((s) => s.id === "Price Prediction")).toMatchObject({
-      symbol: "diamond",
-    });
+    const predictionSeries = pricingOption.data.find((s) => s.id === "Price Prediction");
+    expect(predictionSeries).toMatchObject({ symbol: "diamond" });
     expect(pricingOption.markers?.map((m) => m.id)).toContain("average");
 
-    capturedCharts[0]?.onPointClick?.({ data: { entity: { pkey: "news-p1" } } });
+    const recordedPoint = pricingOption.data.find((s) => s.id === "B&H Photo")?.data[0];
+    capturedCharts[0]?.onPointClick?.({ target: "scatterPoint", data: { datum: recordedPoint } });
     expect(pushMock).toHaveBeenCalledWith("/news-detail/news-p1");
-    capturedCharts[0]?.onPointClick?.(null);
+    capturedCharts[0]?.onPointClick?.({ target: "scatterPoint", data: { datum: predictionSeries?.data[0] } });
+    capturedCharts[0]?.onPointClick?.({ target: "scatterPoint", data: { datum: { entity: {} } } });
     expect(pushMock).toHaveBeenCalledTimes(1);
 
     // 2. Rating comparison on a shared five-star scale.
