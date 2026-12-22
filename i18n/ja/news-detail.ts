@@ -44,6 +44,10 @@ export const newsDetailJa = {
       discussion: "ディスカッション",
       analytics: "分析",
     },
+    priceLowTags: {
+      ninetyDayLow: "90日間の最安値",
+      allTimeLow: "過去最安値",
+    },
     cta: {
       goToDeal: "セールを見る",
       noOutboundLink: "この投稿には外部の販売元リンクが設定されていません。",

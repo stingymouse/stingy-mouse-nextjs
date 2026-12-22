@@ -120,6 +120,9 @@ export function NewsDetailPage({
   const numericPrice = entity ? readNumber(entity.price) : null;
   const numericFormalPrice = entity ? readNumber(entity.formal_price) : null;
   const numericShipping = entity ? readNumber(entity.shipping) : null;
+  const priceLowTags = Array.isArray(entity?.price_low_tags) ? entity.price_low_tags : [];
+  const is90DayLow = numericPrice !== null && priceLowTags.includes("90_day_low");
+  const isAllTimeLow = numericPrice !== null && priceLowTags.includes("all_time_low");
   const price = numericPrice !== null ? formatPrice(numericPrice) : null;
   const shipping = numericShipping !== null ? formatPrice(numericShipping) : null;
   const formalPrice = numericFormalPrice !== null ? formatPrice(numericFormalPrice) : null;
@@ -264,9 +267,25 @@ export function NewsDetailPage({
               ) : null}
             </div>
 
-            <p className="mt-1 text-3xl font-extrabold tracking-[-0.04em] text-[var(--sm-text)] sm:text-4xl">
-              {displayedPrice ?? messages.page.noPrice}
-            </p>
+            <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-2 lg:justify-end">
+              <p className="text-3xl font-extrabold tracking-[-0.04em] text-[var(--sm-text)] sm:text-4xl">
+                {displayedPrice ?? messages.page.noPrice}
+              </p>
+              {is90DayLow || isAllTimeLow ? (
+                <ul className="flex flex-wrap items-center gap-1.5 lg:justify-end">
+                  {is90DayLow ? (
+                    <li className="whitespace-nowrap rounded-[var(--sm-radius-pill)] bg-[var(--sm-surface-tint)] px-2.5 py-1 text-xs font-bold text-[var(--sm-link)]">
+                      {messages.page.priceLowTags.ninetyDayLow}
+                    </li>
+                  ) : null}
+                  {isAllTimeLow ? (
+                    <li className="whitespace-nowrap rounded-[var(--sm-radius-pill)] border border-[var(--sm-accent-emerald)]/35 bg-[var(--sm-accent-emerald)]/12 px-2.5 py-1 text-xs font-bold text-[var(--sm-accent-emerald)]">
+                      {messages.page.priceLowTags.allTimeLow}
+                    </li>
+                  ) : null}
+                </ul>
+              ) : null}
+            </div>
 
             {entity?.bulk_deal ? (
               <p className="mt-1 text-xs font-semibold text-[var(--sm-link)]">

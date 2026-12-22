@@ -35,7 +35,8 @@ export function createScatterXCrosshair({ formatX, formatY }: ScatterXCrosshairO
       position: Number(ctx.xScale(x)),
       items,
     })).filter(({ position }) => position >= 0 && position <= ctx.innerWidth);
-    if (slices.length === 0) return;
+    const [firstSlice] = slices;
+    if (!firstSlice) return;
 
     const slicesByX = new Map(slices.map((slice) => [slice.x, slice]));
     const slicesByMark = new Map(ctx.items.map(({ item, mark }) => [mark, slicesByX.get(item.xValue)]));
@@ -93,8 +94,11 @@ export function createScatterXCrosshair({ formatX, formatY }: ScatterXCrosshairO
       const { x, y } = new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse());
       if (x < 0 || x > ctx.innerWidth || y < 0 || y > ctx.innerHeight) return hide();
 
-      const slice = slices.reduce((nearest, candidate) =>
-        Math.abs(candidate.position - x) < Math.abs(nearest.position - x) ? candidate : nearest,
+      const slice = slices.reduce(
+        (nearest, candidate) => Math.abs(candidate.position - x) < Math.abs(nearest.position - x)
+          ? candidate
+          : nearest,
+        firstSlice,
       );
       if (slice.position !== activePosition || event.target !== activeTarget) {
         show(slice, event);

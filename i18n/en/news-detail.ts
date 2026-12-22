@@ -44,6 +44,10 @@ export const newsDetailEn = {
       discussion: "Discussion",
       analytics: "Analytics",
     },
+    priceLowTags: {
+      ninetyDayLow: "90-day low",
+      allTimeLow: "All-time low",
+    },
     cta: {
       goToDeal: "See the deal",
       noOutboundLink: "No outbound merchant link is attached to this post.",

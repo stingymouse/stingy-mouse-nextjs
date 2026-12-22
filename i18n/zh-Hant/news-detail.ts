@@ -44,6 +44,10 @@ export const newsDetailZhHant = {
       discussion: "討論",
       analytics: "分析",
     },
+    priceLowTags: {
+      ninetyDayLow: "90 天最低價",
+      allTimeLow: "歷史最低價",
+    },
     cta: {
       goToDeal: "查看優惠",
       noOutboundLink: "這則貼文沒有附上外部商家連結。",
