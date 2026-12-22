@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import type { LabelDescriptor, RadialBarGroup } from "modern-charts/radial-bar";
 
 import { useTheme } from "@/components/providers/theme-provider";
 
@@ -71,6 +72,15 @@ export type ModernChartGaugeOption = {
   title?: string;
 };
 
+export type ModernChartRadialBarOption = {
+  chart: "radial-bar";
+  data: RadialBarGroup[];
+  minValue: number;
+  maxValue: number;
+  startAngle: number;
+  endAngle: number;
+};
+
 export type ModernChartScatterSeries = {
   id: string;
   color?: string;
@@ -104,6 +114,7 @@ export type ModernChartOption =
   | ModernChartLineOption
   | ModernChartPieOption
   | ModernChartGaugeOption
+  | ModernChartRadialBarOption
   | ModernChartScatterOption
   | ModernChartRadarOption;
 
@@ -120,6 +131,7 @@ const TAG_BY_CHART = {
   line: "mc-line-chart",
   pie: "mc-pie-chart",
   gauge: "mc-gauge-chart",
+  "radial-bar": "mc-radial-bar-chart",
   scatter: "mc-scatter-chart",
   radar: "mc-radar-chart",
 } as const;
@@ -132,6 +144,7 @@ const MODULE_LOADERS: Record<
   line: () => import("modern-charts/line"),
   pie: () => import("modern-charts/pie"),
   gauge: () => import("modern-charts/gauge"),
+  "radial-bar": () => import("modern-charts/radial-bar"),
   scatter: () => import("modern-charts/scatter"),
   radar: () => import("modern-charts/radar"),
 };
@@ -403,6 +416,40 @@ function buildChartConfigs(option: ModernChartOption): Array<Record<string, unkn
         },
         ...(option.title ? { title: option.title } : {}),
       }));
+    case "radial-bar":
+      return [
+        {
+          data: option.data.map((group) => ({
+            ...group,
+            data: group.data.map((point) => ({
+              ...point,
+              // Radial Bar requires a positive datum to render its tracks.
+              y: Math.max(Number.EPSILON, point.y - option.minValue),
+            })),
+          })),
+          maxValue: option.maxValue - option.minValue,
+          startAngle: option.startAngle,
+          endAngle: option.endAngle,
+          innerRadius: 0.48,
+          enableLabels: false,
+          enableTracks: true,
+          enableRadialGrid: false,
+          enableCircularGrid: false,
+          labels: [
+            {
+              target: "axis-tick",
+              color: "var(--sm-text-secondary)",
+              formatter: (text: string, descriptor: LabelDescriptor) => {
+                const tick = descriptor.datum as { value?: unknown } | undefined;
+                return typeof tick?.value === "number" ? String(tick.value + option.minValue) : text;
+              },
+            },
+          ],
+          isInteractive: false,
+          tooltip: false,
+          legend: { enabled: false },
+        },
+      ];
     case "scatter":
       return [
         {

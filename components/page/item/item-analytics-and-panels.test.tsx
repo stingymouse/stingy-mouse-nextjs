@@ -1,5 +1,5 @@
 import React from "react";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { pushMock, capturedCharts } = vi.hoisted(() => ({
@@ -265,14 +265,21 @@ describe("ItemAnalyticsSection", () => {
 
     expect(capturedCharts).toHaveLength(3);
 
-    // 1. Rating comparison gauge
-    const comparisonOption = capturedCharts[0]?.option as {
-      chart: string;
-      data: Array<{ value: number; label: string }>;
-    };
-    expect(comparisonOption.chart).toBe("gauge");
-    expect(comparisonOption.data[0].value).toBe(4.4);
-    expect(comparisonOption.data[1].value).toBe(4.1);
+    // 1. Rating comparison on the same five-star arc as news detail.
+    expect(capturedCharts[0]?.option).toMatchObject({
+      chart: "radial-bar",
+      minValue: 0,
+      maxValue: 5,
+      startAngle: 0,
+      endAngle: 270,
+      data: [
+        { id: "Item rating", data: [{ x: "Item rating", y: 4.4, color: "var(--sm-accent-ocean)" }] },
+        { id: "Brand rating", data: [{ x: "Brand rating", y: 4.1, color: "var(--sm-accent-amber)" }] },
+      ],
+    });
+    const ratings = within(screen.getByRole("list", { name: "Rating comparison values" }));
+    expect(ratings.getByText("4.40 / 5")).toBeVisible();
+    expect(ratings.getByText("4.10 / 5")).toBeVisible();
 
     // 2. Recent brand news bar chart & click handler
     const brandNewsOption = capturedCharts[1]?.option as {
@@ -356,15 +363,12 @@ describe("ItemAnalyticsSection", () => {
         />,
       );
 
-      const comparisonOption = capturedCharts[0]?.option as {
-        chart: string;
-        data: Array<{ value: number }>;
-      };
-      expect(comparisonOption.chart).toBe("gauge");
-      expect(comparisonOption.data).toEqual([{ label: "Gadget", value: rawRating / 2 }]);
-      expect(
-        comparisonOption.data.every((entry) => Number.isFinite(entry.value)),
-      ).toBe(true);
+      expect(capturedCharts[0]?.option).toMatchObject({
+        chart: "radial-bar",
+        data: [{ id: "Item rating", data: [{ x: "Item rating", y: rawRating / 2 }] }],
+      });
+      const ratings = within(screen.getByRole("list", { name: "Rating comparison values" }));
+      expect(ratings.queryByText("Brand rating")).not.toBeInTheDocument();
 
       // Single pricing point has scatter only (no prediction series)
       const pricingOption = capturedCharts[2]?.option as {

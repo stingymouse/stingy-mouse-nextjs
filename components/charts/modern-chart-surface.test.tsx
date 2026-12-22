@@ -1,11 +1,13 @@
 import React from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import type { LabelDescriptor } from "modern-charts/radial-bar";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("modern-charts/bar", () => ({}));
 vi.mock("modern-charts/line", () => ({}));
 vi.mock("modern-charts/pie", () => ({}));
 vi.mock("modern-charts/gauge", () => ({}));
+vi.mock("modern-charts/radial-bar", () => ({}));
 vi.mock("modern-charts/scatter", () => ({}));
 vi.mock("modern-charts/radar", () => ({}));
 
@@ -211,6 +213,51 @@ describe("ModernChartSurface", () => {
       yTitle: "$",
       markers: [{ id: "average", type: "line", axis: "y", value: 10 }],
     });
+  });
+
+  it("plots Signal Read on a clockwise 270-degree scale from zero to five", async () => {
+    const data = [
+      { id: "Item rating", data: [{ x: "Item rating", y: 4.5 }] },
+      { id: "Site rating", data: [{ x: "Site rating", y: 0 }] },
+    ];
+    render(
+      <ModernChartSurface
+        option={{ chart: "radial-bar", minValue: 0, maxValue: 5, startAngle: 0, endAngle: 270, data }}
+      />,
+    );
+
+    await waitFor(() => {
+      expect(document.getElementsByTagName("mc-radial-bar-chart")).toHaveLength(1);
+    });
+
+    const [config] = readChartConfigs("mc-radial-bar-chart") as [{
+      labels: [{ target: string; formatter: (text: string, descriptor: LabelDescriptor) => string }];
+    }];
+    expect(config).toMatchObject({
+      data: [
+        { id: "Item rating", data: [{ x: "Item rating", y: 4.5 }] },
+        { id: "Site rating", data: [{ x: "Site rating", y: Number.EPSILON }] },
+      ],
+      maxValue: 5,
+      startAngle: 0,
+      endAngle: 270,
+      enableTracks: true,
+      isInteractive: false,
+      tooltip: false,
+      legend: { enabled: false },
+    });
+
+    const [axisLabel] = config.labels;
+    const formatTick = (datum?: unknown) => axisLabel.formatter("rating", {
+      type: "axis-tick",
+      text: "rating",
+      x: 0,
+      y: 0,
+      datum,
+    });
+    expect(axisLabel.target).toBe("axis-tick");
+    expect([0, 1, 2, 3, 4, 5].map((value) => formatTick({ value }))).toEqual(["0", "1", "2", "3", "4", "5"]);
+    expect(formatTick()).toBe("rating");
   });
 
   it("mounts line and radar web components with axis-scoped overflow, hidden points, and markers", async () => {

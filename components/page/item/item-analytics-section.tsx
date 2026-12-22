@@ -9,6 +9,7 @@ import regression from "regression";
 import {
   ModernChartSurface,
   type ModernChartOption,
+  type ModernChartRadialBarOption,
   type ModernChartScatterSeries,
 } from "@/components/charts/modern-chart-surface";
 import {
@@ -93,26 +94,6 @@ function normalizeChartDateValue(value: string | null) {
   }
 
   return null;
-}
-
-function buildRatingComparisonOption(
-  itemName: string,
-  brandName: string,
-  analytics: ItemAnalyticsBundle,
-): ModernChartOption | null {
-  const data = [
-    { label: itemName, value: readAverageRating(analytics.itemStats) },
-    { label: brandName, value: readAverageRating(analytics.brandStats) },
-  ].flatMap(({ label, value }) =>
-    value === null ? [] : [{ label, value: Number(value.toFixed(2)) }],
-  );
-
-  return data.length ? {
-    chart: "gauge",
-    min: 0,
-    max: 5,
-    data,
-  } : null;
 }
 
 function buildRecentBrandNewsOption(records: EntityRecord[]): ModernChartOption | null {
@@ -248,11 +229,23 @@ export function ItemAnalyticsSection({
 
   const itemRating = readAverageRating(analytics.itemStats);
   const brandRating = readAverageRating(analytics.brandStats);
-  const comparisonOption = buildRatingComparisonOption(
-    itemName,
-    brandName,
-    analytics,
+  const comparisonRatings = [
+    { label: "Item rating", name: itemName, value: itemRating, color: "var(--sm-accent-ocean)" },
+    { label: "Brand rating", name: brandName, value: brandRating, color: "var(--sm-accent-amber)" },
+  ].flatMap(({ value, ...rating }) =>
+    value === null ? [] : [{ ...rating, value: Number(value.toFixed(2)) }],
   );
+  const comparisonOption: ModernChartRadialBarOption | null = comparisonRatings.length ? {
+    chart: "radial-bar",
+    data: comparisonRatings.map(({ label, value, color }) => ({
+      id: label,
+      data: [{ x: label, y: value, color }],
+    })),
+    minValue: 0,
+    maxValue: 5,
+    startAngle: 0,
+    endAngle: 270,
+  } : null;
   const recentBrandNewsOption = buildRecentBrandNewsOption(analytics.recentBrandNews);
   const sortedPricing = buildNormalizedPricingEntries(analytics.pricingRecords);
   const pricingOption = buildPricingOption(
@@ -337,11 +330,32 @@ export function ItemAnalyticsSection({
             title="Item vs Brand Rating Comparison"
             description="Compare objective item and brand ratings side by side for this item."
           >
-            <ModernChartSurface
-              option={comparisonOption}
-              height={240}
-              emptyMessage="Rating comparison is not available for this item yet."
-            />
+            <div aria-hidden={comparisonOption ? true : undefined}>
+              <ModernChartSurface
+                option={comparisonOption}
+                height={232}
+                emptyMessage="Rating comparison is not available for this item yet."
+              />
+            </div>
+            {comparisonRatings.length ? (
+              <ul className="mt-3 space-y-2" aria-label="Rating comparison values">
+                {comparisonRatings.map(({ label, name, value, color }) => (
+                  <li
+                    key={label}
+                    className="flex min-w-0 items-center gap-2 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-3 py-2.5"
+                  >
+                    <span aria-hidden="true" className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: color }} />
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-xs text-[var(--sm-text-muted)]">{label}</span>
+                      <span className="block text-sm font-semibold wrap-anywhere text-[var(--sm-text)]">{name}</span>
+                    </span>
+                    <span className="sm-numeral shrink-0 text-sm font-semibold text-[var(--sm-text)]">
+                      {value === 0 ? "0" : value.toFixed(2)} / 5
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
           </AnalyticsChartCard>
 
           <AnalyticsChartCard
