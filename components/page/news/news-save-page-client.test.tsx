@@ -278,6 +278,18 @@ vi.mock("@/components/page/shared/save-editor-chrome", () => ({
     error ? <div role="alert">{error}</div> : null,
   SaveEditorPreviewBanner: () => <div data-testid="save-preview-banner" />,
   SaveEditorSection: ({ children }: { children?: React.ReactNode }) => <div>{children}</div>,
+  SaveEditorTitleWithType: ({
+    title,
+    entityType,
+  }: {
+    title: React.ReactNode;
+    entityType: string;
+  }) => (
+    <span>
+      {title}
+      <span data-testid={`editor-type-badge-${entityType}`}>{entityType}</span>
+    </span>
+  ),
 }));
 
 vi.mock("@/components/page/news/news-save-sections", () => ({

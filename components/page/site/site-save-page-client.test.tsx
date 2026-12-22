@@ -513,7 +513,7 @@ describe("SiteSavePageClient", () => {
     expect(onViewSite).toHaveBeenCalledTimes(1);
 
     fireEvent.click(screen.getByRole("button", { name: "Create another" }));
-    expect(screen.getByTestId("save-steps")).toHaveAttribute("data-current", "0");
+    expect(screen.getByTestId("save-steps")).toHaveAttribute("data-current", "1");
     expect(screen.getByTestId("site-image-count")).toHaveTextContent("0");
     expect(revokeObjectUrlSpy).toHaveBeenCalledWith("blob:http://localhost/site-logo");
   });

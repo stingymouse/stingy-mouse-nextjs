@@ -2,7 +2,110 @@
 
 import Link from "next/link";
 import { Button, Steps } from "antd";
-import type { ReactNode } from "react";
+import {
+  AuditOutlined,
+  CalendarOutlined,
+  InboxOutlined,
+  ReadOutlined,
+  ShopOutlined,
+  SwapOutlined,
+  TagOutlined,
+} from "@ant-design/icons";
+import type { ComponentType, ReactNode } from "react";
+
+export type SaveEditorEntityType =
+  | "news"
+  | "item"
+  | "brand"
+  | "site"
+  | "event"
+  | "request";
+
+type SaveEditorTypeMeta = {
+  label: string;
+  shortDescription: string;
+  Icon: ComponentType<{ className?: string; "aria-hidden"?: boolean }>;
+};
+
+const SAVE_EDITOR_TYPE_META: Record<SaveEditorEntityType, SaveEditorTypeMeta> = {
+  news: {
+    label: "News",
+    shortDescription: "Share a deal, discount, or price drop.",
+    Icon: ReadOutlined,
+  },
+  item: {
+    label: "Item",
+    shortDescription: "Add a product or model to the catalog.",
+    Icon: InboxOutlined,
+  },
+  brand: {
+    label: "Brand",
+    shortDescription: "Set up a manufacturer or brand profile.",
+    Icon: TagOutlined,
+  },
+  site: {
+    label: "Site",
+    shortDescription: "Add a store, retailer, or marketplace.",
+    Icon: ShopOutlined,
+  },
+  event: {
+    label: "Event",
+    shortDescription: "Share a sale event, holiday, or promotion.",
+    Icon: CalendarOutlined,
+  },
+  request: {
+    label: "Request",
+    shortDescription: "Submit a general catalog or feature request.",
+    Icon: AuditOutlined,
+  },
+};
+
+export function getSaveEditorTypeMeta(
+  entityType: SaveEditorEntityType,
+): SaveEditorTypeMeta {
+  return SAVE_EDITOR_TYPE_META[entityType];
+}
+
+export function SaveEditorTypeBadge({
+  entityType,
+  label,
+  className = "",
+}: {
+  entityType: SaveEditorEntityType;
+  label?: string;
+  className?: string;
+}) {
+  const { label: defaultLabel, Icon } = SAVE_EDITOR_TYPE_META[entityType];
+  return (
+    <span
+      data-testid={`editor-type-badge-${entityType}`}
+      className={[
+        "inline-flex items-center gap-1.5 rounded-[var(--sm-radius-pill)] border border-[var(--sm-border-strong)] bg-[var(--sm-surface-tint)] px-2.5 py-0.5 text-xs font-bold tracking-[0.02em] text-[var(--sm-link)] align-middle",
+        className,
+      ].join(" ")}
+    >
+      <Icon aria-hidden className="text-[11px]" />
+      <span>{label ?? defaultLabel}</span>
+    </span>
+  );
+}
+
+export function SaveEditorTitleWithType({
+  title,
+  entityType,
+  typeLabel,
+}: {
+  title: ReactNode;
+  entityType: SaveEditorEntityType;
+  typeLabel?: string;
+}) {
+  return (
+    <span className="inline-flex flex-wrap items-center gap-2.5">
+      <span>{title}</span>
+      <SaveEditorTypeBadge entityType={entityType} label={typeLabel} />
+    </span>
+  );
+}
 
 type SaveEditorSurfaceProps = {
   children: ReactNode;
@@ -17,10 +120,22 @@ type SaveEditorNoticesProps = {
 };
 
 type SaveEditorStepsProps = {
+  /**
+   * -1 = Step 1 (Type selection)
+   *  0 = Step 2 (Details)
+   *  1 = Step 3 (Preview)
+   *  2 = Step 4 (Done)
+   */
   currentStep: number;
+  entityType?: SaveEditorEntityType;
+  entityTypeLabel?: string;
+  typeLabel?: string;
   detailsLabel?: string;
   previewLabel?: string;
   doneLabel?: string;
+  includeTypeStep?: boolean;
+  showPreviewStep?: boolean;
+  onSelectTypeStep?: () => void;
   className?: string;
 };
 
@@ -116,27 +231,66 @@ export function SaveEditorNotices({
 
 export function SaveEditorSteps({
   currentStep,
+  entityType,
+  entityTypeLabel,
+  typeLabel = "Type",
   detailsLabel = "Details",
   previewLabel = "Preview",
   doneLabel = "Done",
+  includeTypeStep = true,
+  showPreviewStep = true,
+  onSelectTypeStep,
   className = "mb-6",
 }: SaveEditorStepsProps) {
+  const resolvedTypeName =
+    entityTypeLabel ?? (entityType ? SAVE_EDITOR_TYPE_META[entityType].label : null);
+  const typeStepTitle = resolvedTypeName ? `${typeLabel}: ${resolvedTypeName}` : typeLabel;
+
+  const items: Array<{ title: string }> = [];
+  if (includeTypeStep) {
+    items.push({ title: typeStepTitle });
+  }
+  items.push({ title: detailsLabel });
+  if (showPreviewStep) {
+    items.push({ title: previewLabel });
+  }
+  items.push({ title: doneLabel });
+
+  let resolvedCurrent = currentStep;
+  if (includeTypeStep) {
+    if (currentStep < 0) {
+      resolvedCurrent = 0;
+    } else if (!showPreviewStep && currentStep >= 2) {
+      resolvedCurrent = 2;
+    } else {
+      resolvedCurrent = currentStep + 1;
+    }
+  } else if (!showPreviewStep && currentStep >= 2) {
+    resolvedCurrent = 1;
+  }
+
+  const canChangeType = Boolean(includeTypeStep && onSelectTypeStep && currentStep === 0);
+
   return (
     <div
       className={[
-        "rounded-[var(--sm-radius-lg)] border border-[var(--sm-border-subtle)] bg-[var(--sm-surface-subtle)] px-4 py-3.5 sm:px-6",
+        "flex flex-col gap-3 rounded-[var(--sm-radius-lg)] border border-[var(--sm-border-subtle)] bg-[var(--sm-surface-subtle)] px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-6",
         className,
       ].join(" ")}
     >
-      <Steps
-        current={currentStep}
-        size="small"
-        items={[
-          { title: detailsLabel },
-          { title: previewLabel },
-          { title: doneLabel },
-        ]}
-      />
+      <div className="min-w-0 flex-1">
+        <Steps current={resolvedCurrent} size="small" items={items} />
+      </div>
+      {canChangeType ? (
+        <button
+          type="button"
+          onClick={onSelectTypeStep}
+          className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 self-start rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] px-2.5 py-1 text-xs font-semibold text-[var(--sm-link)] transition hover:border-[var(--sm-brand-500)] hover:bg-[var(--sm-surface-tint)] sm:self-center"
+        >
+          <SwapOutlined aria-hidden="true" className="text-[11px]" />
+          <span>Change type</span>
+        </button>
+      ) : null}
     </div>
   );
 }

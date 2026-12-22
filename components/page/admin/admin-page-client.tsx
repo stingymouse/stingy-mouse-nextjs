@@ -1878,7 +1878,7 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
           <AppButtonLink href="/entity-create/brand">Create brand</AppButtonLink>
           <AppButtonLink href="/entity-create/site">Create site</AppButtonLink>
           <AppButtonLink href="/entity-create/event">Create event</AppButtonLink>
-          <AppButtonLink href="/entity-create" type="primary">
+          <AppButtonLink href="/entity-create/news" type="primary">
             Create news
           </AppButtonLink>
         </div>

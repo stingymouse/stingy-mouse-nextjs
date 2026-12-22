@@ -558,9 +558,9 @@ describe("BrandSavePageClient", () => {
     fireEvent.click(viewLink);
     expect(onViewBrand).toHaveBeenCalledTimes(1);
 
-    // Reset for another
+    // Reset for another (returns to Step 2: Details in the 4-step workflow)
     fireEvent.click(screen.getByRole("button", { name: "Create another" }));
-    expect(screen.getByTestId("save-steps")).toHaveAttribute("data-current", "0");
+    expect(screen.getByTestId("save-steps")).toHaveAttribute("data-current", "1");
     expect(screen.getByTestId("brand-image-count")).toHaveTextContent("0");
     expect(screen.getByTestId("draft-family-count")).toHaveTextContent("0");
     expect(revokeObjectUrlSpy).toHaveBeenCalledWith("blob:http://localhost/brand-logo");

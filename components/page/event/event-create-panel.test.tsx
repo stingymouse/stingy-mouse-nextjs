@@ -426,9 +426,38 @@ vi.mock("antd", () => {
     Button,
     Form,
     Input,
+    Result: ({
+      title,
+      subTitle,
+      extra,
+    }: {
+      title?: React.ReactNode;
+      subTitle?: React.ReactNode;
+      extra?: React.ReactNode[];
+    }) => (
+      <div data-testid="save-result">
+        <div>{title}</div>
+        <div>{subTitle}</div>
+        <div>{extra}</div>
+      </div>
+    ),
     Select,
     Spin: () => <div data-testid="event-loading-spinner">Loading</div>,
+    Steps: ({
+      current,
+      items,
+    }: {
+      current: number;
+      items: Array<{ title: string }>;
+    }) => (
+      <ol data-testid="save-steps" data-current={String(current)}>
+        {items.map((item) => (
+          <li key={item.title}>{item.title}</li>
+        ))}
+      </ol>
+    ),
     Switch,
+    Tag: ({ children }: { children?: React.ReactNode }) => <span>{children}</span>,
   };
 });
 
@@ -572,7 +601,7 @@ describe("EventCreatePanel", () => {
 
     expect(screen.getByTestId("page-intro")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/login");
-    expect(screen.getByRole("button", { name: "Create event" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Next" })).toBeDisabled();
     expect(screen.getByTestId("footer-slot")).toBeInTheDocument();
   });
 
@@ -658,6 +687,19 @@ describe("EventCreatePanel", () => {
     expect(screen.getByTestId("image-count")).toHaveTextContent("1");
     expect(screen.queryByTestId("markdown-preview")).not.toBeInTheDocument();
 
+    // Advance to Preview step, verify preview, go back & forward, then submit
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Create event" })).toBeInTheDocument();
+    });
+    expect(screen.getByText("Summer Sale")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Previous" }));
+    expect(screen.getByTestId("input-name")).toHaveValue("  Summer Sale  ");
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Create event" })).toBeInTheDocument();
+    });
+
     fireEvent.click(screen.getByRole("button", { name: "Create event" }));
 
     await waitFor(() => {
@@ -686,11 +728,14 @@ describe("EventCreatePanel", () => {
 
     expect(onSubmitted).toHaveBeenCalledWith("evt-new-1");
     expect(messageSuccessMock).toHaveBeenCalledWith("Event created.");
+    expect(screen.getByTestId("save-result")).toHaveTextContent("Event created");
     expect(screen.getByRole("link", { name: "View event" })).toHaveAttribute(
       "href",
       "/event-list/view/evt-new-1",
     );
-    // Resets form and clears images on create
+    // Reset for another returns to Details step with cleared images
+    fireEvent.click(screen.getByRole("button", { name: "Create another" }));
+    expect(screen.getByTestId("save-steps")).toHaveAttribute("data-current", "1");
     expect(screen.getByTestId("image-count")).toHaveTextContent("0");
   });
 
@@ -731,6 +776,10 @@ describe("EventCreatePanel", () => {
     fireEvent.change(screen.getByTestId("input-name"), {
       target: { value: "Black Friday Updated" },
     });
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Update event" })).toBeInTheDocument();
+    });
     fireEvent.click(screen.getByRole("button", { name: "Update event" }));
 
     await waitFor(() => {
@@ -750,7 +799,8 @@ describe("EventCreatePanel", () => {
     expect(body.published).toBe(true);
     expect(onSubmitted).toHaveBeenCalledWith("evt-42");
     expect(messageSuccessMock).toHaveBeenCalledWith("Event updated.");
-    // Edit mode keeps current values rather than resetting
+    // Edit mode keeps current values rather than resetting when clicking Edit again
+    fireEvent.click(screen.getByRole("button", { name: "Edit again" }));
     expect(screen.getByTestId("input-name")).toHaveValue("Black Friday Updated");
   });
 
@@ -829,6 +879,10 @@ describe("EventCreatePanel", () => {
       target: { value: "Details here" },
     });
 
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Send Event Proposal" })).toBeInTheDocument();
+    });
     fireEvent.click(screen.getByRole("button", { name: "Send Event Proposal" }));
 
     await waitFor(() => {
@@ -876,6 +930,10 @@ describe("EventCreatePanel", () => {
       expect(screen.getByTestId("input-name")).toHaveValue("Existing Event");
     });
 
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Submit event request" })).toBeInTheDocument();
+    });
     fireEvent.click(screen.getByRole("button", { name: "Submit event request" }));
 
     await waitFor(() => {
@@ -929,6 +987,10 @@ describe("EventCreatePanel", () => {
     expect(screen.getByTestId("deal-option-news-2")).not.toBeChecked();
     fireEvent.click(screen.getByTestId("deal-option-news-2"));
 
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Update event" })).toBeInTheDocument();
+    });
     fireEvent.click(screen.getByRole("button", { name: "Update event" }));
 
     await waitFor(() => {
@@ -975,6 +1037,10 @@ describe("EventCreatePanel", () => {
       expect(screen.getByTestId("input-name")).toHaveValue("Target Deal Days");
     });
 
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Update event" })).toBeInTheDocument();
+    });
     fireEvent.click(screen.getByRole("button", { name: "Update event" }));
 
     await waitFor(() => {
@@ -1009,6 +1075,10 @@ describe("EventCreatePanel", () => {
       fireEvent.change(screen.getByTestId("input-start_time"), { target: { value: "2026-08-01" } });
       fireEvent.change(screen.getByTestId("textarea-description"), { target: { value: "Desc" } });
 
+      fireEvent.click(screen.getByRole("button", { name: "Next" }));
+      await waitFor(() => {
+        expect(screen.getByRole("button", { name: "Create event" })).toBeInTheDocument();
+      });
       fireEvent.click(screen.getByRole("button", { name: "Create event" }));
 
       await waitFor(() => {
