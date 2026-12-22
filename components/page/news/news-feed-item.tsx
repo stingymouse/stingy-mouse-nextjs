@@ -27,6 +27,7 @@ export type NewsFeedItemProps = {
   ratingCount?: number | null;
   popularityLabel?: string | null;
   price?: string | null;
+  priceLowBadges?: ReactNode;
   formalPrice?: string | null;
   savingsPercent?: number | null;
   shippingLabel?: string | null;
@@ -52,6 +53,7 @@ export function NewsFeedItem({
   ratingCount = null,
   popularityLabel,
   price,
+  priceLowBadges,
   formalPrice,
   savingsPercent,
   shippingLabel,
@@ -167,17 +169,20 @@ export function NewsFeedItem({
 
       {price || formalPrice || shippingLabel || bulkQuantityLabel ? (
         <div className="sm-numeral relative flex flex-row flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-t border-[var(--sm-border-subtle)] pt-3 sm:col-span-2 lg:col-span-1 lg:min-w-[8.5rem] lg:flex-col lg:items-end lg:justify-center lg:border-t-0 lg:border-l lg:border-[var(--sm-border-subtle)] lg:pl-4 lg:pt-0">
-          <div className="flex items-baseline gap-2 lg:flex-col lg:items-end lg:gap-0.5">
-            {price ? (
-              <span className="text-lg font-bold tracking-[-0.02em] text-[var(--sm-text)]">
-                {price}
-              </span>
-            ) : null}
-            {formalPrice ? (
-              <span className="text-xs text-[var(--sm-text-muted)] line-through">
-                {formalPrice}
-              </span>
-            ) : null}
+          <div className="flex min-w-0 flex-col gap-1 lg:items-end">
+            <div className="flex flex-wrap items-baseline gap-2 lg:flex-col lg:items-end lg:gap-0.5">
+              {price ? (
+                <span className="text-lg font-bold tracking-[-0.02em] text-[var(--sm-text)]">
+                  {price}
+                </span>
+              ) : null}
+              {formalPrice ? (
+                <span className="text-xs text-[var(--sm-text-muted)] line-through">
+                  {formalPrice}
+                </span>
+              ) : null}
+            </div>
+            {price ? priceLowBadges : null}
           </div>
 
           <div className="flex flex-wrap items-center gap-2 lg:flex-col lg:items-end lg:gap-0.5">

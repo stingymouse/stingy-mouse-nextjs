@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { NewsListPage } from "./news-list-page";
@@ -89,5 +89,30 @@ describe("NewsListPage", () => {
     expect(await screen.findByText("Eligible — Military")).toBeVisible();
     expect(await screen.findByText("Educational")).toBeVisible();
     expect(screen.queryByText("unknown-uuid")).not.toBeInTheDocument();
+  });
+
+  it("shows each price-low badge on the deal that received it", () => {
+    render(
+      <NewsListPage
+        items={[
+          { id: "both", title: "Both lows", price: 49, price_low_tags: ["90_day_low", "all_time_low"] },
+          { id: "recent", title: "Recent low", price: 59, price_low_tags: ["90_day_low"] },
+          { id: "regular", title: "Regular deal", price: 69 },
+        ]}
+        page={1}
+        sort="created_at"
+        totalCount={3}
+        includeCrawled={false}
+        locale="en"
+      />,
+    );
+
+    const [both, recent, regular] = screen.getAllByRole("article");
+    expect(within(both).getByText("$49")).toBeVisible();
+    expect(within(both).getByText("90-day low")).toBeVisible();
+    expect(within(both).getByText("All-time low")).toBeVisible();
+    expect(within(recent).getByText("90-day low")).toBeVisible();
+    expect(within(recent).queryByText("All-time low")).not.toBeInTheDocument();
+    expect(within(regular).queryByText(/(?:90-day|all-time) low/i)).not.toBeInTheDocument();
   });
 });
