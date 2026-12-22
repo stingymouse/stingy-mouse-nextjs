@@ -8,9 +8,7 @@ import {
   ItemResourcesPanel,
 } from "@/components/page/item/item-detail-panels";
 import { DetailHeroStats } from "@/components/page/shared/detail-hero-stats";
-import {
-  readPublishedState,
-} from "@/components/page/shared/entity-detail-format";
+import { readPublishedState } from "@/components/page/shared/entity-detail-format";
 import { EntitySocialActions } from "@/components/page/shared/entity-social-actions";
 import { EntityImageCarousel } from "@/components/page/shared/entity-image-carousel";
 import { EntityManagementPanel } from "@/components/page/shared/entity-management-panel";
@@ -62,10 +60,9 @@ export function ItemDetailPage({
   const brand = readNestedEntity(entity, "Brand");
   const family = readNestedEntity(entity, "Item_family");
   const description =
-    entity && typeof entity.description === "string"
-      ? entity.description
-      : "No item description is available yet.";
+    typeof entity?.description === "string" ? entity.description : "";
   const media = resolveEntityImages(entity);
+  const hasMedia = media.length > 0;
   const { discussionCount } = readItemSocialSummary(entity);
   const year =
     entity &&
@@ -87,22 +84,18 @@ export function ItemDetailPage({
   const { latestNews, latestNewsId, latestNewsPrice, latestNewsUpdated } =
     buildLatestItemNewsSummary(entity);
   const ebayCards = recommendations.slice(0, 6);
+  const detailLinkClassName = "font-semibold text-[var(--sm-link)] hover:underline";
   const descriptionBlockClasses = [
-    "policy-prose max-w-none overflow-auto text-[15px] leading-7 text-[#24484e]",
+    "policy-prose min-w-0 max-w-none overflow-x-auto text-[15px] leading-7 text-[var(--sm-text-secondary)]",
     "[&_table]:w-full [&_table]:border-separate [&_table]:border-spacing-y-1",
     "[&_td]:px-4 [&_td]:py-2 [&_td]:align-top",
-    "[&_td:nth-child(odd)]:font-semibold [&_td:nth-child(odd)]:text-slate-900",
-    "[&_tr:nth-child(odd)]:bg-[#ececec]",
-    "[&_a]:text-[#0aa8ae] [&_a]:no-underline hover:[&_a]:underline",
+    "[&_td:nth-child(odd)]:font-semibold [&_td:nth-child(odd)]:text-[var(--sm-text)]",
+    "[&_tr:nth-child(odd)]:bg-[var(--sm-surface-subtle)]",
     "[&_p]:my-0 [&_ul]:my-0 [&_ol]:my-0",
   ].join(" ");
 
   return (
-    <section className="relative pt-8 lg:pt-10">
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[44rem] bg-[radial-gradient(circle_at_top_left,rgba(0,179,179,0.18),transparent_34%),radial-gradient(circle_at_top_right,rgba(0,179,179,0.10),transparent_28%),linear-gradient(180deg,#f7ffff_0%,#eefcfc_42%,#f8fefe_100%)]"
-      />
+    <section className="relative pt-4 sm:pt-6">
       {!isPublished ? (
         <div className="pointer-events-none absolute inset-0 z-20 overflow-hidden">
           <div className="absolute inset-0 bg-[repeating-linear-gradient(135deg,rgba(180,68,73,0.08)_0,rgba(180,68,73,0.08)_18px,rgba(255,255,255,0.04)_18px,rgba(255,255,255,0.04)_36px)]" />
@@ -113,139 +106,130 @@ export function ItemDetailPage({
       ) : null}
 
       <div className="space-y-6">
-        <div className="min-w-0">
-          <div className="sm-card flex h-full flex-col overflow-hidden">
-            <div className="flex flex-1 flex-col gap-6 p-6">
-              <div className="grid gap-6 xl:grid-cols-[24rem_minmax(0,1fr)]">
-                <div data-edit-dim={dimTargetId} className="min-w-0">
-                  <div className="space-y-4">
-                    <EntityImageCarousel
-                      images={media}
-                      alt={title}
-                      fit="contain"
-                      priority
-                      className="h-full"
-                      frameClassName="flex min-h-[25rem] items-center justify-center border border-[#d4f1f1] bg-white p-5"
-                      imageClassName="max-h-[23rem]"
-                      emptyClassName="min-h-[25rem] border border-dashed border-[#d4f1f1] bg-[#f7fcfc]"
-                    />
-                    {showInteractivePanels ? (
-                      <EntitySocialActions
-                        entityId={entityId}
-                        entityType="item"
-                        className="border border-[#d4f1f1] bg-[linear-gradient(180deg,#fbffff,#f1fbfb)] p-0 shadow-none"
-                      />
-                    ) : null}
-                  </div>
-                </div>
-
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-start justify-between gap-4">
-                    <h1 className="min-w-0 flex-1 text-3xl font-semibold tracking-[-0.03em] text-slate-900 sm:text-[2.35rem]">
-                      {title}
-                    </h1>
-                    {showInteractivePanels ? (
-                      <EntityManagementPanel
-                        kind="item"
-                        entityId={entityId}
-                        entityTitle={title}
-                        entity={entity}
-                        variant="inline"
-                        editorMode="modal"
-                        editorClassName="basis-full"
-                        dimTargetId={dimTargetId}
-                      />
-                    ) : null}
-                  </div>
-
-                  <div data-edit-dim={dimTargetId}>
-                    <div className="mt-3">
-                      <DetailHeroStats stats={heroStats} entityId={entityId} entityType="item" />
-                    </div>
-
-                    <div className="mt-5 grid gap-px overflow-hidden border border-[#cceff0] bg-[#cceff0] sm:grid-cols-2">
-                      <div className="bg-[linear-gradient(180deg,#f8ffff,#eefbfb)] px-5 py-4 text-sm leading-7 text-[#2a5960]">
-                        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#5f99a0]">
-                          Brand
-                        </p>
-                        {brand && brandId ? (
-                          <Link
-                            href={`/brand-detail/${brandId}`}
-                            className="mt-2 inline-block font-semibold text-[#007f88] transition hover:text-[#00a3a8]"
-                          >
-                            {resolveEntityTitle(brand, "Brand")}
-                          </Link>
-                        ) : (
-                          <p className="mt-2">Unknown</p>
-                        )}
-                      </div>
-                      <div className="bg-[linear-gradient(180deg,#f8ffff,#eefbfb)] px-5 py-4 text-sm leading-7 text-[#2a5960]">
-                        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#5f99a0]">
-                          Family
-                        </p>
-                        {family && brandId && familyId ? (
-                          <Link
-                            href={`/brand-detail/${brandId}/family/${familyId}`}
-                            className="mt-2 inline-block font-semibold text-[#007f88] transition hover:text-[#00a3a8]"
-                          >
-                            {resolveEntityTitle(family, "Family")}
-                          </Link>
-                        ) : (
-                          <p className="mt-2">Unknown</p>
-                        )}
-                      </div>
-                      {(year || model) ? (
-                        <div className="bg-[linear-gradient(180deg,#f8ffff,#eefbfb)] px-5 py-4 text-sm leading-7 text-[#2a5960]">
-                          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#5f99a0]">
-                            Year / Model
-                          </p>
-                          <div className="mt-2 flex flex-wrap gap-x-3">
-                            {year && brandId && familyId ? (
-                              <Link
-                                href={`/brand-detail/${brandId}/family/${familyId}/${encodeURIComponent(year)}`}
-                                className="font-semibold text-[#007f88] transition hover:text-[#00a3a8]"
-                              >
-                                {year}
-                              </Link>
-                            ) : year ? (
-                              <span className="font-semibold text-[#007f88]">{year}</span>
-                            ) : null}
-                            {model ? <span>{model}</span> : null}
-                          </div>
-                        </div>
-                      ) : null}
-                    {barcodeType && barcode ? (
-                      <div className="bg-[linear-gradient(180deg,#f8ffff,#eefbfb)] px-5 py-4 text-sm leading-7 text-[#2a5960]">
-                        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#5f99a0]">
-                          {barcodeType}
-                        </p>
-                        <p className="mt-2 font-semibold text-[#007f88]">{barcode}</p>
-                      </div>
-                    ) : null}
-                  </div>
-                </div>
-
-                  <div
-                    data-edit-dim={dimTargetId}
-                    className="flex-1 border border-[#d4f1f1] bg-[linear-gradient(180deg,#fdffff,#f2fbfb)] p-6"
-                  >
-                    <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#5f99a0]">
-                      Description
-                    </p>
-                    {looksLikeHtml(description) ? (
-                      <SanitizedHtmlContent
-                        html={description}
-                        className={`${descriptionBlockClasses} mt-4`}
-                      />
-                    ) : (
-                      <MarkdownContent
-                        content={description}
-                        className="mt-4 text-[15px] leading-7 text-[#24484e]"
-                      />
-                    )}
-                  </div>
-                </div>
+        <div className="sm-card @container min-w-0">
+          <header className="space-y-4 p-4 sm:p-6">
+            <h1 className="text-xl leading-tight font-semibold tracking-tight text-balance wrap-anywhere text-[var(--sm-text)] @lg:text-2xl @3xl:text-[1.75rem]">
+              {title}
+            </h1>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div data-edit-dim={dimTargetId}>
+                <DetailHeroStats
+                  stats={heroStats}
+                  entityId={entityId}
+                  entityType="item"
+                  className="gap-1.5!"
+                  badgeClassName="px-2! shadow-none!"
+                />
               </div>
+              {showInteractivePanels ? (
+                <div className="flex flex-wrap items-center gap-2">
+                  <div data-edit-dim={dimTargetId}>
+                    <EntitySocialActions
+                      entityId={entityId}
+                      entityType="item"
+                      className="border-0! bg-none! p-0!"
+                    />
+                  </div>
+                  <EntityManagementPanel
+                    kind="item"
+                    entityId={entityId}
+                    entityTitle={title}
+                    entity={entity}
+                    variant="inline"
+                    editorMode="modal"
+                    dimTargetId={dimTargetId}
+                  />
+                </div>
+              ) : null}
+            </div>
+          </header>
+
+          <div
+            data-edit-dim={dimTargetId}
+            className={`grid items-start gap-4 border-t border-[var(--sm-border)] p-4 sm:p-6 ${
+              hasMedia ? "@2xl:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]" : ""
+            }`}
+          >
+            {hasMedia ? (
+              <EntityImageCarousel
+                images={media}
+                alt={title}
+                fit="contain"
+                priority
+                className="min-w-0 overflow-hidden rounded-[var(--sm-radius-md)] border border-[var(--sm-border)]"
+                frameClassName="flex aspect-[4/3] max-h-80 items-center justify-center bg-[var(--sm-surface-subtle)] p-4"
+              />
+            ) : null}
+
+            <div className="min-w-0 space-y-4">
+              <dl className="flex flex-wrap gap-2 text-sm wrap-anywhere text-[var(--sm-text)] [&>div]:min-w-0 [&>div]:flex-[1_1_9rem] [&>div]:rounded-[var(--sm-radius-md)] [&>div]:bg-[var(--sm-surface-subtle)] [&>div]:px-3 [&>div]:py-2.5 [&_dd]:mt-1 [&_dt]:text-xs [&_dt]:font-medium [&_dt]:text-[var(--sm-text-secondary)]">
+                <div>
+                  <dt>Brand</dt>
+                  <dd>
+                    {brand && brandId ? (
+                      <Link href={`/brand-detail/${brandId}`} className={detailLinkClassName}>
+                        {resolveEntityTitle(brand, "Brand")}
+                      </Link>
+                    ) : "Unknown"}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Family</dt>
+                  <dd>
+                    {family && brandId && familyId ? (
+                      <Link
+                        href={`/brand-detail/${brandId}/family/${familyId}`}
+                        className={detailLinkClassName}
+                      >
+                        {resolveEntityTitle(family, "Family")}
+                      </Link>
+                    ) : "Unknown"}
+                  </dd>
+                </div>
+                {year ? (
+                  <div>
+                    <dt>Year</dt>
+                    <dd>
+                      {brandId && familyId ? (
+                        <Link
+                          href={`/brand-detail/${brandId}/family/${familyId}/${encodeURIComponent(year)}`}
+                          className={detailLinkClassName}
+                        >
+                          {year}
+                        </Link>
+                      ) : year}
+                    </dd>
+                  </div>
+                ) : null}
+                {model ? (
+                  <div>
+                    <dt>Model</dt>
+                    <dd>{model}</dd>
+                  </div>
+                ) : null}
+                {barcodeType && barcode ? (
+                  <div>
+                    <dt>{barcodeType}</dt>
+                    <dd>{barcode}</dd>
+                  </div>
+                ) : null}
+              </dl>
+
+              {description.trim() ? (
+                <section className="space-y-2 pt-1">
+                  <h2 className="text-sm font-semibold text-[var(--sm-text)]">
+                    Description
+                  </h2>
+                  {looksLikeHtml(description) ? (
+                    <SanitizedHtmlContent html={description} className={descriptionBlockClasses} />
+                  ) : (
+                    <MarkdownContent
+                      content={description}
+                      className="overflow-x-auto text-[15px] leading-7 text-[var(--sm-text-secondary)]"
+                    />
+                  )}
+                </section>
+              ) : null}
             </div>
           </div>
         </div>
@@ -253,7 +237,7 @@ export function ItemDetailPage({
         <div>
           <div
             data-edit-dim={dimTargetId}
-            className="sm-card p-6"
+            className="sm-card p-4 sm:p-6"
           >
             {showInteractivePanels ? (
               <ItemDetailTabs
