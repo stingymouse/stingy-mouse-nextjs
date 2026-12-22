@@ -8,7 +8,7 @@ import { startGlobalLoading } from "@/lib/global-loading-events";
 
 type ItemDetailTabsProps = {
   entityId: string;
-  activeTab: "discussion" | "analytics" | "news" | "resources";
+  activeTab: "discussion" | "news" | "resources";
   initialDiscussionCount: number;
 };
 
@@ -19,9 +19,9 @@ type DiscussionCountEventDetail = {
 
 function buildItemPath(
   entityId: string,
-  view: "overview" | "discussion" | "analytics" | "news" | "resources",
+  view: "discussion" | "news" | "resources",
 ) {
-  return view === "overview" || view === "discussion"
+  return view === "discussion"
     ? `/item-detail/${encodeURIComponent(entityId)}`
     : `/item-detail/${encodeURIComponent(entityId)}/${view}`;
 }
@@ -55,8 +55,7 @@ export function ItemDetailTabs({
   }, [entityId]);
 
   React.useEffect(() => {
-    router.prefetch?.(buildItemPath(entityId, "overview"));
-    router.prefetch?.(buildItemPath(entityId, "analytics"));
+    router.prefetch?.(buildItemPath(entityId, "discussion"));
     router.prefetch?.(buildItemPath(entityId, "news"));
     router.prefetch?.(buildItemPath(entityId, "resources"));
   }, [entityId, router]);
@@ -65,12 +64,7 @@ export function ItemDetailTabs({
     <Tabs
       activeKey={activeTab}
       onChange={(nextTab) => {
-        const view =
-          nextTab === "analytics" ||
-          nextTab === "news" ||
-          nextTab === "resources"
-            ? nextTab
-            : "overview";
+        const view = nextTab === "news" || nextTab === "resources" ? nextTab : "discussion";
         startGlobalLoading();
         router.push(buildItemPath(entityId, view), { scroll: false });
       }}
@@ -83,10 +77,6 @@ export function ItemDetailTabs({
               <span aria-hidden="true"> ({discussionCount})</span>
             </span>
           ),
-        },
-        {
-          key: "analytics",
-          label: "Analytics",
         },
         {
           key: "news",

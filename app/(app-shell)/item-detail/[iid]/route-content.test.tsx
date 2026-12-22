@@ -1,0 +1,56 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import {
+  getEntityDetail,
+  getEntityExperiences,
+  getItemAnalyticsBundle,
+  type ItemAnalyticsBundle,
+} from "@/lib/stingy-mouse-api";
+import { renderItemDetailRoute } from "./route-content";
+
+vi.mock("@/components/page/item/item-detail-page", () => ({ buildItemRecommendations: vi.fn() }));
+vi.mock("./item-detail-route-client", () => ({ ItemDetailRouteClient: () => null }));
+vi.mock("@/lib/stingy-mouse-api", () => ({
+  getEntityDetail: vi.fn(),
+  getEntityExperiences: vi.fn(),
+  getItemAnalyticsBundle: vi.fn(),
+  getItemNewsList: vi.fn(),
+}));
+
+const itemId = "item-1";
+const entity = { pkey: itemId, name: "Sample item" };
+const experiences = { all: [], self: null };
+const analytics: ItemAnalyticsBundle = {
+  itemStats: null,
+  brandStats: null,
+  pricingRecords: [{ price: 99 }],
+  recentBrandNews: [],
+};
+
+describe("item detail route analytics", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(getEntityDetail).mockResolvedValue(entity);
+    vi.mocked(getEntityExperiences).mockResolvedValue(experiences);
+    vi.mocked(getItemAnalyticsBundle).mockResolvedValue(analytics);
+  });
+
+  it("defers analytics for the default Description view", async () => {
+    const page = await renderItemDetailRoute(itemId, undefined, {});
+
+    expect(getItemAnalyticsBundle).not.toHaveBeenCalled();
+    expect(page.props).toMatchObject({ currentView: "overview", initialAnalytics: null });
+  });
+
+  it("seeds both analytics and discussion on the direct Analytics route", async () => {
+    const page = await renderItemDetailRoute(itemId, "analytics", {});
+
+    expect(getItemAnalyticsBundle).toHaveBeenCalledExactlyOnceWith(entity, itemId);
+    expect(getEntityExperiences).toHaveBeenCalledExactlyOnceWith(itemId);
+    expect(page.props).toMatchObject({
+      currentView: "analytics",
+      initialAnalytics: analytics,
+      initialExperiences: experiences,
+    });
+  });
+});

@@ -1,6 +1,8 @@
 "use client";
 
 import type { ReactNode } from "react";
+import Link from "next/link";
+import { ArrowRightOutlined } from "@ant-design/icons";
 
 import type {
   ModernChartOption,
@@ -135,6 +137,7 @@ type AnalyticsKpiCardProps = {
   value: ReactNode;
   detail?: ReactNode;
   accent?: AnalyticsAccent;
+  href?: string;
 };
 
 export function AnalyticsKpiCard({
@@ -142,9 +145,11 @@ export function AnalyticsKpiCard({
   value,
   detail,
   accent = "brand",
+  href,
 }: AnalyticsKpiCardProps) {
-  return (
-    <div className="relative overflow-hidden rounded-[var(--sm-radius-lg)] border border-[var(--sm-border)] bg-[var(--sm-surface)] px-4 py-4 shadow-xs">
+  const className = "relative min-w-0 overflow-hidden rounded-[var(--sm-radius-lg)] border border-[var(--sm-border)] bg-[var(--sm-surface)] px-4 py-4 shadow-xs";
+  const content = (
+    <>
       <div
         aria-hidden="true"
         className={`pointer-events-none absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r ${ACCENT_BAR_STYLES[accent]}`}
@@ -153,20 +158,35 @@ export function AnalyticsKpiCard({
         <p className="text-[11px] font-bold uppercase tracking-[0.15em] text-[var(--sm-text-muted)]">
           {label}
         </p>
-        <span
-          aria-hidden="true"
-          className={`h-2 w-2 shrink-0 rounded-full ${ACCENT_DOT_STYLES[accent]}`}
-        />
+        {href ? (
+          <ArrowRightOutlined aria-hidden="true" className="shrink-0 text-xs text-[var(--sm-link)]" />
+        ) : (
+          <span
+            aria-hidden="true"
+            className={`h-2 w-2 shrink-0 rounded-full ${ACCENT_DOT_STYLES[accent]}`}
+          />
+        )}
       </div>
       <p className="sm-numeral mt-2.5 truncate text-2xl font-bold tracking-[-0.03em] text-[var(--sm-text)] sm:text-[1.75rem]">
         {value}
       </p>
       {detail ? (
-        <p className="mt-1 text-xs font-medium text-[var(--sm-text-muted)]">
+        <p className="mt-1 text-xs font-medium wrap-anywhere text-[var(--sm-text-muted)]">
           {detail}
         </p>
       ) : null}
-    </div>
+    </>
+  );
+
+  return href ? (
+    <Link
+      href={href}
+      className={`${className} block transition-colors hover:border-[var(--sm-brand-500)] hover:bg-[var(--sm-surface-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sm-link)]`}
+    >
+      {content}
+    </Link>
+  ) : (
+    <div className={className}>{content}</div>
   );
 }
 

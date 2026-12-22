@@ -19,11 +19,14 @@ import {
   extractChartPointEntity,
   formatAnalyticsUsd,
 } from "@/components/page/shared/analytics-primitives";
+import { readNumber } from "@/components/page/shared/entity-detail-format";
 import {
   ItemAnalyticsBundle,
   EntityRecord,
+  formatDateLabel,
   resolveEntityId,
   resolveEntityTitle,
+  resolveItemBrandEntity,
 } from "@/lib/stingy-mouse-api";
 
 type ItemAnalyticsSectionProps = {
@@ -49,25 +52,9 @@ function readAverageRating(stats: Record<string, unknown> | null) {
     : null;
 }
 
-function getNestedEntity(entity: EntityRecord | null, key: string) {
-  if (!entity) {
-    return null;
-  }
-
-  const value = entity[key];
-  return typeof value === "object" && value ? (value as EntityRecord) : null;
-}
-
-function readNumberValue(entity: EntityRecord, key: string) {
-  const value = entity[key];
-  if (typeof value === "number") {
-    return value;
-  }
-  if (typeof value === "string") {
-    const parsed = Number(value);
-    return Number.isFinite(parsed) ? parsed : 0;
-  }
-  return 0;
+function getNewsHref(record: EntityRecord | null | undefined) {
+  const id = record ? resolveEntityId(record, "") : "";
+  return id ? `/news-detail/${encodeURIComponent(id)}` : undefined;
 }
 
 function readDateValue(entity: EntityRecord, ...keys: string[]) {
@@ -113,22 +100,19 @@ function buildRatingComparisonOption(
   brandName: string,
   analytics: ItemAnalyticsBundle,
 ): ModernChartOption | null {
-  const itemRating = readAverageRating(analytics.itemStats);
-  const brandRating = readAverageRating(analytics.brandStats);
+  const data = [
+    { label: itemName, value: readAverageRating(analytics.itemStats) },
+    { label: brandName, value: readAverageRating(analytics.brandStats) },
+  ].flatMap(({ label, value }) =>
+    value === null ? [] : [{ label, value: Number(value.toFixed(2)) }],
+  );
 
-  if (!itemRating && !brandRating) {
-    return null;
-  }
-
-  return {
+  return data.length ? {
     chart: "gauge",
     min: 0,
     max: 5,
-    data: [
-      { value: Number((itemRating ?? 0).toFixed(2)), label: itemName },
-      { value: Number((brandRating ?? 0).toFixed(2)), label: brandName },
-    ],
-  };
+    data,
+  } : null;
 }
 
 function buildRecentBrandNewsOption(records: EntityRecord[]): ModernChartOption | null {
@@ -165,23 +149,24 @@ function buildRecentBrandNewsOption(records: EntityRecord[]): ModernChartOption 
 }
 
 function buildNormalizedPricingEntries(records: EntityRecord[]) {
-  return [...records]
-    .map((record) => {
+  return records
+    .flatMap((record) => {
       const date = normalizeChartDateValue(
         readDateValue(record, "start_time", "created_at"),
       );
-      return {
+      const price = readNumber(
+        typeof record.price === "string" ? record.price.trim() || null : record.price,
+      );
+      if (!date || price === null || !Number.isFinite(price) || price < 0 || record.archived === true) {
+        return [];
+      }
+
+      return [{
         record,
         date,
-        value:
-          readNumberValue(record, "price") +
-          readNumberValue(record, "shipping") -
-          readNumberValue(record, "incentive_amount"),
-      };
+        value: price + (readNumber(record.shipping) ?? 0) - (readNumber(record.incentive_amount) ?? 0),
+      }];
     })
-    .filter((entry): entry is { record: EntityRecord; date: string; value: number } =>
-      Boolean(entry.date),
-    )
     .sort((left, right) => Date.parse(left.date) - Date.parse(right.date));
 }
 
@@ -253,10 +238,11 @@ export function ItemAnalyticsSection({
   analytics,
 }: ItemAnalyticsSectionProps) {
   const router = useRouter();
-  const brand = getNestedEntity(entity, "Brand");
+  const brand = resolveItemBrandEntity(entity);
   const itemName = entity ? resolveEntityTitle(entity, "Item") : "Item";
   const brandId = brand ? resolveEntityId(brand, "") : "";
   const brandName = brand ? resolveEntityTitle(brand, "Brand") : "Brand";
+  const brandHref = brandId ? `/brand-detail/${encodeURIComponent(brandId)}` : undefined;
   const [showAverage, setShowAverage] = useState(true);
   const [showPrediction, setShowPrediction] = useState(true);
 
@@ -278,14 +264,16 @@ export function ItemAnalyticsSection({
   const avgPrice = sortedPricing.length
     ? sortedPricing.reduce((sum, entry) => sum + entry.value, 0) / sortedPricing.length
     : null;
-  const minPrice = sortedPricing.length
-    ? Math.min(...sortedPricing.map((entry) => entry.value))
-    : null;
+  const lowestPrice = sortedPricing.reduce<(typeof sortedPricing)[number] | undefined>(
+    (lowest, entry) => !lowest || entry.value < lowest.value ? entry : lowest,
+    undefined,
+  );
+  const latestPrice = sortedPricing.at(-1);
 
   const handleNewsClick = (params: unknown) => {
-    const target = extractChartPointEntity(params);
-    if (target) {
-      router.push(`/news-detail/${resolveEntityId(target)}`);
+    const href = getNewsHref(extractChartPointEntity(params));
+    if (href) {
+      router.push(href);
     }
   };
 
@@ -295,9 +283,9 @@ export function ItemAnalyticsSection({
         eyebrow="Analytics"
         title="Pricing and brand context for this item."
         action={
-          brandId ? (
+          brandHref ? (
             <Link
-              href={`/brand-detail/${brandId}`}
+              href={brandHref}
               className="inline-flex items-center rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-3 py-1.5 text-xs font-semibold text-[var(--sm-link)] transition hover:border-[var(--sm-border-strong)] hover:bg-[var(--sm-surface-tint)]"
             >
               {brandName}
@@ -306,7 +294,7 @@ export function ItemAnalyticsSection({
         }
       />
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
         <AnalyticsKpiCard
           label="Item Rating"
           value={itemRating !== null ? `${itemRating.toFixed(2)} / 5` : "—"}
@@ -318,6 +306,7 @@ export function ItemAnalyticsSection({
           value={brandRating !== null ? `${brandRating.toFixed(2)} / 5` : "—"}
           detail={brandName}
           accent="ocean"
+          href={brandHref}
         />
         <AnalyticsKpiCard
           label="Average Price"
@@ -327,9 +316,17 @@ export function ItemAnalyticsSection({
         />
         <AnalyticsKpiCard
           label="Lowest Price"
-          value={minPrice !== null ? formatAnalyticsUsd(minPrice) : "—"}
+          value={lowestPrice ? formatAnalyticsUsd(lowestPrice.value) : "—"}
           detail="Net after shipping & incentives"
           accent="amber"
+          href={getNewsHref(lowestPrice?.record)}
+        />
+        <AnalyticsKpiCard
+          label="Latest Price"
+          value={latestPrice ? formatAnalyticsUsd(latestPrice.value) : "—"}
+          detail={latestPrice ? formatDateLabel(latestPrice.date) : undefined}
+          accent="coral"
+          href={getNewsHref(latestPrice?.record)}
         />
       </div>
 

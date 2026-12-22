@@ -64,6 +64,7 @@ describe("item-detail-page helpers", () => {
       { label: "views", value: "4", kind: "views" },
     ]);
     expect(resolveItemActiveTab("overview")).toBe("discussion");
+    expect(resolveItemActiveTab("analytics")).toBe("discussion");
     expect(resolveItemActiveTab("resources")).toBe("resources");
   });
 

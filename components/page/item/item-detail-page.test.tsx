@@ -1,6 +1,10 @@
 import React from "react";
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("next/navigation", () => ({
+  usePathname: () => window.location.pathname,
+}));
 
 vi.mock("next/link", () => ({
   default: ({
@@ -54,6 +58,10 @@ vi.mock("@/components/page/shared/markdown-content", () => ({
 import { ItemDetailPage } from "./item-detail-page";
 
 describe("ItemDetailPage", () => {
+  afterEach(() => {
+    window.history.replaceState(null, "", "/");
+  });
+
   it("renders the resources shell in interactive mode", () => {
     render(
       <ItemDetailPage
@@ -62,12 +70,7 @@ describe("ItemDetailPage", () => {
           title: "MacBook Pro",
           published: true,
         }}
-        analytics={{
-          itemStats: null,
-          brandStats: null,
-          pricingRecords: [],
-          recentBrandNews: [],
-        }}
+        analytics={null}
         recommendations={[]}
         experiences={null}
         newsList={null}
@@ -77,9 +80,45 @@ describe("ItemDetailPage", () => {
     );
 
     expect(screen.getByText("item-detail-tabs")).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Description", selected: true })).toBeInTheDocument();
     expect(screen.getByText("entity-social-actions")).toBeInTheDocument();
     expect(screen.getByText("item-resources-panel")).toBeInTheDocument();
     expect(screen.queryByText("item-news-panel")).not.toBeInTheDocument();
+  });
+
+  it("switches between the description and analytics while keeping discussion available", () => {
+    const itemPath = "/item-detail/item-1";
+    const search = "?source=catalog";
+    window.history.replaceState(null, "", `${itemPath}/analytics${search}`);
+
+    function renderPage() {
+      return (
+        <ItemDetailPage
+          entityId="item-1"
+          entity={{ title: "MacBook Pro", description: "MacBook details", published: true }}
+          analytics={{ itemStats: null, brandStats: null, pricingRecords: [], recentBrandNews: [] }}
+          recommendations={[]}
+          experiences={null}
+          newsList={null}
+          currentView="analytics"
+          currentNewsPage={1}
+        />
+      );
+    }
+
+    const { rerender } = render(renderPage());
+    expect(screen.getByRole("tabpanel", { name: "Analytics" })).toHaveTextContent("item-analytics-section");
+    expect(screen.getByText("item-discussion-panel")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("tab", { name: "Description" }));
+    rerender(renderPage());
+    expect(window.location.pathname + window.location.search).toBe(`${itemPath}${search}`);
+    expect(screen.getByRole("tabpanel", { name: "Description" })).toHaveTextContent("MacBook details");
+
+    fireEvent.click(screen.getByRole("tab", { name: "Analytics" }));
+    rerender(renderPage());
+    expect(window.location.pathname + window.location.search).toBe(`${itemPath}/analytics${search}`);
+    expect(screen.getByRole("tabpanel", { name: "Analytics" })).toHaveTextContent("item-analytics-section");
   });
 
   it("hides interactive controls in preview mode and renders the selected item view", () => {
@@ -90,12 +129,7 @@ describe("ItemDetailPage", () => {
           title: "MacBook Pro",
           published: false,
         }}
-        analytics={{
-          itemStats: null,
-          brandStats: null,
-          pricingRecords: [],
-          recentBrandNews: [],
-        }}
+        analytics={null}
         recommendations={[]}
         experiences={null}
         newsList={null}
@@ -107,6 +141,7 @@ describe("ItemDetailPage", () => {
 
     expect(screen.getByText("This item is unpublished")).toBeInTheDocument();
     expect(screen.getByText("item-news-panel")).toBeInTheDocument();
+    expect(screen.queryByRole("tablist")).not.toBeInTheDocument();
     expect(screen.queryByText("item-detail-tabs")).not.toBeInTheDocument();
     expect(screen.queryByText("entity-social-actions")).not.toBeInTheDocument();
     expect(screen.queryByText("entity-management-panel")).not.toBeInTheDocument();

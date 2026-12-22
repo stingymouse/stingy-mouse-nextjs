@@ -396,13 +396,11 @@ function buildChartConfigs(option: ModernChartOption): Array<Record<string, unkn
     }
     case "gauge":
       return option.data.map((datum) => ({
-        ...(typeof option.min === "number" ? { min: option.min } : {}),
-        ...(typeof option.max === "number" ? { max: option.max } : {}),
-        ...(datum.min !== undefined ? { min: datum.min } : {}),
-        ...(datum.max !== undefined ? { max: datum.max } : {}),
-        value: datum.value,
-        ...(datum.label ? { label: datum.label } : {}),
-        ...(datum.unit ? { unit: datum.unit } : {}),
+        data: {
+          ...datum,
+          min: datum.min ?? option.min,
+          max: datum.max ?? option.max,
+        },
         ...(option.title ? { title: option.title } : {}),
       }));
     case "scatter":

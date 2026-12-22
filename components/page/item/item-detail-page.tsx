@@ -1,6 +1,7 @@
 import Link from "next/link";
 
-import { ItemAnalyticsSection } from "@/components/page/item/item-analytics-section";
+import { ItemDetailAnalyticsPanel } from "@/components/page/item/item-detail-analytics-panel";
+import { ItemDetailBodyTabs } from "@/components/page/item/item-detail-body-tabs";
 import { ItemDetailTabs } from "@/components/page/item/item-detail-tabs";
 import { ItemDiscussionPanel } from "@/components/page/item/item-discussion-panel";
 import {
@@ -36,7 +37,7 @@ import {
 type ItemDetailPageProps = {
   entityId: string;
   entity: EntityRecord | null;
-  analytics: ItemAnalyticsBundle;
+  analytics: ItemAnalyticsBundle | null;
   recommendations: EntityRecord[];
   experiences: EntityExperienceBundle | null;
   newsList: import("@/lib/stingy-mouse-api").ItemNewsListBundle | null;
@@ -146,91 +147,105 @@ export function ItemDetailPage({
 
           <div
             data-edit-dim={dimTargetId}
-            className={`grid items-start gap-4 border-t border-[var(--sm-border)] p-4 sm:p-6 ${
-              hasMedia ? "@2xl:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]" : ""
-            }`}
+            className="min-w-0 border-t border-[var(--sm-border)] p-4 sm:p-6"
           >
-            {hasMedia ? (
-              <EntityImageCarousel
-                images={media}
-                alt={title}
-                fit="contain"
-                priority
-                className="min-w-0 overflow-hidden rounded-[var(--sm-radius-md)] border border-[var(--sm-border)]"
-                frameClassName="flex aspect-[4/3] max-h-80 items-center justify-center bg-[var(--sm-surface-subtle)] p-4"
-              />
-            ) : null}
+            <ItemDetailBodyTabs
+              entityId={entityId}
+              activeTab={currentView === "analytics" ? "analytics" : "description"}
+              analyticsPanel={
+                <ItemDetailAnalyticsPanel
+                  key={entityId}
+                  entity={entity}
+                  entityId={entityId}
+                  initialAnalytics={analytics}
+                />
+              }
+              isPreview={isPreview}
+            >
+              <div className={`grid items-start gap-4 ${hasMedia ? "@2xl:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]" : ""}`}>
+                {hasMedia ? (
+                  <EntityImageCarousel
+                    images={media}
+                    alt={title}
+                    fit="contain"
+                    priority
+                    className="min-w-0 overflow-hidden rounded-[var(--sm-radius-md)] border border-[var(--sm-border)]"
+                    frameClassName="flex aspect-[4/3] max-h-80 items-center justify-center bg-[var(--sm-surface-subtle)] p-4"
+                  />
+                ) : null}
 
-            <div className="min-w-0 space-y-4">
-              <dl className="flex flex-wrap gap-2 text-sm wrap-anywhere text-[var(--sm-text)] [&>div]:min-w-0 [&>div]:flex-[1_1_9rem] [&>div]:rounded-[var(--sm-radius-md)] [&>div]:bg-[var(--sm-surface-subtle)] [&>div]:px-3 [&>div]:py-2.5 [&_dd]:mt-1 [&_dt]:text-xs [&_dt]:font-medium [&_dt]:text-[var(--sm-text-secondary)]">
-                <div>
-                  <dt>Brand</dt>
-                  <dd>
-                    {brand && brandId ? (
-                      <Link href={`/brand-detail/${brandId}`} className={detailLinkClassName}>
-                        {resolveEntityTitle(brand, "Brand")}
-                      </Link>
-                    ) : "Unknown"}
-                  </dd>
-                </div>
-                <div>
-                  <dt>Family</dt>
-                  <dd>
-                    {family && brandId && familyId ? (
-                      <Link
-                        href={`/brand-detail/${brandId}/family/${familyId}`}
-                        className={detailLinkClassName}
-                      >
-                        {resolveEntityTitle(family, "Family")}
-                      </Link>
-                    ) : "Unknown"}
-                  </dd>
-                </div>
-                {year ? (
-                  <div>
-                    <dt>Year</dt>
-                    <dd>
-                      {brandId && familyId ? (
-                        <Link
-                          href={`/brand-detail/${brandId}/family/${familyId}/${encodeURIComponent(year)}`}
-                          className={detailLinkClassName}
-                        >
-                          {year}
-                        </Link>
-                      ) : year}
-                    </dd>
-                  </div>
-                ) : null}
-                {model ? (
-                  <div>
-                    <dt>Model</dt>
-                    <dd>{model}</dd>
-                  </div>
-                ) : null}
-                {barcodeType && barcode ? (
-                  <div>
-                    <dt>{barcodeType}</dt>
-                    <dd>{barcode}</dd>
-                  </div>
-                ) : null}
-              </dl>
+                <div className="min-w-0 space-y-4">
+                  <dl className="flex flex-wrap gap-2 text-sm wrap-anywhere text-[var(--sm-text)] [&>div]:min-w-0 [&>div]:flex-[1_1_9rem] [&>div]:rounded-[var(--sm-radius-md)] [&>div]:bg-[var(--sm-surface-subtle)] [&>div]:px-3 [&>div]:py-2.5 [&_dd]:mt-1 [&_dt]:text-xs [&_dt]:font-medium [&_dt]:text-[var(--sm-text-secondary)]">
+                    <div>
+                      <dt>Brand</dt>
+                      <dd>
+                        {brand && brandId ? (
+                          <Link href={`/brand-detail/${brandId}`} className={detailLinkClassName}>
+                            {resolveEntityTitle(brand, "Brand")}
+                          </Link>
+                        ) : "Unknown"}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>Family</dt>
+                      <dd>
+                        {family && brandId && familyId ? (
+                          <Link
+                            href={`/brand-detail/${brandId}/family/${familyId}`}
+                            className={detailLinkClassName}
+                          >
+                            {resolveEntityTitle(family, "Family")}
+                          </Link>
+                        ) : "Unknown"}
+                      </dd>
+                    </div>
+                    {year ? (
+                      <div>
+                        <dt>Year</dt>
+                        <dd>
+                          {brandId && familyId ? (
+                            <Link
+                              href={`/brand-detail/${brandId}/family/${familyId}/${encodeURIComponent(year)}`}
+                              className={detailLinkClassName}
+                            >
+                              {year}
+                            </Link>
+                          ) : year}
+                        </dd>
+                      </div>
+                    ) : null}
+                    {model ? (
+                      <div>
+                        <dt>Model</dt>
+                        <dd>{model}</dd>
+                      </div>
+                    ) : null}
+                    {barcodeType && barcode ? (
+                      <div>
+                        <dt>{barcodeType}</dt>
+                        <dd>{barcode}</dd>
+                      </div>
+                    ) : null}
+                  </dl>
 
-              {description.trim() ? (
-                <section className="space-y-2 pt-1">
-                  <h2 className="text-sm font-semibold text-[var(--sm-text)]">
-                    Description
-                  </h2>
-                  {looksLikeHtml(description) ? (
-                    <SanitizedHtmlContent html={description} className={descriptionBlockClasses} />
-                  ) : (
-                    <MarkdownContent
-                      content={description}
-                      className="overflow-x-auto text-[15px] leading-7 text-[var(--sm-text-secondary)]"
-                    />
-                  )}
-                </section>
-              ) : null}
-            </div>
+                  {description.trim() ? (
+                    <section className="space-y-2 pt-1">
+                      <h2 className="text-sm font-semibold text-[var(--sm-text)]">
+                        Description
+                      </h2>
+                      {looksLikeHtml(description) ? (
+                        <SanitizedHtmlContent html={description} className={descriptionBlockClasses} />
+                      ) : (
+                        <MarkdownContent
+                          content={description}
+                          className="overflow-x-auto text-[15px] leading-7 text-[var(--sm-text-secondary)]"
+                        />
+                      )}
+                    </section>
+                  ) : null}
+                </div>
+              </div>
+            </ItemDetailBodyTabs>
           </div>
         </div>
 
@@ -248,34 +263,25 @@ export function ItemDetailPage({
             ) : null}
 
             <div className={showInteractivePanels ? "mt-6" : undefined}>
-              {currentView === "analytics"
-                ? <ItemAnalyticsSection entity={entity} analytics={analytics} />
-                : currentView === "news"
-                  ? (
-                    <ItemNewsPanel
-                      entityId={entityId}
-                      newsList={newsList}
-                      currentNewsPage={currentNewsPage}
-                    />
-                  )
-                  : currentView === "resources"
-                    ? (
-                      <ItemResourcesPanel
-                        entityId={entityId}
-                        latestNews={latestNews}
-                        latestNewsId={latestNewsId}
-                        latestNewsPrice={latestNewsPrice}
-                        latestNewsUpdated={latestNewsUpdated}
-                        resources={resources}
-                        ebayCards={ebayCards}
-                      />
-                    )
-                    : (
-                      <ItemDiscussionPanel
-                        entityId={entityId}
-                        initialExperiences={experiences}
-                      />
-                    )}
+              {activeTab === "news" ? (
+                <ItemNewsPanel
+                  entityId={entityId}
+                  newsList={newsList}
+                  currentNewsPage={currentNewsPage}
+                />
+              ) : activeTab === "resources" ? (
+                <ItemResourcesPanel
+                  entityId={entityId}
+                  latestNews={latestNews}
+                  latestNewsId={latestNewsId}
+                  latestNewsPrice={latestNewsPrice}
+                  latestNewsUpdated={latestNewsUpdated}
+                  resources={resources}
+                  ebayCards={ebayCards}
+                />
+              ) : (
+                <ItemDiscussionPanel entityId={entityId} initialExperiences={experiences} />
+              )}
             </div>
           </div>
         </div>

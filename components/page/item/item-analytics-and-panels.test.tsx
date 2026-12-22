@@ -156,6 +156,8 @@ describe("ItemAnalyticsSection", () => {
     );
 
     expect(screen.getByText("Item Pricing")).toBeInTheDocument();
+    expect(screen.getByText("Latest Price")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Brand Rating|Lowest Price|Latest Price/ })).not.toBeInTheDocument();
     expect(
       screen.getByText("Rating comparison is not available for this item yet."),
     ).toBeInTheDocument();
@@ -173,7 +175,7 @@ describe("ItemAnalyticsSection", () => {
         entity={{
           pkey: "item-1",
           name: "MacBook Pro",
-          Brand: { pkey: "brand-1", name: "Apple" },
+          Item_family: { Brand: { pkey: "brand-1", name: "Apple" } },
         }}
         analytics={{
           itemStats: {
@@ -220,12 +222,23 @@ describe("ItemAnalyticsSection", () => {
             {
               pkey: "news-p3",
               start_time: "2026-01-10T00:00:00.000Z",
-              price: 1950,
+              price: 1850,
             },
             {
               pkey: "news-p-invalid",
               start_time: "bad-date",
               price: 1000,
+            },
+            {
+              pkey: "news-p-unpriced",
+              created_at: "2026-01-21T00:00:00.000Z",
+              price: null,
+            },
+            {
+              pkey: "news-p-archived",
+              created_at: "2026-01-22T00:00:00.000Z",
+              archived: true,
+              price: 1,
             },
           ],
         }}
@@ -235,6 +248,18 @@ describe("ItemAnalyticsSection", () => {
     expect(screen.getByRole("link", { name: "Apple" })).toHaveAttribute(
       "href",
       "/brand-detail/brand-1",
+    );
+    expect(screen.getByRole("link", { name: /Brand Rating.*4\.10 \/ 5.*Apple/ })).toHaveAttribute(
+      "href",
+      "/brand-detail/brand-1",
+    );
+    expect(screen.getByRole("link", { name: /Lowest Price.*\$1,850/ })).toHaveAttribute(
+      "href",
+      "/news-detail/news-p3",
+    );
+    expect(screen.getByRole("link", { name: /Latest Price.*\$1,869.*Jan 20, 2026/ })).toHaveAttribute(
+      "href",
+      "/news-detail/news-p2",
     );
     expect(screen.getByText("MacBook Pro Pricing")).toBeInTheDocument();
 
@@ -336,7 +361,7 @@ describe("ItemAnalyticsSection", () => {
         data: Array<{ value: number }>;
       };
       expect(comparisonOption.chart).toBe("gauge");
-      expect(comparisonOption.data).toHaveLength(2);
+      expect(comparisonOption.data).toEqual([{ label: "Gadget", value: rawRating / 2 }]);
       expect(
         comparisonOption.data.every((entry) => Number.isFinite(entry.value)),
       ).toBe(true);

@@ -424,7 +424,7 @@ export function resolveNestedEntity(entity: EntityRecord | null, key: string) {
   return typeof value === "object" && value ? (value as EntityRecord) : null;
 }
 
-function resolveItemBrandEntity(entity: EntityRecord | null) {
+export function resolveItemBrandEntity(entity: EntityRecord | null) {
   const directBrand = resolveNestedEntity(entity, "Brand");
   if (directBrand) {
     return directBrand;
