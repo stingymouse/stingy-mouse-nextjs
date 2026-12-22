@@ -28,6 +28,7 @@ import {
   SaveEditorPreviewBanner,
   SaveEditorSteps,
   SaveEditorSurface,
+  SaveEditorTitleWithType,
 } from "@/components/page/shared/save-editor-chrome";
 import { getAppMessages } from "@/i18n/get-app-messages";
 import {
@@ -53,6 +54,7 @@ type NewsSavePageClientProps = {
   showIntro?: boolean;
   footerAction?: React.ReactNode;
   onViewNews?: () => void;
+  onSelectTypeStep?: () => void;
   submitActionLabel?: string;
   initialDraft?: Partial<NewsFormValues> & { images?: string[] } | null;
 };
@@ -341,6 +343,7 @@ export function NewsSavePageClient({
   showIntro = true,
   footerAction,
   onViewNews,
+  onSelectTypeStep,
   submitActionLabel,
   initialDraft = null,
 }: NewsSavePageClientProps) {
@@ -947,7 +950,9 @@ export function NewsSavePageClient({
       {showIntro ? (
         <PageIntro
           eyebrow={messages.eyebrow}
-          title={introTitle}
+          title={
+            <SaveEditorTitleWithType title={introTitle} entityType="news" />
+          }
           description={introDescription}
         />
       ) : null}
@@ -962,9 +967,11 @@ export function NewsSavePageClient({
 
         <SaveEditorSteps
           currentStep={currentStep}
+          entityType="news"
           detailsLabel={messages.steps.details}
           previewLabel={messages.steps.preview}
           doneLabel={messages.steps.done}
+          onSelectTypeStep={isEditing ? undefined : onSelectTypeStep}
         />
 
         <SaveEditorErrorAlert error={submitError} onDismiss={clearSubmitError} />

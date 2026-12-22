@@ -29,6 +29,7 @@ import {
   SaveEditorPreviewBanner,
   SaveEditorSteps,
   SaveEditorSurface,
+  SaveEditorTitleWithType,
 } from "@/components/page/shared/save-editor-chrome";
 import { useAuth } from "@/components/providers/auth-provider";
 import { useLocale } from "@/components/providers/locale-provider";
@@ -56,6 +57,7 @@ type ItemSavePageClientProps = {
   showIntro?: boolean;
   footerAction?: React.ReactNode;
   onViewItem?: () => void;
+  onSelectTypeStep?: () => void;
   submissionMode?: "manage" | "request";
   autoPublishOnCreate?: boolean;
   autoPublishOnUpdate?: boolean;
@@ -337,6 +339,7 @@ export function ItemSavePageClient({
   showIntro = true,
   footerAction,
   onViewItem,
+  onSelectTypeStep,
   submissionMode = "manage",
   autoPublishOnCreate = false,
   autoPublishOnUpdate = false,
@@ -813,7 +816,9 @@ export function ItemSavePageClient({
       {showIntro ? (
         <PageIntro
           eyebrow={messages.eyebrow}
-          title={introTitle}
+          title={
+            <SaveEditorTitleWithType title={introTitle} entityType="item" />
+          }
           description={introDescription}
         />
       ) : null}
@@ -828,9 +833,11 @@ export function ItemSavePageClient({
 
         <SaveEditorSteps
           currentStep={currentStep}
+          entityType="item"
           detailsLabel={messages.steps.details}
           previewLabel={messages.steps.preview}
           doneLabel={messages.steps.done}
+          onSelectTypeStep={isEditing ? undefined : onSelectTypeStep}
         />
 
         <SaveEditorErrorAlert error={submitError} onDismiss={clearSubmitError} />

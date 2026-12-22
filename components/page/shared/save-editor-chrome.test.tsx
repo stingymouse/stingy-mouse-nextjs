@@ -58,6 +58,8 @@ import {
   SaveEditorSection,
   SaveEditorSteps,
   SaveEditorSurface,
+  SaveEditorTitleWithType,
+  SaveEditorTypeBadge,
 } from "./save-editor-chrome";
 
 describe("save-editor-chrome", () => {
@@ -65,16 +67,22 @@ describe("save-editor-chrome", () => {
     const onPrevious = vi.fn();
     const onNext = vi.fn();
     const onSubmit = vi.fn();
+    const onSelectTypeStep = vi.fn();
 
     render(
       <SaveEditorSurface>
+        <SaveEditorTitleWithType title="Create news" entityType="news" />
         <SaveEditorNotices
           showSignInNotice
           signInPrompt="Sign in to continue."
           showRequestNotice
           requestPrompt="Sent to review queue."
         />
-        <SaveEditorSteps currentStep={1} />
+        <SaveEditorSteps
+          currentStep={0}
+          entityType="news"
+          onSelectTypeStep={onSelectTypeStep}
+        />
         <SaveEditorPreviewBanner />
         <SaveEditorSection
           step="01"
@@ -94,15 +102,20 @@ describe("save-editor-chrome", () => {
       </SaveEditorSurface>,
     );
 
+    expect(screen.getByTestId("editor-type-badge-news")).toHaveTextContent("News");
     expect(screen.getByText("Sign in to continue.")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Open login" })).toHaveAttribute("href", "/login");
     expect(screen.getByText("Review Queue")).toBeInTheDocument();
     expect(screen.getByText("Sent to review queue.")).toBeInTheDocument();
     expect(screen.getByTestId("save-steps")).toHaveAttribute("data-current", "1");
+    expect(screen.getByText("Type: News")).toBeInTheDocument();
     expect(screen.getByText("Live preview")).toBeInTheDocument();
     expect(screen.getByText("01")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Details" })).toBeInTheDocument();
     expect(screen.getByText("Fill required fields.")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /Change type/i }));
+    expect(onSelectTypeStep).toHaveBeenCalledTimes(1);
 
     fireEvent.click(screen.getByRole("button", { name: "Previous" }));
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
@@ -129,6 +142,7 @@ describe("save-editor-chrome", () => {
   it("renders minimal chrome states without optional props", () => {
     render(
       <SaveEditorSurface>
+        <SaveEditorTypeBadge entityType="brand" />
         <SaveEditorNotices
           showSignInNotice={false}
           signInPrompt="Hidden"
@@ -139,10 +153,18 @@ describe("save-editor-chrome", () => {
           <span>Body</span>
         </SaveEditorSection>
         <SaveEditorActionsRow />
+        <SaveEditorSteps currentStep={-1} />
+        <SaveEditorSteps currentStep={2} showPreviewStep={false} />
+        <SaveEditorSteps currentStep={2} includeTypeStep={false} showPreviewStep={false} />
       </SaveEditorSurface>,
     );
 
+    expect(screen.getByTestId("editor-type-badge-brand")).toHaveTextContent("Brand");
     expect(screen.queryByText("Hidden")).not.toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Plain Section" })).toBeInTheDocument();
+    const stepLists = screen.getAllByTestId("save-steps");
+    expect(stepLists[0]).toHaveAttribute("data-current", "0");
+    expect(stepLists[1]).toHaveAttribute("data-current", "2");
+    expect(stepLists[2]).toHaveAttribute("data-current", "1");
   });
 });

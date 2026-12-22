@@ -1,17 +1,22 @@
 "use client";
 
 import Link from "next/link";
-import { App as AntdApp, Button, Form, Input, Select, Spin, Switch, type UploadFile } from "antd";
+import { App as AntdApp, Button, Form, Input, Result, Select, Spin, Switch, Tag, type UploadFile } from "antd";
 import React from "react";
 
 import { buildCurrentPageLink } from "@/components/page/request/request-page-client.helpers";
 import { AppButtonLink } from "@/components/page/shared/app-button-link";
 import { EntityImageAssociationField } from "@/components/page/shared/entity-image-association-field";
+import { MarkdownContent } from "@/components/page/shared/markdown-content";
 import { PageIntro } from "@/components/page/shared/page-intro";
 import {
+  SaveEditorActionsRow,
   SaveEditorErrorAlert,
+  SaveEditorPreviewBanner,
   SaveEditorSection,
+  SaveEditorSteps,
   SaveEditorSurface,
+  SaveEditorTitleWithType,
 } from "@/components/page/shared/save-editor-chrome";
 import { useAuth } from "@/components/providers/auth-provider";
 import {
@@ -299,6 +304,7 @@ type EventCreatePanelProps = {
   footerAction?: React.ReactNode;
   submissionMode?: "manage" | "request";
   submitActionLabel?: string;
+  onSelectTypeStep?: () => void;
 };
 
 function extractSubmittedId(payload: unknown) {
@@ -318,6 +324,7 @@ export function EventCreatePanel({
   footerAction,
   submissionMode = "manage",
   submitActionLabel,
+  onSelectTypeStep,
 }: EventCreatePanelProps) {
   const auth = useAuth();
   const { message } = AntdApp.useApp();
@@ -326,6 +333,8 @@ export function EventCreatePanel({
   const { submitting, submitError, clearSubmitError, runSubmit } = useEntityFormSubmit(
     "We couldn't save that event.",
   );
+  const [currentStep, setCurrentStep] = React.useState(0);
+  const [previewValues, setPreviewValues] = React.useState<EventCreateValues | null>(null);
   const [submittedId, setSubmittedId] = React.useState<string | null>(null);
   const [mediaFiles, setMediaFiles] = React.useState<UploadFile[]>([]);
   const [browserTimezone, setBrowserTimezone] = React.useState(DEFAULT_TIMEZONE);
@@ -677,10 +686,41 @@ export function EventCreatePanel({
           tz: browserTimezone,
         });
       }
+      setCurrentStep(2);
     });
   }, [browserTimezone, form, initialId, isEditing, mediaFiles, message, onSubmitted, requestMode, runSubmit]);
 
+  const handleNext = React.useCallback(async () => {
+    const valid = await isFormFieldsValid(form);
+    if (!valid) {
+      return;
+    }
+    setPreviewValues(form.getFieldsValue(true) as EventCreateValues);
+    setCurrentStep(1);
+  }, [form]);
+
+  const resetForAnother = React.useCallback(() => {
+    setSubmittedId(null);
+    setPreviewValues(null);
+    setCurrentStep(0);
+    if (!isEditing) {
+      form.resetFields();
+      setMediaFiles([]);
+      form.setFieldsValue({
+        event_type: "sale",
+        allday: true,
+        ignore_timezone: false,
+        tz: browserTimezone,
+      });
+    }
+  }, [browserTimezone, form, isEditing]);
+
   const formDisabled = !auth.profile || auth.loading || submitting;
+  const currentValues = previewValues ?? (form.getFieldsValue(true) as EventCreateValues);
+  const selectedEventTypeLabel =
+    eventTypeOptions.find((option) => option.value === currentValues.event_type)?.label ??
+    currentValues.event_type ??
+    "Sale";
   const title = requestMode ? "Submit event request" : isEditing ? "Update event" : "Create event";
   const description = embedded
     ? requestMode
@@ -693,31 +733,47 @@ export function EventCreatePanel({
   return (
     <section className="space-y-6">
       {showIntro ? (
-        <PageIntro eyebrow="Event Editor" title={title} description={description} />
+        <PageIntro
+          eyebrow="Event Editor"
+          title={<SaveEditorTitleWithType title={title} entityType="event" />}
+          description={description}
+        />
       ) : null}
 
       <SaveEditorSurface>
-        <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[var(--sm-border-subtle)] pb-4">
-          <div>
-            <h2 className="m-0 text-lg font-bold tracking-tight text-[var(--sm-text)] sm:text-xl">
-              {title}
-            </h2>
-            <p className="mt-1.5 text-sm leading-6 text-[var(--sm-text-secondary)]">
-              {description}
-            </p>
+        {!embedded ? (
+          <div className="mb-5 flex flex-wrap items-start justify-between gap-4 border-b border-[var(--sm-border-subtle)] pb-4">
+            <div>
+              <h2 className="m-0 text-lg font-bold tracking-tight text-[var(--sm-text)] sm:text-xl">
+                <SaveEditorTitleWithType title={title} entityType="event" />
+              </h2>
+              <p className="mt-1.5 text-sm leading-6 text-[var(--sm-text-secondary)]">
+                {description}
+              </p>
+            </div>
+            {!auth.profile && !auth.loading ? (
+              <Link
+                href="/login"
+                className="inline-flex shrink-0 items-center rounded-[var(--sm-radius-md)] border border-[var(--sm-border-strong)] bg-[var(--sm-surface-subtle)] px-3.5 py-1.5 text-xs font-bold text-[var(--sm-link)] transition hover:bg-[var(--sm-surface-tint)]"
+              >
+                Sign in
+              </Link>
+            ) : null}
           </div>
-          {!auth.profile && !auth.loading ? (
+        ) : !auth.profile && !auth.loading ? (
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-[var(--sm-radius-lg)] border border-dashed border-[var(--sm-border-strong)] bg-[var(--sm-surface-subtle)] px-5 py-4 text-sm text-[var(--sm-text-secondary)]">
+            <span>Sign in to create or request an event.</span>
             <Link
               href="/login"
-              className="inline-flex shrink-0 items-center rounded-[var(--sm-radius-md)] border border-[var(--sm-border-strong)] bg-[var(--sm-surface-subtle)] px-3.5 py-1.5 text-xs font-bold text-[var(--sm-link)] transition hover:bg-[var(--sm-surface-tint)]"
+              className="inline-flex shrink-0 items-center rounded-[var(--sm-radius-md)] border border-[var(--sm-border-strong)] bg-[var(--sm-surface)] px-3.5 py-1.5 text-xs font-bold text-[var(--sm-link)] transition hover:bg-[var(--sm-surface-tint)]"
             >
               Sign in
             </Link>
-          ) : null}
-        </div>
+          </div>
+        ) : null}
 
         {auth.profile && !auth.loading && requestMode ? (
-          <div className="mt-5 rounded-[var(--sm-radius-lg)] border border-[var(--sm-border)] bg-[var(--sm-surface-tint)]/60 px-5 py-3.5 text-sm leading-6 text-[var(--sm-text-secondary)]">
+          <div className="mb-5 rounded-[var(--sm-radius-lg)] border border-[var(--sm-border)] bg-[var(--sm-surface-tint)]/60 px-5 py-3.5 text-sm leading-6 text-[var(--sm-text-secondary)]">
             <span className="mr-2 inline-flex items-center rounded-[var(--sm-radius-pill)] bg-[var(--sm-surface)] px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--sm-link)] ring-1 ring-inset ring-[var(--sm-border)]">
               Review Queue
             </span>
@@ -725,15 +781,139 @@ export function EventCreatePanel({
           </div>
         ) : null}
 
+        <SaveEditorSteps
+          currentStep={currentStep}
+          entityType="event"
+          onSelectTypeStep={isEditing ? undefined : onSelectTypeStep}
+        />
+
         <SaveEditorErrorAlert
           error={submitError}
           onDismiss={clearSubmitError}
-          className="mt-5"
+          className="mb-5"
         />
+
+        {currentStep !== 0 ? <Form form={form} component={false} /> : null}
 
         {loading ? (
           <div className="flex min-h-[220px] items-center justify-center">
             <Spin size="large" />
+          </div>
+        ) : currentStep === 2 ? (
+          <Result
+            status="success"
+            title={
+              requestMode
+                ? "Event request submitted"
+                : isEditing
+                  ? "Event updated"
+                  : "Event created"
+            }
+            subTitle={
+              requestMode
+                ? "Your event request has been sent for moderator review."
+                : isEditing
+                  ? "The event record has been updated."
+                  : "The event record has been saved."
+            }
+            extra={[
+              <Button key="again" type="primary" onClick={resetForAnother}>
+                {isEditing
+                  ? "Edit again"
+                  : requestMode
+                    ? "Submit another request"
+                    : "Create another"}
+              </Button>,
+              !requestMode && submittedId ? (
+                <AppButtonLink
+                  key="view"
+                  href={`/event-list/view/${encodeURIComponent(submittedId)}`}
+                >
+                  View event
+                </AppButtonLink>
+              ) : null,
+            ].filter(Boolean)}
+          />
+        ) : currentStep === 1 ? (
+          <div className="space-y-5">
+            <SaveEditorPreviewBanner />
+
+            <div className="rounded-[var(--sm-radius-lg)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-5 sm:p-6">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <h3 className="m-0 text-xl font-bold text-[var(--sm-text)]">
+                  {currentValues.name?.trim() || "Untitled event"}
+                </h3>
+                <Tag color="cyan" className="!m-0">
+                  {selectedEventTypeLabel}
+                </Tag>
+                {currentValues.allday ? (
+                  <Tag className="!m-0">All day</Tag>
+                ) : null}
+              </div>
+
+              <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-3">
+                <div className="rounded-[var(--sm-radius-md)] border border-[var(--sm-border-subtle)] bg-[var(--sm-surface)] px-3.5 py-2.5">
+                  <dt className="text-[11px] font-bold uppercase tracking-[0.12em] text-[var(--sm-text-muted)]">
+                    Start
+                  </dt>
+                  <dd className="sm-numeral m-0 mt-1 font-semibold text-[var(--sm-text)]">
+                    {currentValues.start_time || "—"}
+                  </dd>
+                </div>
+                <div className="rounded-[var(--sm-radius-md)] border border-[var(--sm-border-subtle)] bg-[var(--sm-surface)] px-3.5 py-2.5">
+                  <dt className="text-[11px] font-bold uppercase tracking-[0.12em] text-[var(--sm-text-muted)]">
+                    End
+                  </dt>
+                  <dd className="sm-numeral m-0 mt-1 font-semibold text-[var(--sm-text)]">
+                    {currentValues.end_time?.trim() || "—"}
+                  </dd>
+                </div>
+                <div className="rounded-[var(--sm-radius-md)] border border-[var(--sm-border-subtle)] bg-[var(--sm-surface)] px-3.5 py-2.5">
+                  <dt className="text-[11px] font-bold uppercase tracking-[0.12em] text-[var(--sm-text-muted)]">
+                    Timezone
+                  </dt>
+                  <dd className="m-0 mt-1 font-semibold text-[var(--sm-text)]">
+                    {currentValues.ignore_timezone
+                      ? "Ignored (local calendar date)"
+                      : currentValues.tz || browserTimezone}
+                  </dd>
+                </div>
+              </dl>
+
+              <div className="mt-4 rounded-[var(--sm-radius-md)] border border-[var(--sm-border-subtle)] bg-[var(--sm-surface)] p-4">
+                <p className="m-0 text-[11px] font-bold uppercase tracking-[0.12em] text-[var(--sm-text-muted)]">
+                  Description
+                </p>
+                <MarkdownContent
+                  content={currentValues.description?.trim() || "No description provided."}
+                  className="mt-2 max-w-none text-sm text-[var(--sm-text-secondary)]"
+                />
+              </div>
+
+              {mediaFiles.length > 0 ? (
+                <p className="m-0 mt-3 text-xs font-medium text-[var(--sm-text-muted)]">
+                  {mediaFiles.length} event image{mediaFiles.length === 1 ? "" : "s"} attached
+                </p>
+              ) : null}
+            </div>
+
+            <SaveEditorActionsRow
+              footerAction={footerAction}
+              showPrevious
+              previousDisabled={submitting}
+              onPrevious={() => setCurrentStep(0)}
+              submitLoading={submitting}
+              submitDisabled={formDisabled}
+              onSubmit={() => void onSubmit()}
+              submitLabel={
+                submitActionLabel ??
+                (requestMode
+                  ? "Submit event request"
+                  : isEditing
+                    ? "Update event"
+                    : "Create event")
+              }
+            />
           </div>
         ) : (
           <>
@@ -741,7 +921,7 @@ export function EventCreatePanel({
               form={form}
               layout="vertical"
               disabled={formDisabled}
-              className="mt-6 grid gap-5 md:grid-cols-2"
+              className="grid gap-5 md:grid-cols-2"
             >
               <Form.Item name="pkey" hidden>
                 <Input />
@@ -882,33 +1062,12 @@ export function EventCreatePanel({
               ) : null}
             </Form>
 
-            <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--sm-border-subtle)] pt-5">
-              <div>{footerAction}</div>
-              <div className="flex flex-wrap justify-end gap-3">
-                {!requestMode && submittedId ? (
-                  <AppButtonLink
-                    href={`/event-list/view/${encodeURIComponent(submittedId)}`}
-                    size="large"
-                  >
-                    View event
-                  </AppButtonLink>
-                ) : null}
-                <Button
-                  type="primary"
-                  size="large"
-                  disabled={formDisabled}
-                  loading={submitting}
-                  onClick={() => void onSubmit()}
-                >
-                  {submitActionLabel ??
-                    (requestMode
-                      ? "Submit event request"
-                      : isEditing
-                        ? "Update event"
-                        : "Create event")}
-                </Button>
-              </div>
-            </div>
+            <SaveEditorActionsRow
+              footerAction={footerAction}
+              showNext
+              nextDisabled={formDisabled}
+              onNext={() => void handleNext()}
+            />
           </>
         )}
       </SaveEditorSurface>

@@ -322,7 +322,7 @@ export function PostDealCta({ label }: { label: string }) {
 
   return (
     <AppButtonLink
-      href="/entity-create"
+      href="/entity-create/news"
       size="large"
       icon={<PlusOutlined aria-hidden="true" className="text-xs" />}
     >

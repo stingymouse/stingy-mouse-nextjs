@@ -10,6 +10,7 @@ import { EventCreatePanel } from "@/components/page/event/event-create-panel";
 import { ItemSavePageClient } from "@/components/page/item/item-save-page-client";
 import { NewsSavePageClient } from "@/components/page/news/news-save-page-client";
 import { SiteSavePageClient } from "@/components/page/site/site-save-page-client";
+import { SaveEditorTitleWithType } from "@/components/page/shared/save-editor-chrome";
 import { useAuth } from "@/components/providers/auth-provider";
 import { fetchAppApiWithAuth, fetchBackendWithAuth } from "@/lib/auth-backend-client";
 import {
@@ -448,7 +449,12 @@ export function EntityManagementPanel({
 
       <Modal
         open={editorMode === "modal" && editorOpen}
-        title={`Edit ${entityTitle}`}
+        title={
+          <SaveEditorTitleWithType
+            title={`Edit ${entityTitle}`}
+            entityType={kind}
+          />
+        }
         footer={null}
         width={1200}
         destroyOnHidden

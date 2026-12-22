@@ -6,7 +6,7 @@ type Props = {
 
 export default async function EntityCreatePage({ params }: Props) {
   const { slug } = await params;
-  const initialTab = slug?.[0] ?? "news";
+  const initialType = slug?.[0] ?? null;
 
-  return <EntityCreatePageClient initialTab={initialTab} />;
+  return <EntityCreatePageClient initialType={initialType} />;
 }

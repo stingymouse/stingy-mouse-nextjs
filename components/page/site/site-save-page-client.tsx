@@ -17,6 +17,7 @@ import {
   SaveEditorSection,
   SaveEditorSteps,
   SaveEditorSurface,
+  SaveEditorTitleWithType,
 } from "@/components/page/shared/save-editor-chrome";
 import {
   fetchBackendWithAuth,
@@ -45,6 +46,7 @@ type SiteSavePageClientProps = {
   showIntro?: boolean;
   onSubmitted?: (siteId: string) => void;
   onViewSite?: () => void;
+  onSelectTypeStep?: () => void;
   footerAction?: React.ReactNode;
   submissionMode?: "manage" | "request";
   autoPublishOnCreate?: boolean;
@@ -107,6 +109,7 @@ export function SiteSavePageClient({
   showIntro = true,
   onSubmitted,
   onViewSite,
+  onSelectTypeStep,
   footerAction,
   submissionMode = "manage",
   autoPublishOnCreate = false,
@@ -311,7 +314,12 @@ export function SiteSavePageClient({
       {showIntro ? (
         <PageIntro
           eyebrow="Site Editor"
-          title={isEditing ? "Update site" : "Create site"}
+          title={
+            <SaveEditorTitleWithType
+              title={isEditing ? "Update site" : "Create site"}
+              entityType="site"
+            />
+          }
           description={requestMode
             ? "Standard and prime users can submit site requests here for moderator review."
             : "Moderator and admin accounts can maintain site and store records here."}
@@ -326,7 +334,11 @@ export function SiteSavePageClient({
           requestPrompt="Your account can use this full site editor, but the submission will be sent as a request for moderator review."
         />
 
-        <SaveEditorSteps currentStep={currentStep} />
+        <SaveEditorSteps
+          currentStep={currentStep}
+          entityType="site"
+          onSelectTypeStep={isEditing ? undefined : onSelectTypeStep}
+        />
 
         <SaveEditorErrorAlert error={submitError} onDismiss={clearSubmitError} />
 

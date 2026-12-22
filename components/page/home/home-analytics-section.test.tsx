@@ -93,7 +93,7 @@ describe("PostDealCta", () => {
     render(<PostDealCta label="Post a Deal" />);
 
     const link = screen.getByRole("link", { name: "Post a Deal" });
-    expect(link).toHaveAttribute("href", "/entity-create");
+    expect(link).toHaveAttribute("href", "/entity-create/news");
   });
 
   it("hides the CTA for signed-out visitors", () => {

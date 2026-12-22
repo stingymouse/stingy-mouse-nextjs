@@ -873,7 +873,9 @@ describe("EntityManagementPanel", () => {
       );
 
       fireEvent.click(screen.getByRole("button", { name: "Edit mode" }));
-      expect(screen.getByRole("dialog", { name: `Edit Title ${entry.kind}` })).toBeInTheDocument();
+      expect(screen.getByRole("dialog")).toBeInTheDocument();
+      expect(screen.getByText(`Edit Title ${entry.kind}`)).toBeInTheDocument();
+      expect(screen.getByTestId(`editor-type-badge-${entry.kind}`)).toBeInTheDocument();
       expect(screen.getByTestId(entry.testId)).toBeInTheDocument();
 
       if (entry.kind === "brand") {

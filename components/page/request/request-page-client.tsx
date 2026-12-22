@@ -7,7 +7,9 @@ import React from "react";
 import { PageIntro } from "@/components/page/shared/page-intro";
 import {
   SaveEditorErrorAlert,
+  SaveEditorSteps,
   SaveEditorSurface,
+  SaveEditorTitleWithType,
 } from "@/components/page/shared/save-editor-chrome";
 import { useAuth } from "@/components/providers/auth-provider";
 import { useLocale } from "@/components/providers/locale-provider";
@@ -30,6 +32,7 @@ type RequestPageClientProps = {
   initialType: string;
   showIntro?: boolean;
   showHistory?: boolean;
+  onSelectTypeStep?: () => void;
 };
 
 type RequestRecord = {
@@ -45,6 +48,7 @@ export function RequestPageClient({
   initialType,
   showIntro = true,
   showHistory = true,
+  onSelectTypeStep,
 }: RequestPageClientProps) {
   const auth = useAuth();
   const { locale } = useLocale();
@@ -212,7 +216,9 @@ export function RequestPageClient({
       {showIntro ? (
         <PageIntro
           eyebrow={messages.eyebrow}
-          title={messages.title}
+          title={
+            <SaveEditorTitleWithType title={messages.title} entityType="request" />
+          }
           description={messages.description}
         />
       ) : null}
@@ -225,6 +231,14 @@ export function RequestPageClient({
         }
       >
         <SaveEditorSurface>
+          {onSelectTypeStep ? (
+            <SaveEditorSteps
+              currentStep={0}
+              entityType="request"
+              showPreviewStep={false}
+              onSelectTypeStep={onSelectTypeStep}
+            />
+          ) : null}
           <div className="border-b border-[var(--sm-border-subtle)] pb-4">
             <h2 className="m-0 text-lg font-bold tracking-tight text-[var(--sm-text)] sm:text-xl">
               {messages.newRequest}

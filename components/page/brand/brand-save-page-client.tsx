@@ -21,6 +21,7 @@ import {
   SaveEditorSection,
   SaveEditorSteps,
   SaveEditorSurface,
+  SaveEditorTitleWithType,
 } from "@/components/page/shared/save-editor-chrome";
 import {
   fetchBackendWithAuth,
@@ -49,6 +50,7 @@ type BrandSavePageClientProps = {
   showIntro?: boolean;
   onSubmitted?: (brandId: string) => void;
   onViewBrand?: () => void;
+  onSelectTypeStep?: () => void;
   footerAction?: React.ReactNode;
   submissionMode?: "manage" | "request";
   autoPublishOnCreate?: boolean;
@@ -116,6 +118,7 @@ export function BrandSavePageClient({
   showIntro = true,
   onSubmitted,
   onViewBrand,
+  onSelectTypeStep,
   footerAction,
   submissionMode = "manage",
   autoPublishOnCreate = false,
@@ -335,7 +338,12 @@ export function BrandSavePageClient({
       {showIntro ? (
         <PageIntro
           eyebrow="Brand Editor"
-          title={isEditing ? "Update brand" : "Create brand"}
+          title={
+            <SaveEditorTitleWithType
+              title={isEditing ? "Update brand" : "Create brand"}
+              entityType="brand"
+            />
+          }
           description={requestMode
             ? "Standard and prime users can submit brand requests here for moderator review."
             : "Moderator and admin accounts can maintain brand records here."}
@@ -350,7 +358,11 @@ export function BrandSavePageClient({
           requestPrompt="Your account can fill out the full brand editor here, but submission will be sent as a request for moderator review."
         />
 
-        <SaveEditorSteps currentStep={currentStep} />
+        <SaveEditorSteps
+          currentStep={currentStep}
+          entityType="brand"
+          onSelectTypeStep={isEditing ? undefined : onSelectTypeStep}
+        />
 
         <SaveEditorErrorAlert error={submitError} onDismiss={clearSubmitError} />
 
