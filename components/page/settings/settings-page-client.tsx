@@ -6,7 +6,6 @@ import {
   App as AntdApp,
   Avatar,
   Button,
-  Drawer,
   Input,
   Select,
   Switch,
@@ -54,7 +53,7 @@ import {
   SettingsStatsPanel,
   SettingsWatchItemsPanel,
 } from "@/components/page/settings/settings-panels";
-import { WatchItemManagementPanel } from "@/components/page/settings/watch-item-management-panel";
+import { WatchItemManagementDrawer } from "@/components/page/settings/watch-item-management-drawer";
 import { getCommonMessages } from "@/i18n/get-common-messages";
 import {
   getIntlLocale,
@@ -380,7 +379,7 @@ export function SettingsPageClient({
     watchItemUrlMatch?.[1] ?? selectedWatchItemId;
 
   const [activities, setActivities] = React.useState<ActivityRecord[]>([]);
-  const [watchNews, setWatchNews] = React.useState<EntityRecord[]>([]);
+  const [likedNews, setLikedNews] = React.useState<EntityRecord[]>([]);
   const [watchItems, setWatchItems] = React.useState<EntityRecord[]>([]);
   const [watchBrands, setWatchBrands] = React.useState<EntityRecord[]>([]);
   const [watchSites, setWatchSites] = React.useState<EntityRecord[]>([]);
@@ -472,17 +471,6 @@ export function SettingsPageClient({
   const selectedWatchItem = effectiveSelectedWatchItemId
     ? watchItems.find((item) => resolveEntityId(item) === effectiveSelectedWatchItemId) ?? null
     : null;
-
-  const selectedWatchItemPanel = selectedWatchItem ? (
-    <WatchItemManagementPanel
-      item={selectedWatchItem}
-      itemId={effectiveSelectedWatchItemId ?? resolveEntityId(selectedWatchItem, "")}
-      locale={locale}
-      settingsMessages={settingsMessages}
-      embeddedInDrawer
-      formatDate={formatDate}
-    />
-  ) : null;
 
   function handleCloseWatchItemDrawer() {
     router.replace("/user-panel/item");
@@ -579,9 +567,9 @@ export function SettingsPageClient({
     }
   });
 
-  const loadWatchList = React.useEffectEvent(async (key: "news" | "item" | "brand" | "site") => {
+  const loadSavedEntities = React.useEffectEvent(async (key: "news" | "item" | "brand" | "site") => {
     const endpointMap = {
-      news: "/user-watch/watch-news",
+      news: "/user-watch/liked-news",
       item: "/user-watch/watch-item",
       brand: "/user-watch/watch-brand",
       site: "/user-watch/watch-site",
@@ -605,7 +593,7 @@ export function SettingsPageClient({
 
       const items = unwrapBackendData(response) ?? [];
       setTabCount(key, readTotalCount(response) ?? items.length);
-      if (key === "news") setWatchNews(items);
+      if (key === "news") setLikedNews(items);
       if (key === "item") setWatchItems(items);
       if (key === "brand") setWatchBrands(items);
       if (key === "site") setWatchSites(items);
@@ -621,21 +609,22 @@ export function SettingsPageClient({
     }
   });
 
-  const uninterestNews = React.useEffectEvent(async (id: string) => {
+  const unlikeNews = React.useEffectEvent(async (id: string) => {
       if (!id) {
         return;
       }
 
       try {
-        await fetchBackendWithAuth("/user-watch/watch", {
+        await fetchBackendWithAuth(`/news/like/${encodeURIComponent(id)}`, {
           method: "PUT",
-          body: JSON.stringify({ id, type: "news", enabled: false }),
+          body: JSON.stringify({ enabled: false }),
         });
+        await auth.refreshProfile().catch(() => undefined);
         antdMessage.success(settingsMessages.watchList.uninterestSuccess);
-        setWatchNews((current) =>
+        setLikedNews((current) =>
           current.filter((item) => resolveEntityId(item, "") !== id),
         );
-        void loadWatchList("news");
+        void loadSavedEntities("news");
       } catch (error) {
         console.error(error);
         antdMessage.error(settingsMessages.watchList.uninterestError);
@@ -878,7 +867,7 @@ export function SettingsPageClient({
             });
 
           const [
-            watchNewsResponse,
+            likedNewsResponse,
             watchItemResponse,
             watchBrandResponse,
             watchSiteResponse,
@@ -886,7 +875,7 @@ export function SettingsPageClient({
             messageThreadsResponse,
             requestsResponse,
           ] = await Promise.all([
-            fetchListCount("/user-watch/watch-news", "created_at"),
+            fetchListCount("/user-watch/liked-news", "created_at"),
             fetchListCount("/user-watch/watch-item", "updated_at"),
             fetchListCount("/user-watch/watch-brand", "updated_at"),
             fetchListCount("/user-watch/watch-site", "updated_at"),
@@ -899,7 +888,7 @@ export function SettingsPageClient({
 
           setTabCount(
             "news",
-            readTotalCount(watchNewsResponse) ?? unwrapBackendData(watchNewsResponse)?.length ?? 0,
+            readTotalCount(likedNewsResponse) ?? unwrapBackendData(likedNewsResponse)?.length ?? 0,
           );
           setTabCount(
             "item",
@@ -1677,11 +1666,11 @@ export function SettingsPageClient({
       children: (
         <SettingsEntityListPanel
           kind="news"
-          items={watchNews}
+          items={likedNews}
           locale={locale}
           settingsMessages={settingsMessages}
           formatDate={formatDate}
-          onUninterest={uninterestNews}
+          onUnlike={unlikeNews}
         />
       ),
     },
@@ -1815,10 +1804,10 @@ export function SettingsPageClient({
 
     const timeoutId = window.setTimeout(() => {
       if (resolvedActiveTab === "stats") void loadStats();
-      if (resolvedActiveTab === "news") void loadWatchList("news");
-      if (resolvedActiveTab === "item") void loadWatchList("item");
-      if (resolvedActiveTab === "brand") void loadWatchList("brand");
-      if (resolvedActiveTab === "site") void loadWatchList("site");
+      if (resolvedActiveTab === "news") void loadSavedEntities("news");
+      if (resolvedActiveTab === "item") void loadSavedEntities("item");
+      if (resolvedActiveTab === "brand") void loadSavedEntities("brand");
+      if (resolvedActiveTab === "site") void loadSavedEntities("site");
       if (resolvedActiveTab === "message") void loadMessages();
       if (resolvedActiveTab === "posted") void loadPostedNews();
       if (resolvedActiveTab === "request") void loadRequests();
@@ -1918,20 +1907,16 @@ export function SettingsPageClient({
         </PanelWorkspaceShell>
       )}
 
-      <Drawer
-        open={resolvedActiveTab === "item" && Boolean(selectedWatchItemPanel)}
-        placement="right"
-        destroyOnHidden
+      <WatchItemManagementDrawer
+        open={resolvedActiveTab === "item" && Boolean(selectedWatchItem)}
+        item={selectedWatchItem}
+        locale={locale}
         onClose={handleCloseWatchItemDrawer}
-        size={640}
-        title={
-          selectedWatchItem
-            ? resolveEntityTitle(selectedWatchItem, "Bookmarked item")
-            : undefined
-        }
-      >
-        {selectedWatchItemPanel}
-      </Drawer>
+        onUnwatched={() => {
+          void loadSavedEntities("item");
+          handleCloseWatchItemDrawer();
+        }}
+      />
 
       {requestEditorModal}
       {feedbackModal}

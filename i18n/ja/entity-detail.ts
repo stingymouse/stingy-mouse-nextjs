@@ -1,28 +1,33 @@
 export const entityDetailJa = {
   socialActions: {
-    watchLabel: "ブックマーク",
-    watchingLabel: "ブックマーク済み",
-    interestLabel: "ブックマーク",
-    interestedLabel: "ブックマーク済み",
+    watchLabel: "ウォッチ",
+    watchingLabel: "ウォッチ中",
+    bookmarkLabel: "ブックマーク",
+    bookmarkedLabel: "ブックマーク済み",
+    interestLabel: "いいね",
+    interestedLabel: "いいね済み",
     likeLabel: "いいね",
     likedLabel: "いいね済み",
     tooltipWatch(watching: boolean) {
+      return watching ? "このウォッチ商品を管理" : "この商品をウォッチ";
+    },
+    tooltipBookmark(watching: boolean) {
       return watching ? "ブックマークを削除" : "この項目をブックマーク";
     },
-    tooltipInterest(watching: boolean) {
-      return watching
-        ? "このニュースはブックマーク済みです — クリックすると削除します"
-        : "このニュースをブックマーク;コメントすると自動的にブックマークされます";
+    tooltipInterest(liking: boolean) {
+      return liking ? "このニュースのいいねを取り消す" : "このニュースにいいね";
     },
     tooltipLike(liking: boolean) {
-      return liking ? "この項目のいいねを取り消す" : "この項目にいいねする";
+      return liking ? "このニュースのいいねを取り消す" : "このニュースにいいね";
     },
-    tooltipSignInToWatch: "ログインしてこの項目をブックマーク",
-    tooltipSignInToInterest: "ログインしてこのニュースをブックマーク",
-    tooltipSignInToLike: "ログインしてこの項目にいいね",
+    tooltipSignInToWatch: "ログインしてこの商品をウォッチ",
+    tooltipSignInToBookmark: "ログインしてこの項目をブックマーク",
+    tooltipSignInToInterest: "ログインしてこのニュースにいいね",
+    tooltipSignInToLike: "ログインしてこのニュースにいいね",
     errors: {
-      watch: "ブックマークを更新できませんでした。",
-      interest: "ブックマークを更新できませんでした。",
+      watch: "ウォッチの状態を更新できませんでした。",
+      bookmark: "ブックマークを更新できませんでした。",
+      interest: "いいねの状態を更新できませんでした。",
       like: "いいねの状態を更新できませんでした。",
     },
   },
@@ -35,6 +40,9 @@ export const entityDetailJa = {
           ? stat.count.toLocaleString()
           : null;
 
+      if (token.includes("bookmark")) {
+        return `${value} 人のユーザーがこの項目をブックマークしています。`;
+      }
       if (token.includes("watch")) {
         return `現在 ${value} 人のユーザーがこの項目をウォッチしています。`;
       }
@@ -51,7 +59,7 @@ export const entityDetailJa = {
         return `累計 ${value} 回閲覧されています。`;
       }
       if (token.includes("like")) {
-        return `${value} 人のユーザーがいいねしています。`;
+        return `${value} 人のユーザーがこのニュースにいいねしています。`;
       }
       if (token.includes("review")) {
         return `${value} 件のレビューが投稿されています。`;

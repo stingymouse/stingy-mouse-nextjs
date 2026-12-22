@@ -1,28 +1,33 @@
 export const entityDetailEn = {
   socialActions: {
-    watchLabel: "Bookmark",
-    watchingLabel: "Bookmarked",
-    interestLabel: "Bookmark",
-    interestedLabel: "Bookmarked",
+    watchLabel: "Watch",
+    watchingLabel: "Watched",
+    bookmarkLabel: "Bookmark",
+    bookmarkedLabel: "Bookmarked",
+    interestLabel: "Like",
+    interestedLabel: "Liked",
     likeLabel: "Like",
     likedLabel: "Liked",
     tooltipWatch(watching: boolean) {
+      return watching ? "Manage this watched item" : "Watch this item";
+    },
+    tooltipBookmark(watching: boolean) {
       return watching ? "Remove this bookmark" : "Bookmark this entity";
     },
-    tooltipInterest(watching: boolean) {
-      return watching
-        ? "You bookmarked this news — click to remove the bookmark"
-        : "Bookmark this news; commenting also adds it to your bookmarks";
+    tooltipInterest(liking: boolean) {
+      return liking ? "Remove your like from this news" : "Like this news";
     },
     tooltipLike(liking: boolean) {
-      return liking ? "Remove your like from this entity" : "Like this entity";
+      return liking ? "Remove your like from this news" : "Like this news";
     },
-    tooltipSignInToWatch: "Sign in to bookmark this entity",
-    tooltipSignInToInterest: "Sign in to bookmark this news",
-    tooltipSignInToLike: "Sign in to like this entity",
+    tooltipSignInToWatch: "Sign in to watch this item",
+    tooltipSignInToBookmark: "Sign in to bookmark this entity",
+    tooltipSignInToInterest: "Sign in to like this news",
+    tooltipSignInToLike: "Sign in to like this news",
     errors: {
-      watch: "We couldn't update your bookmark.",
-      interest: "We couldn't update your bookmark.",
+      watch: "We couldn't update your watch.",
+      bookmark: "We couldn't update your bookmark.",
+      interest: "We couldn't update your like.",
       like: "We couldn't update your like.",
     },
   },
@@ -35,6 +40,9 @@ export const entityDetailEn = {
           ? stat.count.toLocaleString()
           : null;
 
+      if (token.includes("bookmark")) {
+        return `${value} users have bookmarked this entity.`;
+      }
       if (token.includes("watch")) {
         return `${value} users are currently watching this item.`;
       }
@@ -51,7 +59,7 @@ export const entityDetailEn = {
         return `${value} total views.`;
       }
       if (token.includes("like")) {
-        return `${value} users have liked this item.`;
+        return `${value} users have liked this news.`;
       }
       if (token.includes("review")) {
         return `${value} reviews have been submitted.`;

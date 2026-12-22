@@ -1,28 +1,33 @@
 export const entityDetailZhHans = {
   socialActions: {
-    watchLabel: "书签",
-    watchingLabel: "已加书签",
-    interestLabel: "书签",
-    interestedLabel: "已加书签",
+    watchLabel: "关注",
+    watchingLabel: "已关注",
+    bookmarkLabel: "书签",
+    bookmarkedLabel: "已加书签",
+    interestLabel: "喜欢",
+    interestedLabel: "已喜欢",
     likeLabel: "喜欢",
     likedLabel: "已喜欢",
     tooltipWatch(watching: boolean) {
+      return watching ? "管理此关注的商品" : "关注此商品";
+    },
+    tooltipBookmark(watching: boolean) {
       return watching ? "移除此书签" : "为此项目加书签";
     },
-    tooltipInterest(watching: boolean) {
-      return watching
-        ? "这则消息已加书签——点击以移除"
-        : "为这则消息加书签;留言也会自动加书签";
+    tooltipInterest(liking: boolean) {
+      return liking ? "取消对此新闻的喜欢" : "喜欢此新闻";
     },
     tooltipLike(liking: boolean) {
-      return liking ? "取消你对此项目的喜欢" : "喜欢此项目";
+      return liking ? "取消对此新闻的喜欢" : "喜欢此新闻";
     },
-    tooltipSignInToWatch: "登录后即可为此项目加书签",
-    tooltipSignInToInterest: "登录后即可为这则消息加书签",
-    tooltipSignInToLike: "登录后即可喜欢此项目",
+    tooltipSignInToWatch: "登录后即可关注此商品",
+    tooltipSignInToBookmark: "登录后即可为此项目加书签",
+    tooltipSignInToInterest: "登录后即可喜欢此新闻",
+    tooltipSignInToLike: "登录后即可喜欢此新闻",
     errors: {
-      watch: "无法更新你的书签。",
-      interest: "无法更新你的书签。",
+      watch: "无法更新你的关注状态。",
+      bookmark: "无法更新你的书签。",
+      interest: "无法更新你的喜欢状态。",
       like: "无法更新你的喜欢状态。",
     },
   },
@@ -35,6 +40,9 @@ export const entityDetailZhHans = {
           ? stat.count.toLocaleString()
           : null;
 
+      if (token.includes("bookmark")) {
+        return `${value} 位用户已为此项目加书签。`;
+      }
       if (token.includes("watch")) {
         return `当前有 ${value} 位用户关注此项目。`;
       }
@@ -51,7 +59,7 @@ export const entityDetailZhHans = {
         return `当前共有 ${value} 次浏览。`;
       }
       if (token.includes("like")) {
-        return `当前有 ${value} 位用户表示喜欢。`;
+        return `${value} 位用户喜欢此新闻。`;
       }
       if (token.includes("review")) {
         return `当前共有 ${value} 条评价。`;

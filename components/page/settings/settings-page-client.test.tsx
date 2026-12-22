@@ -707,7 +707,7 @@ function createDefaultBackendMock() {
     if (path === "/user/activities") {
       return { data: [{ pkey: "act-1" }] };
     }
-    if (path === "/user-watch/watch-news") {
+    if (path === "/user-watch/liked-news") {
       return { data: [{ pkey: "news-1", title: "Deal 1" }], totalCount: 1 };
     }
     if (path === "/user-watch/watch-item") {
@@ -766,12 +766,12 @@ describe("SettingsPageClient", () => {
   });
 
   it("renders signed-out sign-in prompt and loading skeleton", () => {
-    useAuthMock.mockReturnValue({ profile: null, loading: false, refreshProfile: vi.fn() });
+    useAuthMock.mockReturnValue({ profile: null, loading: false, refreshProfile: vi.fn().mockResolvedValue(undefined) });
     const { rerender } = render(<SettingsPageClient initialTab="stats" />);
     expect(screen.getByTestId("signin-prompt")).toBeInTheDocument();
     expect(screen.queryByTestId("page-intro")).not.toBeInTheDocument();
 
-    useAuthMock.mockReturnValue({ profile: null, loading: true, refreshProfile: vi.fn() });
+    useAuthMock.mockReturnValue({ profile: null, loading: true, refreshProfile: vi.fn().mockResolvedValue(undefined) });
     rerender(<SettingsPageClient initialTab="stats" />);
     expect(screen.getByText(/Loading/i)).toBeInTheDocument();
   });
@@ -1055,7 +1055,7 @@ describe("SettingsPageClient", () => {
         email_verified: false,
       },
       loading: false,
-      refreshProfile: vi.fn(),
+      refreshProfile: vi.fn().mockResolvedValue(undefined),
     });
     usePathnameMock.mockReturnValue("/user-panel/item/item-1/overview");
     fetchBackendWithAuthMock.mockImplementation(async (path: string) => {
@@ -1101,7 +1101,7 @@ describe("SettingsPageClient", () => {
     expect(routerReplaceMock).toHaveBeenCalledWith("/user-panel/item");
 
     // Switch through news, brand, site tabs in watchOnly mode
-    fireEvent.click(screen.getByRole("button", { name: /News/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Liked news/i }));
     await waitFor(() => {
       expect(screen.getByTestId("entity-panel-news")).toHaveTextContent("items:1");
     });
@@ -1185,7 +1185,7 @@ describe("SettingsPageClient", () => {
     fireEvent.click(screen.getByRole("button", { name: "modal-cancel" }));
   });
 
-  it("removes interest from a news item in the interested news list", async () => {
+  it("loads liked news and removes a like using canonical endpoints", async () => {
     useAuthMock.mockReturnValue({
       profile: {
         pkey: "user-1",
@@ -1193,10 +1193,21 @@ describe("SettingsPageClient", () => {
         email_verified: true,
       },
       loading: false,
-      refreshProfile: vi.fn(),
+      refreshProfile: vi.fn().mockResolvedValue(undefined),
     });
     usePathnameMock.mockReturnValue("/watch");
-    fetchBackendWithAuthMock.mockImplementation(createDefaultBackendMock());
+    const defaultBackend = createDefaultBackendMock();
+    let removed = false;
+    fetchBackendWithAuthMock.mockImplementation(async (path: string) => {
+      if (path === "/news/like/news-1") {
+        removed = true;
+        return { data: {} };
+      }
+      if (path === "/user-watch/liked-news" && removed) {
+        return { data: [], totalCount: 0 };
+      }
+      return defaultBackend(path);
+    });
 
     render(<SettingsPageClient initialTab="news" watchOnly />);
 
@@ -1207,25 +1218,68 @@ describe("SettingsPageClient", () => {
       expect(props.items?.[0]?.title).toBe("Deal 1");
     });
 
+    expect(fetchBackendWithAuthMock).toHaveBeenCalledWith(
+      "/user-watch/liked-news",
+      expect.objectContaining({ method: "POST" }),
+    );
+
     const newsPanelProps = panelPropsRef.current["entity-news"] as {
       items?: Array<Record<string, unknown>>;
-      onUninterest?: (id: string) => void;
+      onUnlike?: (id: string) => void;
     };
-    expect(typeof newsPanelProps.onUninterest).toBe("function");
+    expect(typeof newsPanelProps.onUnlike).toBe("function");
 
     act(() => {
-      newsPanelProps.onUninterest?.("news-1");
+      newsPanelProps.onUnlike?.("news-1");
     });
 
     await waitFor(() => {
-      expect(fetchBackendWithAuthMock).toHaveBeenCalledWith("/user-watch/watch", {
+      expect(fetchBackendWithAuthMock).toHaveBeenCalledWith("/news/like/news-1", {
         method: "PUT",
-        body: JSON.stringify({ id: "news-1", type: "news", enabled: false }),
+        body: JSON.stringify({ enabled: false }),
       });
       expect(messageSuccessMock).toHaveBeenCalledWith(
         settingsMessages.watchList.uninterestSuccess,
       );
     });
+    await waitFor(() => {
+      expect(panelPropsRef.current["entity-news"].items).toEqual([]);
+    });
+    expect(fetchBackendWithAuthMock).not.toHaveBeenCalledWith(
+      "/user-watch/watch-news", expect.anything(),
+    );
+    expect(fetchBackendWithAuthMock).not.toHaveBeenCalledWith(
+      expect.stringMatching(/^\/user-mood-entity\//), expect.anything(),
+    );
+    expect(fetchBackendWithAuthMock).not.toHaveBeenCalledWith(
+      "/user-watch/watch", expect.objectContaining({
+        body: expect.stringContaining('"type":"news"'),
+      }),
+    );
+  });
+
+  it("reports a liked-news load failure without falling back to legacy news watches", async () => {
+    useAuthMock.mockReturnValue({
+      profile: { pkey: "user-1", email: "user@example.com", email_verified: true },
+      loading: false,
+      refreshProfile: vi.fn().mockResolvedValue(undefined),
+    });
+    usePathnameMock.mockReturnValue("/user-panel/news");
+    const defaultBackend = createDefaultBackendMock();
+    fetchBackendWithAuthMock.mockImplementation(async (path: string) => {
+      if (path === "/user-watch/liked-news") throw new Error("Liked news unavailable");
+      return defaultBackend(path);
+    });
+
+    render(<SettingsPageClient initialTab="news" watchOnly />);
+
+    await waitFor(() => {
+      expect(messageErrorMock).toHaveBeenCalledWith(settingsMessages.watchList.newsLoadError);
+    });
+    expect(fetchBackendWithAuthMock).not.toHaveBeenCalledWith(
+      "/user-watch/watch-news", expect.anything(),
+    );
+    expect(panelPropsRef.current["entity-news"].items).toEqual([]);
   });
 
 });

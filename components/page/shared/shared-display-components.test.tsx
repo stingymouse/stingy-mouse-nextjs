@@ -220,7 +220,7 @@ describe("MouseRatingDisplay", () => {
 });
 
 describe("EntityRatingListGrid", () => {
-  it("renders item (cover) and brand (contain) grids with ratings, likes, and fallback labels", () => {
+  it("renders item (cover) and brand (contain) grids with ratings and fallback labels, omitting legacy likes", () => {
     const { rerender } = render(
       <EntityRatingListGrid
         kind="item"
@@ -261,11 +261,11 @@ describe("EntityRatingListGrid", () => {
     );
     expect(screen.getByAltText("Camera")).toHaveClass("object-cover");
     expect(screen.getByText("4.3 (14)")).toBeInTheDocument();
-    expect(screen.getByText("120")).toBeInTheDocument();
+    expect(screen.queryByText("120")).not.toBeInTheDocument();
     expect(screen.getByText("3.5")).toBeInTheDocument();
-    expect(screen.getByText("45")).toBeInTheDocument();
-    expect(screen.getByText("18")).toBeInTheDocument();
-    expect(screen.getByText("9")).toBeInTheDocument();
+    expect(screen.queryByText("45")).not.toBeInTheDocument();
+    expect(screen.queryByText("18")).not.toBeInTheDocument();
+    expect(screen.queryByText("9")).not.toBeInTheDocument();
     expect(screen.getByText("Item 5")).toBeInTheDocument();
     expect(screen.getAllByText("N/A")).toHaveLength(3);
     expect(screen.getAllByText("No photo")).toHaveLength(4);

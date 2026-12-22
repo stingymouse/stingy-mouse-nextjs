@@ -59,18 +59,17 @@ export function readBrandSocialSummary(entity: EntityRecord | null) {
 }
 
 export function buildBrandHeroStats(entity: EntityRecord | null) {
-  const { siteRating, watchers, likes, comments, reviews, viewCount } =
+  const { siteRating, watchers, comments, reviews, viewCount } =
     readBrandSocialSummary(entity);
 
   return [
-    { label: "watching", value: watchers.toLocaleString(), kind: "watching" as const },
+    { label: "bookmarks", value: watchers.toLocaleString(), kind: "bookmarks" as const },
     {
       label: "rating",
       value: siteRating !== null ? siteRating.toFixed(2) : "N/A",
       kind: "rating" as const,
       count: reviews,
     },
-    { label: "likes", value: likes.toLocaleString(), kind: "likes" as const },
     { label: "comments", value: comments.toLocaleString(), kind: "comments" as const },
     { label: "views", value: viewCount.toLocaleString(), kind: "views" as const },
   ];

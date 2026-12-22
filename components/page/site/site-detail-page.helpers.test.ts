@@ -54,9 +54,8 @@ describe("site-detail-page helpers", () => {
         },
       }),
     ).toEqual([
-      { label: "watching", value: "1", kind: "watching" },
+      { label: "bookmarks", value: "1", kind: "bookmarks" },
       { label: "rating", value: "N/A", kind: "rating", count: 0 },
-      { label: "likes", value: "2", kind: "likes" },
       { label: "comments", value: "3", kind: "comments" },
       { label: "views", value: "4", kind: "views" },
     ]);

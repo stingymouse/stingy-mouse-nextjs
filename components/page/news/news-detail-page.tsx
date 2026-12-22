@@ -131,7 +131,7 @@ export function NewsDetailPage({
       : null;
   const savingsPercent = computeSavingsPercent(numericPrice, numericFormalPrice);
   const link = entity ? toSafeHttpUrl(entity.link) : null;
-  const { viewCount, commentCount, likeCount, watchings, avgRating, reviewCount } =
+  const { viewCount, commentCount, likeCount, avgRating, reviewCount } =
     readNewsSocialMetrics(entity);
   const discussionCount = commentCount;
   const updated =
@@ -199,7 +199,6 @@ export function NewsDetailPage({
       )
     : savingsPercent;
   const heroStats = [
-    { label: "interested", value: watchings.toLocaleString(), kind: "interested" },
     {
       label: "rating",
       value: avgRating !== null ? avgRating.toFixed(2) : messages.page.noMetricValue,

@@ -81,14 +81,14 @@ export const appEn = {
             "No. Most discovery and reading flows are public. You only need an account for personal features such as bookmarking, messaging, ratings, and submissions.",
         },
         {
-          question: "What kinds of things can I bookmark?",
+          question: "How do I save news, items, brands, and sites?",
           answer:
-            "You can bookmark news, items, brands, and sites. The bookmarks route in the footer explains the workflow, while the account settings area handles the personalized lists.",
+            "Like news, watch items, and bookmark brands or sites. Your account settings contain a separate list for each. Watching an item opens its management drawer, where you can configure price alerts.",
         },
         {
           question: "How do notifications work?",
           answer:
-            "StingyMouse notifies you about activity around what you bookmark — new related news, price movement, and community responses. The bell in the header collects your notifications, and account settings control what you receive.",
+            "Enable item price alerts or site news alerts to receive updates. The bell in the header collects your notifications, and account settings control what you receive.",
         },
         {
           question: "What are events?",
@@ -359,12 +359,11 @@ export const appEn = {
     secondaryCta: "Open analytics",
   },
   watchLanding: {
-    eyebrow: "Bookmarks",
-    title: "Bookmarks",
-    description:
-      "A static overview of how StingyMouse bookmarks work, what can be saved, and where the personalized experience lives.",
+    eyebrow: "Saved entities",
+    title: "Saved entities",
+    description: "Find your liked news, watched items, and bookmarked brands and sites here.",
     howItWorksEyebrow: "How It Works",
-    howItWorksTitle: "The bookmark flow is simple once an entity matters to you",
+    howItWorksTitle: "Keep the entities you want to find again",
     steps: [
       {
         title: "Pick an entity",
@@ -372,41 +371,40 @@ export const appEn = {
           "Open a news item, product, brand, or site page and decide whether it is something you want to keep monitoring.",
       },
       {
-        title: "Save the bookmark",
+        title: "Like, watch, or bookmark",
         body:
-          "Use the bookmark action when signed in. StingyMouse stores the relationship so that the entity can reappear in your personal account view.",
+          "Like news, watch items, and bookmark brands or sites. Your account settings contain a separate list for each. Watching an item opens its management drawer, where you can configure price alerts.",
       },
       {
         title: "Return for context",
         body:
-          "Your bookmarks are most useful when they bring you back to updated pricing, new related content, and activity around the same entities.",
+          "Use your saved lists to return to updated pricing, related content, and community activity.",
       },
     ],
     coverageEyebrow: "Coverage",
-    coverageTitle: "What can be bookmarked",
+    coverageTitle: "One action for each entity",
     coverage: [
       {
         title: "News",
-        body: "Track stories that may affect pricing, stock, launches, or buying sentiment.",
+        body: "Like news to find it again in Liked news.",
       },
       {
         title: "Items",
-        body: "Save individual products you plan to compare, revisit, or wait on.",
+        body: "Watch items to revisit products and manage price alerts in the right drawer.",
       },
       {
         title: "Brands",
-        body: "Follow broader manufacturer movement when several items matter together.",
+        body: "Bookmark brands to revisit their items and related news.",
       },
       {
         title: "Sites",
-        body: "Monitor retailers or marketplaces whose pricing and inventory patterns you care about.",
+        body: "Bookmark sites to revisit retailers and manage site alerts.",
       },
     ],
     ctaEyebrow: "Personal View",
-    ctaTitle: "Your live bookmarks still belong in your account area",
-    ctaBody:
-      "This page is a static explainer of how bookmarking works. For your actual saved bookmarks, open the settings area after signing in.",
-    primaryCta: "Open bookmarks",
+    ctaTitle: "Find your saved entities in account settings",
+    ctaBody: "Sign in and open settings to see your liked news, watched items, and bookmarked brands and sites.",
+    primaryCta: "Open saved entities",
     secondaryCta: "Browse items",
   },
   request: {

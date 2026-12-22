@@ -44,25 +44,20 @@ export function readSiteSocialSummary(entity: EntityRecord | null) {
 }
 
 export function buildSiteHeroStats(entity: EntityRecord | null) {
-  const { commentCount, reviewCount, rating, watchers, likes, viewCount } =
+  const { commentCount, reviewCount, rating, watchers, viewCount } =
     readSiteSocialSummary(entity);
 
   return [
     {
-      label: "watching",
+      label: "bookmarks",
       value: watchers.toLocaleString(),
-      kind: "watching" as const,
+      kind: "bookmarks" as const,
     },
     {
       label: "rating",
       value: rating !== null ? rating.toFixed(2) : "N/A",
       kind: "rating" as const,
       count: reviewCount,
-    },
-    {
-      label: "likes",
-      value: likes.toLocaleString(),
-      kind: "likes" as const,
     },
     {
       label: "comments",
