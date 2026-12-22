@@ -31,7 +31,7 @@
   text-align: center;
   text-wrap: balance;
   overflow-wrap: anywhere;
-  rotate: -8deg;
+  rotate: 8deg;
   transform-origin: left center;
 }
 
