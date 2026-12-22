@@ -13,6 +13,15 @@
   translate: 0 -50%;
 }
 
+.inline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+  min-width: 0;
+  pointer-events: none;
+}
+
 .badge {
   --badge-fill: color-mix(in oklab, var(--sm-accent-coral) 9%, var(--sm-surface));
   --badge-edge: color-mix(in oklab, var(--sm-accent-coral) 26%, var(--sm-surface));
@@ -31,14 +40,15 @@
   text-align: center;
   text-wrap: balance;
   overflow-wrap: anywhere;
+}
+
+.overlay .badge {
   rotate: 8deg;
   transform-origin: left center;
 }
 
 .allTime {
   --badge-fill: color-mix(in oklab, var(--sm-accent-coral) 15%, var(--sm-surface));
-
-  order: -1;
 }
 
 .badge::before {
@@ -62,11 +72,11 @@
     max-width: 100%;
   }
 
-  .badge {
+  .overlay .badge {
     transform-origin: right center;
   }
 
-  .badge::before {
+  .overlay .badge::before {
     inset-inline: auto -0.1875rem;
     border: 0;
     border-top: 1px solid var(--badge-edge);

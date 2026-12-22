@@ -189,7 +189,7 @@ describe("Entity & user detail pages", () => {
   it.each([
     { tags: ["90_day_low", "unknown_tag"], labels: ["90-day low"] },
     { tags: ["all_time_low"], labels: ["All-time low"] },
-    { tags: ["90_day_low", "all_time_low"], labels: ["90-day low", "All-time low"] },
+    { tags: ["90_day_low", "all_time_low"], labels: ["All-time low", "90-day low"] },
   ])("shows $labels next to the news price", async ({ tags, labels }) => {
     vi.mocked(getNewsDetail).mockResolvedValueOnce({
       pkey: "news-1",

@@ -172,7 +172,6 @@ export function NewsListPage({
                     <NewsPriceLowBadges
                       tags={item.price_low_tags}
                       labels={newsDetailMessages.page.priceLowTags}
-                      className="lg:flex-col lg:items-end"
                     />
                   }
                 >

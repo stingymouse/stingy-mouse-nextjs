@@ -91,11 +91,17 @@ describe("NewsListPage", () => {
     expect(screen.queryByText("unknown-uuid")).not.toBeInTheDocument();
   });
 
-  it("shows each price-low badge on the deal that received it", () => {
+  it("shows each price-low badge beside the deal's item link when available", () => {
     render(
       <NewsListPage
         items={[
-          { id: "both", title: "Both lows", price: 49, price_low_tags: ["90_day_low", "all_time_low"] },
+          {
+            id: "both",
+            title: "Both lows",
+            price: 49,
+            Item: { pkey: "tablet", name: "Tablet" },
+            price_low_tags: ["90_day_low", "all_time_low"],
+          },
           { id: "recent", title: "Recent low", price: 59, price_low_tags: ["90_day_low"] },
           { id: "regular", title: "Regular deal", price: 69 },
         ]}
@@ -109,8 +115,12 @@ describe("NewsListPage", () => {
 
     const [both, recent, regular] = screen.getAllByRole("article");
     expect(within(both).getByText("$49")).toBeVisible();
-    expect(within(both).getByText("90-day low")).toBeVisible();
-    expect(within(both).getByText("All-time low")).toBeVisible();
+    const itemLink = within(both).getByRole("link", { name: "Tablet" });
+    const badges = within(both).getByRole("list");
+    expect(itemLink).toHaveAttribute("href", "/item-detail/tablet");
+    expect(itemLink.nextElementSibling).toBe(badges);
+    expect(within(badges).getByText("90-day low")).toBeVisible();
+    expect(within(badges).getByText("All-time low")).toBeVisible();
     expect(within(recent).getByText("90-day low")).toBeVisible();
     expect(within(recent).queryByText("All-time low")).not.toBeInTheDocument();
     expect(within(regular).queryByText(/(?:90-day|all-time) low/i)).not.toBeInTheDocument();
