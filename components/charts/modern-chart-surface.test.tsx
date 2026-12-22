@@ -208,25 +208,49 @@ describe("ModernChartSurface", () => {
     });
   });
 
-  it("uses a single five-star radial chart for the two Signal Read ratings", async () => {
+  it("plots Signal Read on a clockwise 270-degree scale from one to five", async () => {
     const data = [
       { id: "Item rating", data: [{ x: "Item rating", y: 4.5 }] },
-      { id: "Site rating", data: [{ x: "Site rating", y: 4 }] },
+      { id: "Site rating", data: [{ x: "Site rating", y: 1 }] },
     ];
-    render(<ModernChartSurface option={{ chart: "radial-bar", maxValue: 5, data }} />);
+    render(
+      <ModernChartSurface
+        option={{ chart: "radial-bar", minValue: 1, maxValue: 5, startAngle: 0, endAngle: 270, data }}
+      />,
+    );
 
     await waitFor(() => {
       expect(document.getElementsByTagName("mc-radial-bar-chart")).toHaveLength(1);
     });
 
-    const [config] = readChartConfigs("mc-radial-bar-chart");
+    const [config] = readChartConfigs("mc-radial-bar-chart") as [{
+      labels: [{ target: string; formatter: (text: string, descriptor: LabelDescriptor) => string }];
+    }];
     expect(config).toMatchObject({
-      data,
-      maxValue: 5,
+      data: [
+        { id: "Item rating", data: [{ x: "Item rating", y: 3.5 }] },
+        { id: "Site rating", data: [{ x: "Site rating", y: Number.EPSILON }] },
+      ],
+      maxValue: 4,
+      startAngle: 0,
+      endAngle: 270,
       enableTracks: true,
+      isInteractive: false,
       tooltip: false,
       legend: { enabled: false },
     });
+
+    const [axisLabel] = config.labels;
+    const formatTick = (datum?: unknown) => axisLabel.formatter("rating", {
+      type: "axis-tick",
+      text: "rating",
+      x: 0,
+      y: 0,
+      datum,
+    });
+    expect(axisLabel.target).toBe("axis-tick");
+    expect([0, 1, 2, 3, 4].map((value) => formatTick({ value }))).toEqual(["1", "2", "3", "4", "5"]);
+    expect(formatTick()).toBe("rating");
   });
 
   it("formats pricing axes and matches legend swatches to the scatter symbols", async () => {

@@ -42,6 +42,7 @@ type NewsAnalyticsSectionProps = {
   analytics: NewsAnalyticsBundle;
 };
 
+const MIN_RATING = 1;
 const MAX_RATING = 5;
 const PRICE_PREDICTION_COLOR = "#5aaee0";
 const DAY_MS = 86_400_000;
@@ -193,7 +194,14 @@ export function NewsAnalyticsSection({
   const comparisonOption: ModernChartRadialBarOption | null = ratingRows.some(
     ({ value }) => value !== null && value > 0,
   )
-    ? { chart: "radial-bar", maxValue: MAX_RATING, data: chartRatings }
+    ? {
+        chart: "radial-bar",
+        data: chartRatings,
+        minValue: MIN_RATING,
+        maxValue: MAX_RATING,
+        startAngle: 0,
+        endAngle: 270,
+      }
     : null;
   const comparisonGuidance = getComparisonGuidance(analytics, messages);
   const now = new Date();
@@ -328,11 +336,13 @@ export function NewsAnalyticsSection({
         >
           <div className="flex flex-1 flex-col justify-center gap-3">
             {comparisonOption ? (
-              <ModernChartSurface
-                option={comparisonOption}
-                height={232}
-                emptyMessage={messages.analytics.comparisonEmpty}
-              />
+              <div aria-hidden="true">
+                <ModernChartSurface
+                  option={comparisonOption}
+                  height={232}
+                  emptyMessage={messages.analytics.comparisonEmpty}
+                />
+              </div>
             ) : chartRatings.length === 0 ? (
               <ModernChartSurface
                 option={null}

@@ -386,8 +386,13 @@ describe("NewsAnalyticsSection", () => {
       maxValue: number;
       data: Array<{ id: string; data: Array<{ y: number }> }>;
     };
-    expect(comparisonOption.chart).toBe("radial-bar");
-    expect(comparisonOption.maxValue).toBe(5);
+    expect(comparisonOption).toMatchObject({
+      chart: "radial-bar",
+      minValue: 1,
+      maxValue: 5,
+      startAngle: 0,
+      endAngle: 270,
+    });
     expect(comparisonOption.data.map(({ id, data }) => [id, data[0]?.y])).toEqual([
       ["Item rating", 4.5],
       ["Site rating", 4],

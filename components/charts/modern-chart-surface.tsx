@@ -84,7 +84,10 @@ export type ModernChartGaugeOption = {
 export type ModernChartRadialBarOption = {
   chart: "radial-bar";
   data: RadialBarGroup[];
+  minValue: number;
   maxValue: number;
+  startAngle: number;
+  endAngle: number;
 };
 
 export type ModernChartScatterSeries = {
@@ -460,15 +463,33 @@ function buildChartConfigs(option: ModernChartOption): Array<Record<string, unkn
     case "radial-bar":
       return [
         {
-          data: option.data,
-          maxValue: option.maxValue,
-          startAngle: -135,
-          endAngle: 135,
+          data: option.data.map((group) => ({
+            ...group,
+            data: group.data.map((point) => ({
+              ...point,
+              // Radial Bar requires a positive datum to render its tracks.
+              y: Math.max(Number.EPSILON, point.y - option.minValue),
+            })),
+          })),
+          maxValue: option.maxValue - option.minValue,
+          startAngle: option.startAngle,
+          endAngle: option.endAngle,
           innerRadius: 0.48,
           enableLabels: false,
           enableTracks: true,
           enableRadialGrid: false,
           enableCircularGrid: false,
+          labels: [
+            {
+              target: "axis-tick",
+              color: "var(--sm-text-secondary)",
+              formatter: (text: string, descriptor: LabelDescriptor) => {
+                const tick = descriptor.datum as { value?: unknown } | undefined;
+                return typeof tick?.value === "number" ? String(tick.value + option.minValue) : text;
+              },
+            },
+          ],
+          isInteractive: false,
           tooltip: false,
           legend: { enabled: false },
         },
