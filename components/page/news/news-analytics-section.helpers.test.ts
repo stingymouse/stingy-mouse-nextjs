@@ -3,21 +3,17 @@ import { describe, expect, it } from "vitest";
 import {
   buildPricingHistoryEntries,
   buildPricingPredictionSeries,
-  buildRecentNewsPoints,
   formatCurrency,
   getComparisonGuidance,
   getNestedEntity,
-  getRatingIconPath,
   normalizeChartDateValue,
   readAverageRating,
   readConditionLabel,
-  readRatingCount,
   readSiteLabel,
-  readTopExperiences,
 } from "./news-analytics-section.helpers";
 
 describe("news-analytics-section helpers", () => {
-  it("reads nested stats, counts, and top experiences from mixed backend shapes", () => {
+  it("reads the average from nested site rating stats", () => {
     const nestedStats = {
       site_avg_rating: {
         objective: {
@@ -25,16 +21,10 @@ describe("news-analytics-section helpers", () => {
             rating: 8,
           },
         },
-        _count: 14,
       },
-      site_top_exps: [{ name: "Fast shipping", _count: 5 }, "skip"],
     };
 
     expect(readAverageRating(nestedStats)).toBe(4);
-    expect(readRatingCount(nestedStats)).toBe(14);
-    expect(readTopExperiences(nestedStats, "site_top_exps")).toEqual([
-      { name: "Fast shipping", _count: 5 },
-    ]);
   });
 
   it("normalizes chart dates, labels, and currency formatting", () => {
@@ -47,8 +37,6 @@ describe("news-analytics-section helpers", () => {
     expect(formatCurrency(199)).toBe("$199");
     expect(formatCurrency(199.5)).toBe("$199.50");
     expect(formatCurrency(-15)).toBe("-$15");
-    expect(getRatingIconPath(0)).toBe("/assets/theme-mouse/score/a1.svg");
-    expect(getRatingIconPath(4.9)).toBe("/assets/theme-mouse/score/c5.svg");
   });
 
   it("derives seller and condition labels with fallbacks", () => {
@@ -112,44 +100,7 @@ describe("news-analytics-section helpers", () => {
     expect(prediction.every((entry) => typeof entry[0] === "string" && Number.isFinite(entry[1]))).toBe(true);
   });
 
-  it("builds recent-news points and comparison guidance", () => {
-    const points = buildRecentNewsPoints([
-      {
-        updated_at: "2026-05-03T00:00:00.000Z",
-        rating: {
-          site_avg_rating: {
-            objective: {
-              _avg: {
-                rating: 9,
-              },
-            },
-          },
-        },
-      },
-      {
-        created_at: "invalid",
-      },
-    ]);
-
-    expect(points).toEqual([
-      {
-        label: "2026-05-03T00:00:00.000Z",
-        value: 4.5,
-        entity: {
-          updated_at: "2026-05-03T00:00:00.000Z",
-          rating: {
-            site_avg_rating: {
-              objective: {
-                _avg: {
-                  rating: 9,
-                },
-              },
-            },
-          },
-        },
-      },
-    ]);
-
+  it("builds comparison guidance", () => {
     expect(
       getComparisonGuidance({
         itemStats: {
@@ -169,7 +120,6 @@ describe("news-analytics-section helpers", () => {
           _count: 4,
         },
         pricingRecords: [],
-        recentSiteNews: [],
       }),
     ).toEqual({
       title: "Good item, weaker seller reputation",

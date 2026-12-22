@@ -978,15 +978,13 @@ describe("stingy-mouse-api", () => {
         itemStats: null,
         siteStats: null,
         pricingRecords: [],
-        recentSiteNews: [],
       });
       expect(fetchMock).not.toHaveBeenCalled();
 
       fetchMock
         .mockResolvedValueOnce(mockJsonResponse({ data: { avg: 4.2 } }))
         .mockResolvedValueOnce(mockJsonResponse({ data: { avg: 4.6 } }))
-        .mockResolvedValueOnce(mockJsonResponse({ data: [{ price: 99 }] }))
-        .mockResolvedValueOnce(mockJsonResponse({ data: [{ pkey: "n-recent" }] }));
+        .mockResolvedValueOnce(mockJsonResponse({ data: [{ price: 99 }] }));
 
       await expect(
         api.getNewsAnalyticsBundle({
@@ -997,7 +995,6 @@ describe("stingy-mouse-api", () => {
         itemStats: { avg: 4.2 },
         siteStats: { avg: 4.6 },
         pricingRecords: [{ price: 99 }],
-        recentSiteNews: [{ pkey: "n-recent" }],
       });
     });
 

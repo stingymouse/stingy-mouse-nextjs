@@ -1,8 +1,18 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import type { RadialBarGroup } from "modern-charts/radial-bar";
+import type {
+  BuiltInLayerExtensionContext,
+  LabelDescriptor,
+  LegendItem,
+  ScaleAxisConfig,
+  ScatterSeries,
+  ScatterSymbolType,
+} from "modern-charts/scatter";
 
 import { useTheme } from "@/components/providers/theme-provider";
+import { createScatterXCrosshair, type ScatterXCrosshairOptions } from "./scatter-x-crosshair";
 
 export type ModernChartBarOption = {
   chart: "bar";
@@ -71,9 +81,16 @@ export type ModernChartGaugeOption = {
   title?: string;
 };
 
+export type ModernChartRadialBarOption = {
+  chart: "radial-bar";
+  data: RadialBarGroup[];
+  maxValue: number;
+};
+
 export type ModernChartScatterSeries = {
   id: string;
   color?: string;
+  symbol?: ScatterSymbolType;
   data: Array<{
     x: number;
     y: number;
@@ -86,6 +103,10 @@ export type ModernChartScatterOption = {
   chart: "scatter";
   data: ModernChartScatterSeries[];
   markers?: Array<Record<string, unknown>>;
+  xScale?: Partial<ScaleAxisConfig>;
+  formatXTick?: (value: number) => string;
+  formatYTick?: (value: number) => string;
+  xCrosshair?: ScatterXCrosshairOptions;
   xTitle?: string;
   yTitle?: string;
   title?: string;
@@ -104,6 +125,7 @@ export type ModernChartOption =
   | ModernChartLineOption
   | ModernChartPieOption
   | ModernChartGaugeOption
+  | ModernChartRadialBarOption
   | ModernChartScatterOption
   | ModernChartRadarOption;
 
@@ -120,6 +142,7 @@ const TAG_BY_CHART = {
   line: "mc-line-chart",
   pie: "mc-pie-chart",
   gauge: "mc-gauge-chart",
+  "radial-bar": "mc-radial-bar-chart",
   scatter: "mc-scatter-chart",
   radar: "mc-radar-chart",
 } as const;
@@ -132,6 +155,7 @@ const MODULE_LOADERS: Record<
   line: () => import("modern-charts/line"),
   pie: () => import("modern-charts/pie"),
   gauge: () => import("modern-charts/gauge"),
+  "radial-bar": () => import("modern-charts/radial-bar"),
   scatter: () => import("modern-charts/scatter"),
   radar: () => import("modern-charts/radar"),
 };
@@ -243,6 +267,34 @@ function estimateHorizontalBarLeftMargin(option: ModernChartBarOption): number {
     }
   }
   return Math.min(136, Math.max(68, Math.ceil(maxChars * 7.4) + 26));
+}
+
+function matchScatterLegendSymbols({
+  data,
+  items,
+}: BuiltInLayerExtensionContext<ScatterSeries[], LegendItem>) {
+  const symbols = new Map(data.map((series) => [series.id, series.symbol]));
+
+  for (const { item, mark } of items) {
+    if (item.kind === "marker") continue;
+
+    const symbol = symbols.get(item.id);
+    const swatch = mark.querySelector<SVGRectElement>("rect.mc-legend-swatch");
+    if (!swatch) continue;
+
+    if (symbol === "circle") {
+      const radius = Math.min(
+        Number(swatch.getAttribute("width")),
+        Number(swatch.getAttribute("height")),
+      ) / 2;
+      swatch.setAttribute("rx", String(radius));
+      swatch.setAttribute("ry", String(radius));
+    } else if (symbol === "diamond") {
+      swatch.style.transformBox = "fill-box";
+      swatch.style.transformOrigin = "center";
+      swatch.style.transform = `rotate(45deg) scale(${Math.SQRT1_2})`;
+    }
+  }
 }
 
 function buildChartConfigs(option: ModernChartOption): Array<Record<string, unknown>> {
@@ -405,19 +457,52 @@ function buildChartConfigs(option: ModernChartOption): Array<Record<string, unkn
         ...(datum.unit ? { unit: datum.unit } : {}),
         ...(option.title ? { title: option.title } : {}),
       }));
-    case "scatter":
+    case "radial-bar":
       return [
         {
           data: option.data,
+          maxValue: option.maxValue,
+          startAngle: -135,
+          endAngle: 135,
+          innerRadius: 0.48,
+          enableLabels: false,
+          enableTracks: true,
+          enableRadialGrid: false,
+          enableCircularGrid: false,
+          tooltip: false,
+          legend: { enabled: false },
+        },
+      ];
+    case "scatter": {
+      const { formatXTick, formatYTick } = option;
+      const matchLegend = option.data.some(({ symbol }) => symbol === "circle" || symbol === "diamond");
+      return [
+        {
+          data: option.data,
+          layerExtensions: {
+            ...(matchLegend ? { legends: matchScatterLegendSymbols } : {}),
+            ...(option.xCrosshair ? { nodes: createScatterXCrosshair(option.xCrosshair) } : {}),
+          },
           ...(option.markers?.length ? { markers: option.markers } : {}),
           ...(option.xTitle ? { xTitle: option.xTitle } : {}),
           ...(option.yTitle ? { yTitle: option.yTitle } : {}),
           ...(option.title ? { title: option.title } : {}),
-          xScale: { type: "linear", tickCount: 5 },
+          ...(option.xCrosshair ? { tooltip: false } : {}),
+          xScale: { type: "linear", tickCount: 5, ...option.xScale },
           yScale: { type: "linear", tickCount: 5 },
           labels: [
             {
               target: "axis-tick",
+              ...(formatXTick || formatYTick ? {
+                formatter: (text: string, descriptor: LabelDescriptor) => {
+                  const tick = descriptor.datum as { axis?: string; value?: unknown } | undefined;
+                  if (typeof tick?.value !== "number") return text;
+
+                  if (tick.axis === "x") return formatXTick?.(tick.value) ?? text;
+                  if (tick.axis === "y") return formatYTick?.(tick.value) ?? text;
+                  return text;
+                },
+              } : {}),
               overflow: {
                 strategy: "truncate",
                 maxWidth: 96,
@@ -435,6 +520,7 @@ function buildChartConfigs(option: ModernChartOption): Array<Record<string, unkn
           },
         },
       ];
+    }
     case "radar":
       return [
         {

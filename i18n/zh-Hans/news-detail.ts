@@ -45,7 +45,7 @@ export const newsDetailZhHans = {
       analytics: "分析",
     },
     cta: {
-      goToDeal: "前往来源",
+      goToDeal: "查看优惠",
       noOutboundLink: "此帖子未附带外部商家链接。",
     },
   },
@@ -98,33 +98,29 @@ export const newsDetailZhHans = {
     },
   },
   analytics: {
-    eyebrow: "分析",
-    title: "优惠表现与相关动态。",
     itemFallback: "商品",
     siteFallback: "商家",
     comparisonTitle: "商品与商家评分对比",
     comparisonDescription: "并排对比此优惠中商品与商家的客观评分。",
     comparisonEmpty: "此记录目前暂无可用的评分对比数据。",
-    recentTitle: "商家近期新闻更新",
-    recentDescription: "点击柱条即可直接跳转到相关新闻详情页。",
-    recentEmpty: "后端目前尚未返回商家的近期新闻数据。",
     pricingTitle: "商品价格",
-    pricingDescription: "历史优惠价格，支持切换旧版平均线与价格预测。",
+    pricingDescription: "圆点表示已记录的优惠价格。开启价格预测后，菱形表示根据历史价格估算的趋势。",
     pricingEmpty: "此商品目前暂无可用的价格分析数据。",
     showAveragePricing: "显示平均价格",
     showPricePrediction: "显示价格预测",
     averageLabel: "平均",
-    unknownDate: "未知",
-    averageRatingLabel: "平均评分",
-    topExperiencesLabel: "热门体验前 5 项",
-    noExperiencesLabel: "暂无热门体验。",
+    lowestRecordedLabel: "历史最低价",
+    lowestPriceDetail(store: string, date: string) {
+      return `${store} · ${date}`;
+    },
+    itemRatingLabel: "商品评分",
+    siteRatingLabel: "商家评分",
     priceHistoryEyebrow: "价格历史",
+    priceHistoryThroughToday(date: string) {
+      return `截至今日（${date}）`;
+    },
     trackPricingTitle: "追踪价格",
     signalReadEyebrow: "信号解读",
-    sellerActivityEyebrow: "商家动态",
-    followNewsTitle(site: string) {
-      return `关注 ${site} 新闻动态`;
-    },
     guidance: {
       noHistory: {
         title: "评分记录尚不充足",

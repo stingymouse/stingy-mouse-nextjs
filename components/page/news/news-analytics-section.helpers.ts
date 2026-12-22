@@ -16,12 +16,6 @@ export type PricingHistoryEntry = {
   value: number;
 };
 
-export type RecentNewsPoint = {
-  label: string;
-  value: number;
-  entity: EntityRecord;
-};
-
 export function getNestedEntity(entity: EntityRecord | null, key: string) {
   if (!entity) {
     return null;
@@ -54,44 +48,6 @@ export function readAverageRating(stats: Record<string, unknown> | null) {
   return average && typeof average.rating === "number"
     ? average.rating / 2
     : null;
-}
-
-export function readRatingCount(stats: Record<string, unknown> | null) {
-  const root =
-    stats && typeof stats.site_avg_rating === "object" && stats.site_avg_rating
-      ? (stats.site_avg_rating as Record<string, unknown>)
-      : stats;
-
-  if (!root) {
-    return 0;
-  }
-
-  const count = root._count;
-  return typeof count === "number" && Number.isFinite(count) ? count : 0;
-}
-
-export function readTopExperiences(stats: Record<string, unknown> | null, key?: string) {
-  const source = key ? stats?.[key] : stats?.exp;
-  return Array.isArray(source)
-    ? source.filter(
-        (entry): entry is EntityRecord =>
-          typeof entry === "object" && entry !== null,
-      )
-    : [];
-}
-
-export function getRatingIconPath(value: number) {
-  if (value === 0) return "/assets/theme-mouse/score/a1.svg";
-  if (value <= 0.8) return "/assets/theme-mouse/score/b1.svg";
-  if (value <= 1.2) return "/assets/theme-mouse/score/c1.svg";
-  if (value <= 1.8) return "/assets/theme-mouse/score/b2.svg";
-  if (value <= 2.2) return "/assets/theme-mouse/score/c2.svg";
-  if (value <= 2.8) return "/assets/theme-mouse/score/b3.svg";
-  if (value <= 3.2) return "/assets/theme-mouse/score/c3.svg";
-  if (value <= 3.8) return "/assets/theme-mouse/score/b4.svg";
-  if (value <= 4.2) return "/assets/theme-mouse/score/c4.svg";
-  if (value <= 4.8) return "/assets/theme-mouse/score/b5.svg";
-  return "/assets/theme-mouse/score/c5.svg";
 }
 
 export function readNumberValue(entity: EntityRecord, key: string) {
@@ -173,23 +129,6 @@ export function formatCurrency(value: number) {
   }
 
   return formatted;
-}
-
-export function buildRecentNewsPoints(records: EntityRecord[], unknownDateLabel: string = newsDetailEn.analytics.unknownDate) {
-  return records
-    .map((record) => {
-      const date = readDateValue(record, "updated_at", "created_at");
-      const ratingValue =
-        record.rating && typeof record.rating === "object"
-          ? readAverageRating(record.rating as Record<string, unknown>)
-          : null;
-      return {
-        label: date ?? unknownDateLabel,
-        value: Number((ratingValue ?? 0).toFixed(2)),
-        entity: record,
-      } satisfies RecentNewsPoint;
-    })
-    .filter((entry) => entry.label !== unknownDateLabel);
 }
 
 export function buildPricingHistoryEntries(records: EntityRecord[]) {

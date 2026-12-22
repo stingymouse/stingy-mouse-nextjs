@@ -76,6 +76,7 @@ vi.mock("@/lib/stingy-mouse-api", async (importOriginal) => {
       pkey: "news-1",
       title: "Sample Deal Title",
       description: "Great discount on a sample item.",
+      link: "https://example.com/sample-deal",
       price: 49.99,
       formal_price: 99.99,
       published: true,
@@ -90,7 +91,6 @@ vi.mock("@/lib/stingy-mouse-api", async (importOriginal) => {
       itemStats: null,
       siteStats: null,
       pricingRecords: [],
-      recentSiteNews: [],
     })),
     getItemAnalyticsBundle: vi.fn(async () => ({
       itemStats: null,
@@ -178,6 +178,9 @@ describe("Entity & user detail pages", () => {
   it("renders /news-detail/[nid]", async () => {
     renderWithShell(await NewsDetailRoute({ params: Promise.resolve({ nid: "news-1" }) }));
     expect(screen.getByText("Sample Deal Title")).toBeInTheDocument();
+    const sourceLink = screen.getByRole("link", { name: "See the deal" });
+    expect(screen.getByRole("tablist")).toContainElement(sourceLink);
+    expect(sourceLink).toHaveAttribute("href", "https://example.com/sample-deal");
   });
 
   it("renders /item-detail/[iid]", async () => {

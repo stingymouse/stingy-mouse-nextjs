@@ -45,7 +45,7 @@ export const newsDetailJa = {
       analytics: "分析",
     },
     cta: {
-      goToDeal: "掲載元を見る",
+      goToDeal: "セールを見る",
       noOutboundLink: "この投稿には外部の販売元リンクが設定されていません。",
     },
   },
@@ -105,34 +105,30 @@ export const newsDetailJa = {
     },
   },
   analytics: {
-    eyebrow: "分析",
-    title: "お得情報のパフォーマンスと関連アクティビティ。",
     itemFallback: "商品",
     siteFallback: "サイト",
     comparisonTitle: "商品とサイトの評価比較",
     comparisonDescription: "このお得情報における商品とサイトの客観的な評価を並べて比較します。",
     comparisonEmpty: "このレコードの評価比較はまだ利用できません。",
-    recentTitle: "サイトの最新ニュース更新",
-    recentDescription: "棒グラフをクリックすると、関連するニュース詳細ページへ直接移動します。",
-    recentEmpty: "バックエンドからサイトの最新ニュースがまだ返されていません。",
     pricingTitle: "商品価格の推移",
     pricingDescription:
-      "過去のお得価格の推移に、従来の平均価格ラインと価格予測の切り替え機能を備えています。",
+      "丸印は記録されたセール価格を示します。価格予測をオンにすると、推定した価格の傾向がひし形で表示されます。",
     pricingEmpty: "この商品の価格分析はまだ利用できません。",
     showAveragePricing: "平均価格を表示",
     showPricePrediction: "価格予測を表示",
     averageLabel: "平均",
-    unknownDate: "不明",
-    averageRatingLabel: "平均評価",
-    topExperiencesLabel: "上位5件の体験",
-    noExperiencesLabel: "上位の体験はまだありません。",
+    lowestRecordedLabel: "記録上の最安値",
+    lowestPriceDetail(store: string, date: string) {
+      return `${store} · ${date}`;
+    },
+    itemRatingLabel: "商品評価",
+    siteRatingLabel: "サイト評価",
     priceHistoryEyebrow: "価格履歴",
+    priceHistoryThroughToday(date: string) {
+      return `今日まで（${date}）`;
+    },
     trackPricingTitle: "価格を追跡",
     signalReadEyebrow: "シグナル分析",
-    sellerActivityEyebrow: "販売元アクティビティ",
-    followNewsTitle(site: string) {
-      return `${site}のニュース更新をフォロー`;
-    },
     guidance: {
       noHistory: {
         title: "まだ十分な評価履歴がありません",
