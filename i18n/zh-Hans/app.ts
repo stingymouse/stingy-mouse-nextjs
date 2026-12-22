@@ -692,6 +692,9 @@ export const appZhHans = {
       site: "创建商家",
       event: "创建活动",
       request: "提交其他请求",
+      program: "管理优惠计划",
+      "item-family": "管理商品系列",
+      "item-category": "管理商品分类",
     },
     requestModeNotice:
       "普通用户和高级用户可以使用相同的商品、品牌、商家与活动编辑器。提交的内容会作为审核请求发送，由管理员审核后再发布。",

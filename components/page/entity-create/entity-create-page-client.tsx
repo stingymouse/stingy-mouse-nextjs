@@ -9,6 +9,8 @@ import { BrandSavePageClient } from "@/components/page/brand/brand-save-page-cli
 import { EventCreatePanel } from "@/components/page/event/event-create-panel";
 import { ItemSavePageClient } from "@/components/page/item/item-save-page-client";
 import { NewsSavePageClient } from "@/components/page/news/news-save-page-client";
+import { ProgramManager } from "@/components/page/program/program-manager";
+import { TaxonomyManager } from "@/components/page/taxonomy/taxonomy-manager";
 import { RequestPageClient } from "@/components/page/request/request-page-client";
 import { SiteSavePageClient } from "@/components/page/site/site-save-page-client";
 import { PageIntro } from "@/components/page/shared/page-intro";
@@ -36,6 +38,10 @@ const SUPPORTED_TYPES = new Set<SaveEditorEntityType>([
   "brand",
   "site",
   "event",
+  "program",
+  "item-family",
+  "item-category",
+  "event",
   "request",
 ]);
 
@@ -61,6 +67,11 @@ export function EntityCreatePageClient({
     const next: SaveEditorEntityType[] = ["news"];
     if (canOpenCatalogEditors) {
       next.push("item", "brand", "site", "event");
+    }
+    if (canManageCatalog) {
+      // Catalog-administration editors live in the same wizard so programs
+      // and the taxonomies are managed in one streamlined place.
+      next.push("program", "item-family", "item-category");
     }
     if (!canManageCatalog) {
       next.push("request");
@@ -240,6 +251,12 @@ export function EntityCreatePageClient({
           submissionMode={submissionMode}
           onSelectTypeStep={navigateToTypeStep}
         />
+      ) : resolvedType === "program" ? (
+        <ProgramManager />
+      ) : resolvedType === "item-family" ? (
+        <TaxonomyManager kind="family" embedded />
+      ) : resolvedType === "item-category" ? (
+        <TaxonomyManager kind="category" embedded />
       ) : (
         <RequestPageClient
           initialType="others"

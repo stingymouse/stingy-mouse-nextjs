@@ -3,13 +3,16 @@
 import Link from "next/link";
 import { Button, Steps } from "antd";
 import {
+  ApartmentOutlined,
   AuditOutlined,
   CalendarOutlined,
+  GiftOutlined,
   InboxOutlined,
   ReadOutlined,
   ShopOutlined,
   SwapOutlined,
   TagOutlined,
+  TagsOutlined,
 } from "@ant-design/icons";
 import type { ComponentType, ReactNode } from "react";
 
@@ -19,7 +22,10 @@ export type SaveEditorEntityType =
   | "brand"
   | "site"
   | "event"
-  | "request";
+  | "request"
+  | "program"
+  | "item-family"
+  | "item-category";
 
 type SaveEditorTypeMeta = {
   label: string;
@@ -57,6 +63,21 @@ const SAVE_EDITOR_TYPE_META: Record<SaveEditorEntityType, SaveEditorTypeMeta> = 
     label: "Request",
     shortDescription: "Submit a general catalog or feature request.",
     Icon: AuditOutlined,
+  },
+  program: {
+    label: "Program",
+    shortDescription: "Create or update a brand/site benefit program.",
+    Icon: GiftOutlined,
+  },
+  "item-family": {
+    label: "Item family",
+    shortDescription: "Manage the brand → family hierarchy.",
+    Icon: ApartmentOutlined,
+  },
+  "item-category": {
+    label: "Item category",
+    shortDescription: "Manage the site → category hierarchy.",
+    Icon: TagsOutlined,
   },
 };
 
