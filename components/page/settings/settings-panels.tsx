@@ -459,14 +459,14 @@ export function SettingsEntityListPanel({
   locale,
   settingsMessages,
   formatDate,
-  onUninterest,
+  onUnlike,
 }: {
   kind: "news" | "item" | "brand" | "site";
   items: EntityRecord[];
   locale: SupportedLocale;
   settingsMessages: ReturnType<typeof getCommonMessages>["settings"];
   formatDate: (value: unknown, locale: SupportedLocale, options?: Intl.DateTimeFormatOptions) => string | null;
-  onUninterest?: (id: string) => void;
+  onUnlike?: (id: string) => void;
 }) {
   if (items.length === 0) {
     return (
@@ -510,11 +510,11 @@ export function SettingsEntityListPanel({
               </SettingsEntitySummary>
             </Link>
 
-            {kind === "news" && onUninterest ? (
+            {kind === "news" && onUnlike ? (
               <div className="mt-3.5 border-t border-[var(--sm-border-subtle)] pt-3">
                 <button
                   type="button"
-                  onClick={() => onUninterest(id)}
+                  onClick={() => onUnlike(id)}
                   className="inline-flex cursor-pointer items-center justify-center rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--sm-text-secondary)] transition hover:border-[var(--sm-brand-500)] hover:text-[var(--sm-link)]"
                 >
                   {settingsMessages.watchList.uninterest}

@@ -379,7 +379,7 @@ export function SettingsPageClient({
     watchItemUrlMatch?.[1] ?? selectedWatchItemId;
 
   const [activities, setActivities] = React.useState<ActivityRecord[]>([]);
-  const [watchNews, setWatchNews] = React.useState<EntityRecord[]>([]);
+  const [likedNews, setLikedNews] = React.useState<EntityRecord[]>([]);
   const [watchItems, setWatchItems] = React.useState<EntityRecord[]>([]);
   const [watchBrands, setWatchBrands] = React.useState<EntityRecord[]>([]);
   const [watchSites, setWatchSites] = React.useState<EntityRecord[]>([]);
@@ -567,7 +567,7 @@ export function SettingsPageClient({
     }
   });
 
-  const loadWatchList = React.useEffectEvent(async (key: "news" | "item" | "brand" | "site") => {
+  const loadSavedEntities = React.useEffectEvent(async (key: "news" | "item" | "brand" | "site") => {
     const endpointMap = {
       news: "/user-watch/liked-news",
       item: "/user-watch/watch-item",
@@ -593,7 +593,7 @@ export function SettingsPageClient({
 
       const items = unwrapBackendData(response) ?? [];
       setTabCount(key, readTotalCount(response) ?? items.length);
-      if (key === "news") setWatchNews(items);
+      if (key === "news") setLikedNews(items);
       if (key === "item") setWatchItems(items);
       if (key === "brand") setWatchBrands(items);
       if (key === "site") setWatchSites(items);
@@ -609,7 +609,7 @@ export function SettingsPageClient({
     }
   });
 
-  const uninterestNews = React.useEffectEvent(async (id: string) => {
+  const unlikeNews = React.useEffectEvent(async (id: string) => {
       if (!id) {
         return;
       }
@@ -621,10 +621,10 @@ export function SettingsPageClient({
         });
         await auth.refreshProfile().catch(() => undefined);
         antdMessage.success(settingsMessages.watchList.uninterestSuccess);
-        setWatchNews((current) =>
+        setLikedNews((current) =>
           current.filter((item) => resolveEntityId(item, "") !== id),
         );
-        void loadWatchList("news");
+        void loadSavedEntities("news");
       } catch (error) {
         console.error(error);
         antdMessage.error(settingsMessages.watchList.uninterestError);
@@ -867,7 +867,7 @@ export function SettingsPageClient({
             });
 
           const [
-            watchNewsResponse,
+            likedNewsResponse,
             watchItemResponse,
             watchBrandResponse,
             watchSiteResponse,
@@ -888,7 +888,7 @@ export function SettingsPageClient({
 
           setTabCount(
             "news",
-            readTotalCount(watchNewsResponse) ?? unwrapBackendData(watchNewsResponse)?.length ?? 0,
+            readTotalCount(likedNewsResponse) ?? unwrapBackendData(likedNewsResponse)?.length ?? 0,
           );
           setTabCount(
             "item",
@@ -1666,11 +1666,11 @@ export function SettingsPageClient({
       children: (
         <SettingsEntityListPanel
           kind="news"
-          items={watchNews}
+          items={likedNews}
           locale={locale}
           settingsMessages={settingsMessages}
           formatDate={formatDate}
-          onUninterest={uninterestNews}
+          onUnlike={unlikeNews}
         />
       ),
     },
@@ -1804,10 +1804,10 @@ export function SettingsPageClient({
 
     const timeoutId = window.setTimeout(() => {
       if (resolvedActiveTab === "stats") void loadStats();
-      if (resolvedActiveTab === "news") void loadWatchList("news");
-      if (resolvedActiveTab === "item") void loadWatchList("item");
-      if (resolvedActiveTab === "brand") void loadWatchList("brand");
-      if (resolvedActiveTab === "site") void loadWatchList("site");
+      if (resolvedActiveTab === "news") void loadSavedEntities("news");
+      if (resolvedActiveTab === "item") void loadSavedEntities("item");
+      if (resolvedActiveTab === "brand") void loadSavedEntities("brand");
+      if (resolvedActiveTab === "site") void loadSavedEntities("site");
       if (resolvedActiveTab === "message") void loadMessages();
       if (resolvedActiveTab === "posted") void loadPostedNews();
       if (resolvedActiveTab === "request") void loadRequests();
@@ -1913,7 +1913,7 @@ export function SettingsPageClient({
         locale={locale}
         onClose={handleCloseWatchItemDrawer}
         onUnwatched={() => {
-          void loadWatchList("item");
+          void loadSavedEntities("item");
           handleCloseWatchItemDrawer();
         }}
       />
