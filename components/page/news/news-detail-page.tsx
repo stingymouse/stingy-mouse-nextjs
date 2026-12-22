@@ -265,15 +265,15 @@ export function NewsDetailPage({
               ) : null}
             </div>
 
-            <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-2 lg:justify-end">
-              <p className="text-3xl font-extrabold tracking-[-0.04em] text-[var(--sm-text)] sm:text-4xl">
+            <div className="relative mt-1 grid grid-cols-[auto_minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_auto]">
+              <p className="col-start-1 row-start-1 text-3xl font-extrabold tracking-[-0.04em] text-[var(--sm-text)] sm:text-4xl lg:col-start-2">
                 {displayedPrice ?? messages.page.noPrice}
               </p>
               {numericPrice !== null ? (
                 <NewsPriceLowBadges
                   tags={entity?.price_low_tags}
                   labels={messages.page.priceLowTags}
-                  className="lg:justify-end"
+                  priceOverlay
                 />
               ) : null}
             </div>
