@@ -615,9 +615,9 @@ export function SettingsPageClient({
       }
 
       try {
-        await fetchBackendWithAuth("/user-mood-entity/like", {
+        await fetchBackendWithAuth(`/news/like/${encodeURIComponent(id)}`, {
           method: "PUT",
-          body: JSON.stringify({ id, type: "news", mood: false }),
+          body: JSON.stringify({ enabled: false }),
         });
         await auth.refreshProfile().catch(() => undefined);
         antdMessage.success(settingsMessages.watchList.uninterestSuccess);

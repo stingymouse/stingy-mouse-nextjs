@@ -1134,10 +1134,10 @@ describe("EntitySocialActions", () => {
     fireEvent.click(screen.getByRole("button", { name: "Liked" }));
     await waitFor(() =>
       expect(fetchBackendWithAuthMock).toHaveBeenCalledWith(
-        "/user-mood-entity/like",
+        "/news/like/news-1",
         {
           method: "PUT",
-          body: JSON.stringify({ id: "news-1", type: "news", mood: false }),
+          body: JSON.stringify({ enabled: false }),
         },
       ),
     );
@@ -1147,6 +1147,40 @@ describe("EntitySocialActions", () => {
       ),
     );
     expect(screen.getByRole("button", { name: "Liked" })).toBeInTheDocument();
+  });
+
+  it("toggles news likes through the news route with an encoded id and no generic entity payload", async () => {
+    useAuthMock.mockReturnValue({
+      user: { uid: "u-1" },
+      refreshProfile,
+      profile: { User_watch: [{ entity_id: "news/1" }], User_reaction: [] },
+    });
+    fetchBackendWithAuthMock.mockResolvedValue({});
+    render(<EntitySocialActions entityId="news/1" entityType="news" />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Like" }));
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Liked" })).not.toHaveAttribute(
+        "disabled",
+      ),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Liked" }));
+    await waitFor(() => expect(refreshProfile).toHaveBeenCalledTimes(2));
+
+    expect(fetchBackendWithAuthMock.mock.calls).toEqual([
+      [
+        "/news/like/news%2F1",
+        { method: "PUT", body: JSON.stringify({ enabled: true }) },
+      ],
+      [
+        "/news/like/news%2F1",
+        { method: "PUT", body: JSON.stringify({ enabled: false }) },
+      ],
+    ]);
+    expect(fetchBackendWithAuthMock).not.toHaveBeenCalledWith(
+      expect.stringMatching(/^\/user-mood-entity\//),
+      expect.anything(),
+    );
   });
 
   it("watches an item then opens the shared drawer, reopens it without toggling, and reflects stopping the watch", async () => {

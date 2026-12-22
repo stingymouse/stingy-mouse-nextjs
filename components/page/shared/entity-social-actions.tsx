@@ -149,14 +149,16 @@ export function EntitySocialActions({
     dispatchDelta(delta);
     try {
       await fetchBackendWithAuth(
-        isNews ? "/user-mood-entity/like" : "/user-watch/watch",
+        isNews
+          ? `/news/like/${encodeURIComponent(entityId)}`
+          : "/user-watch/watch",
         {
           method: "PUT",
-          body: JSON.stringify({
-            id: entityId,
-            type: entityType,
-            ...(isNews ? { mood: nextEnabled } : { enabled: nextEnabled }),
-          }),
+          body: JSON.stringify(
+            isNews
+              ? { enabled: nextEnabled }
+              : { id: entityId, type: entityType, enabled: nextEnabled },
+          ),
         },
       );
       await auth.refreshProfile().catch(() => undefined);

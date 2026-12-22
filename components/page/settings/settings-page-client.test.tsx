@@ -1199,7 +1199,7 @@ describe("SettingsPageClient", () => {
     const defaultBackend = createDefaultBackendMock();
     let removed = false;
     fetchBackendWithAuthMock.mockImplementation(async (path: string) => {
-      if (path === "/user-mood-entity/like") {
+      if (path === "/news/like/news-1") {
         removed = true;
         return { data: {} };
       }
@@ -1234,9 +1234,9 @@ describe("SettingsPageClient", () => {
     });
 
     await waitFor(() => {
-      expect(fetchBackendWithAuthMock).toHaveBeenCalledWith("/user-mood-entity/like", {
+      expect(fetchBackendWithAuthMock).toHaveBeenCalledWith("/news/like/news-1", {
         method: "PUT",
-        body: JSON.stringify({ id: "news-1", type: "news", mood: false }),
+        body: JSON.stringify({ enabled: false }),
       });
       expect(messageSuccessMock).toHaveBeenCalledWith(
         settingsMessages.watchList.uninterestSuccess,
@@ -1247,6 +1247,9 @@ describe("SettingsPageClient", () => {
     });
     expect(fetchBackendWithAuthMock).not.toHaveBeenCalledWith(
       "/user-watch/watch-news", expect.anything(),
+    );
+    expect(fetchBackendWithAuthMock).not.toHaveBeenCalledWith(
+      expect.stringMatching(/^\/user-mood-entity\//), expect.anything(),
     );
     expect(fetchBackendWithAuthMock).not.toHaveBeenCalledWith(
       "/user-watch/watch", expect.objectContaining({
