@@ -148,4 +148,114 @@ describe("ProgramManager", () => {
     });
     expect(messageSuccessMock).toHaveBeenCalledWith("Program updated.");
   });
+
+  it("shows the empty state when no programs are returned", async () => {
+    fetchMock.mockImplementation((path: string) =>
+      Promise.resolve({ data: path === "/program/list" ? [] : [] }),
+    );
+
+    render(<ProgramManager />);
+
+    expect(
+      await screen.findByText("No programs yet. Create the first one."),
+    ).toBeInTheDocument();
+  });
+
+  it("reports catalog load failures", async () => {
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+    fetchMock.mockRejectedValueOnce(new Error("brand list unavailable"));
+
+    render(<ProgramManager />);
+
+    await waitFor(() => {
+      expect(messageErrorMock).toHaveBeenCalledWith(
+        "We couldn't load programs.",
+      );
+    });
+    expect(consoleError).toHaveBeenCalled();
+    consoleError.mockRestore();
+  });
+
+  it("rejects a non-positive benefit value before saving", async () => {
+    render(<ProgramManager />);
+    await screen.findByText("Costco membership");
+    fireEvent.click(screen.getByRole("button", { name: /New program/ }));
+    fireEvent.change(await screen.findByLabelText("Program name"), {
+      target: { value: "Discount membership" },
+    });
+    fireEvent.mouseDown(screen.getByRole("combobox", { name: "Offering" }));
+    fireEvent.click(await screen.findByText("Costco"));
+    fireEvent.mouseDown(screen.getByRole("combobox", { name: "Benefit type" }));
+    fireEvent.click(await screen.findByText("dollar_off"));
+    fireEvent.change(await screen.findByLabelText("Benefit value"), {
+      target: { value: "0" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /Save/ }));
+
+    expect(messageErrorMock).toHaveBeenCalledWith(
+      "Please enter a positive benefit value.",
+    );
+    expect(fetchMock).not.toHaveBeenCalledWith(
+      "/program/create",
+      expect.anything(),
+    );
+  });
+
+  it("reports create failures and keeps the editor open", async () => {
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+    render(<ProgramManager />);
+    await screen.findByText("Costco membership");
+    fireEvent.click(screen.getByRole("button", { name: /New program/ }));
+    fireEvent.change(await screen.findByLabelText("Program name"), {
+      target: { value: "Sam's Club Plus" },
+    });
+    fireEvent.mouseDown(screen.getByRole("combobox", { name: "Offering" }));
+    fireEvent.click(await screen.findByText("Costco"));
+    fetchMock.mockRejectedValueOnce(new Error("create unavailable"));
+    fireEvent.click(screen.getByRole("button", { name: /Save/ }));
+
+    expect(
+      await screen.findByText("New program", { selector: ".ant-modal-title" }),
+    ).toBeInTheDocument();
+    await waitFor(() => {
+      expect(messageErrorMock).toHaveBeenCalledWith(
+        "We couldn't create the program.",
+      );
+    });
+    expect(consoleError).toHaveBeenCalled();
+    consoleError.mockRestore();
+  });
+
+  it("changes the offering to a site and saves its selected id", async () => {
+    fetchMock.mockImplementation((path: string) => {
+      if (path === "/brand/list") {
+        return Promise.resolve({ data: [] });
+      }
+      if (path === "/site/list") {
+        return Promise.resolve({ data: [{ pkey: "s-1", name: "Costco.com" }] });
+      }
+      if (path === "/program/list") {
+        return Promise.resolve({ data: [] });
+      }
+      return Promise.resolve({ data: { ok: true } });
+    });
+    render(<ProgramManager />);
+    await screen.findByText("No programs yet. Create the first one.");
+    fireEvent.click(screen.getByRole("button", { name: /New program/ }));
+    fireEvent.mouseDown(screen.getByRole("combobox", { name: "Offering type" }));
+    fireEvent.click(await screen.findByText("Site", { selector: ".ant-select-item-option-content" }));
+    fireEvent.mouseDown(screen.getByRole("combobox", { name: "Offering" }));
+    fireEvent.click(await screen.findByText("Costco.com"));
+    fireEvent.change(await screen.findByLabelText("Program name"), {
+      target: { value: "Site membership" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /Save/ }));
+
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith(
+        "/program/create",
+        expect.objectContaining({ body: expect.stringContaining('"entity_type":"site"') }),
+      );
+    });
+  });
 });
