@@ -18,7 +18,6 @@ const analytics: ItemAnalyticsBundle = {
   itemStats: null,
   brandStats: { average: 4 },
   pricingRecords: [{ price: 99 }],
-  recentBrandNews: [],
 };
 const fetchAnalytics = vi.mocked(getItemAnalyticsBundle);
 

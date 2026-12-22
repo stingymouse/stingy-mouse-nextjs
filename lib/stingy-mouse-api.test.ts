@@ -1008,7 +1008,6 @@ describe("stingy-mouse-api", () => {
         itemStats: null,
         brandStats: null,
         pricingRecords: [],
-        recentBrandNews: [],
       });
       expect(fetchMock).not.toHaveBeenCalled();
 
@@ -1016,7 +1015,6 @@ describe("stingy-mouse-api", () => {
         .mockResolvedValueOnce(mockJsonResponse({ data: { average: 4.5 } }))
         .mockResolvedValueOnce(mockJsonResponse({ data: { average: 4.8 } }))
         .mockResolvedValueOnce(mockJsonResponse({ data: [] }))
-        .mockResolvedValueOnce(mockJsonResponse({ data: [{ pkey: "news-1" }] }))
         .mockResolvedValueOnce(mockJsonResponse({ data: [{ pkey: "price-1" }] }));
 
       const bundle = await api.getItemAnalyticsBundle(
@@ -1035,7 +1033,6 @@ describe("stingy-mouse-api", () => {
         itemStats: { average: 4.5 },
         brandStats: { average: 4.8 },
         pricingRecords: [{ pkey: "price-1" }],
-        recentBrandNews: [{ pkey: "news-1" }],
       });
       expect(fetchMock.mock.calls.map((call) => call[0])).toContain(
         "http://localhost:8080/item/analysis/item-fallback",
@@ -1045,8 +1042,7 @@ describe("stingy-mouse-api", () => {
       fetchMock
         .mockResolvedValueOnce(mockJsonResponse({ data: { average: 4.0 } }))
         .mockResolvedValueOnce(mockJsonResponse({ data: { average: 4.7 } }))
-        .mockResolvedValueOnce(mockJsonResponse({ data: [{ pkey: "price-direct" }] }))
-        .mockResolvedValueOnce(mockJsonResponse({ data: [{ pkey: "brand-news-2" }] }));
+        .mockResolvedValueOnce(mockJsonResponse({ data: [{ pkey: "price-direct" }] }));
 
       const directBrandBundle = await api.getItemAnalyticsBundle({
         pkey: "item-2",
@@ -1057,8 +1053,8 @@ describe("stingy-mouse-api", () => {
         itemStats: { average: 4.0 },
         brandStats: { average: 4.7 },
         pricingRecords: [{ pkey: "price-direct" }],
-        recentBrandNews: [{ pkey: "brand-news-2" }],
       });
+      expect(fetchMock).toHaveBeenCalledTimes(3);
     });
 
     it("encodes dynamic path params and treats 400/404 as null in strict user detail lookups", async () => {

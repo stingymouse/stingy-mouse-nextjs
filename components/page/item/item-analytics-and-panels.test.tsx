@@ -149,7 +149,6 @@ describe("ItemAnalyticsSection", () => {
         analytics={{
           itemStats: null,
           brandStats: null,
-          recentBrandNews: [],
           pricingRecords: [],
         }}
       />,
@@ -162,14 +161,11 @@ describe("ItemAnalyticsSection", () => {
       screen.getByText("Rating comparison is not available for this item yet."),
     ).toBeInTheDocument();
     expect(
-      screen.getByText("Recent brand updates are not available yet."),
-    ).toBeInTheDocument();
-    expect(
       screen.getByText("Pricing analytics are not available for this item yet."),
     ).toBeInTheDocument();
   });
 
-  it("builds comparison, brand news, and pricing charts, handles clicks, and toggles average/prediction", () => {
+  it("builds the comparison and pricing charts, handles clicks, and toggles average/prediction", () => {
     render(
       <ItemAnalyticsSection
         entity={{
@@ -188,22 +184,6 @@ describe("ItemAnalyticsSection", () => {
               _count: 100,
             },
           },
-          recentBrandNews: [
-            {
-              pkey: "news-b1",
-              created_at: "2026-01-10T10:00:00.000Z",
-              rating: { _avg: { rating: 9 } },
-            },
-            {
-              pkey: "news-b2",
-              updated_at: "2026-01-12T10:00:00.000Z",
-              rating: null,
-            },
-            {
-              pkey: "news-b3",
-              created_at: "not-a-date",
-            },
-          ],
           pricingRecords: [
             {
               pkey: "news-p2",
@@ -263,7 +243,8 @@ describe("ItemAnalyticsSection", () => {
     );
     expect(screen.getByText("MacBook Pro Pricing")).toBeInTheDocument();
 
-    expect(capturedCharts).toHaveLength(3);
+    expect(screen.queryByRole("heading", { name: "Latest Price Updates From This Brand" })).not.toBeInTheDocument();
+    expect(capturedCharts).toHaveLength(2);
 
     // 1. Rating comparison on the same five-star arc as news detail.
     expect(capturedCharts[0]?.option).toMatchObject({
@@ -281,25 +262,8 @@ describe("ItemAnalyticsSection", () => {
     expect(ratings.getByText("4.40 / 5")).toBeVisible();
     expect(ratings.getByText("4.10 / 5")).toBeVisible();
 
-    // 2. Recent brand news bar chart & click handler
-    const brandNewsOption = capturedCharts[1]?.option as {
-      chart: string;
-      data: Array<{ label: string; rating: number }>;
-    };
-    expect(brandNewsOption.chart).toBe("bar");
-    expect(brandNewsOption.data).toHaveLength(3);
-    expect(brandNewsOption.data[2].label).toBe("Unknown");
-    expect(brandNewsOption.data[0].rating).toBe(4.5);
-    expect(brandNewsOption.data[1].rating).toBe(0);
-
-    capturedCharts[1]?.onPointClick?.({ data: { entity: { pkey: "news-b1" } } });
-    expect(pushMock).toHaveBeenCalledWith("/news-detail/news-b1");
-    capturedCharts[1]?.onPointClick?.(null);
-    capturedCharts[1]?.onPointClick?.({ data: {} });
-    expect(pushMock).toHaveBeenCalledTimes(1);
-
-    // 3. Pricing scatter + average marker + prediction series
-    const initialPricing = capturedCharts[2]?.option as {
+    // 2. Pricing scatter + average marker + prediction series
+    const initialPricing = capturedCharts[1]?.option as {
       chart: string;
       markers?: Array<{ id: string }>;
       data: Array<{ id: string }>;
@@ -308,15 +272,16 @@ describe("ItemAnalyticsSection", () => {
     expect(initialPricing.data).toHaveLength(2);
     expect(initialPricing.markers?.map((m) => m.id)).toContain("average");
 
-    capturedCharts[2]?.onPointClick?.({ data: { entity: { pkey: "news-p1" } } });
+    capturedCharts[1]?.onPointClick?.({ data: { entity: { pkey: "news-p1" } } });
     expect(pushMock).toHaveBeenCalledWith("/news-detail/news-p1");
-    capturedCharts[2]?.onPointClick?.({ data: { entity: null } });
-    expect(pushMock).toHaveBeenCalledTimes(2);
+    capturedCharts[1]?.onPointClick?.(null);
+    capturedCharts[1]?.onPointClick?.({ data: { entity: null } });
+    expect(pushMock).toHaveBeenCalledTimes(1);
 
     // Toggle average off
     capturedCharts.length = 0;
     fireEvent.click(screen.getByLabelText("Show average pricing"));
-    const noAveragePricing = capturedCharts[2]?.option as {
+    const noAveragePricing = capturedCharts[1]?.option as {
       markers?: Array<{ id: string }>;
       data: Array<{ id: string }>;
     };
@@ -326,13 +291,13 @@ describe("ItemAnalyticsSection", () => {
     // Toggle prediction off
     capturedCharts.length = 0;
     fireEvent.click(screen.getByLabelText("Show price prediction"));
-    const noPredictionPricing = capturedCharts[2]?.option as {
+    const noPredictionPricing = capturedCharts[1]?.option as {
       data: Array<{ id: string }>;
     };
     expect(noPredictionPricing.data).toHaveLength(1);
   });
 
-  it("renders gauge dials for every rating tier and handles single pricing points", () => {
+  it("plots available ratings and handles a single pricing point", () => {
     const ratings: Array<[number, string]> = [
       [-1, "/assets/theme-mouse/score/a1.svg"],
       [1.2, "/assets/theme-mouse/score/b1.svg"],
@@ -355,7 +320,6 @@ describe("ItemAnalyticsSection", () => {
           analytics={{
             itemStats: { _avg: { rating: rawRating }, _count: Number.NaN },
             brandStats: null,
-            recentBrandNews: [],
             pricingRecords: [
               { pkey: "p1", created_at: "2026-01-01T00:00:00.000Z", price: 50 },
             ],
@@ -371,7 +335,7 @@ describe("ItemAnalyticsSection", () => {
       expect(ratings.queryByText("Brand rating")).not.toBeInTheDocument();
 
       // Single pricing point has scatter only (no prediction series)
-      const pricingOption = capturedCharts[2]?.option as {
+      const pricingOption = capturedCharts[1]?.option as {
         data: Array<{ id: string }>;
       };
       expect(pricingOption.data).toHaveLength(1);

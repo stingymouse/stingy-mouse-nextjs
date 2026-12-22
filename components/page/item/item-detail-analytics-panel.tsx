@@ -13,7 +13,6 @@ const EMPTY_ANALYTICS: ItemAnalyticsBundle = {
   itemStats: null,
   brandStats: null,
   pricingRecords: [],
-  recentBrandNews: [],
 };
 
 type ItemDetailAnalyticsPanelProps = {

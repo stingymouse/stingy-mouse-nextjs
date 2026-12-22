@@ -68,7 +68,6 @@ export type ItemAnalyticsBundle = {
   itemStats: StatsRecord | null;
   brandStats: StatsRecord | null;
   pricingRecords: EntityRecord[];
-  recentBrandNews: EntityRecord[];
 };
 
 export type HomeDashboardData = {
@@ -1260,11 +1259,10 @@ export async function getItemAnalyticsBundle(
   const itemId = entity ? resolveEntityId(entity, itemIdFallback) : itemIdFallback;
   const brandId = brand ? resolveEntityId(brand, "") : "";
 
-  const [itemStats, brandStats, initialPricingRecords, recentBrandNews] = await Promise.all([
+  const [itemStats, brandStats, initialPricingRecords] = await Promise.all([
     itemId ? getItemRatingStats(itemId) : Promise.resolve(null),
     brandId ? getBrandRatingStats(brandId) : Promise.resolve(null),
     itemId ? getItemAnalytics(itemId) : Promise.resolve([]),
-    brandId ? getBrandRecentNews(brandId) : Promise.resolve([]),
   ]);
 
   const pricingRecords =
@@ -1278,6 +1276,5 @@ export async function getItemAnalyticsBundle(
     itemStats,
     brandStats,
     pricingRecords,
-    recentBrandNews,
   };
 }

@@ -96,39 +96,6 @@ function normalizeChartDateValue(value: string | null) {
   return null;
 }
 
-function buildRecentBrandNewsOption(records: EntityRecord[]): ModernChartOption | null {
-  const points = records
-    .map((record) => {
-      const date = readDateValue(record, "created_at", "updated_at");
-      const rating =
-        record.rating && typeof record.rating === "object"
-          ? readAverageRating(record.rating as Record<string, unknown>)
-          : null;
-      return {
-        label: date ? new Date(date).toLocaleDateString("en-US") : "Unknown",
-        value: rating ?? 0,
-        entity: record,
-      };
-    })
-    .filter((entry) => entry.label);
-
-  if (!points.length) {
-    return null;
-  }
-
-  return {
-    chart: "bar",
-    indexBy: "label",
-    keys: ["rating"],
-    yTitle: "Rating",
-    data: points.map((entry) => ({
-      label: entry.label,
-      rating: entry.value,
-      entity: entry.entity,
-    })),
-  };
-}
-
 function buildNormalizedPricingEntries(records: EntityRecord[]) {
   return records
     .flatMap((record) => {
@@ -246,7 +213,6 @@ export function ItemAnalyticsSection({
     startAngle: 0,
     endAngle: 270,
   } : null;
-  const recentBrandNewsOption = buildRecentBrandNewsOption(analytics.recentBrandNews);
   const sortedPricing = buildNormalizedPricingEntries(analytics.pricingRecords);
   const pricingOption = buildPricingOption(
     sortedPricing,
@@ -324,12 +290,12 @@ export function ItemAnalyticsSection({
       </div>
 
       <div className="grid gap-6 xl:grid-cols-[0.92fr_1.08fr] xl:items-stretch">
-        <div className="flex flex-col gap-6">
-          <AnalyticsChartCard
-            eyebrow="Rating Signal"
-            title="Item vs Brand Rating Comparison"
-            description="Compare objective item and brand ratings side by side for this item."
-          >
+        <AnalyticsChartCard
+          eyebrow="Rating Signal"
+          title="Item vs Brand Rating Comparison"
+          description="Compare objective item and brand ratings side by side for this item."
+        >
+          <div className="flex flex-1 flex-col justify-center gap-3">
             <div aria-hidden={comparisonOption ? true : undefined}>
               <ModernChartSurface
                 option={comparisonOption}
@@ -338,7 +304,7 @@ export function ItemAnalyticsSection({
               />
             </div>
             {comparisonRatings.length ? (
-              <ul className="mt-3 space-y-2" aria-label="Rating comparison values">
+              <ul className="space-y-2" aria-label="Rating comparison values">
                 {comparisonRatings.map(({ label, name, value, color }) => (
                   <li
                     key={label}
@@ -356,22 +322,8 @@ export function ItemAnalyticsSection({
                 ))}
               </ul>
             ) : null}
-          </AnalyticsChartCard>
-
-          <AnalyticsChartCard
-            eyebrow="Brand Pulse"
-            title="Latest Price Updates From This Brand"
-            description="Click a bar to open the related news record."
-            className="flex-1"
-          >
-            <ModernChartSurface
-              option={recentBrandNewsOption}
-              height={260}
-              emptyMessage="Recent brand updates are not available yet."
-              onPointClick={handleNewsClick}
-            />
-          </AnalyticsChartCard>
-        </div>
+          </div>
+        </AnalyticsChartCard>
 
         <AnalyticsChartCard
           eyebrow="Price History"

@@ -96,7 +96,7 @@ describe("ItemDetailPage", () => {
         <ItemDetailPage
           entityId="item-1"
           entity={{ title: "MacBook Pro", description: "MacBook details", published: true }}
-          analytics={{ itemStats: null, brandStats: null, pricingRecords: [], recentBrandNews: [] }}
+          analytics={{ itemStats: null, brandStats: null, pricingRecords: [] }}
           recommendations={[]}
           experiences={null}
           newsList={null}

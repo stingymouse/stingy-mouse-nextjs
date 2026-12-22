@@ -24,7 +24,6 @@ const analytics: ItemAnalyticsBundle = {
   itemStats: null,
   brandStats: null,
   pricingRecords: [{ price: 99 }],
-  recentBrandNews: [],
 };
 
 describe("item detail route analytics", () => {

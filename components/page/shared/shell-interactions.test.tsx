@@ -778,7 +778,6 @@ describe("Shell, home, search, controls, events, and login interactive workflows
           analytics={{
             itemStats: null,
             brandStats: null,
-            recentBrandNews: [],
             pricingRecords: [
               { start_time: "not-a-date", price: 100 },
               { start_time: "not-a-dateZ", price: 120 },
