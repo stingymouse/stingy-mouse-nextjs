@@ -694,6 +694,9 @@ export const appEn = {
       site: "Create Site",
       event: "Share Event",
       request: "Send other requests",
+      program: "Manage Programs",
+      "item-family": "Manage Item Families",
+      "item-category": "Manage Item Categories",
     },
     requestModeNotice:
       "Standard and prime users can use the same item, brand, site, and event editors here. Their submissions are sent as requests for moderator review instead of being published directly.",

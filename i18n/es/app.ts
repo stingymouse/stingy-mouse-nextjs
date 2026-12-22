@@ -695,6 +695,9 @@ export const appEs = {
       site: "Crear sitio",
       event: "Compartir evento",
       request: "Enviar otras solicitudes",
+      program: "Gestionar programas",
+      "item-family": "Gestionar familias de artículos",
+      "item-category": "Gestionar categorías de artículos",
     },
     requestModeNotice:
       "Los usuarios estándar y prime pueden usar los mismos editores de artículos, marcas, sitios y eventos aquí. Sus envíos se remiten como solicitudes para revisión de moderadores en lugar de publicarse directamente.",

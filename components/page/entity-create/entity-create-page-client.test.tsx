@@ -74,6 +74,16 @@ vi.mock("@/components/page/request/request-page-client", () => ({
   RequestPageClient: () => <div data-testid="request-save-editor" />,
 }));
 
+vi.mock("@/components/page/program/program-manager", () => ({
+  ProgramManager: () => <div data-testid="program-manager" />,
+}));
+
+vi.mock("@/components/page/taxonomy/taxonomy-manager", () => ({
+  TaxonomyManager: ({ kind, embedded }: { kind: string; embedded?: boolean }) => (
+    <div data-testid={`taxonomy-manager-${kind}`} data-embedded={embedded ? "true" : "false"} />
+  ),
+}));
+
 vi.mock("antd", () => ({
   Button: ({
     children,
@@ -178,5 +188,49 @@ describe("EntityCreatePageClient", () => {
     rerender(<EntityCreatePageClient initialType="request" />);
     expect(screen.getByTestId("editor-type-badge-request")).toHaveTextContent("Request");
     expect(screen.getByTestId("request-save-editor")).toBeInTheDocument();
+  });
+
+  it("shows the program and taxonomy editors only to catalog moderators", () => {
+    useAuthMock.mockReturnValue({
+      profile: { pkey: "mod-2", Permission: { type: "moderator" } },
+      loading: false,
+    });
+    const { rerender } = render(<EntityCreatePageClient initialType={null} />);
+
+    expect(screen.getByTestId("create-type-card-program")).toBeInTheDocument();
+    expect(screen.getByTestId("create-type-card-item-family")).toBeInTheDocument();
+    expect(screen.getByTestId("create-type-card-item-category")).toBeInTheDocument();
+
+    useAuthMock.mockReturnValue({
+      profile: { pkey: "u-3", Permission: { type: "user" } },
+      loading: false,
+    });
+    rerender(<EntityCreatePageClient initialType={null} />);
+    expect(screen.queryByTestId("create-type-card-program")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("create-type-card-item-family")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("create-type-card-item-category")).not.toBeInTheDocument();
+
+    useAuthMock.mockReturnValue({ profile: null, loading: false });
+    rerender(<EntityCreatePageClient initialType={null} />);
+    expect(screen.queryByTestId("create-type-card-program")).not.toBeInTheDocument();
+  });
+
+  it("routes the program and taxonomy types to their embedded editors", () => {
+    useAuthMock.mockReturnValue({
+      profile: { pkey: "mod-3", Permission: { type: "moderator" } },
+      loading: false,
+    });
+
+    const { rerender } = render(<EntityCreatePageClient initialType="program" />);
+    expect(screen.getByTestId("program-manager")).toBeInTheDocument();
+
+    rerender(<EntityCreatePageClient initialType="item-family" />);
+    expect(screen.getByTestId("taxonomy-manager-family")).toHaveAttribute(
+      "data-embedded",
+      "true",
+    );
+
+    rerender(<EntityCreatePageClient initialType="item-category" />);
+    expect(screen.getByTestId("taxonomy-manager-category")).toBeInTheDocument();
   });
 });

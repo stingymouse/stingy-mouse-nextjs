@@ -689,6 +689,9 @@ export const appZhHant = {
       site: "建立商家",
       event: "建立活動",
       request: "送出其他請求",
+      program: "管理優惠計畫",
+      "item-family": "管理商品系列",
+      "item-category": "管理商品分類",
     },
     requestModeNotice:
       "一般與進階使用者可使用相同的商品、品牌、商家與活動編輯器，送出後會轉為審核請求，由管理員審核後發佈。",
