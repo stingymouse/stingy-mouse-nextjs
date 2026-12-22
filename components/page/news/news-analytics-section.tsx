@@ -42,7 +42,6 @@ type NewsAnalyticsSectionProps = {
   analytics: NewsAnalyticsBundle;
 };
 
-const MIN_RATING = 1;
 const MAX_RATING = 5;
 const PRICE_PREDICTION_COLOR = "#5aaee0";
 const DAY_MS = 86_400_000;
@@ -183,7 +182,7 @@ export function NewsAnalyticsSection({
     {
       label: messages.analytics.siteRatingLabel,
       name: siteName,
-      value: readAverageRating(analytics.siteStats),
+      value: readAverageRating(analytics.siteStats) ?? (site ? 0 : null),
       color: "var(--sm-accent-amber)",
       href: siteHref,
     },
@@ -191,13 +190,11 @@ export function NewsAnalyticsSection({
   const chartRatings = ratingRows.flatMap(({ label, value, color }) =>
     value === null ? [] : [{ id: label, data: [{ x: label, y: value, color }] }],
   );
-  const comparisonOption: ModernChartRadialBarOption | null = ratingRows.some(
-    ({ value }) => value !== null && value > 0,
-  )
+  const comparisonOption: ModernChartRadialBarOption | null = chartRatings.length > 0
     ? {
         chart: "radial-bar",
         data: chartRatings,
-        minValue: MIN_RATING,
+        minValue: 0,
         maxValue: MAX_RATING,
         startAngle: 0,
         endAngle: 270,
@@ -344,13 +341,13 @@ export function NewsAnalyticsSection({
                   emptyMessage={messages.analytics.comparisonEmpty}
                 />
               </div>
-            ) : chartRatings.length === 0 ? (
+            ) : (
               <ModernChartSurface
                 option={null}
                 height={180}
                 emptyMessage={messages.analytics.comparisonEmpty}
               />
-            ) : null}
+            )}
             <ul className="space-y-2">
               {ratingRows.map(({ label, name, value, color, href }) => {
                 const rowClassName = "flex min-w-0 items-center gap-2 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-3 py-2.5";
@@ -366,9 +363,9 @@ export function NewsAnalyticsSection({
                       <span className="block text-sm font-semibold wrap-anywhere text-[var(--sm-text)]">{name}</span>
                     </span>
                     <span className="sm-numeral shrink-0 text-sm font-semibold text-[var(--sm-text)]">
-                      {value !== null
-                        ? `${value.toFixed(2)} / ${MAX_RATING}`
-                        : messages.page.noMetricValue}
+                      {value === null
+                        ? messages.page.noMetricValue
+                        : `${value === 0 ? "0" : value.toFixed(2)} / ${MAX_RATING}`}
                     </span>
                     {value !== null ? (
                       <StarFilled aria-hidden="true" className="text-xs text-[var(--sm-accent-amber)]" />

@@ -296,6 +296,30 @@ describe("NewsAnalyticsSection", () => {
     expect(screen.getByText(/Rating comparison is not available/i)).toBeInTheDocument();
   });
 
+  it.each([
+    { itemStats: null, heading: "Not enough rating history yet" },
+    { itemStats: { objective: { _avg: { rating: 9 } } }, heading: "Reputation and Leads" },
+  ])("shows the site's zero rating when the section says $heading", ({ itemStats, heading }) => {
+    render(
+      <NewsAnalyticsSection
+        entity={{ Site: { pkey: "site-1", name: "B&H Photo" } }}
+        analytics={{ itemStats, siteStats: null, pricingRecords: [] }}
+      />,
+    );
+
+    expect(screen.getByRole("heading", { name: heading })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Site rating.*0 \/ 5/ })).toHaveAttribute(
+      "href",
+      "/site-detail/site-1",
+    );
+    expect(capturedCharts[1]?.option).toMatchObject({
+      chart: "radial-bar",
+      data: expect.arrayContaining([
+        { id: "Site rating", data: [expect.objectContaining({ y: 0 })] },
+      ]),
+    });
+  });
+
   it("builds the pricing and rating comparison charts and handles interactions", () => {
     vi.setSystemTime(new Date(2026, 11, 22, 12));
     render(
@@ -389,7 +413,7 @@ describe("NewsAnalyticsSection", () => {
     };
     expect(comparisonOption).toMatchObject({
       chart: "radial-bar",
-      minValue: 1,
+      minValue: 0,
       maxValue: 5,
       startAngle: 0,
       endAngle: 270,

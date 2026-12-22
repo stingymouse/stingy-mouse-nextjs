@@ -208,14 +208,14 @@ describe("ModernChartSurface", () => {
     });
   });
 
-  it("plots Signal Read on a clockwise 270-degree scale from one to five", async () => {
+  it("plots Signal Read on a clockwise 270-degree scale from zero to five", async () => {
     const data = [
       { id: "Item rating", data: [{ x: "Item rating", y: 4.5 }] },
-      { id: "Site rating", data: [{ x: "Site rating", y: 1 }] },
+      { id: "Site rating", data: [{ x: "Site rating", y: 0 }] },
     ];
     render(
       <ModernChartSurface
-        option={{ chart: "radial-bar", minValue: 1, maxValue: 5, startAngle: 0, endAngle: 270, data }}
+        option={{ chart: "radial-bar", minValue: 0, maxValue: 5, startAngle: 0, endAngle: 270, data }}
       />,
     );
 
@@ -228,10 +228,10 @@ describe("ModernChartSurface", () => {
     }];
     expect(config).toMatchObject({
       data: [
-        { id: "Item rating", data: [{ x: "Item rating", y: 3.5 }] },
+        { id: "Item rating", data: [{ x: "Item rating", y: 4.5 }] },
         { id: "Site rating", data: [{ x: "Site rating", y: Number.EPSILON }] },
       ],
-      maxValue: 4,
+      maxValue: 5,
       startAngle: 0,
       endAngle: 270,
       enableTracks: true,
@@ -249,7 +249,7 @@ describe("ModernChartSurface", () => {
       datum,
     });
     expect(axisLabel.target).toBe("axis-tick");
-    expect([0, 1, 2, 3, 4].map((value) => formatTick({ value }))).toEqual(["1", "2", "3", "4", "5"]);
+    expect([0, 1, 2, 3, 4, 5].map((value) => formatTick({ value }))).toEqual(["0", "1", "2", "3", "4", "5"]);
     expect(formatTick()).toBe("rating");
   });
 
