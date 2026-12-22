@@ -5,8 +5,8 @@ import { usePathname } from "next/navigation";
 import { App as AntdApp, Button, Modal, Tooltip } from "antd";
 
 import { AppButtonLink } from "@/components/page/shared/app-button-link";
-import { PriceNotificationPanel } from "@/components/page/shared/price-notification-panel";
 import { SiteNotificationPanel } from "@/components/page/shared/site-notification-panel";
+import { WatchItemManagementDrawer } from "@/components/page/settings/watch-item-management-drawer";
 import { useAuth } from "@/components/providers/auth-provider";
 import { buildLoginHref } from "@/lib/auth-redirect";
 import { fetchBackendWithAuth } from "@/lib/auth-backend-client";
@@ -45,22 +45,28 @@ function HeartIcon({ active = false }: { active?: boolean }) {
   );
 }
 
-function readEntityIds(value: unknown) {
-  if (!Array.isArray(value)) {
-    return new Set<string>();
-  }
-
+function readEntityIds(value: unknown, state: "watch" | "like") {
+  if (!Array.isArray(value)) return new Set<string>();
   return new Set(
     value
       .map((entry) => asRecord(entry))
-      .map((entry) => (typeof entry?.entity_id === "string" ? entry.entity_id : null))
+      .filter((entry) =>
+        state === "watch"
+          ? entry?.watching !== false
+          : entry?.mood === undefined || entry.mood === 1,
+      )
+      .map((entry) =>
+        typeof entry?.entity_id === "string" ? entry.entity_id : null,
+      )
       .filter((entry): entry is string => Boolean(entry)),
   );
 }
 
 function dispatchSocialCountChange(detail: SocialCountChangeDetail) {
   window.dispatchEvent(
-    new CustomEvent<SocialCountChangeDetail>("entity-social-count-change", { detail }),
+    new CustomEvent<SocialCountChangeDetail>("entity-social-count-change", {
+      detail,
+    }),
   );
 }
 
@@ -73,125 +79,104 @@ export function EntitySocialActions({
   const pathname = usePathname();
   const auth = useAuth();
   const { locale } = useLocale();
-  const entityDetail = getEntityDetailMessages(locale);
-  const watchListMessages = getCommonMessages(locale).settings.watchList;
+  const copy = getEntityDetailMessages(locale).socialActions;
   const siteWatchMessages = getCommonMessages(locale).siteWatch;
-  const loginHref = buildLoginHref(pathname);
-  const [watchingOverride, setWatchingOverride] = React.useState<boolean | null>(null);
-  const [likingOverride, setLikingOverride] = React.useState<boolean | null>(null);
-  const [savingWatch, setSavingWatch] = React.useState(false);
-  const [savingLike, setSavingLike] = React.useState(false);
-  const [watchModalOpen, setWatchModalOpen] = React.useState(false);
-
-  const { profileWatching, profileLiking } = React.useMemo(() => {
-    const profile = asRecord(auth.profile);
-    const watchedIds = readEntityIds(profile?.User_watch);
-    const likedIds = readEntityIds(
-      profile?.User_reaction ?? profile?.User_mood_foreign_entity,
-    );
-
-    return {
-      profileWatching: watchedIds.has(entityId),
-      profileLiking: likedIds.has(entityId),
-    };
-  }, [auth.profile, entityId]);
-  const watching = watchingOverride ?? profileWatching;
-  const liking = likingOverride ?? profileLiking;
+  const [override, setOverride] = React.useState<{
+    id: string;
+    enabled: boolean;
+  } | null>(null);
+  const [saving, setSaving] = React.useState(false);
+  const [drawerOpen, setDrawerOpen] = React.useState(false);
+  const [siteModalOpen, setSiteModalOpen] = React.useState(false);
   const isNews = entityType === "news";
+  const isItem = entityType === "item";
+  const profile = asRecord(auth.profile);
+  const savedIds = isNews
+    ? readEntityIds(
+        profile?.User_reaction ?? profile?.User_mood_foreign_entity,
+        "like",
+      )
+    : readEntityIds(profile?.User_watch, "watch");
+  const sourceKey = `${auth.user?.uid ?? "anonymous"}:${entityType}:${entityId}`;
+  const enabled =
+    override?.id === sourceKey ? override.enabled : savedIds.has(entityId);
+  const label = isNews
+    ? enabled
+      ? copy.likedLabel
+      : copy.likeLabel
+    : isItem
+      ? enabled
+        ? copy.watchingLabel
+        : copy.watchLabel
+      : enabled
+        ? copy.bookmarkedLabel
+        : copy.bookmarkLabel;
+  const tooltip = auth.user
+    ? isNews
+      ? copy.tooltipLike(enabled)
+      : isItem
+        ? copy.tooltipWatch(enabled)
+        : copy.tooltipBookmark(enabled)
+    : isNews
+      ? copy.tooltipSignInToLike
+      : isItem
+        ? copy.tooltipSignInToWatch
+        : copy.tooltipSignInToBookmark;
+  const icon = isNews ? (
+    <HeartIcon active={enabled} />
+  ) : (
+    <span aria-hidden="true">{isItem ? "👀" : "🔖"}</span>
+  );
 
-  React.useEffect(() => {
-    if (!isNews) {
+  function dispatchDelta(delta: number) {
+    dispatchSocialCountChange({
+      entityId,
+      entityType,
+      ...(isNews ? { likeDelta: delta } : { watchDelta: delta }),
+    });
+  }
+
+  async function save() {
+    if (!auth.user) return;
+    if (isItem && enabled) {
+      setDrawerOpen(true);
       return;
     }
-    const handleAutoInterest = (event: Event) => {
-      const detail = (event as CustomEvent<{ entityId?: string }>).detail;
-      if (detail?.entityId !== entityId || watching) {
-        return;
-      }
-      setWatchingOverride(true);
-      dispatchSocialCountChange({ entityId, entityType, watchDelta: 1 });
-    };
-    window.addEventListener("entity-auto-interest", handleAutoInterest);
-    return () =>
-      window.removeEventListener("entity-auto-interest", handleAutoInterest);
-  }, [entityId, entityType, isNews, watching]);
-
-  const toggleWatch = React.useCallback(async () => {
-    if (!auth.user) {
-      return;
-    }
-
-    const nextWatching = !watching;
-    const watchDelta = nextWatching ? 1 : -1;
-
-    setWatchingOverride(nextWatching);
-    setSavingWatch(true);
-    dispatchSocialCountChange({ entityId, entityType, watchDelta });
-
+    const nextEnabled = !enabled;
+    const delta = nextEnabled ? 1 : -1;
+    setOverride({ id: sourceKey, enabled: nextEnabled });
+    setSaving(true);
+    dispatchDelta(delta);
     try {
-      await fetchBackendWithAuth("/user-watch/watch", {
-        method: "PUT",
-        body: JSON.stringify({
-          id: entityId,
-          type: entityType,
-          enabled: nextWatching,
-        }),
-      });
-
-      // Issue #75: watching an item opens the price-alert settings popup so
-      // users can configure thresholds right away. Issue #78: watching a site
-      // opens the site-notification popup (frequency choice, no threshold).
-      // Brand watches keep the plain toggle.
-      if (
-        nextWatching &&
-        (entityType === "item" || entityType === "site")
-      ) {
-        setWatchModalOpen(true);
-      }
+      await fetchBackendWithAuth(
+        isNews ? "/user-mood-entity/like" : "/user-watch/watch",
+        {
+          method: "PUT",
+          body: JSON.stringify({
+            id: entityId,
+            type: entityType,
+            ...(isNews ? { mood: nextEnabled } : { enabled: nextEnabled }),
+          }),
+        },
+      );
+      await auth.refreshProfile().catch(() => undefined);
+      if (nextEnabled && isItem) setDrawerOpen(true);
+      if (nextEnabled && entityType === "site") setSiteModalOpen(true);
     } catch (error) {
       console.error(error);
-      setWatchingOverride(watching);
-      dispatchSocialCountChange({ entityId, entityType, watchDelta: -watchDelta });
+      setOverride({ id: sourceKey, enabled });
+      dispatchDelta(-delta);
       message.error(
         isNews
-          ? entityDetail.socialActions.errors.interest
-          : entityDetail.socialActions.errors.watch,
+          ? copy.errors.like
+          : isItem
+            ? copy.errors.watch
+            : copy.errors.bookmark,
       );
     } finally {
-      setSavingWatch(false);
+      setSaving(false);
     }
-  }, [auth.user, entityId, entityType, isNews, message, watching, entityDetail]);
-
-  const toggleLike = React.useCallback(async () => {
-    if (!auth.user) {
-      return;
-    }
-
-    const nextLiking = !liking;
-    const likeDelta = nextLiking ? 1 : -1;
-
-    setLikingOverride(nextLiking);
-    setSavingLike(true);
-    dispatchSocialCountChange({ entityId, entityType, likeDelta });
-
-    try {
-      await fetchBackendWithAuth("/user-mood-entity/like", {
-        method: "PUT",
-        body: JSON.stringify({
-          id: entityId,
-          type: entityType,
-          mood: nextLiking,
-        }),
-      });
-    } catch (error) {
-      console.error(error);
-      setLikingOverride(liking);
-      dispatchSocialCountChange({ entityId, entityType, likeDelta: -likeDelta });
-      message.error(entityDetail.socialActions.errors.like);
-    } finally {
-      setSavingLike(false);
-    }
-  }, [auth.user, entityId, entityType, liking, message, entityDetail]);
+  }
 
   return (
     <div
@@ -203,121 +188,64 @@ export function EntitySocialActions({
         .filter(Boolean)
         .join(" ")}
     >
-      <div className="grid gap-3 sm:grid-cols-2">
-        <Tooltip
-          title={
-            auth.user
-              ? isNews
-                ? entityDetail.socialActions.tooltipInterest(watching)
-                : entityDetail.socialActions.tooltipWatch(watching)
-              : isNews
-                ? entityDetail.socialActions.tooltipSignInToInterest
-                : entityDetail.socialActions.tooltipSignInToWatch
-          }
+      <Tooltip title={tooltip}>
+        {auth.user ? (
+          <Button
+            block
+            size="large"
+            icon={icon}
+            loading={saving}
+            onClick={() => void save()}
+            className={[
+              "!flex !h-11 !items-center !justify-center !gap-2 !rounded-[var(--sm-radius-md)] !border !px-4 !text-sm !font-medium !leading-none [&_.ant-btn-icon]:!inline-flex [&_.ant-btn-icon]:!items-center [&_.ant-btn-icon]:!justify-center [&_.ant-btn-icon+span]:!inline-flex [&_.ant-btn-icon+span]:!items-center",
+              enabled
+                ? "!border-[var(--sm-brand-500)] !bg-[var(--sm-surface-tint)] !text-[var(--sm-link)]"
+                : "!border-[var(--sm-border)] !bg-[var(--sm-surface)] !text-[var(--sm-text-secondary)] hover:!border-[var(--sm-border-strong)] hover:!text-[var(--sm-text)]",
+            ].join(" ")}
+          >
+            {label}
+          </Button>
+        ) : (
+          <AppButtonLink
+            href={buildLoginHref(pathname)}
+            block
+            size="large"
+            className="h-11"
+          >
+            <span className="inline-flex items-center gap-2">
+              {icon}
+              {label}
+            </span>
+          </AppButtonLink>
+        )}
+      </Tooltip>
+      {isItem ? (
+        <WatchItemManagementDrawer
+          open={drawerOpen}
+          item={{ pkey: entityId }}
+          locale={locale}
+          onClose={() => setDrawerOpen(false)}
+          onUnwatched={() => {
+            setOverride({ id: sourceKey, enabled: false });
+            dispatchDelta(-1);
+            setDrawerOpen(false);
+          }}
+        />
+      ) : null}
+      {entityType === "site" ? (
+        <Modal
+          open={siteModalOpen}
+          onCancel={() => setSiteModalOpen(false)}
+          footer={null}
+          title={siteWatchMessages.notification}
+          width={760}
         >
-          {auth.user ? (
-            <Button
-              block
-              size="large"
-              icon={<span aria-hidden="true">{isNews ? "🙋" : "👀"}</span>}
-              loading={savingWatch}
-              onClick={() => void toggleWatch()}
-              className={[
-                "!flex !h-11 !items-center !justify-center !gap-2 !rounded-[var(--sm-radius-md)] !border !px-4 !text-sm !font-medium !leading-none [&_.ant-btn-icon]:!inline-flex [&_.ant-btn-icon]:!items-center [&_.ant-btn-icon]:!justify-center [&_.ant-btn-icon+span]:!inline-flex [&_.ant-btn-icon+span]:!items-center",
-                watching
-                  ? "!border-[var(--sm-brand-500)] !bg-[var(--sm-surface-tint)] !text-[var(--sm-link)]"
-                  : "!border-[var(--sm-border)] !bg-[var(--sm-surface)] !text-[var(--sm-text-secondary)] hover:!border-[var(--sm-border-strong)] hover:!text-[var(--sm-text)]",
-              ].join(" ")}
-            >
-              {watching
-                ? isNews
-                  ? entityDetail.socialActions.interestedLabel
-                  : entityDetail.socialActions.watchingLabel
-                : isNews
-                  ? entityDetail.socialActions.interestLabel
-                  : entityDetail.socialActions.watchLabel}
-            </Button>
-          ) : (
-            <AppButtonLink
-              href={loginHref}
-              block
-              size="large"
-              className="h-11"
-            >
-              <span className="inline-flex items-center gap-2">
-                <span aria-hidden="true">{isNews ? "🙋" : "👀"}</span>
-                {isNews
-                  ? entityDetail.socialActions.interestLabel
-                  : entityDetail.socialActions.watchLabel}
-              </span>
-            </AppButtonLink>
-          )}
-        </Tooltip>
-
-        <Tooltip
-          title={
-            auth.user
-              ? entityDetail.socialActions.tooltipLike(liking)
-              : entityDetail.socialActions.tooltipSignInToLike
-          }
-        >
-          {auth.user ? (
-            <Button
-              block
-              size="large"
-              icon={<HeartIcon active={liking} />}
-              loading={savingLike}
-              onClick={() => void toggleLike()}
-              className={[
-                "!flex !h-11 !items-center !justify-center !gap-2 !border !px-4 !text-sm !font-medium !leading-none [&_.ant-btn-icon]:!inline-flex [&_.ant-btn-icon]:!items-center [&_.ant-btn-icon]:!justify-center [&_.ant-btn-icon+span]:!inline-flex [&_.ant-btn-icon+span]:!items-center",
-                liking
-                  ? "!border-[var(--sm-accent-coral)] !bg-[var(--sm-surface-tint)] !text-[var(--sm-accent-coral)]"
-                  : "!border-[var(--sm-border)] !bg-[var(--sm-surface)] !text-[var(--sm-text-secondary)] hover:!border-[var(--sm-border-strong)] hover:!text-[var(--sm-text)]",
-              ].join(" ")}
-            >
-              {liking
-                ? entityDetail.socialActions.likedLabel
-                : entityDetail.socialActions.likeLabel}
-            </Button>
-          ) : (
-            <AppButtonLink
-              href={loginHref}
-              block
-              size="large"
-              className="h-11"
-            >
-              <span className="inline-flex items-center gap-2">
-                <HeartIcon />
-                {entityDetail.socialActions.likeLabel}
-              </span>
-            </AppButtonLink>
-          )}
-        </Tooltip>
-      </div>
-
-      <Modal
-        open={watchModalOpen}
-        onCancel={() => setWatchModalOpen(false)}
-        footer={null}
-        title={
-          entityType === "site"
-            ? siteWatchMessages.notification
-            : watchListMessages.notification
-        }
-        width={760}
-      >
-        {entityType === "site" ? (
           <SiteNotificationPanel
             siteId={entityId}
             messages={siteWatchMessages}
           />
-        ) : (
-          <PriceNotificationPanel
-            itemId={entityId}
-            messages={watchListMessages}
-          />
-        )}
-      </Modal>
+        </Modal>
+      ) : null}
     </div>
   );
 }

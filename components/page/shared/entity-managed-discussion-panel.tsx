@@ -538,9 +538,6 @@ export function EntityManagedDiscussionPanel({
         });
         message.success(copy.messages.commentPosted);
         await loadComments();
-        window.dispatchEvent(
-          new CustomEvent("entity-auto-interest", { detail: { entityId } }),
-        );
       }
 
       setDraftText("");

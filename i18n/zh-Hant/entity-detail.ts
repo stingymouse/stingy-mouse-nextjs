@@ -1,28 +1,33 @@
 export const entityDetailZhHant = {
   socialActions: {
-    watchLabel: "書籤",
-    watchingLabel: "已加書籤",
-    interestLabel: "書籤",
-    interestedLabel: "已加書籤",
+    watchLabel: "追蹤",
+    watchingLabel: "已追蹤",
+    bookmarkLabel: "書籤",
+    bookmarkedLabel: "已加書籤",
+    interestLabel: "喜歡",
+    interestedLabel: "已喜歡",
     likeLabel: "喜歡",
     likedLabel: "已喜歡",
     tooltipWatch(watching: boolean) {
+      return watching ? "管理此追蹤商品" : "追蹤此商品";
+    },
+    tooltipBookmark(watching: boolean) {
       return watching ? "移除此書籤" : "為此項目加書籤";
     },
-    tooltipInterest(watching: boolean) {
-      return watching
-        ? "這則消息已加書籤——點擊以移除"
-        : "為這則消息加書籤;留言也會自動加書籤";
+    tooltipInterest(liking: boolean) {
+      return liking ? "取消對此新聞的喜歡" : "喜歡此新聞";
     },
     tooltipLike(liking: boolean) {
-      return liking ? "移除你對這個項目的喜歡" : "喜歡這個項目";
+      return liking ? "取消對此新聞的喜歡" : "喜歡此新聞";
     },
-    tooltipSignInToWatch: "登入後即可為此項目加書籤",
-    tooltipSignInToInterest: "登入後即可為這則消息加書籤",
-    tooltipSignInToLike: "登入後即可喜歡這個項目",
+    tooltipSignInToWatch: "登入後即可追蹤此商品",
+    tooltipSignInToBookmark: "登入後即可為此項目加書籤",
+    tooltipSignInToInterest: "登入後即可喜歡此新聞",
+    tooltipSignInToLike: "登入後即可喜歡此新聞",
     errors: {
-      watch: "無法更新你的書籤。",
-      interest: "無法更新你的書籤。",
+      watch: "無法更新你的追蹤狀態。",
+      bookmark: "無法更新你的書籤。",
+      interest: "無法更新你的喜歡狀態。",
       like: "無法更新你的喜歡狀態。",
     },
   },
@@ -35,6 +40,9 @@ export const entityDetailZhHant = {
           ? stat.count.toLocaleString()
           : null;
 
+      if (token.includes("bookmark")) {
+        return `${value} 位使用者已為此項目加書籤。`;
+      }
       if (token.includes("watch")) {
         return `目前有 ${value} 位使用者追蹤此項目。`;
       }
@@ -51,7 +59,7 @@ export const entityDetailZhHant = {
         return `目前共有 ${value} 次瀏覽。`;
       }
       if (token.includes("like")) {
-        return `目前有 ${value} 位使用者表示喜歡。`;
+        return `${value} 位使用者喜歡此新聞。`;
       }
       if (token.includes("review")) {
         return `目前共有 ${value} 則評論。`;

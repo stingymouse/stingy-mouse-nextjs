@@ -707,7 +707,7 @@ function createDefaultBackendMock() {
     if (path === "/user/activities") {
       return { data: [{ pkey: "act-1" }] };
     }
-    if (path === "/user-watch/watch-news") {
+    if (path === "/user-watch/liked-news") {
       return { data: [{ pkey: "news-1", title: "Deal 1" }], totalCount: 1 };
     }
     if (path === "/user-watch/watch-item") {
@@ -766,12 +766,12 @@ describe("SettingsPageClient", () => {
   });
 
   it("renders signed-out sign-in prompt and loading skeleton", () => {
-    useAuthMock.mockReturnValue({ profile: null, loading: false, refreshProfile: vi.fn() });
+    useAuthMock.mockReturnValue({ profile: null, loading: false, refreshProfile: vi.fn().mockResolvedValue(undefined) });
     const { rerender } = render(<SettingsPageClient initialTab="stats" />);
     expect(screen.getByTestId("signin-prompt")).toBeInTheDocument();
     expect(screen.queryByTestId("page-intro")).not.toBeInTheDocument();
 
-    useAuthMock.mockReturnValue({ profile: null, loading: true, refreshProfile: vi.fn() });
+    useAuthMock.mockReturnValue({ profile: null, loading: true, refreshProfile: vi.fn().mockResolvedValue(undefined) });
     rerender(<SettingsPageClient initialTab="stats" />);
     expect(screen.getByText(/Loading/i)).toBeInTheDocument();
   });
@@ -1055,7 +1055,7 @@ describe("SettingsPageClient", () => {
         email_verified: false,
       },
       loading: false,
-      refreshProfile: vi.fn(),
+      refreshProfile: vi.fn().mockResolvedValue(undefined),
     });
     usePathnameMock.mockReturnValue("/user-panel/item/item-1/overview");
     fetchBackendWithAuthMock.mockImplementation(async (path: string) => {
@@ -1101,7 +1101,7 @@ describe("SettingsPageClient", () => {
     expect(routerReplaceMock).toHaveBeenCalledWith("/user-panel/item");
 
     // Switch through news, brand, site tabs in watchOnly mode
-    fireEvent.click(screen.getByRole("button", { name: /News/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Liked news/i }));
     await waitFor(() => {
       expect(screen.getByTestId("entity-panel-news")).toHaveTextContent("items:1");
     });
@@ -1193,7 +1193,7 @@ describe("SettingsPageClient", () => {
         email_verified: true,
       },
       loading: false,
-      refreshProfile: vi.fn(),
+      refreshProfile: vi.fn().mockResolvedValue(undefined),
     });
     usePathnameMock.mockReturnValue("/watch");
     fetchBackendWithAuthMock.mockImplementation(createDefaultBackendMock());
@@ -1218,9 +1218,9 @@ describe("SettingsPageClient", () => {
     });
 
     await waitFor(() => {
-      expect(fetchBackendWithAuthMock).toHaveBeenCalledWith("/user-watch/watch", {
+      expect(fetchBackendWithAuthMock).toHaveBeenCalledWith("/user-mood-entity/like", {
         method: "PUT",
-        body: JSON.stringify({ id: "news-1", type: "news", enabled: false }),
+        body: JSON.stringify({ id: "news-1", type: "news", mood: false }),
       });
       expect(messageSuccessMock).toHaveBeenCalledWith(
         settingsMessages.watchList.uninterestSuccess,

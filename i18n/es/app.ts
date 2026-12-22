@@ -81,14 +81,14 @@ export const appEs = {
             "No. La mayoría de los flujos de exploración y lectura son públicos. Solo necesitas una cuenta para funciones personales como seguimientos, mensajería, calificaciones y envíos.",
         },
         {
-          question: "¿Qué tipos de elementos puedo seguir?",
+          question: "¿Cómo guardo noticias, artículos, marcas y sitios?",
           answer:
-            "Puedes seguir noticias, artículos, marcas y sitios. La ruta de seguimiento del pie de página explica el flujo, mientras que el área de configuración de cuenta gestiona tus listas personalizadas.",
+            "Da Me gusta a noticias, vigila artículos y guarda marcas o sitios. La configuración de tu cuenta contiene una lista para cada tipo. Vigilar un artículo abre su panel de gestión, donde puedes configurar alertas de precio.",
         },
         {
           question: "¿Cómo funcionan las notificaciones?",
           answer:
-            "StingyMouse te avisa sobre la actividad de lo que sigues: noticias relacionadas, cambios de precios y respuestas de la comunidad. El ícono de campana del encabezado reúne tus notificaciones, y la configuración de tu cuenta controla qué recibes.",
+            "Activa alertas de precio para artículos o alertas de noticias para sitios. La campana del encabezado reúne tus notificaciones y la configuración de tu cuenta controla qué recibes.",
         },
         {
           question: "¿Qué son los eventos?",
@@ -359,12 +359,11 @@ export const appEs = {
     secondaryCta: "Abrir análisis",
   },
   watchLanding: {
-    eyebrow: "Seguimiento",
-    title: "Seguimiento de precios",
-    description:
-      "Una vista estática de cómo funcionan las listas de seguimiento de StingyMouse, qué puedes seguir y dónde se encuentra la experiencia personalizada.",
+    eyebrow: "Elementos guardados",
+    title: "Elementos guardados",
+    description: "Encuentra tus noticias favoritas, artículos vigilados y marcas y sitios guardados.",
     howItWorksEyebrow: "Cómo funciona",
-    howItWorksTitle: "El flujo de seguimiento es sencillo una vez que una entidad te importa",
+    howItWorksTitle: "Guarda lo que quieras volver a encontrar",
     steps: [
       {
         title: "Elige una entidad",
@@ -372,41 +371,40 @@ export const appEs = {
           "Abre la página de una noticia, un producto, una marca o un sitio y decide si deseas mantenerlo bajo seguimiento.",
       },
       {
-        title: "Guarda el seguimiento",
+        title: "Da Me gusta, vigila o guarda",
         body:
-          "Usa la acción de seguimiento con tu sesión iniciada. StingyMouse guarda la relación para que esa entidad vuelva a aparecer en la vista de tu cuenta personal.",
+          "Da Me gusta a noticias, vigila artículos y guarda marcas o sitios. La configuración de tu cuenta contiene una lista para cada tipo. Vigilar un artículo abre su panel de gestión, donde puedes configurar alertas de precio.",
       },
       {
         title: "Vuelve por más contexto",
         body:
-          "Tus listas de seguimiento son más útiles cuando te llevan de regreso a precios actualizados, nuevo contenido relacionado y actividad alrededor de esas mismas entidades.",
+          "Usa tus listas guardadas para volver a los precios actualizados, el contenido relacionado y la actividad de la comunidad.",
       },
     ],
     coverageEyebrow: "Cobertura",
-    coverageTitle: "Qué puedes seguir",
+    coverageTitle: "Una acción para cada tipo",
     coverage: [
       {
         title: "Noticias",
-        body: "Sigue publicaciones que puedan afectar precios, inventario, lanzamientos o el ánimo de compra.",
+        body: "Da Me gusta a las noticias para encontrarlas en tu lista de noticias favoritas.",
       },
       {
         title: "Artículos",
-        body: "Guarda productos individuales que planeas comparar, revisar más adelante o esperar.",
+        body: "Vigila artículos para volver a ver productos y gestionar alertas de precio en el panel derecho.",
       },
       {
         title: "Marcas",
-        body: "Sigue los movimientos generales de un fabricante cuando varios artículos importan en conjunto.",
+        body: "Guarda marcas para volver a ver sus artículos y noticias relacionadas.",
       },
       {
         title: "Sitios",
-        body: "Monitorea comercios o tiendas en línea cuyos patrones de precios e inventario te interesen.",
+        body: "Guarda sitios para volver a ver comercios y gestionar sus alertas.",
       },
     ],
     ctaEyebrow: "Vista personal",
-    ctaTitle: "Las listas de seguimiento activas siguen en el área de tu cuenta",
-    ctaBody:
-      "Esta página es una guía estática de cómo funciona el seguimiento. Para ver tus seguimientos guardados, abre la configuración después de iniciar sesión.",
-    primaryCta: "Abrir listas de seguimiento",
+    ctaTitle: "Encuentra lo guardado en la configuración de tu cuenta",
+    ctaBody: "Inicia sesión y abre la configuración para ver tus noticias favoritas, artículos vigilados y marcas y sitios guardados.",
+    primaryCta: "Abrir elementos guardados",
     secondaryCta: "Explorar artículos",
   },
   request: {

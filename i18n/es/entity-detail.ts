@@ -1,28 +1,33 @@
 export const entityDetailEs = {
   socialActions: {
-    watchLabel: "Guardar",
-    watchingLabel: "Guardado",
-    interestLabel: "Guardar",
-    interestedLabel: "Guardado",
+    watchLabel: "Vigilar",
+    watchingLabel: "Vigilado",
+    bookmarkLabel: "Guardar",
+    bookmarkedLabel: "Guardado",
+    interestLabel: "Me gusta",
+    interestedLabel: "Te gusta",
     likeLabel: "Me gusta",
     likedLabel: "Te gusta",
     tooltipWatch(watching: boolean) {
+      return watching ? "Gestionar este artículo vigilado" : "Vigilar este artículo";
+    },
+    tooltipBookmark(watching: boolean) {
       return watching ? "Quitar este marcador" : "Guardar esta entidad";
     },
-    tooltipInterest(watching: boolean) {
-      return watching
-        ? "Tienes esta noticia en marcadores — haz clic para quitarla"
-        : "Guarda esta noticia; comentar también la añade a tus marcadores";
+    tooltipInterest(liking: boolean) {
+      return liking ? "Quitar tu Me gusta de esta noticia" : "Dar Me gusta a esta noticia";
     },
     tooltipLike(liking: boolean) {
-      return liking ? "Quitar tu Me gusta de esta entidad" : "Dar Me gusta a esta entidad";
+      return liking ? "Quitar tu Me gusta de esta noticia" : "Dar Me gusta a esta noticia";
     },
-    tooltipSignInToWatch: "Inicia sesión para guardar esta entidad",
-    tooltipSignInToInterest: "Inicia sesión para guardar esta noticia",
-    tooltipSignInToLike: "Inicia sesión para dar Me gusta a esta entidad",
+    tooltipSignInToWatch: "Inicia sesión para vigilar este artículo",
+    tooltipSignInToBookmark: "Inicia sesión para guardar esta entidad",
+    tooltipSignInToInterest: "Inicia sesión para dar Me gusta a esta noticia",
+    tooltipSignInToLike: "Inicia sesión para dar Me gusta a esta noticia",
     errors: {
-      watch: "No pudimos actualizar tu marcador.",
-      interest: "No pudimos actualizar tu marcador.",
+      watch: "No pudimos actualizar tu seguimiento.",
+      bookmark: "No pudimos actualizar tu marcador.",
+      interest: "No pudimos actualizar tu Me gusta.",
       like: "No pudimos actualizar tu Me gusta.",
     },
   },
@@ -35,6 +40,9 @@ export const entityDetailEs = {
           ? stat.count.toLocaleString()
           : null;
 
+      if (token.includes("bookmark")) {
+        return `${value} usuarios han guardado esta entidad.`;
+      }
       if (token.includes("watch")) {
         return `${value} usuarios están siguiendo actualmente este elemento.`;
       }
@@ -53,7 +61,7 @@ export const entityDetailEs = {
         return `${value} vistas en total.`;
       }
       if (token.includes("like")) {
-        return `A ${value} usuarios les gusta este elemento.`;
+        return `A ${value} usuarios les gusta esta noticia.`;
       }
       if (token.includes("review")) {
         return `Se han enviado ${value} reseñas.`;

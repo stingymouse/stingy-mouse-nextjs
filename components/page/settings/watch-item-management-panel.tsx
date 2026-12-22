@@ -36,6 +36,7 @@ type WatchItemManagementPanelProps = {
   locale: SupportedLocale;
   settingsMessages: ReturnType<typeof getCommonMessages>["settings"];
   embeddedInDrawer?: boolean;
+  onUnwatched?: () => void;
   formatDate: (
     value: unknown,
     locale: SupportedLocale,
@@ -74,15 +75,13 @@ export function WatchItemManagementPanel({
   locale,
   settingsMessages,
   embeddedInDrawer = false,
+  onUnwatched,
   formatDate,
 }: WatchItemManagementPanelProps) {
   const router = useRouter();
   const auth = useAuth();
   const { message } = AntdApp.useApp();
   const watchListMessages = settingsMessages.watchList;
-  const itemImage = resolveEntityImage(item);
-  const itemTitle = resolveEntityTitle(item, "Selected item");
-  const itemDate = formatDate(resolveEntityDate(item), locale);
   const [overview, setOverview] = React.useState<EntityRecord | null>(null);
   const [overviewLoading, setOverviewLoading] = React.useState(false);
   const [removingWatch, setRemovingWatch] = React.useState(false);
@@ -125,6 +124,10 @@ export function WatchItemManagementPanel({
     };
   }, [itemId]);
 
+  const selectedItem = { ...item, ...overview };
+  const itemImage = resolveEntityImage(selectedItem);
+  const itemTitle = resolveEntityTitle(selectedItem, settingsMessages.watchList.watched);
+  const itemDate = formatDate(resolveEntityDate(selectedItem), locale);
   const latestNews = resolveLatestNews(overview);
   const latestNewsSite = asRecord(latestNews?.Site);
   const overviewBrand = asRecord(overview?.Brand);
@@ -144,7 +147,8 @@ export function WatchItemManagementPanel({
       });
       await auth.refreshProfile().catch(() => undefined);
       message.success(watchListMessages.unwatchSuccess);
-      router.replace("/user-panel/item");
+      if (onUnwatched) onUnwatched();
+      else router.replace("/user-panel/item");
     } catch (error) {
       console.error(error);
       message.error(getBackendErrorMessage(error, watchListMessages.unwatchError));

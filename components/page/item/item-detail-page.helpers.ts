@@ -101,7 +101,7 @@ export function readItemSocialSummary(entity: EntityRecord | null) {
 }
 
 export function buildItemHeroStats(entity: EntityRecord | null) {
-  const { views, rating, commentCount, reviewCount, watchers, likes } =
+  const { views, rating, commentCount, reviewCount, watchers } =
     readItemSocialSummary(entity);
 
   return [
@@ -115,11 +115,6 @@ export function buildItemHeroStats(entity: EntityRecord | null) {
       value: rating !== null ? (rating / 2).toFixed(2) : "N/A",
       kind: "rating" as const,
       count: reviewCount,
-    },
-    {
-      label: "likes",
-      value: likes.toLocaleString(),
-      kind: "likes" as const,
     },
     {
       label: "comments",

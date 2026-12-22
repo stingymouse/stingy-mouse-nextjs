@@ -224,6 +224,13 @@ function describeActivity(
       asRecord(entity?.Item) ??
       asRecord(entity?.Brand) ??
       asRecord(entity?.Site);
+    const watchedItem = asRecord(entity?.Item);
+    if (watchedItem) {
+      return messages.startedWatchingItem.replace(
+        "{entity}",
+        resolveEntityTitle(watchedItem, "item"),
+      );
+    }
     return item
       ? messages.startedWatching.replace("{entity}", resolveEntityTitle(item, "entity"))
       : messages.startedWatchingEntity;

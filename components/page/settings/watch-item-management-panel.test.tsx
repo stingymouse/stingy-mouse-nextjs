@@ -210,7 +210,7 @@ describe("WatchItemManagementPanel", () => {
     );
 
     expect(screen.getByText(settingsMessages.watchList.noImage)).toBeInTheDocument();
-    expect(screen.getByText("Selected item")).toBeInTheDocument();
+    expect(screen.getByText(settingsMessages.watchList.watched)).toBeInTheDocument();
 
     await waitFor(() => {
       expect(screen.getByText(settingsMessages.watchList.overviewEmpty)).toBeInTheDocument();

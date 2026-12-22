@@ -1015,144 +1015,186 @@ describe("EntityManagementPanel", () => {
   });
 });
 
+vi.mock("@/components/page/settings/watch-item-management-drawer", () => ({
+  WatchItemManagementDrawer: ({
+    open,
+    onClose,
+    onUnwatched,
+  }: {
+    open: boolean;
+    onClose: () => void;
+    onUnwatched: () => void;
+  }) =>
+    open ? (
+      <div role="dialog" aria-label="Watched">
+        <button onClick={onClose}>Close watch drawer</button>
+        <button onClick={onUnwatched}>Stop watching</button>
+      </div>
+    ) : null,
+}));
+
 describe("EntitySocialActions", () => {
   let consoleErrorSpy: ReturnType<typeof vi.spyOn>;
+  const refreshProfile = vi.fn().mockResolvedValue(undefined);
 
   beforeEach(() => {
     useAuthMock.mockReset();
-    useLocaleMock.mockReset();
-    usePathnameMock.mockReset();
-    fetchBackendWithAuthMock.mockReset();
-    messageErrorMock.mockReset();
     useLocaleMock.mockReturnValue({ locale: "en" });
     usePathnameMock.mockReturnValue("/brand-detail/brand-1");
+    fetchBackendWithAuthMock.mockReset();
+    messageErrorMock.mockReset();
+    refreshProfile.mockClear();
     consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
   });
+  afterEach(() => consoleErrorSpy.mockRestore());
 
-  afterEach(() => {
-    consoleErrorSpy.mockRestore();
-  });
+  it.each([
+    ["news", "Like"],
+    ["item", "Watch"],
+    ["brand", "Bookmark"],
+    ["site", "Bookmark"],
+  ] as const)(
+    "offers only %s's save action when signed out",
+    (entityType, label) => {
+      useAuthMock.mockReturnValue({ user: null, profile: null });
+      render(
+        <EntitySocialActions entityId="entity-1" entityType={entityType} />,
+      );
+      const links = screen.getAllByRole("link");
+      expect(links).toHaveLength(1);
+      expect(links[0]).toHaveTextContent(label);
+      expect(links[0]).toHaveAttribute(
+        "href",
+        "/login?redirect=%2Fbrand-detail%2Fbrand-1",
+      );
+    },
+  );
 
-  it("renders login redirect links when signed out", () => {
-    useAuthMock.mockReturnValue({ user: null, profile: null });
-    const socialMessages = getEntityDetailMessages("en").socialActions;
-
-    render(<EntitySocialActions entityId="brand-1" entityType="brand" className="custom-cls" />);
-
-    const watchLink = screen.getByRole("link", { name: new RegExp(socialMessages.watchLabel) });
-    const likeLink = screen.getByRole("link", { name: new RegExp(socialMessages.likeLabel) });
-    expect(watchLink).toHaveAttribute("href", "/login?redirect=%2Fbrand-detail%2Fbrand-1");
-    expect(likeLink).toHaveAttribute("href", "/login?redirect=%2Fbrand-detail%2Fbrand-1");
-  });
-
-  it("toggles watch and like optimistically, dispatches count events, and rolls back on error", async () => {
-    const socialMessages = getEntityDetailMessages("en").socialActions;
-    const events: Array<{ entityId: string; watchDelta?: number; likeDelta?: number }> = [];
-    const listener = (event: Event) => {
-      events.push((event as CustomEvent).detail);
-    };
-    window.addEventListener("entity-social-count-change", listener);
-
+  it("uses the bookmark endpoint for brands and rolls back a failed save", async () => {
     useAuthMock.mockReturnValue({
       user: { uid: "u-1" },
+      refreshProfile,
       profile: {
-        pkey: "u-1",
-        User_watch: [{ entity_id: "brand-1" }, { entity_id: 123 }],
+        User_watch: [{ entity_id: "brand-1", watching: true }],
         User_reaction: [{ entity_id: "brand-1" }],
       },
     });
-
     fetchBackendWithAuthMock
-      .mockResolvedValueOnce({ ok: true }) // unwatch
-      .mockRejectedValueOnce(new Error("watch fail")) // watch rollback
-      .mockResolvedValueOnce({ ok: true }) // unlike
-      .mockRejectedValueOnce(new Error("like fail")); // like rollback
+      .mockResolvedValueOnce({})
+      .mockRejectedValueOnce(new Error("save failed"));
+    render(<EntitySocialActions entityId="brand-1" entityType="brand" />);
+    expect(
+      screen.queryByRole("button", { name: "Liked" }),
+    ).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Bookmarked/ }));
+    await waitFor(() =>
+      expect(fetchBackendWithAuthMock).toHaveBeenCalledWith(
+        "/user-watch/watch",
+        {
+          method: "PUT",
+          body: JSON.stringify({
+            id: "brand-1",
+            type: "brand",
+            enabled: false,
+          }),
+        },
+      ),
+    );
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: /Bookmark/ }),
+      ).not.toHaveAttribute("disabled"),
+    );
+    fireEvent.click(screen.getByRole("button", { name: /Bookmark/ }));
+    await waitFor(() =>
+      expect(messageErrorMock).toHaveBeenCalledWith(
+        getEntityDetailMessages("en").socialActions.errors.bookmark,
+      ),
+    );
+    expect(screen.getByRole("button", { name: /Bookmark/ })).toHaveTextContent(
+      "Bookmark",
+    );
+    expect(refreshProfile).toHaveBeenCalledTimes(1);
+  });
 
+  it("uses likes for news, supports the profile alias, and rolls back a failed unlike", async () => {
+    useAuthMock.mockReturnValue({
+      user: { uid: "u-1" },
+      refreshProfile,
+      profile: {
+        User_watch: [{ entity_id: "news-1" }],
+        User_mood_foreign_entity: [{ entity_id: "news-1", mood: 1 }],
+      },
+    });
+    fetchBackendWithAuthMock.mockRejectedValueOnce(new Error("unlike failed"));
+    render(<EntitySocialActions entityId="news-1" entityType="news" />);
+    expect(
+      screen.queryByRole("button", { name: /Bookmark/ }),
+    ).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Liked" }));
+    await waitFor(() =>
+      expect(fetchBackendWithAuthMock).toHaveBeenCalledWith(
+        "/user-mood-entity/like",
+        {
+          method: "PUT",
+          body: JSON.stringify({ id: "news-1", type: "news", mood: false }),
+        },
+      ),
+    );
+    await waitFor(() =>
+      expect(messageErrorMock).toHaveBeenCalledWith(
+        getEntityDetailMessages("en").socialActions.errors.like,
+      ),
+    );
+    expect(screen.getByRole("button", { name: "Liked" })).toBeInTheDocument();
+  });
+
+  it("watches an item then opens the shared drawer, reopens it without toggling, and reflects stopping the watch", async () => {
+    useAuthMock.mockReturnValue({
+      user: { uid: "u-1" },
+      refreshProfile,
+      profile: { User_watch: [] },
+    });
+    fetchBackendWithAuthMock.mockResolvedValue({});
+    const events: unknown[] = [];
+    const listener = (event: Event) =>
+      events.push((event as CustomEvent).detail);
+    window.addEventListener("entity-social-count-change", listener);
     try {
-      render(<EntitySocialActions entityId="brand-1" entityType="brand" />);
-
-      const watchBtn = screen.getByRole("button", { name: new RegExp(socialMessages.watchingLabel) });
-      const likeBtn = screen.getByRole("button", { name: new RegExp(socialMessages.likedLabel) });
-
-      // Unwatch succeeds
-      fireEvent.click(watchBtn);
-      await waitFor(() => {
-        expect(fetchBackendWithAuthMock).toHaveBeenCalledWith("/user-watch/watch", {
+      render(<EntitySocialActions entityId="item-1" entityType="item" />);
+      fireEvent.click(screen.getByRole("button", { name: /Watch/ }));
+      await waitFor(() =>
+        expect(
+          screen.getByRole("dialog", { name: "Watched" }),
+        ).toBeInTheDocument(),
+      );
+      expect(fetchBackendWithAuthMock).toHaveBeenCalledWith(
+        "/user-watch/watch",
+        {
           method: "PUT",
-          body: JSON.stringify({ id: "brand-1", type: "brand", enabled: false }),
-        });
-      });
-      expect(watchBtn).toHaveTextContent(socialMessages.watchLabel);
-
-      // Re-watch fails -> rolls back to watchLabel
-      fireEvent.click(watchBtn);
-      await waitFor(() => {
-        expect(messageErrorMock).toHaveBeenCalledWith(socialMessages.errors.watch);
-      });
-      expect(watchBtn).toHaveTextContent(socialMessages.watchLabel);
-
-      // Unlike succeeds
-      fireEvent.click(likeBtn);
-      await waitFor(() => {
-        expect(fetchBackendWithAuthMock).toHaveBeenCalledWith("/user-mood-entity/like", {
-          method: "PUT",
-          body: JSON.stringify({ id: "brand-1", type: "brand", mood: false }),
-        });
-      });
-      expect(likeBtn).toHaveTextContent(socialMessages.likeLabel);
-
-      // Re-like fails -> rolls back to likeLabel
-      fireEvent.click(likeBtn);
-      await waitFor(() => {
-        expect(messageErrorMock).toHaveBeenCalledWith(socialMessages.errors.like);
-      });
-      expect(likeBtn).toHaveTextContent(socialMessages.likeLabel);
-
+          body: JSON.stringify({ id: "item-1", type: "item", enabled: true }),
+        },
+      );
+      fireEvent.click(
+        screen.getByRole("button", { name: "Close watch drawer" }),
+      );
+      fireEvent.click(screen.getByRole("button", { name: /Watched/ }));
+      expect(
+        screen.getByRole("dialog", { name: "Watched" }),
+      ).toBeInTheDocument();
+      expect(fetchBackendWithAuthMock).toHaveBeenCalledTimes(1);
+      fireEvent.click(screen.getByRole("button", { name: "Stop watching" }));
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      expect(screen.getByRole("button", { name: /Watch/ })).toHaveTextContent(
+        "Watch",
+      );
       expect(events).toEqual([
-        { entityId: "brand-1", entityType: "brand", watchDelta: -1 },
-        { entityId: "brand-1", entityType: "brand", watchDelta: 1 },
-        { entityId: "brand-1", entityType: "brand", watchDelta: -1 },
-        { entityId: "brand-1", entityType: "brand", likeDelta: -1 },
-        { entityId: "brand-1", entityType: "brand", likeDelta: 1 },
-        { entityId: "brand-1", entityType: "brand", likeDelta: -1 },
+        { entityId: "item-1", entityType: "item", watchDelta: 1 },
+        { entityId: "item-1", entityType: "item", watchDelta: -1 },
       ]);
     } finally {
       window.removeEventListener("entity-social-count-change", listener);
     }
-  });
-
-  it("shows interest wording for news and syncs when an auto-interest event fires", async () => {
-    const socialMessages = getEntityDetailMessages("en").socialActions;
-    usePathnameMock.mockReturnValue("/news-detail/news-1");
-    useAuthMock.mockReturnValue({
-      user: { uid: "u-1" },
-      profile: { pkey: "u-1", User_watch: [], User_mood_foreign_entity: [] },
-    });
-    fetchBackendWithAuthMock.mockResolvedValue({ ok: true });
-
-    render(<EntitySocialActions entityId="news-1" entityType="news" />);
-
-    expect(
-      screen.getByRole("button", {
-        name: new RegExp(socialMessages.interestLabel, "i"),
-      }),
-    ).toBeInTheDocument();
-
-    act(() => {
-      window.dispatchEvent(
-        new CustomEvent("entity-auto-interest", {
-          detail: { entityId: "news-1" },
-        }),
-      );
-    });
-
-    await waitFor(() => {
-      expect(
-        screen.getByRole("button", {
-          name: new RegExp(socialMessages.interestedLabel, "i"),
-        }),
-      ).toBeInTheDocument();
-    });
   });
 });
 

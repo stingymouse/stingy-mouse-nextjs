@@ -748,7 +748,7 @@ describe("EntityManagedDiscussionPanel & EntityDiscussionThread", () => {
     });
     expect(messageSuccessMock).toHaveBeenCalledWith(copy.messages.commentPosted);
     await waitFor(() => {
-      expect(autoInterestEvents).toContainEqual({ entityId: "item-3" });
+      expect(autoInterestEvents).toEqual([]);
     });
     window.removeEventListener("entity-auto-interest", autoInterestListener);
 
