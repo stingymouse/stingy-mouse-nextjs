@@ -71,9 +71,7 @@ export function ItemDetailAnalyticsPanel({
 
   return (
     <div aria-busy="true" aria-label="Analytics" role="status" className="space-y-6 motion-safe:animate-pulse">
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
-        <div className="h-24 rounded-[var(--sm-radius-md)] bg-[var(--sm-surface-subtle)]" />
-        <div className="h-24 rounded-[var(--sm-radius-md)] bg-[var(--sm-surface-subtle)]" />
+      <div className="grid gap-4 sm:grid-cols-3">
         <div className="h-24 rounded-[var(--sm-radius-md)] bg-[var(--sm-surface-subtle)]" />
         <div className="h-24 rounded-[var(--sm-radius-md)] bg-[var(--sm-surface-subtle)]" />
         <div className="h-24 rounded-[var(--sm-radius-md)] bg-[var(--sm-surface-subtle)]" />

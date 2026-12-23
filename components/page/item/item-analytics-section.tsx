@@ -1,6 +1,8 @@
 "use client";
 
+import { ArrowRightOutlined } from "@ant-design/icons";
 import { Checkbox } from "antd";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import regression from "regression";
@@ -51,8 +53,7 @@ function readAverageRating(stats: Record<string, unknown> | null) {
     : null;
 }
 
-function formatRating(value: number | null) {
-  if (value === null) return "—";
+function formatRating(value: number) {
   return `${value === 0 ? "0" : value.toFixed(2)} / 5`;
 }
 
@@ -201,7 +202,7 @@ export function ItemAnalyticsSection({
   const brandRating = readAverageRating(analytics.brandStats) ?? (brand ? 0 : null);
   const comparisonRatings = [
     { label: "Item rating", name: itemName, value: itemRating, color: "var(--sm-accent-ocean)" },
-    { label: "Brand rating", name: brandName, value: brandRating, color: "var(--sm-accent-amber)" },
+    { label: "Brand rating", name: brandName, value: brandRating, color: "var(--sm-accent-amber)", href: brandHref },
   ].flatMap(({ value, ...rating }) =>
     value === null ? [] : [{ ...rating, value: Number(value.toFixed(2)) }],
   );
@@ -241,20 +242,7 @@ export function ItemAnalyticsSection({
 
   return (
     <section className="space-y-6">
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
-        <AnalyticsKpiCard
-          label="Item Rating"
-          value={formatRating(itemRating)}
-          detail="Objective average"
-          accent="brand"
-        />
-        <AnalyticsKpiCard
-          label="Brand Rating"
-          value={formatRating(brandRating)}
-          detail={brandName}
-          accent="ocean"
-          href={brandHref}
-        />
+      <div className="grid gap-4 sm:grid-cols-3">
         <AnalyticsKpiCard
           label="Average Price"
           value={avgPrice !== null ? formatAnalyticsUsd(avgPrice) : "—"}
@@ -293,21 +281,37 @@ export function ItemAnalyticsSection({
             </div>
             {comparisonRatings.length ? (
               <ul className="space-y-2" aria-label="Rating comparison values">
-                {comparisonRatings.map(({ label, name, value, color }) => (
-                  <li
-                    key={label}
-                    className="flex min-w-0 items-center gap-2 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-3 py-2.5"
-                  >
-                    <span aria-hidden="true" className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: color }} />
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-xs text-[var(--sm-text-muted)]">{label}</span>
-                      <span className="block text-sm font-semibold wrap-anywhere text-[var(--sm-text)]">{name}</span>
-                    </span>
-                    <span className="sm-numeral shrink-0 text-sm font-semibold text-[var(--sm-text)]">
-                      {formatRating(value)}
-                    </span>
-                  </li>
-                ))}
+                {comparisonRatings.map(({ label, name, value, color, href }) => {
+                  const rowClassName = "flex min-w-0 items-center gap-2 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-3 py-2.5";
+                  const content = (
+                    <>
+                      <span aria-hidden="true" className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: color }} />
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-xs text-[var(--sm-text-muted)]">{label}</span>
+                        <span className="block text-sm font-semibold wrap-anywhere text-[var(--sm-text)]">{name}</span>
+                      </span>
+                      <span className="sm-numeral shrink-0 text-sm font-semibold text-[var(--sm-text)]">
+                        {formatRating(value)}
+                      </span>
+                    </>
+                  );
+
+                  return (
+                    <li key={label}>
+                      {href ? (
+                        <Link
+                          href={href}
+                          className={`${rowClassName} transition-colors hover:border-[var(--sm-brand-500)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sm-link)]`}
+                        >
+                          {content}
+                          <ArrowRightOutlined aria-hidden="true" className="shrink-0 text-xs text-[var(--sm-link)]" />
+                        </Link>
+                      ) : (
+                        <div className={rowClassName}>{content}</div>
+                      )}
+                    </li>
+                  );
+                })}
               </ul>
             ) : null}
           </div>

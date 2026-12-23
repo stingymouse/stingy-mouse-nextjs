@@ -156,7 +156,7 @@ describe("ItemAnalyticsSection", () => {
 
     expect(screen.getByText("Item Pricing")).toBeInTheDocument();
     expect(screen.getByText("Latest Price")).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: /Brand Rating|Lowest Price|Latest Price/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Brand rating|Lowest Price|Latest Price/ })).not.toBeInTheDocument();
     expect(
       screen.getByText("Rating comparison is not available for this item yet."),
     ).toBeInTheDocument();
@@ -226,10 +226,9 @@ describe("ItemAnalyticsSection", () => {
     );
 
     expect(screen.queryByRole("heading", { name: "Pricing and brand context for this item." })).not.toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Brand Rating.*4\.10 \/ 5.*Apple/ })).toHaveAttribute(
-      "href",
-      "/brand-detail/brand-1",
-    );
+    expect(screen.getByText("Average Price")).toBeInTheDocument();
+    expect(screen.queryByText("Item Rating")).not.toBeInTheDocument();
+    expect(screen.queryByText("Brand Rating")).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Lowest Price.*\$1,850/ })).toHaveAttribute(
       "href",
       "/news-detail/news-p3",
@@ -258,6 +257,10 @@ describe("ItemAnalyticsSection", () => {
     const ratings = within(screen.getByRole("list", { name: "Rating comparison values" }));
     expect(ratings.getByText("4.40 / 5")).toBeVisible();
     expect(ratings.getByText("4.10 / 5")).toBeVisible();
+    expect(ratings.getByRole("link", { name: /Brand rating.*Apple.*4\.10 \/ 5/ })).toHaveAttribute(
+      "href",
+      "/brand-detail/brand-1",
+    );
 
     // 2. Pricing scatter + average marker + prediction series
     const initialPricing = capturedCharts[1]?.option as {
@@ -310,7 +313,7 @@ describe("ItemAnalyticsSection", () => {
     const brandRow = ratings.getByText("Brand rating").closest("li");
     expect(brandRow).toHaveTextContent("Apple");
     expect(brandRow).toHaveTextContent("0 / 5");
-    expect(screen.getByRole("link", { name: /Brand Rating.*0 \/ 5.*Apple/ })).toHaveAttribute(
+    expect(ratings.getByRole("link", { name: /Brand rating.*Apple.*0 \/ 5/ })).toHaveAttribute(
       "href",
       "/brand-detail/apple",
     );
