@@ -31,7 +31,12 @@ export function BrandInfoPanel({
     : undefined;
 
   return (
-    <div className="grid gap-6 md:grid-cols-[15rem_minmax(0,1fr)]">
+    <div
+      role="region"
+      aria-label="Brand overview"
+      tabIndex={0}
+      className="grid max-h-[min(30rem,60dvh)] gap-6 overflow-y-auto pr-2 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--sm-link)] md:grid-cols-[15rem_minmax(0,1fr)]"
+    >
       <section aria-label="Product families" className="min-w-0 space-y-4">
         <h2 className="text-lg font-semibold text-[var(--sm-text)]">Product families</h2>
         {familyTree.length ? (

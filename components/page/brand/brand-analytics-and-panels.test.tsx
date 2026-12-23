@@ -227,11 +227,13 @@ describe("BrandInfoPanel", () => {
       />,
     );
 
-    const familyRegion = within(screen.getByRole("region", { name: "Product families" }));
+    const overview = screen.getByRole("region", { name: "Brand overview" });
+    expect(overview).toHaveAttribute("tabindex", "0");
+    const familyRegion = within(within(overview).getByRole("region", { name: "Product families" }));
     expect(familyRegion.getByTestId("brand-family-tree")).toHaveTextContent("tree:brand-1:none");
     expect(familyRegion.queryByRole("heading", { name: "Popular items" })).not.toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Popular items" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Latest items" })).toBeInTheDocument();
+    expect(within(overview).getByRole("heading", { name: "Latest items" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /MacBook Pro/ })).toHaveAttribute("href", "/item-detail/item-popular");
     expect(screen.getByRole("link", { name: /MacBook Air/ })).toHaveAttribute("href", "/item-detail/item-latest");
   });
