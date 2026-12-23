@@ -225,10 +225,7 @@ describe("ItemAnalyticsSection", () => {
       />,
     );
 
-    expect(screen.getByRole("link", { name: "Apple" })).toHaveAttribute(
-      "href",
-      "/brand-detail/brand-1",
-    );
+    expect(screen.queryByRole("heading", { name: "Pricing and brand context for this item." })).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Brand Rating.*4\.10 \/ 5.*Apple/ })).toHaveAttribute(
       "href",
       "/brand-detail/brand-1",

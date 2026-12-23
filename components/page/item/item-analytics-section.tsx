@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { Checkbox } from "antd";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -15,7 +14,6 @@ import {
 import {
   AnalyticsChartCard,
   AnalyticsKpiCard,
-  AnalyticsSectionHeader,
   buildPricingScatterOption,
   extractChartPointEntity,
   formatAnalyticsUsd,
@@ -238,21 +236,6 @@ export function ItemAnalyticsSection({
 
   return (
     <section className="space-y-6">
-      <AnalyticsSectionHeader
-        eyebrow="Analytics"
-        title="Pricing and brand context for this item."
-        action={
-          brandHref ? (
-            <Link
-              href={brandHref}
-              className="inline-flex items-center rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-3 py-1.5 text-xs font-semibold text-[var(--sm-link)] transition hover:border-[var(--sm-border-strong)] hover:bg-[var(--sm-surface-tint)]"
-            >
-              {brandName}
-            </Link>
-          ) : null
-        }
-      />
-
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
         <AnalyticsKpiCard
           label="Item Rating"
