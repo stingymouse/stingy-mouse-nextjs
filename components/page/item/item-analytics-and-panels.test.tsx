@@ -297,7 +297,7 @@ describe("ItemAnalyticsSection", () => {
     expect(noPredictionPricing.data).toHaveLength(1);
   });
 
-  it("shows a known brand with no star ratings at zero", () => {
+  it("labels an unrated brand N/A and charts it at zero", () => {
     render(
       <ItemAnalyticsSection
         entity={{ name: "Tablet", Brand: { pkey: "apple", name: "Apple" } }}
@@ -312,8 +312,8 @@ describe("ItemAnalyticsSection", () => {
     const ratings = within(screen.getByRole("list", { name: "Rating comparison values" }));
     const brandRow = ratings.getByText("Brand rating").closest("li");
     expect(brandRow).toHaveTextContent("Apple");
-    expect(brandRow).toHaveTextContent("0 / 5");
-    expect(ratings.getByRole("link", { name: /Brand rating.*Apple.*0 \/ 5/ })).toHaveAttribute(
+    expect(brandRow).toHaveTextContent("N/A");
+    expect(ratings.getByRole("link", { name: /Brand rating.*Apple.*N\/A/ })).toHaveAttribute(
       "href",
       "/brand-detail/apple",
     );
@@ -326,18 +326,21 @@ describe("ItemAnalyticsSection", () => {
     });
   });
 
-  it("shows a known item with no star ratings at zero", () => {
+  it.each([
+    { itemStats: null, label: "N/A" },
+    { itemStats: { _avg: { rating: 0 } }, label: "0 / 5" },
+  ])("charts an item at zero while its rating row reads $label", ({ itemStats, label }) => {
     render(
       <ItemAnalyticsSection
         entity={{ pkey: "course-1", name: "Sample course" }}
-        analytics={{ itemStats: null, brandStats: null, pricingRecords: [] }}
+        analytics={{ itemStats, brandStats: null, pricingRecords: [] }}
       />,
     );
 
     const ratings = within(screen.getByRole("list", { name: "Rating comparison values" }));
     const itemRow = ratings.getByText("Item rating").closest("li");
     expect(itemRow).toHaveTextContent("Sample course");
-    expect(itemRow).toHaveTextContent("0 / 5");
+    expect(itemRow).toHaveTextContent(label);
     expect(capturedCharts[0]?.option).toMatchObject({
       chart: "radial-bar",
       data: [{ id: "Item rating", data: [{ y: 0 }] }],

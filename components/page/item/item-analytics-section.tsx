@@ -53,8 +53,8 @@ function readAverageRating(stats: Record<string, unknown> | null) {
     : null;
 }
 
-function formatRating(value: number) {
-  return `${value === 0 ? "0" : value.toFixed(2)} / 5`;
+function formatRating(value: number | null) {
+  return value === null ? "N/A" : `${value === 0 ? "0" : value.toFixed(2)} / 5`;
 }
 
 function getNewsHref(record: EntityRecord | null | undefined) {
@@ -198,19 +198,17 @@ export function ItemAnalyticsSection({
   const [showAverage, setShowAverage] = useState(true);
   const [showPrediction, setShowPrediction] = useState(true);
 
-  const itemRating = readAverageRating(analytics.itemStats) ?? (entity ? 0 : null);
-  const brandRating = readAverageRating(analytics.brandStats) ?? (brand ? 0 : null);
+  const itemRating = readAverageRating(analytics.itemStats);
+  const brandRating = readAverageRating(analytics.brandStats);
   const comparisonRatings = [
-    { label: "Item rating", name: itemName, value: itemRating, color: "var(--sm-accent-ocean)" },
-    { label: "Brand rating", name: brandName, value: brandRating, color: "var(--sm-accent-amber)", href: brandHref },
-  ].flatMap(({ value, ...rating }) =>
-    value === null ? [] : [{ ...rating, value: Number(value.toFixed(2)) }],
-  );
+    { label: "Item rating", name: itemName, value: itemRating, color: "var(--sm-accent-ocean)", hasEntity: Boolean(entity) },
+    { label: "Brand rating", name: brandName, value: brandRating, color: "var(--sm-accent-amber)", href: brandHref, hasEntity: Boolean(brand) },
+  ].filter(({ value, hasEntity }) => value !== null || hasEntity);
   const comparisonOption: ModernChartRadialBarOption | null = comparisonRatings.length ? {
     chart: "radial-bar",
     data: comparisonRatings.map(({ label, value, color }) => ({
       id: label,
-      data: [{ x: label, y: value, color }],
+      data: [{ x: label, y: Number((value ?? 0).toFixed(2)), color }],
     })),
     minValue: 0,
     maxValue: 5,
