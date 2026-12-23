@@ -40,9 +40,7 @@ export async function renderItemDetailRoute(
 
   // Start iid-only fetches in parallel with entity detail
   const entityPromise = getEntityDetail("item", iid, true);
-  const experiencesPromise = currentView === "resources"
-    ? Promise.resolve(null)
-    : getEntityExperiences(iid);
+  const experiencesPromise = getEntityExperiences(iid);
   const newsListPromise =
     currentView === "news"
       ? getItemNewsList(iid, currentNewsPage, sort, includeCrawled)

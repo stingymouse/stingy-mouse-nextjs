@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { buildItemRecommendations } from "@/components/page/item/item-detail-page";
 import {
   getEntityDetail,
   getEntityExperiences,
@@ -27,7 +28,7 @@ const analytics: ItemAnalyticsBundle = {
   pricingRecords: [{ price: 99 }],
 };
 
-describe("item detail route analytics", () => {
+describe("item detail routes", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(getEntityDetail).mockResolvedValue(entity);
@@ -35,11 +36,12 @@ describe("item detail route analytics", () => {
     vi.mocked(getItemAnalyticsBundle).mockResolvedValue(analytics);
   });
 
-  it("defers analytics for the default Description view", async () => {
+  it("defers the other tabs for the default Description view", async () => {
     const page = await renderItemDetailRoute(itemId, undefined, {});
 
     expect(getItemAnalyticsBundle).not.toHaveBeenCalled();
     expect(getItemNewsList).not.toHaveBeenCalled();
+    expect(buildItemRecommendations).not.toHaveBeenCalled();
     expect(page.props).toMatchObject({ currentView: "overview", initialAnalytics: null });
   });
 
@@ -76,6 +78,22 @@ describe("item detail route analytics", () => {
       currentView: "news",
       currentNewsPage: 2,
       initialNewsList: newsList,
+      initialExperiences: experiences,
+    });
+  });
+
+  it("seeds recommendations and discussion on the direct Resources route", async () => {
+    const recommendations = [{ pkey: "recommendation-1", title: "Sample listing" }];
+    vi.mocked(buildItemRecommendations).mockResolvedValue(recommendations);
+
+    const page = await renderItemDetailRoute(itemId, "resources", {});
+
+    expect(buildItemRecommendations).toHaveBeenCalledExactlyOnceWith(entity);
+    expect(getEntityExperiences).toHaveBeenCalledExactlyOnceWith(itemId);
+    expect(getItemNewsList).not.toHaveBeenCalled();
+    expect(page.props).toMatchObject({
+      currentView: "resources",
+      initialRecommendations: recommendations,
       initialExperiences: experiences,
     });
   });

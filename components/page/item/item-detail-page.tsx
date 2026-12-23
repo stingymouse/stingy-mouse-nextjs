@@ -2,7 +2,7 @@ import Link from "next/link";
 
 import { ItemDetailAnalyticsPanel } from "@/components/page/item/item-detail-analytics-panel";
 import { ItemDetailBodyTabs } from "@/components/page/item/item-detail-body-tabs";
-import { ItemDetailTabs } from "@/components/page/item/item-detail-tabs";
+import { ItemDiscussionHeading } from "@/components/page/item/item-discussion-heading";
 import { ItemDiscussionPanel } from "@/components/page/item/item-discussion-panel";
 import {
   ItemNewsPanel,
@@ -22,7 +22,6 @@ import {
   parseResourceLinks,
   readItemSocialSummary,
   readNestedEntity,
-  resolveItemActiveTab,
 } from "./item-detail-page.helpers";
 import {
   EntityExperienceBundle,
@@ -77,7 +76,7 @@ export function ItemDetailPage({
   const brandId = brand ? resolveEntityId(brand, "") : "";
   const familyId = family ? resolveEntityId(family, "") : "";
   const heroStats = buildItemHeroStats(entity);
-  const activeTab = resolveItemActiveTab(currentView);
+  const activeBodyTab = currentView === "overview" || currentView === "discussion" ? "description" : currentView;
   const showInteractivePanels = !isPreview;
   const isPublished = readPublishedState(entity);
   const resources = parseResourceLinks(entity?.resources);
@@ -151,7 +150,7 @@ export function ItemDetailPage({
           >
             <ItemDetailBodyTabs
               entityId={entityId}
-              activeTab={currentView === "analytics" || currentView === "news" ? currentView : "description"}
+              activeTab={activeBodyTab}
               analyticsPanel={
                 <ItemDetailAnalyticsPanel
                   key={entityId}
@@ -165,6 +164,17 @@ export function ItemDetailPage({
                   entityId={entityId}
                   newsList={newsList}
                   currentNewsPage={currentNewsPage}
+                />
+              }
+              resourcesPanel={
+                <ItemResourcesPanel
+                  entityId={entityId}
+                  latestNews={latestNews}
+                  latestNewsId={latestNewsId}
+                  latestNewsPrice={latestNewsPrice}
+                  latestNewsUpdated={latestNewsUpdated}
+                  resources={resources}
+                  ebayCards={ebayCards}
                 />
               }
               isPreview={isPreview}
@@ -256,33 +266,20 @@ export function ItemDetailPage({
           </div>
         </div>
 
-        {!isPreview || currentView !== "news" ? (
+        {!isPreview || (activeBodyTab !== "news" && activeBodyTab !== "resources") ? (
           <div
             data-edit-dim={dimTargetId}
             className="sm-card p-4 sm:p-6"
           >
             {showInteractivePanels ? (
-              <ItemDetailTabs
+              <ItemDiscussionHeading
                 entityId={entityId}
-                activeTab={activeTab}
                 initialDiscussionCount={discussionCount}
               />
             ) : null}
 
             <div className={showInteractivePanels ? "mt-6" : undefined}>
-              {activeTab === "resources" ? (
-                <ItemResourcesPanel
-                  entityId={entityId}
-                  latestNews={latestNews}
-                  latestNewsId={latestNewsId}
-                  latestNewsPrice={latestNewsPrice}
-                  latestNewsUpdated={latestNewsUpdated}
-                  resources={resources}
-                  ebayCards={ebayCards}
-                />
-              ) : (
-                <ItemDiscussionPanel entityId={entityId} initialExperiences={experiences} />
-              )}
+              <ItemDiscussionPanel entityId={entityId} initialExperiences={experiences} />
             </div>
           </div>
         ) : null}

@@ -129,12 +129,6 @@ export function buildItemHeroStats(entity: EntityRecord | null) {
   ];
 }
 
-export function resolveItemActiveTab(
-  currentView: "overview" | "discussion" | "analytics" | "news" | "resources",
-): "discussion" | "resources" {
-  return currentView === "resources" ? "resources" : "discussion";
-}
-
 export function buildLatestItemNewsSummary(entity: EntityRecord | null) {
   const relatedNews =
     entity && Array.isArray(entity.News)

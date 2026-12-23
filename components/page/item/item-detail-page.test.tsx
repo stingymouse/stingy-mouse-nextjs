@@ -25,8 +25,8 @@ vi.mock("@/components/page/item/item-analytics-section", () => ({
   ItemAnalyticsSection: () => <div>item-analytics-section</div>,
 }));
 
-vi.mock("@/components/page/item/item-detail-tabs", () => ({
-  ItemDetailTabs: () => <div>item-detail-tabs</div>,
+vi.mock("@/components/page/item/item-discussion-heading", () => ({
+  ItemDiscussionHeading: () => <h2>Discussion</h2>,
 }));
 
 vi.mock("@/components/page/item/item-discussion-panel", () => ({
@@ -66,28 +66,49 @@ describe("ItemDetailPage", () => {
     window.history.replaceState(null, "", "/");
   });
 
-  it("renders the resources shell in interactive mode", () => {
-    render(
-      <ItemDetailPage
-        entityId="item-1"
-        entity={{
-          title: "MacBook Pro",
-          published: true,
-        }}
-        analytics={null}
-        recommendations={[]}
-        experiences={null}
-        newsList={null}
-        currentView="resources"
-        currentNewsPage={1}
-      />,
-    );
+  it("loads Resources into its body tab and keeps Discussion on the page", () => {
+    const itemPath = "/item-detail/item-1";
+    const search = "?source=catalog";
+    window.history.replaceState(null, "", `${itemPath}${search}`);
 
-    expect(screen.getByText("item-detail-tabs")).toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: "Description", selected: true })).toBeInTheDocument();
+    function renderPage(currentView: "overview" | "resources") {
+      return (
+        <ItemDetailPage
+          entityId="item-1"
+          entity={{ title: "MacBook Pro", description: "MacBook details", published: true }}
+          analytics={null}
+          recommendations={[]}
+          experiences={null}
+          newsList={null}
+          currentView={currentView}
+          currentNewsPage={1}
+        />
+      );
+    }
+
+    const { rerender } = render(renderPage("overview"));
+    expect(screen.getAllByRole("tablist")).toHaveLength(1);
+    fireEvent.click(screen.getByRole("tab", { name: "Resources" }));
+    expect(pushMock).toHaveBeenCalledExactlyOnceWith(`${itemPath}/resources${search}`, { scroll: false });
+
+    window.history.replaceState(null, "", `${itemPath}/resources${search}`);
+    rerender(renderPage("resources"));
+    const panel = screen.getByRole("tabpanel", { name: "Resources" });
+    expect(panel).toHaveTextContent("item-resources-panel");
+    expect(panel).not.toContainElement(screen.getByText("item-discussion-panel"));
+    expect(screen.getByRole("heading", { name: "Discussion" })).toBeInTheDocument();
     expect(screen.getByText("entity-social-actions")).toBeInTheDocument();
-    expect(screen.getByText("item-resources-panel")).toBeInTheDocument();
     expect(screen.queryByText("item-news-panel")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("tab", { name: "Description" }));
+    rerender(renderPage("resources"));
+    expect(screen.getByRole("tabpanel", { name: "Description" })).toHaveTextContent("MacBook details");
+
+    fireEvent.click(screen.getByRole("tab", { name: "Resources" }));
+    rerender(renderPage("resources"));
+    expect(window.location.pathname + window.location.search).toBe(`${itemPath}/resources${search}`);
+    expect(screen.getByRole("tabpanel", { name: "Resources" })).toHaveTextContent("item-resources-panel");
+    expect(pushMock).toHaveBeenCalledTimes(1);
   });
 
   it("switches between the description and analytics while keeping discussion available", () => {
@@ -166,7 +187,10 @@ describe("ItemDetailPage", () => {
     expect(pushMock).toHaveBeenCalledTimes(1);
   });
 
-  it("hides interactive controls in preview mode and renders the selected item view", () => {
+  it.each([
+    ["news" as const, "item-news-panel"],
+    ["resources" as const, "item-resources-panel"],
+  ])("hides interactive controls in the %s preview and renders %s", (currentView, panel) => {
     render(
       <ItemDetailPage
         entityId="item-1"
@@ -178,16 +202,16 @@ describe("ItemDetailPage", () => {
         recommendations={[]}
         experiences={null}
         newsList={null}
-        currentView="news"
+        currentView={currentView}
         currentNewsPage={2}
         isPreview
       />,
     );
 
     expect(screen.getByText("This item is unpublished")).toBeInTheDocument();
-    expect(screen.getByText("item-news-panel")).toBeInTheDocument();
+    expect(screen.getByText(panel)).toBeInTheDocument();
     expect(screen.queryByRole("tablist")).not.toBeInTheDocument();
-    expect(screen.queryByText("item-detail-tabs")).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Discussion" })).not.toBeInTheDocument();
     expect(screen.queryByText("entity-social-actions")).not.toBeInTheDocument();
     expect(screen.queryByText("entity-management-panel")).not.toBeInTheDocument();
   });
