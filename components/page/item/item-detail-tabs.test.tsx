@@ -48,13 +48,12 @@ describe("ItemDetailTabs", () => {
     );
 
     expect(screen.queryByText("tab-analytics")).not.toBeInTheDocument();
-    fireEvent.click(screen.getByText("tab-news"));
+    expect(screen.queryByText("tab-news")).not.toBeInTheDocument();
     fireEvent.click(screen.getByText("tab-resources"));
     fireEvent.click(screen.getByText("tab-discussion"));
 
-    expect(pushMock).toHaveBeenNthCalledWith(1, "/item-detail/item-1/news", { scroll: false });
-    expect(pushMock).toHaveBeenNthCalledWith(2, "/item-detail/item-1/resources", { scroll: false });
-    expect(pushMock).toHaveBeenNthCalledWith(3, "/item-detail/item-1", { scroll: false });
+    expect(pushMock).toHaveBeenNthCalledWith(1, "/item-detail/item-1/resources", { scroll: false });
+    expect(pushMock).toHaveBeenNthCalledWith(2, "/item-detail/item-1", { scroll: false });
   });
 
   it("updates the discussion count from window events for the same item", () => {

@@ -131,8 +131,8 @@ export function buildItemHeroStats(entity: EntityRecord | null) {
 
 export function resolveItemActiveTab(
   currentView: "overview" | "discussion" | "analytics" | "news" | "resources",
-): "discussion" | "news" | "resources" {
-  return currentView === "news" || currentView === "resources" ? currentView : "discussion";
+): "discussion" | "resources" {
+  return currentView === "resources" ? "resources" : "discussion";
 }
 
 export function buildLatestItemNewsSummary(entity: EntityRecord | null) {

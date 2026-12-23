@@ -65,6 +65,7 @@ describe("item-detail-page helpers", () => {
     ]);
     expect(resolveItemActiveTab("overview")).toBe("discussion");
     expect(resolveItemActiveTab("analytics")).toBe("discussion");
+    expect(resolveItemActiveTab("news")).toBe("discussion");
     expect(resolveItemActiveTab("resources")).toBe("resources");
   });
 

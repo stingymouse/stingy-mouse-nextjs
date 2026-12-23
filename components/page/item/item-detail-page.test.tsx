@@ -2,8 +2,11 @@ import React from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+const { pushMock } = vi.hoisted(() => ({ pushMock: vi.fn() }));
+
 vi.mock("next/navigation", () => ({
   usePathname: () => window.location.pathname,
+  useRouter: () => ({ push: pushMock }),
 }));
 
 vi.mock("next/link", () => ({
@@ -59,6 +62,7 @@ import { ItemDetailPage } from "./item-detail-page";
 
 describe("ItemDetailPage", () => {
   afterEach(() => {
+    pushMock.mockClear();
     window.history.replaceState(null, "", "/");
   });
 
@@ -119,6 +123,47 @@ describe("ItemDetailPage", () => {
     rerender(renderPage());
     expect(window.location.pathname + window.location.search).toBe(`${itemPath}/analytics${search}`);
     expect(screen.getByRole("tabpanel", { name: "Analytics" })).toHaveTextContent("item-analytics-section");
+  });
+
+  it("loads related news into its body tab with the current filters", () => {
+    const itemPath = "/item-detail/item-1";
+    const search = "?page=2&sort=popular&includeCrawled=1";
+    window.history.replaceState(null, "", `${itemPath}${search}`);
+
+    function renderPage(currentView: "overview" | "news") {
+      return (
+        <ItemDetailPage
+          entityId="item-1"
+          entity={{ title: "MacBook Pro", description: "MacBook details", published: true }}
+          analytics={null}
+          recommendations={[]}
+          experiences={null}
+          newsList={currentView === "news" ? { items: [], totalCount: 0, sort: "popular", includeCrawled: true } : null}
+          currentView={currentView}
+          currentNewsPage={2}
+        />
+      );
+    }
+
+    const { rerender } = render(renderPage("overview"));
+    fireEvent.click(screen.getByRole("tab", { name: "Related News" }));
+    expect(pushMock).toHaveBeenCalledExactlyOnceWith(`${itemPath}/news${search}`, { scroll: false });
+
+    window.history.replaceState(null, "", `${itemPath}/news${search}`);
+    rerender(renderPage("news"));
+    const panel = screen.getByRole("tabpanel", { name: "Related News" });
+    expect(panel).toHaveTextContent("item-news-panel");
+    expect(panel).not.toContainElement(screen.getByText("item-discussion-panel"));
+
+    fireEvent.click(screen.getByRole("tab", { name: "Description" }));
+    rerender(renderPage("news"));
+    expect(screen.getByRole("tabpanel", { name: "Description" })).toHaveTextContent("MacBook details");
+
+    fireEvent.click(screen.getByRole("tab", { name: "Related News" }));
+    rerender(renderPage("news"));
+    expect(window.location.pathname + window.location.search).toBe(`${itemPath}/news${search}`);
+    expect(screen.getByRole("tabpanel", { name: "Related News" })).toHaveTextContent("item-news-panel");
+    expect(pushMock).toHaveBeenCalledTimes(1);
   });
 
   it("hides interactive controls in preview mode and renders the selected item view", () => {

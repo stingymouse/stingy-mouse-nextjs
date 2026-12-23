@@ -151,13 +151,20 @@ export function ItemDetailPage({
           >
             <ItemDetailBodyTabs
               entityId={entityId}
-              activeTab={currentView === "analytics" ? "analytics" : "description"}
+              activeTab={currentView === "analytics" || currentView === "news" ? currentView : "description"}
               analyticsPanel={
                 <ItemDetailAnalyticsPanel
                   key={entityId}
                   entity={entity}
                   entityId={entityId}
                   initialAnalytics={analytics}
+                />
+              }
+              newsPanel={
+                <ItemNewsPanel
+                  entityId={entityId}
+                  newsList={newsList}
+                  currentNewsPage={currentNewsPage}
                 />
               }
               isPreview={isPreview}
@@ -249,7 +256,7 @@ export function ItemDetailPage({
           </div>
         </div>
 
-        <div>
+        {!isPreview || currentView !== "news" ? (
           <div
             data-edit-dim={dimTargetId}
             className="sm-card p-4 sm:p-6"
@@ -263,13 +270,7 @@ export function ItemDetailPage({
             ) : null}
 
             <div className={showInteractivePanels ? "mt-6" : undefined}>
-              {activeTab === "news" ? (
-                <ItemNewsPanel
-                  entityId={entityId}
-                  newsList={newsList}
-                  currentNewsPage={currentNewsPage}
-                />
-              ) : activeTab === "resources" ? (
+              {activeTab === "resources" ? (
                 <ItemResourcesPanel
                   entityId={entityId}
                   latestNews={latestNews}
@@ -284,7 +285,7 @@ export function ItemDetailPage({
               )}
             </div>
           </div>
-        </div>
+        ) : null}
       </div>
     </section>
   );

@@ -4,6 +4,7 @@ import {
   getEntityDetail,
   getEntityExperiences,
   getItemAnalyticsBundle,
+  getItemNewsList,
   type ItemAnalyticsBundle,
 } from "@/lib/stingy-mouse-api";
 import { renderItemDetailRoute } from "./route-content";
@@ -38,6 +39,7 @@ describe("item detail route analytics", () => {
     const page = await renderItemDetailRoute(itemId, undefined, {});
 
     expect(getItemAnalyticsBundle).not.toHaveBeenCalled();
+    expect(getItemNewsList).not.toHaveBeenCalled();
     expect(page.props).toMatchObject({ currentView: "overview", initialAnalytics: null });
   });
 
@@ -49,6 +51,31 @@ describe("item detail route analytics", () => {
     expect(page.props).toMatchObject({
       currentView: "analytics",
       initialAnalytics: analytics,
+      initialExperiences: experiences,
+    });
+  });
+
+  it("seeds filtered related news and discussion on the direct News route", async () => {
+    const newsList = {
+      items: [{ pkey: "news-1", title: "Sample deal" }],
+      totalCount: 20,
+      sort: "popular",
+      includeCrawled: true,
+    };
+    vi.mocked(getItemNewsList).mockResolvedValue(newsList);
+
+    const page = await renderItemDetailRoute(itemId, "news", {
+      page: "2",
+      sort: "popular",
+      includeCrawled: "1",
+    });
+
+    expect(getItemNewsList).toHaveBeenCalledExactlyOnceWith(itemId, 2, "popular", true);
+    expect(getEntityExperiences).toHaveBeenCalledExactlyOnceWith(itemId);
+    expect(page.props).toMatchObject({
+      currentView: "news",
+      currentNewsPage: 2,
+      initialNewsList: newsList,
       initialExperiences: experiences,
     });
   });
