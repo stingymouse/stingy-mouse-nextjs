@@ -44,8 +44,14 @@ export const newsDetailEs = {
       discussion: "Discusión",
       analytics: "Análisis",
     },
+    priceLowTags: {
+      ninetyDayLow: "Mínimo de 90 días",
+      allTimeLow: "Mínimo histórico",
+    },
     cta: {
-      goToDeal: "Visitar fuente",
+      goToDeal(siteName?: string) {
+        return siteName ? `Ver los detalles en ${siteName}` : "Ver la oferta";
+      },
       noOutboundLink: "Esta publicación no tiene un enlace externo al comercio.",
     },
   },
@@ -105,36 +111,32 @@ export const newsDetailEs = {
     },
   },
   analytics: {
-    eyebrow: "Análisis",
-    title: "Rendimiento de la oferta y actividad relacionada.",
     itemFallback: "Artículo",
     siteFallback: "Sitio",
     comparisonTitle: "Comparación de calificaciones: artículo vs. sitio",
     comparisonDescription:
       "Compara lado a lado las calificaciones objetivas del artículo y del sitio para esta oferta.",
     comparisonEmpty: "La comparación de calificaciones aún no está disponible para este registro.",
-    recentTitle: "Actualizaciones recientes de noticias del sitio",
-    recentDescription:
-      "Haz clic en una barra para ir directamente a la página de detalle de la noticia relacionada.",
-    recentEmpty: "El backend todavía no ha devuelto noticias recientes del sitio.",
     pricingTitle: "Precios del artículo",
     pricingDescription:
-      "Historial de precios de ofertas con los interruptores de línea promedio y predicción de tendencia.",
+      "Los círculos indican los precios registrados de las ofertas. Los rombos muestran la tendencia estimada al activar la predicción de precios.",
     pricingEmpty: "El análisis de precios aún no está disponible para este artículo.",
     showAveragePricing: "Mostrar precio promedio",
     showPricePrediction: "Mostrar predicción de precio",
     averageLabel: "Promedio",
-    unknownDate: "Desconocida",
-    averageRatingLabel: "Calif. prom.",
-    topExperiencesLabel: "Las 5 experiencias principales",
-    noExperiencesLabel: "Aún no hay experiencias destacadas.",
+    lowestRecordedLabel: "Precio más bajo registrado",
+    latestPriceLabel: "Último precio",
+    priceRecordDetail(store: string, date: string) {
+      return `${store} · ${date}`;
+    },
+    itemRatingLabel: "Calificación del artículo",
+    siteRatingLabel: "Calificación del sitio",
     priceHistoryEyebrow: "Historial de precios",
+    priceHistoryThroughToday(date: string) {
+      return `Hasta hoy (${date})`;
+    },
     trackPricingTitle: "Seguir precios",
     signalReadEyebrow: "Lectura de señales",
-    sellerActivityEyebrow: "Actividad del vendedor",
-    followNewsTitle(site: string) {
-      return `Sigue las novedades de ${site}`;
-    },
     guidance: {
       noHistory: {
         title: "Todavía no hay suficiente historial de calificaciones",

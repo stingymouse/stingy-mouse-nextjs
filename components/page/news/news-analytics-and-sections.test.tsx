@@ -1,6 +1,6 @@
 import React from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const {
   pushMock,
@@ -276,6 +276,10 @@ describe("NewsAnalyticsSection", () => {
     capturedCharts.length = 0;
   });
 
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it("renders empty states and fallback titles when entity and analytics are empty", () => {
     render(
       <NewsAnalyticsSection
@@ -283,7 +287,6 @@ describe("NewsAnalyticsSection", () => {
         analytics={{
           itemStats: null,
           siteStats: null,
-          recentSiteNews: [],
           pricingRecords: [],
         }}
       />,
@@ -291,11 +294,43 @@ describe("NewsAnalyticsSection", () => {
 
     expect(screen.getByText(/Pricing analytics are not available/i)).toBeInTheDocument();
     expect(screen.getByText(/Rating comparison is not available/i)).toBeInTheDocument();
-    expect(screen.getByText(/Recent site news has not been returned/i)).toBeInTheDocument();
-    expect(screen.queryByTestId("antd-tooltip")).not.toBeInTheDocument();
+    expect(screen.queryByText("Latest price")).not.toBeInTheDocument();
   });
 
-  it("builds pricing, rating comparison (with tooltip card), and recent site news charts and handles interactions", () => {
+  it.each([
+    { itemStats: null, itemRating: 0, itemRatingText: "N/A", heading: "Not enough rating history yet" },
+    { itemStats: { objective: { _avg: { rating: 0 } } }, itemRating: 0, itemRatingText: "0 / 5", heading: "Reputation and Leads" },
+    { itemStats: { objective: { _avg: { rating: 9 } } }, itemRating: 4.5, itemRatingText: "4.50 / 5", heading: "Reputation and Leads" },
+  ])("shows $itemRatingText for the item and keeps zero tracks for unrated entities", ({ itemStats, itemRating, itemRatingText, heading }) => {
+    render(
+      <NewsAnalyticsSection
+        entity={{
+          Item: { pkey: "item-1", name: "Sony A7 IV" },
+          Site: { pkey: "site-1", name: "B&H Photo" },
+        }}
+        analytics={{ itemStats, siteStats: null, pricingRecords: [] }}
+      />,
+    );
+
+    expect(screen.getByRole("heading", { name: heading })).toBeInTheDocument();
+    const itemRatingLink = screen.getByRole("link", { name: /Item rating/ });
+    expect(itemRatingLink).toHaveAttribute("href", "/item-detail/item-1");
+    expect(itemRatingLink).toHaveTextContent(itemRatingText);
+    expect(screen.getByRole("link", { name: /Site rating.*N\/A/ })).toHaveAttribute(
+      "href",
+      "/site-detail/site-1",
+    );
+    expect(capturedCharts[1]?.option).toMatchObject({
+      chart: "radial-bar",
+      data: expect.arrayContaining([
+        { id: "Item rating", data: [expect.objectContaining({ y: itemRating })] },
+        { id: "Site rating", data: [expect.objectContaining({ y: 0 })] },
+      ]),
+    });
+  });
+
+  it("builds the pricing and rating comparison charts and handles interactions", () => {
+    vi.setSystemTime(new Date(2026, 11, 22, 12));
     render(
       <NewsAnalyticsSection
         entity={{
@@ -306,39 +341,10 @@ describe("NewsAnalyticsSection", () => {
         analytics={{
           itemStats: {
             objective: { _avg: { rating: 9.0 } },
-            _count: 42,
-            exp: [
-              { name: "Sharp Autofocus", _count: 15 },
-              { name: "Great Battery", _count: "invalid" },
-            ],
           },
           siteStats: {
-            site_avg_rating: {
-              _avg: { rating: 8.0 },
-              _count: 88,
-            },
-            site_top_exps: [],
+            site_avg_rating: { _avg: { rating: 8.0 } },
           },
-          recentSiteNews: [
-            {
-              pkey: "news-r1",
-              title: "Sony Lens Bundle",
-              created_at: "2026-01-10T00:00:00.000Z",
-              Item: { pkey: "item-2", name: "FE 24-70mm GM" },
-              Site: { pkey: "site-1", name: "B&H Photo" },
-              rating: { _avg: { rating: 9 }, _count: 7 },
-              price: 1999,
-              shipping: 0,
-              incentive_amount: 100,
-              condition: 1,
-            },
-            {
-              pkey: "news-r2",
-              updated_at: "2026-01-15T00:00:00.000Z",
-              rating: null,
-              price: 1850,
-            },
-          ],
           pricingRecords: [
             {
               pkey: "news-p1",
@@ -362,9 +368,13 @@ describe("NewsAnalyticsSection", () => {
               title: "Adorama Drop",
               start_time: "2026-01-25T00:00:00.000Z",
               Site: { name: "Adorama" },
-              price: 2298,
-              shipping: 0,
+              price: 2350,
+              shipping: 10,
+              incentive_amount: 15,
             },
+            { pkey: "unpriced-deal", created_at: "2026-01-26T00:00:00.000Z", price: null },
+            { pkey: "archived-deal", created_at: "2026-01-27T00:00:00.000Z", price: 100, archived: true },
+            { pkey: "future-deal", start_time: "2027-01-01T00:00:00.000Z", price: 100 },
           ],
         }}
       />,
@@ -374,63 +384,65 @@ describe("NewsAnalyticsSection", () => {
       "href",
       "/item-detail/item-1",
     );
-    expect(screen.getByRole("link", { name: /B&H Photo/ })).toHaveAttribute(
+    expect(screen.getByText("Through today (Dec 22, 2026)")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Lowest recorded.*\$2,298.*B&H Photo.*Jan 1, 2026/ })).toHaveAttribute(
+      "href",
+      "/news-detail/news-p1",
+    );
+    expect(screen.getByRole("link", { name: /Latest price.*\$2,345.*Adorama.*Jan 25, 2026/ })).toHaveAttribute(
+      "href",
+      "/news-detail/news-p3",
+    );
+
+    expect(screen.queryByTestId("antd-tooltip")).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Item rating.*4\.50 \/ 5/ })).toHaveAttribute(
+      "href",
+      "/item-detail/item-1",
+    );
+    expect(screen.getByRole("link", { name: /Site rating.*4\.00 \/ 5/ })).toHaveAttribute(
       "href",
       "/site-detail/site-1",
     );
 
-    // ComparisonTooltipCard rendered inside Tooltip mock
-    expect(screen.getByTestId("antd-tooltip")).toBeInTheDocument();
-    expect(screen.getByText("Sharp Autofocus (15)")).toBeInTheDocument();
-    expect(screen.getByText("Great Battery (0)")).toBeInTheDocument();
-    expect(screen.getByText("4.50 (42)")).toBeInTheDocument();
-    expect(screen.getByText("4.00 (88)")).toBeInTheDocument();
-
-    expect(capturedCharts).toHaveLength(3);
+    expect(capturedCharts).toHaveLength(2);
 
     // 1. Pricing option (first chart in DOM)
     const pricingOption = capturedCharts[0]?.option as {
       chart: string;
       markers?: Array<{ id: string; value: number }>;
-      data: Array<{ id: string; data: Array<{ x: number; y: number }> }>;
+      data: Array<{ id: string; symbol?: string; data: Array<{ x: number; y: number }> }>;
     };
     expect(pricingOption.chart).toBe("scatter");
     expect(pricingOption.data.map((s) => s.id)).toContain("B&H Photo");
     expect(pricingOption.data.map((s) => s.id)).toContain("Adorama");
-    expect(pricingOption.data.map((s) => s.id)).toContain("Price Prediction");
+    const predictionSeries = pricingOption.data.find((s) => s.id === "Price Prediction");
+    expect(predictionSeries).toMatchObject({ symbol: "diamond" });
     expect(pricingOption.markers?.map((m) => m.id)).toContain("average");
 
-    capturedCharts[0]?.onPointClick?.({ data: { entity: { pkey: "news-p1" } } });
+    const recordedPoint = pricingOption.data.find((s) => s.id === "B&H Photo")?.data[0];
+    capturedCharts[0]?.onPointClick?.({ target: "scatterPoint", data: { datum: recordedPoint } });
     expect(pushMock).toHaveBeenCalledWith("/news-detail/news-p1");
-    capturedCharts[0]?.onPointClick?.(null);
+    capturedCharts[0]?.onPointClick?.({ target: "scatterPoint", data: { datum: predictionSeries?.data[0] } });
+    capturedCharts[0]?.onPointClick?.({ target: "scatterPoint", data: { datum: { entity: {} } } });
     expect(pushMock).toHaveBeenCalledTimes(1);
 
-    // 2. Rating comparison gauge (second chart in DOM)
+    // 2. Rating comparison on a shared five-star scale.
     const comparisonOption = capturedCharts[1]?.option as {
       chart: string;
-      data: Array<{ value: number; label: string }>;
+      maxValue: number;
+      data: Array<{ id: string; data: Array<{ y: number }> }>;
     };
-    expect(comparisonOption.chart).toBe("gauge");
-    expect(comparisonOption.data).toHaveLength(2);
-    expect(comparisonOption.data.every((entry) => typeof entry.value === "number")).toBe(true);
-
-    // 3. Recent site news bar chart (third chart in DOM)
-    const recentOption = capturedCharts[2]?.option as {
-      chart: string;
-      data: Array<{ label: string; rating: number; entity?: Record<string, unknown> }>;
-    };
-    expect(recentOption.chart).toBe("bar");
-    expect(recentOption.data.length).toBeGreaterThan(0);
-    expect(
-      recentOption.data.every(
-        (row) => typeof row.rating === "number" && Boolean(row.entity),
-      ),
-    ).toBe(true);
-
-    capturedCharts[2]?.onPointClick?.({ data: { entity: { pkey: "news-r1" } } });
-    expect(pushMock).toHaveBeenCalledWith("/news-detail/news-r1");
-    capturedCharts[2]?.onPointClick?.({ data: {} });
-    expect(pushMock).toHaveBeenCalledTimes(2);
+    expect(comparisonOption).toMatchObject({
+      chart: "radial-bar",
+      minValue: 0,
+      maxValue: 5,
+      startAngle: 0,
+      endAngle: 270,
+    });
+    expect(comparisonOption.data.map(({ id, data }) => [id, data[0]?.y])).toEqual([
+      ["Item rating", 4.5],
+      ["Site rating", 4],
+    ]);
 
     // Toggle average and prediction checkboxes off
     capturedCharts.length = 0;

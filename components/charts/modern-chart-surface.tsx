@@ -1,9 +1,18 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { LabelDescriptor, RadialBarGroup } from "modern-charts/radial-bar";
+import type { RadialBarGroup } from "modern-charts/radial-bar";
+import type {
+  BuiltInLayerExtensionContext,
+  LabelDescriptor,
+  LegendItem,
+  ScaleAxisConfig,
+  ScatterSeries,
+  ScatterSymbolType,
+} from "modern-charts/scatter";
 
 import { useTheme } from "@/components/providers/theme-provider";
+import { createScatterXCrosshair, type ScatterXCrosshairOptions } from "./scatter-x-crosshair";
 
 export type ModernChartBarOption = {
   chart: "bar";
@@ -84,6 +93,7 @@ export type ModernChartRadialBarOption = {
 export type ModernChartScatterSeries = {
   id: string;
   color?: string;
+  symbol?: ScatterSymbolType;
   data: Array<{
     x: number;
     y: number;
@@ -96,6 +106,10 @@ export type ModernChartScatterOption = {
   chart: "scatter";
   data: ModernChartScatterSeries[];
   markers?: Array<Record<string, unknown>>;
+  xScale?: Partial<ScaleAxisConfig>;
+  formatXTick?: (value: number) => string;
+  formatYTick?: (value: number) => string;
+  xCrosshair?: ScatterXCrosshairOptions;
   xTitle?: string;
   yTitle?: string;
   title?: string;
@@ -256,6 +270,34 @@ function estimateHorizontalBarLeftMargin(option: ModernChartBarOption): number {
     }
   }
   return Math.min(136, Math.max(68, Math.ceil(maxChars * 7.4) + 26));
+}
+
+function matchScatterLegendSymbols({
+  data,
+  items,
+}: BuiltInLayerExtensionContext<ScatterSeries[], LegendItem>) {
+  const symbols = new Map(data.map((series) => [series.id, series.symbol]));
+
+  for (const { item, mark } of items) {
+    if (item.kind === "marker") continue;
+
+    const symbol = symbols.get(item.id);
+    const swatch = mark.querySelector<SVGRectElement>("rect.mc-legend-swatch");
+    if (!swatch) continue;
+
+    if (symbol === "circle") {
+      const radius = Math.min(
+        Number(swatch.getAttribute("width")),
+        Number(swatch.getAttribute("height")),
+      ) / 2;
+      swatch.setAttribute("rx", String(radius));
+      swatch.setAttribute("ry", String(radius));
+    } else if (symbol === "diamond") {
+      swatch.style.transformBox = "fill-box";
+      swatch.style.transformOrigin = "center";
+      swatch.style.transform = `rotate(45deg) scale(${Math.SQRT1_2})`;
+    }
+  }
 }
 
 function buildChartConfigs(option: ModernChartOption): Array<Record<string, unknown>> {
@@ -450,19 +492,36 @@ function buildChartConfigs(option: ModernChartOption): Array<Record<string, unkn
           legend: { enabled: false },
         },
       ];
-    case "scatter":
+    case "scatter": {
+      const { formatXTick, formatYTick } = option;
+      const matchLegend = option.data.some(({ symbol }) => symbol === "circle" || symbol === "diamond");
       return [
         {
           data: option.data,
+          layerExtensions: {
+            ...(matchLegend ? { legends: matchScatterLegendSymbols } : {}),
+            ...(option.xCrosshair ? { nodes: createScatterXCrosshair(option.xCrosshair) } : {}),
+          },
           ...(option.markers?.length ? { markers: option.markers } : {}),
           ...(option.xTitle ? { xTitle: option.xTitle } : {}),
           ...(option.yTitle ? { yTitle: option.yTitle } : {}),
           ...(option.title ? { title: option.title } : {}),
-          xScale: { type: "linear", tickCount: 5 },
+          ...(option.xCrosshair ? { tooltip: false } : {}),
+          xScale: { type: "linear", tickCount: 5, ...option.xScale },
           yScale: { type: "linear", tickCount: 5 },
           labels: [
             {
               target: "axis-tick",
+              ...(formatXTick || formatYTick ? {
+                formatter: (text: string, descriptor: LabelDescriptor) => {
+                  const tick = descriptor.datum as { axis?: string; value?: unknown } | undefined;
+                  if (typeof tick?.value !== "number") return text;
+
+                  if (tick.axis === "x") return formatXTick?.(tick.value) ?? text;
+                  if (tick.axis === "y") return formatYTick?.(tick.value) ?? text;
+                  return text;
+                },
+              } : {}),
               overflow: {
                 strategy: "truncate",
                 maxWidth: 96,
@@ -480,6 +539,7 @@ function buildChartConfigs(option: ModernChartOption): Array<Record<string, unkn
           },
         },
       ];
+    }
     case "radar":
       return [
         {
@@ -506,6 +566,22 @@ function buildChartConfigs(option: ModernChartOption): Array<Record<string, unkn
         },
       ];
   }
+}
+
+function findScatterPointDatum(seriesList: ModernChartScatterSeries[], clickData: object) {
+  const { index, seriesId, x, y } = clickData as Record<string, unknown>;
+  if (typeof index !== "number" || !Number.isInteger(index) || index < 0) return undefined;
+
+  // Scatter events use a global index across series and omit the source datum.
+  let indexInSeries = index;
+  for (const series of seriesList) {
+    if (indexInSeries < series.data.length) {
+      const datum = series.data[indexInSeries];
+      return series.id === seriesId && datum?.x === x && datum?.y === y ? datum : undefined;
+    }
+    indexInSeries -= series.data.length;
+  }
+  return undefined;
 }
 
 function ChartLoadingOverlay({ chart }: { chart: ModernChartOption["chart"] }) {
@@ -673,9 +749,18 @@ export function ModernChartSurface({
         return;
       }
 
-      const payload = detail as { type?: string; data?: unknown };
+      const payload = detail as { type?: string; target?: string; data?: unknown };
       if (payload.type !== "click") {
         return;
+      }
+
+      const { data } = payload;
+      if (option.chart === "scatter" && payload.target === "scatterPoint" && data && typeof data === "object") {
+        const datum = findScatterPointDatum(option.data, data);
+        if (datum) {
+          onPointClickRef.current?.({ ...payload, data: { ...data, datum } });
+          return;
+        }
       }
 
       onPointClickRef.current?.(payload);

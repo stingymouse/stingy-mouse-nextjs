@@ -5,7 +5,7 @@ import Link from "next/link";
 import { ArrowRightOutlined } from "@ant-design/icons";
 
 import type {
-  ModernChartOption,
+  ModernChartScatterOption,
   ModernChartScatterSeries,
 } from "@/components/charts/modern-chart-surface";
 import type { EntityRecord } from "@/lib/stingy-mouse-api";
@@ -42,7 +42,7 @@ export function buildPricingScatterOption(params: {
   averageValue: number;
   averageLabel: string;
   averageStroke: string;
-}): ModernChartOption {
+}): ModernChartScatterOption {
   const { series, showAverage, averageValue, averageLabel, averageStroke } = params;
 
   return {

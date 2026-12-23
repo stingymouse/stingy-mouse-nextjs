@@ -3,10 +3,11 @@
 import Link from "next/link";
 import { ExportOutlined } from "@ant-design/icons";
 
-import { NewsAnalyticsSection } from "@/components/page/news/news-analytics-section";
+import { NewsDetailAnalyticsPanel } from "@/components/page/news/news-detail-analytics-panel";
 import { NewsDiscussionPanel } from "@/components/page/news/news-discussion-panel";
 import { NewsDetailTabs } from "@/components/page/news/news-detail-tabs";
 import { computeSavingsPercent } from "@/components/page/news/news-feed-item";
+import { NewsPriceLowBadges } from "@/components/page/news/news-price-low-badges";
 import {
   NewsProgramPriceSummary,
   NewsProgramTagsBanner,
@@ -45,7 +46,7 @@ import {
   resolveEntityId,
   resolveEntityImages,
 } from "@/lib/stingy-mouse-api";
-import { toSafeHttpUrl } from "@/lib/utils";
+import { cn, toSafeHttpUrl } from "@/lib/utils";
 import {
   readBuyingConditions,
   readNestedName,
@@ -55,7 +56,7 @@ import {
 type NewsDetailPageProps = {
   entityId: string;
   entity: EntityRecord | null;
-  analytics: NewsAnalyticsBundle;
+  initialAnalytics?: NewsAnalyticsBundle | null;
   experiences: EntityExperienceBundle | null;
   currentView: "overview" | "discussion" | "analytics";
   isPreview?: boolean;
@@ -88,7 +89,7 @@ function SpecTile({ label, className = "", children }: SpecTileProps) {
 export function NewsDetailPage({
   entityId,
   entity,
-  analytics,
+  initialAnalytics = null,
   experiences,
   currentView,
   isPreview = false,
@@ -133,7 +134,6 @@ export function NewsDetailPage({
   const link = entity ? toSafeHttpUrl(entity.link) : null;
   const { viewCount, commentCount, likeCount, avgRating, reviewCount } =
     readNewsSocialMetrics(entity);
-  const discussionCount = commentCount;
   const updated =
     entity && typeof entity.updated_at === "string"
       ? formatDateLabel(entity.updated_at)
@@ -171,7 +171,7 @@ export function NewsDetailPage({
     entity && typeof entity.User === "object" && entity.User
       ? resolveEntityId(entity.User as EntityRecord, "")
       : "";
-  const activeTab = currentView === "analytics" ? "analytics" : "discussion";
+  const activeTab = currentView === "analytics" ? "analytics" : "description";
   const showInteractivePanels = !isPreview;
   const isPublished = readPublishedState(entity);
   const { matchingPrograms, joinedProgramIds } = useNewsPrograms({
@@ -209,6 +209,26 @@ export function NewsDetailPage({
     { label: "comments", value: commentCount.toLocaleString(), kind: "comments" },
     { label: "views", value: (viewCount ?? 0).toLocaleString(), kind: "views" },
   ];
+  const visitSource = link ? (
+    <a
+      href={link}
+      target="_blank"
+      rel="noreferrer"
+      data-button-link="true"
+      className={cn(
+        "sm-btn-primary inline-flex max-w-full items-center justify-center gap-1.5 rounded-[var(--sm-radius-md)] text-center leading-tight font-bold transition",
+        isPreview
+          ? "w-full px-4 py-3 text-sm shadow-xs"
+          : "mb-2 min-h-11 px-2.5 py-1.5 text-xs shadow-sm hover:shadow-md min-[360px]:text-sm sm:min-w-40 sm:gap-2.5 sm:px-5 sm:text-base",
+      )}
+    >
+      <span className="min-w-0 wrap-anywhere">{messages.page.cta.goToDeal(siteName?.trim())}</span>
+      <ExportOutlined
+        aria-hidden="true"
+        className={cn("shrink-0 text-xs", !isPreview && "hidden min-[360px]:inline-flex sm:text-sm")}
+      />
+    </a>
+  ) : null;
 
   return (
     <section className="relative space-y-6">
@@ -245,9 +265,18 @@ export function NewsDetailPage({
               ) : null}
             </div>
 
-            <p className="mt-1 text-3xl font-extrabold tracking-[-0.04em] text-[var(--sm-text)] sm:text-4xl">
-              {displayedPrice ?? messages.page.noPrice}
-            </p>
+            <div className="relative mt-1 grid grid-cols-[auto_minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_auto]">
+              <p className="col-start-1 row-start-1 text-3xl font-extrabold tracking-[-0.04em] text-[var(--sm-text)] sm:text-4xl lg:col-start-2">
+                {displayedPrice ?? messages.page.noPrice}
+              </p>
+              {numericPrice !== null ? (
+                <NewsPriceLowBadges
+                  tags={entity?.price_low_tags}
+                  labels={messages.page.priceLowTags}
+                  priceOverlay
+                />
+              ) : null}
+            </div>
 
             {entity?.bulk_deal ? (
               <p className="mt-1 text-xs font-semibold text-[var(--sm-link)]">
@@ -282,246 +311,242 @@ export function NewsDetailPage({
         compact
       />
 
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1.15fr)_23rem] xl:items-stretch">
-        <div className="min-w-0">
-          <div className="sm-card flex h-full flex-col gap-6 p-5 sm:p-6">
-            <div className="grid gap-3 md:grid-cols-4">
-              <SpecTile label={messages.page.meta.brand} className="md:col-span-1">
-                {brandName && brandId ? (
-                  <Link
-                    href={`/brand-detail/${brandId}`}
-                    className="inline-block font-semibold text-[var(--sm-link)] transition hover:underline"
-                  >
-                    {brandName}
-                  </Link>
-                ) : (
-                  <span className="font-medium text-[var(--sm-text-muted)]">
-                    {messages.page.meta.unknown}
-                  </span>
-                )}
-              </SpecTile>
-
-              <SpecTile label={messages.page.meta.item} className="md:col-span-3">
-                {itemName && itemId ? (
-                  <Link
-                    href={`/item-detail/${itemId}`}
-                    className="inline-block font-semibold text-[var(--sm-link)] transition hover:underline"
-                  >
-                    {itemName}
-                  </Link>
-                ) : (
-                  <span className="font-medium text-[var(--sm-text-muted)]">
-                    {messages.page.meta.unknown}
-                  </span>
-                )}
-              </SpecTile>
-
-              <SpecTile label={messages.page.meta.soldBy} className="md:col-span-1">
-                {siteName && siteId ? (
-                  <Link
-                    href={`/site-detail/${siteId}`}
-                    className="inline-block font-semibold text-[var(--sm-link)] transition hover:underline"
-                  >
-                    {siteName}
-                  </Link>
-                ) : (
-                  <span className="font-medium text-[var(--sm-text-muted)]">
-                    {messages.page.meta.unknown}
-                  </span>
-                )}
-              </SpecTile>
-
-              <SpecTile label={messages.page.meta.condition} className="md:col-span-1">
-                <div className="mt-1 flex flex-wrap gap-1.5">
-                  <CommodityCondition condition={conditionName} />
-                  {ymmv ? (
-                    <StatusChip
-                      label={messages.conditions.ymmv.label}
-                      emoji="⚠️"
-                      description={messages.conditions.ymmv.description}
-                      className="border-[var(--sm-border)] bg-[var(--sm-surface)] text-[var(--sm-accent-amber)]"
-                    />
-                  ) : null}
-                  {expired ? (
-                    <StatusChip
-                      label={messages.conditions.expired.label}
-                      emoji="⏰"
-                      description={messages.conditions.expired.description}
-                      className="border-[var(--sm-accent-coral)]/35 bg-[var(--sm-surface)] text-[var(--sm-accent-coral)]"
-                    />
-                  ) : null}
-                </div>
-              </SpecTile>
-
-              <SpecTile label={messages.page.meta.lastUpdated} className="md:col-span-2">
-                <p className="text-[var(--sm-text-secondary)]">
-                  {updated ?? messages.page.meta.unknown}
-                  {updatedRelative ? ` (${updatedRelative})` : ""}
-                  {created && updated !== created
-                    ? messages.page.meta.postedSince(created)
-                    : ""}
-                </p>
-              </SpecTile>
-
-              {buyingConditions.length > 0 ? (
-                <SpecTile
-                  label={messages.page.meta.buyingConditions}
-                  className={eventName ? "md:col-span-3" : "md:col-span-4"}
-                >
-                  <OccupationTags
-                    conditions={buyingConditions}
-                    viewerType={viewerType}
-                    names={userTypeNames}
-                    locale={locale}
-                    className="mt-1 flex flex-wrap gap-2"
-                  />
-                </SpecTile>
-              ) : null}
-
-              {eventName ? (
-                <SpecTile
-                  label={messages.page.meta.event}
-                  className={buyingConditions.length > 0 ? "md:col-span-1" : "md:col-span-4"}
-                >
-                  <span className="font-semibold text-[var(--sm-text)]">{eventName}</span>
-                </SpecTile>
-              ) : null}
-            </div>
-
-            {showInteractivePanels ? (
-              <NewsProgramTagsBanner
-                numericPrice={numericPrice}
-                pricing={programPricing}
-              />
-            ) : null}
-
-            <div className="flex-1 rounded-[var(--sm-radius-md)] border border-[var(--sm-border-subtle)] bg-[var(--sm-surface)] p-5">
-              <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--sm-text-muted)]">
-                {messages.page.meta.description}
-              </p>
-              <MarkdownContent
-                content={description}
-                className="mt-3.5 max-w-none text-[var(--sm-text-secondary)]"
-              />
-            </div>
-          </div>
-        </div>
-
-        <div className="min-w-0">
-          <div className="sm-card flex h-full flex-col overflow-hidden">
-            {showInteractivePanels ? (
-              <div className="border-b border-[var(--sm-border-subtle)]">
-                <EntitySocialActions entityId={entityId} entityType="news" />
-              </div>
-            ) : null}
-
-            <div className="border-b border-[var(--sm-border-subtle)]">
-              <EntityImageCarousel
-                images={images}
-                alt={title}
-                fit="contain"
-                priority
-                className="h-full"
-                frameClassName="flex min-h-[19rem] items-center justify-center bg-[var(--sm-surface-subtle)] p-5"
-                imageClassName="max-h-[17rem]"
-                emptyClassName="min-h-[19rem] bg-[var(--sm-surface-subtle)]"
-                emptyLabel={messages.page.noImage}
-              />
-            </div>
-
-            <div className="flex flex-1 flex-col gap-4 p-5">
-              {link ? (
-                <a
-                  href={link}
-                  target="_blank"
-                  rel="noreferrer"
-                  data-button-link="true"
-                  className="sm-btn-primary inline-flex w-full items-center justify-center gap-2 rounded-[var(--sm-radius-md)] px-4 py-3 text-sm font-bold shadow-xs transition"
-                >
-                  <span>{messages.page.cta.goToDeal}</span>
-                  <ExportOutlined aria-hidden="true" className="text-xs" />
-                </a>
-              ) : (
-                <EmptyStateCard className="px-4 py-4">
-                  {messages.page.cta.noOutboundLink}
-                </EmptyStateCard>
-              )}
-
-              <div className="mt-auto rounded-[var(--sm-radius-md)] border border-[var(--sm-border-subtle)] bg-[var(--sm-surface-subtle)] p-4">
-                <div className="space-y-2.5">
-                  <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm leading-6">
-                    <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--sm-text-muted)]">
-                      {messages.page.meta.postedBy}
+      <NewsDetailTabs
+        entityId={entityId}
+        activeTab={activeTab}
+        headerAction={visitSource}
+        analyticsPanel={
+          <NewsDetailAnalyticsPanel
+            key={`${entityId}:${itemId}:${siteId}`}
+            entity={entity}
+            initialAnalytics={initialAnalytics}
+          />
+        }
+        isPreview={isPreview}
+      >
+        <div className="grid gap-6 xl:grid-cols-[minmax(0,1.15fr)_23rem] xl:items-stretch">
+          <div className="min-w-0">
+            <div className={`flex h-full flex-col gap-6${isPreview ? " sm-card p-5 sm:p-6" : ""}`}>
+              <div className="grid gap-3 md:grid-cols-4">
+                <SpecTile label={messages.page.meta.brand} className="md:col-span-1">
+                  {brandName && brandId ? (
+                    <Link
+                      href={`/brand-detail/${brandId}`}
+                      className="inline-block font-semibold text-[var(--sm-link)] transition hover:underline"
+                    >
+                      {brandName}
+                    </Link>
+                  ) : (
+                    <span className="font-medium text-[var(--sm-text-muted)]">
+                      {messages.page.meta.unknown}
                     </span>
-                    {authorName ? (
-                      authorId ? (
-                        <Link
-                          href={`/user/${authorId}`}
-                          className="font-semibold text-[var(--sm-link)] transition hover:underline"
-                        >
-                          {authorName}
-                        </Link>
-                      ) : (
-                        <span className="font-semibold text-[var(--sm-text)]">
-                          {authorName}
-                        </span>
-                      )
-                    ) : (
-                      <span className="font-semibold text-[var(--sm-text-muted)]">
-                        {messages.page.meta.unknown}
-                      </span>
-                    )}
-                  </div>
+                  )}
+                </SpecTile>
 
-                  <div className="flex flex-wrap items-center justify-between gap-2.5">
-                    <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--sm-text-muted)]">
-                      {created ? <span>{messages.page.meta.postedOn(created)}</span> : null}
-                      {expired ? (
-                        <StatusChip
-                          label={messages.conditions.expired.label}
-                          emoji="⏰"
-                          description={messages.conditions.expired.description}
-                          className="border-[var(--sm-accent-coral)]/35 bg-[var(--sm-surface)] text-[var(--sm-accent-coral)]"
-                        />
-                      ) : null}
-                    </div>
+                <SpecTile label={messages.page.meta.item} className="md:col-span-3">
+                  {itemName && itemId ? (
+                    <Link
+                      href={`/item-detail/${itemId}`}
+                      className="inline-block font-semibold text-[var(--sm-link)] transition hover:underline"
+                    >
+                      {itemName}
+                    </Link>
+                  ) : (
+                    <span className="font-medium text-[var(--sm-text-muted)]">
+                      {messages.page.meta.unknown}
+                    </span>
+                  )}
+                </SpecTile>
 
-                    {showInteractivePanels ? (
-                      <EntityManagementPanel
-                        kind="news"
-                        entityId={entityId}
-                        entityTitle={title}
-                        entity={entity}
-                        variant="inline"
-                        editorMode="modal"
-                        actionSize="small"
-                        requestActionLabel={messages.page.reportIssue}
-                        showExpiredToggle
+                <SpecTile label={messages.page.meta.soldBy} className="md:col-span-1">
+                  {siteName && siteId ? (
+                    <Link
+                      href={`/site-detail/${siteId}`}
+                      className="inline-block font-semibold text-[var(--sm-link)] transition hover:underline"
+                    >
+                      {siteName}
+                    </Link>
+                  ) : (
+                    <span className="font-medium text-[var(--sm-text-muted)]">
+                      {messages.page.meta.unknown}
+                    </span>
+                  )}
+                </SpecTile>
+
+                <SpecTile label={messages.page.meta.condition} className="md:col-span-1">
+                  <div className="mt-1 flex flex-wrap gap-1.5">
+                    <CommodityCondition condition={conditionName} />
+                    {ymmv ? (
+                      <StatusChip
+                        label={messages.conditions.ymmv.label}
+                        emoji="⚠️"
+                        description={messages.conditions.ymmv.description}
+                        className="border-[var(--sm-border)] bg-[var(--sm-surface)] text-[var(--sm-accent-amber)]"
+                      />
+                    ) : null}
+                    {expired ? (
+                      <StatusChip
+                        label={messages.conditions.expired.label}
+                        emoji="⏰"
+                        description={messages.conditions.expired.description}
+                        className="border-[var(--sm-accent-coral)]/35 bg-[var(--sm-surface)] text-[var(--sm-accent-coral)]"
                       />
                     ) : null}
                   </div>
+                </SpecTile>
+
+                <SpecTile label={messages.page.meta.lastUpdated} className="md:col-span-2">
+                  <p className="text-[var(--sm-text-secondary)]">
+                    {updated ?? messages.page.meta.unknown}
+                    {updatedRelative ? ` (${updatedRelative})` : ""}
+                    {created && updated !== created
+                      ? messages.page.meta.postedSince(created)
+                      : ""}
+                  </p>
+                </SpecTile>
+
+                {buyingConditions.length > 0 ? (
+                  <SpecTile
+                    label={messages.page.meta.buyingConditions}
+                    className={eventName ? "md:col-span-3" : "md:col-span-4"}
+                  >
+                    <OccupationTags
+                      conditions={buyingConditions}
+                      viewerType={viewerType}
+                      names={userTypeNames}
+                      locale={locale}
+                      className="mt-1 flex flex-wrap gap-2"
+                    />
+                  </SpecTile>
+                ) : null}
+
+                {eventName ? (
+                  <SpecTile
+                    label={messages.page.meta.event}
+                    className={buyingConditions.length > 0 ? "md:col-span-1" : "md:col-span-4"}
+                  >
+                    <span className="font-semibold text-[var(--sm-text)]">{eventName}</span>
+                  </SpecTile>
+                ) : null}
+              </div>
+
+              {showInteractivePanels ? (
+                <NewsProgramTagsBanner
+                  numericPrice={numericPrice}
+                  pricing={programPricing}
+                />
+              ) : null}
+
+              <div className="flex-1 rounded-[var(--sm-radius-md)] border border-[var(--sm-border-subtle)] bg-[var(--sm-surface)] p-5">
+                <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--sm-text-muted)]">
+                  {messages.page.meta.description}
+                </p>
+                <MarkdownContent
+                  content={description}
+                  className="mt-3.5 max-w-none text-[var(--sm-text-secondary)]"
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="min-w-0">
+            <div className="sm-card flex h-full flex-col overflow-hidden">
+              {showInteractivePanels ? (
+                <div className="border-b border-[var(--sm-border-subtle)]">
+                  <EntitySocialActions entityId={entityId} entityType="news" />
+                </div>
+              ) : null}
+
+              <div className="border-b border-[var(--sm-border-subtle)]">
+                <EntityImageCarousel
+                  images={images}
+                  alt={title}
+                  fit="contain"
+                  priority
+                  className="h-full"
+                  frameClassName="flex min-h-[19rem] items-center justify-center bg-[var(--sm-surface-subtle)] p-5"
+                  imageClassName="max-h-[17rem]"
+                  emptyClassName="min-h-[19rem] bg-[var(--sm-surface-subtle)]"
+                  emptyLabel={messages.page.noImage}
+                />
+              </div>
+
+              <div className="flex flex-1 flex-col gap-4 p-5">
+                {isPreview ? visitSource : null}
+                {!link ? (
+                  <EmptyStateCard className="px-4 py-4">
+                    {messages.page.cta.noOutboundLink}
+                  </EmptyStateCard>
+                ) : null}
+
+                <div className="mt-auto rounded-[var(--sm-radius-md)] border border-[var(--sm-border-subtle)] bg-[var(--sm-surface-subtle)] p-4">
+                  <div className="space-y-2.5">
+                    <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm leading-6">
+                      <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--sm-text-muted)]">
+                        {messages.page.meta.postedBy}
+                      </span>
+                      {authorName ? (
+                        authorId ? (
+                          <Link
+                            href={`/user/${authorId}`}
+                            className="font-semibold text-[var(--sm-link)] transition hover:underline"
+                          >
+                            {authorName}
+                          </Link>
+                        ) : (
+                          <span className="font-semibold text-[var(--sm-text)]">
+                            {authorName}
+                          </span>
+                        )
+                      ) : (
+                        <span className="font-semibold text-[var(--sm-text-muted)]">
+                          {messages.page.meta.unknown}
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-2.5">
+                      <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--sm-text-muted)]">
+                        {created ? <span>{messages.page.meta.postedOn(created)}</span> : null}
+                        {expired ? (
+                          <StatusChip
+                            label={messages.conditions.expired.label}
+                            emoji="⏰"
+                            description={messages.conditions.expired.description}
+                            className="border-[var(--sm-accent-coral)]/35 bg-[var(--sm-surface)] text-[var(--sm-accent-coral)]"
+                          />
+                        ) : null}
+                      </div>
+
+                      {showInteractivePanels ? (
+                        <EntityManagementPanel
+                          kind="news"
+                          entityId={entityId}
+                          entityTitle={title}
+                          entity={entity}
+                          variant="inline"
+                          editorMode="modal"
+                          actionSize="small"
+                          requestActionLabel={messages.page.reportIssue}
+                          showExpiredToggle
+                        />
+                      ) : null}
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
           </div>
         </div>
-      </div>
+      </NewsDetailTabs>
 
       {showInteractivePanels ? (
         <div className="sm-card p-5 sm:p-6">
-          <NewsDetailTabs
+          <NewsDiscussionPanel
             entityId={entityId}
-            activeTab={activeTab}
-            initialDiscussionCount={discussionCount}
+            initialExperiences={experiences}
+            initialDiscussionCount={commentCount}
           />
-
-          <div className="mt-6">
-            {activeTab === "discussion" ? (
-              <NewsDiscussionPanel entityId={entityId} initialExperiences={experiences} />
-            ) : (
-              <NewsAnalyticsSection entity={entity} analytics={analytics} />
-            )}
-          </div>
         </div>
       ) : null}
     </section>

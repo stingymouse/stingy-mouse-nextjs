@@ -76,6 +76,7 @@ vi.mock("@/lib/stingy-mouse-api", async (importOriginal) => {
       pkey: "news-1",
       title: "Sample Deal Title",
       description: "Great discount on a sample item.",
+      link: "https://example.com/sample-deal",
       price: 49.99,
       formal_price: 99.99,
       published: true,
@@ -90,7 +91,6 @@ vi.mock("@/lib/stingy-mouse-api", async (importOriginal) => {
       itemStats: null,
       siteStats: null,
       pricingRecords: [],
-      recentSiteNews: [],
     })),
     getItemAnalyticsBundle: vi.fn(async () => ({
       itemStats: null,
@@ -140,6 +140,7 @@ vi.mock("@/lib/stingy-mouse-api", async (importOriginal) => {
 import AntdProvider from "@/components/providers/antd-provider";
 import { LocaleProvider } from "@/components/providers/locale-provider";
 import { ThemeProvider } from "@/components/providers/theme-provider";
+import { getNewsDetail } from "@/lib/stingy-mouse-api";
 import BrandDetailPage, {
   generateMetadata as generateBrandMetadata,
 } from "@/app/(app-shell)/brand-detail/[bid]/[[...rest]]/page";
@@ -174,9 +175,43 @@ function renderWithShell(ui: React.ReactElement) {
 }
 
 describe("Entity & user detail pages", () => {
-  it("renders /news-detail/[nid]", async () => {
+  it.each([
+    { siteName: "   ", linkLabel: "See the deal" },
+    { siteName: " Sample Store ", linkLabel: "See the detail at Sample Store" },
+  ])("renders the news detail source link as $linkLabel", async ({ siteName, linkLabel }) => {
+    vi.mocked(getNewsDetail).mockResolvedValueOnce({
+      pkey: "news-1",
+      title: "Sample Deal Title",
+      link: "https://example.com/sample-deal",
+      published: true,
+      Site: { pkey: "site-1", name: siteName },
+    });
     renderWithShell(await NewsDetailRoute({ params: Promise.resolve({ nid: "news-1" }) }));
     expect(screen.getByText("Sample Deal Title")).toBeInTheDocument();
+    const sourceLink = screen.getByRole("link", { name: linkLabel });
+    expect(screen.getByRole("tablist").parentElement).toContainElement(sourceLink);
+    expect(sourceLink).toHaveAttribute("href", "https://example.com/sample-deal");
+    expect(screen.queryByText("90-day low")).not.toBeInTheDocument();
+    expect(screen.queryByText("All-time low")).not.toBeInTheDocument();
+  });
+
+  it.each([
+    { tags: ["90_day_low", "unknown_tag"], labels: ["90-day low"] },
+    { tags: ["all_time_low"], labels: ["All-time low"] },
+    { tags: ["90_day_low", "all_time_low"], labels: ["All-time low", "90-day low"] },
+  ])("shows $labels next to the news price", async ({ tags, labels }) => {
+    vi.mocked(getNewsDetail).mockResolvedValueOnce({
+      pkey: "news-1",
+      title: "Sample Deal Title",
+      price: 49.99,
+      published: true,
+      price_low_tags: tags,
+    });
+
+    renderWithShell(await NewsDetailRoute({ params: Promise.resolve({ nid: "news-1" }) }));
+
+    const priceRow = screen.getByText("$49.99").parentElement;
+    expect(Array.from(priceRow?.querySelectorAll("li") ?? [], (tag) => tag.textContent)).toEqual(labels);
   });
 
   it("renders /item-detail/[iid]", async () => {

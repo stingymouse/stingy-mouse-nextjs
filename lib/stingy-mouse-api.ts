@@ -61,7 +61,6 @@ export type NewsAnalyticsBundle = {
   itemStats: StatsRecord | null;
   siteStats: StatsRecord | null;
   pricingRecords: EntityRecord[];
-  recentSiteNews: EntityRecord[];
 };
 
 export type ItemAnalyticsBundle = {
@@ -1236,18 +1235,16 @@ export async function getNewsAnalyticsBundle(
   const itemId = item ? resolveEntityId(item, "") : "";
   const siteId = site ? resolveEntityId(site, "") : "";
 
-  const [itemStats, siteStats, pricingRecords, recentSiteNews] = await Promise.all([
+  const [itemStats, siteStats, pricingRecords] = await Promise.all([
     itemId ? getItemRatingStats(itemId) : Promise.resolve(null),
     siteId ? getSiteRatingStats(siteId) : Promise.resolve(null),
     itemId ? getItemAnalytics(itemId) : Promise.resolve([]),
-    siteId ? getSiteRecentNews(siteId) : Promise.resolve([]),
   ]);
 
   return {
     itemStats,
     siteStats,
     pricingRecords,
-    recentSiteNews,
   };
 }
 

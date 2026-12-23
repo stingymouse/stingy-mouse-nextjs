@@ -1,5 +1,6 @@
 import regression from "regression";
 
+import { readNumber } from "@/components/page/shared/entity-detail-format";
 import { newsDetailEn } from "@/i18n/en/news-detail";
 import type { getNewsDetailMessages } from "@/i18n/get-news-detail-messages";
 import { EntityRecord, NewsAnalyticsBundle, resolveEntityTitle } from "@/lib/stingy-mouse-api";
@@ -14,12 +15,6 @@ export type PricingHistoryEntry = {
   date: string;
   siteLabel: string;
   value: number;
-};
-
-export type RecentNewsPoint = {
-  label: string;
-  value: number;
-  entity: EntityRecord;
 };
 
 export function getNestedEntity(entity: EntityRecord | null, key: string) {
@@ -54,58 +49,6 @@ export function readAverageRating(stats: Record<string, unknown> | null) {
   return average && typeof average.rating === "number"
     ? average.rating / 2
     : null;
-}
-
-export function readRatingCount(stats: Record<string, unknown> | null) {
-  const root =
-    stats && typeof stats.site_avg_rating === "object" && stats.site_avg_rating
-      ? (stats.site_avg_rating as Record<string, unknown>)
-      : stats;
-
-  if (!root) {
-    return 0;
-  }
-
-  const count = root._count;
-  return typeof count === "number" && Number.isFinite(count) ? count : 0;
-}
-
-export function readTopExperiences(stats: Record<string, unknown> | null, key?: string) {
-  const source = key ? stats?.[key] : stats?.exp;
-  return Array.isArray(source)
-    ? source.filter(
-        (entry): entry is EntityRecord =>
-          typeof entry === "object" && entry !== null,
-      )
-    : [];
-}
-
-export function getRatingIconPath(value: number) {
-  if (value === 0) return "/assets/theme-mouse/score/a1.svg";
-  if (value <= 0.8) return "/assets/theme-mouse/score/b1.svg";
-  if (value <= 1.2) return "/assets/theme-mouse/score/c1.svg";
-  if (value <= 1.8) return "/assets/theme-mouse/score/b2.svg";
-  if (value <= 2.2) return "/assets/theme-mouse/score/c2.svg";
-  if (value <= 2.8) return "/assets/theme-mouse/score/b3.svg";
-  if (value <= 3.2) return "/assets/theme-mouse/score/c3.svg";
-  if (value <= 3.8) return "/assets/theme-mouse/score/b4.svg";
-  if (value <= 4.2) return "/assets/theme-mouse/score/c4.svg";
-  if (value <= 4.8) return "/assets/theme-mouse/score/b5.svg";
-  return "/assets/theme-mouse/score/c5.svg";
-}
-
-export function readNumberValue(entity: EntityRecord, key: string) {
-  const value = entity[key];
-  if (typeof value === "number") {
-    return value;
-  }
-
-  if (typeof value === "string") {
-    const parsed = Number(value);
-    return Number.isFinite(parsed) ? parsed : 0;
-  }
-
-  return 0;
 }
 
 export function readDateValue(entity: EntityRecord, ...keys: string[]) {
@@ -175,28 +118,14 @@ export function formatCurrency(value: number) {
   return formatted;
 }
 
-export function buildRecentNewsPoints(records: EntityRecord[], unknownDateLabel: string = newsDetailEn.analytics.unknownDate) {
+export function buildPricingHistoryEntries(records: EntityRecord[]) {
   return records
     .map((record) => {
-      const date = readDateValue(record, "updated_at", "created_at");
-      const ratingValue =
-        record.rating && typeof record.rating === "object"
-          ? readAverageRating(record.rating as Record<string, unknown>)
-          : null;
-      return {
-        label: date ?? unknownDateLabel,
-        value: Number((ratingValue ?? 0).toFixed(2)),
-        entity: record,
-      } satisfies RecentNewsPoint;
-    })
-    .filter((entry) => entry.label !== unknownDateLabel);
-}
-
-export function buildPricingHistoryEntries(records: EntityRecord[]) {
-  return [...records]
-    .map((record) => {
       const date = normalizeChartDateValue(readDateValue(record, "start_time", "created_at"));
-      if (!date) {
+      const price = readNumber(
+        typeof record.price === "string" ? record.price.trim() || null : record.price,
+      );
+      if (!date || price === null || !Number.isFinite(price) || price < 0 || record.archived === true) {
         return null;
       }
 
@@ -204,10 +133,7 @@ export function buildPricingHistoryEntries(records: EntityRecord[]) {
         record,
         date,
         siteLabel: readSiteLabel(record),
-        value:
-          readNumberValue(record, "price") +
-          readNumberValue(record, "shipping") -
-          readNumberValue(record, "incentive_amount"),
+        value: price + (readNumber(record.shipping) ?? 0) - (readNumber(record.incentive_amount) ?? 0),
       } satisfies PricingHistoryEntry;
     })
     .filter((entry): entry is PricingHistoryEntry => Boolean(entry))
