@@ -1,11 +1,13 @@
 import React from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import type { LabelDescriptor, LegendItem, ScatterSeries } from "modern-charts/scatter";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("modern-charts/bar", () => ({}));
 vi.mock("modern-charts/line", () => ({}));
 vi.mock("modern-charts/pie", () => ({}));
 vi.mock("modern-charts/gauge", () => ({}));
+vi.mock("modern-charts/radial-bar", () => ({}));
 vi.mock("modern-charts/scatter", () => ({}));
 vi.mock("modern-charts/radar", () => ({}));
 
@@ -206,6 +208,129 @@ describe("ModernChartSurface", () => {
     });
   });
 
+  it("plots Signal Read on a clockwise 270-degree scale from zero to five", async () => {
+    const data = [
+      { id: "Item rating", data: [{ x: "Item rating", y: 4.5 }] },
+      { id: "Site rating", data: [{ x: "Site rating", y: 0 }] },
+    ];
+    render(
+      <ModernChartSurface
+        option={{ chart: "radial-bar", minValue: 0, maxValue: 5, startAngle: 0, endAngle: 270, data }}
+      />,
+    );
+
+    await waitFor(() => {
+      expect(document.getElementsByTagName("mc-radial-bar-chart")).toHaveLength(1);
+    });
+
+    const [config] = readChartConfigs("mc-radial-bar-chart") as [{
+      labels: [{ target: string; formatter: (text: string, descriptor: LabelDescriptor) => string }];
+    }];
+    expect(config).toMatchObject({
+      data: [
+        { id: "Item rating", data: [{ x: "Item rating", y: 4.5 }] },
+        { id: "Site rating", data: [{ x: "Site rating", y: Number.EPSILON }] },
+      ],
+      maxValue: 5,
+      startAngle: 0,
+      endAngle: 270,
+      enableTracks: true,
+      isInteractive: false,
+      tooltip: false,
+      legend: { enabled: false },
+    });
+
+    const [axisLabel] = config.labels;
+    const formatTick = (datum?: unknown) => axisLabel.formatter("rating", {
+      type: "axis-tick",
+      text: "rating",
+      x: 0,
+      y: 0,
+      datum,
+    });
+    expect(axisLabel.target).toBe("axis-tick");
+    expect([0, 1, 2, 3, 4, 5].map((value) => formatTick({ value }))).toEqual(["0", "1", "2", "3", "4", "5"]);
+    expect(formatTick()).toBe("rating");
+  });
+
+  it("formats pricing axes and matches legend swatches to the scatter symbols", async () => {
+    const timestamp = Date.UTC(2026, 0, 15);
+    const formatX = (value: number) => new Date(value).toISOString().slice(0, 10);
+    const formatY = (value: number) => `$${value}`;
+
+    render(
+      <ModernChartSurface
+        option={{
+          chart: "scatter",
+          data: [
+            { id: "Other", data: [{ x: timestamp, y: 300 }] },
+            { id: "Price prediction", symbol: "diamond", data: [{ x: timestamp, y: 350 }] },
+            { id: "Store", symbol: "circle", data: [{ x: timestamp, y: 310 }] },
+          ],
+          xScale: { min: timestamp, nice: false },
+          formatXTick: formatX,
+          formatYTick: formatY,
+          xCrosshair: { formatX, formatY },
+        }}
+      />,
+    );
+
+    await waitFor(() => {
+      expect(document.getElementsByTagName("mc-scatter-chart")).toHaveLength(1);
+    });
+
+    const [config] = readChartConfigs("mc-scatter-chart") as [{
+      data: ScatterSeries[];
+      labels: [{ formatter: (text: string, descriptor: LabelDescriptor) => string }];
+      layerExtensions: {
+        legends: (context: { data: ScatterSeries[]; items: { item: LegendItem; mark: SVGElement }[] }) => void;
+        nodes: unknown;
+      };
+    }];
+    expect(config).toMatchObject({ xScale: { min: timestamp, nice: false }, tooltip: false });
+    expect(config.layerExtensions.nodes).toBeTypeOf("function");
+
+    const formatTick = (datum: unknown) => config.labels[0].formatter("Original label", {
+      type: "axis-tick",
+      text: "Original label",
+      x: 0,
+      y: 0,
+      datum,
+    });
+    expect(formatTick({ axis: "x", value: timestamp })).toBe("2026-01-15");
+    expect(formatTick({ axis: "y", value: 300 })).toBe("$300");
+    expect(formatTick({ axis: "x", value: "unknown" })).toBe("Original label");
+    expect(formatTick({ value: 300 })).toBe("Original label");
+
+    const createLegendItem = (id: string, kind: LegendItem["kind"] = "series") => {
+      const namespace = "http://www.w3.org/2000/svg";
+      const mark = document.createElementNS(namespace, "g");
+      const swatch = document.createElementNS(namespace, "rect");
+      swatch.classList.add("mc-legend-swatch");
+      swatch.setAttribute("width", "12");
+      swatch.setAttribute("height", "8");
+      mark.append(swatch);
+      return { item: { id, label: id, kind, color: "#0284c7" }, mark, swatch };
+    };
+    const store = createLegendItem("Store");
+    const prediction = createLegendItem("Price prediction");
+    const marker = createLegendItem("Store", "marker");
+    const other = createLegendItem("Other");
+    const missingSwatch = createLegendItem("Store");
+    missingSwatch.swatch.remove();
+    config.layerExtensions.legends({
+      data: config.data,
+      items: [store, prediction, marker, other, missingSwatch],
+    });
+
+    expect(store.swatch).toHaveAttribute("rx", "4");
+    expect(store.swatch).toHaveAttribute("ry", "4");
+    expect(prediction.swatch.style.transform).toMatch(/^rotate\(45deg\)/);
+    expect(marker.swatch).not.toHaveAttribute("rx");
+    expect(other.swatch).not.toHaveAttribute("rx");
+    expect(other.swatch.style.transform).toBe("");
+  });
+
   it("mounts line and radar web components with axis-scoped overflow, hidden points, and markers", async () => {
     const { unmount: unmountLine } = render(
       <ModernChartSurface
@@ -325,6 +450,59 @@ describe("ModernChartSurface", () => {
 
     unmount();
     expect(document.getElementsByTagName("mc-pie-chart")).toHaveLength(0);
+  });
+
+  it("restores the exact scatter datum on point clicks", async () => {
+    const onPointClick = vi.fn();
+    const first = { x: 1, y: 250, entity: { pkey: "first-news" } };
+    const second = { x: 1, y: 250, entity: { pkey: "second-news" } };
+    const prediction = { x: 1, y: 245 };
+    const { container } = render(
+      <ModernChartSurface
+        option={{
+          chart: "scatter",
+          data: [
+            { id: "Other store", data: [{ x: 0, y: 280 }] },
+            { id: "Store", data: [first, second] },
+            { id: "Price Prediction", data: [prediction] },
+          ],
+        }}
+        onPointClick={onPointClick}
+      />,
+    );
+
+    await waitFor(() => expect(container.querySelector("mc-scatter-chart")).toBeInTheDocument());
+    const chart = container.querySelector("mc-scatter-chart");
+    const click = (data: Record<string, unknown>) => {
+      const detail = { type: "click", target: "scatterPoint", data };
+      chart?.dispatchEvent(new CustomEvent("mc-click", { bubbles: true, detail }));
+      return detail;
+    };
+
+    const recordedClick = click({ seriesId: "Store", index: 2, x: 1, y: 250 });
+    expect(onPointClick).toHaveBeenLastCalledWith({
+      ...recordedClick,
+      data: { ...recordedClick.data, datum: second },
+    });
+
+    const predictionClick = click({ seriesId: "Price Prediction", index: 3, x: 1, y: 245 });
+    expect(onPointClick).toHaveBeenLastCalledWith({
+      ...predictionClick,
+      data: { ...predictionClick.data, datum: prediction },
+    });
+
+    for (const invalidPoint of [
+      { seriesId: "Other store", index: 2, x: 1, y: 250 },
+      { seriesId: "Store", index: 2, x: 2, y: 250 },
+      { seriesId: "Store", index: 2, x: 1, y: 260 },
+      { seriesId: "Store", index: "2", x: 1, y: 250 },
+      { seriesId: "Store", index: 1.5, x: 1, y: 250 },
+      { seriesId: "Store", index: -1, x: 1, y: 250 },
+      { seriesId: "Store", index: 4, x: 1, y: 250 },
+    ]) {
+      const invalidClick = click(invalidPoint);
+      expect(onPointClick).toHaveBeenLastCalledWith(invalidClick);
+    }
   });
 
   it("passes the dark theme mode from the app theme into chart configs", async () => {

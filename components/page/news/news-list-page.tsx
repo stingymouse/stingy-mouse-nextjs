@@ -5,6 +5,7 @@ import {
   mapNewsRecordToFeedProps,
 } from "@/components/page/news/news-feed-item";
 import { NewsListControls } from "@/components/page/news/news-list-controls";
+import { NewsPriceLowBadges } from "@/components/page/news/news-price-low-badges";
 import { EmptyStateCard } from "@/components/page/shared/empty-state-card";
 import { OccupationTags, useUserTypeNames } from "@/components/page/shared/occupation-tags";
 import { PageIntro } from "@/components/page/shared/page-intro";
@@ -164,7 +165,16 @@ export function NewsListPage({
               });
 
               return (
-                <NewsFeedItem key={feedProps.id} {...feedProps}>
+                <NewsFeedItem
+                  key={feedProps.id}
+                  {...feedProps}
+                  priceLowBadges={
+                    <NewsPriceLowBadges
+                      tags={item.price_low_tags}
+                      labels={newsDetailMessages.page.priceLowTags}
+                    />
+                  }
+                >
                   <OccupationTags
                     conditions={item.buying_condition}
                     viewerType={viewerType}

@@ -44,8 +44,14 @@ export const newsDetailEn = {
       discussion: "Discussion",
       analytics: "Analytics",
     },
+    priceLowTags: {
+      ninetyDayLow: "90-day low",
+      allTimeLow: "All-time low",
+    },
     cta: {
-      goToDeal: "Visit Source",
+      goToDeal(siteName?: string) {
+        return siteName ? `See the detail at ${siteName}` : "See the deal";
+      },
       noOutboundLink: "No outbound merchant link is attached to this post.",
     },
   },
@@ -105,34 +111,31 @@ export const newsDetailEn = {
     },
   },
   analytics: {
-    eyebrow: "Analytics",
-    title: "Deal performance and related activity.",
     itemFallback: "Item",
     siteFallback: "Site",
     comparisonTitle: "Item vs Site Rating Comparison",
     comparisonDescription: "Compare objective item and site ratings side by side for this deal.",
     comparisonEmpty: "Rating comparison is not available for this record yet.",
-    recentTitle: "Recent Site News Updates",
-    recentDescription: "Click a bar to jump straight into the related news detail page.",
-    recentEmpty: "Recent site news has not been returned by the backend yet.",
     pricingTitle: "Item Pricing",
     pricingDescription:
-      "Historical deal pricing with the legacy average line and trend prediction toggles.",
+      "Circles mark recorded deal prices. Diamonds show the fitted trend when price prediction is on.",
     pricingEmpty: "Pricing analytics are not available for this item yet.",
     showAveragePricing: "Show average pricing",
     showPricePrediction: "Show price prediction",
     averageLabel: "Average",
-    unknownDate: "Unknown",
-    averageRatingLabel: "Avg. Rating",
-    topExperiencesLabel: "Top 5 Experiences",
-    noExperiencesLabel: "No top experiences yet.",
+    lowestRecordedLabel: "Lowest recorded",
+    latestPriceLabel: "Latest price",
+    priceRecordDetail(store: string, date: string) {
+      return `${store} · ${date}`;
+    },
+    itemRatingLabel: "Item rating",
+    siteRatingLabel: "Site rating",
     priceHistoryEyebrow: "Price History",
+    priceHistoryThroughToday(date: string) {
+      return `Through today (${date})`;
+    },
     trackPricingTitle: "Track Pricing",
     signalReadEyebrow: "Signal Read",
-    sellerActivityEyebrow: "Seller Activity",
-    followNewsTitle(site: string) {
-      return `Follow ${site} News Updates`;
-    },
     guidance: {
       noHistory: {
         title: "Not enough rating history yet",
