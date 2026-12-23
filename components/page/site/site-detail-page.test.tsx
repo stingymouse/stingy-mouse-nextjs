@@ -1,5 +1,5 @@
 import React from "react";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@/components/page/site/site-analytics-section", () => ({
@@ -15,7 +15,9 @@ vi.mock("@/components/page/site/site-discussion-panel", () => ({
 }));
 
 vi.mock("@/components/page/site/site-detail-tabs", () => ({
-  SiteDetailTabs: () => <div>site-detail-tabs</div>,
+  SiteDetailTabs: ({ children }: { children: React.ReactNode }) => (
+    <div data-testid="site-detail-tabs">{children}</div>
+  ),
 }));
 
 vi.mock("@/components/page/site/site-news-panel", () => ({
@@ -85,9 +87,9 @@ describe("SiteDetailPage", () => {
       />,
     );
 
-    expect(screen.getByText("site-detail-tabs")).toBeInTheDocument();
     expect(screen.getByText("entity-social-actions")).toBeInTheDocument();
-    expect(screen.getByText("site-analytics-section")).toBeInTheDocument();
+    const body = within(screen.getByTestId("site-detail-tabs"));
+    expect(body.getByText("site-analytics-section")).toBeInTheDocument();
     expect(screen.getByText("entity-recent-articles-card")).toBeInTheDocument();
     expect(screen.getByText("entity-google-trend-card")).toBeInTheDocument();
     expect(screen.queryByText("site-category-section")).not.toBeInTheDocument();
@@ -132,7 +134,7 @@ describe("SiteDetailPage", () => {
 
     expect(screen.getByText("This site is unpublished")).toBeInTheDocument();
     expect(screen.getByText("site-category-section")).toBeInTheDocument();
-    expect(screen.queryByText("site-detail-tabs")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("site-detail-tabs")).not.toBeInTheDocument();
     expect(screen.queryByText("entity-social-actions")).not.toBeInTheDocument();
     expect(screen.queryByText("entity-management-panel")).not.toBeInTheDocument();
   });

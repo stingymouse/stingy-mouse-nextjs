@@ -87,6 +87,41 @@ export function SiteDetailPage({
   const showInteractivePanels = !isPreview;
   const isPublished = readPublishedState(entity);
   const hostname = href ? new URL(href).hostname.replace(/^www\./i, "") : null;
+  const bodyByView = {
+    categories: (
+      <SiteCategorySection
+        entityId={entityId}
+        categories={categories}
+        selectedCategory={selectedCategory}
+        selectedItems={selectedCategoryItems}
+      />
+    ),
+    analytics: (
+      <div className="space-y-6">
+        <SiteAnalyticsSection
+          title={title}
+          stats={stats}
+          countData={countData}
+          ratingRecords={ratingRecords}
+          scoreGroup={scoreGroup}
+          analyticsExperiences={analyticsExperiences}
+        />
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+          <EntityRecentArticlesCard
+            articles={recentArticles}
+            emptyMessage="No recent articles are available for this site yet."
+          />
+          <EntityGoogleTrendCard
+            option={trendOption}
+            emptyMessage="Trend data is not available yet for this site."
+          />
+        </div>
+      </div>
+    ),
+    news: <SiteNewsPanel entityId={entityId} newsList={newsList} currentNewsPage={currentNewsPage} />,
+    discussion: <SiteDiscussionPanel entityId={entityId} initialExperiences={experiences} />,
+  };
+  const body = bodyByView[currentView];
 
   return (
     <section className="relative space-y-6 pt-4 sm:pt-6">
@@ -192,44 +227,10 @@ export function SiteDetailPage({
             entityId={entityId}
             activeTab={activeTab}
             initialDiscussionCount={discussionCount}
-          />
-        ) : null}
-
-        <div className={showInteractivePanels ? "mt-5" : undefined}>
-          {currentView === "news" ? (
-            <SiteNewsPanel entityId={entityId} newsList={newsList} currentNewsPage={currentNewsPage} />
-          ) : currentView === "categories" ? (
-            <SiteCategorySection
-              entityId={entityId}
-              categories={categories}
-              selectedCategory={selectedCategory}
-              selectedItems={selectedCategoryItems}
-            />
-          ) : currentView === "discussion" ? (
-            <SiteDiscussionPanel entityId={entityId} initialExperiences={experiences} />
-          ) : (
-            <div className="space-y-6">
-              <SiteAnalyticsSection
-                title={title}
-                stats={stats}
-                countData={countData}
-                ratingRecords={ratingRecords}
-                scoreGroup={scoreGroup}
-                analyticsExperiences={analyticsExperiences}
-              />
-              <div className="grid gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
-                <EntityRecentArticlesCard
-                  articles={recentArticles}
-                  emptyMessage="No recent articles are available for this site yet."
-                />
-                <EntityGoogleTrendCard
-                  option={trendOption}
-                  emptyMessage="Trend data is not available yet for this site."
-                />
-              </div>
-            </div>
-          )}
-        </div>
+          >
+            {body}
+          </SiteDetailTabs>
+        ) : body}
       </div>
     </section>
   );

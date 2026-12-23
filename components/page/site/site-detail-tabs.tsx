@@ -1,7 +1,8 @@
 "use client";
 
-import Link from "next/link";
-import React from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useState, type ReactNode } from "react";
+import { Tabs } from "antd";
 
 import { startGlobalLoading } from "@/lib/global-loading-events";
 import type { SiteDetailView } from "./site-detail-page.helpers";
@@ -10,6 +11,7 @@ type SiteDetailTabsProps = {
   entityId: string;
   activeTab: SiteDetailView;
   initialDiscussionCount: number;
+  children: ReactNode;
 };
 
 type DiscussionCountEventDetail = {
@@ -28,15 +30,17 @@ export function SiteDetailTabs({
   entityId,
   activeTab,
   initialDiscussionCount,
+  children,
 }: SiteDetailTabsProps) {
-  const [liveCount, setLiveCount] = React.useState<{
+  const router = useRouter();
+  const [liveCount, setLiveCount] = useState<{
     entityId: string;
     count: number;
   } | null>(null);
   const discussionCount =
     liveCount?.entityId === entityId ? liveCount.count : initialDiscussionCount;
 
-  React.useEffect(() => {
+  useEffect(() => {
     const handleDiscussionCount = (event: Event) => {
       const detail = (event as CustomEvent<DiscussionCountEventDetail>).detail;
 
@@ -52,20 +56,33 @@ export function SiteDetailTabs({
   }, [entityId]);
 
   return (
-    <nav aria-label="Site detail sections" className="flex flex-wrap gap-1 sm:gap-2">
-      {siteSections.map(({ view, label }) => (
-        <Link
-          key={view}
-          href={`/site-detail/${encodeURIComponent(entityId)}/${view}`}
-          prefetch={false}
-          scroll={false}
-          onNavigate={activeTab === view ? undefined : startGlobalLoading}
-          aria-current={activeTab === view ? "page" : undefined}
-          className="inline-flex min-h-11 items-center rounded-[var(--sm-radius-md)] px-2.5 py-2 text-sm font-semibold tabular-nums text-[var(--sm-text-secondary)] transition-colors hover:bg-[var(--sm-surface-tint)] hover:text-[var(--sm-link)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sm-link)] aria-[current=page]:bg-[var(--sm-surface-tint)] aria-[current=page]:text-[var(--sm-link)] sm:px-3.5"
-        >
-          {view === "discussion" ? `${label} (${discussionCount})` : label}
-        </Link>
-      ))}
-    </nav>
+    <Tabs
+      activeKey={activeTab}
+      animated={{ inkBar: true, tabPane: true }}
+      onChange={(nextTab) => {
+        startGlobalLoading();
+        router.push(`/site-detail/${encodeURIComponent(entityId)}/${nextTab}`, { scroll: false });
+      }}
+      items={siteSections.map(({ view, label }) => ({
+        key: view,
+        label: (
+          <span className="max-[359px]:inline-block max-[359px]:max-w-14 max-[359px]:whitespace-normal max-[359px]:text-center">
+            {view === "discussion" ? `${label} (${discussionCount})` : label}
+          </span>
+        ),
+        children: view === activeTab ? children : undefined,
+      }))}
+      className={[
+        "sm-slide-tabs min-w-0 [&_.ant-tabs-nav]:mb-6",
+        activeTab === "categories" ? "sm-slide-tabs-from-left" : "",
+        "[&_.ant-tabs-nav::before]:border-[var(--sm-border)]",
+        "[&_.ant-tabs-tab]:px-0.5 sm:[&_.ant-tabs-tab]:px-1 [&_.ant-tabs-tab]:pb-3.5 [&_.ant-tabs-tab]:pt-0",
+        "[&_.ant-tabs-tab]:text-[11px] min-[360px]:[&_.ant-tabs-tab]:text-xs sm:[&_.ant-tabs-tab]:text-sm [&_.ant-tabs-tab]:font-semibold [&_.ant-tabs-tab]:text-[var(--sm-text-secondary)]",
+        "[&_.ant-tabs-tab:hover_.ant-tabs-tab-btn]:text-[var(--sm-text)]",
+        "[&_.ant-tabs-tab+.ant-tabs-tab]:ml-1 min-[360px]:[&_.ant-tabs-tab+.ant-tabs-tab]:ml-2 sm:[&_.ant-tabs-tab+.ant-tabs-tab]:ml-6",
+        "[&_.ant-tabs-tab-active_.ant-tabs-tab-btn]:text-[var(--sm-link)]",
+        "[&_.ant-tabs-ink-bar]:h-0.5 [&_.ant-tabs-ink-bar]:bg-[var(--sm-primary)]",
+      ].join(" ")}
+    />
   );
 }

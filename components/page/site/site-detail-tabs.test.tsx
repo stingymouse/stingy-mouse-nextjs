@@ -1,34 +1,68 @@
 import React from "react";
-import { act, render, screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { SiteDetailTabs } from "./site-detail-tabs";
 
+const { pushMock } = vi.hoisted(() => ({ pushMock: vi.fn() }));
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: pushMock }),
+}));
+
 describe("SiteDetailTabs", () => {
-  it("links to each site detail section and exposes the current page", () => {
+  beforeEach(() => {
+    pushMock.mockClear();
+  });
+
+  it("renders the sections in order and exposes the selected tab's content", () => {
     render(
       <SiteDetailTabs
         entityId="site-1"
         activeTab="categories"
         initialDiscussionCount={1}
-      />,
+      >
+        <h2>Store categories</h2>
+      </SiteDetailTabs>,
     );
 
-    const navigation = within(screen.getByRole("navigation", { name: "Site detail sections" }));
-    expect(navigation.getAllByRole("link").map((link) => link.textContent)).toEqual([
+    const tabList = within(screen.getByRole("tablist"));
+    expect(tabList.getAllByRole("tab").map((tab) => tab.textContent)).toEqual([
       "Categories",
       "Analytics",
       "Related News",
       "Discussion (1)",
     ]);
-    expect(navigation.getByRole("link", { name: "Related News" }))
-      .toHaveAttribute("href", "/site-detail/site-1/news");
-    expect(navigation.getByRole("link", { name: "Categories", current: "page" }))
-      .toHaveAttribute("href", "/site-detail/site-1/categories");
-    expect(navigation.getByRole("link", { name: "Analytics" }))
-      .toHaveAttribute("href", "/site-detail/site-1/analytics");
-    expect(navigation.getByRole("link", { name: "Discussion (1)" }))
-      .toHaveAttribute("href", "/site-detail/site-1/discussion");
+    const selectedTab = tabList.getByRole("tab", { name: "Categories", selected: true });
+    const panel = screen.getByRole("tabpanel", { name: "Categories" });
+    expect(selectedTab).toHaveAttribute("aria-controls", panel.id);
+    expect(within(panel).getByRole("heading", { name: "Store categories" })).toBeVisible();
+  });
+
+  it("supports keyboard navigation and displays the new server-rendered panel", () => {
+    const { rerender } = render(
+      <SiteDetailTabs entityId="store one" activeTab="categories" initialDiscussionCount={0}>
+        <p>Store categories</p>
+      </SiteDetailTabs>,
+    );
+
+    const categoriesTab = screen.getByRole("tab", { name: "Categories" });
+    const analyticsTab = screen.getByRole("tab", { name: "Analytics" });
+    act(() => categoriesTab.focus());
+    fireEvent.keyDown(categoriesTab, { key: "ArrowRight", code: "ArrowRight" });
+    expect(analyticsTab).toHaveFocus();
+    fireEvent.keyDown(analyticsTab, { key: "Enter", code: "Enter" });
+
+    expect(pushMock).toHaveBeenCalledExactlyOnceWith("/site-detail/store%20one/analytics", { scroll: false });
+
+    rerender(
+      <SiteDetailTabs entityId="store one" activeTab="analytics" initialDiscussionCount={0}>
+        <p>Store analytics</p>
+      </SiteDetailTabs>,
+    );
+
+    expect(screen.getByRole("tab", { selected: true })).toBe(analyticsTab);
+    expect(screen.getByRole("tabpanel", { name: /Analytics$/ })).toHaveTextContent("Store analytics");
   });
 
   it("updates the discussion count from window events for the same site", () => {
@@ -37,7 +71,9 @@ describe("SiteDetailTabs", () => {
         entityId="site-1"
         activeTab="news"
         initialDiscussionCount={1}
-      />,
+      >
+        <p>Store deals</p>
+      </SiteDetailTabs>,
     );
 
     act(() => {
@@ -47,7 +83,7 @@ describe("SiteDetailTabs", () => {
         }),
       );
     });
-    expect(screen.getByRole("link", { name: "Discussion (1)" })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Discussion (1)" })).toBeInTheDocument();
 
     act(() => {
       window.dispatchEvent(
@@ -57,6 +93,6 @@ describe("SiteDetailTabs", () => {
       );
     });
 
-    expect(screen.getByRole("link", { name: "Discussion (5)" })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Discussion (5)" })).toBeInTheDocument();
   });
 });
