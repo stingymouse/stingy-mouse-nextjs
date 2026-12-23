@@ -180,20 +180,22 @@ export function NewsAnalyticsSection({
     {
       label: messages.analytics.itemRatingLabel,
       name: itemName,
-      value: readAverageRating(analytics.itemStats) ?? (item ? 0 : null),
+      value: readAverageRating(analytics.itemStats),
+      hasEntity: item !== null,
       color: "var(--sm-accent-ocean)",
       href: itemHref,
     },
     {
       label: messages.analytics.siteRatingLabel,
       name: siteName,
-      value: readAverageRating(analytics.siteStats) ?? (site ? 0 : null),
+      value: readAverageRating(analytics.siteStats),
+      hasEntity: site !== null,
       color: "var(--sm-accent-amber)",
       href: siteHref,
     },
   ];
-  const chartRatings = ratingRows.flatMap(({ label, value, color }) =>
-    value === null ? [] : [{ id: label, data: [{ x: label, y: value, color }] }],
+  const chartRatings = ratingRows.flatMap(({ label, value, hasEntity, color }) =>
+    value === null && !hasEntity ? [] : [{ id: label, data: [{ x: label, y: value ?? 0, color }] }],
   );
   const comparisonOption: ModernChartRadialBarOption | null = chartRatings.length > 0
     ? {

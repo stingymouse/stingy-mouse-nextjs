@@ -298,9 +298,10 @@ describe("NewsAnalyticsSection", () => {
   });
 
   it.each([
-    { itemStats: null, itemRating: 0, heading: "Not enough rating history yet" },
-    { itemStats: { objective: { _avg: { rating: 9 } } }, itemRating: 4.5, heading: "Reputation and Leads" },
-  ])("shows zero for unrated entities when the section says $heading", ({ itemStats, itemRating, heading }) => {
+    { itemStats: null, itemRating: 0, itemRatingText: "N/A", heading: "Not enough rating history yet" },
+    { itemStats: { objective: { _avg: { rating: 0 } } }, itemRating: 0, itemRatingText: "0 / 5", heading: "Reputation and Leads" },
+    { itemStats: { objective: { _avg: { rating: 9 } } }, itemRating: 4.5, itemRatingText: "4.50 / 5", heading: "Reputation and Leads" },
+  ])("shows $itemRatingText for the item and keeps zero tracks for unrated entities", ({ itemStats, itemRating, itemRatingText, heading }) => {
     render(
       <NewsAnalyticsSection
         entity={{
@@ -314,8 +315,8 @@ describe("NewsAnalyticsSection", () => {
     expect(screen.getByRole("heading", { name: heading })).toBeInTheDocument();
     const itemRatingLink = screen.getByRole("link", { name: /Item rating/ });
     expect(itemRatingLink).toHaveAttribute("href", "/item-detail/item-1");
-    expect(itemRatingLink).toHaveTextContent(itemRating === 0 ? "0 / 5" : "4.50 / 5");
-    expect(screen.getByRole("link", { name: /Site rating.*0 \/ 5/ })).toHaveAttribute(
+    expect(itemRatingLink).toHaveTextContent(itemRatingText);
+    expect(screen.getByRole("link", { name: /Site rating.*N\/A/ })).toHaveAttribute(
       "href",
       "/site-detail/site-1",
     );
