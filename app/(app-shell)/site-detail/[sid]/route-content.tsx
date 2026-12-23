@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 
-import { SiteDetailRouteClient } from "./site-detail-route-client";
+import { resolveSiteActiveTab } from "@/components/page/site/site-detail-page.helpers";
 import { isSafeEntityParam } from "@/lib/entity-param";
 import {
   buildEntityKeywordCandidates,
@@ -17,6 +17,7 @@ import {
   getSiteRatingStats,
   resolveEntityId,
 } from "@/lib/stingy-mouse-api";
+import { SiteDetailRouteClient } from "./site-detail-route-client";
 
 type SearchParamsShape = Record<string, string | string[] | undefined>;
 
@@ -38,10 +39,7 @@ export async function renderSiteDetailRoute(
     notFound();
   }
 
-  const currentView =
-    rawView === "discussion" || rawView === "analytics" || rawView === "categories"
-      ? rawView
-      : "news";
+  const currentView = resolveSiteActiveTab(rawView);
   const currentNewsPage = parsePositiveInt(readString(searchParams.page), 1);
   const sort = readString(searchParams.sort) === "popular" ? "popular" : "created_at";
   const includeCrawled = readString(searchParams.includeCrawled) === "1";
@@ -70,7 +68,7 @@ export async function renderSiteDetailRoute(
     currentView === "analytics" ? getEntityExperiences(sid) : Promise.resolve(null);
 
   const entity = await entityPromise;
-  const keywordCandidates = buildEntityKeywordCandidates(entity);
+  const keywordCandidates = currentView === "analytics" ? buildEntityKeywordCandidates(entity) : [];
 
   const [
     stats,

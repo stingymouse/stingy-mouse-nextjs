@@ -72,19 +72,22 @@ export function buildSiteHeroStats(entity: EntityRecord | null) {
   ];
 }
 
-export function resolveSiteActiveTab(
-  currentView: "news" | "discussion" | "analytics" | "categories",
-): "news" | "discussion" | "analytics" {
-  return currentView === "discussion"
-    ? "discussion"
-    : currentView === "analytics"
-      ? "analytics"
-      : "news";
+export type SiteDetailView = "news" | "discussion" | "analytics" | "categories";
+
+export function resolveSiteActiveTab(view: string | undefined): SiteDetailView {
+  switch (view) {
+    case "discussion":
+    case "analytics":
+    case "categories":
+      return view;
+    default:
+      return "news";
+  }
 }
 
 export function buildSiteDetailDerivedData(params: {
   entity: EntityRecord | null;
-  currentView: "news" | "discussion" | "analytics" | "categories";
+  currentView: SiteDetailView;
   trendData: EntityRecord | null;
 }) {
   const social = readSiteSocialSummary(params.entity);

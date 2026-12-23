@@ -1,14 +1,14 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import Link from "next/link";
 import React from "react";
-import { Tabs } from "antd";
 
 import { startGlobalLoading } from "@/lib/global-loading-events";
+import type { SiteDetailView } from "./site-detail-page.helpers";
 
 type SiteDetailTabsProps = {
   entityId: string;
-  activeTab: "news" | "discussion" | "analytics";
+  activeTab: SiteDetailView;
   initialDiscussionCount: number;
 };
 
@@ -17,19 +17,18 @@ type DiscussionCountEventDetail = {
   discussionCount: number;
 };
 
-function buildSitePath(
-  entityId: string,
-  view: "news" | "discussion" | "analytics",
-) {
-  return `/site-detail/${encodeURIComponent(entityId)}/${view}`;
-}
+const siteSections: { view: SiteDetailView; label: string }[] = [
+  { view: "news", label: "Related News" },
+  { view: "categories", label: "Categories" },
+  { view: "analytics", label: "Analytics" },
+  { view: "discussion", label: "Discussion" },
+];
 
 export function SiteDetailTabs({
   entityId,
   activeTab,
   initialDiscussionCount,
 }: SiteDetailTabsProps) {
-  const router = useRouter();
   const [liveCount, setLiveCount] = React.useState<{
     entityId: string;
     count: number;
@@ -52,49 +51,21 @@ export function SiteDetailTabs({
     return () => window.removeEventListener("site-discussion-count", handleDiscussionCount);
   }, [entityId]);
 
-  React.useEffect(() => {
-    router.prefetch?.(buildSitePath(entityId, "news"));
-    router.prefetch?.(buildSitePath(entityId, "discussion"));
-    router.prefetch?.(buildSitePath(entityId, "analytics"));
-  }, [entityId, router]);
-
   return (
-    <Tabs
-      activeKey={activeTab}
-      onChange={(nextTab) => {
-        const view = nextTab === "discussion" || nextTab === "analytics" ? nextTab : "news";
-        startGlobalLoading();
-        router.push(buildSitePath(entityId, view), { scroll: false });
-      }}
-      items={[
-        {
-          key: "news",
-          label: "Related News",
-        },
-        {
-          key: "discussion",
-          label: (
-            <span title="Discussion" aria-label="Discussion">
-              Discussion
-              <span aria-hidden="true"> ({discussionCount})</span>
-            </span>
-          ),
-        },
-        {
-          key: "analytics",
-          label: "Analytics",
-        },
-      ]}
-      className={[
-        "[&_.ant-tabs-body-holder]:hidden",
-        "[&_.ant-tabs-nav]:mb-0",
-        "[&_.ant-tabs-nav::before]:border-[#d8f2f2]",
-        "[&_.ant-tabs-tab]:px-0 [&_.ant-tabs-tab]:pb-4 [&_.ant-tabs-tab]:pt-0",
-        "[&_.ant-tabs-tab]:text-base [&_.ant-tabs-tab]:font-medium [&_.ant-tabs-tab]:text-[#4a6d73]",
-        "[&_.ant-tabs-tab+.ant-tabs-tab]:ml-6",
-        "[&_.ant-tabs-tab-active_.ant-tabs-tab-btn]:text-[#00a3a8]",
-        "[&_.ant-tabs-ink-bar]:bg-[#00a3a8]",
-      ].join(" ")}
-    />
+    <nav aria-label="Site detail sections" className="flex flex-wrap gap-1 sm:gap-2">
+      {siteSections.map(({ view, label }) => (
+        <Link
+          key={view}
+          href={`/site-detail/${encodeURIComponent(entityId)}/${view}`}
+          prefetch={false}
+          scroll={false}
+          onNavigate={activeTab === view ? undefined : startGlobalLoading}
+          aria-current={activeTab === view ? "page" : undefined}
+          className="inline-flex min-h-11 items-center rounded-[var(--sm-radius-md)] px-2.5 py-2 text-sm font-semibold tabular-nums text-[var(--sm-text-secondary)] transition-colors hover:bg-[var(--sm-surface-tint)] hover:text-[var(--sm-link)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sm-link)] aria-[current=page]:bg-[var(--sm-surface-tint)] aria-[current=page]:text-[var(--sm-link)] sm:px-3.5"
+        >
+          {view === "discussion" ? `${label} (${discussionCount})` : label}
+        </Link>
+      ))}
+    </nav>
   );
 }

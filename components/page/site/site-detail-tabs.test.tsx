@@ -1,59 +1,28 @@
 import React from "react";
-import { act, fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
-
-const { pushMock } = vi.hoisted(() => ({
-  pushMock: vi.fn(),
-}));
-
-vi.mock("next/navigation", () => ({
-  useRouter: () => ({
-    push: pushMock,
-  }),
-}));
-
-vi.mock("antd", () => ({
-  Tabs: ({
-    items = [],
-    onChange,
-  }: {
-    items?: Array<{ key: string; label: React.ReactNode }>;
-    onChange?: (key: string) => void;
-  }) => (
-    <div>
-      {items.map((item) => (
-        <div key={item.key}>
-          <div>{item.label}</div>
-          <button type="button" onClick={() => onChange?.(item.key)}>
-            tab-{item.key}
-          </button>
-        </div>
-      ))}
-    </div>
-  ),
-}));
+import { act, render, screen, within } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
 
 import { SiteDetailTabs } from "./site-detail-tabs";
 
 describe("SiteDetailTabs", () => {
-  it("routes tab changes to the expected site detail paths", () => {
-    pushMock.mockReset();
-
+  it("links to each site detail section and exposes the current page", () => {
     render(
       <SiteDetailTabs
         entityId="site-1"
-        activeTab="news"
+        activeTab="categories"
         initialDiscussionCount={1}
       />,
     );
 
-    fireEvent.click(screen.getByText("tab-discussion"));
-    fireEvent.click(screen.getByText("tab-analytics"));
-    fireEvent.click(screen.getByText("tab-news"));
-
-    expect(pushMock).toHaveBeenNthCalledWith(1, "/site-detail/site-1/discussion", { scroll: false });
-    expect(pushMock).toHaveBeenNthCalledWith(2, "/site-detail/site-1/analytics", { scroll: false });
-    expect(pushMock).toHaveBeenNthCalledWith(3, "/site-detail/site-1/news", { scroll: false });
+    const navigation = within(screen.getByRole("navigation", { name: "Site detail sections" }));
+    expect(navigation.getByRole("link", { name: "Related News" }))
+      .toHaveAttribute("href", "/site-detail/site-1/news");
+    expect(navigation.getByRole("link", { name: "Categories", current: "page" }))
+      .toHaveAttribute("href", "/site-detail/site-1/categories");
+    expect(navigation.getByRole("link", { name: "Analytics" }))
+      .toHaveAttribute("href", "/site-detail/site-1/analytics");
+    expect(navigation.getByRole("link", { name: "Discussion (1)" }))
+      .toHaveAttribute("href", "/site-detail/site-1/discussion");
   });
 
   it("updates the discussion count from window events for the same site", () => {
@@ -65,7 +34,14 @@ describe("SiteDetailTabs", () => {
       />,
     );
 
-    expect(screen.getByLabelText("Discussion")).toHaveTextContent("Discussion (1)");
+    act(() => {
+      window.dispatchEvent(
+        new CustomEvent("site-discussion-count", {
+          detail: { entityId: "site-2", discussionCount: 9 },
+        }),
+      );
+    });
+    expect(screen.getByRole("link", { name: "Discussion (1)" })).toBeInTheDocument();
 
     act(() => {
       window.dispatchEvent(
@@ -75,6 +51,6 @@ describe("SiteDetailTabs", () => {
       );
     });
 
-    expect(screen.getByLabelText("Discussion")).toHaveTextContent("Discussion (5)");
+    expect(screen.getByRole("link", { name: "Discussion (5)" })).toBeInTheDocument();
   });
 });
