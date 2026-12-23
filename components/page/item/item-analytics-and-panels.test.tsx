@@ -294,6 +294,35 @@ describe("ItemAnalyticsSection", () => {
     expect(noPredictionPricing.data).toHaveLength(1);
   });
 
+  it("shows a known brand with no star ratings at zero", () => {
+    render(
+      <ItemAnalyticsSection
+        entity={{ name: "Tablet", Brand: { pkey: "apple", name: "Apple" } }}
+        analytics={{
+          itemStats: { objective: { _avg: { rating: 8 } } },
+          brandStats: { brand_avg_rating: { _avg: { rating: null } } },
+          pricingRecords: [],
+        }}
+      />,
+    );
+
+    const ratings = within(screen.getByRole("list", { name: "Rating comparison values" }));
+    const brandRow = ratings.getByText("Brand rating").closest("li");
+    expect(brandRow).toHaveTextContent("Apple");
+    expect(brandRow).toHaveTextContent("0 / 5");
+    expect(screen.getByRole("link", { name: /Brand Rating.*0 \/ 5.*Apple/ })).toHaveAttribute(
+      "href",
+      "/brand-detail/apple",
+    );
+    expect(capturedCharts[0]?.option).toMatchObject({
+      chart: "radial-bar",
+      data: [
+        { id: "Item rating", data: [{ y: 4 }] },
+        { id: "Brand rating", data: [{ y: 0 }] },
+      ],
+    });
+  });
+
   it("plots available ratings and handles a single pricing point", () => {
     const ratings: Array<[number, string]> = [
       [-1, "/assets/theme-mouse/score/a1.svg"],

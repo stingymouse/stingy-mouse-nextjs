@@ -51,6 +51,11 @@ function readAverageRating(stats: Record<string, unknown> | null) {
     : null;
 }
 
+function formatRating(value: number | null) {
+  if (value === null) return "—";
+  return `${value === 0 ? "0" : value.toFixed(2)} / 5`;
+}
+
 function getNewsHref(record: EntityRecord | null | undefined) {
   const id = record ? resolveEntityId(record, "") : "";
   return id ? `/news-detail/${encodeURIComponent(id)}` : undefined;
@@ -193,7 +198,7 @@ export function ItemAnalyticsSection({
   const [showPrediction, setShowPrediction] = useState(true);
 
   const itemRating = readAverageRating(analytics.itemStats);
-  const brandRating = readAverageRating(analytics.brandStats);
+  const brandRating = readAverageRating(analytics.brandStats) ?? (brand ? 0 : null);
   const comparisonRatings = [
     { label: "Item rating", name: itemName, value: itemRating, color: "var(--sm-accent-ocean)" },
     { label: "Brand rating", name: brandName, value: brandRating, color: "var(--sm-accent-amber)" },
@@ -239,13 +244,13 @@ export function ItemAnalyticsSection({
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
         <AnalyticsKpiCard
           label="Item Rating"
-          value={itemRating !== null ? `${itemRating.toFixed(2)} / 5` : "—"}
+          value={formatRating(itemRating)}
           detail="Objective average"
           accent="brand"
         />
         <AnalyticsKpiCard
           label="Brand Rating"
-          value={brandRating !== null ? `${brandRating.toFixed(2)} / 5` : "—"}
+          value={formatRating(brandRating)}
           detail={brandName}
           accent="ocean"
           href={brandHref}
@@ -299,7 +304,7 @@ export function ItemAnalyticsSection({
                       <span className="block text-sm font-semibold wrap-anywhere text-[var(--sm-text)]">{name}</span>
                     </span>
                     <span className="sm-numeral shrink-0 text-sm font-semibold text-[var(--sm-text)]">
-                      {value === 0 ? "0" : value.toFixed(2)} / 5
+                      {formatRating(value)}
                     </span>
                   </li>
                 ))}
