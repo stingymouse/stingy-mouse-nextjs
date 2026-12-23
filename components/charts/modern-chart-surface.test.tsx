@@ -164,9 +164,10 @@ describe("ModernChartSurface", () => {
           chart: "gauge",
           min: 0,
           max: 5,
+          title: "Rating comparison",
           data: [
-            { value: 4.2, label: "Item" },
-            { value: 3.1, label: "Brand" },
+            { value: 4.2, label: "Item", unit: "stars" },
+            { value: 3.1, min: 1, max: 10, label: "Brand" },
           ],
         }}
       />,
@@ -177,8 +178,14 @@ describe("ModernChartSurface", () => {
     });
 
     const configs = readChartConfigs("mc-gauge-chart");
-    expect(configs[0]).toMatchObject({ min: 0, max: 5, value: 4.2, label: "Item" });
-    expect(configs[1]).toMatchObject({ min: 0, max: 5, value: 3.1, label: "Brand" });
+    expect(configs[0]).toMatchObject({
+      data: { min: 0, max: 5, value: 4.2, label: "Item", unit: "stars" },
+      title: "Rating comparison",
+    });
+    expect(configs[1]).toMatchObject({
+      data: { min: 1, max: 10, value: 3.1, label: "Brand" },
+      title: "Rating comparison",
+    });
   });
 
   it("forwards scatter markers and titles into the config", async () => {

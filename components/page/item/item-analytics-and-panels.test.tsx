@@ -1,5 +1,5 @@
 import React from "react";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { pushMock, capturedCharts } = vi.hoisted(() => ({
@@ -149,31 +149,29 @@ describe("ItemAnalyticsSection", () => {
         analytics={{
           itemStats: null,
           brandStats: null,
-          recentBrandNews: [],
           pricingRecords: [],
         }}
       />,
     );
 
     expect(screen.getByText("Item Pricing")).toBeInTheDocument();
+    expect(screen.getByText("Latest Price")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Brand rating|Lowest Price|Latest Price/ })).not.toBeInTheDocument();
     expect(
       screen.getByText("Rating comparison is not available for this item yet."),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText("Recent brand updates are not available yet."),
     ).toBeInTheDocument();
     expect(
       screen.getByText("Pricing analytics are not available for this item yet."),
     ).toBeInTheDocument();
   });
 
-  it("builds comparison, brand news, and pricing charts, handles clicks, and toggles average/prediction", () => {
+  it("builds the comparison and pricing charts, handles clicks, and toggles average/prediction", () => {
     render(
       <ItemAnalyticsSection
         entity={{
           pkey: "item-1",
           name: "MacBook Pro",
-          Brand: { pkey: "brand-1", name: "Apple" },
+          Item_family: { Brand: { pkey: "brand-1", name: "Apple" } },
         }}
         analytics={{
           itemStats: {
@@ -186,22 +184,6 @@ describe("ItemAnalyticsSection", () => {
               _count: 100,
             },
           },
-          recentBrandNews: [
-            {
-              pkey: "news-b1",
-              created_at: "2026-01-10T10:00:00.000Z",
-              rating: { _avg: { rating: 9 } },
-            },
-            {
-              pkey: "news-b2",
-              updated_at: "2026-01-12T10:00:00.000Z",
-              rating: null,
-            },
-            {
-              pkey: "news-b3",
-              created_at: "not-a-date",
-            },
-          ],
           pricingRecords: [
             {
               pkey: "news-p2",
@@ -220,54 +202,68 @@ describe("ItemAnalyticsSection", () => {
             {
               pkey: "news-p3",
               start_time: "2026-01-10T00:00:00.000Z",
-              price: 1950,
+              price: 1850,
             },
             {
               pkey: "news-p-invalid",
               start_time: "bad-date",
               price: 1000,
             },
+            {
+              pkey: "news-p-unpriced",
+              created_at: "2026-01-21T00:00:00.000Z",
+              price: null,
+            },
+            {
+              pkey: "news-p-archived",
+              created_at: "2026-01-22T00:00:00.000Z",
+              archived: true,
+              price: 1,
+            },
           ],
         }}
       />,
     );
 
-    expect(screen.getByRole("link", { name: "Apple" })).toHaveAttribute(
+    expect(screen.queryByRole("heading", { name: "Pricing and brand context for this item." })).not.toBeInTheDocument();
+    expect(screen.getByText("Average Price")).toBeInTheDocument();
+    expect(screen.queryByText("Item Rating")).not.toBeInTheDocument();
+    expect(screen.queryByText("Brand Rating")).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Lowest Price.*\$1,850/ })).toHaveAttribute(
       "href",
-      "/brand-detail/brand-1",
+      "/news-detail/news-p3",
+    );
+    expect(screen.getByRole("link", { name: /Latest Price.*\$1,869.*Jan 20, 2026/ })).toHaveAttribute(
+      "href",
+      "/news-detail/news-p2",
     );
     expect(screen.getByText("MacBook Pro Pricing")).toBeInTheDocument();
 
-    expect(capturedCharts).toHaveLength(3);
+    expect(screen.queryByRole("heading", { name: "Latest Price Updates From This Brand" })).not.toBeInTheDocument();
+    expect(capturedCharts).toHaveLength(2);
 
-    // 1. Rating comparison gauge
-    const comparisonOption = capturedCharts[0]?.option as {
-      chart: string;
-      data: Array<{ value: number; label: string }>;
-    };
-    expect(comparisonOption.chart).toBe("gauge");
-    expect(comparisonOption.data[0].value).toBe(4.4);
-    expect(comparisonOption.data[1].value).toBe(4.1);
+    // 1. Rating comparison on the same five-star arc as news detail.
+    expect(capturedCharts[0]?.option).toMatchObject({
+      chart: "radial-bar",
+      minValue: 0,
+      maxValue: 5,
+      startAngle: 0,
+      endAngle: 270,
+      data: [
+        { id: "Item rating", data: [{ x: "Item rating", y: 4.4, color: "var(--sm-accent-ocean)" }] },
+        { id: "Brand rating", data: [{ x: "Brand rating", y: 4.1, color: "var(--sm-accent-amber)" }] },
+      ],
+    });
+    const ratings = within(screen.getByRole("list", { name: "Rating comparison values" }));
+    expect(ratings.getByText("4.40 / 5")).toBeVisible();
+    expect(ratings.getByText("4.10 / 5")).toBeVisible();
+    expect(ratings.getByRole("link", { name: /Brand rating.*Apple.*4\.10 \/ 5/ })).toHaveAttribute(
+      "href",
+      "/brand-detail/brand-1",
+    );
 
-    // 2. Recent brand news bar chart & click handler
-    const brandNewsOption = capturedCharts[1]?.option as {
-      chart: string;
-      data: Array<{ label: string; rating: number }>;
-    };
-    expect(brandNewsOption.chart).toBe("bar");
-    expect(brandNewsOption.data).toHaveLength(3);
-    expect(brandNewsOption.data[2].label).toBe("Unknown");
-    expect(brandNewsOption.data[0].rating).toBe(4.5);
-    expect(brandNewsOption.data[1].rating).toBe(0);
-
-    capturedCharts[1]?.onPointClick?.({ data: { entity: { pkey: "news-b1" } } });
-    expect(pushMock).toHaveBeenCalledWith("/news-detail/news-b1");
-    capturedCharts[1]?.onPointClick?.(null);
-    capturedCharts[1]?.onPointClick?.({ data: {} });
-    expect(pushMock).toHaveBeenCalledTimes(1);
-
-    // 3. Pricing scatter + average marker + prediction series
-    const initialPricing = capturedCharts[2]?.option as {
+    // 2. Pricing scatter + average marker + prediction series
+    const initialPricing = capturedCharts[1]?.option as {
       chart: string;
       markers?: Array<{ id: string }>;
       data: Array<{ id: string }>;
@@ -276,15 +272,16 @@ describe("ItemAnalyticsSection", () => {
     expect(initialPricing.data).toHaveLength(2);
     expect(initialPricing.markers?.map((m) => m.id)).toContain("average");
 
-    capturedCharts[2]?.onPointClick?.({ data: { entity: { pkey: "news-p1" } } });
+    capturedCharts[1]?.onPointClick?.({ data: { entity: { pkey: "news-p1" } } });
     expect(pushMock).toHaveBeenCalledWith("/news-detail/news-p1");
-    capturedCharts[2]?.onPointClick?.({ data: { entity: null } });
-    expect(pushMock).toHaveBeenCalledTimes(2);
+    capturedCharts[1]?.onPointClick?.(null);
+    capturedCharts[1]?.onPointClick?.({ data: { entity: null } });
+    expect(pushMock).toHaveBeenCalledTimes(1);
 
     // Toggle average off
     capturedCharts.length = 0;
     fireEvent.click(screen.getByLabelText("Show average pricing"));
-    const noAveragePricing = capturedCharts[2]?.option as {
+    const noAveragePricing = capturedCharts[1]?.option as {
       markers?: Array<{ id: string }>;
       data: Array<{ id: string }>;
     };
@@ -294,13 +291,63 @@ describe("ItemAnalyticsSection", () => {
     // Toggle prediction off
     capturedCharts.length = 0;
     fireEvent.click(screen.getByLabelText("Show price prediction"));
-    const noPredictionPricing = capturedCharts[2]?.option as {
+    const noPredictionPricing = capturedCharts[1]?.option as {
       data: Array<{ id: string }>;
     };
     expect(noPredictionPricing.data).toHaveLength(1);
   });
 
-  it("renders gauge dials for every rating tier and handles single pricing points", () => {
+  it("labels an unrated brand N/A and charts it at zero", () => {
+    render(
+      <ItemAnalyticsSection
+        entity={{ name: "Tablet", Brand: { pkey: "apple", name: "Apple" } }}
+        analytics={{
+          itemStats: { objective: { _avg: { rating: 8 } } },
+          brandStats: { brand_avg_rating: { _avg: { rating: null } } },
+          pricingRecords: [],
+        }}
+      />,
+    );
+
+    const ratings = within(screen.getByRole("list", { name: "Rating comparison values" }));
+    const brandRow = ratings.getByText("Brand rating").closest("li");
+    expect(brandRow).toHaveTextContent("Apple");
+    expect(brandRow).toHaveTextContent("N/A");
+    expect(ratings.getByRole("link", { name: /Brand rating.*Apple.*N\/A/ })).toHaveAttribute(
+      "href",
+      "/brand-detail/apple",
+    );
+    expect(capturedCharts[0]?.option).toMatchObject({
+      chart: "radial-bar",
+      data: [
+        { id: "Item rating", data: [{ y: 4 }] },
+        { id: "Brand rating", data: [{ y: 0 }] },
+      ],
+    });
+  });
+
+  it.each([
+    { itemStats: null, label: "N/A" },
+    { itemStats: { _avg: { rating: 0 } }, label: "0 / 5" },
+  ])("charts an item at zero while its rating row reads $label", ({ itemStats, label }) => {
+    render(
+      <ItemAnalyticsSection
+        entity={{ pkey: "course-1", name: "Sample course" }}
+        analytics={{ itemStats, brandStats: null, pricingRecords: [] }}
+      />,
+    );
+
+    const ratings = within(screen.getByRole("list", { name: "Rating comparison values" }));
+    const itemRow = ratings.getByText("Item rating").closest("li");
+    expect(itemRow).toHaveTextContent("Sample course");
+    expect(itemRow).toHaveTextContent(label);
+    expect(capturedCharts[0]?.option).toMatchObject({
+      chart: "radial-bar",
+      data: [{ id: "Item rating", data: [{ y: 0 }] }],
+    });
+  });
+
+  it("plots available ratings and handles a single pricing point", () => {
     const ratings: Array<[number, string]> = [
       [-1, "/assets/theme-mouse/score/a1.svg"],
       [1.2, "/assets/theme-mouse/score/b1.svg"],
@@ -323,7 +370,6 @@ describe("ItemAnalyticsSection", () => {
           analytics={{
             itemStats: { _avg: { rating: rawRating }, _count: Number.NaN },
             brandStats: null,
-            recentBrandNews: [],
             pricingRecords: [
               { pkey: "p1", created_at: "2026-01-01T00:00:00.000Z", price: 50 },
             ],
@@ -331,18 +377,15 @@ describe("ItemAnalyticsSection", () => {
         />,
       );
 
-      const comparisonOption = capturedCharts[0]?.option as {
-        chart: string;
-        data: Array<{ value: number }>;
-      };
-      expect(comparisonOption.chart).toBe("gauge");
-      expect(comparisonOption.data).toHaveLength(2);
-      expect(
-        comparisonOption.data.every((entry) => Number.isFinite(entry.value)),
-      ).toBe(true);
+      expect(capturedCharts[0]?.option).toMatchObject({
+        chart: "radial-bar",
+        data: [{ id: "Item rating", data: [{ x: "Item rating", y: rawRating / 2 }] }],
+      });
+      const ratings = within(screen.getByRole("list", { name: "Rating comparison values" }));
+      expect(ratings.queryByText("Brand rating")).not.toBeInTheDocument();
 
       // Single pricing point has scatter only (no prediction series)
-      const pricingOption = capturedCharts[2]?.option as {
+      const pricingOption = capturedCharts[1]?.option as {
         data: Array<{ id: string }>;
       };
       expect(pricingOption.data).toHaveLength(1);
@@ -468,12 +511,13 @@ describe("ItemNewsPanel", () => {
     expect(
       screen.getByText("No related news is available for this item right now."),
     ).toBeInTheDocument();
-    expect(screen.getByText("Page 1")).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Previous" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Next" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("table", { name: /related news/i })).not.toBeInTheDocument();
+    const pagination = within(screen.getByRole("navigation", { name: "Pagination" }));
+    expect(pagination.getByText("Page 1")).toBeInTheDocument();
+    expect(pagination.queryByRole("link")).not.toBeInTheDocument();
   });
 
-  it("renders populated news items, controls, and totalCount pagination", () => {
+  it("shows title, site, and price in a table with sort controls and pagination", () => {
     render(
       <ItemNewsPanel
         entityId="item-1"
@@ -490,12 +534,12 @@ describe("ItemNewsPanel", () => {
               created_at: new Date().toISOString(),
               Site: { pkey: "site-1", name: "Best Buy" },
               rating: { _avg: { rating: 8 }, _count: 10 },
+              count: "88",
               price: 149.99,
               shipping: 4.99,
             },
             {
               Site: { name: "No ID Store" },
-              count: "88",
             },
             {
               pkey: "news-3",
@@ -506,7 +550,14 @@ describe("ItemNewsPanel", () => {
       />,
     );
 
-    fireEvent.change(screen.getByLabelText("Sort"), {
+    const sort = screen.getByRole("combobox", { name: "Sort" });
+    expect(within(sort).getByRole("option", { name: "Newest First" })).toHaveValue(
+      "/item-detail/item-1/news?includeCrawled=1",
+    );
+    expect(within(sort).getByRole("option", { name: "Most Viewed", selected: true })).toHaveValue(
+      "/item-detail/item-1/news?sort=popular&includeCrawled=1",
+    );
+    fireEvent.change(sort, {
       target: { value: "/item-detail/item-1/news?includeCrawled=1" },
     });
     expect(pushMock).toHaveBeenCalledWith(
@@ -520,24 +571,52 @@ describe("ItemNewsPanel", () => {
       { scroll: false },
     );
 
-    expect(screen.getByRole("link", { name: "Best Buy" })).toHaveAttribute(
+    const table = within(screen.getByRole("table", { name: /related news/i }));
+    expect(table.getAllByRole("columnheader").map((header) => header.textContent)).toEqual([
+      "Title",
+      "Site",
+      "Price",
+    ]);
+
+    const sale = within(table.getByRole("row", { name: /Best Buy Flash Sale/ }));
+    expect(sale.getAllByRole("cell").map((cell) => cell.textContent)).toEqual([
+      "Best Buy Flash Sale",
+      "Best Buy",
+      "$149.99",
+    ]);
+    expect(sale.getByRole("link", { name: "Best Buy Flash Sale" })).toHaveAttribute(
+      "href",
+      "/news-detail/news-1",
+    );
+    expect(sale.getByRole("link", { name: "Best Buy" })).toHaveAttribute(
       "href",
       "/site-detail/site-1",
     );
-    expect(screen.getByText("No ID Store")).toBeInTheDocument();
-    expect(screen.getByText("88 views")).toBeInTheDocument();
-    expect(screen.getByText("$149.99")).toBeInTheDocument();
-    expect(screen.getByText("Shipping $4.99")).toBeInTheDocument();
-    expect(screen.getByText("News")).toBeInTheDocument();
-    expect(screen.getByText("Page 2 of 3")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Previous" })).toHaveAttribute(
+    expect(table.queryByRole("img")).not.toBeInTheDocument();
+
+    const unlinked = within(table.getByRole("row", { name: /No ID Store/ }));
+    expect(unlinked.getAllByRole("cell").map((cell) => cell.textContent)).toEqual([
+      "News",
+      "No ID Store",
+      "—",
+    ]);
+    expect(unlinked.queryByRole("link")).not.toBeInTheDocument();
+    const bare = within(table.getByRole("row", { name: /Bare News/ }));
+    expect(bare.getAllByRole("cell").map((cell) => cell.textContent)).toEqual(["Bare News", "—", "—"]);
+
+    const paginationNav = screen.getByRole("navigation", { name: "Pagination" });
+    const pagination = within(paginationNav);
+    expect(paginationNav).toHaveTextContent("25 deals · Page 2 of 3");
+    expect(pagination.getByText("2")).toHaveAttribute("aria-current", "page");
+    expect(pagination.getByRole("link", { name: "1" })).toHaveAttribute(
       "href",
       "/item-detail/item-1/news?sort=popular&includeCrawled=1",
     );
-    expect(screen.getByRole("link", { name: "Next" })).toHaveAttribute(
+    expect(pagination.getByRole("link", { name: "3" })).toHaveAttribute(
       "href",
       "/item-detail/item-1/news?page=3&sort=popular&includeCrawled=1",
     );
+    expect(pagination.getAllByRole("link")).toHaveLength(2);
   });
 
   it("handles last page with totalCount and full-page fallback when totalCount is null", () => {
@@ -554,8 +633,15 @@ describe("ItemNewsPanel", () => {
       />,
     );
 
-    expect(screen.getByRole("link", { name: "Previous" })).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Next" })).not.toBeInTheDocument();
+    const lastPageNav = screen.getByRole("navigation", { name: "Pagination" });
+    const lastPage = within(lastPageNav);
+    expect(lastPageNav).toHaveTextContent("15 deals · Page 2 of 2");
+    expect(lastPage.getByText("2")).toHaveAttribute("aria-current", "page");
+    expect(lastPage.getByRole("link", { name: "1" })).toHaveAttribute(
+      "href",
+      "/item-detail/item-1/news",
+    );
+    expect(lastPage.getAllByRole("link")).toHaveLength(1);
 
     rerender(
       <ItemNewsPanel
@@ -573,10 +659,13 @@ describe("ItemNewsPanel", () => {
       />,
     );
 
-    expect(screen.queryByRole("link", { name: "Previous" })).not.toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Next" })).toHaveAttribute(
+    const unknownTotal = within(screen.getByRole("navigation", { name: "Pagination" }));
+    expect(unknownTotal.getByText("Page 1")).toBeInTheDocument();
+    expect(unknownTotal.getByText("1")).toHaveAttribute("aria-current", "page");
+    expect(unknownTotal.getByRole("link", { name: "2" })).toHaveAttribute(
       "href",
       "/item-detail/item-1/news?page=2",
     );
+    expect(unknownTotal.getAllByRole("link")).toHaveLength(1);
   });
 });

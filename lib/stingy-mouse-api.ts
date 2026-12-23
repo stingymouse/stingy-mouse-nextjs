@@ -67,7 +67,6 @@ export type ItemAnalyticsBundle = {
   itemStats: StatsRecord | null;
   brandStats: StatsRecord | null;
   pricingRecords: EntityRecord[];
-  recentBrandNews: EntityRecord[];
 };
 
 export type HomeDashboardData = {
@@ -423,7 +422,7 @@ export function resolveNestedEntity(entity: EntityRecord | null, key: string) {
   return typeof value === "object" && value ? (value as EntityRecord) : null;
 }
 
-function resolveItemBrandEntity(entity: EntityRecord | null) {
+export function resolveItemBrandEntity(entity: EntityRecord | null) {
   const directBrand = resolveNestedEntity(entity, "Brand");
   if (directBrand) {
     return directBrand;
@@ -1257,11 +1256,10 @@ export async function getItemAnalyticsBundle(
   const itemId = entity ? resolveEntityId(entity, itemIdFallback) : itemIdFallback;
   const brandId = brand ? resolveEntityId(brand, "") : "";
 
-  const [itemStats, brandStats, initialPricingRecords, recentBrandNews] = await Promise.all([
+  const [itemStats, brandStats, initialPricingRecords] = await Promise.all([
     itemId ? getItemRatingStats(itemId) : Promise.resolve(null),
     brandId ? getBrandRatingStats(brandId) : Promise.resolve(null),
     itemId ? getItemAnalytics(itemId) : Promise.resolve([]),
-    brandId ? getBrandRecentNews(brandId) : Promise.resolve([]),
   ]);
 
   const pricingRecords =
@@ -1275,6 +1273,5 @@ export async function getItemAnalyticsBundle(
     itemStats,
     brandStats,
     pricingRecords,
-    recentBrandNews,
   };
 }

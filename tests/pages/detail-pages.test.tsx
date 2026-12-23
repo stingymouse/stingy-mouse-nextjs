@@ -96,7 +96,6 @@ vi.mock("@/lib/stingy-mouse-api", async (importOriginal) => {
       itemStats: null,
       brandStats: null,
       pricingRecords: [],
-      recentBrandNews: [],
     })),
     getItemRecommend: vi.fn(async () => []),
     getItemNewsList: vi.fn(async () => ({

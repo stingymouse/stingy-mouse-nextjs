@@ -4,10 +4,10 @@ import { AppButtonLink } from "@/components/page/shared/app-button-link";
 
 type PaginationBarProps = {
   pageLabel: string;
-  previousLabel: string;
-  nextLabel: string;
-  previousHref: string | null;
-  nextHref: string | null;
+  previousLabel?: string;
+  nextLabel?: string;
+  previousHref?: string | null;
+  nextHref?: string | null;
   currentPage?: number;
   totalPages?: number | null;
   totalCount?: number | null;
@@ -60,8 +60,8 @@ export function buildPaginationTokens(
 
 export function PaginationBar({
   pageLabel,
-  previousLabel,
-  nextLabel,
+  previousLabel = "Previous",
+  nextLabel = "Next",
   previousHref,
   nextHref,
   currentPage,
@@ -106,7 +106,7 @@ export function PaginationBar({
         ) : null}
 
         {showPageNumbers ? (
-          <div className="hidden items-center gap-1 sm:flex">
+          <div className={previousHref || nextHref ? "hidden items-center gap-1 sm:flex" : "flex flex-wrap items-center gap-1"}>
             {tokens.map((token, index) => {
               if (token === "ellipsis") {
                 return (

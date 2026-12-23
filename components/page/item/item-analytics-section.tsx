@@ -1,7 +1,8 @@
 "use client";
 
-import Link from "next/link";
+import { ArrowRightOutlined } from "@ant-design/icons";
 import { Checkbox } from "antd";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import regression from "regression";
@@ -9,21 +10,24 @@ import regression from "regression";
 import {
   ModernChartSurface,
   type ModernChartOption,
+  type ModernChartRadialBarOption,
   type ModernChartScatterSeries,
 } from "@/components/charts/modern-chart-surface";
 import {
   AnalyticsChartCard,
   AnalyticsKpiCard,
-  AnalyticsSectionHeader,
   buildPricingScatterOption,
   extractChartPointEntity,
   formatAnalyticsUsd,
 } from "@/components/page/shared/analytics-primitives";
+import { readNumber } from "@/components/page/shared/entity-detail-format";
 import {
   ItemAnalyticsBundle,
   EntityRecord,
+  formatDateLabel,
   resolveEntityId,
   resolveEntityTitle,
+  resolveItemBrandEntity,
 } from "@/lib/stingy-mouse-api";
 
 type ItemAnalyticsSectionProps = {
@@ -49,25 +53,13 @@ function readAverageRating(stats: Record<string, unknown> | null) {
     : null;
 }
 
-function getNestedEntity(entity: EntityRecord | null, key: string) {
-  if (!entity) {
-    return null;
-  }
-
-  const value = entity[key];
-  return typeof value === "object" && value ? (value as EntityRecord) : null;
+function formatRating(value: number | null) {
+  return value === null ? "N/A" : `${value === 0 ? "0" : value.toFixed(2)} / 5`;
 }
 
-function readNumberValue(entity: EntityRecord, key: string) {
-  const value = entity[key];
-  if (typeof value === "number") {
-    return value;
-  }
-  if (typeof value === "string") {
-    const parsed = Number(value);
-    return Number.isFinite(parsed) ? parsed : 0;
-  }
-  return 0;
+function getNewsHref(record: EntityRecord | null | undefined) {
+  const id = record ? resolveEntityId(record, "") : "";
+  return id ? `/news-detail/${encodeURIComponent(id)}` : undefined;
 }
 
 function readDateValue(entity: EntityRecord, ...keys: string[]) {
@@ -108,80 +100,25 @@ function normalizeChartDateValue(value: string | null) {
   return null;
 }
 
-function buildRatingComparisonOption(
-  itemName: string,
-  brandName: string,
-  analytics: ItemAnalyticsBundle,
-): ModernChartOption | null {
-  const itemRating = readAverageRating(analytics.itemStats);
-  const brandRating = readAverageRating(analytics.brandStats);
-
-  if (!itemRating && !brandRating) {
-    return null;
-  }
-
-  return {
-    chart: "gauge",
-    min: 0,
-    max: 5,
-    data: [
-      { value: Number((itemRating ?? 0).toFixed(2)), label: itemName },
-      { value: Number((brandRating ?? 0).toFixed(2)), label: brandName },
-    ],
-  };
-}
-
-function buildRecentBrandNewsOption(records: EntityRecord[]): ModernChartOption | null {
-  const points = records
-    .map((record) => {
-      const date = readDateValue(record, "created_at", "updated_at");
-      const rating =
-        record.rating && typeof record.rating === "object"
-          ? readAverageRating(record.rating as Record<string, unknown>)
-          : null;
-      return {
-        label: date ? new Date(date).toLocaleDateString("en-US") : "Unknown",
-        value: rating ?? 0,
-        entity: record,
-      };
-    })
-    .filter((entry) => entry.label);
-
-  if (!points.length) {
-    return null;
-  }
-
-  return {
-    chart: "bar",
-    indexBy: "label",
-    keys: ["rating"],
-    yTitle: "Rating",
-    data: points.map((entry) => ({
-      label: entry.label,
-      rating: entry.value,
-      entity: entry.entity,
-    })),
-  };
-}
-
 function buildNormalizedPricingEntries(records: EntityRecord[]) {
-  return [...records]
-    .map((record) => {
+  return records
+    .flatMap((record) => {
       const date = normalizeChartDateValue(
         readDateValue(record, "start_time", "created_at"),
       );
-      return {
+      const price = readNumber(
+        typeof record.price === "string" ? record.price.trim() || null : record.price,
+      );
+      if (!date || price === null || !Number.isFinite(price) || price < 0 || record.archived === true) {
+        return [];
+      }
+
+      return [{
         record,
         date,
-        value:
-          readNumberValue(record, "price") +
-          readNumberValue(record, "shipping") -
-          readNumberValue(record, "incentive_amount"),
-      };
+        value: price + (readNumber(record.shipping) ?? 0) - (readNumber(record.incentive_amount) ?? 0),
+      }];
     })
-    .filter((entry): entry is { record: EntityRecord; date: string; value: number } =>
-      Boolean(entry.date),
-    )
     .sort((left, right) => Date.parse(left.date) - Date.parse(right.date));
 }
 
@@ -253,21 +190,31 @@ export function ItemAnalyticsSection({
   analytics,
 }: ItemAnalyticsSectionProps) {
   const router = useRouter();
-  const brand = getNestedEntity(entity, "Brand");
+  const brand = resolveItemBrandEntity(entity);
   const itemName = entity ? resolveEntityTitle(entity, "Item") : "Item";
   const brandId = brand ? resolveEntityId(brand, "") : "";
   const brandName = brand ? resolveEntityTitle(brand, "Brand") : "Brand";
+  const brandHref = brandId ? `/brand-detail/${encodeURIComponent(brandId)}` : undefined;
   const [showAverage, setShowAverage] = useState(true);
   const [showPrediction, setShowPrediction] = useState(true);
 
   const itemRating = readAverageRating(analytics.itemStats);
   const brandRating = readAverageRating(analytics.brandStats);
-  const comparisonOption = buildRatingComparisonOption(
-    itemName,
-    brandName,
-    analytics,
-  );
-  const recentBrandNewsOption = buildRecentBrandNewsOption(analytics.recentBrandNews);
+  const comparisonRatings = [
+    { label: "Item rating", name: itemName, value: itemRating, color: "var(--sm-accent-ocean)", hasEntity: Boolean(entity) },
+    { label: "Brand rating", name: brandName, value: brandRating, color: "var(--sm-accent-amber)", href: brandHref, hasEntity: Boolean(brand) },
+  ].filter(({ value, hasEntity }) => value !== null || hasEntity);
+  const comparisonOption: ModernChartRadialBarOption | null = comparisonRatings.length ? {
+    chart: "radial-bar",
+    data: comparisonRatings.map(({ label, value, color }) => ({
+      id: label,
+      data: [{ x: label, y: Number((value ?? 0).toFixed(2)), color }],
+    })),
+    minValue: 0,
+    maxValue: 5,
+    startAngle: 0,
+    endAngle: 270,
+  } : null;
   const sortedPricing = buildNormalizedPricingEntries(analytics.pricingRecords);
   const pricingOption = buildPricingOption(
     sortedPricing,
@@ -278,47 +225,22 @@ export function ItemAnalyticsSection({
   const avgPrice = sortedPricing.length
     ? sortedPricing.reduce((sum, entry) => sum + entry.value, 0) / sortedPricing.length
     : null;
-  const minPrice = sortedPricing.length
-    ? Math.min(...sortedPricing.map((entry) => entry.value))
-    : null;
+  const lowestPrice = sortedPricing.reduce<(typeof sortedPricing)[number] | undefined>(
+    (lowest, entry) => !lowest || entry.value < lowest.value ? entry : lowest,
+    undefined,
+  );
+  const latestPrice = sortedPricing.at(-1);
 
   const handleNewsClick = (params: unknown) => {
-    const target = extractChartPointEntity(params);
-    if (target) {
-      router.push(`/news-detail/${resolveEntityId(target)}`);
+    const href = getNewsHref(extractChartPointEntity(params));
+    if (href) {
+      router.push(href);
     }
   };
 
   return (
     <section className="space-y-6">
-      <AnalyticsSectionHeader
-        eyebrow="Analytics"
-        title="Pricing and brand context for this item."
-        action={
-          brandId ? (
-            <Link
-              href={`/brand-detail/${brandId}`}
-              className="inline-flex items-center rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-3 py-1.5 text-xs font-semibold text-[var(--sm-link)] transition hover:border-[var(--sm-border-strong)] hover:bg-[var(--sm-surface-tint)]"
-            >
-              {brandName}
-            </Link>
-          ) : null
-        }
-      />
-
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <AnalyticsKpiCard
-          label="Item Rating"
-          value={itemRating !== null ? `${itemRating.toFixed(2)} / 5` : "—"}
-          detail="Objective average"
-          accent="brand"
-        />
-        <AnalyticsKpiCard
-          label="Brand Rating"
-          value={brandRating !== null ? `${brandRating.toFixed(2)} / 5` : "—"}
-          detail={brandName}
-          accent="ocean"
-        />
+      <div className="grid gap-4 sm:grid-cols-3">
         <AnalyticsKpiCard
           label="Average Price"
           value={avgPrice !== null ? formatAnalyticsUsd(avgPrice) : "—"}
@@ -327,40 +249,71 @@ export function ItemAnalyticsSection({
         />
         <AnalyticsKpiCard
           label="Lowest Price"
-          value={minPrice !== null ? formatAnalyticsUsd(minPrice) : "—"}
+          value={lowestPrice ? formatAnalyticsUsd(lowestPrice.value) : "—"}
           detail="Net after shipping & incentives"
           accent="amber"
+          href={getNewsHref(lowestPrice?.record)}
+        />
+        <AnalyticsKpiCard
+          label="Latest Price"
+          value={latestPrice ? formatAnalyticsUsd(latestPrice.value) : "—"}
+          detail={latestPrice ? formatDateLabel(latestPrice.date) : undefined}
+          accent="coral"
+          href={getNewsHref(latestPrice?.record)}
         />
       </div>
 
       <div className="grid gap-6 xl:grid-cols-[0.92fr_1.08fr] xl:items-stretch">
-        <div className="flex flex-col gap-6">
-          <AnalyticsChartCard
-            eyebrow="Rating Signal"
-            title="Item vs Brand Rating Comparison"
-            description="Compare objective item and brand ratings side by side for this item."
-          >
-            <ModernChartSurface
-              option={comparisonOption}
-              height={240}
-              emptyMessage="Rating comparison is not available for this item yet."
-            />
-          </AnalyticsChartCard>
+        <AnalyticsChartCard
+          eyebrow="Rating Signal"
+          title="Item vs Brand Rating Comparison"
+          description="Compare objective item and brand ratings side by side for this item."
+        >
+          <div className="flex flex-1 flex-col justify-center gap-3">
+            <div aria-hidden={comparisonOption ? true : undefined}>
+              <ModernChartSurface
+                option={comparisonOption}
+                height={232}
+                emptyMessage="Rating comparison is not available for this item yet."
+              />
+            </div>
+            {comparisonRatings.length ? (
+              <ul className="space-y-2" aria-label="Rating comparison values">
+                {comparisonRatings.map(({ label, name, value, color, href }) => {
+                  const rowClassName = "flex min-w-0 items-center gap-2 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-3 py-2.5";
+                  const content = (
+                    <>
+                      <span aria-hidden="true" className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: color }} />
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-xs text-[var(--sm-text-muted)]">{label}</span>
+                        <span className="block text-sm font-semibold wrap-anywhere text-[var(--sm-text)]">{name}</span>
+                      </span>
+                      <span className="sm-numeral shrink-0 text-sm font-semibold text-[var(--sm-text)]">
+                        {formatRating(value)}
+                      </span>
+                    </>
+                  );
 
-          <AnalyticsChartCard
-            eyebrow="Brand Pulse"
-            title="Latest Price Updates From This Brand"
-            description="Click a bar to open the related news record."
-            className="flex-1"
-          >
-            <ModernChartSurface
-              option={recentBrandNewsOption}
-              height={260}
-              emptyMessage="Recent brand updates are not available yet."
-              onPointClick={handleNewsClick}
-            />
-          </AnalyticsChartCard>
-        </div>
+                  return (
+                    <li key={label}>
+                      {href ? (
+                        <Link
+                          href={href}
+                          className={`${rowClassName} transition-colors hover:border-[var(--sm-brand-500)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sm-link)]`}
+                        >
+                          {content}
+                          <ArrowRightOutlined aria-hidden="true" className="shrink-0 text-xs text-[var(--sm-link)]" />
+                        </Link>
+                      ) : (
+                        <div className={rowClassName}>{content}</div>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : null}
+          </div>
+        </AnalyticsChartCard>
 
         <AnalyticsChartCard
           eyebrow="Price History"
