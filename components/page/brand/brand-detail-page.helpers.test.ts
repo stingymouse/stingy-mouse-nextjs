@@ -78,7 +78,7 @@ describe("brand-detail-page helpers", () => {
   it("shows the family views inside General and preserves the other tabs", () => {
     expect(resolveBrandActiveTab("info")).toBe("general");
     expect(resolveBrandActiveTab("family")).toBe("general");
-    expect(resolveBrandActiveTab("discussion")).toBe("discussion");
+    expect(resolveBrandActiveTab("discussion")).toBe("general");
     expect(resolveBrandActiveTab("news")).toBe("news");
   });
 

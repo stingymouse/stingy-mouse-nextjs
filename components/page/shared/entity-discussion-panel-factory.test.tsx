@@ -1,5 +1,5 @@
 import React from "react";
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { managedPanelPropsMock } = vi.hoisted(() => ({
@@ -72,7 +72,7 @@ describe("buildEntityDiscussionPanel", () => {
   });
 
   it("exposes brand/item/site wrappers with their own labels and count events", () => {
-    render(<BrandDiscussionPanel entityId="b1" initialExperiences={null} />);
+    render(<BrandDiscussionPanel entityId="b1" initialExperiences={null} initialDiscussionCount={0} />);
     expect(managedPanelPropsMock).toHaveBeenLastCalledWith(
       expect.objectContaining({
         countEventName: "brand-discussion-count",
@@ -95,5 +95,24 @@ describe("buildEntityDiscussionPanel", () => {
         copy: expect.objectContaining({ noFeed: expect.stringContaining("for this site yet") }),
       }),
     );
+  });
+
+  it("updates the brand discussion heading with the count for the current brand", () => {
+    render(<BrandDiscussionPanel entityId="b1" initialExperiences={null} initialDiscussionCount={2} />);
+    const heading = screen.getByRole("heading", { name: "Discussion 2" });
+
+    act(() => {
+      window.dispatchEvent(new CustomEvent("brand-discussion-count", {
+        detail: { entityId: "another-brand", discussionCount: 9 },
+      }));
+    });
+    expect(heading).toHaveTextContent(/Discussion\s*2/);
+
+    act(() => {
+      window.dispatchEvent(new CustomEvent("brand-discussion-count", {
+        detail: { entityId: "b1", discussionCount: 5 },
+      }));
+    });
+    expect(heading).toHaveTextContent(/Discussion\s*5/);
   });
 });

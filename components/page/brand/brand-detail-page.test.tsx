@@ -13,7 +13,9 @@ vi.mock("@/components/page/brand/brand-info-panel", () => ({
 }));
 
 vi.mock("@/components/page/brand/brand-discussion-panel", () => ({
-  BrandDiscussionPanel: () => <div>brand-discussion-panel</div>,
+  BrandDiscussionPanel: ({ scrollToDiscussion }: { scrollToDiscussion: boolean }) => (
+    <div data-scroll-to-discussion={scrollToDiscussion}>brand-discussion-panel</div>
+  ),
 }));
 
 vi.mock("@/components/page/brand/brand-detail-tabs", () => ({
@@ -94,6 +96,8 @@ describe("BrandDetailPage", () => {
     expect(screen.getByText("entity-social-actions")).toBeInTheDocument();
     const panel = within(screen.getByTestId("brand-detail-tabs"));
     expect(panel.getByText("brand-analytics-section")).toBeInTheDocument();
+    expect(panel.queryByText("brand-discussion-panel")).not.toBeInTheDocument();
+    expect(within(screen.getByRole("region", { name: "Discussion" })).getByText("brand-discussion-panel")).toBeInTheDocument();
     expect(panel.getByText("entity-google-trend-card")).toBeInTheDocument();
     expect(panel.getByText("entity-recent-articles-card")).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 1, name: "Apple" })).toBeInTheDocument();
@@ -106,7 +110,7 @@ describe("BrandDetailPage", () => {
   it.each([
     ["info", "brand-info-panel"],
     ["news", "brand-news-panel"],
-    ["discussion", "brand-discussion-panel"],
+    ["discussion", "brand-info-panel"],
   ] as const)("renders %s in the main card without keyword analytics", (currentView, marker) => {
     render(
       <BrandDetailPage
@@ -116,7 +120,14 @@ describe("BrandDetailPage", () => {
       />,
     );
 
-    expect(within(screen.getByTestId("brand-detail-tabs")).getByText(marker)).toBeInTheDocument();
+    const tabs = screen.getByTestId("brand-detail-tabs");
+    expect(within(tabs).getByText(marker)).toBeInTheDocument();
+    const discussion = screen.getByRole("region", { name: "Discussion" });
+    expect(within(discussion).getByText("brand-discussion-panel")).toHaveAttribute(
+      "data-scroll-to-discussion",
+      String(currentView === "discussion"),
+    );
+    expect(tabs.compareDocumentPosition(discussion) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.queryByText("entity-google-trend-card")).not.toBeInTheDocument();
     expect(screen.queryByText("entity-recent-articles-card")).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Visit website" })).not.toBeInTheDocument();
@@ -142,5 +153,6 @@ describe("BrandDetailPage", () => {
     expect(screen.queryByTestId("brand-detail-tabs")).not.toBeInTheDocument();
     expect(screen.queryByText("entity-social-actions")).not.toBeInTheDocument();
     expect(screen.queryByText("entity-management-panel")).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Discussion" })).not.toBeInTheDocument();
   });
 });

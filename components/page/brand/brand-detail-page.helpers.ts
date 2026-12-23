@@ -74,8 +74,8 @@ export function buildBrandHeroStats(entity: EntityRecord | null) {
 
 export function resolveBrandActiveTab(
   currentView: BrandDetailView,
-): "general" | "analytics" | "news" | "discussion" {
-  return currentView === "info" || currentView === "family" ? "general" : currentView;
+): "general" | "analytics" | "news" {
+  return currentView === "analytics" || currentView === "news" ? currentView : "general";
 }
 
 export function buildBrandDetailDerivedData(params: {

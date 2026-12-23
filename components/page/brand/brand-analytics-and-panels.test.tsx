@@ -1,5 +1,5 @@
 import React from "react";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { LocaleProvider } from "@/components/providers/locale-provider";
@@ -227,7 +227,9 @@ describe("BrandInfoPanel", () => {
       />,
     );
 
-    expect(screen.getByTestId("brand-family-tree")).toHaveTextContent("tree:brand-1:none");
+    const familyRegion = within(screen.getByRole("region", { name: "Product families" }));
+    expect(familyRegion.getByTestId("brand-family-tree")).toHaveTextContent("tree:brand-1:none");
+    expect(familyRegion.queryByRole("heading", { name: "Popular items" })).not.toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Popular items" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Latest items" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /MacBook Pro/ })).toHaveAttribute("href", "/item-detail/item-popular");
@@ -281,8 +283,10 @@ describe("BrandInfoPanel", () => {
       />,
     );
 
-    expect(screen.getByTestId("brand-family-tree")).toHaveTextContent("tree:brand-1:fam-2");
-    expect(screen.getByRole("heading", { name: "Items in iPhone" })).toBeInTheDocument();
+    const familyRegion = within(screen.getByRole("region", { name: "Product families" }));
+    expect(familyRegion.getByTestId("brand-family-tree")).toHaveTextContent("tree:brand-1:fam-2");
+    expect(familyRegion.queryByTestId("antd-collapse")).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: "Items in iPhone" })).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Popular items" })).not.toBeInTheDocument();
     expect(screen.getByTestId("antd-collapse")).toHaveAttribute("data-active-key", "2025");
     expect(screen.getByRole("heading", { name: "Year 2025" })).toBeInTheDocument();

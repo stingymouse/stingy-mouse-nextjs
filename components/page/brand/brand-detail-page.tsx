@@ -119,7 +119,6 @@ export function BrandDetailPage({
       </div>
     ),
     news: <BrandNewsPanel items={recentNews} />,
-    discussion: <BrandDiscussionPanel entityId={entityId} initialExperiences={experiences} />,
   };
   const body = bodyByTab[activeTab];
 
@@ -232,12 +231,27 @@ export function BrandDetailPage({
           <BrandDetailTabs
             entityId={entityId}
             activeTab={activeTab}
-            initialDiscussionCount={discussionCount}
           >
             {body}
           </BrandDetailTabs>
         ) : body}
       </div>
+
+      {showInteractivePanels ? (
+        <section
+          id="discussion"
+          aria-label="Discussion"
+          data-edit-dim={dimTargetId}
+          className="sm-card min-w-0 scroll-mt-24 p-4 sm:p-6"
+        >
+          <BrandDiscussionPanel
+            entityId={entityId}
+            initialExperiences={experiences}
+            initialDiscussionCount={discussionCount}
+            scrollToDiscussion={currentView === "discussion"}
+          />
+        </section>
+      ) : null}
     </section>
   );
 }

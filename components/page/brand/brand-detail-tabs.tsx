@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { Tabs } from "antd";
 
 import { startGlobalLoading } from "@/lib/global-loading-events";
@@ -11,49 +11,20 @@ const brandSections = [
   { view: "general", label: "General" },
   { view: "analytics", label: "Analytics" },
   { view: "news", label: "Related News" },
-  { view: "discussion", label: "Discussion" },
 ] as const;
 
 type BrandDetailTabsProps = {
   entityId: string;
   activeTab: (typeof brandSections)[number]["view"];
-  initialDiscussionCount: number;
   children: ReactNode;
-};
-
-type DiscussionCountEventDetail = {
-  entityId: string;
-  discussionCount: number;
 };
 
 export function BrandDetailTabs({
   entityId,
   activeTab,
-  initialDiscussionCount,
   children,
 }: BrandDetailTabsProps) {
   const router = useRouter();
-  const [liveCount, setLiveCount] = useState<{
-    entityId: string;
-    count: number;
-  } | null>(null);
-  const discussionCount =
-    liveCount?.entityId === entityId ? liveCount.count : initialDiscussionCount;
-
-  useEffect(() => {
-    const handleDiscussionCount = (event: Event) => {
-      const detail = (event as CustomEvent<DiscussionCountEventDetail>).detail;
-
-      if (!detail || detail.entityId !== entityId) {
-        return;
-      }
-
-      setLiveCount({ entityId: detail.entityId, count: detail.discussionCount });
-    };
-
-    window.addEventListener("brand-discussion-count", handleDiscussionCount);
-    return () => window.removeEventListener("brand-discussion-count", handleDiscussionCount);
-  }, [entityId]);
 
   return (
     <Tabs
@@ -71,7 +42,7 @@ export function BrandDetailTabs({
         key: view,
         label: (
           <span className="max-[359px]:inline-block max-[359px]:max-w-14 max-[359px]:whitespace-normal max-[359px]:text-center">
-            {view === "discussion" ? `${label} (${discussionCount})` : label}
+            {label}
           </span>
         ),
         children: view === activeTab ? children : undefined,

@@ -29,8 +29,8 @@ export function BrandInfoPanel({
     : undefined;
 
   return (
-    <div className="space-y-6">
-      <section className="space-y-4">
+    <div className="grid gap-6 md:grid-cols-[15rem_minmax(0,1fr)]">
+      <section aria-label="Product families" className="min-w-0 space-y-4">
         <h2 className="text-lg font-semibold text-[var(--sm-text)]">Product families</h2>
         {familyTree.length ? (
           <BrandFamilyTree
@@ -43,7 +43,9 @@ export function BrandInfoPanel({
             No product families are available for this brand yet.
           </p>
         )}
+      </section>
 
+      <div className="min-w-0 space-y-6 border-t border-[var(--sm-border-subtle)] pt-4 md:border-t-0 md:border-l md:pt-0 md:pl-6">
         {selectedFamilyId ? (
           <BrandFamilyPanel
             key={selectedFamilyId}
@@ -51,29 +53,27 @@ export function BrandInfoPanel({
             selectedYear={selectedYear}
             familyItems={familyItems}
           />
-        ) : null}
-      </section>
-
-      {selectedFamilyId ? null : (
-        <>
-          <section className="space-y-3 border-t border-[var(--sm-border-subtle)] pt-5">
-            <h2 className="text-lg font-semibold text-[var(--sm-text)]">Popular items</h2>
-            <BrandItemCardGrid
-              items={popularItems}
-              emptyMessage="No popular brand items are available yet."
-              compact
-            />
-          </section>
-          <section className="space-y-3 border-t border-[var(--sm-border-subtle)] pt-5">
-            <h2 className="text-lg font-semibold text-[var(--sm-text)]">Latest items</h2>
-            <BrandItemCardGrid
-              items={latestItems}
-              emptyMessage="No latest brand items are available yet."
-              compact
-            />
-          </section>
-        </>
-      )}
+        ) : (
+          <>
+            <section className="space-y-3">
+              <h2 className="text-lg font-semibold text-[var(--sm-text)]">Popular items</h2>
+              <BrandItemCardGrid
+                items={popularItems}
+                emptyMessage="No popular brand items are available yet."
+                compact
+              />
+            </section>
+            <section className="space-y-3 border-t border-[var(--sm-border-subtle)] pt-5">
+              <h2 className="text-lg font-semibold text-[var(--sm-text)]">Latest items</h2>
+              <BrandItemCardGrid
+                items={latestItems}
+                emptyMessage="No latest brand items are available yet."
+                compact
+              />
+            </section>
+          </>
+        )}
+      </div>
     </div>
   );
 }

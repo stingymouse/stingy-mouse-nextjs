@@ -5,6 +5,7 @@ import {
   getBrandLatestItems,
   getBrandPopularItems,
   getBrandRecentNews,
+  getEntityExperiences,
   getFamilyBranchItems,
   getKeywordNewsByCandidates,
   getKeywordTrendByCandidates,
@@ -47,6 +48,7 @@ describe("brand detail routes", () => {
     expect(getBrandLatestItems).toHaveBeenCalledExactlyOnceWith(brandId);
     expect(getBrandRecentNews).not.toHaveBeenCalled();
     expect(buildEntityKeywordCandidates).not.toHaveBeenCalled();
+    expect(getEntityExperiences).toHaveBeenCalledExactlyOnceWith(brandId);
     expect(page.props).toMatchObject({
       currentView: "info",
       initialFamilies: families,
@@ -102,6 +104,16 @@ describe("brand detail routes", () => {
     expect(getBrandRecentNews).toHaveBeenCalledExactlyOnceWith(brandId);
     expect(getBrandPopularItems).not.toHaveBeenCalled();
     expect(getKeywordNewsByCandidates).not.toHaveBeenCalled();
+    expect(getEntityExperiences).toHaveBeenCalledExactlyOnceWith(brandId);
     expect(page.props).toMatchObject({ currentView: "news", initialRecentNews: recentNews });
+  });
+
+  it("keeps the overview content at the existing Discussion URL", async () => {
+    const page = await renderBrandDetailRoute(brandId, ["discussion"]);
+
+    expect(page.props.currentView).toBe("discussion");
+    expect(getBrandPopularItems).toHaveBeenCalledExactlyOnceWith(brandId);
+    expect(getBrandLatestItems).toHaveBeenCalledExactlyOnceWith(brandId);
+    expect(getEntityExperiences).toHaveBeenCalledExactlyOnceWith(brandId);
   });
 });

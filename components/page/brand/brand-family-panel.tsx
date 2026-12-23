@@ -25,10 +25,10 @@ export function BrandFamilyPanel({
   const initialYear = resolveInitialBrandFamilyYear(selectedYear, itemsByYear, years);
 
   return (
-    <div className="space-y-3 border-t border-[var(--sm-border-subtle)] pt-4">
-      <h3 className="font-semibold text-[var(--sm-text)]">
+    <section className="space-y-3">
+      <h2 className="text-lg font-semibold text-[var(--sm-text)]">
         {familyName ? `Items in ${familyName}` : "Family items"}
-      </h3>
+      </h2>
       {years.length ? (
         <Collapse
           key={initialYear}
@@ -45,13 +45,13 @@ export function BrandFamilyPanel({
               />
             ),
           }))}
-          className="min-w-0 border-[var(--sm-border)]"
+          className="min-w-0 border-[var(--sm-border)] [&_.ant-collapse-panel]:bg-[var(--sm-surface)]!"
         />
       ) : (
         <p className="text-sm text-[var(--sm-text-muted)]">
           No items are available for the selected family yet.
         </p>
       )}
-    </div>
+    </section>
   );
 }

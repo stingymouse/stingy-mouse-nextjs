@@ -15,7 +15,7 @@ describe("BrandDetailTabs", () => {
 
   it("exposes the selected panel and navigates between ordered sections via keyboard or click", () => {
     const { rerender } = render(
-      <BrandDetailTabs entityId="brand one" activeTab="general" initialDiscussionCount={2}>
+      <BrandDetailTabs entityId="brand one" activeTab="general">
         <h2>Product families</h2>
       </BrandDetailTabs>,
     );
@@ -25,7 +25,6 @@ describe("BrandDetailTabs", () => {
       "General",
       "Analytics",
       "Related News",
-      "Discussion (2)",
     ]);
 
     const general = tabList.getByRole("tab", { name: "General", selected: true });
@@ -41,7 +40,7 @@ describe("BrandDetailTabs", () => {
     expect(push).toHaveBeenCalledExactlyOnceWith("/brand-detail/brand%20one/analytics", { scroll: false });
 
     rerender(
-      <BrandDetailTabs entityId="brand one" activeTab="analytics" initialDiscussionCount={2}>
+      <BrandDetailTabs entityId="brand one" activeTab="analytics">
         <h2>Brand analytics</h2>
       </BrandDetailTabs>,
     );
@@ -50,33 +49,10 @@ describe("BrandDetailTabs", () => {
 
     for (const [name, path] of [
       ["Related News", "/brand-detail/brand%20one/news"],
-      ["Discussion (2)", "/brand-detail/brand%20one/discussion"],
       ["General", "/brand-detail/brand%20one"],
     ]) {
       fireEvent.click(tabList.getByRole("tab", { name }));
       expect(push).toHaveBeenLastCalledWith(path, { scroll: false });
     }
-  });
-
-  it("updates the Discussion tab count only for the matching brand", () => {
-    render(
-      <BrandDetailTabs entityId="brand-1" activeTab="discussion" initialDiscussionCount={1}>
-        <p>Brand discussion</p>
-      </BrandDetailTabs>,
-    );
-
-    act(() => {
-      window.dispatchEvent(new CustomEvent("brand-discussion-count", {
-        detail: { entityId: "another-brand", discussionCount: 9 },
-      }));
-    });
-    expect(screen.getByRole("tab", { name: "Discussion (1)", selected: true })).toBeInTheDocument();
-
-    act(() => {
-      window.dispatchEvent(new CustomEvent("brand-discussion-count", {
-        detail: { entityId: "brand-1", discussionCount: 5 },
-      }));
-    });
-    expect(screen.getByRole("tab", { name: "Discussion (5)", selected: true })).toBeInTheDocument();
   });
 });

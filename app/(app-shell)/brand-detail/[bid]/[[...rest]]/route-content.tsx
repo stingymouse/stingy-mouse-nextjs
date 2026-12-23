@@ -37,14 +37,14 @@ export async function renderBrandDetailRoute(bid: string, rest?: string[]) {
 
   const entityPromise = getEntityDetail("brand", bid, true);
   const familiesPromise = getBrandFamilies(bid);
+  const showOverviewItems = currentView === "info" || currentView === "discussion";
   const popularItemsPromise =
-    currentView === "info" ? getBrandPopularItems(bid) : Promise.resolve([]);
+    showOverviewItems ? getBrandPopularItems(bid) : Promise.resolve([]);
   const latestItemsPromise =
-    currentView === "info" ? getBrandLatestItems(bid) : Promise.resolve([]);
+    showOverviewItems ? getBrandLatestItems(bid) : Promise.resolve([]);
   const recentNewsPromise =
     currentView === "news" ? getBrandRecentNews(bid) : Promise.resolve([]);
-  const experiencesPromise =
-    currentView === "discussion" ? getEntityExperiences(bid) : Promise.resolve(null);
+  const experiencesPromise = getEntityExperiences(bid);
   const countDataPromise =
     currentView === "analytics" ? getBrandCount(bid) : Promise.resolve(null);
   const statsPromise =
