@@ -1114,12 +1114,6 @@ export function NewsSavePageClient({
             <NewsDetailPage
               entityId="preview-news"
               entity={previewEntity}
-              analytics={{
-                itemStats: null,
-                siteStats: null,
-                pricingRecords: [],
-                recentSiteNews: [],
-              }}
               experiences={null}
               currentView="overview"
               isPreview

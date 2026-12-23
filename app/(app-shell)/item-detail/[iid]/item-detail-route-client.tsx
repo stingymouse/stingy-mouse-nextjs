@@ -16,7 +16,7 @@ type ItemDetailRouteClientProps = {
   currentNewsPage: number;
   currentView: "overview" | "discussion" | "analytics" | "news" | "resources";
   entityId: string;
-  initialAnalytics: ItemAnalyticsBundle;
+  initialAnalytics: ItemAnalyticsBundle | null;
   initialEntity: EntityRecord | null;
   initialExperiences: EntityExperienceBundle | null;
   initialNewsList: ItemNewsListBundle | null;

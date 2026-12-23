@@ -971,7 +971,6 @@ export function ItemSavePageClient({
                   analytics={{
                     itemStats: null,
                     pricingRecords: [],
-                    recentBrandNews: [],
                     brandStats: null,
                   }}
                   recommendations={[]}

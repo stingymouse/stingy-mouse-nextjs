@@ -4,8 +4,6 @@ import { buildItemRecommendations } from "@/components/page/item/item-detail-pag
 import { ItemDetailRouteClient } from "./item-detail-route-client";
 import { isSafeEntityParam } from "@/lib/entity-param";
 import {
-  EntityExperienceBundle,
-  ItemAnalyticsBundle,
   getEntityDetail,
   getEntityExperiences,
   getItemAnalyticsBundle,
@@ -22,13 +20,6 @@ function parsePositiveInt(value: string | undefined, fallback = 1) {
   const parsed = value ? Number.parseInt(value, 10) : Number.NaN;
   return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
 }
-
-const emptyAnalytics: ItemAnalyticsBundle = {
-  itemStats: null,
-  brandStats: null,
-  pricingRecords: [],
-  recentBrandNews: [],
-};
 
 export async function renderItemDetailRoute(
   iid: string,
@@ -49,10 +40,7 @@ export async function renderItemDetailRoute(
 
   // Start iid-only fetches in parallel with entity detail
   const entityPromise = getEntityDetail("item", iid, true);
-  const experiencesPromise =
-    currentView === "overview" || currentView === "discussion"
-      ? getEntityExperiences(iid)
-      : Promise.resolve(null as EntityExperienceBundle | null);
+  const experiencesPromise = getEntityExperiences(iid);
   const newsListPromise =
     currentView === "news"
       ? getItemNewsList(iid, currentNewsPage, sort, includeCrawled)
@@ -61,9 +49,9 @@ export async function renderItemDetailRoute(
   const entity = await entityPromise;
 
   const [analytics, recommendations, experiences, newsList] = await Promise.all([
-    currentView === "analytics"
+    currentView === "analytics" && entity
       ? getItemAnalyticsBundle(entity, iid)
-      : Promise.resolve(emptyAnalytics),
+      : Promise.resolve(null),
     currentView === "resources"
       ? buildItemRecommendations(entity)
       : Promise.resolve([]),

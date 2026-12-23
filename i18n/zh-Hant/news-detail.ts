@@ -44,8 +44,14 @@ export const newsDetailZhHant = {
       discussion: "討論",
       analytics: "分析",
     },
+    priceLowTags: {
+      ninetyDayLow: "90 天最低價",
+      allTimeLow: "歷史最低價",
+    },
     cta: {
-      goToDeal: "前往來源",
+      goToDeal(siteName?: string) {
+        return siteName ? `在 ${siteName} 查看詳情` : "查看優惠";
+      },
       noOutboundLink: "這則貼文沒有附上外部商家連結。",
     },
   },
@@ -98,33 +104,30 @@ export const newsDetailZhHant = {
     },
   },
   analytics: {
-    eyebrow: "分析",
-    title: "優惠表現與相關活動。",
     itemFallback: "商品",
     siteFallback: "商家",
     comparisonTitle: "商品與商家評分比較",
     comparisonDescription: "並排比較這筆優惠中商品與商家的客觀評分。",
     comparisonEmpty: "這筆資料目前沒有可用的評分比較。",
-    recentTitle: "商家近期新聞更新",
-    recentDescription: "點擊長條即可直接前往相關新聞詳情頁。",
-    recentEmpty: "後端目前尚未回傳商家的近期新聞資料。",
     pricingTitle: "商品價格",
-    pricingDescription: "歷史優惠價格，包含舊版平均線與價格預測切換。",
+    pricingDescription: "圓點表示已記錄的優惠價格。開啟價格預測後，菱形表示根據歷史價格推算的趨勢。",
     pricingEmpty: "這個商品目前沒有可用的價格分析資料。",
     showAveragePricing: "顯示平均價格",
     showPricePrediction: "顯示價格預測",
     averageLabel: "平均",
-    unknownDate: "未知",
-    averageRatingLabel: "平均評分",
-    topExperiencesLabel: "前 5 大體驗",
-    noExperiencesLabel: "目前尚無熱門體驗。",
+    lowestRecordedLabel: "歷史最低價",
+    latestPriceLabel: "最新價格",
+    priceRecordDetail(store: string, date: string) {
+      return `${store} · ${date}`;
+    },
+    itemRatingLabel: "商品評分",
+    siteRatingLabel: "商家評分",
     priceHistoryEyebrow: "價格歷史",
+    priceHistoryThroughToday(date: string) {
+      return `截至今日（${date}）`;
+    },
     trackPricingTitle: "追蹤價格",
     signalReadEyebrow: "信號解讀",
-    sellerActivityEyebrow: "商家活動",
-    followNewsTitle(site: string) {
-      return `追蹤 ${site} 新聞動態`;
-    },
     guidance: {
       noHistory: {
         title: "尚未有足夠的評分紀錄",

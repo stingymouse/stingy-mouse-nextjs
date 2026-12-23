@@ -7,7 +7,6 @@ import {
   parseResourceLinks,
   readItemSocialSummary,
   readNestedEntity,
-  resolveItemActiveTab,
 } from "./item-detail-page.helpers";
 
 describe("item-detail-page helpers", () => {
@@ -47,7 +46,7 @@ describe("item-detail-page helpers", () => {
     });
   });
 
-  it("builds item hero stats and resolves tabs", () => {
+  it("builds item hero stats", () => {
     expect(
       buildItemHeroStats({
         social: {
@@ -63,8 +62,6 @@ describe("item-detail-page helpers", () => {
       { label: "comments", value: "3", kind: "comments" },
       { label: "views", value: "4", kind: "views" },
     ]);
-    expect(resolveItemActiveTab("overview")).toBe("discussion");
-    expect(resolveItemActiveTab("resources")).toBe("resources");
   });
 
   it("extracts the latest related news summary for resources panel", () => {

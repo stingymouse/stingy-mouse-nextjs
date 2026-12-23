@@ -15,7 +15,7 @@ import {
 type NewsDetailRouteClientProps = {
   currentView: "overview" | "discussion" | "analytics";
   entityId: string;
-  initialAnalytics: NewsAnalyticsBundle;
+  initialAnalytics: NewsAnalyticsBundle | null;
   initialEntity: EntityRecord | null;
   initialExperiences: EntityExperienceBundle | null;
 };
@@ -70,7 +70,7 @@ export function NewsDetailRouteClient({
     <NewsDetailPage
       entityId={entityId}
       entity={entity}
-      analytics={initialAnalytics}
+      initialAnalytics={initialAnalytics}
       experiences={initialExperiences}
       currentView={currentView}
     />

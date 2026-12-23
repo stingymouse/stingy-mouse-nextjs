@@ -1,19 +1,18 @@
 import Link from "next/link";
 
-import {
-  NewsFeedItem,
-  NewsFeedPagination,
-  mapNewsRecordToFeedProps,
-} from "@/components/page/news/news-feed-item";
 import { NewsListControls } from "@/components/page/news/news-list-controls";
 import { AppButtonLink } from "@/components/page/shared/app-button-link";
 import { EmptyStateCard } from "@/components/page/shared/empty-state-card";
+import { formatPrice, readNumber } from "@/components/page/shared/entity-detail-format";
 import { EntityImage, EntityImagePlaceholder } from "@/components/page/shared/entity-image";
+import { PaginationBar } from "@/components/page/shared/pagination-bar";
 import {
   EntityRecord,
   ItemNewsListBundle,
+  resolveEntityId,
   resolveEntityImage,
   resolveEntityTitle,
+  resolveNestedEntity,
 } from "@/lib/stingy-mouse-api";
 import { toSafeHttpUrl } from "@/lib/utils";
 
@@ -280,27 +279,18 @@ export function ItemNewsPanel({
   const totalCount = newsList?.totalCount ?? null;
   const sortOptions = [
     { label: "Newest First", value: "created_at" },
-    { label: "Most Popular", value: "popular" },
+    { label: "Most Viewed", value: "popular" },
   ].map((option) => ({
     label: option.label,
     href: buildItemPath(entityId, "news", 1, option.value, includeCrawled),
     active: option.value === sort,
   }));
   const pageSize = 10;
-  const totalPages =
-    totalCount && totalCount > 0 ? Math.max(Math.ceil(totalCount / pageSize), 1) : null;
-  const previousHref =
-    currentNewsPage > 1
-      ? buildItemPath(entityId, "news", currentNewsPage - 1, sort, includeCrawled)
-      : null;
-  const nextHref =
-    totalPages !== null
-      ? currentNewsPage < totalPages
-        ? buildItemPath(entityId, "news", currentNewsPage + 1, sort, includeCrawled)
-        : null
-      : items.length === pageSize
-        ? buildItemPath(entityId, "news", currentNewsPage + 1, sort, includeCrawled)
-        : null;
+  const totalPages = totalCount === null ? null : Math.ceil(totalCount / pageSize);
+  const availablePages = totalPages ?? currentNewsPage + Number(items.length === pageSize);
+  const pageLabel = totalPages === 0
+    ? "0 pages"
+    : `Page ${currentNewsPage}${totalPages === null ? "" : ` of ${totalPages}`}`;
 
   return (
     <div className="space-y-5">
@@ -319,22 +309,60 @@ export function ItemNewsPanel({
           No related news is available for this item right now.
         </EmptyStateCard>
       ) : (
-        <div className="space-y-3">
-          {items.map((item, index) => {
-            const feedProps = mapNewsRecordToFeedProps(item, {
-              fallbackId: `news-${index + 1}`,
-              includeItem: false,
-            });
-            return <NewsFeedItem key={feedProps.id} {...feedProps} />;
-          })}
+        <div className="overflow-x-auto rounded-[var(--sm-radius-lg)] border border-[var(--sm-border)] bg-[var(--sm-surface)]">
+          <table aria-label="Related News" className="w-full border-collapse text-left text-sm">
+            <thead className="border-b border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] text-xs text-[var(--sm-text-secondary)]">
+              <tr>
+                <th scope="col" className="px-2.5 py-2.5 font-semibold sm:px-4">Title</th>
+                <th scope="col" className="w-[28%] px-2 py-2.5 font-semibold sm:px-4">Site</th>
+                <th scope="col" className="w-px px-2.5 py-2.5 text-right font-semibold sm:px-4">Price</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[var(--sm-border-subtle)]">
+              {items.map((item, index) => {
+                const newsId = resolveEntityId(item, "");
+                const title = resolveEntityTitle(item, "News");
+                const site = resolveNestedEntity(item, "Site");
+                const siteName = site ? resolveEntityTitle(site, "") : "";
+                const siteId = site ? resolveEntityId(site, "") : "";
+                const price = readNumber(
+                  typeof item.price === "string" ? item.price.trim() || null : item.price,
+                );
+
+                return (
+                  <tr key={newsId || `news-${index + 1}`} className="hover:bg-[var(--sm-surface-subtle)]/60">
+                    <td className="px-2.5 py-3 align-top font-medium wrap-anywhere sm:px-4">
+                      {newsId ? (
+                        <Link href={`/news-detail/${encodeURIComponent(newsId)}`} className="text-[var(--sm-link)] hover:underline">
+                          {title}
+                        </Link>
+                      ) : title}
+                    </td>
+                    <td className="px-2 py-3 align-top wrap-anywhere text-[var(--sm-text-secondary)] sm:px-4">
+                      {siteName && siteId ? (
+                        <Link href={`/site-detail/${encodeURIComponent(siteId)}`} className="text-[var(--sm-link)] hover:underline">
+                          {siteName}
+                        </Link>
+                      ) : siteName || "—"}
+                    </td>
+                    <td className="sm-numeral px-2.5 py-3 text-right align-top font-semibold whitespace-nowrap sm:px-4">
+                      {(Number.isFinite(price) ? formatPrice(price) : null) ?? "—"}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
         </div>
       )}
 
-      <NewsFeedPagination
+      <PaginationBar
+        pageLabel={pageLabel}
         currentPage={currentNewsPage}
-        totalPages={totalPages}
-        previousHref={previousHref}
-        nextHref={nextHref}
+        totalPages={availablePages}
+        totalCount={totalCount}
+        totalCountLabel={totalCount === 1 ? "deal" : "deals"}
+        buildPageHref={(page) => buildItemPath(entityId, "news", page, sort, includeCrawled)}
       />
     </div>
   );
