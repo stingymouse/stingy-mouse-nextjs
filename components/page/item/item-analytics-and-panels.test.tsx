@@ -326,6 +326,24 @@ describe("ItemAnalyticsSection", () => {
     });
   });
 
+  it("shows a known item with no star ratings at zero", () => {
+    render(
+      <ItemAnalyticsSection
+        entity={{ pkey: "course-1", name: "Sample course" }}
+        analytics={{ itemStats: null, brandStats: null, pricingRecords: [] }}
+      />,
+    );
+
+    const ratings = within(screen.getByRole("list", { name: "Rating comparison values" }));
+    const itemRow = ratings.getByText("Item rating").closest("li");
+    expect(itemRow).toHaveTextContent("Sample course");
+    expect(itemRow).toHaveTextContent("0 / 5");
+    expect(capturedCharts[0]?.option).toMatchObject({
+      chart: "radial-bar",
+      data: [{ id: "Item rating", data: [{ y: 0 }] }],
+    });
+  });
+
   it("plots available ratings and handles a single pricing point", () => {
     const ratings: Array<[number, string]> = [
       [-1, "/assets/theme-mouse/score/a1.svg"],

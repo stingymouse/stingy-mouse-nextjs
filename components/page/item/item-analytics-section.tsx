@@ -198,7 +198,7 @@ export function ItemAnalyticsSection({
   const [showAverage, setShowAverage] = useState(true);
   const [showPrediction, setShowPrediction] = useState(true);
 
-  const itemRating = readAverageRating(analytics.itemStats);
+  const itemRating = readAverageRating(analytics.itemStats) ?? (entity ? 0 : null);
   const brandRating = readAverageRating(analytics.brandStats) ?? (brand ? 0 : null);
   const comparisonRatings = [
     { label: "Item rating", name: itemName, value: itemRating, color: "var(--sm-accent-ocean)" },
