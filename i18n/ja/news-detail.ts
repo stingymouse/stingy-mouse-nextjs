@@ -49,7 +49,9 @@ export const newsDetailJa = {
       allTimeLow: "過去最安値",
     },
     cta: {
-      goToDeal: "セールを見る",
+      goToDeal(siteName?: string) {
+        return siteName ? `${siteName}で詳細を見る` : "セールを見る";
+      },
       noOutboundLink: "この投稿には外部の販売元リンクが設定されていません。",
     },
   },

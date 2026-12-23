@@ -176,11 +176,21 @@ function renderWithShell(ui: React.ReactElement) {
 }
 
 describe("Entity & user detail pages", () => {
-  it("renders /news-detail/[nid]", async () => {
+  it.each([
+    { siteName: "   ", linkLabel: "See the deal" },
+    { siteName: " Sample Store ", linkLabel: "See the detail at Sample Store" },
+  ])("renders the news detail source link as $linkLabel", async ({ siteName, linkLabel }) => {
+    vi.mocked(getNewsDetail).mockResolvedValueOnce({
+      pkey: "news-1",
+      title: "Sample Deal Title",
+      link: "https://example.com/sample-deal",
+      published: true,
+      Site: { pkey: "site-1", name: siteName },
+    });
     renderWithShell(await NewsDetailRoute({ params: Promise.resolve({ nid: "news-1" }) }));
     expect(screen.getByText("Sample Deal Title")).toBeInTheDocument();
-    const sourceLink = screen.getByRole("link", { name: "See the deal" });
-    expect(screen.getByRole("tablist")).toContainElement(sourceLink);
+    const sourceLink = screen.getByRole("link", { name: linkLabel });
+    expect(screen.getByRole("tablist").parentElement).toContainElement(sourceLink);
     expect(sourceLink).toHaveAttribute("href", "https://example.com/sample-deal");
     expect(screen.queryByText("90-day low")).not.toBeInTheDocument();
     expect(screen.queryByText("All-time low")).not.toBeInTheDocument();

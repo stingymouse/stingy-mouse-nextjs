@@ -49,7 +49,9 @@ export const newsDetailZhHant = {
       allTimeLow: "歷史最低價",
     },
     cta: {
-      goToDeal: "查看優惠",
+      goToDeal(siteName?: string) {
+        return siteName ? `在 ${siteName} 查看詳情` : "查看優惠";
+      },
       noOutboundLink: "這則貼文沒有附上外部商家連結。",
     },
   },

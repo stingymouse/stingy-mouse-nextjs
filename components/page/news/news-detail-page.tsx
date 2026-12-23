@@ -216,16 +216,16 @@ export function NewsDetailPage({
       rel="noreferrer"
       data-button-link="true"
       className={cn(
-        "sm-btn-primary inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-[var(--sm-radius-md)] font-bold transition",
+        "sm-btn-primary inline-flex max-w-full items-center justify-center gap-1.5 rounded-[var(--sm-radius-md)] text-center leading-tight font-bold transition",
         isPreview
           ? "w-full px-4 py-3 text-sm shadow-xs"
-          : "mb-2 ml-2 min-h-11 px-2.5 text-xs shadow-sm hover:shadow-md min-[360px]:text-sm sm:min-w-40 sm:gap-2.5 sm:px-5 sm:text-base",
+          : "mb-2 min-h-11 px-2.5 py-1.5 text-xs shadow-sm hover:shadow-md min-[360px]:text-sm sm:min-w-40 sm:gap-2.5 sm:px-5 sm:text-base",
       )}
     >
-      <span>{messages.page.cta.goToDeal}</span>
+      <span className="min-w-0 wrap-anywhere">{messages.page.cta.goToDeal(siteName?.trim())}</span>
       <ExportOutlined
         aria-hidden="true"
-        className={cn("text-xs", !isPreview && "hidden min-[360px]:inline-flex sm:text-sm")}
+        className={cn("shrink-0 text-xs", !isPreview && "hidden min-[360px]:inline-flex sm:text-sm")}
       />
     </a>
   ) : null;

@@ -49,7 +49,9 @@ export const newsDetailEn = {
       allTimeLow: "All-time low",
     },
     cta: {
-      goToDeal: "See the deal",
+      goToDeal(siteName?: string) {
+        return siteName ? `See the detail at ${siteName}` : "See the deal";
+      },
       noOutboundLink: "No outbound merchant link is attached to this post.",
     },
   },

@@ -61,7 +61,8 @@ describe("News detail tabs", () => {
   it("loads analytics on first visit and reuses it when switching tabs", async () => {
     fetchAnalytics.mockResolvedValue(analytics);
     const { rerender } = render(tabs());
-    const dealLink = within(screen.getByRole("tablist")).getByRole("link", { name: "See the deal" });
+    const dealLink = screen.getByRole("link", { name: "See the deal" });
+    expect(screen.getByRole("tablist").parentElement).toContainElement(dealLink);
 
     expect(screen.getByText("Deal description")).toBeVisible();
     expect(fetchAnalytics).not.toHaveBeenCalled();

@@ -49,7 +49,9 @@ export const newsDetailEs = {
       allTimeLow: "Mínimo histórico",
     },
     cta: {
-      goToDeal: "Ver la oferta",
+      goToDeal(siteName?: string) {
+        return siteName ? `Ver los detalles en ${siteName}` : "Ver la oferta";
+      },
       noOutboundLink: "Esta publicación no tiene un enlace externo al comercio.",
     },
   },

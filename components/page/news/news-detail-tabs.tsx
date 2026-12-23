@@ -42,7 +42,12 @@ export function NewsDetailTabs({
     <Tabs
       activeKey={selectedTab}
       animated={{ inkBar: true, tabPane: true }}
-      tabBarExtraContent={headerAction ? { right: headerAction } : undefined}
+      renderTabBar={headerAction ? (tabBarProps, DefaultTabBar) => (
+        <div className={styles.header}>
+          <DefaultTabBar {...tabBarProps} />
+          <div className={styles.headerAction}>{headerAction}</div>
+        </div>
+      ) : undefined}
       onChange={(nextTab) => {
         const nextPath = nextTab === "analytics" ? analyticsPath : descriptionPath;
         window.history.pushState(null, "", `${nextPath}${window.location.search}`);
