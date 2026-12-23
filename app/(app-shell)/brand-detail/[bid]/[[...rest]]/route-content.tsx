@@ -1,23 +1,16 @@
 import { notFound } from "next/navigation";
 
-import { BrandDetailRouteClient } from "./brand-detail-route-client";
+import { getBrandAnalyticsData, getBrandOverviewData } from "@/components/page/brand/brand-detail-data";
 import { getDefaultBrandFamilyId } from "@/components/page/brand/brand-detail-helpers";
 import { isSafeEntityParam } from "@/lib/entity-param";
 import {
-  buildEntityKeywordCandidates,
-  getBrandCount,
   getBrandFamilies,
-  getBrandLatestItems,
-  getBrandLatestRatedItems,
-  getBrandPopularItems,
   getBrandRecentNews,
-  getFamilyBranchItems,
-  getKeywordNewsByCandidates,
-  getKeywordTrendByCandidates,
-  getBrandRatingStats,
   getEntityDetail,
   getEntityExperiences,
+  getFamilyBranchItems,
 } from "@/lib/stingy-mouse-api";
+import { BrandDetailRouteClient } from "./brand-detail-route-client";
 
 export async function renderBrandDetailRoute(bid: string, rest?: string[]) {
   if (!isSafeEntityParam(bid)) {
@@ -38,56 +31,35 @@ export async function renderBrandDetailRoute(bid: string, rest?: string[]) {
   const entityPromise = getEntityDetail("brand", bid, true);
   const familiesPromise = getBrandFamilies(bid);
   const showOverviewItems = currentView === "info" || currentView === "discussion";
-  const popularItemsPromise =
-    showOverviewItems ? getBrandPopularItems(bid) : Promise.resolve([]);
-  const latestItemsPromise =
-    showOverviewItems ? getBrandLatestItems(bid) : Promise.resolve([]);
+  const overviewPromise = showOverviewItems ? getBrandOverviewData(bid) : null;
   const recentNewsPromise =
-    currentView === "news" ? getBrandRecentNews(bid) : Promise.resolve([]);
+    currentView === "news" ? getBrandRecentNews(bid) : [];
   const experiencesPromise = getEntityExperiences(bid);
-  const countDataPromise =
-    currentView === "analytics" ? getBrandCount(bid) : Promise.resolve(null);
-  const statsPromise =
-    currentView === "analytics" ? getBrandRatingStats(bid) : Promise.resolve(null);
-  const latestRatedItemsPromise =
-    currentView === "analytics" ? getBrandLatestRatedItems(bid) : Promise.resolve([]);
-
-  const [entity, families] = await Promise.all([entityPromise, familiesPromise]);
-  const selectedFamilyId =
-    currentView === "family"
-      ? rawFamilyId ?? getDefaultBrandFamilyId(families)
-      : null;
-  const selectedYear = currentView === "family" ? rawYear ?? null : null;
-  const keywordCandidates = currentView === "analytics" ? buildEntityKeywordCandidates(entity) : [];
+  const analyticsPromise = currentView === "analytics" ? getBrandAnalyticsData(bid, entityPromise) : null;
+  const familySelectionPromise = currentView === "family"
+    ? familiesPromise.then(async (families) => {
+        const selectedFamilyId = rawFamilyId ?? getDefaultBrandFamilyId(families);
+        const familyItems = selectedFamilyId ? await getFamilyBranchItems(selectedFamilyId) : [];
+        return { selectedFamilyId, familyItems };
+      })
+    : null;
 
   const [
-    popularItems,
-    latestItems,
+    entity,
+    families,
+    overview,
     recentNews,
-    familyItems,
+    familySelection,
     experiences,
-    countData,
-    stats,
-    latestRatedItems,
-    trendData,
-    keywordNews,
+    analytics,
   ] = await Promise.all([
-    popularItemsPromise,
-    latestItemsPromise,
+    entityPromise,
+    familiesPromise,
+    overviewPromise,
     recentNewsPromise,
-    currentView === "family" && selectedFamilyId
-      ? getFamilyBranchItems(selectedFamilyId)
-      : Promise.resolve([]),
+    familySelectionPromise,
     experiencesPromise,
-    countDataPromise,
-    statsPromise,
-    latestRatedItemsPromise,
-    keywordCandidates.length
-      ? getKeywordTrendByCandidates(keywordCandidates)
-      : Promise.resolve(null),
-    keywordCandidates.length
-      ? getKeywordNewsByCandidates(keywordCandidates)
-      : Promise.resolve(null),
+    analyticsPromise,
   ]);
 
   return (
@@ -95,18 +67,18 @@ export async function renderBrandDetailRoute(bid: string, rest?: string[]) {
       entityId={bid}
       initialEntity={entity}
       initialFamilies={families}
-      initialPopularItems={popularItems}
-      initialLatestItems={latestItems}
+      initialPopularItems={overview?.popularItems ?? []}
+      initialLatestItems={overview?.latestItems ?? []}
       initialRecentNews={recentNews}
-      initialSelectedFamilyId={selectedFamilyId}
-      initialSelectedYear={selectedYear}
-      initialFamilyItems={familyItems}
+      initialSelectedFamilyId={familySelection?.selectedFamilyId ?? null}
+      initialSelectedYear={currentView === "family" ? rawYear ?? null : null}
+      initialFamilyItems={familySelection?.familyItems ?? []}
       initialExperiences={experiences}
-      initialCountData={countData}
-      initialStats={stats}
-      initialLatestRatedItems={latestRatedItems}
-      initialTrendData={trendData}
-      initialKeywordNews={keywordNews}
+      initialCountData={analytics?.countData ?? null}
+      initialStats={analytics?.stats ?? null}
+      initialLatestRatedItems={analytics?.latestRatedItems ?? []}
+      initialTrendData={analytics?.trendData ?? null}
+      initialKeywordNews={analytics?.keywordNews ?? null}
       currentView={currentView}
     />
   );

@@ -1,23 +1,20 @@
 import { ExportOutlined } from "@ant-design/icons";
 
-import { BrandAnalyticsSection } from "@/components/page/brand/brand-analytics-section";
+import {
+  BrandDetailAnalyticsPanel,
+  BrandGeneralPanel,
+  BrandRelatedNewsPanel,
+} from "@/components/page/brand/brand-detail-data-panels";
 import { BrandDetailTabs } from "@/components/page/brand/brand-detail-tabs";
 import { BrandDiscussionPanel } from "@/components/page/brand/brand-discussion-panel";
-import { BrandInfoPanel } from "@/components/page/brand/brand-info-panel";
-import { BrandNewsPanel } from "@/components/page/brand/brand-news-panel";
 import { buildBrandDetailDerivedData } from "@/components/page/brand/brand-detail-page.helpers";
-import type { BrandDetailView } from "@/components/page/brand/brand-detail-helpers";
+import { buildBrandPath, type BrandDetailView } from "@/components/page/brand/brand-detail-helpers";
 import { AppButtonLink } from "@/components/page/shared/app-button-link";
 import { DetailHeroStats } from "@/components/page/shared/detail-hero-stats";
-import {
-  readKeywordArticles,
-  readPublishedState,
-} from "@/components/page/shared/entity-detail-format";
-import { EntityGoogleTrendCard } from "@/components/page/shared/entity-google-trend-card";
+import { readPublishedState } from "@/components/page/shared/entity-detail-format";
 import { EntityImageCarousel } from "@/components/page/shared/entity-image-carousel";
 import { EntityManagementPanel } from "@/components/page/shared/entity-management-panel";
 import { EntityProgramsSection } from "@/components/page/shared/entity-programs-section";
-import { EntityRecentArticlesCard } from "@/components/page/shared/entity-recent-articles-card";
 import { EntitySocialActions } from "@/components/page/shared/entity-social-actions";
 import { ItemFamilyManagementPanel } from "@/components/page/shared/item-family-management-panel";
 import {
@@ -73,54 +70,49 @@ export function BrandDetailPage({
     href,
     wikiHref,
     crunchbaseHref,
-    trendOption,
     activeTab,
     discussionCount,
     heroStats,
   } = buildBrandDetailDerivedData({
     entity,
     currentView,
-    trendData,
     title,
   });
   const hostname = href ? new URL(href).hostname.replace(/^www\./i, "") : null;
   const dimTargetId = `brand-detail-content-${entityId}`;
   const showInteractivePanels = !isPreview;
+  const hasInitialOverview = isPreview || currentView === "info" || currentView === "discussion";
+  const generalHref = currentView === "family" && selectedFamilyId
+    ? buildBrandPath(entityId, "family", selectedFamilyId, selectedYear)
+    : buildBrandPath(entityId, "info");
   const bodyByTab = {
     general: (
-      <BrandInfoPanel
+      <BrandGeneralPanel
         entityId={entityId}
         families={families}
-        popularItems={popularItems}
-        latestItems={latestItems}
         selectedFamilyId={selectedFamilyId}
         selectedYear={selectedYear}
         familyItems={familyItems}
+        initialOverview={hasInitialOverview ? { popularItems, latestItems } : null}
       />
     ),
     analytics: (
-      <div className="space-y-6">
-        <BrandAnalyticsSection
-          title={title}
-          stats={stats}
-          countData={countData}
-          latestRatedItems={latestRatedItems}
-        />
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
-          <EntityRecentArticlesCard
-            articles={readKeywordArticles(keywordNews).slice(0, 8)}
-            emptyMessage="No recent articles are available for this brand yet."
-          />
-          <EntityGoogleTrendCard
-            option={trendOption}
-            emptyMessage="Trend data is not available yet for this brand."
-          />
-        </div>
-      </div>
+      <BrandDetailAnalyticsPanel
+        entityId={entityId}
+        entity={entity}
+        title={title}
+        initialAnalytics={currentView === "analytics"
+          ? { countData, stats, latestRatedItems, trendData, keywordNews }
+          : null}
+      />
     ),
-    news: <BrandNewsPanel items={recentNews} />,
+    news: (
+      <BrandRelatedNewsPanel
+        entityId={entityId}
+        initialNews={currentView === "news" ? recentNews : null}
+      />
+    ),
   };
-  const body = bodyByTab[activeTab];
 
   return (
     <section className="relative space-y-6 pt-4 sm:pt-6">
@@ -231,10 +223,13 @@ export function BrandDetailPage({
           <BrandDetailTabs
             entityId={entityId}
             activeTab={activeTab}
+            generalHref={generalHref}
+            analyticsPanel={bodyByTab.analytics}
+            newsPanel={bodyByTab.news}
           >
-            {body}
+            {bodyByTab.general}
           </BrandDetailTabs>
-        ) : body}
+        ) : bodyByTab[activeTab]}
       </div>
 
       {showInteractivePanels ? (

@@ -1,58 +1,100 @@
-import React from "react";
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { BrandDetailTabs } from "./brand-detail-tabs";
 
-const { push } = vi.hoisted(() => ({ push: vi.fn() }));
+vi.mock("next/navigation", () => ({
+  usePathname: () => window.location.pathname,
+}));
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
+const basePath = "/brand-detail/brand%20one";
+const familyPath = `${basePath}/family/family%20one/2024`;
+
+function tabs(generalHref = basePath, activeTab: "general" | "analytics" | "news" = "general") {
+  return (
+    <BrandDetailTabs
+      entityId="brand one"
+      activeTab={activeTab}
+      generalHref={generalHref}
+      analyticsPanel={<h2>Brand analytics</h2>}
+      newsPanel={<h2>Recent brand deals</h2>}
+    >
+      <h2>Product families</h2>
+      <input aria-label="Search families" />
+    </BrandDetailTabs>
+  );
+}
 
 describe("BrandDetailTabs", () => {
   beforeEach(() => {
-    push.mockClear();
+    window.history.replaceState(null, "", `${familyPath}?campaign=feed#products`);
   });
 
-  it("exposes the selected panel and navigates between ordered sections via keyboard or click", () => {
-    const { rerender } = render(
-      <BrandDetailTabs entityId="brand one" activeTab="general">
-        <h2>Product families</h2>
-      </BrandDetailTabs>,
-    );
+  afterEach(() => {
+    window.history.replaceState(null, "", "/");
+  });
 
-    const tabList = within(screen.getByRole("tablist"));
-    expect(tabList.getAllByRole("tab").map((tab) => tab.textContent)).toEqual([
+  it("keeps the panels mounted while keyboard and click navigation update history", async () => {
+    const { rerender } = render(tabs(familyPath));
+    const tabList = screen.getByRole("tablist");
+    expect(within(tabList).getAllByRole("tab").map((tab) => tab.textContent)).toEqual([
       "General",
       "Analytics",
       "Related News",
     ]);
 
-    const general = tabList.getByRole("tab", { name: "General", selected: true });
-    const analytics = tabList.getByRole("tab", { name: "Analytics" });
-    const panel = screen.getByRole("tabpanel", { name: "General" });
-    expect(general).toHaveAttribute("aria-controls", panel.id);
-    expect(within(panel).getByRole("heading", { name: "Product families" })).toBeVisible();
+    const general = within(tabList).getByRole("tab", { name: "General", selected: true });
+    const analytics = within(tabList).getByRole("tab", { name: "Analytics" });
+    const generalPanel = screen.getByRole("tabpanel", { name: "General" });
+    expect(general).toHaveAttribute("aria-controls", generalPanel.id);
+    expect(within(generalPanel).getByRole("heading", { name: "Product families" })).toBeVisible();
 
+    const familySearch = within(generalPanel).getByRole("textbox", { name: "Search families" });
+    fireEvent.change(familySearch, { target: { value: "headphones" } });
     act(() => general.focus());
     fireEvent.keyDown(general, { key: "ArrowRight", code: "ArrowRight" });
     expect(analytics).toHaveFocus();
     fireEvent.keyDown(analytics, { key: "Enter", code: "Enter" });
-    expect(push).toHaveBeenCalledExactlyOnceWith("/brand-detail/brand%20one/analytics", { scroll: false });
-
-    rerender(
-      <BrandDetailTabs entityId="brand one" activeTab="analytics">
-        <h2>Brand analytics</h2>
-      </BrandDetailTabs>,
-    );
-    expect(screen.getByRole("tab", { selected: true })).toBe(analytics);
+    expect(window.location.pathname + window.location.search).toBe(`${basePath}/analytics?campaign=feed`);
+    expect(window.location.hash).toBe("");
+    rerender(tabs(familyPath));
     expect(screen.getByRole("tabpanel", { name: /Analytics$/ })).toHaveTextContent("Brand analytics");
 
-    for (const [name, path] of [
-      ["Related News", "/brand-detail/brand%20one/news"],
-      ["General", "/brand-detail/brand%20one"],
-    ]) {
-      fireEvent.click(tabList.getByRole("tab", { name }));
-      expect(push).toHaveBeenLastCalledWith(path, { scroll: false });
-    }
+    fireEvent.click(within(tabList).getByRole("tab", { name: "Related News" }));
+    expect(window.location.pathname + window.location.search).toBe(`${basePath}/news?campaign=feed`);
+    rerender(tabs(familyPath));
+    expect(screen.getByRole("tabpanel", { name: /Related News$/ })).toHaveTextContent("Recent brand deals");
+
+    window.history.back();
+    await waitFor(() => expect(window.location.pathname).toBe(`${basePath}/analytics`));
+    rerender(tabs(familyPath));
+    expect(screen.getByRole("tab", { name: /Analytics$/, selected: true })).toBe(analytics);
+
+    fireEvent.click(general);
+    expect(window.location.pathname + window.location.search).toBe(`${familyPath}?campaign=feed`);
+    rerender(tabs(familyPath));
+    expect(screen.getByRole("tabpanel", { name: /General$/ })).toBe(generalPanel);
+    await waitFor(() => expect(familySearch).toBeVisible());
+    expect(familySearch).toHaveValue("headphones");
+  });
+
+  it.each([
+    ["/analytics", "Analytics"],
+    ["/analystics/", "Analytics"],
+    ["/news", "Related News"],
+    ["/discussion", "General"],
+    ["", "General"],
+  ])("selects the linked tab for %s", (suffix, name) => {
+    window.history.replaceState(null, "", `${basePath}${suffix}`);
+    render(tabs());
+
+    expect(screen.getByRole("tab", { name, selected: true })).toBeInTheDocument();
+  });
+
+  it("keeps the server's selected tab when the pathname belongs to a different brand", () => {
+    window.history.replaceState(null, "", "/brand-detail/brand%20one-other/analytics");
+    render(tabs(basePath, "news"));
+
+    expect(screen.getByRole("tab", { name: "Related News", selected: true })).toBeInTheDocument();
   });
 });

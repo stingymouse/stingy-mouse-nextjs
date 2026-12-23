@@ -2,9 +2,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   buildEntityKeywordCandidates,
+  getBrandCount,
   getBrandLatestItems,
+  getBrandLatestRatedItems,
   getBrandPopularItems,
+  getBrandRatingStats,
   getBrandRecentNews,
+  getEntityDetail,
   getEntityExperiences,
   getFamilyBranchItems,
   getKeywordNewsByCandidates,
@@ -93,6 +97,24 @@ describe("brand detail routes", () => {
       initialKeywordNews: articles,
       initialTrendData: trend,
     });
+  });
+
+  it("starts core analytics before brand details and skips keyword requests when there are no candidates", async () => {
+    const details = Promise.withResolvers<Awaited<ReturnType<typeof getEntityDetail>>>();
+    vi.mocked(getEntityDetail).mockReturnValueOnce(details.promise);
+    vi.mocked(buildEntityKeywordCandidates).mockReturnValueOnce([]);
+
+    const page = renderBrandDetailRoute(brandId, ["analytics"]);
+
+    expect(getBrandCount).toHaveBeenCalledExactlyOnceWith(brandId);
+    expect(getBrandRatingStats).toHaveBeenCalledExactlyOnceWith(brandId);
+    expect(getBrandLatestRatedItems).toHaveBeenCalledExactlyOnceWith(brandId);
+    expect(buildEntityKeywordCandidates).not.toHaveBeenCalled();
+
+    details.resolve(null);
+    expect((await page).props).toMatchObject({ initialTrendData: null, initialKeywordNews: null });
+    expect(getKeywordTrendByCandidates).not.toHaveBeenCalled();
+    expect(getKeywordNewsByCandidates).not.toHaveBeenCalled();
   });
 
   it("fetches recent brand deals only in Related News", async () => {

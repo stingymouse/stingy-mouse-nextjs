@@ -91,7 +91,6 @@ describe("brand-detail-page helpers", () => {
         },
       },
       currentView: "analytics",
-      trendData: null,
       title: "Apple",
     });
 

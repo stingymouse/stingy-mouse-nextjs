@@ -1,6 +1,5 @@
 import type { BrandDetailView } from "@/components/page/brand/brand-detail-helpers";
 import {
-  buildTrendOption,
   readAggregateCount,
   readAverageRating,
   readNumber,
@@ -81,14 +80,12 @@ export function resolveBrandActiveTab(
 export function buildBrandDetailDerivedData(params: {
   entity: EntityRecord | null;
   currentView: BrandDetailView;
-  trendData: EntityRecord | null;
   title: string;
 }) {
   const social = readBrandSocialSummary(params.entity);
 
   return {
     ...buildBrandReferenceHrefs(params.entity, params.title),
-    trendOption: buildTrendOption(params.trendData),
     activeTab: resolveBrandActiveTab(params.currentView),
     discussionCount: social.discussionCount,
     heroStats: buildBrandHeroStats(params.entity),

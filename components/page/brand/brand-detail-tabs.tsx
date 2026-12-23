@@ -1,10 +1,9 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { Tabs } from "antd";
 
-import { startGlobalLoading } from "@/lib/global-loading-events";
 import { buildBrandPath } from "./brand-detail-helpers";
 
 const brandSections = [
@@ -16,27 +15,46 @@ const brandSections = [
 type BrandDetailTabsProps = {
   entityId: string;
   activeTab: (typeof brandSections)[number]["view"];
+  generalHref: string;
+  analyticsPanel: ReactNode;
+  newsPanel: ReactNode;
   children: ReactNode;
 };
 
 export function BrandDetailTabs({
   entityId,
   activeTab,
+  generalHref,
+  analyticsPanel,
+  newsPanel,
   children,
 }: BrandDetailTabsProps) {
-  const router = useRouter();
+  const pathname = usePathname()?.replace(/\/$/, "");
+  const baseHref = buildBrandPath(entityId, "info");
+  const subpage = pathname?.startsWith(`${baseHref}/`)
+    ? pathname.slice(baseHref.length + 1).split("/")[0]
+    : undefined;
+  const selectedTab = subpage === "analytics" || subpage === "analystics"
+    ? "analytics"
+    : subpage === "news"
+      ? "news"
+      : pathname === baseHref || subpage ? "general" : activeTab;
+  const panels = {
+    general: children,
+    analytics: analyticsPanel,
+    news: newsPanel,
+  };
 
   return (
     <Tabs
-      activeKey={activeTab}
+      activeKey={selectedTab}
       animated={{ inkBar: true, tabPane: true }}
       onChange={(nextTab) => {
         const section = brandSections.find(({ view }) => view === nextTab);
         if (!section) return;
 
-        const view = section.view === "general" ? "info" : section.view;
-        startGlobalLoading();
-        router.push(buildBrandPath(entityId, view), { scroll: false });
+        const href = section.view === "general" ? generalHref : buildBrandPath(entityId, section.view);
+        window.history.pushState(null, "", `${href}${window.location.search}`);
       }}
       items={brandSections.map(({ view, label }) => ({
         key: view,
@@ -45,11 +63,11 @@ export function BrandDetailTabs({
             {label}
           </span>
         ),
-        children: view === activeTab ? children : undefined,
+        children: panels[view],
       }))}
       className={[
         "sm-slide-tabs min-w-0 [&_.ant-tabs-nav]:mb-6",
-        activeTab === "general" ? "sm-slide-tabs-from-left" : "",
+        selectedTab === "general" ? "sm-slide-tabs-from-left" : "",
         "[&_.ant-tabs-nav::before]:border-[var(--sm-border)]",
         "[&_.ant-tabs-tab]:px-0.5 sm:[&_.ant-tabs-tab]:px-1 [&_.ant-tabs-tab]:pb-3.5 [&_.ant-tabs-tab]:pt-0",
         "[&_.ant-tabs-tab]:text-[11px] min-[360px]:[&_.ant-tabs-tab]:text-xs sm:[&_.ant-tabs-tab]:text-sm [&_.ant-tabs-tab]:font-semibold [&_.ant-tabs-tab]:text-[var(--sm-text-secondary)]",

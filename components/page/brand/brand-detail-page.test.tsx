@@ -19,9 +19,22 @@ vi.mock("@/components/page/brand/brand-discussion-panel", () => ({
 }));
 
 vi.mock("@/components/page/brand/brand-detail-tabs", () => ({
-  BrandDetailTabs: ({ children }: { children: React.ReactNode }) => (
-    <div data-testid="brand-detail-tabs">{children}</div>
-  ),
+  BrandDetailTabs: ({
+    activeTab,
+    generalHref,
+    children,
+    analyticsPanel,
+    newsPanel,
+  }: {
+    activeTab: "general" | "analytics" | "news";
+    generalHref: string;
+    children: React.ReactNode;
+    analyticsPanel: React.ReactNode;
+    newsPanel: React.ReactNode;
+  }) => {
+    const panels = { general: children, analytics: analyticsPanel, news: newsPanel };
+    return <div data-testid="brand-detail-tabs" data-general-href={generalHref}>{panels[activeTab]}</div>;
+  },
 }));
 
 vi.mock("@/components/page/brand/brand-news-panel", () => ({
@@ -131,6 +144,24 @@ describe("BrandDetailPage", () => {
     expect(screen.queryByText("entity-google-trend-card")).not.toBeInTheDocument();
     expect(screen.queryByText("entity-recent-articles-card")).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Visit website" })).not.toBeInTheDocument();
+  });
+
+  it("keeps the selected family and year as the General tab destination", () => {
+    render(
+      <BrandDetailPage
+        {...brandProps}
+        entity={{ title: "Apple", published: true }}
+        selectedFamilyId="family-1"
+        selectedYear="2025"
+        currentView="family"
+      />,
+    );
+
+    expect(screen.getByTestId("brand-detail-tabs")).toHaveAttribute(
+      "data-general-href",
+      "/brand-detail/brand-1/family/family-1/2025",
+    );
+    expect(screen.getByText("family-1")).toBeInTheDocument();
   });
 
   it("hides interactive controls in preview mode and renders the selected family view", () => {

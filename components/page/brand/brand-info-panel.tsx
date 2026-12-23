@@ -12,6 +12,7 @@ type BrandInfoPanelProps = {
   selectedFamilyId?: string | null;
   selectedYear?: string | null;
   familyItems?: EntityRecord[];
+  overviewStatus?: "loading" | "error";
 };
 
 export function BrandInfoPanel({
@@ -22,6 +23,7 @@ export function BrandInfoPanel({
   selectedFamilyId = null,
   selectedYear = null,
   familyItems = [],
+  overviewStatus,
 }: BrandInfoPanelProps) {
   const familyTree = buildBrandFamilyTree(families);
   const selectedFamily = selectedFamilyId
@@ -53,6 +55,13 @@ export function BrandInfoPanel({
             selectedYear={selectedYear}
             familyItems={familyItems}
           />
+        ) : overviewStatus === "loading" ? (
+          <div aria-busy="true" aria-label="Popular and latest items" role="status" className="space-y-4 motion-safe:animate-pulse">
+            <div aria-hidden="true" className="h-32 rounded-[var(--sm-radius-md)] bg-[var(--sm-surface-subtle)]" />
+            <div aria-hidden="true" className="h-32 rounded-[var(--sm-radius-md)] bg-[var(--sm-surface-subtle)]" />
+          </div>
+        ) : overviewStatus === "error" ? (
+          <p className="text-sm text-[var(--sm-text-muted)]">Popular and latest items could not be loaded.</p>
         ) : (
           <>
             <section className="space-y-3">
