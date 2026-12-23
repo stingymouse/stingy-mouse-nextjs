@@ -294,6 +294,7 @@ describe("NewsAnalyticsSection", () => {
 
     expect(screen.getByText(/Pricing analytics are not available/i)).toBeInTheDocument();
     expect(screen.getByText(/Rating comparison is not available/i)).toBeInTheDocument();
+    expect(screen.queryByText("Latest price")).not.toBeInTheDocument();
   });
 
   it.each([
@@ -359,9 +360,13 @@ describe("NewsAnalyticsSection", () => {
               title: "Adorama Drop",
               start_time: "2026-01-25T00:00:00.000Z",
               Site: { name: "Adorama" },
-              price: 2298,
-              shipping: 0,
+              price: 2350,
+              shipping: 10,
+              incentive_amount: 15,
             },
+            { pkey: "unpriced-deal", created_at: "2026-01-26T00:00:00.000Z", price: null },
+            { pkey: "archived-deal", created_at: "2026-01-27T00:00:00.000Z", price: 100, archived: true },
+            { pkey: "future-deal", start_time: "2027-01-01T00:00:00.000Z", price: 100 },
           ],
         }}
       />,
@@ -372,6 +377,14 @@ describe("NewsAnalyticsSection", () => {
       "/item-detail/item-1",
     );
     expect(screen.getByText("Through today (Dec 22, 2026)")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Lowest recorded.*\$2,298.*B&H Photo.*Jan 1, 2026/ })).toHaveAttribute(
+      "href",
+      "/news-detail/news-p1",
+    );
+    expect(screen.getByRole("link", { name: /Latest price.*\$2,345.*Adorama.*Jan 25, 2026/ })).toHaveAttribute(
+      "href",
+      "/news-detail/news-p3",
+    );
 
     expect(screen.queryByTestId("antd-tooltip")).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Item rating.*4\.50 \/ 5/ })).toHaveAttribute(

@@ -46,6 +46,11 @@ const MAX_RATING = 5;
 const PRICE_PREDICTION_COLOR = "#5aaee0";
 const DAY_MS = 86_400_000;
 
+function getNewsHref(record?: EntityRecord | null) {
+  const id = record ? resolveEntityId(record, "") : "";
+  return id ? `/news-detail/${encodeURIComponent(id)}` : undefined;
+}
+
 function startOfDay(timestamp: number) {
   return Math.floor(timestamp / DAY_MS) * DAY_MS;
 }
@@ -227,26 +232,21 @@ export function NewsAnalyticsSection({
     (lowest, entry) => lowest === null || entry.value < lowest.value ? entry : lowest,
     null,
   );
-  const lowestNewsId = lowestEntry ? resolveEntityId(lowestEntry.record, "") : "";
-  const lowestPriceDetail = lowestEntry
-    ? messages.analytics.lowestPriceDetail(
-        lowestEntry.siteLabel,
-        formatPricingDate(new Date(lowestEntry.date)),
-      )
-    : undefined;
+  const latestEntry = pricingEntries.at(-1);
+  const formatPriceDetail = (entry: PricingHistoryEntry) =>
+    messages.analytics.priceRecordDetail(entry.siteLabel, formatPricingDate(Date.parse(entry.date)));
 
   const handleNewsClick = (params: unknown) => {
-    const target = extractChartPointEntity(params);
-    const newsId = target ? resolveEntityId(target, "") : "";
-    if (newsId) {
-      router.push(`/news-detail/${encodeURIComponent(newsId)}`);
+    const href = getNewsHref(extractChartPointEntity(params));
+    if (href) {
+      router.push(href);
     }
   };
 
   return (
     <section className="space-y-6">
       {averagePrice !== null ? (
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-4 sm:grid-cols-3">
           <AnalyticsKpiCard
             label={messages.analytics.averageLabel}
             value={formatAnalyticsUsd(averagePrice)}
@@ -256,9 +256,16 @@ export function NewsAnalyticsSection({
           <AnalyticsKpiCard
             label={messages.analytics.lowestRecordedLabel}
             value={lowestEntry ? formatAnalyticsUsd(lowestEntry.value) : "—"}
-            detail={lowestPriceDetail}
+            detail={lowestEntry ? formatPriceDetail(lowestEntry) : undefined}
             accent="emerald"
-            href={lowestNewsId ? `/news-detail/${encodeURIComponent(lowestNewsId)}` : undefined}
+            href={getNewsHref(lowestEntry?.record)}
+          />
+          <AnalyticsKpiCard
+            label={messages.analytics.latestPriceLabel}
+            value={latestEntry ? formatAnalyticsUsd(latestEntry.value) : "—"}
+            detail={latestEntry ? formatPriceDetail(latestEntry) : undefined}
+            accent="coral"
+            href={getNewsHref(latestEntry?.record)}
           />
         </div>
       ) : null}

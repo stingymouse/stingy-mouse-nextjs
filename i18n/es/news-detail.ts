@@ -125,7 +125,8 @@ export const newsDetailEs = {
     showPricePrediction: "Mostrar predicción de precio",
     averageLabel: "Promedio",
     lowestRecordedLabel: "Precio más bajo registrado",
-    lowestPriceDetail(store: string, date: string) {
+    latestPriceLabel: "Último precio",
+    priceRecordDetail(store: string, date: string) {
       return `${store} · ${date}`;
     },
     itemRatingLabel: "Calificación del artículo",

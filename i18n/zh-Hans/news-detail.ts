@@ -116,7 +116,8 @@ export const newsDetailZhHans = {
     showPricePrediction: "显示价格预测",
     averageLabel: "平均",
     lowestRecordedLabel: "历史最低价",
-    lowestPriceDetail(store: string, date: string) {
+    latestPriceLabel: "最新价格",
+    priceRecordDetail(store: string, date: string) {
       return `${store} · ${date}`;
     },
     itemRatingLabel: "商品评分",

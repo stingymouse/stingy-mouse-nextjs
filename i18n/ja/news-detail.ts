@@ -124,7 +124,8 @@ export const newsDetailJa = {
     showPricePrediction: "価格予測を表示",
     averageLabel: "平均",
     lowestRecordedLabel: "記録上の最安値",
-    lowestPriceDetail(store: string, date: string) {
+    latestPriceLabel: "最新価格",
+    priceRecordDetail(store: string, date: string) {
       return `${store} · ${date}`;
     },
     itemRatingLabel: "商品評価",
