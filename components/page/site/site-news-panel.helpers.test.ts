@@ -30,9 +30,9 @@ describe("site-news-panel helpers", () => {
   });
 
   it("builds site news paths with filters and optional pages", () => {
-    expect(buildNewsPath("site 1", 1, "created_at", false)).toBe("/site-detail/site%201");
+    expect(buildNewsPath("site 1", 1, "created_at", false)).toBe("/site-detail/site%201/news");
     expect(buildNewsPath("site-1", 3, "popular", true)).toBe(
-      "/site-detail/site-1?page=3&sort=popular&includeCrawled=1",
+      "/site-detail/site-1/news?page=3&sort=popular&includeCrawled=1",
     );
   });
 });

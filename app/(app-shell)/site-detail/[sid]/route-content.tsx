@@ -39,7 +39,11 @@ export async function renderSiteDetailRoute(
     notFound();
   }
 
-  const currentView = resolveSiteActiveTab(rawView);
+  // Older Related News links used the base site route with these filters.
+  const legacyNewsFilters = ["page", "sort", "includeCrawled"].some(
+    (key) => searchParams[key] !== undefined,
+  );
+  const currentView = resolveSiteActiveTab(rawView ?? (legacyNewsFilters ? "news" : undefined));
   const currentNewsPage = parsePositiveInt(readString(searchParams.page), 1);
   const sort = readString(searchParams.sort) === "popular" ? "popular" : "created_at";
   const includeCrawled = readString(searchParams.includeCrawled) === "1";

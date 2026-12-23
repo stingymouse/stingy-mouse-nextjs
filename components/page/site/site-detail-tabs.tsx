@@ -18,9 +18,9 @@ type DiscussionCountEventDetail = {
 };
 
 const siteSections: { view: SiteDetailView; label: string }[] = [
-  { view: "news", label: "Related News" },
   { view: "categories", label: "Categories" },
   { view: "analytics", label: "Analytics" },
+  { view: "news", label: "Related News" },
   { view: "discussion", label: "Discussion" },
 ];
 

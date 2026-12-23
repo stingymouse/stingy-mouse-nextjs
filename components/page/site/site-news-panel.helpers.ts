@@ -56,5 +56,5 @@ export function buildNewsPath(
   }
 
   const query = params.toString();
-  return `/site-detail/${encodeURIComponent(entityId)}${query ? `?${query}` : ""}`;
+  return `/site-detail/${encodeURIComponent(entityId)}/news${query ? `?${query}` : ""}`;
 }

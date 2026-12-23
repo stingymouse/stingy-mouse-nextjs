@@ -63,7 +63,8 @@ describe("site-detail-page helpers", () => {
 
   it("resolves active tabs and builds the combined site detail payload", () => {
     expect(resolveSiteActiveTab("categories")).toBe("categories");
-    expect(resolveSiteActiveTab("unknown")).toBe("news");
+    expect(resolveSiteActiveTab(undefined)).toBe("categories");
+    expect(resolveSiteActiveTab("unknown")).toBe("categories");
     const derived = buildSiteDetailDerivedData({
       entity: { social: { commentcount: 4 }, url: "amazon.com" },
       currentView: "analytics",

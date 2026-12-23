@@ -15,6 +15,12 @@ describe("SiteDetailTabs", () => {
     );
 
     const navigation = within(screen.getByRole("navigation", { name: "Site detail sections" }));
+    expect(navigation.getAllByRole("link").map((link) => link.textContent)).toEqual([
+      "Categories",
+      "Analytics",
+      "Related News",
+      "Discussion (1)",
+    ]);
     expect(navigation.getByRole("link", { name: "Related News" }))
       .toHaveAttribute("href", "/site-detail/site-1/news");
     expect(navigation.getByRole("link", { name: "Categories", current: "page" }))

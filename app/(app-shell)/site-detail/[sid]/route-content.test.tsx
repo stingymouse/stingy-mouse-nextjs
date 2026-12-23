@@ -5,6 +5,7 @@ import {
   getEntityDetail,
   getKeywordNewsByCandidates,
   getKeywordTrendByCandidates,
+  getSiteCategories,
   getSiteNewsList,
 } from "@/lib/stingy-mouse-api";
 import { renderSiteDetailRoute } from "./route-content";
@@ -17,6 +18,7 @@ vi.mock("@/lib/stingy-mouse-api", () => ({
   getKeywordNewsByCandidates: vi.fn(),
   getKeywordTrendByCandidates: vi.fn(),
   getRatingScoreGroup: vi.fn().mockResolvedValue(null),
+  getSiteCategories: vi.fn(),
   getSiteCount: vi.fn().mockResolvedValue(null),
   getSiteNewsList: vi.fn(),
   getSiteRatingRecords: vi.fn().mockResolvedValue([]),
@@ -33,7 +35,21 @@ describe("site detail routes", () => {
     vi.mocked(buildEntityKeywordCandidates).mockReturnValue([entity.name]);
   });
 
-  it("loads related news without requesting keyword analytics on the default view", async () => {
+  it("opens Categories and fetches the store's categories on the base route", async () => {
+    const categories = [{ pkey: "category-1", name: "Electronics" }];
+    vi.mocked(getSiteCategories).mockResolvedValue(categories);
+
+    const page = await renderSiteDetailRoute(siteId, undefined, {});
+
+    expect(getSiteCategories).toHaveBeenCalledExactlyOnceWith(siteId);
+    expect(getSiteNewsList).not.toHaveBeenCalled();
+    expect(page.props).toMatchObject({
+      currentView: "categories",
+      initialCategories: categories,
+    });
+  });
+
+  it("loads Related News without requesting keyword analytics on the News route", async () => {
     const newsList = {
       items: [{ pkey: "news-1", title: "Sample deal" }],
       totalCount: 1,
@@ -42,7 +58,7 @@ describe("site detail routes", () => {
     };
     vi.mocked(getSiteNewsList).mockResolvedValue(newsList);
 
-    const page = await renderSiteDetailRoute(siteId, undefined, {});
+    const page = await renderSiteDetailRoute(siteId, "news", {});
 
     expect(getSiteNewsList).toHaveBeenCalledExactlyOnceWith(siteId, 1, "created_at", false);
     expect(getKeywordTrendByCandidates).not.toHaveBeenCalled();
@@ -53,6 +69,18 @@ describe("site detail routes", () => {
       initialTrendData: null,
       initialKeywordNews: null,
     });
+  });
+
+  it("keeps legacy News links with filters working on the base route", async () => {
+    const page = await renderSiteDetailRoute(siteId, undefined, {
+      page: "3",
+      sort: "popular",
+      includeCrawled: "1",
+    });
+
+    expect(getSiteNewsList).toHaveBeenCalledExactlyOnceWith(siteId, 3, "popular", true);
+    expect(getSiteCategories).not.toHaveBeenCalled();
+    expect(page.props.currentView).toBe("news");
   });
 
   it("loads keyword trends and external articles on the Analytics route", async () => {

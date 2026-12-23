@@ -76,12 +76,12 @@ export type SiteDetailView = "news" | "discussion" | "analytics" | "categories";
 
 export function resolveSiteActiveTab(view: string | undefined): SiteDetailView {
   switch (view) {
+    case "news":
     case "discussion":
     case "analytics":
-    case "categories":
       return view;
     default:
-      return "news";
+      return "categories";
   }
 }
 

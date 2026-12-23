@@ -381,14 +381,14 @@ describe("SiteNewsPanel", () => {
     expect(screen.getByText("Shown")).toBeInTheDocument();
     expect(screen.getByRole("option", { name: "Most Viewed", selected: true })).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("Sort"), {
-      target: { value: "/site-detail/site-1?includeCrawled=1" },
+      target: { value: "/site-detail/site-1/news?includeCrawled=1" },
     });
-    expect(pushMock).toHaveBeenCalledWith("/site-detail/site-1?includeCrawled=1", {
+    expect(pushMock).toHaveBeenCalledWith("/site-detail/site-1/news?includeCrawled=1", {
       scroll: false,
     });
 
     fireEvent.click(screen.getByRole("switch", { name: "Auto posted" }));
-    expect(pushMock).toHaveBeenCalledWith("/site-detail/site-1?sort=popular", {
+    expect(pushMock).toHaveBeenCalledWith("/site-detail/site-1/news?sort=popular", {
       scroll: false,
     });
 
@@ -423,11 +423,11 @@ describe("SiteNewsPanel", () => {
     expect(pagination.getByText("2")).toHaveAttribute("aria-current", "page");
     expect(pagination.getByRole("link", { name: "1" })).toHaveAttribute(
       "href",
-      "/site-detail/site-1?sort=popular&includeCrawled=1",
+      "/site-detail/site-1/news?sort=popular&includeCrawled=1",
     );
     expect(pagination.getByRole("link", { name: "3" })).toHaveAttribute(
       "href",
-      "/site-detail/site-1?page=3&sort=popular&includeCrawled=1",
+      "/site-detail/site-1/news?page=3&sort=popular&includeCrawled=1",
     );
     expect(pagination.queryByRole("link", { name: "Previous" })).not.toBeInTheDocument();
     expect(pagination.queryByRole("link", { name: "Next" })).not.toBeInTheDocument();
@@ -449,6 +449,6 @@ describe("SiteNewsPanel", () => {
 
     const pagination = within(screen.getByRole("navigation", { name: "Pagination" }));
     expect(pagination.getByText("Page 1")).toBeInTheDocument();
-    expect(pagination.getByRole("link", { name: "2" })).toHaveAttribute("href", "/site-detail/site-1?page=2");
+    expect(pagination.getByRole("link", { name: "2" })).toHaveAttribute("href", "/site-detail/site-1/news?page=2");
   });
 });
