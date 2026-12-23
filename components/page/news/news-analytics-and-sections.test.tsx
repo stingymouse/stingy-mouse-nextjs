@@ -298,17 +298,23 @@ describe("NewsAnalyticsSection", () => {
   });
 
   it.each([
-    { itemStats: null, heading: "Not enough rating history yet" },
-    { itemStats: { objective: { _avg: { rating: 9 } } }, heading: "Reputation and Leads" },
-  ])("shows the site's zero rating when the section says $heading", ({ itemStats, heading }) => {
+    { itemStats: null, itemRating: 0, heading: "Not enough rating history yet" },
+    { itemStats: { objective: { _avg: { rating: 9 } } }, itemRating: 4.5, heading: "Reputation and Leads" },
+  ])("shows zero for unrated entities when the section says $heading", ({ itemStats, itemRating, heading }) => {
     render(
       <NewsAnalyticsSection
-        entity={{ Site: { pkey: "site-1", name: "B&H Photo" } }}
+        entity={{
+          Item: { pkey: "item-1", name: "Sony A7 IV" },
+          Site: { pkey: "site-1", name: "B&H Photo" },
+        }}
         analytics={{ itemStats, siteStats: null, pricingRecords: [] }}
       />,
     );
 
     expect(screen.getByRole("heading", { name: heading })).toBeInTheDocument();
+    const itemRatingLink = screen.getByRole("link", { name: /Item rating/ });
+    expect(itemRatingLink).toHaveAttribute("href", "/item-detail/item-1");
+    expect(itemRatingLink).toHaveTextContent(itemRating === 0 ? "0 / 5" : "4.50 / 5");
     expect(screen.getByRole("link", { name: /Site rating.*0 \/ 5/ })).toHaveAttribute(
       "href",
       "/site-detail/site-1",
@@ -316,6 +322,7 @@ describe("NewsAnalyticsSection", () => {
     expect(capturedCharts[1]?.option).toMatchObject({
       chart: "radial-bar",
       data: expect.arrayContaining([
+        { id: "Item rating", data: [expect.objectContaining({ y: itemRating })] },
         { id: "Site rating", data: [expect.objectContaining({ y: 0 })] },
       ]),
     });

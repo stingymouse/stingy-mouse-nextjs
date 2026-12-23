@@ -180,7 +180,7 @@ export function NewsAnalyticsSection({
     {
       label: messages.analytics.itemRatingLabel,
       name: itemName,
-      value: readAverageRating(analytics.itemStats),
+      value: readAverageRating(analytics.itemStats) ?? (item ? 0 : null),
       color: "var(--sm-accent-ocean)",
       href: itemHref,
     },
