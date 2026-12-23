@@ -1,7 +1,24 @@
-import Link from "next/link";
+"use client";
 
-import { EntityImage, EntityImagePlaceholder } from "@/components/page/shared/entity-image";
-import { EntityRecord, resolveEntityId, resolveEntityImage, resolveEntityTitle } from "@/lib/stingy-mouse-api";
+import { useMemo, useState } from "react";
+import { SearchOutlined } from "@ant-design/icons";
+import { Input, Tree } from "antd";
+import type { DataNode } from "antd/es/tree";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+
+import { EntityImage } from "@/components/page/shared/entity-image";
+import {
+  filterTree,
+  taxonomyNodeKey,
+  type TaxonomyTreeNode,
+} from "@/components/page/taxonomy/taxonomy-tree.helpers";
+import {
+  resolveEntityId,
+  resolveEntityImage,
+  resolveEntityTitle,
+  type EntityRecord,
+} from "@/lib/stingy-mouse-api";
 import {
   buildAllCategoriesHref,
   buildCategoryHref,
@@ -15,34 +32,18 @@ type SiteCategorySectionProps = {
   selectedItems: EntityRecord[];
 };
 
-function renderCategoryLinks(
-  entityId: string,
-  nodes: Array<EntityRecord & { children: EntityRecord[] }>,
-  selectedId: string | null,
-  depth = 0,
-) {
-  return nodes.map((node) => {
-    const id = resolveEntityId(node);
-    const active = selectedId === id;
+type CategoryTreeDataNode = Omit<DataNode, "children"> & {
+  categoryId: string;
+  children: CategoryTreeDataNode[];
+};
 
-    return (
-      <div key={id} className="space-y-3">
-        <Link
-          href={buildCategoryHref(entityId, id)}
-          className={[
-            "block border px-4 py-3 text-sm font-medium transition",
-            depth > 0 ? "ml-4" : "",
-            active
-              ? "border-[#00b3b3] bg-[#00b3b3] text-white"
-              : "border-slate-200 bg-white text-slate-700 hover:border-[#9adede] hover:text-slate-900",
-          ].join(" ")}
-        >
-          {resolveEntityTitle(node, "Category")}
-        </Link>
-        {node.children.length ? renderCategoryLinks(entityId, node.children as Array<EntityRecord & { children: EntityRecord[] }>, selectedId, depth + 1) : null}
-      </div>
-    );
-  });
+function toTreeData(nodes: TaxonomyTreeNode[]): CategoryTreeDataNode[] {
+  return nodes.map((node) => ({
+    key: taxonomyNodeKey(node.id),
+    title: node.name,
+    categoryId: node.id,
+    children: toTreeData(node.children),
+  }));
 }
 
 export function SiteCategorySection({
@@ -51,93 +52,95 @@ export function SiteCategorySection({
   selectedCategory,
   selectedItems,
 }: SiteCategorySectionProps) {
-  const tree = buildCategoryTree(categories);
-  const selectedId = selectedCategory ? resolveEntityId(selectedCategory) : null;
+  const router = useRouter();
+  const [query, setQuery] = useState("");
+  const searchTerm = query.trim().toLowerCase();
+  const tree = useMemo(() => buildCategoryTree(categories), [categories]);
+  const treeData = useMemo(() => toTreeData(filterTree(tree, searchTerm)), [tree, searchTerm]);
+  const selectedId = selectedCategory ? resolveEntityId(selectedCategory, "") : null;
+  const selectedKeys = selectedId ? [taxonomyNodeKey(selectedId)] : [];
 
   return (
-    <div className="grid gap-6 xl:grid-cols-[0.95fr_1.05fr]">
-      <div className="rounded-[1.5rem] border border-[#d9eeee] bg-white p-5 shadow-[0_16px_40px_rgba(15,23,42,0.06)]">
-        <h2 className="text-lg font-semibold text-slate-900">Browse categories</h2>
-        <p className="mt-2 text-sm leading-6 text-slate-600">
-          The old site detail page had a searchable category explorer. This version
-          restores the hierarchy as routeable category selections.
+    <section className="space-y-4">
+      <h2 className="text-lg font-semibold text-[var(--sm-text)]">Categories</h2>
+
+      {tree.length ? (
+        <div className="space-y-3">
+          <Input
+            aria-label="Search categories"
+            placeholder="Search categories"
+            prefix={<SearchOutlined aria-hidden="true" />}
+            allowClear
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            className="max-w-sm"
+          />
+          {treeData.length ? (
+            <Tree<CategoryTreeDataNode>
+              key={searchTerm}
+              aria-label="Categories"
+              blockNode
+              showLine
+              defaultExpandAll={Boolean(searchTerm)}
+              defaultExpandParent
+              defaultExpandedKeys={selectedKeys}
+              selectedKeys={selectedKeys}
+              treeData={treeData}
+              onSelect={(_, { node, selected }) => {
+                const href = selected
+                  ? buildCategoryHref(entityId, node.categoryId)
+                  : buildAllCategoriesHref(entityId);
+                router.push(href, { scroll: false });
+              }}
+              className="min-w-0 max-w-lg [&_.ant-tree-node-content-wrapper]:py-1 [&_.ant-tree-title]:wrap-anywhere [&_.ant-tree-treenode-selected_.ant-tree-node-content-wrapper]:bg-[var(--sm-surface-tint)]! [&_.ant-tree-treenode-selected_.ant-tree-title]:font-semibold [&_.ant-tree-treenode-selected_.ant-tree-title]:text-[var(--sm-link)]"
+            />
+          ) : (
+            <p role="status" className="text-sm text-[var(--sm-text-muted)]">
+              No categories match your search.
+            </p>
+          )}
+        </div>
+      ) : (
+        <p className="text-sm text-[var(--sm-text-muted)]">
+          No categories are available for this site yet.
         </p>
+      )}
 
-        {tree.length ? (
-          <div className="mt-5 space-y-3">
-            <Link
-              href={buildAllCategoriesHref(entityId)}
-              className={[
-                "block border px-4 py-3 text-sm font-medium transition",
-                !selectedId
-                  ? "border-[#00b3b3] bg-[#00b3b3] text-white"
-                  : "border-slate-200 bg-white text-slate-700 hover:border-[#9adede] hover:text-slate-900",
-              ].join(" ")}
-            >
-              All categories
-            </Link>
-            {renderCategoryLinks(entityId, tree, selectedId)}
-          </div>
-        ) : (
-          <div className="mt-5 rounded-[1.25rem] border border-dashed border-[#cfeaea] bg-[#f7fcfc] px-5 py-8 text-sm leading-7 text-slate-600">
-            No categories are available for this site yet.
-          </div>
-        )}
-      </div>
-
-      <div className="rounded-[1.5rem] border border-[#d9eeee] bg-white p-5 shadow-[0_16px_40px_rgba(15,23,42,0.06)]">
-        <h2 className="text-lg font-semibold text-slate-900">
-          {selectedCategory ? resolveEntityTitle(selectedCategory, "Category") : "Choose a category"}
-        </h2>
-        <p className="mt-2 text-sm leading-6 text-slate-600">
-          {selectedCategory
-            ? "Items linked to the selected site category."
-            : "Select a category on the left to see the linked items here."}
-        </p>
-
-        {selectedCategory ? (
-          selectedItems.length ? (
-            <div className="mt-5 grid gap-4 sm:grid-cols-2">
+      {selectedCategory ? (
+        <div className="space-y-3 border-t border-[var(--sm-border-subtle)] pt-4">
+          <h3 className="font-semibold text-[var(--sm-text)]">
+            Items in {resolveEntityTitle(selectedCategory, "Category")}
+          </h3>
+          {selectedItems.length ? (
+            <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
               {selectedItems.map((item, index) => {
-                const id = resolveEntityId(item, `item-${index + 1}`);
+                const id = resolveEntityId(item);
                 const title = resolveEntityTitle(item, `Item ${index + 1}`);
                 const image = resolveEntityImage(item);
 
                 return (
-                  <Link
-                    key={id}
-                    href={`/item-detail/${encodeURIComponent(id)}`}
-                    className="group overflow-hidden border border-slate-200 bg-[linear-gradient(180deg,#ffffff,#fbffff)] transition hover:-translate-y-1 hover:border-[#b1e7e7] hover:shadow-[0_18px_45px_rgba(0,179,179,0.12)]"
-                  >
-                    <div className="flex aspect-[1.15/1] items-center justify-center bg-[linear-gradient(135deg,#d8f5f5,#f5fbfb)] p-6">
-                      <EntityImage
-                        src={image}
-                        alt={title}
-                        className="max-h-full max-w-full object-contain transition duration-500 group-hover:scale-105"
-                        fallback={
-                          <EntityImagePlaceholder className="text-xs font-semibold uppercase tracking-[0.25em] text-[#007c83]" />
-                        }
-                      />
-                    </div>
-
-                    <div className="p-5">
-                      <h4 className="text-base font-semibold text-slate-900">{title}</h4>
-                    </div>
-                  </Link>
+                  <li key={id}>
+                    <Link
+                      href={`/item-detail/${encodeURIComponent(id)}`}
+                      prefetch={false}
+                      className="flex h-full items-center gap-3 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] px-3 py-2 text-sm font-medium wrap-anywhere text-[var(--sm-link)] hover:bg-[var(--sm-surface-subtle)] hover:underline"
+                    >
+                      {image ? (
+                        <EntityImage src={image} alt="" className="size-12 shrink-0 object-contain" />
+                      ) : null}
+                      {title}
+                    </Link>
+                  </li>
                 );
               })}
-            </div>
+            </ul>
           ) : (
-            <div className="mt-5 rounded-[1.25rem] border border-dashed border-[#cfeaea] bg-[#f7fcfc] px-5 py-8 text-sm leading-7 text-slate-600">
+            <p className="text-sm text-[var(--sm-text-muted)]">
               No published items are linked to this category yet.
-            </div>
-          )
-        ) : (
-          <div className="mt-5 rounded-[1.25rem] border border-dashed border-[#cfeaea] bg-[#f7fcfc] px-5 py-8 text-sm leading-7 text-slate-600">
-            Pick a category to inspect the linked products.
-          </div>
-        )}
-      </div>
-    </div>
+            </p>
+          )}
+        </div>
+      ) : null}
+    </section>
   );
 }

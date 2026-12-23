@@ -524,7 +524,7 @@ describe("ItemCategoryManagementPanel", () => {
       );
     });
     expect(messageSuccessMock).toHaveBeenCalledWith("Category removed.");
-    expect(routerPushMock).toHaveBeenCalledWith("/site-detail/site-1/categories", {
+    expect(routerPushMock).toHaveBeenCalledWith("/site-detail/site-1", {
       scroll: false,
     });
     expect(routerRefreshMock).toHaveBeenCalled();

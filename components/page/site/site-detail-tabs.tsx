@@ -20,7 +20,7 @@ type DiscussionCountEventDetail = {
 };
 
 const siteSections: { view: SiteDetailView; label: string }[] = [
-  { view: "categories", label: "Categories" },
+  { view: "categories", label: "General" },
   { view: "analytics", label: "Analytics" },
   { view: "news", label: "Related News" },
   { view: "discussion", label: "Discussion" },
@@ -60,8 +60,9 @@ export function SiteDetailTabs({
       activeKey={activeTab}
       animated={{ inkBar: true, tabPane: true }}
       onChange={(nextTab) => {
+        const basePath = `/site-detail/${encodeURIComponent(entityId)}`;
         startGlobalLoading();
-        router.push(`/site-detail/${encodeURIComponent(entityId)}/${nextTab}`, { scroll: false });
+        router.push(nextTab === "categories" ? basePath : `${basePath}/${nextTab}`, { scroll: false });
       }}
       items={siteSections.map(({ view, label }) => ({
         key: view,

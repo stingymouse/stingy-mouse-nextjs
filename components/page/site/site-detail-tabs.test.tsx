@@ -28,13 +28,13 @@ describe("SiteDetailTabs", () => {
 
     const tabList = within(screen.getByRole("tablist"));
     expect(tabList.getAllByRole("tab").map((tab) => tab.textContent)).toEqual([
-      "Categories",
+      "General",
       "Analytics",
       "Related News",
       "Discussion (1)",
     ]);
-    const selectedTab = tabList.getByRole("tab", { name: "Categories", selected: true });
-    const panel = screen.getByRole("tabpanel", { name: "Categories" });
+    const selectedTab = tabList.getByRole("tab", { name: "General", selected: true });
+    const panel = screen.getByRole("tabpanel", { name: "General" });
     expect(selectedTab).toHaveAttribute("aria-controls", panel.id);
     expect(within(panel).getByRole("heading", { name: "Store categories" })).toBeVisible();
   });
@@ -46,10 +46,10 @@ describe("SiteDetailTabs", () => {
       </SiteDetailTabs>,
     );
 
-    const categoriesTab = screen.getByRole("tab", { name: "Categories" });
+    const generalTab = screen.getByRole("tab", { name: "General" });
     const analyticsTab = screen.getByRole("tab", { name: "Analytics" });
-    act(() => categoriesTab.focus());
-    fireEvent.keyDown(categoriesTab, { key: "ArrowRight", code: "ArrowRight" });
+    act(() => generalTab.focus());
+    fireEvent.keyDown(generalTab, { key: "ArrowRight", code: "ArrowRight" });
     expect(analyticsTab).toHaveFocus();
     fireEvent.keyDown(analyticsTab, { key: "Enter", code: "Enter" });
 
@@ -63,6 +63,9 @@ describe("SiteDetailTabs", () => {
 
     expect(screen.getByRole("tab", { selected: true })).toBe(analyticsTab);
     expect(screen.getByRole("tabpanel", { name: /Analytics$/ })).toHaveTextContent("Store analytics");
+
+    fireEvent.click(generalTab);
+    expect(pushMock).toHaveBeenLastCalledWith("/site-detail/store%20one", { scroll: false });
   });
 
   it("updates the discussion count from window events for the same site", () => {

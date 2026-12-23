@@ -453,8 +453,6 @@ describe("stingy-mouse-api", () => {
         .mockResolvedValueOnce(mockJsonResponse(null, false))
         .mockResolvedValueOnce(mockJsonResponse({ data: { total: 12 } }))
         .mockResolvedValueOnce(mockJsonResponse({ data: [{ pkey: "r-1" }] }))
-        .mockResolvedValueOnce(mockJsonResponse(null, false))
-        .mockResolvedValueOnce(mockJsonResponse({ data: [{ pkey: "cat-1" }] }))
         .mockResolvedValueOnce(mockJsonResponse(null, false));
 
       await expect(api.getSiteRatingStats("s-1")).resolves.toEqual({ avg: 4.1 });
@@ -475,8 +473,23 @@ describe("stingy-mouse-api", () => {
       await expect(api.getSiteCount("s-1")).resolves.toEqual({ total: 12 });
       await expect(api.getSiteRatingRecords("s-1")).resolves.toEqual([{ pkey: "r-1" }]);
       await expect(api.getSiteRatingRecords("s-1")).resolves.toEqual([]);
-      await expect(api.getSiteCategories("s-1")).resolves.toEqual([{ pkey: "cat-1" }]);
+    });
+
+    it("fetches site categories with linked item IDs from the taxonomy endpoint", async () => {
+      const api = await loadApi();
+      const categories = [{ pkey: "cat-1", parent_pkey: "parent-1", items: ["item-1"] }];
+      fetchMock
+        .mockResolvedValueOnce(mockJsonResponse({ data: categories }))
+        .mockResolvedValueOnce(mockJsonResponse(null, false));
+
+      await expect(api.getSiteCategories("site + group")).resolves.toEqual(categories);
+      expect(fetchMock).toHaveBeenLastCalledWith(
+        "http://localhost:8080/category?site=site%20%2B%20group",
+        expect.any(Object),
+      );
       await expect(api.getSiteCategories("s-1")).resolves.toEqual([]);
+      await expect(api.getSiteCategories(" ")).resolves.toEqual([]);
+      expect(fetchMock).toHaveBeenCalledTimes(2);
     });
 
     it("fetches rating score group and normalizes entity experience bundles", async () => {
