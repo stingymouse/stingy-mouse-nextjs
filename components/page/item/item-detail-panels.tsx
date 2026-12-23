@@ -1,11 +1,11 @@
 import Link from "next/link";
 
-import { NewsFeedPagination } from "@/components/page/news/news-feed-item";
 import { NewsListControls } from "@/components/page/news/news-list-controls";
 import { AppButtonLink } from "@/components/page/shared/app-button-link";
 import { EmptyStateCard } from "@/components/page/shared/empty-state-card";
 import { formatPrice, readNumber } from "@/components/page/shared/entity-detail-format";
 import { EntityImage, EntityImagePlaceholder } from "@/components/page/shared/entity-image";
+import { PaginationBar } from "@/components/page/shared/pagination-bar";
 import {
   EntityRecord,
   ItemNewsListBundle,
@@ -286,20 +286,11 @@ export function ItemNewsPanel({
     active: option.value === sort,
   }));
   const pageSize = 10;
-  const totalPages =
-    totalCount && totalCount > 0 ? Math.max(Math.ceil(totalCount / pageSize), 1) : null;
-  const previousHref =
-    currentNewsPage > 1
-      ? buildItemPath(entityId, "news", currentNewsPage - 1, sort, includeCrawled)
-      : null;
-  const nextHref =
-    totalPages !== null
-      ? currentNewsPage < totalPages
-        ? buildItemPath(entityId, "news", currentNewsPage + 1, sort, includeCrawled)
-        : null
-      : items.length === pageSize
-        ? buildItemPath(entityId, "news", currentNewsPage + 1, sort, includeCrawled)
-        : null;
+  const totalPages = totalCount === null ? null : Math.ceil(totalCount / pageSize);
+  const availablePages = totalPages ?? currentNewsPage + Number(items.length === pageSize);
+  const pageLabel = totalPages === 0
+    ? "0 pages"
+    : `Page ${currentNewsPage}${totalPages === null ? "" : ` of ${totalPages}`}`;
 
   return (
     <div className="space-y-5">
@@ -365,11 +356,13 @@ export function ItemNewsPanel({
         </div>
       )}
 
-      <NewsFeedPagination
+      <PaginationBar
+        pageLabel={pageLabel}
         currentPage={currentNewsPage}
-        totalPages={totalPages}
-        previousHref={previousHref}
-        nextHref={nextHref}
+        totalPages={availablePages}
+        totalCount={totalCount}
+        totalCountLabel={totalCount === 1 ? "deal" : "deals"}
+        buildPageHref={(page) => buildItemPath(entityId, "news", page, sort, includeCrawled)}
       />
     </div>
   );

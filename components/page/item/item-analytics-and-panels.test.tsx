@@ -512,9 +512,9 @@ describe("ItemNewsPanel", () => {
       screen.getByText("No related news is available for this item right now."),
     ).toBeInTheDocument();
     expect(screen.queryByRole("table", { name: /related news/i })).not.toBeInTheDocument();
-    expect(screen.getByText("Page 1")).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Previous" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Next" })).not.toBeInTheDocument();
+    const pagination = within(screen.getByRole("navigation", { name: "Pagination" }));
+    expect(pagination.getByText("Page 1")).toBeInTheDocument();
+    expect(pagination.queryByRole("link")).not.toBeInTheDocument();
   });
 
   it("shows title, site, and price in a table with sort controls and pagination", () => {
@@ -604,15 +604,19 @@ describe("ItemNewsPanel", () => {
     const bare = within(table.getByRole("row", { name: /Bare News/ }));
     expect(bare.getAllByRole("cell").map((cell) => cell.textContent)).toEqual(["Bare News", "—", "—"]);
 
-    expect(screen.getByText("Page 2 of 3")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Previous" })).toHaveAttribute(
+    const paginationNav = screen.getByRole("navigation", { name: "Pagination" });
+    const pagination = within(paginationNav);
+    expect(paginationNav).toHaveTextContent("25 deals · Page 2 of 3");
+    expect(pagination.getByText("2")).toHaveAttribute("aria-current", "page");
+    expect(pagination.getByRole("link", { name: "1" })).toHaveAttribute(
       "href",
       "/item-detail/item-1/news?sort=popular&includeCrawled=1",
     );
-    expect(screen.getByRole("link", { name: "Next" })).toHaveAttribute(
+    expect(pagination.getByRole("link", { name: "3" })).toHaveAttribute(
       "href",
       "/item-detail/item-1/news?page=3&sort=popular&includeCrawled=1",
     );
+    expect(pagination.getAllByRole("link")).toHaveLength(2);
   });
 
   it("handles last page with totalCount and full-page fallback when totalCount is null", () => {
@@ -629,8 +633,15 @@ describe("ItemNewsPanel", () => {
       />,
     );
 
-    expect(screen.getByRole("link", { name: "Previous" })).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Next" })).not.toBeInTheDocument();
+    const lastPageNav = screen.getByRole("navigation", { name: "Pagination" });
+    const lastPage = within(lastPageNav);
+    expect(lastPageNav).toHaveTextContent("15 deals · Page 2 of 2");
+    expect(lastPage.getByText("2")).toHaveAttribute("aria-current", "page");
+    expect(lastPage.getByRole("link", { name: "1" })).toHaveAttribute(
+      "href",
+      "/item-detail/item-1/news",
+    );
+    expect(lastPage.getAllByRole("link")).toHaveLength(1);
 
     rerender(
       <ItemNewsPanel
@@ -648,10 +659,13 @@ describe("ItemNewsPanel", () => {
       />,
     );
 
-    expect(screen.queryByRole("link", { name: "Previous" })).not.toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Next" })).toHaveAttribute(
+    const unknownTotal = within(screen.getByRole("navigation", { name: "Pagination" }));
+    expect(unknownTotal.getByText("Page 1")).toBeInTheDocument();
+    expect(unknownTotal.getByText("1")).toHaveAttribute("aria-current", "page");
+    expect(unknownTotal.getByRole("link", { name: "2" })).toHaveAttribute(
       "href",
       "/item-detail/item-1/news?page=2",
     );
+    expect(unknownTotal.getAllByRole("link")).toHaveLength(1);
   });
 });
