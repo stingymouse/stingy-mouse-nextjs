@@ -11,6 +11,7 @@ describe("brand-detail-helpers", () => {
     expect(buildBrandPath("brand-1", "info")).toBe("/brand-detail/brand-1");
     expect(buildBrandPath("brand-1", "discussion")).toBe("/brand-detail/brand-1/discussion");
     expect(buildBrandPath("brand-1", "analytics")).toBe("/brand-detail/brand-1/analytics");
+    expect(buildBrandPath("brand-1", "news")).toBe("/brand-detail/brand-1/news");
     expect(buildBrandPath("brand-1", "family", "family-1", "2026")).toBe(
       "/brand-detail/brand-1/family/family-1/2026",
     );

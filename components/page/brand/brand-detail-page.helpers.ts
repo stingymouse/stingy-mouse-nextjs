@@ -1,7 +1,4 @@
-import {
-  buildBrandPath,
-  getDefaultBrandFamilyId,
-} from "@/components/page/brand/brand-detail-helpers";
+import type { BrandDetailView } from "@/components/page/brand/brand-detail-helpers";
 import {
   buildTrendOption,
   readAggregateCount,
@@ -76,39 +73,15 @@ export function buildBrandHeroStats(entity: EntityRecord | null) {
 }
 
 export function resolveBrandActiveTab(
-  currentView: "info" | "family" | "discussion" | "analytics",
-): "family" | "discussion" | "analytics" {
-  return currentView === "discussion"
-    ? "discussion"
-    : currentView === "analytics"
-      ? "analytics"
-      : "family";
-}
-
-export function buildBrandFamilyHref(
-  entityId: string,
-  families: EntityRecord[],
-  selectedFamilyId: string | null,
-  selectedYear: string | null,
-) {
-  const defaultFamilyId = getDefaultBrandFamilyId(families);
-  return buildBrandPath(
-    entityId,
-    "family",
-    selectedFamilyId ?? defaultFamilyId,
-    selectedYear,
-  );
+  currentView: BrandDetailView,
+): "general" | "analytics" | "news" | "discussion" {
+  return currentView === "info" || currentView === "family" ? "general" : currentView;
 }
 
 export function buildBrandDetailDerivedData(params: {
-  entityId: string;
   entity: EntityRecord | null;
-  families: EntityRecord[];
-  selectedFamilyId: string | null;
-  selectedYear: string | null;
-  currentView: "info" | "family" | "discussion" | "analytics";
+  currentView: BrandDetailView;
   trendData: EntityRecord | null;
-  keywordNews: EntityRecord | null;
   title: string;
 }) {
   const social = readBrandSocialSummary(params.entity);
@@ -117,12 +90,6 @@ export function buildBrandDetailDerivedData(params: {
     ...buildBrandReferenceHrefs(params.entity, params.title),
     trendOption: buildTrendOption(params.trendData),
     activeTab: resolveBrandActiveTab(params.currentView),
-    familyHref: buildBrandFamilyHref(
-      params.entityId,
-      params.families,
-      params.selectedFamilyId,
-      params.selectedYear,
-    ),
     discussionCount: social.discussionCount,
     heroStats: buildBrandHeroStats(params.entity),
   };

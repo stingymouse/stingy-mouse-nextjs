@@ -6,6 +6,8 @@ export type BrandFamilyNode = {
   children: BrandFamilyNode[];
 };
 
+export type BrandDetailView = "info" | "family" | "analytics" | "news" | "discussion";
+
 function readParentFamilyId(family: EntityRecord, id: string) {
   if (
     "parent_pkey" in family &&
@@ -21,7 +23,7 @@ function readParentFamilyId(family: EntityRecord, id: string) {
 
 export function buildBrandPath(
   entityId: string,
-  view: "info" | "family" | "discussion" | "analytics",
+  view: BrandDetailView,
   familyId?: string | null,
   year?: string | null,
 ) {
@@ -40,8 +42,7 @@ export function buildBrandPath(
     return `/${parts.join("/")}`;
   }
 
-  const routeView = view === "analytics" ? "analytics" : view;
-  return `/brand-detail/${encodeURIComponent(entityId)}/${routeView}`;
+  return `/brand-detail/${encodeURIComponent(entityId)}/${view}`;
 }
 
 export function buildBrandFamilyTree(families: EntityRecord[]) {

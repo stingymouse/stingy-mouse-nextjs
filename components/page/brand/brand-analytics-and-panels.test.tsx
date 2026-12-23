@@ -91,7 +91,7 @@ vi.mock("antd", () => ({
 }));
 
 import { BrandAnalyticsSection } from "./brand-analytics-section";
-import { BrandFamilyPanel } from "./brand-family-panel";
+import { BrandInfoPanel } from "./brand-info-panel";
 import { BrandItemCardGrid } from "./brand-item-card-grid";
 
 describe("BrandAnalyticsSection", () => {
@@ -199,37 +199,56 @@ describe("BrandAnalyticsSection", () => {
   });
 });
 
-describe("BrandFamilyPanel", () => {
+describe("BrandInfoPanel", () => {
   it("renders empty family state when no families exist", () => {
     render(
-      <BrandFamilyPanel
+      <BrandInfoPanel
         entityId="brand-1"
         families={[]}
-        selectedFamilyId={null}
-        selectedYear={null}
-        familyItems={[]}
+        popularItems={[]}
+        latestItems={[]}
       />,
     );
 
     expect(
-      screen.getByText("No families are available for this brand yet."),
+      screen.getByText("No product families are available for this brand yet."),
     ).toBeInTheDocument();
     expect(screen.queryByTestId("brand-family-tree")).not.toBeInTheDocument();
-    expect(screen.queryByText("Items")).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Family items" })).not.toBeInTheDocument();
+  });
+
+  it("shows one unselected tree and the popular and latest products on General", () => {
+    render(
+      <BrandInfoPanel
+        entityId="brand-1"
+        families={[{ pkey: "fam-1", name: "MacBook" }]}
+        popularItems={[{ pkey: "item-popular", name: "MacBook Pro" }]}
+        latestItems={[{ pkey: "item-latest", name: "MacBook Air" }]}
+      />,
+    );
+
+    expect(screen.getByTestId("brand-family-tree")).toHaveTextContent("tree:brand-1:none");
+    expect(screen.getByRole("heading", { name: "Popular items" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Latest items" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /MacBook Pro/ })).toHaveAttribute("href", "/item-detail/item-popular");
+    expect(screen.getByRole("link", { name: /MacBook Air/ })).toHaveAttribute("href", "/item-detail/item-latest");
   });
 
   it("renders the family tree and empty items message when the active family has no items", () => {
     render(
-      <BrandFamilyPanel
+      <BrandInfoPanel
         entityId="brand-1"
         families={[{ pkey: "fam-1", name: "MacBook" }]}
-        selectedFamilyId={null}
+        popularItems={[]}
+        latestItems={[]}
+        selectedFamilyId="fam-1"
         selectedYear={null}
         familyItems={[]}
       />,
     );
 
     expect(screen.getByTestId("brand-family-tree")).toHaveTextContent("tree:brand-1:fam-1");
+    expect(screen.getByRole("heading", { name: "Items in MacBook" })).toBeInTheDocument();
     expect(
       screen.getByText("No items are available for the selected family yet."),
     ).toBeInTheDocument();
@@ -237,12 +256,14 @@ describe("BrandFamilyPanel", () => {
 
   it("groups family items by year inside Collapse panels including Unknown year", () => {
     render(
-      <BrandFamilyPanel
+      <BrandInfoPanel
         entityId="brand-1"
         families={[
           { pkey: "fam-1", name: "MacBook" },
           { pkey: "fam-2", name: "iPhone" },
         ]}
+        popularItems={[]}
+        latestItems={[]}
         selectedFamilyId="fam-2"
         selectedYear="2025"
         familyItems={[
@@ -261,6 +282,8 @@ describe("BrandFamilyPanel", () => {
     );
 
     expect(screen.getByTestId("brand-family-tree")).toHaveTextContent("tree:brand-1:fam-2");
+    expect(screen.getByRole("heading", { name: "Items in iPhone" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Popular items" })).not.toBeInTheDocument();
     expect(screen.getByTestId("antd-collapse")).toHaveAttribute("data-active-key", "2025");
     expect(screen.getByRole("heading", { name: "Year 2025" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Unknown year" })).toBeInTheDocument();

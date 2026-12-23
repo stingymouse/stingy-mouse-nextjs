@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 
 import {
   buildBrandDetailDerivedData,
-  buildBrandFamilyHref,
   buildBrandHeroStats,
   buildBrandReferenceHrefs,
   getHref,
@@ -76,39 +75,27 @@ describe("brand-detail-page helpers", () => {
     ]);
   });
 
-  it("resolves tabs and family hrefs from the current brand view", () => {
-    expect(resolveBrandActiveTab("info")).toBe("family");
+  it("shows the family views inside General and preserves the other tabs", () => {
+    expect(resolveBrandActiveTab("info")).toBe("general");
+    expect(resolveBrandActiveTab("family")).toBe("general");
     expect(resolveBrandActiveTab("discussion")).toBe("discussion");
-    expect(
-      buildBrandFamilyHref(
-        "brand-1",
-        [{ pkey: "family-1", name: "MacBook" }],
-        null,
-        "2025",
-      ),
-    ).toBe("/brand-detail/brand-1/family/family-1/2025");
+    expect(resolveBrandActiveTab("news")).toBe("news");
   });
 
   it("builds the combined derived brand detail payload", () => {
     const derived = buildBrandDetailDerivedData({
-      entityId: "brand-1",
       entity: {
         url: "apple.com",
         social: {
           commentcount: 4,
         },
       },
-      families: [{ pkey: "family-1", name: "MacBook" }],
-      selectedFamilyId: null,
-      selectedYear: null,
       currentView: "analytics",
       trendData: null,
-      keywordNews: null,
       title: "Apple",
     });
 
     expect(derived.activeTab).toBe("analytics");
-    expect(derived.familyHref).toBe("/brand-detail/brand-1/family/family-1");
     expect(derived.discussionCount).toBe(4);
     expect(derived.href).toBe("https://apple.com");
   });

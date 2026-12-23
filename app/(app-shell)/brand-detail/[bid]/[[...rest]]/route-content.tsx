@@ -10,6 +10,7 @@ import {
   getBrandLatestItems,
   getBrandLatestRatedItems,
   getBrandPopularItems,
+  getBrandRecentNews,
   getFamilyBranchItems,
   getKeywordNewsByCandidates,
   getKeywordTrendByCandidates,
@@ -28,13 +29,11 @@ export async function renderBrandDetailRoute(bid: string, rest?: string[]) {
     notFound();
   }
   const currentView =
-    rawView === "family"
-      ? "family"
-      : rawView === "discussion"
-        ? "discussion"
-        : rawView === "analystics" || rawView === "analytics"
-          ? "analytics"
-          : "info";
+    rawView === "family" || rawView === "discussion" || rawView === "news"
+      ? rawView
+      : rawView === "analystics" || rawView === "analytics"
+        ? "analytics"
+        : "info";
 
   const entityPromise = getEntityDetail("brand", bid, true);
   const familiesPromise = getBrandFamilies(bid);
@@ -42,6 +41,8 @@ export async function renderBrandDetailRoute(bid: string, rest?: string[]) {
     currentView === "info" ? getBrandPopularItems(bid) : Promise.resolve([]);
   const latestItemsPromise =
     currentView === "info" ? getBrandLatestItems(bid) : Promise.resolve([]);
+  const recentNewsPromise =
+    currentView === "news" ? getBrandRecentNews(bid) : Promise.resolve([]);
   const experiencesPromise =
     currentView === "discussion" ? getEntityExperiences(bid) : Promise.resolve(null);
   const countDataPromise =
@@ -52,18 +53,17 @@ export async function renderBrandDetailRoute(bid: string, rest?: string[]) {
     currentView === "analytics" ? getBrandLatestRatedItems(bid) : Promise.resolve([]);
 
   const [entity, families] = await Promise.all([entityPromise, familiesPromise]);
-  const defaultFamilyId = getDefaultBrandFamilyId(families);
-
   const selectedFamilyId =
     currentView === "family"
-      ? rawFamilyId ?? defaultFamilyId
+      ? rawFamilyId ?? getDefaultBrandFamilyId(families)
       : null;
   const selectedYear = currentView === "family" ? rawYear ?? null : null;
-  const keywordCandidates = buildEntityKeywordCandidates(entity);
+  const keywordCandidates = currentView === "analytics" ? buildEntityKeywordCandidates(entity) : [];
 
   const [
     popularItems,
     latestItems,
+    recentNews,
     familyItems,
     experiences,
     countData,
@@ -74,6 +74,7 @@ export async function renderBrandDetailRoute(bid: string, rest?: string[]) {
   ] = await Promise.all([
     popularItemsPromise,
     latestItemsPromise,
+    recentNewsPromise,
     currentView === "family" && selectedFamilyId
       ? getFamilyBranchItems(selectedFamilyId)
       : Promise.resolve([]),
@@ -96,6 +97,7 @@ export async function renderBrandDetailRoute(bid: string, rest?: string[]) {
       initialFamilies={families}
       initialPopularItems={popularItems}
       initialLatestItems={latestItems}
+      initialRecentNews={recentNews}
       initialSelectedFamilyId={selectedFamilyId}
       initialSelectedYear={selectedYear}
       initialFamilyItems={familyItems}

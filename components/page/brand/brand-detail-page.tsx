@@ -1,31 +1,31 @@
-import { Button } from "antd";
+import { ExportOutlined } from "@ant-design/icons";
 
 import { BrandAnalyticsSection } from "@/components/page/brand/brand-analytics-section";
-import { BrandFamilyPanel } from "@/components/page/brand/brand-family-panel";
-import { BrandInfoPanel } from "@/components/page/brand/brand-info-panel";
-import { BrandDiscussionPanel } from "@/components/page/brand/brand-discussion-panel";
 import { BrandDetailTabs } from "@/components/page/brand/brand-detail-tabs";
-import {
-  buildBrandDetailDerivedData,
-} from "@/components/page/brand/brand-detail-page.helpers";
+import { BrandDiscussionPanel } from "@/components/page/brand/brand-discussion-panel";
+import { BrandInfoPanel } from "@/components/page/brand/brand-info-panel";
+import { BrandNewsPanel } from "@/components/page/brand/brand-news-panel";
+import { buildBrandDetailDerivedData } from "@/components/page/brand/brand-detail-page.helpers";
+import type { BrandDetailView } from "@/components/page/brand/brand-detail-helpers";
+import { AppButtonLink } from "@/components/page/shared/app-button-link";
 import { DetailHeroStats } from "@/components/page/shared/detail-hero-stats";
 import {
   readKeywordArticles,
   readPublishedState,
 } from "@/components/page/shared/entity-detail-format";
-import { EntitySocialActions } from "@/components/page/shared/entity-social-actions";
-import { EntityProgramsSection } from "@/components/page/shared/entity-programs-section";
 import { EntityGoogleTrendCard } from "@/components/page/shared/entity-google-trend-card";
 import { EntityImageCarousel } from "@/components/page/shared/entity-image-carousel";
-import { ItemFamilyManagementPanel } from "@/components/page/shared/item-family-management-panel";
 import { EntityManagementPanel } from "@/components/page/shared/entity-management-panel";
+import { EntityProgramsSection } from "@/components/page/shared/entity-programs-section";
 import { EntityRecentArticlesCard } from "@/components/page/shared/entity-recent-articles-card";
+import { EntitySocialActions } from "@/components/page/shared/entity-social-actions";
+import { ItemFamilyManagementPanel } from "@/components/page/shared/item-family-management-panel";
 import {
-  EntityExperienceBundle,
-  EntityRecord,
-  StatsRecord,
   resolveEntityImages,
   resolveEntityTitle,
+  type EntityExperienceBundle,
+  type EntityRecord,
+  type StatsRecord,
 } from "@/lib/stingy-mouse-api";
 
 type BrandDetailPageProps = {
@@ -43,7 +43,8 @@ type BrandDetailPageProps = {
   latestRatedItems: EntityRecord[];
   trendData: EntityRecord | null;
   keywordNews: EntityRecord | null;
-  currentView: "info" | "family" | "discussion" | "analytics";
+  recentNews?: EntityRecord[];
+  currentView: BrandDetailView;
   isPreview?: boolean;
 };
 
@@ -62,6 +63,7 @@ export function BrandDetailPage({
   latestRatedItems,
   trendData,
   keywordNews,
+  recentNews = [],
   currentView,
   isPreview = false,
 }: BrandDetailPageProps) {
@@ -73,210 +75,168 @@ export function BrandDetailPage({
     crunchbaseHref,
     trendOption,
     activeTab,
-    familyHref,
     discussionCount,
     heroStats,
   } = buildBrandDetailDerivedData({
-    entityId,
     entity,
-    families,
-    selectedFamilyId,
-    selectedYear,
     currentView,
     trendData,
-    keywordNews,
     title,
   });
-  const recentArticles = readKeywordArticles(keywordNews).slice(0, 8);
+  const hostname = href ? new URL(href).hostname.replace(/^www\./i, "") : null;
   const dimTargetId = `brand-detail-content-${entityId}`;
   const showInteractivePanels = !isPreview;
-  const isPublished = readPublishedState(entity);
+  const bodyByTab = {
+    general: (
+      <BrandInfoPanel
+        entityId={entityId}
+        families={families}
+        popularItems={popularItems}
+        latestItems={latestItems}
+        selectedFamilyId={selectedFamilyId}
+        selectedYear={selectedYear}
+        familyItems={familyItems}
+      />
+    ),
+    analytics: (
+      <div className="space-y-6">
+        <BrandAnalyticsSection
+          title={title}
+          stats={stats}
+          countData={countData}
+          latestRatedItems={latestRatedItems}
+        />
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+          <EntityRecentArticlesCard
+            articles={readKeywordArticles(keywordNews).slice(0, 8)}
+            emptyMessage="No recent articles are available for this brand yet."
+          />
+          <EntityGoogleTrendCard
+            option={trendOption}
+            emptyMessage="Trend data is not available yet for this brand."
+          />
+        </div>
+      </div>
+    ),
+    news: <BrandNewsPanel items={recentNews} />,
+    discussion: <BrandDiscussionPanel entityId={entityId} initialExperiences={experiences} />,
+  };
+  const body = bodyByTab[activeTab];
 
   return (
-    <section className="relative">
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[44rem] bg-[radial-gradient(circle_at_top_left,rgba(0,179,179,0.18),transparent_34%),radial-gradient(circle_at_top_right,rgba(0,179,179,0.10),transparent_28%),linear-gradient(180deg,#f7ffff_0%,#eefcfc_42%,#f8fefe_100%)]"
-      />
-      {!isPublished ? (
+    <section className="relative space-y-6 pt-4 sm:pt-6">
+      {!readPublishedState(entity) ? (
         <div className="pointer-events-none absolute inset-0 z-20 overflow-hidden">
-          <div className="absolute inset-0 bg-[repeating-linear-gradient(135deg,rgba(180,68,73,0.08)_0,rgba(180,68,73,0.08)_18px,rgba(255,255,255,0.04)_18px,rgba(255,255,255,0.04)_36px)]" />
-          <div className="sticky top-6 mx-auto flex w-fit max-w-[calc(100%-2rem)] items-center gap-3 border border-[#efb6ba] bg-[rgba(255,244,244,0.94)] px-5 py-3 text-sm font-semibold uppercase tracking-[0.18em] text-[#a53d45] shadow-[0_18px_40px_rgba(165,61,69,0.16)] backdrop-blur">
+          <div className="absolute inset-0 bg-[repeating-linear-gradient(135deg,rgba(185,28,28,0.08)_0,rgba(185,28,28,0.08)_18px,transparent_18px,transparent_36px)]" />
+          <div className="sticky top-6 mx-auto flex w-fit max-w-[calc(100%-2rem)] items-center gap-3 rounded-[var(--sm-radius-md)] border border-[var(--sm-accent-coral)]/40 bg-[var(--sm-surface)]/95 px-5 py-2.5 text-xs font-bold uppercase tracking-[0.18em] text-[var(--sm-accent-coral)] shadow-md backdrop-blur">
             <span>This brand is unpublished</span>
           </div>
         </div>
       ) : null}
 
-      <div className="space-y-6">
-        <div className="min-w-0">
-          <div className="sm-card flex h-full flex-col overflow-hidden">
-            <div className="flex flex-1 flex-col gap-6 p-6">
-              <div className="grid gap-6 xl:grid-cols-[24rem_minmax(0,1fr)]">
-                <div data-edit-dim={dimTargetId} className="min-w-0">
-                  <div className="space-y-4">
-                    <EntityImageCarousel
-                      images={images}
-                      alt={title}
-                      fit="contain"
-                      priority
-                      className="h-full"
-                      frameClassName="flex min-h-[25rem] items-center justify-center border border-[#d4f1f1] bg-white p-5"
-                      imageClassName="max-h-[23rem]"
-                      emptyClassName="min-h-[25rem] border border-dashed border-[#d4f1f1] bg-[#f7fcfc]"
-                    />
-                    <div className="space-y-3">
-                      {crunchbaseHref ? (
-                        <Button
-                          block
-                          href={crunchbaseHref}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="!h-11"
-                        >
-                          Company Status
-                        </Button>
-                      ) : null}
-                      {wikiHref ? (
-                        <Button
-                          block
-                          href={wikiHref}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="!h-11"
-                        >
-                          Wikipedia
-                        </Button>
-                      ) : null}
-                    </div>
-                    {showInteractivePanels ? (
-                      <EntitySocialActions
-                        entityId={entityId}
-                        entityType="brand"
-                        className="border border-[#d4f1f1] bg-[linear-gradient(180deg,#fbffff,#f1fbfb)] p-0 shadow-none"
-                      />
-                    ) : null}
-
-                    <EntityProgramsSection entityId={entityId} entityType="brand" />
-                  </div>
-                </div>
-
-                <div className="min-w-0 space-y-6">
-                  <div>
-                    <div className="flex flex-wrap items-start justify-between gap-4">
-                      <h1 className="min-w-0 flex-1 text-3xl font-semibold tracking-[-0.03em] text-slate-900 sm:text-[2.35rem]">
-                        {href ? (
-                          <a
-                            href={href}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="transition hover:text-[#00a3a8]"
-                          >
-                            {title}
-                          </a>
-                        ) : (
-                          title
-                        )}
-                      </h1>
-                      {showInteractivePanels ? (
-                        <EntityManagementPanel
-                          kind="brand"
-                          entityId={entityId}
-                          entityTitle={title}
-                          entity={entity}
-                          variant="inline"
-                          editorMode="modal"
-                          editorClassName="basis-full"
-                          dimTargetId={dimTargetId}
-                          extraEditorContent={(
-                            <ItemFamilyManagementPanel
-                              brandId={entityId}
-                              families={families}
-                              selectedFamilyId={selectedFamilyId}
-                            />
-                          )}
-                        />
-                      ) : null}
-                    </div>
-
-                    <div data-edit-dim={dimTargetId}>
-                      <div className="mt-3">
-                        <DetailHeroStats
-                          stats={heroStats}
-                          entityId={entityId}
-                          entityType="brand"
-                        />
-                      </div>
-                    </div>
-                  </div>
-
-                    <div data-edit-dim={dimTargetId} className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
-                      <EntityRecentArticlesCard
-                        articles={recentArticles}
-                        emptyMessage="No recent news is available for this brand yet."
-                      />
-                      <EntityGoogleTrendCard
-                        option={trendOption}
-                        emptyMessage="Trend data is not available yet for this brand."
-                      />
-                    </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div>
-          <div
-            data-edit-dim={dimTargetId}
-            className="sm-card p-6"
-          >
-            {showInteractivePanels ? (
-              <BrandDetailTabs
-                entityId={entityId}
-                activeTab={activeTab}
-                familyHref={familyHref}
-                initialDiscussionCount={discussionCount}
+      <header className="sm-card min-w-0 p-4 sm:p-6">
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-4">
+          <div className="flex min-w-0 flex-1 items-center gap-3 sm:gap-5" data-edit-dim={dimTargetId}>
+            {images.length > 0 ? (
+              <EntityImageCarousel
+                images={images}
+                alt={title}
+                fit="contain"
+                priority
+                className={images.length > 1 ? "w-32 shrink-0 sm:w-36" : "w-16 shrink-0 sm:w-24"}
+                frameClassName="flex aspect-square items-center justify-center rounded-[var(--sm-radius-lg)] border border-[var(--sm-border)] bg-white p-2.5 sm:p-3"
               />
             ) : null}
-
-            <div className={showInteractivePanels ? "mt-6" : undefined}>
-              {currentView === "analytics"
-                ? (
-                  <BrandAnalyticsSection
-                    title={title}
-                    stats={stats}
-                    countData={countData}
-                    latestRatedItems={latestRatedItems}
-                  />
-                )
-                : currentView === "discussion"
-                  ? (
-                    <BrandDiscussionPanel
-                      entityId={entityId}
-                      initialExperiences={experiences}
-                    />
-                  )
-                  : currentView === "family"
-                    ? (
-                      <BrandFamilyPanel
-                        entityId={entityId}
-                        families={families}
-                        selectedFamilyId={selectedFamilyId}
-                        selectedYear={selectedYear}
-                        familyItems={familyItems}
-                      />
-                    )
-                    : (
-                      <BrandInfoPanel
-                        entityId={entityId}
-                        families={families}
-                        popularItems={popularItems}
-                        latestItems={latestItems}
-                      />
-                    )}
+            <div className="min-w-0">
+              <h1 className="text-2xl leading-tight font-semibold tracking-tight wrap-anywhere text-[var(--sm-text)] sm:text-3xl lg:text-4xl">
+                {title}
+              </h1>
+              {hostname ? (
+                <p className="mt-1 text-sm wrap-anywhere text-[var(--sm-text-muted)]">{hostname}</p>
+              ) : null}
             </div>
           </div>
+
+          {entity && (href || wikiHref || crunchbaseHref) ? (
+            <div data-edit-dim={dimTargetId} className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+              {href ? (
+                <AppButtonLink
+                  href={href}
+                  target="_blank"
+                  type="primary"
+                  icon={<ExportOutlined aria-hidden="true" />}
+                  className="px-3 sm:px-4"
+                >
+                  Visit website
+                </AppButtonLink>
+              ) : null}
+              {wikiHref ? (
+                <AppButtonLink href={wikiHref} target="_blank" className="px-3 sm:px-4">
+                  Wikipedia
+                </AppButtonLink>
+              ) : null}
+              {crunchbaseHref ? (
+                <AppButtonLink href={crunchbaseHref} target="_blank" className="px-3 sm:px-4">
+                  Crunchbase
+                </AppButtonLink>
+              ) : null}
+            </div>
+          ) : null}
         </div>
+
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--sm-border-subtle)] pt-4 sm:mt-5">
+          <div data-edit-dim={dimTargetId}>
+            <DetailHeroStats
+              stats={heroStats}
+              entityId={entityId}
+              entityType="brand"
+              className="gap-1.5!"
+              badgeClassName="px-2! shadow-none!"
+            />
+          </div>
+          {showInteractivePanels ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <div data-edit-dim={dimTargetId}>
+                <EntitySocialActions
+                  entityId={entityId}
+                  entityType="brand"
+                  className="border-0! bg-none! p-0! shadow-none!"
+                />
+              </div>
+              <EntityManagementPanel
+                kind="brand"
+                entityId={entityId}
+                entityTitle={title}
+                entity={entity}
+                variant="inline"
+                editorMode="modal"
+                editorClassName="basis-full"
+                dimTargetId={dimTargetId}
+                extraEditorContent={(
+                  <ItemFamilyManagementPanel
+                    brandId={entityId}
+                    families={families}
+                    selectedFamilyId={selectedFamilyId}
+                  />
+                )}
+              />
+            </div>
+          ) : null}
+        </div>
+
+        <EntityProgramsSection entityId={entityId} entityType="brand" />
+      </header>
+
+      <div data-edit-dim={dimTargetId} className="sm-card min-w-0 p-4 sm:p-6">
+        {showInteractivePanels ? (
+          <BrandDetailTabs
+            entityId={entityId}
+            activeTab={activeTab}
+            initialDiscussionCount={discussionCount}
+          >
+            {body}
+          </BrandDetailTabs>
+        ) : body}
       </div>
     </section>
   );

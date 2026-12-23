@@ -12,7 +12,7 @@ import {
 } from "@/lib/stingy-mouse-api";
 
 type BrandDetailRouteClientProps = {
-  currentView: "info" | "family" | "discussion" | "analytics";
+  currentView: "info" | "family" | "discussion" | "analytics" | "news";
   entityId: string;
   initialCountData: EntityRecord | null;
   initialEntity: EntityRecord | null;
@@ -23,6 +23,7 @@ type BrandDetailRouteClientProps = {
   initialLatestItems: EntityRecord[];
   initialLatestRatedItems: EntityRecord[];
   initialPopularItems: EntityRecord[];
+  initialRecentNews: EntityRecord[];
   initialSelectedFamilyId: string | null;
   initialSelectedYear: string | null;
   initialStats: StatsRecord | null;
@@ -41,6 +42,7 @@ export function BrandDetailRouteClient({
   initialLatestItems,
   initialLatestRatedItems,
   initialPopularItems,
+  initialRecentNews,
   initialSelectedFamilyId,
   initialSelectedYear,
   initialStats,
@@ -92,6 +94,7 @@ export function BrandDetailRouteClient({
       families={initialFamilies}
       popularItems={initialPopularItems}
       latestItems={initialLatestItems}
+      recentNews={initialRecentNews}
       selectedFamilyId={initialSelectedFamilyId}
       selectedYear={initialSelectedYear}
       familyItems={initialFamilyItems}
