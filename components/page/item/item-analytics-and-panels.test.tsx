@@ -511,12 +511,13 @@ describe("ItemNewsPanel", () => {
     expect(
       screen.getByText("No related news is available for this item right now."),
     ).toBeInTheDocument();
+    expect(screen.queryByRole("table", { name: /related news/i })).not.toBeInTheDocument();
     expect(screen.getByText("Page 1")).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Previous" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Next" })).not.toBeInTheDocument();
   });
 
-  it("renders populated news items, controls, and totalCount pagination", () => {
+  it("shows title, site, and price in a table with sort controls and pagination", () => {
     render(
       <ItemNewsPanel
         entityId="item-1"
@@ -533,12 +534,12 @@ describe("ItemNewsPanel", () => {
               created_at: new Date().toISOString(),
               Site: { pkey: "site-1", name: "Best Buy" },
               rating: { _avg: { rating: 8 }, _count: 10 },
+              count: "88",
               price: 149.99,
               shipping: 4.99,
             },
             {
               Site: { name: "No ID Store" },
-              count: "88",
             },
             {
               pkey: "news-3",
@@ -549,7 +550,14 @@ describe("ItemNewsPanel", () => {
       />,
     );
 
-    fireEvent.change(screen.getByLabelText("Sort"), {
+    const sort = screen.getByRole("combobox", { name: "Sort" });
+    expect(within(sort).getByRole("option", { name: "Newest First" })).toHaveValue(
+      "/item-detail/item-1/news?includeCrawled=1",
+    );
+    expect(within(sort).getByRole("option", { name: "Most Viewed", selected: true })).toHaveValue(
+      "/item-detail/item-1/news?sort=popular&includeCrawled=1",
+    );
+    fireEvent.change(sort, {
       target: { value: "/item-detail/item-1/news?includeCrawled=1" },
     });
     expect(pushMock).toHaveBeenCalledWith(
@@ -563,15 +571,39 @@ describe("ItemNewsPanel", () => {
       { scroll: false },
     );
 
-    expect(screen.getByRole("link", { name: "Best Buy" })).toHaveAttribute(
+    const table = within(screen.getByRole("table", { name: /related news/i }));
+    expect(table.getAllByRole("columnheader").map((header) => header.textContent)).toEqual([
+      "Title",
+      "Site",
+      "Price",
+    ]);
+
+    const sale = within(table.getByRole("row", { name: /Best Buy Flash Sale/ }));
+    expect(sale.getAllByRole("cell").map((cell) => cell.textContent)).toEqual([
+      "Best Buy Flash Sale",
+      "Best Buy",
+      "$149.99",
+    ]);
+    expect(sale.getByRole("link", { name: "Best Buy Flash Sale" })).toHaveAttribute(
+      "href",
+      "/news-detail/news-1",
+    );
+    expect(sale.getByRole("link", { name: "Best Buy" })).toHaveAttribute(
       "href",
       "/site-detail/site-1",
     );
-    expect(screen.getByText("No ID Store")).toBeInTheDocument();
-    expect(screen.getByText("88 views")).toBeInTheDocument();
-    expect(screen.getByText("$149.99")).toBeInTheDocument();
-    expect(screen.getByText("Shipping $4.99")).toBeInTheDocument();
-    expect(screen.getByText("News")).toBeInTheDocument();
+    expect(table.queryByRole("img")).not.toBeInTheDocument();
+
+    const unlinked = within(table.getByRole("row", { name: /No ID Store/ }));
+    expect(unlinked.getAllByRole("cell").map((cell) => cell.textContent)).toEqual([
+      "News",
+      "No ID Store",
+      "—",
+    ]);
+    expect(unlinked.queryByRole("link")).not.toBeInTheDocument();
+    const bare = within(table.getByRole("row", { name: /Bare News/ }));
+    expect(bare.getAllByRole("cell").map((cell) => cell.textContent)).toEqual(["Bare News", "—", "—"]);
+
     expect(screen.getByText("Page 2 of 3")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Previous" })).toHaveAttribute(
       "href",
