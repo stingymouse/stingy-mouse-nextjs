@@ -186,6 +186,7 @@ function buildInteractiveTrendOption(
     chart: "line",
     enableArea: true,
     hidePoints: points.length > 24,
+    xTickCount: 5,
     yMin: 0,
     yMax: 100,
     yTitle: "Interest",
@@ -194,7 +195,7 @@ function buildInteractiveTrendOption(
         id: "Search Interest",
         color: "#00989b",
         data: points.map((point) => ({
-          x: point.label,
+          x: new Date(point.timestamp),
           y: point.value,
         })),
       },
