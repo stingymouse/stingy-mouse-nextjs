@@ -23,6 +23,7 @@ type SiteDetailRouteClientProps = {
   initialExperiences: EntityExperienceBundle | null;
   initialKeywordNews: EntityRecord | null;
   initialNewsList: SiteNewsListBundle | null;
+  initialPopularNews?: EntityRecord[];
   initialRatingRecords: EntityRecord[];
   initialRecentNews: EntityRecord[];
   initialScoreGroup: StatsRecord | null;
@@ -43,6 +44,7 @@ export function SiteDetailRouteClient({
   initialExperiences,
   initialKeywordNews,
   initialNewsList,
+  initialPopularNews = [],
   initialRatingRecords,
   initialRecentNews,
   initialScoreGroup,
@@ -96,6 +98,7 @@ export function SiteDetailRouteClient({
       entity={entity}
       stats={initialStats}
       recentNews={initialRecentNews}
+      popularNews={initialPopularNews}
       currentView={currentView}
       currentNewsPage={currentNewsPage}
       newsList={initialNewsList}

@@ -69,6 +69,25 @@ vi.mock("@/components/charts/modern-chart-surface", () => ({
 }));
 
 vi.mock("antd", () => ({
+  Input: ({
+    value,
+    onChange,
+    placeholder,
+    "aria-label": ariaLabel,
+  }: {
+    value?: string;
+    onChange?: (event: React.ChangeEvent<HTMLInputElement>) => void;
+    placeholder?: string;
+    "aria-label"?: string;
+  }) => (
+    <input
+      type="text"
+      aria-label={ariaLabel}
+      placeholder={placeholder}
+      value={value ?? ""}
+      onChange={onChange}
+    />
+  ),
   Select: ({
     value,
     onChange,
@@ -144,7 +163,13 @@ describe("SiteAnalyticsSection", () => {
       screen.getByText("Top experience themes are not available right now."),
     ).toBeInTheDocument();
     expect(
+      screen.getByText("Store and deal experience comparison data is not available yet."),
+    ).toBeInTheDocument();
+    expect(
       screen.getByText("Interest and feedback data is not available right now."),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("No ranked deal records are available for this store yet."),
     ).toBeInTheDocument();
   });
 
@@ -155,6 +180,8 @@ describe("SiteAnalyticsSection", () => {
         stats={{
           site_avg_rating: { _avg: { rating: "8.4" }, _count: "12" },
           site_news_aggr_avg_rating: { _avg: { rating: 7.0 }, _count: 34 },
+          site_top_exps: [{ name: "Fast Shipping", _count: 10 }],
+          site_news_top_exps: [{ name: "Fast Shipping", _count: 4 }, { name: "Hot Deal", _count: 8 }],
         }}
         countData={{ count: "1500" }}
         scoreGroup={{
@@ -220,7 +247,7 @@ describe("SiteAnalyticsSection", () => {
     );
 
     expect(screen.getByText("Views: 1,500")).toBeInTheDocument();
-    expect(capturedCharts).toHaveLength(5);
+    expect(capturedCharts).toHaveLength(6);
 
     // 1. Comparison gauge option
     const gaugeOption = capturedCharts[0]?.option as {
@@ -280,13 +307,37 @@ describe("SiteAnalyticsSection", () => {
     ]);
     expect(radarOption.data.map((row) => row.count)).toEqual([14, 9, 7, 0]);
 
-    // 5. Interest vs Feedback option
-    const interestOption = capturedCharts[4]?.option as {
+    // 5. Store vs. Deal experience comparison grouped bar chart
+    const expComparisonOption = capturedCharts[4]?.option as {
+      chart: string;
+      keys: string[];
+      data: Array<Record<string, unknown>>;
+    };
+    expect(expComparisonOption.chart).toBe("bar");
+    expect(expComparisonOption.keys).toEqual(["Store", "Deals"]);
+    expect(expComparisonOption.data).toEqual([
+      { label: "Fast Shipping", Store: 10, Deals: 4 },
+      { label: "Hot Deal", Store: 0, Deals: 8 },
+    ]);
+
+    // 6. Interest vs Feedback option
+    const interestOption = capturedCharts[5]?.option as {
       chart: string;
       data: Array<{ data: Array<{ x: number; y: number }> }>;
     };
     expect(interestOption.chart).toBe("scatter");
     expect(interestOption.data[0].data.length).toBeGreaterThan(0);
+
+    // Top Performing Deals leaderboard toggle
+    expect(screen.getByRole("link", { name: "Prime Deal" })).toHaveAttribute(
+      "href",
+      "/news-detail/news-1",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Most Viewed" }));
+    expect(screen.getByRole("button", { name: "Most Viewed" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
   });
 
   it("handles partial stats and zero-total rating distribution safely", () => {

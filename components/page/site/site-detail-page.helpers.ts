@@ -29,7 +29,8 @@ export function readSiteSocialSummary(entity: EntityRecord | null) {
   const social = readObject(entity, "social");
   const views = readObject(social, "views");
   const commentCount = readNumber(social?.commentcount) ?? 0;
-  const reviewCount = readAggregateCount(social, "ratings") ?? (readNumber(social?.reviewcount) ?? 0);
+  const reviewCount =
+    readAggregateCount(social, "ratings") ?? (readNumber(social?.reviewcount) ?? 0);
   const rating = readAverageRating(social, "ratings");
 
   return {
@@ -73,6 +74,7 @@ export function buildSiteHeroStats(entity: EntityRecord | null) {
 }
 
 export type SiteDetailView = "news" | "discussion" | "analytics" | "categories";
+export type SitePrimaryTab = "categories" | "analytics" | "news";
 
 export function resolveSiteActiveTab(view: string | undefined): SiteDetailView {
   switch (view) {
@@ -83,6 +85,13 @@ export function resolveSiteActiveTab(view: string | undefined): SiteDetailView {
     default:
       return "categories";
   }
+}
+
+export function resolveSitePrimaryTab(view: SiteDetailView): SitePrimaryTab {
+  if (view === "analytics" || view === "news") {
+    return view;
+  }
+  return "categories";
 }
 
 export function buildSiteDetailDerivedData(params: {
@@ -96,7 +105,7 @@ export function buildSiteDetailDerivedData(params: {
     ...buildSiteReferenceHrefs(params.entity),
     heroStats: buildSiteHeroStats(params.entity),
     trendOption: buildTrendOption(params.trendData),
-    activeTab: resolveSiteActiveTab(params.currentView),
+    activeTab: resolveSitePrimaryTab(params.currentView),
     discussionCount: social.discussionCount,
   };
 }

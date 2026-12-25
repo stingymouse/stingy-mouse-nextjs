@@ -449,6 +449,8 @@ describe("stingy-mouse-api", () => {
         .mockResolvedValueOnce(mockJsonResponse({ data: { avg: 4.1 } }))
         .mockResolvedValueOnce(mockJsonResponse({ data: [{ pkey: "n-1" }] }))
         .mockResolvedValueOnce(mockJsonResponse(null, false))
+        .mockResolvedValueOnce(mockJsonResponse({ data: [{ pkey: "p-1" }] }))
+        .mockResolvedValueOnce(mockJsonResponse(null, false))
         .mockResolvedValueOnce(mockJsonResponse({ data: [{ pkey: "sn-1" }], totalCount: 8 }))
         .mockResolvedValueOnce(mockJsonResponse(null, false))
         .mockResolvedValueOnce(mockJsonResponse({ data: { total: 12 } }))
@@ -458,6 +460,8 @@ describe("stingy-mouse-api", () => {
       await expect(api.getSiteRatingStats("s-1")).resolves.toEqual({ avg: 4.1 });
       await expect(api.getSiteRecentNews("s-1")).resolves.toEqual([{ pkey: "n-1" }]);
       await expect(api.getSiteRecentNews("s-1")).resolves.toEqual([]);
+      await expect(api.getSitePopularNews("s-1")).resolves.toEqual([{ pkey: "p-1" }]);
+      await expect(api.getSitePopularNews("s-1")).resolves.toEqual([]);
       await expect(api.getSiteNewsList("s-1", 2, "", true)).resolves.toEqual({
         items: [{ pkey: "sn-1" }],
         totalCount: 8,

@@ -599,6 +599,14 @@ export async function getSiteRecentNews(siteId: string) {
   return unwrapData(response) ?? [];
 }
 
+export async function getSitePopularNews(siteId: string) {
+  const response = await fetchFromBackend<ApiEnvelope<EntityRecord[]> | EntityRecord[]>(
+    `/site/popular-news/${encodeURIComponent(siteId)}`,
+  );
+
+  return unwrapData(response) ?? [];
+}
+
 export async function getSiteNewsList(
   siteId: string,
   page = 1,

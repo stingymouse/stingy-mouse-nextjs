@@ -1,13 +1,19 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { SearchOutlined } from "@ant-design/icons";
+import { ArrowRightOutlined, SearchOutlined } from "@ant-design/icons";
 import { Input, Tree } from "antd";
 import type { DataNode } from "antd/es/tree";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
-import { EntityImage } from "@/components/page/shared/entity-image";
+import { computeSavingsPercent } from "@/components/page/news/news-feed-item";
+import { EntityImage, EntityImagePlaceholder } from "@/components/page/shared/entity-image";
+import {
+  formatPrice,
+  readAverageRating,
+  readNumber,
+} from "@/components/page/shared/entity-detail-format";
 import {
   filterTree,
   taxonomyNodeKey,
@@ -17,6 +23,7 @@ import {
   resolveEntityId,
   resolveEntityImage,
   resolveEntityTitle,
+  resolveNestedEntity,
   type EntityRecord,
 } from "@/lib/stingy-mouse-api";
 import {
@@ -30,6 +37,9 @@ type SiteCategorySectionProps = {
   categories: EntityRecord[];
   selectedCategory: EntityRecord | null;
   selectedItems: EntityRecord[];
+  popularNews?: EntityRecord[];
+  recentNews?: EntityRecord[];
+  overviewStatus?: "loading" | "error";
 };
 
 type CategoryTreeDataNode = Omit<DataNode, "children"> & {
@@ -37,13 +47,144 @@ type CategoryTreeDataNode = Omit<DataNode, "children"> & {
   children: CategoryTreeDataNode[];
 };
 
-function toTreeData(nodes: TaxonomyTreeNode[]): CategoryTreeDataNode[] {
-  return nodes.map((node) => ({
-    key: taxonomyNodeKey(node.id),
-    title: node.name,
-    categoryId: node.id,
-    children: toTreeData(node.children),
-  }));
+function collectAllKeys(nodes: TaxonomyTreeNode[]): string[] {
+  const keys: string[] = [];
+  for (const node of nodes) {
+    keys.push(taxonomyNodeKey(node.id));
+    if (node.children.length) {
+      keys.push(...collectAllKeys(node.children));
+    }
+  }
+  return keys;
+}
+
+function toTreeData(nodes: TaxonomyTreeNode[], searchTerm: string): CategoryTreeDataNode[] {
+  return nodes.map((node) => {
+    const index = searchTerm ? node.name.toLowerCase().indexOf(searchTerm) : -1;
+    const title =
+      searchTerm && index >= 0 ? (
+        <span>
+          {node.name.slice(0, index)}
+          <mark className="rounded-[2px] bg-[var(--sm-surface-tint)] font-semibold text-[var(--sm-link)]">
+            {node.name.slice(index, index + searchTerm.length)}
+          </mark>
+          {node.name.slice(index + searchTerm.length)}
+        </span>
+      ) : (
+        node.name
+      );
+
+    return {
+      key: taxonomyNodeKey(node.id),
+      title,
+      categoryId: node.id,
+      children: toTreeData(node.children, searchTerm),
+    };
+  });
+}
+
+function DealSpotlightGrid({
+  deals,
+  emptyMessage,
+  variant,
+}: {
+  deals: EntityRecord[];
+  emptyMessage: string;
+  variant: "popular" | "recent";
+}) {
+  if (!deals.length) {
+    return (
+      <p className="rounded-[var(--sm-radius-md)] border border-dashed border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-4 py-6 text-sm text-[var(--sm-text-muted)]">
+        {emptyMessage}
+      </p>
+    );
+  }
+
+  return (
+    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+      {deals.slice(0, 6).map((deal, index) => {
+        const id = resolveEntityId(deal, "");
+        const title = resolveEntityTitle(deal, `Deal ${index + 1}`);
+        const image = resolveEntityImage(deal);
+        const price = readNumber(
+          typeof deal.price === "string" ? deal.price.trim() || null : deal.price,
+        );
+        const formalPrice = readNumber(
+          typeof deal.formal_price === "string"
+            ? deal.formal_price.trim() || null
+            : deal.formal_price,
+        );
+        const savingsPercent = computeSavingsPercent(price, formalPrice);
+        const views = readNumber(deal.count ?? deal.page_view);
+        const rating = readAverageRating(deal, "rating");
+        const item = resolveNestedEntity(deal, "Item");
+        const itemName = item ? resolveEntityTitle(item, "") : "";
+        const href = id ? `/news-detail/${encodeURIComponent(id)}` : null;
+
+        const cardContent = (
+          <article className="flex h-full flex-col overflow-hidden rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] transition group-hover:-translate-y-0.5 group-hover:border-[var(--sm-brand-500)] group-hover:shadow-sm">
+            <div className="flex aspect-[16/10] items-center justify-center bg-[var(--sm-surface-subtle)] p-3">
+              <EntityImage
+                src={image}
+                alt={title}
+                className="max-h-full max-w-full object-contain transition duration-300 group-hover:scale-105"
+                fallback={
+                  <EntityImagePlaceholder className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[var(--sm-text-muted)]" />
+                }
+              />
+            </div>
+            <div className="flex flex-1 flex-col justify-between gap-2 p-3.5">
+              <div>
+                <h4 className="line-clamp-2 text-sm leading-5 font-semibold text-[var(--sm-text)] group-hover:text-[var(--sm-link)]">
+                  {title}
+                </h4>
+                {itemName ? (
+                  <p className="mt-1 truncate text-xs text-[var(--sm-text-muted)]">
+                    {itemName}
+                  </p>
+                ) : null}
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--sm-border-subtle)] pt-2 text-xs">
+                {price !== null ? (
+                  <span className="sm-numeral font-bold text-[var(--sm-text)]">
+                    {formatPrice(price)}
+                    {savingsPercent ? (
+                      <span className="ml-1.5 rounded-[var(--sm-radius-pill)] bg-[var(--sm-surface-tint)] px-1.5 py-0.5 text-[10px] font-bold text-[var(--sm-accent-emerald)]">
+                        -{savingsPercent}%
+                      </span>
+                    ) : null}
+                  </span>
+                ) : variant === "popular" && views !== null ? (
+                  <span className="sm-numeral font-semibold text-[var(--sm-text-secondary)]">
+                    {views.toLocaleString()} views
+                  </span>
+                ) : (
+                  <span className="text-[var(--sm-text-muted)]">View deal</span>
+                )}
+
+                {rating !== null ? (
+                  <span className="sm-numeral rounded-[var(--sm-radius-pill)] bg-[var(--sm-surface-subtle)] px-2 py-0.5 font-semibold text-[var(--sm-link)]">
+                    ★ {rating.toFixed(1)}
+                  </span>
+                ) : null}
+              </div>
+            </div>
+          </article>
+        );
+
+        return href ? (
+          <Link key={id || `deal-${index}`} href={href} prefetch={false} className="group block h-full">
+            {cardContent}
+          </Link>
+        ) : (
+          <div key={`deal-${index}`} className="h-full">
+            {cardContent}
+          </div>
+        );
+      })}
+    </div>
+  );
 }
 
 export function SiteCategorySection({
@@ -51,96 +192,258 @@ export function SiteCategorySection({
   categories,
   selectedCategory,
   selectedItems,
+  popularNews = [],
+  recentNews = [],
+  overviewStatus,
 }: SiteCategorySectionProps) {
   const router = useRouter();
   const [query, setQuery] = useState("");
+  const [itemFilter, setItemFilter] = useState("");
+  const [expandMode, setExpandMode] = useState<"default" | "all" | "none">("default");
   const searchTerm = query.trim().toLowerCase();
   const tree = useMemo(() => buildCategoryTree(categories), [categories]);
-  const treeData = useMemo(() => toTreeData(filterTree(tree, searchTerm)), [tree, searchTerm]);
+  const filteredTree = useMemo(() => filterTree(tree, searchTerm), [tree, searchTerm]);
+  const treeData = useMemo(
+    () => toTreeData(filteredTree, searchTerm),
+    [filteredTree, searchTerm],
+  );
+  const allTreeKeys = useMemo(() => collectAllKeys(tree), [tree]);
   const selectedId = selectedCategory ? resolveEntityId(selectedCategory, "") : null;
   const selectedKeys = selectedId ? [taxonomyNodeKey(selectedId)] : [];
 
+  const filteredItems = useMemo(() => {
+    const term = itemFilter.trim().toLowerCase();
+    if (!term) {
+      return selectedItems;
+    }
+    return selectedItems.filter((item) =>
+      resolveEntityTitle(item, "").toLowerCase().includes(term),
+    );
+  }, [selectedItems, itemFilter]);
+
+  const treeKey = `${searchTerm}:${expandMode}`;
+  const defaultExpandedKeys =
+    expandMode === "all" || Boolean(searchTerm)
+      ? allTreeKeys
+      : expandMode === "none"
+        ? []
+        : selectedKeys;
+
   return (
-    <section className="space-y-4">
-      <h2 className="text-lg font-semibold text-[var(--sm-text)]">Categories</h2>
+    <div className="grid gap-6 md:grid-cols-[16rem_minmax(0,1fr)]">
+      <section aria-label="Categories" className="min-w-0 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <h2 className="text-lg font-semibold text-[var(--sm-text)]">Categories</h2>
+            {categories.length > 0 ? (
+              <span className="sm-numeral inline-flex min-w-6 justify-center rounded-[var(--sm-radius-pill)] bg-[var(--sm-surface-tint)] px-2 py-0.5 text-xs font-bold text-[var(--sm-link)]">
+                {categories.length}
+              </span>
+            ) : null}
+          </div>
 
-      {tree.length ? (
-        <div className="space-y-3">
-          <Input
-            aria-label="Search categories"
-            placeholder="Search categories"
-            prefix={<SearchOutlined aria-hidden="true" />}
-            allowClear
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            className="max-w-sm"
-          />
-          {treeData.length ? (
-            <Tree<CategoryTreeDataNode>
-              key={searchTerm}
-              aria-label="Categories"
-              blockNode
-              showLine
-              defaultExpandAll={Boolean(searchTerm)}
-              defaultExpandParent
-              defaultExpandedKeys={selectedKeys}
-              selectedKeys={selectedKeys}
-              treeData={treeData}
-              onSelect={(_, { node, selected }) => {
-                const href = selected
-                  ? buildCategoryHref(entityId, node.categoryId)
-                  : buildAllCategoriesHref(entityId);
-                router.push(href, { scroll: false });
-              }}
-              className="min-w-0 max-w-lg [&_.ant-tree-node-content-wrapper]:py-1 [&_.ant-tree-title]:wrap-anywhere [&_.ant-tree-treenode-selected_.ant-tree-node-content-wrapper]:bg-[var(--sm-surface-tint)]! [&_.ant-tree-treenode-selected_.ant-tree-title]:font-semibold [&_.ant-tree-treenode-selected_.ant-tree-title]:text-[var(--sm-link)]"
+          {tree.length > 0 ? (
+            <button
+              type="button"
+              onClick={() =>
+                setExpandMode((prev) => (prev === "all" ? "none" : "all"))
+              }
+              className="cursor-pointer text-xs font-semibold text-[var(--sm-link)] hover:underline"
+            >
+              {expandMode === "all" ? "Collapse all" : "Expand all"}
+            </button>
+          ) : null}
+        </div>
+
+        {tree.length ? (
+          <div className="space-y-3">
+            <Input
+              aria-label="Search categories"
+              placeholder="Search categories"
+              prefix={<SearchOutlined aria-hidden="true" />}
+              allowClear
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
             />
-          ) : (
-            <p role="status" className="text-sm text-[var(--sm-text-muted)]">
-              No categories match your search.
-            </p>
-          )}
-        </div>
-      ) : (
-        <p className="text-sm text-[var(--sm-text-muted)]">
-          No categories are available for this site yet.
-        </p>
-      )}
+            {selectedCategory ? (
+              <Link
+                href={buildAllCategoriesHref(entityId)}
+                prefetch={false}
+                className="inline-flex items-center text-xs font-semibold text-[var(--sm-link)] hover:underline"
+              >
+                ← All store spotlight &amp; categories
+              </Link>
+            ) : null}
+            {treeData.length ? (
+              <div className="md:max-h-[34rem] md:overflow-y-auto md:pr-1">
+                <Tree<CategoryTreeDataNode>
+                  key={treeKey}
+                  aria-label="Categories"
+                  blockNode
+                  showLine
+                  defaultExpandAll={expandMode === "all" || Boolean(searchTerm)}
+                  defaultExpandParent
+                  defaultExpandedKeys={defaultExpandedKeys}
+                  selectedKeys={selectedKeys}
+                  treeData={treeData}
+                  onSelect={(_, { node, selected }) => {
+                    const href = selected
+                      ? buildCategoryHref(entityId, node.categoryId)
+                      : buildAllCategoriesHref(entityId);
+                    router.push(href, { scroll: false });
+                  }}
+                  className="min-w-0 [&_.ant-tree-node-content-wrapper]:py-1 [&_.ant-tree-title]:wrap-anywhere [&_.ant-tree-treenode-selected_.ant-tree-node-content-wrapper]:bg-[var(--sm-surface-tint)]! [&_.ant-tree-treenode-selected_.ant-tree-title]:font-semibold [&_.ant-tree-treenode-selected_.ant-tree-title]:text-[var(--sm-link)]"
+                />
+              </div>
+            ) : (
+              <p role="status" className="text-sm text-[var(--sm-text-muted)]">
+                No categories match your search.
+              </p>
+            )}
+          </div>
+        ) : (
+          <p className="text-sm text-[var(--sm-text-muted)]">
+            No categories are available for this site yet.
+          </p>
+        )}
+      </section>
 
-      {selectedCategory ? (
-        <div className="space-y-3 border-t border-[var(--sm-border-subtle)] pt-4">
-          <h3 className="font-semibold text-[var(--sm-text)]">
-            Items in {resolveEntityTitle(selectedCategory, "Category")}
-          </h3>
-          {selectedItems.length ? (
-            <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-              {selectedItems.map((item, index) => {
-                const id = resolveEntityId(item);
-                const title = resolveEntityTitle(item, `Item ${index + 1}`);
-                const image = resolveEntityImage(item);
+      <div className="min-w-0 space-y-6 border-t border-[var(--sm-border-subtle)] pt-5 md:border-t-0 md:border-l md:pt-0 md:pl-6">
+        {selectedCategory ? (
+          <section className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--sm-link)]">
+                  Selected Category
+                </p>
+                <h3 className="mt-0.5 text-lg font-semibold text-[var(--sm-text)]">
+                  Items in {resolveEntityTitle(selectedCategory, "Category")}
+                  <span className="sm-numeral ml-2 text-sm font-normal text-[var(--sm-text-muted)]">
+                    ({selectedItems.length})
+                  </span>
+                </h3>
+              </div>
 
-                return (
-                  <li key={id}>
-                    <Link
-                      href={`/item-detail/${encodeURIComponent(id)}`}
-                      prefetch={false}
-                      className="flex h-full items-center gap-3 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] px-3 py-2 text-sm font-medium wrap-anywhere text-[var(--sm-link)] hover:bg-[var(--sm-surface-subtle)] hover:underline"
-                    >
-                      {image ? (
-                        <EntityImage src={image} alt="" className="size-12 shrink-0 object-contain" />
-                      ) : null}
-                      {title}
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          ) : (
-            <p className="text-sm text-[var(--sm-text-muted)]">
-              No published items are linked to this category yet.
-            </p>
-          )}
-        </div>
-      ) : null}
-    </section>
+              {selectedItems.length > 3 ? (
+                <Input
+                  aria-label="Filter items in category"
+                  placeholder="Filter items..."
+                  prefix={<SearchOutlined aria-hidden="true" />}
+                  allowClear
+                  value={itemFilter}
+                  onChange={(event) => setItemFilter(event.target.value)}
+                  className="max-w-xs"
+                />
+              ) : null}
+            </div>
+
+            {filteredItems.length ? (
+              <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                {filteredItems.map((item, index) => {
+                  const id = resolveEntityId(item);
+                  const title = resolveEntityTitle(item, `Item ${index + 1}`);
+                  const image = resolveEntityImage(item);
+
+                  return (
+                    <li key={id}>
+                      <Link
+                        href={`/item-detail/${encodeURIComponent(id)}`}
+                        prefetch={false}
+                        className="group block h-full"
+                      >
+                        <article className="flex h-full items-center gap-3 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] px-3 py-2.5 text-sm font-medium wrap-anywhere text-[var(--sm-link)] transition group-hover:border-[var(--sm-brand-500)] group-hover:bg-[var(--sm-surface-subtle)]">
+                          {image ? (
+                            <EntityImage
+                              src={image}
+                              alt=""
+                              className="size-12 shrink-0 object-contain"
+                            />
+                          ) : null}
+                          <span className="group-hover:underline">{title}</span>
+                        </article>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : selectedItems.length > 0 ? (
+              <p role="status" className="text-sm text-[var(--sm-text-muted)]">
+                No items in this category match &ldquo;{itemFilter.trim()}&rdquo;.
+              </p>
+            ) : (
+              <p className="text-sm text-[var(--sm-text-muted)]">
+                No published items are linked to this category yet.
+              </p>
+            )}
+          </section>
+        ) : overviewStatus === "loading" ? (
+          <div
+            aria-busy="true"
+            aria-label="Store spotlight"
+            role="status"
+            className="space-y-4 motion-safe:animate-pulse"
+          >
+            <div className="h-32 rounded-[var(--sm-radius-md)] bg-[var(--sm-surface-subtle)]" />
+            <div className="h-32 rounded-[var(--sm-radius-md)] bg-[var(--sm-surface-subtle)]" />
+          </div>
+        ) : overviewStatus === "error" ? (
+          <p className="text-sm text-[var(--sm-text-muted)]">
+            Store highlights could not be loaded.
+          </p>
+        ) : (
+          <>
+            <section className="space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--sm-link)]">
+                    Trending at this Store
+                  </p>
+                  <h3 className="mt-0.5 text-lg font-semibold text-[var(--sm-text)]">
+                    Popular Deals
+                  </h3>
+                </div>
+                <Link
+                  href={`/site-detail/${encodeURIComponent(entityId)}/news?sort=popular`}
+                  prefetch={false}
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--sm-link)] hover:underline"
+                >
+                  Most viewed <ArrowRightOutlined aria-hidden="true" />
+                </Link>
+              </div>
+              <DealSpotlightGrid
+                deals={popularNews}
+                variant="popular"
+                emptyMessage="No popular deals have been tracked for this store yet. Select a category on the left to browse linked products."
+              />
+            </section>
+
+            <section className="space-y-3 border-t border-[var(--sm-border-subtle)] pt-5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--sm-link)]">
+                    Freshly Posted
+                  </p>
+                  <h3 className="mt-0.5 text-lg font-semibold text-[var(--sm-text)]">
+                    Recent Store Deals
+                  </h3>
+                </div>
+                <Link
+                  href={`/site-detail/${encodeURIComponent(entityId)}/news`}
+                  prefetch={false}
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--sm-link)] hover:underline"
+                >
+                  Browse all deals <ArrowRightOutlined aria-hidden="true" />
+                </Link>
+              </div>
+              <DealSpotlightGrid
+                deals={recentNews}
+                variant="recent"
+                emptyMessage="No recent store deals are published yet."
+              />
+            </section>
+          </>
+        )}
+      </div>
+    </div>
   );
 }

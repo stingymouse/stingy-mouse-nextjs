@@ -2,25 +2,30 @@ import React from "react";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { SiteDetailTabs } from "./site-detail-tabs";
-
-const { pushMock } = vi.hoisted(() => ({ pushMock: vi.fn() }));
+const { pathnameMock } = vi.hoisted(() => ({
+  pathnameMock: vi.fn<() => string>(),
+}));
 
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: pushMock }),
+  usePathname: () => pathnameMock(),
 }));
+
+import { SiteDetailTabs } from "./site-detail-tabs";
 
 describe("SiteDetailTabs", () => {
   beforeEach(() => {
-    pushMock.mockClear();
+    pathnameMock.mockReturnValue("/site-detail/site-1");
+    window.history.replaceState(null, "", "/site-detail/site-1");
   });
 
-  it("renders the sections in order and exposes the selected tab's content", () => {
+  it("renders General, Analytics, and Related News tabs and exposes active content", () => {
     render(
       <SiteDetailTabs
         entityId="site-1"
         activeTab="categories"
-        initialDiscussionCount={1}
+        generalHref="/site-detail/site-1"
+        analyticsPanel={<div>Store analytics</div>}
+        newsPanel={<div>Store deals</div>}
       >
         <h2>Store categories</h2>
       </SiteDetailTabs>,
@@ -31,7 +36,6 @@ describe("SiteDetailTabs", () => {
       "General",
       "Analytics",
       "Related News",
-      "Discussion (1)",
     ]);
     const selectedTab = tabList.getByRole("tab", { name: "General", selected: true });
     const panel = screen.getByRole("tabpanel", { name: "General" });
@@ -39,9 +43,18 @@ describe("SiteDetailTabs", () => {
     expect(within(panel).getByRole("heading", { name: "Store categories" })).toBeVisible();
   });
 
-  it("supports keyboard navigation and displays the new server-rendered panel", () => {
+  it("updates browser history in place when switching tabs and syncs with pathname", () => {
+    const pushStateSpy = vi.spyOn(window.history, "pushState");
+    pathnameMock.mockReturnValue("/site-detail/store%20one");
+
     const { rerender } = render(
-      <SiteDetailTabs entityId="store one" activeTab="categories" initialDiscussionCount={0}>
+      <SiteDetailTabs
+        entityId="store one"
+        activeTab="categories"
+        generalHref="/site-detail/store%20one?cid=cat-1"
+        analyticsPanel={<p>Store analytics</p>}
+        newsPanel={<p>Store deals</p>}
+      >
         <p>Store categories</p>
       </SiteDetailTabs>,
     );
@@ -53,49 +66,29 @@ describe("SiteDetailTabs", () => {
     expect(analyticsTab).toHaveFocus();
     fireEvent.keyDown(analyticsTab, { key: "Enter", code: "Enter" });
 
-    expect(pushMock).toHaveBeenCalledExactlyOnceWith("/site-detail/store%20one/analytics", { scroll: false });
+    expect(pushStateSpy).toHaveBeenCalledWith(null, "", "/site-detail/store%20one/analytics");
 
+    pathnameMock.mockReturnValue("/site-detail/store%20one/analytics");
     rerender(
-      <SiteDetailTabs entityId="store one" activeTab="analytics" initialDiscussionCount={0}>
-        <p>Store analytics</p>
+      <SiteDetailTabs
+        entityId="store one"
+        activeTab="categories"
+        generalHref="/site-detail/store%20one?cid=cat-1"
+        analyticsPanel={<p>Store analytics</p>}
+        newsPanel={<p>Store deals</p>}
+      >
+        <p>Store categories</p>
       </SiteDetailTabs>,
     );
 
-    expect(screen.getByRole("tab", { selected: true })).toBe(analyticsTab);
-    expect(screen.getByRole("tabpanel", { name: /Analytics$/ })).toHaveTextContent("Store analytics");
+    expect(screen.getByRole("tab", { name: /Analytics$/, selected: true })).toBeInTheDocument();
 
     fireEvent.click(generalTab);
-    expect(pushMock).toHaveBeenLastCalledWith("/site-detail/store%20one", { scroll: false });
-  });
-
-  it("updates the discussion count from window events for the same site", () => {
-    render(
-      <SiteDetailTabs
-        entityId="site-1"
-        activeTab="news"
-        initialDiscussionCount={1}
-      >
-        <p>Store deals</p>
-      </SiteDetailTabs>,
+    expect(pushStateSpy).toHaveBeenLastCalledWith(
+      null,
+      "",
+      "/site-detail/store%20one?cid=cat-1",
     );
-
-    act(() => {
-      window.dispatchEvent(
-        new CustomEvent("site-discussion-count", {
-          detail: { entityId: "site-2", discussionCount: 9 },
-        }),
-      );
-    });
-    expect(screen.getByRole("tab", { name: "Discussion (1)" })).toBeInTheDocument();
-
-    act(() => {
-      window.dispatchEvent(
-        new CustomEvent("site-discussion-count", {
-          detail: { entityId: "site-1", discussionCount: 5 },
-        }),
-      );
-    });
-
-    expect(screen.getByRole("tab", { name: "Discussion (5)" })).toBeInTheDocument();
+    pushStateSpy.mockRestore();
   });
 });
