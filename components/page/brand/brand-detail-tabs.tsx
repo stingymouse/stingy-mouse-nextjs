@@ -5,17 +5,20 @@ import type { ReactNode } from "react";
 import { Tabs } from "antd";
 
 import { buildBrandPath } from "./brand-detail-helpers";
+import type { BrandPrimaryTab } from "./brand-detail-page.helpers";
 
-const brandSections = [
+const brandSections: Array<{ view: BrandPrimaryTab; label: string }> = [
   { view: "general", label: "General" },
+  { view: "catalog", label: "Catalog" },
   { view: "analytics", label: "Analytics" },
   { view: "news", label: "Related News" },
-] as const;
+];
 
 type BrandDetailTabsProps = {
   entityId: string;
-  activeTab: (typeof brandSections)[number]["view"];
+  activeTab: BrandPrimaryTab;
   generalHref: string;
+  catalogPanel: ReactNode;
   analyticsPanel: ReactNode;
   newsPanel: ReactNode;
   children: ReactNode;
@@ -25,6 +28,7 @@ export function BrandDetailTabs({
   entityId,
   activeTab,
   generalHref,
+  catalogPanel,
   analyticsPanel,
   newsPanel,
   children,
@@ -34,13 +38,19 @@ export function BrandDetailTabs({
   const subpage = pathname?.startsWith(`${baseHref}/`)
     ? pathname.slice(baseHref.length + 1).split("/")[0]
     : undefined;
-  const selectedTab = subpage === "analytics" || subpage === "analystics"
-    ? "analytics"
-    : subpage === "news"
-      ? "news"
-      : pathname === baseHref || subpage ? "general" : activeTab;
-  const panels = {
+  const selectedTab: BrandPrimaryTab =
+    subpage === "analytics" || subpage === "analystics"
+      ? "analytics"
+      : subpage === "news"
+        ? "news"
+        : subpage === "catalog"
+          ? "catalog"
+          : pathname === baseHref || subpage
+            ? "general"
+            : activeTab;
+  const panels: Record<BrandPrimaryTab, ReactNode> = {
     general: children,
+    catalog: catalogPanel,
     analytics: analyticsPanel,
     news: newsPanel,
   };
@@ -53,7 +63,10 @@ export function BrandDetailTabs({
         const section = brandSections.find(({ view }) => view === nextTab);
         if (!section) return;
 
-        const href = section.view === "general" ? generalHref : buildBrandPath(entityId, section.view);
+        const href =
+          section.view === "general"
+            ? generalHref
+            : buildBrandPath(entityId, section.view);
         window.history.pushState(null, "", `${href}${window.location.search}`);
       }}
       items={brandSections.map(({ view, label }) => ({

@@ -1,5 +1,6 @@
 import type { BrandDetailView } from "@/components/page/brand/brand-detail-helpers";
 import {
+  buildTrendOption,
   readAggregateCount,
   readAverageRating,
   readNumber,
@@ -71,21 +72,32 @@ export function buildBrandHeroStats(entity: EntityRecord | null) {
   ];
 }
 
+export type BrandPrimaryTab = "general" | "catalog" | "analytics" | "news";
+
 export function resolveBrandActiveTab(
   currentView: BrandDetailView,
-): "general" | "analytics" | "news" {
-  return currentView === "analytics" || currentView === "news" ? currentView : "general";
+): BrandPrimaryTab {
+  if (
+    currentView === "catalog" ||
+    currentView === "analytics" ||
+    currentView === "news"
+  ) {
+    return currentView;
+  }
+  return "general";
 }
 
 export function buildBrandDetailDerivedData(params: {
   entity: EntityRecord | null;
   currentView: BrandDetailView;
   title: string;
+  trendData?: EntityRecord | null;
 }) {
   const social = readBrandSocialSummary(params.entity);
 
   return {
     ...buildBrandReferenceHrefs(params.entity, params.title),
+    trendOption: buildTrendOption(params.trendData ?? null),
     activeTab: resolveBrandActiveTab(params.currentView),
     discussionCount: social.discussionCount,
     heroStats: buildBrandHeroStats(params.entity),

@@ -6,6 +6,10 @@ vi.mock("@/components/page/brand/brand-analytics-section", () => ({
   BrandAnalyticsSection: () => <div>brand-analytics-section</div>,
 }));
 
+vi.mock("@/components/page/brand/brand-catalog-panel", () => ({
+  BrandCatalogPanel: () => <div>brand-catalog-panel</div>,
+}));
+
 vi.mock("@/components/page/brand/brand-info-panel", () => ({
   BrandInfoPanel: ({ selectedFamilyId }: { selectedFamilyId: string | null }) => (
     <div>{selectedFamilyId ?? "brand-info-panel"}</div>
@@ -23,17 +27,28 @@ vi.mock("@/components/page/brand/brand-detail-tabs", () => ({
     activeTab,
     generalHref,
     children,
+    catalogPanel,
     analyticsPanel,
     newsPanel,
   }: {
-    activeTab: "general" | "analytics" | "news";
+    activeTab: "general" | "catalog" | "analytics" | "news";
     generalHref: string;
     children: React.ReactNode;
+    catalogPanel: React.ReactNode;
     analyticsPanel: React.ReactNode;
     newsPanel: React.ReactNode;
   }) => {
-    const panels = { general: children, analytics: analyticsPanel, news: newsPanel };
-    return <div data-testid="brand-detail-tabs" data-general-href={generalHref}>{panels[activeTab]}</div>;
+    const panels = {
+      general: children,
+      catalog: catalogPanel,
+      analytics: analyticsPanel,
+      news: newsPanel,
+    };
+    return (
+      <div data-testid="brand-detail-tabs" data-general-href={generalHref}>
+        {panels[activeTab]}
+      </div>
+    );
   },
 }));
 
@@ -73,6 +88,10 @@ vi.mock("@/components/page/shared/entity-programs-section", () => ({
   EntityProgramsSection: () => null,
 }));
 
+vi.mock("@/components/page/shared/entity-share-button", () => ({
+  EntityShareButton: () => <button type="button">Share</button>,
+}));
+
 import { BrandDetailPage } from "./brand-detail-page";
 
 const brandProps = {
@@ -92,7 +111,7 @@ const brandProps = {
 };
 
 describe("BrandDetailPage", () => {
-  it("renders the analytics shell and external brand links in interactive mode", () => {
+  it("renders the hero, always-visible Market Pulse (Google Trends + articles), analytics tab, and discussion card", () => {
     render(
       <BrandDetailPage
         {...brandProps}
@@ -107,44 +126,64 @@ describe("BrandDetailPage", () => {
     );
 
     expect(screen.getByText("entity-social-actions")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Share" })).toBeInTheDocument();
     const panel = within(screen.getByTestId("brand-detail-tabs"));
     expect(panel.getByText("brand-analytics-section")).toBeInTheDocument();
     expect(panel.queryByText("brand-discussion-panel")).not.toBeInTheDocument();
-    expect(within(screen.getByRole("region", { name: "Discussion" })).getByText("brand-discussion-panel")).toBeInTheDocument();
-    expect(panel.getByText("entity-google-trend-card")).toBeInTheDocument();
-    expect(panel.getByText("entity-recent-articles-card")).toBeInTheDocument();
+    expect(
+      within(screen.getByRole("region", { name: "Discussion" })).getByText(
+        "brand-discussion-panel",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByText("entity-google-trend-card")).toBeInTheDocument();
+    expect(screen.getByText("entity-recent-articles-card")).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 1, name: "Apple" })).toBeInTheDocument();
     expect(screen.getByText("apple.com")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Visit website" })).toHaveAttribute("href", "https://www.apple.com");
-    expect(screen.getByRole("link", { name: "Wikipedia" })).toHaveAttribute("href", "https://en.wikipedia.org/wiki/Apple_Inc.");
-    expect(screen.getByRole("link", { name: "Crunchbase" })).toHaveAttribute("href", "https://www.crunchbase.com/organization/apple");
+    expect(screen.getByRole("link", { name: "Visit website" })).toHaveAttribute(
+      "href",
+      "https://www.apple.com",
+    );
+    expect(screen.getByRole("link", { name: "Wikipedia" })).toHaveAttribute(
+      "href",
+      "https://en.wikipedia.org/wiki/Apple_Inc.",
+    );
+    expect(screen.getByRole("link", { name: "Crunchbase" })).toHaveAttribute(
+      "href",
+      "https://www.crunchbase.com/organization/apple",
+    );
   });
 
   it.each([
     ["info", "brand-info-panel"],
+    ["catalog", "brand-catalog-panel"],
     ["news", "brand-news-panel"],
     ["discussion", "brand-info-panel"],
-  ] as const)("renders %s in the main card without keyword analytics", (currentView, marker) => {
-    render(
-      <BrandDetailPage
-        {...brandProps}
-        entity={{ title: "Apple", published: true }}
-        currentView={currentView}
-      />,
-    );
+  ] as const)(
+    "renders %s in the main card while retaining Google Trends and external articles",
+    (currentView, marker) => {
+      render(
+        <BrandDetailPage
+          {...brandProps}
+          entity={{ title: "Apple", published: true }}
+          currentView={currentView}
+        />,
+      );
 
-    const tabs = screen.getByTestId("brand-detail-tabs");
-    expect(within(tabs).getByText(marker)).toBeInTheDocument();
-    const discussion = screen.getByRole("region", { name: "Discussion" });
-    expect(within(discussion).getByText("brand-discussion-panel")).toHaveAttribute(
-      "data-scroll-to-discussion",
-      String(currentView === "discussion"),
-    );
-    expect(tabs.compareDocumentPosition(discussion) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(screen.queryByText("entity-google-trend-card")).not.toBeInTheDocument();
-    expect(screen.queryByText("entity-recent-articles-card")).not.toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Visit website" })).not.toBeInTheDocument();
-  });
+      const tabs = screen.getByTestId("brand-detail-tabs");
+      expect(within(tabs).getByText(marker)).toBeInTheDocument();
+      const discussion = screen.getByRole("region", { name: "Discussion" });
+      expect(within(discussion).getByText("brand-discussion-panel")).toHaveAttribute(
+        "data-scroll-to-discussion",
+        String(currentView === "discussion"),
+      );
+      expect(
+        tabs.compareDocumentPosition(discussion) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+      expect(screen.getByText("entity-google-trend-card")).toBeInTheDocument();
+      expect(screen.getByText("entity-recent-articles-card")).toBeInTheDocument();
+      expect(screen.queryByRole("link", { name: "Visit website" })).not.toBeInTheDocument();
+    },
+  );
 
   it("keeps the selected family and year as the General tab destination", () => {
     render(

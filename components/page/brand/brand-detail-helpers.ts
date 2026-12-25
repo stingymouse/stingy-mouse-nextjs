@@ -6,7 +6,13 @@ export type BrandFamilyNode = {
   children: BrandFamilyNode[];
 };
 
-export type BrandDetailView = "info" | "family" | "analytics" | "news" | "discussion";
+export type BrandDetailView =
+  | "info"
+  | "family"
+  | "catalog"
+  | "analytics"
+  | "news"
+  | "discussion";
 
 function readParentFamilyId(family: EntityRecord, id: string) {
   if (

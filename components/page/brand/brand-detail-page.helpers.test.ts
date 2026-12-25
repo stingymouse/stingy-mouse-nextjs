@@ -79,6 +79,7 @@ describe("brand-detail-page helpers", () => {
     expect(resolveBrandActiveTab("info")).toBe("general");
     expect(resolveBrandActiveTab("family")).toBe("general");
     expect(resolveBrandActiveTab("discussion")).toBe("general");
+    expect(resolveBrandActiveTab("catalog")).toBe("catalog");
     expect(resolveBrandActiveTab("news")).toBe("news");
   });
 

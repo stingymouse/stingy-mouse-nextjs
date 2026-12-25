@@ -1,12 +1,12 @@
 import {
-  buildEntityKeywordCandidates,
   getBrandCount,
+  getBrandItems,
   getBrandLatestItems,
   getBrandLatestRatedItems,
   getBrandPopularItems,
   getBrandRatingStats,
-  getKeywordNewsByCandidates,
-  getKeywordTrendByCandidates,
+  getRatingScoreGroup,
+  type BrandItemsListBundle,
   type EntityRecord,
   type StatsRecord,
 } from "@/lib/stingy-mouse-api";
@@ -20,8 +20,7 @@ export type BrandAnalyticsData = {
   countData: EntityRecord | null;
   stats: StatsRecord | null;
   latestRatedItems: EntityRecord[];
-  trendData: EntityRecord | null;
-  keywordNews: EntityRecord | null;
+  scoreGroup: StatsRecord | null;
 };
 
 export async function getBrandOverviewData(entityId: string): Promise<BrandOverviewData> {
@@ -33,28 +32,21 @@ export async function getBrandOverviewData(entityId: string): Promise<BrandOverv
   return { popularItems, latestItems };
 }
 
-export async function getBrandAnalyticsData(
-  entityId: string,
-  entity: EntityRecord | null | Promise<EntityRecord | null>,
-): Promise<BrandAnalyticsData> {
-  const keywordData = Promise.resolve(entity).then(buildEntityKeywordCandidates).then(async (candidates) => {
-    if (!candidates.length) {
-      return { trendData: null, keywordNews: null };
-    }
-
-    const [trendData, keywordNews] = await Promise.all([
-      getKeywordTrendByCandidates(candidates),
-      getKeywordNewsByCandidates(candidates),
-    ]);
-    return { trendData, keywordNews };
-  });
-
-  const [countData, stats, latestRatedItems, external] = await Promise.all([
+export async function getBrandAnalyticsData(entityId: string): Promise<BrandAnalyticsData> {
+  const [countData, stats, latestRatedItems, scoreGroup] = await Promise.all([
     getBrandCount(entityId),
     getBrandRatingStats(entityId),
     getBrandLatestRatedItems(entityId),
-    keywordData,
+    getRatingScoreGroup(entityId),
   ]);
 
-  return { countData, stats, latestRatedItems, ...external };
+  return { countData, stats, latestRatedItems, scoreGroup };
+}
+
+export async function getBrandCatalogData(
+  entityId: string,
+  page = 1,
+  sort = "year",
+): Promise<BrandItemsListBundle> {
+  return getBrandItems(entityId, page, sort);
 }

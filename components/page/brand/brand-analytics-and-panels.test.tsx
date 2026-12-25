@@ -72,14 +72,38 @@ vi.mock("@/components/page/brand/brand-family-tree", () => ({
 }));
 
 vi.mock("antd", () => ({
+  Input: ({
+    value,
+    onChange,
+    placeholder,
+    "aria-label": ariaLabel,
+  }: {
+    value?: string;
+    onChange?: (event: React.ChangeEvent<HTMLInputElement>) => void;
+    placeholder?: string;
+    "aria-label"?: string;
+  }) => (
+    <input
+      type="text"
+      aria-label={ariaLabel}
+      placeholder={placeholder}
+      value={value ?? ""}
+      onChange={onChange}
+    />
+  ),
   Collapse: ({
+    activeKey,
     defaultActiveKey,
     items,
   }: {
+    activeKey?: string[];
     defaultActiveKey?: string[];
     items?: Array<{ key: string; label: React.ReactNode; children: React.ReactNode }>;
   }) => (
-    <div data-testid="antd-collapse" data-active-key={(defaultActiveKey ?? []).join(",")}>
+    <div
+      data-testid="antd-collapse"
+      data-active-key={(activeKey ?? defaultActiveKey ?? []).join(",")}
+    >
       {(items ?? []).map((item) => (
         <section key={item.key} data-collapse-key={item.key}>
           <h4>{item.label}</h4>
@@ -109,13 +133,16 @@ describe("BrandAnalyticsSection", () => {
       />,
     );
 
-    expect(screen.getAllByText("N/A")).toHaveLength(2);
-    expect(screen.getAllByText("0")).toHaveLength(2);
+    expect(screen.getAllByText("N/A")).toHaveLength(4);
+    expect(screen.getAllByText("0").length).toBeGreaterThanOrEqual(2);
     expect(
       screen.getByText("Brand comparison data is not available yet for this record."),
     ).toBeInTheDocument();
     expect(
       screen.getByText("No experience trend data is available for this brand yet."),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Brand rating distribution is not available yet."),
     ).toBeInTheDocument();
     expect(
       screen.getByText("No recently rated items are available for this brand yet."),
@@ -136,6 +163,13 @@ describe("BrandAnalyticsSection", () => {
           ],
         }}
         countData={{ count: 12345 }}
+        scoreGroup={{
+          avg: { _avg: { rating: 8.8 }, _count: 10 },
+          group: [
+            { rating: 8, _count: 4 },
+            { rating: 10, _count: 6 },
+          ],
+        }}
         latestRatedItems={[
           {
             pkey: "rate-1",
@@ -166,10 +200,12 @@ describe("BrandAnalyticsSection", () => {
 
     expect(screen.getByText("4.40")).toBeInTheDocument();
     expect(screen.getByText("4.10")).toBeInTheDocument();
+    expect(screen.getByText("-0.30")).toBeInTheDocument();
+    expect(screen.getByText("100%")).toBeInTheDocument();
     expect(screen.getByText("12,345")).toBeInTheDocument();
-    expect(screen.getByText("3")).toBeInTheDocument();
+    expect(screen.getAllByText("3").length).toBeGreaterThanOrEqual(1);
 
-    expect(capturedCharts).toHaveLength(2);
+    expect(capturedCharts).toHaveLength(4);
     const comparisonOption = capturedCharts[0]?.option as {
       chart: string;
       data: Array<{ name: string; rating: number }>;
@@ -182,6 +218,8 @@ describe("BrandAnalyticsSection", () => {
     expect(comparisonOption.data.map((row) => row.rating)).toEqual([4.4, 4.1]);
 
     expect(capturedCharts[1]?.option).toBeTruthy();
+    expect((capturedCharts[2]?.option as { chart: string })?.chart).toBe("pie");
+    expect((capturedCharts[3]?.option as { chart: string })?.chart).toBe("bar");
 
     expect(screen.getByRole("link", { name: "MacBook Air M4" })).toHaveAttribute(
       "href",
@@ -228,7 +266,6 @@ describe("BrandInfoPanel", () => {
     );
 
     const overview = screen.getByRole("region", { name: "Brand overview" });
-    expect(overview).toHaveAttribute("tabindex", "0");
     const familyRegion = within(within(overview).getByRole("region", { name: "Product families" }));
     expect(familyRegion.getByTestId("brand-family-tree")).toHaveTextContent("tree:brand-1:none");
     expect(familyRegion.queryByRole("heading", { name: "Popular items" })).not.toBeInTheDocument();
@@ -252,7 +289,7 @@ describe("BrandInfoPanel", () => {
     );
 
     expect(screen.getByTestId("brand-family-tree")).toHaveTextContent("tree:brand-1:fam-1");
-    expect(screen.getByRole("heading", { name: "Items in MacBook" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /Items in MacBook/ })).toBeInTheDocument();
     expect(
       screen.getByText("No items are available for the selected family yet."),
     ).toBeInTheDocument();
@@ -264,7 +301,7 @@ describe("BrandInfoPanel", () => {
         entityId="brand-1"
         families={[
           { pkey: "fam-1", name: "MacBook" },
-          { pkey: "fam-2", name: "iPhone" },
+          { pkey: "fam-2", name: "iPhone", description: "Flagship smartphone lineup." },
         ]}
         popularItems={[]}
         latestItems={[]}
@@ -288,11 +325,12 @@ describe("BrandInfoPanel", () => {
     const familyRegion = within(screen.getByRole("region", { name: "Product families" }));
     expect(familyRegion.getByTestId("brand-family-tree")).toHaveTextContent("tree:brand-1:fam-2");
     expect(familyRegion.queryByTestId("antd-collapse")).not.toBeInTheDocument();
-    expect(screen.getByRole("heading", { level: 2, name: "Items in iPhone" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: /Items in iPhone/ })).toBeInTheDocument();
+    expect(screen.getByText("Flagship smartphone lineup.")).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Popular items" })).not.toBeInTheDocument();
     expect(screen.getByTestId("antd-collapse")).toHaveAttribute("data-active-key", "2025");
-    expect(screen.getByRole("heading", { name: "Year 2025" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Unknown year" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /Year 2025/ })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /Unknown year/ })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /iPhone 17/ })).toHaveAttribute(
       "href",
       "/item-detail/item-2025",

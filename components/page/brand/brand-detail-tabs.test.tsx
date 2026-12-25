@@ -10,12 +10,16 @@ vi.mock("next/navigation", () => ({
 const basePath = "/brand-detail/brand%20one";
 const familyPath = `${basePath}/family/family%20one/2024`;
 
-function tabs(generalHref = basePath, activeTab: "general" | "analytics" | "news" = "general") {
+function tabs(
+  generalHref = basePath,
+  activeTab: "general" | "catalog" | "analytics" | "news" = "general",
+) {
   return (
     <BrandDetailTabs
       entityId="brand one"
       activeTab={activeTab}
       generalHref={generalHref}
+      catalogPanel={<h2>Brand catalog</h2>}
       analyticsPanel={<h2>Brand analytics</h2>}
       newsPanel={<h2>Recent brand deals</h2>}
     >
@@ -39,12 +43,13 @@ describe("BrandDetailTabs", () => {
     const tabList = screen.getByRole("tablist");
     expect(within(tabList).getAllByRole("tab").map((tab) => tab.textContent)).toEqual([
       "General",
+      "Catalog",
       "Analytics",
       "Related News",
     ]);
 
     const general = within(tabList).getByRole("tab", { name: "General", selected: true });
-    const analytics = within(tabList).getByRole("tab", { name: "Analytics" });
+    const catalog = within(tabList).getByRole("tab", { name: "Catalog" });
     const generalPanel = screen.getByRole("tabpanel", { name: "General" });
     expect(general).toHaveAttribute("aria-controls", generalPanel.id);
     expect(within(generalPanel).getByRole("heading", { name: "Product families" })).toBeVisible();
@@ -53,25 +58,33 @@ describe("BrandDetailTabs", () => {
     fireEvent.change(familySearch, { target: { value: "headphones" } });
     act(() => general.focus());
     fireEvent.keyDown(general, { key: "ArrowRight", code: "ArrowRight" });
-    expect(analytics).toHaveFocus();
-    fireEvent.keyDown(analytics, { key: "Enter", code: "Enter" });
-    expect(window.location.pathname + window.location.search).toBe(`${basePath}/analytics?campaign=feed`);
+    expect(catalog).toHaveFocus();
+    fireEvent.keyDown(catalog, { key: "Enter", code: "Enter" });
+    expect(window.location.pathname + window.location.search).toBe(
+      `${basePath}/catalog?campaign=feed`,
+    );
     expect(window.location.hash).toBe("");
     rerender(tabs(familyPath));
-    expect(screen.getByRole("tabpanel", { name: /Analytics$/ })).toHaveTextContent("Brand analytics");
+    expect(screen.getByRole("tabpanel", { name: /Catalog$/ })).toHaveTextContent("Brand catalog");
 
     fireEvent.click(within(tabList).getByRole("tab", { name: "Related News" }));
-    expect(window.location.pathname + window.location.search).toBe(`${basePath}/news?campaign=feed`);
+    expect(window.location.pathname + window.location.search).toBe(
+      `${basePath}/news?campaign=feed`,
+    );
     rerender(tabs(familyPath));
-    expect(screen.getByRole("tabpanel", { name: /Related News$/ })).toHaveTextContent("Recent brand deals");
+    expect(screen.getByRole("tabpanel", { name: /Related News$/ })).toHaveTextContent(
+      "Recent brand deals",
+    );
 
     window.history.back();
-    await waitFor(() => expect(window.location.pathname).toBe(`${basePath}/analytics`));
+    await waitFor(() => expect(window.location.pathname).toBe(`${basePath}/catalog`));
     rerender(tabs(familyPath));
-    expect(screen.getByRole("tab", { name: /Analytics$/, selected: true })).toBe(analytics);
+    expect(screen.getByRole("tab", { name: /Catalog$/, selected: true })).toBe(catalog);
 
     fireEvent.click(general);
-    expect(window.location.pathname + window.location.search).toBe(`${familyPath}?campaign=feed`);
+    expect(window.location.pathname + window.location.search).toBe(
+      `${familyPath}?campaign=feed`,
+    );
     rerender(tabs(familyPath));
     expect(screen.getByRole("tabpanel", { name: /General$/ })).toBe(generalPanel);
     await waitFor(() => expect(familySearch).toBeVisible());
@@ -79,6 +92,7 @@ describe("BrandDetailTabs", () => {
   });
 
   it.each([
+    ["/catalog", "Catalog"],
     ["/analytics", "Analytics"],
     ["/analystics/", "Analytics"],
     ["/news", "Related News"],
@@ -95,6 +109,8 @@ describe("BrandDetailTabs", () => {
     window.history.replaceState(null, "", "/brand-detail/brand%20one-other/analytics");
     render(tabs(basePath, "news"));
 
-    expect(screen.getByRole("tab", { name: "Related News", selected: true })).toBeInTheDocument();
+    expect(
+      screen.getByRole("tab", { name: "Related News", selected: true }),
+    ).toBeInTheDocument();
   });
 });
