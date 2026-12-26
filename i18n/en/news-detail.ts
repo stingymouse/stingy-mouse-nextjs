@@ -172,42 +172,42 @@ export const newsDetailEn = {
     },
   },
   yourPrice: {
-    label: "Your price",
-    includesTaxHint: "incl. est. tax",
+    label: "Price estimate",
+    includesTaxHint: "incl. tax",
     excludesTaxHint: "+ tax",
-    hoverHint: "Hover to compare with best program",
-    tooltipTitle: "Your Price vs. Best Program",
+    hoverHint: "Hover for price breakdown",
+    tooltipTitle: "Price estimate",
     tableCaption: "Price comparison between your associated programs and the best available program",
     breakdownColumn: "Breakdown",
     yourPriceColumn: "Your price",
     bestProgramColumn: "Best program",
     programRow: "Program",
     dealPriceRow: "Deal price",
-    programDiscountRow: "Program discount",
+    programDiscountRow: "Discount",
     shippingRow: "Shipping",
     estTaxRow: "Est. tax",
-    totalPriceRow: "Total price",
-    noProgram: "None associated",
-    noBestProgram: "No program found",
+    totalPriceRow: "Total",
+    noProgram: "None",
+    noBestProgram: "None found",
     freeLabel: "Free",
     waivedTax: "$0.00 (waived)",
     setZipPrompt: "Set ZIP",
-    bestDiscountBadge: "Best discount",
+    bestDiscountBadge: "Best applied",
     saveSalesTaxBadge: "Saves sales tax",
     saveMoreBadge(amount: string) {
       return `Save ${amount} more`;
     },
-    bestAppliedFooter: "You're already associated with the best program discount for this deal.",
+    bestAppliedFooter: "Best program discount is already applied.",
     switchFooter(programName: string, amount: string) {
-      return `Associate ${programName} to save ${amount} more on this deal.`;
+      return `Add ${programName} to save ${amount} more.`;
     },
     taxExemptFooter(programName: string) {
-      return `Associate ${programName} to save estimated sales tax on this deal.`;
+      return `Add ${programName} to save estimated sales tax.`;
     },
-    noProgramFooter: "No store or brand savings program is linked to this deal yet.",
-    addZipHint: "Add your ZIP code in User Settings to estimate sales tax.",
+    noProgramFooter: "No store or brand program linked yet.",
+    addZipHint: "Set ZIP in User Settings for tax.",
     howToSignUp: "Program guide",
-    managePrograms: "Manage my programs",
-    explorePrograms: "Explore all programs",
+    managePrograms: "Manage programs",
+    explorePrograms: "Explore programs",
   },
 } as const;

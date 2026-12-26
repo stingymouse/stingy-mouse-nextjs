@@ -387,27 +387,27 @@ describe("News program pricing and tags", () => {
     );
 
     const trigger = screen.getByTestId("your-price-trigger");
-    expect(trigger).toHaveTextContent(/Your price/i);
+    expect(trigger).toHaveTextContent(/Price estimate/i);
     expect(screen.getByTestId("your-price-value")).toHaveTextContent("$542.88");
     expect(trigger).toHaveAttribute("aria-expanded", "false");
 
     fireEvent.click(trigger);
 
     const tooltip = await screen.findByTestId("your-price-comparison-tooltip");
-    expect(tooltip).toHaveTextContent("Your Price vs. Best Program");
+    expect(tooltip).toHaveTextContent("Price estimate");
     expect(tooltip).toHaveTextContent("Save $16.32 more");
     expect(tooltip).toHaveTextContent("Costco Anywhere Visa");
     expect(tooltip).toHaveTextContent("Target Circle Card");
-    expect(tooltip).toHaveTextContent("-$10");
-    expect(tooltip).toHaveTextContent("-$25");
-    expect(tooltip).toHaveTextContent("$10");
+    expect(tooltip).toHaveTextContent("-$10.00");
+    expect(tooltip).toHaveTextContent("-$25.00");
+    expect(tooltip).toHaveTextContent("$10.00");
     expect(tooltip).toHaveTextContent("$542.88");
     expect(tooltip).toHaveTextContent("$526.56");
     expect(
       screen.getByRole("link", { name: /Program guide/i }),
     ).toHaveAttribute("href", "/programs/prog-5pct");
     expect(
-      screen.getByRole("link", { name: /Manage my programs/i }),
+      screen.getByRole("link", { name: /Manage programs/i }),
     ).toHaveAttribute("href", "/user-panel#programs");
 
     // Pressing Escape dismisses the open tooltip
@@ -451,12 +451,9 @@ describe("News program pricing and tags", () => {
 
     fireEvent.click(screen.getByTestId("your-price-trigger"));
     const bestTooltip = await screen.findByTestId("your-price-comparison-tooltip");
-    expect(bestTooltip).toHaveTextContent("Best discount");
+    expect(bestTooltip).toHaveTextContent("Best applied");
     expect(bestTooltip).toHaveTextContent("$0.00 (waived)");
     expect(bestTooltip).toHaveTextContent("Free");
-    expect(bestTooltip).toHaveTextContent(
-      /already associated with the best program discount/i,
-    );
 
     // 2) No ZIP code set + unjoined tax_exempt program
     const noZipPricing = computeProgramAdjustedPricing({
@@ -479,9 +476,9 @@ describe("News program pricing and tags", () => {
     expect(screen.getByTestId("your-price-comparison-tooltip")).toHaveTextContent(
       "Saves sales tax",
     );
-    expect(screen.getByTestId("your-price-comparison-tooltip")).toHaveTextContent(
-      /Add your ZIP code in User Settings/i,
-    );
+    expect(
+      screen.getByRole("link", { name: "Set ZIP" }),
+    ).toHaveAttribute("href", "/user-panel");
 
     // 3) No matching programs + paid shipping
     const noProgramsPricing = computeProgramAdjustedPricing({
@@ -500,13 +497,13 @@ describe("News program pricing and tags", () => {
     );
     expect(screen.getByTestId("your-price-value")).toHaveTextContent("$132");
     expect(screen.getByTestId("your-price-comparison-tooltip")).toHaveTextContent(
-      "None associated",
+      "None",
     );
     expect(screen.getByTestId("your-price-comparison-tooltip")).toHaveTextContent(
-      "No program found",
+      "None found",
     );
     expect(
-      screen.getByRole("link", { name: /Explore all programs/i }),
+      screen.getByRole("link", { name: /Explore programs/i }),
     ).toHaveAttribute("href", "/programs");
   });
 });
