@@ -1,99 +1,89 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import React from "react";
+import { usePathname } from "next/navigation";
+import type { ReactNode } from "react";
 import { Tabs } from "antd";
 
-import { startGlobalLoading } from "@/lib/global-loading-events";
+import type { SitePrimaryTab } from "./site-detail-page.helpers";
+
+const siteSections: Array<{ view: SitePrimaryTab; label: string }> = [
+  { view: "categories", label: "General" },
+  { view: "analytics", label: "Analytics" },
+  { view: "news", label: "Related News" },
+];
 
 type SiteDetailTabsProps = {
   entityId: string;
-  activeTab: "news" | "discussion" | "analytics";
-  initialDiscussionCount: number;
+  activeTab: SitePrimaryTab;
+  generalHref: string;
+  analyticsPanel: ReactNode;
+  newsPanel: ReactNode;
+  children: ReactNode;
 };
-
-type DiscussionCountEventDetail = {
-  entityId: string;
-  discussionCount: number;
-};
-
-function buildSitePath(
-  entityId: string,
-  view: "news" | "discussion" | "analytics",
-) {
-  return `/site-detail/${encodeURIComponent(entityId)}/${view}`;
-}
 
 export function SiteDetailTabs({
   entityId,
   activeTab,
-  initialDiscussionCount,
+  generalHref,
+  analyticsPanel,
+  newsPanel,
+  children,
 }: SiteDetailTabsProps) {
-  const router = useRouter();
-  const [liveCount, setLiveCount] = React.useState<{
-    entityId: string;
-    count: number;
-  } | null>(null);
-  const discussionCount =
-    liveCount?.entityId === entityId ? liveCount.count : initialDiscussionCount;
+  const pathname = usePathname()?.replace(/\/$/, "");
+  const basePath = `/site-detail/${encodeURIComponent(entityId)}`;
+  const subpage = pathname?.startsWith(`${basePath}/`)
+    ? pathname.slice(basePath.length + 1).split("/")[0]
+    : undefined;
+  const selectedTab: SitePrimaryTab =
+    subpage === "analytics"
+      ? "analytics"
+      : subpage === "news"
+        ? "news"
+        : pathname === basePath || subpage
+          ? activeTab === "news" && pathname === basePath
+            ? "news"
+            : "categories"
+          : activeTab;
 
-  React.useEffect(() => {
-    const handleDiscussionCount = (event: Event) => {
-      const detail = (event as CustomEvent<DiscussionCountEventDetail>).detail;
-
-      if (!detail || detail.entityId !== entityId) {
-        return;
-      }
-
-      setLiveCount({ entityId: detail.entityId, count: detail.discussionCount });
-    };
-
-    window.addEventListener("site-discussion-count", handleDiscussionCount);
-    return () => window.removeEventListener("site-discussion-count", handleDiscussionCount);
-  }, [entityId]);
-
-  React.useEffect(() => {
-    router.prefetch?.(buildSitePath(entityId, "news"));
-    router.prefetch?.(buildSitePath(entityId, "discussion"));
-    router.prefetch?.(buildSitePath(entityId, "analytics"));
-  }, [entityId, router]);
+  const panels: Record<SitePrimaryTab, ReactNode> = {
+    categories: children,
+    analytics: analyticsPanel,
+    news: newsPanel,
+  };
 
   return (
     <Tabs
-      activeKey={activeTab}
+      activeKey={selectedTab}
+      animated={{ inkBar: true, tabPane: true }}
       onChange={(nextTab) => {
-        const view = nextTab === "discussion" || nextTab === "analytics" ? nextTab : "news";
-        startGlobalLoading();
-        router.push(buildSitePath(entityId, view), { scroll: false });
+        const section = siteSections.find(({ view }) => view === nextTab);
+        if (!section) return;
+
+        const href =
+          section.view === "categories"
+            ? generalHref
+            : `${basePath}/${section.view}`;
+        window.history.pushState(null, "", href);
       }}
-      items={[
-        {
-          key: "news",
-          label: "Related News",
-        },
-        {
-          key: "discussion",
-          label: (
-            <span title="Discussion" aria-label="Discussion">
-              Discussion
-              <span aria-hidden="true"> ({discussionCount})</span>
-            </span>
-          ),
-        },
-        {
-          key: "analytics",
-          label: "Analytics",
-        },
-      ]}
+      items={siteSections.map(({ view, label }) => ({
+        key: view,
+        label: (
+          <span className="max-[359px]:inline-block max-[359px]:max-w-16 max-[359px]:whitespace-normal max-[359px]:text-center">
+            {label}
+          </span>
+        ),
+        children: panels[view],
+      }))}
       className={[
-        "[&_.ant-tabs-body-holder]:hidden",
-        "[&_.ant-tabs-nav]:mb-0",
-        "[&_.ant-tabs-nav::before]:border-[#d8f2f2]",
-        "[&_.ant-tabs-tab]:px-0 [&_.ant-tabs-tab]:pb-4 [&_.ant-tabs-tab]:pt-0",
-        "[&_.ant-tabs-tab]:text-base [&_.ant-tabs-tab]:font-medium [&_.ant-tabs-tab]:text-[#4a6d73]",
-        "[&_.ant-tabs-tab+.ant-tabs-tab]:ml-6",
-        "[&_.ant-tabs-tab-active_.ant-tabs-tab-btn]:text-[#00a3a8]",
-        "[&_.ant-tabs-ink-bar]:bg-[#00a3a8]",
+        "sm-slide-tabs min-w-0 [&_.ant-tabs-nav]:mb-6",
+        selectedTab === "categories" ? "sm-slide-tabs-from-left" : "",
+        "[&_.ant-tabs-nav::before]:border-[var(--sm-border)]",
+        "[&_.ant-tabs-tab]:px-0.5 sm:[&_.ant-tabs-tab]:px-1 [&_.ant-tabs-tab]:pb-3.5 [&_.ant-tabs-tab]:pt-0",
+        "[&_.ant-tabs-tab]:text-[11px] min-[360px]:[&_.ant-tabs-tab]:text-xs sm:[&_.ant-tabs-tab]:text-sm [&_.ant-tabs-tab]:font-semibold [&_.ant-tabs-tab]:text-[var(--sm-text-secondary)]",
+        "[&_.ant-tabs-tab:hover_.ant-tabs-tab-btn]:text-[var(--sm-text)]",
+        "[&_.ant-tabs-tab+.ant-tabs-tab]:ml-1 min-[360px]:[&_.ant-tabs-tab+.ant-tabs-tab]:ml-2 sm:[&_.ant-tabs-tab+.ant-tabs-tab]:ml-6",
+        "[&_.ant-tabs-tab-active_.ant-tabs-tab-btn]:text-[var(--sm-link)]",
+        "[&_.ant-tabs-ink-bar]:h-0.5 [&_.ant-tabs-ink-bar]:bg-[var(--sm-primary)]",
       ].join(" ")}
     />
   );

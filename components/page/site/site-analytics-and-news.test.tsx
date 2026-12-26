@@ -1,5 +1,5 @@
 import React from "react";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { pushMock, capturedCharts } = vi.hoisted(() => ({
@@ -69,6 +69,25 @@ vi.mock("@/components/charts/modern-chart-surface", () => ({
 }));
 
 vi.mock("antd", () => ({
+  Input: ({
+    value,
+    onChange,
+    placeholder,
+    "aria-label": ariaLabel,
+  }: {
+    value?: string;
+    onChange?: (event: React.ChangeEvent<HTMLInputElement>) => void;
+    placeholder?: string;
+    "aria-label"?: string;
+  }) => (
+    <input
+      type="text"
+      aria-label={ariaLabel}
+      placeholder={placeholder}
+      value={value ?? ""}
+      onChange={onChange}
+    />
+  ),
   Select: ({
     value,
     onChange,
@@ -144,7 +163,13 @@ describe("SiteAnalyticsSection", () => {
       screen.getByText("Top experience themes are not available right now."),
     ).toBeInTheDocument();
     expect(
+      screen.getByText("Store and deal experience comparison data is not available yet."),
+    ).toBeInTheDocument();
+    expect(
       screen.getByText("Interest and feedback data is not available right now."),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("No ranked deal records are available for this store yet."),
     ).toBeInTheDocument();
   });
 
@@ -155,6 +180,8 @@ describe("SiteAnalyticsSection", () => {
         stats={{
           site_avg_rating: { _avg: { rating: "8.4" }, _count: "12" },
           site_news_aggr_avg_rating: { _avg: { rating: 7.0 }, _count: 34 },
+          site_top_exps: [{ name: "Fast Shipping", _count: 10 }],
+          site_news_top_exps: [{ name: "Fast Shipping", _count: 4 }, { name: "Hot Deal", _count: 8 }],
         }}
         countData={{ count: "1500" }}
         scoreGroup={{
@@ -220,7 +247,7 @@ describe("SiteAnalyticsSection", () => {
     );
 
     expect(screen.getByText("Views: 1,500")).toBeInTheDocument();
-    expect(capturedCharts).toHaveLength(5);
+    expect(capturedCharts).toHaveLength(6);
 
     // 1. Comparison gauge option
     const gaugeOption = capturedCharts[0]?.option as {
@@ -280,13 +307,37 @@ describe("SiteAnalyticsSection", () => {
     ]);
     expect(radarOption.data.map((row) => row.count)).toEqual([14, 9, 7, 0]);
 
-    // 5. Interest vs Feedback option
-    const interestOption = capturedCharts[4]?.option as {
+    // 5. Store vs. Deal experience comparison grouped bar chart
+    const expComparisonOption = capturedCharts[4]?.option as {
+      chart: string;
+      keys: string[];
+      data: Array<Record<string, unknown>>;
+    };
+    expect(expComparisonOption.chart).toBe("bar");
+    expect(expComparisonOption.keys).toEqual(["Store", "Deals"]);
+    expect(expComparisonOption.data).toEqual([
+      { label: "Fast Shipping", Store: 10, Deals: 4 },
+      { label: "Hot Deal", Store: 0, Deals: 8 },
+    ]);
+
+    // 6. Interest vs Feedback option
+    const interestOption = capturedCharts[5]?.option as {
       chart: string;
       data: Array<{ data: Array<{ x: number; y: number }> }>;
     };
     expect(interestOption.chart).toBe("scatter");
     expect(interestOption.data[0].data.length).toBeGreaterThan(0);
+
+    // Top Performing Deals leaderboard toggle
+    expect(screen.getByRole("link", { name: "Prime Deal" })).toHaveAttribute(
+      "href",
+      "/news-detail/news-1",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Most Viewed" }));
+    expect(screen.getByRole("button", { name: "Most Viewed" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
   });
 
   it("handles partial stats and zero-total rating distribution safely", () => {
@@ -335,11 +386,12 @@ describe("SiteNewsPanel", () => {
     ).toBeInTheDocument();
     expect(screen.getByText("Page 1")).toBeInTheDocument();
     expect(screen.getByText("Hidden")).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Previous" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Next" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+    expect(within(screen.getByRole("navigation", { name: "Pagination" })).queryByRole("link"))
+      .not.toBeInTheDocument();
   });
 
-  it("renders news items with all metadata combinations, sorting, crawled toggle, and pagination", () => {
+  it("renders compact news rows, sorting, crawled toggle, and numbered pagination", () => {
     render(
       <SiteNewsPanel
         entityId="site-1"
@@ -365,72 +417,89 @@ describe("SiteNewsPanel", () => {
               Site: { name: "Unlinked Store" },
               Item: { name: "Unlinked Product" },
               count: 420,
-              price: 49.5,
+              price: "49.50",
               shipping: 5.99,
             },
             {
-              pkey: "news-3",
-              title: "Minimal Deal",
+              title: "Unlinked Deal",
+              price: " ",
             },
           ],
         }}
       />,
     );
 
-    // Controls: sort change & auto-posted switch
     expect(screen.getByText("Shown")).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: "Most Viewed", selected: true })).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("Sort"), {
-      target: { value: "/site-detail/site-1?includeCrawled=1" },
+      target: { value: "/site-detail/site-1/news?includeCrawled=1" },
     });
-    expect(pushMock).toHaveBeenCalledWith("/site-detail/site-1?includeCrawled=1", {
+    expect(pushMock).toHaveBeenCalledWith("/site-detail/site-1/news?includeCrawled=1", {
       scroll: false,
     });
 
     fireEvent.click(screen.getByRole("switch", { name: "Auto posted" }));
-    expect(pushMock).toHaveBeenCalledWith("/site-detail/site-1?sort=popular", {
+    expect(pushMock).toHaveBeenCalledWith("/site-detail/site-1/news?sort=popular", {
       scroll: false,
     });
 
-    // Item 1: image, linked Site & Item, rating, price, shipping
-    expect(screen.getByRole("link", { name: "Open Noise Canceling Headphones" })).toHaveAttribute(
+    const table = within(screen.getByRole("table", { name: "Related News" }));
+    expect(table.getAllByRole("columnheader").map((header) => header.textContent)).toEqual([
+      "Title",
+      "Item",
+      "Price",
+    ]);
+    expect(table.getByRole("link", { name: "Noise Canceling Headphones" })).toHaveAttribute(
       "href",
       "/news-detail/news-1",
     );
-    expect(screen.getByAltText("Noise Canceling Headphones")).toHaveAttribute(
-      "src",
-      "https://cdn.example.com/headphones.jpg",
-    );
-    expect(screen.getByRole("link", { name: "Amazon" })).toHaveAttribute(
-      "href",
-      "/site-detail/site-1",
-    );
-    expect(screen.getByRole("link", { name: "WH-1000XM5" })).toHaveAttribute(
+    expect(table.getByRole("link", { name: "WH-1000XM5" })).toHaveAttribute(
       "href",
       "/item-detail/item-1",
     );
-    expect(screen.getByText("$299.99")).toBeInTheDocument();
-
-    // Item 2: fallback title, No image, unlinked Site & Item spans, view count popularity, shipping
-    expect(screen.getByText("News")).toBeInTheDocument();
-    expect(screen.getAllByText("No image")).toHaveLength(2);
-    expect(screen.getByText("Unlinked Store")).toBeInTheDocument();
-    expect(screen.getByText("Unlinked Product")).toBeInTheDocument();
-    expect(screen.getByText("420 views")).toBeInTheDocument();
-    expect(screen.getByText("$49.50")).toBeInTheDocument();
-    expect(screen.getByText("Shipping $5.99")).toBeInTheDocument();
-
-    // Item 3
-    expect(screen.getByText("Minimal Deal")).toBeInTheDocument();
-
-    // Pagination
-    expect(screen.getByText("Page 2 of 3")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Previous" })).toHaveAttribute(
+    expect(table.getByText("$299.99")).toBeInTheDocument();
+    expect(table.queryByRole("img")).not.toBeInTheDocument();
+    expect(table.getByRole("link", { name: "News" })).toHaveAttribute(
       "href",
-      "/site-detail/site-1?sort=popular&includeCrawled=1",
+      "/news-detail/news-2",
     );
-    expect(screen.getByRole("link", { name: "Next" })).toHaveAttribute(
+    expect(table.getByText("Unlinked Product")).toBeInTheDocument();
+    expect(table.queryByRole("link", { name: "Unlinked Product" })).not.toBeInTheDocument();
+    expect(table.getByText("$49.50")).toBeInTheDocument();
+    const unlinkedRow = within(table.getByRole("row", { name: "Unlinked Deal — —" }));
+    expect(unlinkedRow.queryByRole("link")).not.toBeInTheDocument();
+
+    const pagination = within(screen.getByRole("navigation", { name: "Pagination" }));
+    expect(pagination.getByText(/deals · Page 2 of 3/)).toHaveTextContent("25 deals · Page 2 of 3");
+    expect(pagination.getByText("2")).toHaveAttribute("aria-current", "page");
+    expect(pagination.getByRole("link", { name: "1" })).toHaveAttribute(
       "href",
-      "/site-detail/site-1?page=3&sort=popular&includeCrawled=1",
+      "/site-detail/site-1/news?sort=popular&includeCrawled=1",
     );
+    expect(pagination.getByRole("link", { name: "3" })).toHaveAttribute(
+      "href",
+      "/site-detail/site-1/news?page=3&sort=popular&includeCrawled=1",
+    );
+    expect(pagination.queryByRole("link", { name: "Previous" })).not.toBeInTheDocument();
+    expect(pagination.queryByRole("link", { name: "Next" })).not.toBeInTheDocument();
+  });
+
+  it("offers the next page number after a full page when the total is unavailable", () => {
+    render(
+      <SiteNewsPanel
+        entityId="site-1"
+        currentNewsPage={1}
+        newsList={{
+          sort: "created_at",
+          includeCrawled: false,
+          totalCount: null,
+          items: Array.from({ length: 10 }, (_, index) => ({ pkey: `news-${index}` })),
+        }}
+      />,
+    );
+
+    const pagination = within(screen.getByRole("navigation", { name: "Pagination" }));
+    expect(pagination.getByText("Page 1")).toBeInTheDocument();
+    expect(pagination.getByRole("link", { name: "2" })).toHaveAttribute("href", "/site-detail/site-1/news?page=2");
   });
 });

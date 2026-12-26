@@ -56,36 +56,5 @@ export function buildNewsPath(
   }
 
   const query = params.toString();
-  return `/site-detail/${encodeURIComponent(entityId)}${query ? `?${query}` : ""}`;
-}
-
-export function buildSiteNewsPagination(
-  entityId: string,
-  currentNewsPage: number,
-  sort: string,
-  includeCrawled: boolean,
-  totalCount: number | null,
-  itemCount: number,
-  pageSize = 10,
-) {
-  const totalPages =
-    totalCount && totalCount > 0 ? Math.max(Math.ceil(totalCount / pageSize), 1) : null;
-  const previousHref =
-    currentNewsPage > 1
-      ? buildNewsPath(entityId, currentNewsPage - 1, sort, includeCrawled)
-      : null;
-  const nextHref =
-    totalPages !== null
-      ? currentNewsPage < totalPages
-        ? buildNewsPath(entityId, currentNewsPage + 1, sort, includeCrawled)
-        : null
-      : itemCount === pageSize
-        ? buildNewsPath(entityId, currentNewsPage + 1, sort, includeCrawled)
-        : null;
-
-  return {
-    totalPages,
-    previousHref,
-    nextHref,
-  };
+  return `/site-detail/${encodeURIComponent(entityId)}/news${query ? `?${query}` : ""}`;
 }

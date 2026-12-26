@@ -1,50 +1,103 @@
-import React from "react";
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("next/link", () => ({
-  default: ({
-    href,
-    children,
-    ...props
-  }: React.AnchorHTMLAttributes<HTMLAnchorElement> & { href: string }) => (
-    <a href={href} {...props}>
-      {children}
-    </a>
-  ),
+const { push } = vi.hoisted(() => ({ push: vi.fn() }));
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push }),
 }));
 
 import { SiteCategorySection } from "./site-category-section";
 
+const categories = [
+  { pkey: "cat-1", name: "Computers" },
+  { pkey: "cat-2", name: "Laptops", parent_pkey: "cat-1" },
+  { pkey: "cat-3", name: "Appliances" },
+];
+
 describe("SiteCategorySection", () => {
-  it("renders category navigation and selected item cards", () => {
+  beforeEach(() => {
+    push.mockClear();
+  });
+
+  it("filters the tree by category name, highlights matches, and shows store spotlight deals", () => {
     render(
       <SiteCategorySection
         entityId="site-1"
-        categories={[
-          { pkey: "cat-1", name: "Computers" },
-          { pkey: "cat-2", name: "Laptops", parent_pkey: "cat-1" },
+        categories={categories}
+        selectedCategory={null}
+        selectedItems={[]}
+        popularNews={[
+          { pkey: "pop-1", title: "OLED TV Steal", count: 520, rating: { _avg: { rating: 9.2 } } },
         ]}
-        selectedCategory={{ pkey: "cat-1", name: "Computers" }}
-        selectedItems={[{ pkey: "item-1", name: "MacBook Pro" }]}
+        recentNews={[
+          { pkey: "rec-1", title: "Coffee Grinder Sale", price: 129, formal_price: 199 },
+        ]}
       />,
     );
 
-    expect(screen.getByRole("link", { name: "All categories" })).toHaveAttribute(
+    expect(screen.getByRole("heading", { name: "Categories" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Popular Deals" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /OLED TV Steal/ })).toHaveAttribute(
       "href",
-      "/site-detail/site-1/categories",
+      "/news-detail/pop-1",
     );
-    expect(screen.getByRole("link", { name: "Computers" })).toHaveAttribute(
+    expect(screen.getByRole("heading", { name: "Recent Store Deals" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Coffee Grinder Sale/ })).toHaveAttribute(
       "href",
-      "/site-detail/site-1/categories?cid=cat-1",
+      "/news-detail/rec-1",
     );
-    expect(screen.getByRole("link", { name: /MacBook Pro/ })).toHaveAttribute(
+
+    const search = screen.getByRole("textbox", { name: "Search categories" });
+    fireEvent.change(search, { target: { value: " LAPTOP " } });
+
+    const tree = within(screen.getByRole("tree"));
+    expect(tree.getByText("Computers")).toBeInTheDocument();
+    expect(tree.queryByText("Appliances")).not.toBeInTheDocument();
+
+    fireEvent.click(tree.getByText("Laptop"));
+    expect(push).toHaveBeenCalledExactlyOnceWith(
+      "/site-detail/site-1?cid=cat-2",
+      { scroll: false },
+    );
+
+    fireEvent.change(search, { target: { value: "unmatched" } });
+    expect(screen.getByRole("status")).toHaveTextContent("No categories match your search.");
+
+    fireEvent.change(search, { target: { value: "" } });
+    expect(screen.getByRole("tree")).toHaveTextContent("Appliances");
+  });
+
+  it("opens the selected category's branch and filters linked items when many exist", () => {
+    render(
+      <SiteCategorySection
+        entityId="site-1"
+        categories={categories}
+        selectedCategory={categories[1]}
+        selectedItems={[
+          { pkey: "item-1", name: "MacBook Pro" },
+          { pkey: "item-2", name: "ThinkPad X1" },
+          { pkey: "item-3", name: "Dell XPS" },
+          { pkey: "item-4", name: "Surface Laptop" },
+        ]}
+      />,
+    );
+
+    expect(within(screen.getByRole("tree")).getByText("Laptops")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /Items in Laptops/ })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "MacBook Pro" })).toHaveAttribute(
       "href",
       "/item-detail/item-1",
     );
+
+    fireEvent.change(screen.getByRole("textbox", { name: "Filter items in category" }), {
+      target: { value: "thinkpad" },
+    });
+    expect(screen.getByRole("link", { name: "ThinkPad X1" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "MacBook Pro" })).not.toBeInTheDocument();
   });
 
-  it("shows the empty-state prompt when no category is selected", () => {
+  it("shows empty category message when the store has no categories", () => {
     render(
       <SiteCategorySection
         entityId="site-1"
@@ -55,6 +108,6 @@ describe("SiteCategorySection", () => {
     );
 
     expect(screen.getByText("No categories are available for this site yet.")).toBeInTheDocument();
-    expect(screen.getByText("Pick a category to inspect the linked products.")).toBeInTheDocument();
+    expect(screen.queryByRole("tree")).not.toBeInTheDocument();
   });
 });

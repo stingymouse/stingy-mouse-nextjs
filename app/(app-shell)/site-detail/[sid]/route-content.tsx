@@ -1,6 +1,10 @@
 import { notFound } from "next/navigation";
 
-import { SiteDetailRouteClient } from "./site-detail-route-client";
+import {
+  getSiteAnalyticsData,
+  getSiteOverviewData,
+} from "@/components/page/site/site-detail-data";
+import { resolveSiteActiveTab } from "@/components/page/site/site-detail-page.helpers";
 import { isSafeEntityParam } from "@/lib/entity-param";
 import {
   buildEntityKeywordCandidates,
@@ -9,14 +13,10 @@ import {
   getItemsByIds,
   getKeywordNewsByCandidates,
   getKeywordTrendByCandidates,
-  getRatingScoreGroup,
-  getSiteCategories,
-  getSiteCount,
   getSiteNewsList,
-  getSiteRatingRecords,
-  getSiteRatingStats,
   resolveEntityId,
 } from "@/lib/stingy-mouse-api";
+import { SiteDetailRouteClient } from "./site-detail-route-client";
 
 type SearchParamsShape = Record<string, string | string[] | undefined>;
 
@@ -38,83 +38,58 @@ export async function renderSiteDetailRoute(
     notFound();
   }
 
-  const currentView =
-    rawView === "discussion" || rawView === "analytics" || rawView === "categories"
-      ? rawView
-      : "news";
+  // Older Related News links used the base site route with these filters.
+  const legacyNewsFilters = ["page", "sort", "includeCrawled"].some(
+    (key) => searchParams[key] !== undefined,
+  );
+  const currentView = resolveSiteActiveTab(
+    rawView ?? (legacyNewsFilters ? "news" : undefined),
+  );
   const currentNewsPage = parsePositiveInt(readString(searchParams.page), 1);
   const sort = readString(searchParams.sort) === "popular" ? "popular" : "created_at";
   const includeCrawled = readString(searchParams.includeCrawled) === "1";
   const selectedCategoryId = readString(searchParams.cid) ?? null;
-  // Start independent sid-only fetches in parallel with entity detail
+
   const entityPromise = getEntityDetail("site", sid, true);
-  const statsPromise =
-    currentView === "analytics" ? getSiteRatingStats(sid) : Promise.resolve(null);
+  const showOverview = currentView === "categories" || currentView === "discussion";
+  const overviewPromise = showOverview ? getSiteOverviewData(sid) : Promise.resolve(null);
   const newsListPromise =
     currentView === "news"
       ? getSiteNewsList(sid, currentNewsPage, sort, includeCrawled)
       : Promise.resolve(null);
-  const experiencesPromise =
-    currentView === "discussion"
-      ? getEntityExperiences(sid)
-      : Promise.resolve(null);
-  const countDataPromise =
-    currentView === "analytics" ? getSiteCount(sid) : Promise.resolve(null);
-  const ratingRecordsPromise =
-    currentView === "analytics" ? getSiteRatingRecords(sid) : Promise.resolve([]);
-  const categoriesPromise =
-    currentView === "categories" ? getSiteCategories(sid) : Promise.resolve([]);
-  const scoreGroupPromise =
-    currentView === "analytics" ? getRatingScoreGroup(sid) : Promise.resolve(null);
-  const analyticsExperiencesPromise =
-    currentView === "analytics" ? getEntityExperiences(sid) : Promise.resolve(null);
+  const analyticsPromise =
+    currentView === "analytics" ? getSiteAnalyticsData(sid) : Promise.resolve(null);
+  const experiencesPromise = getEntityExperiences(sid);
 
   const entity = await entityPromise;
   const keywordCandidates = buildEntityKeywordCandidates(entity);
 
-  const [
-    stats,
-    newsList,
-    experiences,
-    countData,
-    ratingRecords,
-    categories,
-    scoreGroup,
-    analyticsExperiences,
-    trendData,
-    keywordNews,
-  ] = await Promise.all([
-    statsPromise,
-    newsListPromise,
-    experiencesPromise,
-    countDataPromise,
-    ratingRecordsPromise,
-    categoriesPromise,
-    scoreGroupPromise,
-    analyticsExperiencesPromise,
-    keywordCandidates.length
-      ? getKeywordTrendByCandidates(keywordCandidates)
-      : Promise.resolve(null),
-    keywordCandidates.length
-      ? getKeywordNewsByCandidates(keywordCandidates)
-      : Promise.resolve(null),
-  ]);
+  const [overview, newsList, experiences, analytics, trendData, keywordNews] =
+    await Promise.all([
+      overviewPromise,
+      newsListPromise,
+      experiencesPromise,
+      analyticsPromise,
+      keywordCandidates.length
+        ? getKeywordTrendByCandidates(keywordCandidates)
+        : Promise.resolve(null),
+      keywordCandidates.length
+        ? getKeywordNewsByCandidates(keywordCandidates)
+        : Promise.resolve(null),
+    ]);
 
-  // NOTE: The previous implementation attempted to fetch a fresh page count
-  // via `getSiteNewsCount`.  That helper does not exist in the current API,
-  // so we simply use the `totalCount` that comes back from `getSiteNewsList`.
-
+  const categories = overview?.categories ?? [];
   const selectedCategory =
-    currentView === "categories" && selectedCategoryId
-      ? categories.find((category) => resolveEntityId(category) === selectedCategoryId) ?? null
+    showOverview && selectedCategoryId
+      ? categories.find((category) => resolveEntityId(category) === selectedCategoryId) ??
+        null
       : null;
   const selectedItems =
-    currentView === "categories" &&
-    selectedCategory &&
-    Array.isArray(selectedCategory.items)
+    showOverview && selectedCategory && Array.isArray(selectedCategory.items)
       ? await getItemsByIds(
           selectedCategory.items.filter(
-            (entry): entry is string => typeof entry === "string" && entry.trim().length > 0,
+            (entry): entry is string =>
+              typeof entry === "string" && entry.trim().length > 0,
           ),
         )
       : [];
@@ -123,16 +98,17 @@ export async function renderSiteDetailRoute(
     <SiteDetailRouteClient
       entityId={sid}
       initialEntity={entity}
-      initialStats={stats}
-      initialRecentNews={[]}
+      initialStats={analytics?.stats ?? null}
+      initialRecentNews={overview?.recentNews ?? []}
+      initialPopularNews={overview?.popularNews ?? []}
       currentView={currentView}
       currentNewsPage={currentNewsPage}
       initialNewsList={newsList}
       initialExperiences={experiences}
-      initialCountData={countData}
-      initialRatingRecords={ratingRecords}
-      initialScoreGroup={scoreGroup}
-      initialAnalyticsExperiences={analyticsExperiences}
+      initialCountData={analytics?.countData ?? null}
+      initialRatingRecords={analytics?.ratingRecords ?? []}
+      initialScoreGroup={analytics?.scoreGroup ?? null}
+      initialAnalyticsExperiences={analytics?.analyticsExperiences ?? null}
       initialTrendData={trendData}
       initialKeywordNews={keywordNews}
       initialCategories={categories}

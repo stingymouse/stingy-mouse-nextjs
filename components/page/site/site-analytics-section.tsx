@@ -1,21 +1,30 @@
 "use client";
 
+import { useMemo, useState } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 
-import { ModernChartSurface, type ModernChartOption } from "@/components/charts/modern-chart-surface";
+import {
+  ModernChartSurface,
+  type ModernChartOption,
+} from "@/components/charts/modern-chart-surface";
 import {
   AnalyticsChartCard,
   AnalyticsKpiCard,
   AnalyticsSectionHeader,
   extractChartPointEntity,
+  formatAnalyticsUsd,
 } from "@/components/page/shared/analytics-primitives";
+import { EmptyStateCard } from "@/components/page/shared/empty-state-card";
 import { MouseRatingDisplay } from "@/components/page/shared/mouse-rating-display";
 import {
   EntityExperienceBundle,
   EntityRecord,
   StatsRecord,
   resolveEntityId,
+  resolveEntityTitle,
+  resolveNestedEntity,
 } from "@/lib/stingy-mouse-api";
 
 type SiteAnalyticsSectionProps = {
@@ -105,6 +114,14 @@ function readRatingValue(entity: EntityRecord) {
   const avg = readObject(entity.rating as Record<string, unknown>, "_avg");
   const rating = avg ? readNumber(avg.rating) : null;
   return rating !== null ? rating / 2 : null;
+}
+
+function readRatingCount(entity: EntityRecord) {
+  if (typeof entity.rating !== "object" || !entity.rating) {
+    return 0;
+  }
+
+  return readNumber((entity.rating as { _count?: unknown })._count) ?? 0;
 }
 
 function getScoreIcon(value: number) {
@@ -232,13 +249,45 @@ function buildExperienceRadarOption(
   };
 }
 
+function buildSiteVsNewsExperienceOption(stats: StatsRecord | null): ModernChartOption | null {
+  const siteExperiences = Array.isArray(stats?.site_top_exps) ? stats.site_top_exps : [];
+  const newsExperiences = Array.isArray(stats?.site_news_top_exps)
+    ? stats.site_news_top_exps
+    : [];
+
+  const labels = Array.from(
+    new Set(
+      [...siteExperiences, ...newsExperiences]
+        .map((entry) => (typeof entry.name === "string" ? entry.name : null))
+        .filter((value): value is string => Boolean(value)),
+    ),
+  ).slice(0, 8);
+
+  if (!labels.length) {
+    return null;
+  }
+
+  return {
+    chart: "bar",
+    indexBy: "label",
+    keys: ["Store", "Deals"],
+    groupMode: "grouped",
+    data: labels.map((label) => {
+      const storeEntry = siteExperiences.find((entry) => entry.name === label);
+      const dealEntry = newsExperiences.find((entry) => entry.name === label);
+      return {
+        label,
+        Store: storeEntry ? readExperienceCount(storeEntry) : 0,
+        Deals: dealEntry ? readExperienceCount(dealEntry) : 0,
+      };
+    }),
+  };
+}
+
 function buildInterestVsFeedbackOption(records: EntityRecord[]): ModernChartOption | null {
   const points = records
     .map((record) => {
-      const ratingCount =
-        typeof record.rating === "object" && record.rating && "_count" in record.rating
-          ? readNumber((record.rating as { _count?: unknown })._count) ?? 0
-          : 0;
+      const ratingCount = readRatingCount(record);
       const views = readNumber(record.page_view) ?? 0;
 
       return {
@@ -274,6 +323,30 @@ function buildScoreRows(scoreGroup: StatsRecord | null) {
   }));
 }
 
+function buildDealPricingSummary(records: EntityRecord[]) {
+  const prices = records
+    .map((record) => {
+      const price = readNumber(record.price);
+      if (price === null || price < 0) {
+        return null;
+      }
+      return (
+        price +
+        (readNumber(record.shipping) ?? 0) -
+        (readNumber(record.incentive_amount) ?? 0)
+      );
+    })
+    .filter((value): value is number => value !== null && Number.isFinite(value));
+
+  if (!prices.length) {
+    return null;
+  }
+
+  const average = prices.reduce((sum, value) => sum + value, 0) / prices.length;
+  const lowest = Math.min(...prices);
+  return { average, lowest, count: prices.length };
+}
+
 export function SiteAnalyticsSection({
   title,
   stats,
@@ -283,18 +356,50 @@ export function SiteAnalyticsSection({
   analyticsExperiences,
 }: SiteAnalyticsSectionProps) {
   const router = useRouter();
+  const [leaderboardMode, setLeaderboardMode] = useState<"rated" | "viewed">("rated");
   const siteRating = readScoreGroupAverage(scoreGroup);
   const directSiteAvg = readAverageRating(stats, "site_avg_rating");
   const relatedNewsAvg = readAverageRating(stats, "site_news_aggr_avg_rating");
   const ratingCount = readScoreGroupCount(scoreGroup);
   const scoreRows = buildScoreRows(scoreGroup);
   const totalScoreVotes = scoreRows.reduce((sum, row) => sum + row.count, 0);
+  const positiveVotes = scoreRows
+    .filter((row) => row.value >= 4)
+    .reduce((sum, row) => sum + row.count, 0);
+  const positiveShare =
+    totalScoreVotes > 0 ? Math.round((positiveVotes / totalScoreVotes) * 100) : null;
+  const pricingSummary = useMemo(() => buildDealPricingSummary(ratingRecords), [ratingRecords]);
   const comparisonOption = buildComparisonGaugeOption(title, stats);
   const distributionOption = buildRatingDistributionOption(scoreGroup, title);
   const timeOption = buildTimeScatterOption(ratingRecords);
   const radarOption = buildExperienceRadarOption(analyticsExperiences);
+  const experienceComparisonOption = buildSiteVsNewsExperienceOption(stats);
   const interestOption = buildInterestVsFeedbackOption(ratingRecords);
   const views = readNumber(countData?.count) ?? 0;
+
+  const leaderboardDeals = useMemo(() => {
+    const scored = ratingRecords.map((record) => ({
+      record,
+      id: resolveEntityId(record, ""),
+      title: resolveEntityTitle(record, "Deal"),
+      item: resolveNestedEntity(record, "Item"),
+      rating: readRatingValue(record),
+      ratingCount: readRatingCount(record),
+      views: readNumber(record.page_view) ?? 0,
+      price: readNumber(record.price),
+    }));
+
+    return scored
+      .filter((entry) =>
+        leaderboardMode === "rated" ? entry.rating !== null : entry.views > 0,
+      )
+      .sort((left, right) =>
+        leaderboardMode === "rated"
+          ? (right.rating ?? 0) - (left.rating ?? 0) || right.ratingCount - left.ratingCount
+          : right.views - left.views,
+      )
+      .slice(0, 6);
+  }, [ratingRecords, leaderboardMode]);
 
   const handleNewsPointClick = (params: unknown) => {
     const target = extractChartPointEntity(params);
@@ -308,10 +413,10 @@ export function SiteAnalyticsSection({
       <AnalyticsSectionHeader
         eyebrow="Store Insights"
         title={`${title} analytics overview`}
-        description="Ratings distribution, community experience signals, and deal engagement."
+        description="Ratings distribution, store vs. deal sentiment, pricing benchmarks, and deal engagement."
       />
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <AnalyticsKpiCard
           label="Store Rating"
           value={
@@ -326,6 +431,26 @@ export function SiteAnalyticsSection({
           label="Related News Rating"
           value={relatedNewsAvg !== null ? `${relatedNewsAvg.toFixed(2)} / 5` : "—"}
           detail="Average across store deals"
+          accent="emerald"
+        />
+        <AnalyticsKpiCard
+          label="Positive Share"
+          value={positiveShare !== null ? `${positiveShare}%` : "—"}
+          detail={
+            totalScoreVotes > 0
+              ? `${positiveVotes.toLocaleString()} of ${totalScoreVotes.toLocaleString()} rated 4–5★`
+              : "Awaiting scored reviews"
+          }
+          accent="brand"
+        />
+        <AnalyticsKpiCard
+          label="Average Deal Price"
+          value={pricingSummary ? formatAnalyticsUsd(pricingSummary.average) : "—"}
+          detail={
+            pricingSummary
+              ? `Lowest tracked: ${formatAnalyticsUsd(pricingSummary.lowest)}`
+              : "No priced deals analyzed"
+          }
           accent="emerald"
         />
         <AnalyticsKpiCard
@@ -392,8 +517,13 @@ export function SiteAnalyticsSection({
                           style={{ width: `${share}%` }}
                         />
                       </div>
-                      <span className="sm-numeral min-w-[2rem] text-right text-xs font-semibold text-[var(--sm-text-secondary)]">
+                      <span className="sm-numeral min-w-[3.5rem] text-right text-xs font-semibold text-[var(--sm-text-secondary)]">
                         {row.count}
+                        {totalScoreVotes > 0 ? (
+                          <span className="ml-1 text-[var(--sm-text-muted)]">
+                            ({share}%)
+                          </span>
+                        ) : null}
                       </span>
                     </div>
                   );
@@ -454,17 +584,147 @@ export function SiteAnalyticsSection({
         </AnalyticsChartCard>
       </div>
 
+      <div className="grid gap-6 xl:grid-cols-2 xl:items-stretch">
+        <AnalyticsChartCard
+          eyebrow="Sentiment Comparison"
+          title="Store vs. Deal Experience Signals"
+          description="Compares shopper experience tags on the store itself against tags on its published deals."
+          className="h-full"
+        >
+          <ModernChartSurface
+            option={experienceComparisonOption}
+            height={320}
+            emptyMessage="Store and deal experience comparison data is not available yet."
+          />
+        </AnalyticsChartCard>
+
+        <AnalyticsChartCard
+          eyebrow="Engagement"
+          title="Interest vs. Feedback"
+          description="Compares deal page views against community rating counts. Click any point to open the deal."
+          className="h-full"
+        >
+          <ModernChartSurface
+            option={interestOption}
+            height={320}
+            emptyMessage="Interest and feedback data is not available right now."
+            onPointClick={handleNewsPointClick}
+          />
+        </AnalyticsChartCard>
+      </div>
+
       <AnalyticsChartCard
-        eyebrow="Engagement"
-        title="Interest vs. Feedback"
-        description="Compares deal page views against community rating counts. Click any point to open the deal."
+        eyebrow="Deal Leaderboard"
+        title="Top Performing Store Deals"
+        description="Highlight the standout deals at this store by community rating or shopper attention."
+        controls={
+          <div
+            role="group"
+            aria-label="Leaderboard ranking mode"
+            className="inline-flex rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-0.5"
+          >
+            {(
+              [
+                { key: "rated", label: "Highest Rated" },
+                { key: "viewed", label: "Most Viewed" },
+              ] as const
+            ).map((mode) => {
+              const active = leaderboardMode === mode.key;
+              return (
+                <button
+                  key={mode.key}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setLeaderboardMode(mode.key)}
+                  className={[
+                    "cursor-pointer rounded-[var(--sm-radius-sm)] px-2.5 py-1 text-xs font-semibold transition",
+                    active
+                      ? "bg-[var(--sm-surface)] text-[var(--sm-link)] shadow-xs"
+                      : "text-[var(--sm-text-muted)] hover:text-[var(--sm-text)]",
+                  ].join(" ")}
+                >
+                  {mode.label}
+                </button>
+              );
+            })}
+          </div>
+        }
       >
-        <ModernChartSurface
-          option={interestOption}
-          height={340}
-          emptyMessage="Interest and feedback data is not available right now."
-          onPointClick={handleNewsPointClick}
-        />
+        {leaderboardDeals.length > 0 ? (
+          <div
+            role="region"
+            aria-label="Top performing store deals"
+            className="overflow-x-auto rounded-[var(--sm-radius-md)] border border-[var(--sm-border)]"
+          >
+            <table className="min-w-full border-collapse text-left text-sm">
+              <thead>
+                <tr className="border-b border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--sm-text-muted)]">
+                  <th scope="col" className="w-12 px-3 py-2.5">#</th>
+                  <th scope="col" className="px-3 py-2.5">Deal</th>
+                  <th scope="col" className="px-3 py-2.5">Item</th>
+                  <th scope="col" className="px-3 py-2.5 text-right">Price</th>
+                  <th scope="col" className="px-3 py-2.5 text-right">Rating</th>
+                  <th scope="col" className="px-3 py-2.5 text-right">Views</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[var(--sm-border-subtle)] bg-[var(--sm-surface)]">
+                {leaderboardDeals.map((entry, index) => {
+                  const itemId = entry.item ? resolveEntityId(entry.item, "") : "";
+                  const itemName = entry.item ? resolveEntityTitle(entry.item, "") : "";
+                  return (
+                    <tr
+                      key={entry.id || `leader-${index}`}
+                      className="transition hover:bg-[var(--sm-surface-subtle)]/60"
+                    >
+                      <td className="sm-numeral px-3 py-2.5 font-bold text-[var(--sm-text-muted)]">
+                        {index + 1}
+                      </td>
+                      <td className="px-3 py-2.5 font-medium wrap-anywhere">
+                        {entry.id ? (
+                          <Link
+                            href={`/news-detail/${encodeURIComponent(entry.id)}`}
+                            prefetch={false}
+                            className="text-[var(--sm-link)] hover:underline"
+                          >
+                            {entry.title}
+                          </Link>
+                        ) : (
+                          entry.title
+                        )}
+                      </td>
+                      <td className="px-3 py-2.5 text-[var(--sm-text-secondary)] wrap-anywhere">
+                        {itemId && itemName ? (
+                          <Link
+                            href={`/item-detail/${encodeURIComponent(itemId)}`}
+                            prefetch={false}
+                            className="text-[var(--sm-link)] hover:underline"
+                          >
+                            {itemName}
+                          </Link>
+                        ) : (
+                          itemName || "—"
+                        )}
+                      </td>
+                      <td className="sm-numeral px-3 py-2.5 text-right font-semibold whitespace-nowrap">
+                        {entry.price !== null ? formatAnalyticsUsd(entry.price) : "—"}
+                      </td>
+                      <td className="sm-numeral px-3 py-2.5 text-right whitespace-nowrap text-[var(--sm-text-secondary)]">
+                        {entry.rating !== null ? `${entry.rating.toFixed(2)} / 5` : "—"}
+                      </td>
+                      <td className="sm-numeral px-3 py-2.5 text-right whitespace-nowrap text-[var(--sm-text-muted)]">
+                        {entry.views.toLocaleString()}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <EmptyStateCard>
+            No ranked deal records are available for this store yet.
+          </EmptyStateCard>
+        )}
       </AnalyticsChartCard>
     </section>
   );

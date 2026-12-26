@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 
 import {
   buildNewsPath,
-  buildSiteNewsPagination,
   readNestedName,
   readNewsAverageRating,
   readNewsRatingCount,
@@ -30,24 +29,10 @@ describe("site-news-panel helpers", () => {
     expect(readNewsRatingCount({})).toBeNull();
   });
 
-  it("builds stable site news paths and pagination links", () => {
-    expect(buildNewsPath("site 1", 1, "created_at", false)).toBe("/site-detail/site%201");
+  it("builds site news paths with filters and optional pages", () => {
+    expect(buildNewsPath("site 1", 1, "created_at", false)).toBe("/site-detail/site%201/news");
     expect(buildNewsPath("site-1", 3, "popular", true)).toBe(
-      "/site-detail/site-1?page=3&sort=popular&includeCrawled=1",
+      "/site-detail/site-1/news?page=3&sort=popular&includeCrawled=1",
     );
-    expect(
-      buildSiteNewsPagination("site-1", 2, "popular", true, 25, 10),
-    ).toEqual({
-      totalPages: 3,
-      previousHref: "/site-detail/site-1?sort=popular&includeCrawled=1",
-      nextHref: "/site-detail/site-1?page=3&sort=popular&includeCrawled=1",
-    });
-    expect(
-      buildSiteNewsPagination("site-1", 1, "created_at", false, null, 10),
-    ).toEqual({
-      totalPages: null,
-      previousHref: null,
-      nextHref: "/site-detail/site-1?page=2",
-    });
   });
 });

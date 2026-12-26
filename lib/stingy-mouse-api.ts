@@ -599,6 +599,14 @@ export async function getSiteRecentNews(siteId: string) {
   return unwrapData(response) ?? [];
 }
 
+export async function getSitePopularNews(siteId: string) {
+  const response = await fetchFromBackend<ApiEnvelope<EntityRecord[]> | EntityRecord[]>(
+    `/site/popular-news/${encodeURIComponent(siteId)}`,
+  );
+
+  return unwrapData(response) ?? [];
+}
+
 export async function getSiteNewsList(
   siteId: string,
   page = 1,
@@ -880,11 +888,7 @@ export async function getItemsByIds(ids: string[]) {
 }
 
 export async function getSiteCategories(siteId: string) {
-  const response = await fetchFromBackend<ApiEnvelope<EntityRecord[]> | EntityRecord[]>(
-    `/site/categories/${encodeURIComponent(siteId)}`,
-  );
-
-  return unwrapData(response) ?? [];
+  return siteId.trim() ? getTaxonomyCategories(siteId) : [];
 }
 
 export async function getFamilies() {
