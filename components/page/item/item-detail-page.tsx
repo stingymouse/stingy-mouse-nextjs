@@ -8,6 +8,7 @@ import {
   ItemNewsPanel,
   ItemResourcesPanel,
 } from "@/components/page/item/item-detail-panels";
+import { ItemScrapingPanel } from "@/components/page/item/item-scraping-panel";
 import { DetailHeroStats } from "@/components/page/shared/detail-hero-stats";
 import { readPublishedState } from "@/components/page/shared/entity-detail-format";
 import { EntitySocialActions } from "@/components/page/shared/entity-social-actions";
@@ -41,9 +42,16 @@ type ItemDetailPageProps = {
   recommendations: EntityRecord[];
   experiences: EntityExperienceBundle | null;
   newsList: import("@/lib/stingy-mouse-api").ItemNewsListBundle | null;
-  currentView: "overview" | "discussion" | "analytics" | "news" | "resources";
+  currentView:
+    | "overview"
+    | "discussion"
+    | "analytics"
+    | "news"
+    | "resources"
+    | "scraping";
   currentNewsPage: number;
   isPreview?: boolean;
+  showScrapingTab?: boolean;
 };
 
 export function ItemDetailPage({
@@ -56,6 +64,7 @@ export function ItemDetailPage({
   currentView,
   currentNewsPage,
   isPreview = false,
+  showScrapingTab = false,
 }: ItemDetailPageProps) {
   const title = entity ? resolveEntityTitle(entity, "Item detail") : "Item detail";
   const brand = readNestedEntity(entity, "Brand");
@@ -173,6 +182,8 @@ export function ItemDetailPage({
                   ebayCards={ebayCards}
                 />
               }
+              scrapingPanel={<ItemScrapingPanel entityId={entityId} />}
+              showScrapingTab={showScrapingTab}
               isPreview={isPreview}
             >
               <div className={`grid items-start gap-4 ${hasMedia ? "@2xl:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]" : ""}`}>

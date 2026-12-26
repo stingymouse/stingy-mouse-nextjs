@@ -38,6 +38,10 @@ vi.mock("@/components/page/item/item-detail-panels", () => ({
   ItemResourcesPanel: () => <div>item-resources-panel</div>,
 }));
 
+vi.mock("@/components/page/item/item-scraping-panel", () => ({
+  ItemScrapingPanel: () => <div>item-scraping-panel</div>,
+}));
+
 vi.mock("@/components/page/shared/detail-hero-stats", () => ({
   DetailHeroStats: () => <div>detail-hero-stats</div>,
 }));
@@ -214,5 +218,80 @@ describe("ItemDetailPage", () => {
     expect(screen.queryByRole("heading", { name: "Discussion" })).not.toBeInTheDocument();
     expect(screen.queryByText("entity-social-actions")).not.toBeInTheDocument();
     expect(screen.queryByText("entity-management-panel")).not.toBeInTheDocument();
+  });
+
+  it("hides the Scraping tab for guests and shows it for signed-in users", () => {
+    window.history.replaceState(null, "", "/item-detail/item-1");
+
+    const { rerender } = render(
+      <ItemDetailPage
+        entityId="item-1"
+        entity={{ title: "MacBook Pro", description: "MacBook details", published: true }}
+        analytics={null}
+        recommendations={[]}
+        experiences={null}
+        newsList={null}
+        currentView="overview"
+        currentNewsPage={1}
+        showScrapingTab={false}
+      />,
+    );
+
+    expect(screen.queryByRole("tab", { name: "Scraping" })).not.toBeInTheDocument();
+
+    rerender(
+      <ItemDetailPage
+        entityId="item-1"
+        entity={{ title: "MacBook Pro", description: "MacBook details", published: true }}
+        analytics={null}
+        recommendations={[]}
+        experiences={null}
+        newsList={null}
+        currentView="overview"
+        currentNewsPage={1}
+        showScrapingTab
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("tab", { name: "Scraping" }));
+    rerender(
+      <ItemDetailPage
+        entityId="item-1"
+        entity={{ title: "MacBook Pro", description: "MacBook details", published: true }}
+        analytics={null}
+        recommendations={[]}
+        experiences={null}
+        newsList={null}
+        currentView="scraping"
+        currentNewsPage={1}
+        showScrapingTab
+      />,
+    );
+
+    expect(window.location.pathname).toBe("/item-detail/item-1/scraping");
+    expect(screen.getByRole("tabpanel", { name: "Scraping" })).toHaveTextContent(
+      "item-scraping-panel",
+    );
+  });
+
+  it("renders the scraping sign-in guard directly when a guest visits /scraping", () => {
+    window.history.replaceState(null, "", "/item-detail/item-1/scraping");
+
+    render(
+      <ItemDetailPage
+        entityId="item-1"
+        entity={{ title: "MacBook Pro", description: "MacBook details", published: true }}
+        analytics={null}
+        recommendations={[]}
+        experiences={null}
+        newsList={null}
+        currentView="scraping"
+        currentNewsPage={1}
+        showScrapingTab={false}
+      />,
+    );
+
+    expect(screen.getByText("item-scraping-panel")).toBeInTheDocument();
+    expect(screen.queryByRole("tab", { name: "Scraping" })).not.toBeInTheDocument();
   });
 });

@@ -31,7 +31,11 @@ export async function renderItemDetailRoute(
   }
 
   const currentView =
-    rawView === "discussion" || rawView === "analytics" || rawView === "news" || rawView === "resources"
+    rawView === "discussion" ||
+    rawView === "analytics" ||
+    rawView === "news" ||
+    rawView === "resources" ||
+    rawView === "scraping"
       ? rawView
       : "overview";
   const currentNewsPage = parsePositiveInt(readString(searchParams.page), 1);

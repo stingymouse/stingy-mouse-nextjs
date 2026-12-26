@@ -14,7 +14,13 @@ import {
 
 type ItemDetailRouteClientProps = {
   currentNewsPage: number;
-  currentView: "overview" | "discussion" | "analytics" | "news" | "resources";
+  currentView:
+    | "overview"
+    | "discussion"
+    | "analytics"
+    | "news"
+    | "resources"
+    | "scraping";
   entityId: string;
   initialAnalytics: ItemAnalyticsBundle | null;
   initialEntity: EntityRecord | null;
@@ -82,6 +88,7 @@ export function ItemDetailRouteClient({
       newsList={initialNewsList}
       currentView={currentView}
       currentNewsPage={currentNewsPage}
+      showScrapingTab={Boolean(auth.profile)}
     />
   );
 }
