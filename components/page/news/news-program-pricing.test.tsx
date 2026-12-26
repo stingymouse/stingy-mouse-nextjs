@@ -87,7 +87,6 @@ describe("News program pricing and tags", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     resetDetectedSalesTaxCache();
-    window.localStorage.removeItem("sm_sales_tax_state");
   });
 
   it("shows green checkmark reminder and adjusted price when user has a matching program tag", async () => {
@@ -514,7 +513,6 @@ describe("News program pricing and tags", () => {
 
   it("auto-detects guest sales tax and supports inline ZIP entry to compute tax-included totals", async () => {
     resetDetectedSalesTaxCache();
-    window.localStorage.removeItem("sm_sales_tax_state");
 
     useAuthMock.mockReturnValue({
       user: null,
@@ -603,17 +601,7 @@ describe("News program pricing and tags", () => {
       expect(screen.getByTestId("your-price-value")).toHaveTextContent("$113.54");
     });
     expect(tooltip).toHaveTextContent("Est. tax (NY 8.54%)");
-    expect(
-      JSON.parse(window.localStorage.getItem("sm_sales_tax_state") ?? "{}"),
-    ).toMatchObject({
-      name: "New York",
-      state_code: "NY",
-      state_rate: 4,
-      average_local_rate: 4.54,
-    });
-    expect(window.localStorage.getItem("sm_sales_tax_state")).not.toContain(
-      "10001",
-    );
+    expect(tooltip).toHaveTextContent("ZIP 10001");
   });
 
   it("saves inline ZIP code to signed-in user profile and refreshes profile", async () => {

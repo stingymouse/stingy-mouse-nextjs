@@ -38,52 +38,16 @@ type UseNewsProgramsArgs = {
 };
 
 const EMPTY_PROGRAM_IDS: ReadonlySet<string> = new Set();
-const GUEST_TAX_STATE_STORAGE_KEY = "sm_sales_tax_state";
 
+let cachedGuestSalesTax: SalesTaxSummary | null = null;
 let cachedDetectedSalesTax: SalesTaxSummary | null | undefined;
 let detectedSalesTaxRequest: Promise<SalesTaxSummary | null> | null = null;
 
-function readStoredGuestSalesTax(): SalesTaxSummary | null {
-  if (typeof window === "undefined") {
-    return null;
-  }
-  try {
-    const raw = window.localStorage.getItem(GUEST_TAX_STATE_STORAGE_KEY);
-    if (!raw) {
-      return null;
-    }
-    return parseSalesTaxRecord(JSON.parse(raw));
-  } catch {
-    return null;
-  }
-}
-
-function writeStoredGuestSalesTax(tax: SalesTaxSummary): void {
-  if (typeof window === "undefined") {
-    return;
-  }
-  try {
-    // Store only state-level tax rates (never persist raw postal codes in clear text).
-    const stateLevelOnly = {
-      pkey: tax.pkey,
-      name: tax.name,
-      state_code: tax.stateCode ?? null,
-      state_rate: tax.stateRate,
-      average_local_rate: tax.avgLocalRate,
-      year: tax.year ?? null,
-    };
-    window.localStorage.setItem(
-      GUEST_TAX_STATE_STORAGE_KEY,
-      JSON.stringify(stateLevelOnly),
-    );
-  } catch {
-    // Ignore storage quota or private-mode restrictions.
-  }
-}
-
-async function fetchTaxByZipcode(zipcode: string): Promise<SalesTaxSummary | null> {
+async function fetchSalesTaxForArea(
+  areaCode: string,
+): Promise<SalesTaxSummary | null> {
   const response = await fetchBackendWithAuth<{ data?: Record<string, unknown> }>(
-    `/state-sales-tax/zipcode/${encodeURIComponent(zipcode)}`,
+    `/state-sales-tax/zipcode/${encodeURIComponent(areaCode)}`,
   );
   return parseSalesTaxRecord(unwrapBackendData(response));
 }
@@ -113,6 +77,7 @@ async function fetchDetectedSalesTax(): Promise<SalesTaxSummary | null> {
 }
 
 export function resetDetectedSalesTaxCache(): void {
+  cachedGuestSalesTax = null;
   cachedDetectedSalesTax = undefined;
   detectedSalesTaxRequest = null;
 }
@@ -132,27 +97,19 @@ export function useEffectiveSalesTax({ enabled }: { enabled: boolean }) {
     [profileRecord],
   );
   const [fallbackTax, setFallbackTax] = React.useState<SalesTaxSummary | null>(
-    null,
+    () => cachedGuestSalesTax,
   );
   const [savingZip, setSavingZip] = React.useState(false);
   const [zipError, setZipError] = React.useState<string | null>(null);
 
   React.useEffect(() => {
-    if (!enabled || profileSalesTax) {
+    if (!enabled || profileSalesTax || cachedGuestSalesTax) {
       return;
     }
 
     let cancelled = false;
     void (async () => {
       try {
-        const storedTax = readStoredGuestSalesTax();
-        if (storedTax) {
-          if (!cancelled) {
-            setFallbackTax(storedTax);
-          }
-          return;
-        }
-
         const detected = await fetchDetectedSalesTax();
         if (!cancelled && detected) {
           setFallbackTax(detected);
@@ -198,12 +155,12 @@ export function useEffectiveSalesTax({ enabled }: { enabled: boolean }) {
           return true;
         }
 
-        const resolved = await fetchTaxByZipcode(trimmed);
+        const resolved = await fetchSalesTaxForArea(trimmed);
         if (!resolved) {
           setZipError("invalid");
           return false;
         }
-        writeStoredGuestSalesTax(resolved);
+        cachedGuestSalesTax = resolved;
         setFallbackTax(resolved);
         return true;
       } catch {
