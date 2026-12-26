@@ -2,8 +2,8 @@
 
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
-import { Tabs } from "antd";
 
+import { EntityDetailSlideTabs } from "@/components/page/shared/entity-detail-slide-tabs";
 import { useLocale } from "@/components/providers/locale-provider";
 import { getNewsDetailMessages } from "@/i18n/get-news-detail-messages";
 import styles from "./news-detail-tabs.module.css";
@@ -39,9 +39,8 @@ export function NewsDetailTabs({
   }
 
   return (
-    <Tabs
+    <EntityDetailSlideTabs
       activeKey={selectedTab}
-      animated={{ inkBar: true, tabPane: true }}
       renderTabBar={headerAction ? (tabBarProps, DefaultTabBar) => (
         <div className={styles.header}>
           <DefaultTabBar {...tabBarProps} />
@@ -67,14 +66,7 @@ export function NewsDetailTabs({
       className={[
         styles.tabs,
         selectedTab === "description" ? styles.slideRight : "",
-        "sm-card min-w-0 p-5 sm:p-6 [&_.ant-tabs-nav]:mb-6",
-        "[&_.ant-tabs-nav::before]:border-[var(--sm-border)]",
-        "[&_.ant-tabs-tab]:px-1 [&_.ant-tabs-tab]:pb-3.5 [&_.ant-tabs-tab]:pt-0",
-        "[&_.ant-tabs-tab]:text-xs sm:[&_.ant-tabs-tab]:text-sm [&_.ant-tabs-tab]:font-semibold [&_.ant-tabs-tab]:text-[var(--sm-text-secondary)]",
-        "[&_.ant-tabs-tab:hover_.ant-tabs-tab-btn]:text-[var(--sm-text)]",
-        "[&_.ant-tabs-tab+.ant-tabs-tab]:ml-2 sm:[&_.ant-tabs-tab+.ant-tabs-tab]:ml-6",
-        "[&_.ant-tabs-tab-active_.ant-tabs-tab-btn]:text-[var(--sm-link)]",
-        "[&_.ant-tabs-ink-bar]:h-0.5 [&_.ant-tabs-ink-bar]:bg-[var(--sm-primary)]",
+        "sm-card p-5 sm:p-6",
       ].join(" ")}
     />
   );

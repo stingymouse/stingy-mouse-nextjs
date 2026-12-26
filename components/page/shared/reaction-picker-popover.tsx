@@ -8,6 +8,7 @@ import {
   REACTION_POPULAR,
   type ReactionChip,
 } from "@/components/page/shared/discussion-reactions";
+import { useDismissiblePopover } from "@/components/page/shared/use-dismissible-popover";
 import { cn } from "@/lib/utils";
 
 type ReactionPickerPopoverProps = {
@@ -39,32 +40,12 @@ export function ReactionPickerPopover({
     [activeReactions],
   );
 
-  React.useEffect(() => {
-    if (!open) {
-      return;
-    }
-
-    const handlePointerDown = (event: MouseEvent) => {
-      if (!containerRef.current?.contains(event.target as Node)) {
-        setOpen(false);
-      }
-    };
-
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        setOpen(false);
-        triggerRef.current?.focus();
-      }
-    };
-
-    document.addEventListener("mousedown", handlePointerDown);
-    document.addEventListener("keydown", handleKeyDown);
-    return () => {
-      document.removeEventListener("mousedown", handlePointerDown);
-      document.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [open]);
+  useDismissiblePopover({
+    open,
+    onClose: () => setOpen(false),
+    containerRef,
+    triggerRef,
+  });
 
   const handlePick = (emoji: string) => {
     setOpen(false);
