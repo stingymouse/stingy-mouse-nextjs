@@ -163,4 +163,43 @@ export const newsDetailZhHant = {
       },
     },
   },
+  yourPrice: {
+    label: "你的價格",
+    includesTaxHint: "含預估稅",
+    excludesTaxHint: "+ 稅費",
+    hoverHint: "游標移至上方比較最佳優惠方案",
+    tooltipTitle: "你的價格 vs. 最佳方案",
+    tableCaption: "你已關聯的方案與最佳可用方案的價格比較",
+    breakdownColumn: "明細",
+    yourPriceColumn: "你的價格",
+    bestProgramColumn: "最佳方案",
+    programRow: "方案",
+    dealPriceRow: "優惠價",
+    programDiscountRow: "方案折扣",
+    shippingRow: "運費",
+    estTaxRow: "預估稅費",
+    totalPriceRow: "總價",
+    noProgram: "尚未關聯方案",
+    noBestProgram: "暫無可用方案",
+    freeLabel: "免運費",
+    waivedTax: "$0.00（免稅）",
+    setZipPrompt: "設定郵遞區號",
+    bestDiscountBadge: "已享最佳折扣",
+    saveSalesTaxBadge: "省銷售稅",
+    saveMoreBadge(amount: string) {
+      return `再省 ${amount}`;
+    },
+    bestAppliedFooter: "你已關聯此優惠可享的最佳方案折扣。",
+    switchFooter(programName: string, amount: string) {
+      return `關聯 ${programName} 可在此優惠上額外節省 ${amount}。`;
+    },
+    taxExemptFooter(programName: string) {
+      return `關聯 ${programName} 可節省此優惠的預估銷售稅。`;
+    },
+    noProgramFooter: "此商店或品牌暫未關聯優惠方案。",
+    addZipHint: "在使用者設定中加入郵遞區號即可估算銷售稅。",
+    howToSignUp: "方案指南",
+    managePrograms: "管理我的方案",
+    explorePrograms: "探索所有方案",
+  },
 } as const;

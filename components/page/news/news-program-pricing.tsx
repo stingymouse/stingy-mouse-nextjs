@@ -2,14 +2,18 @@
 
 import React from "react";
 import Link from "next/link";
+import { Popover } from "antd";
 import {
   CheckCircleFilled,
   GiftOutlined,
+  InfoCircleOutlined,
   RightOutlined,
 } from "@ant-design/icons";
 
 import { formatPrice } from "@/components/page/shared/entity-detail-format";
 import { useAuth } from "@/components/providers/auth-provider";
+import { useLocaleOrDefault } from "@/components/providers/locale-provider";
+import { getNewsDetailMessages } from "@/i18n/get-news-detail-messages";
 import {
   fetchBackendWithAuth,
   unwrapBackendData,
@@ -18,6 +22,7 @@ import {
   formatProgramBenefitBadge,
   normalizeProgramRecord,
   type ProgramPricingResult,
+  type ProgramScenarioBreakdown,
   type ProgramSummary,
   type SalesTaxSummary,
 } from "@/lib/program-pricing";
@@ -162,41 +167,503 @@ type NewsProgramPriceSummaryProps = {
   salesTax: SalesTaxSummary | null;
 };
 
+type YourPriceMessages = ReturnType<typeof getNewsDetailMessages>["yourPrice"];
+
+function formatMoney(value: number): string {
+  return String(formatPrice(value));
+}
+
+function formatScenarioTaxCell(
+  scenario: ProgramScenarioBreakdown | null,
+  copy: YourPriceMessages,
+): { text: string; emphasize: boolean } {
+  if (!scenario) {
+    return { text: "—", emphasize: false };
+  }
+  if (scenario.taxExemptApplied) {
+    return { text: copy.waivedTax, emphasize: true };
+  }
+  if (scenario.effectiveTaxAmount !== null) {
+    return { text: formatMoney(scenario.effectiveTaxAmount), emphasize: false };
+  }
+  return { text: copy.setZipPrompt, emphasize: false };
+}
+
+function renderYourProgramsCell(
+  programs: ProgramSummary[],
+  noProgramLabel: string,
+): React.ReactNode {
+  if (programs.length === 0) {
+    return <span className="text-[var(--sm-text-muted)]">{noProgramLabel}</span>;
+  }
+
+  return (
+    <div className="flex flex-col items-end gap-1">
+      {programs.map((program) => {
+        const badge = formatProgramBenefitBadge(program);
+        return (
+          <div
+            key={program.pkey}
+            className="flex flex-wrap items-center justify-end gap-1"
+          >
+            <Link
+              href={`/programs/${encodeURIComponent(program.pkey)}`}
+              className="font-semibold text-[var(--sm-link)] hover:underline"
+            >
+              {program.name}
+            </Link>
+            {badge ? (
+              <span className="inline-flex items-center rounded-[var(--sm-radius-pill)] bg-emerald-500/12 px-1.5 py-0.5 text-[10px] font-bold text-[var(--sm-accent-emerald)]">
+                {badge}
+              </span>
+            ) : null}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function renderBestProgramCell(
+  bestProgram: ProgramSummary | null,
+  noBestProgramLabel: string,
+): React.ReactNode {
+  if (!bestProgram) {
+    return (
+      <span className="text-[var(--sm-text-muted)]">{noBestProgramLabel}</span>
+    );
+  }
+
+  const badge = formatProgramBenefitBadge(bestProgram);
+  return (
+    <div className="flex flex-wrap items-center justify-end gap-1">
+      <Link
+        href={`/programs/${encodeURIComponent(bestProgram.pkey)}`}
+        className="font-semibold text-[var(--sm-link)] hover:underline"
+      >
+        {bestProgram.name}
+      </Link>
+      {badge ? (
+        <span className="inline-flex items-center rounded-[var(--sm-radius-pill)] bg-[var(--sm-surface-tint)] px-1.5 py-0.5 text-[10px] font-bold text-[var(--sm-link)]">
+          {badge}
+        </span>
+      ) : null}
+    </div>
+  );
+}
+
+function formatScenarioDiscountCell(
+  scenario: ProgramScenarioBreakdown | null,
+): { text: string; emphasize: boolean } {
+  if (!scenario) {
+    return { text: "—", emphasize: false };
+  }
+  if (scenario.discountAmount > 0) {
+    return { text: `-${formatPrice(scenario.discountAmount)}`, emphasize: true };
+  }
+  return { text: "$0.00", emphasize: false };
+}
+
+function resolveComparisonHeaderBadge(
+  pricing: ProgramPricingResult,
+  copy: YourPriceMessages,
+): { text: string; emerald: boolean } | null {
+  if (pricing.extraSavingsWithBestProgram > 0 && !pricing.userHasBestProgram) {
+    return {
+      text: copy.saveMoreBadge(formatMoney(pricing.extraSavingsWithBestProgram)),
+      emerald: false,
+    };
+  }
+  if (
+    !pricing.userHasBestProgram &&
+    pricing.bestProgram?.benefit_type === "tax_exempt"
+  ) {
+    return { text: copy.saveSalesTaxBadge, emerald: false };
+  }
+  if (pricing.userHasBestProgram && pricing.bestProgram) {
+    return { text: copy.bestDiscountBadge, emerald: true };
+  }
+  return null;
+}
+
+function resolveComparisonFooterNote(
+  pricing: ProgramPricingResult,
+  copy: YourPriceMessages,
+): string {
+  if (pricing.userHasBestProgram && pricing.bestProgram) {
+    return copy.bestAppliedFooter;
+  }
+  if (pricing.bestProgram && pricing.extraSavingsWithBestProgram > 0) {
+    return copy.switchFooter(
+      pricing.bestProgram.name,
+      formatMoney(pricing.extraSavingsWithBestProgram),
+    );
+  }
+  if (pricing.bestProgram?.benefit_type === "tax_exempt") {
+    return copy.taxExemptFooter(pricing.bestProgram.name);
+  }
+  return copy.noProgramFooter;
+}
+
+function renderScenarioTotalCell(
+  scenario: ProgramScenarioBreakdown | null,
+  excludesTaxHint: string,
+): React.ReactNode {
+  if (!scenario) {
+    return <span className="text-[var(--sm-text-muted)]">—</span>;
+  }
+  return (
+    <>
+      <span>{formatPrice(scenario.totalPrice)}</span>
+      {!scenario.includesTax ? (
+        <span className="ml-1 text-[10px] font-medium text-[var(--sm-text-muted)]">
+          {excludesTaxHint}
+        </span>
+      ) : null}
+    </>
+  );
+}
+
+function YourPriceComparisonTooltip({
+  pricing,
+  salesTax,
+  copy,
+}: {
+  pricing: ProgramPricingResult;
+  salesTax: SalesTaxSummary | null;
+  copy: YourPriceMessages;
+}) {
+  const { yourScenario, bestProgram, bestProgramScenario } = pricing;
+
+  if (!yourScenario) {
+    return null;
+  }
+
+  const taxHeaderLabel = salesTax
+    ? `${copy.estTaxRow} (${salesTax.name ?? "ZIP"} ${salesTax.totalRate}%)`
+    : copy.estTaxRow;
+  const yourDiscountCell = formatScenarioDiscountCell(yourScenario);
+  const bestDiscountCell = formatScenarioDiscountCell(bestProgramScenario);
+  const yourTaxCell = formatScenarioTaxCell(yourScenario, copy);
+  const bestTaxCell = formatScenarioTaxCell(bestProgramScenario, copy);
+  const shippingText =
+    yourScenario.shippingAmount > 0
+      ? formatPrice(yourScenario.shippingAmount)
+      : copy.freeLabel;
+  const headerBadge = resolveComparisonHeaderBadge(pricing, copy);
+  const footerNote = resolveComparisonFooterNote(pricing, copy);
+
+  return (
+    <div
+      data-testid="your-price-comparison-tooltip"
+      className="sm-numeral w-[min(520px,calc(100vw-2rem))] rounded-[var(--sm-radius-lg)] border border-[var(--sm-border)] bg-[var(--sm-surface-elevated)] p-4 text-left text-[var(--sm-text)] shadow-[var(--sm-shadow-hover)]"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--sm-border-subtle)] pb-2.5">
+        <p className="m-0 text-sm font-bold text-[var(--sm-text)]">
+          {copy.tooltipTitle}
+        </p>
+        {headerBadge ? (
+          <span
+            className={[
+              "inline-flex items-center gap-1 rounded-[var(--sm-radius-pill)] px-2.5 py-0.5 text-[11px] font-bold",
+              headerBadge.emerald
+                ? "bg-emerald-500/15 text-[var(--sm-accent-emerald)]"
+                : "bg-[var(--sm-surface-tint)] text-[var(--sm-link)]",
+            ].join(" ")}
+          >
+            {headerBadge.emerald ? (
+              <CheckCircleFilled aria-hidden="true" className="text-[11px]" />
+            ) : null}
+            {headerBadge.text}
+          </span>
+        ) : null}
+      </div>
+
+      <div
+        role="region"
+        aria-label={copy.tableCaption}
+        tabIndex={0}
+        className="mt-3 overflow-x-auto"
+      >
+        <table className="w-full border-collapse text-xs">
+          <caption className="sr-only">{copy.tableCaption}</caption>
+          <thead>
+            <tr className="border-b border-[var(--sm-border)] text-[11px] font-bold uppercase tracking-[0.08em] text-[var(--sm-text-muted)]">
+              <th scope="col" className="py-2 pr-3 text-left font-bold">
+                {copy.breakdownColumn}
+              </th>
+              <th scope="col" className="px-3 py-2 text-right font-bold">
+                {copy.yourPriceColumn}
+              </th>
+              <th scope="col" className="py-2 pl-3 text-right font-bold">
+                {copy.bestProgramColumn}
+              </th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-[var(--sm-border-subtle)]">
+            <tr>
+              <th
+                scope="row"
+                className="py-2 pr-3 text-left align-top font-semibold text-[var(--sm-text-secondary)]"
+              >
+                {copy.programRow}
+              </th>
+              <td className="px-3 py-2 text-right align-top">
+                {renderYourProgramsCell(yourScenario.programs, copy.noProgram)}
+              </td>
+              <td className="py-2 pl-3 text-right align-top">
+                {renderBestProgramCell(bestProgram, copy.noBestProgram)}
+              </td>
+            </tr>
+
+            <tr>
+              <th
+                scope="row"
+                className="py-2 pr-3 text-left font-medium text-[var(--sm-text-secondary)]"
+              >
+                {copy.dealPriceRow}
+              </th>
+              <td className="px-3 py-2 text-right font-medium text-[var(--sm-text)]">
+                {formatPrice(yourScenario.basePrice)}
+              </td>
+              <td className="py-2 pl-3 text-right font-medium text-[var(--sm-text)]">
+                {bestProgramScenario
+                  ? formatPrice(bestProgramScenario.basePrice)
+                  : "—"}
+              </td>
+            </tr>
+
+            <tr>
+              <th
+                scope="row"
+                className="py-2 pr-3 text-left font-medium text-[var(--sm-text-secondary)]"
+              >
+                {copy.programDiscountRow}
+              </th>
+              <td
+                className={[
+                  "px-3 py-2 text-right font-semibold",
+                  yourDiscountCell.emphasize
+                    ? "text-[var(--sm-accent-emerald)]"
+                    : "text-[var(--sm-text-muted)]",
+                ].join(" ")}
+              >
+                {yourDiscountCell.text}
+              </td>
+              <td
+                className={[
+                  "py-2 pl-3 text-right font-semibold",
+                  bestDiscountCell.emphasize
+                    ? "text-[var(--sm-accent-emerald)]"
+                    : "text-[var(--sm-text-muted)]",
+                ].join(" ")}
+              >
+                {bestDiscountCell.text}
+              </td>
+            </tr>
+
+            <tr>
+              <th
+                scope="row"
+                className="py-2 pr-3 text-left font-medium text-[var(--sm-text-secondary)]"
+              >
+                {copy.shippingRow}
+              </th>
+              <td className="px-3 py-2 text-right text-[var(--sm-text)]">
+                {shippingText}
+              </td>
+              <td className="py-2 pl-3 text-right text-[var(--sm-text)]">
+                {bestProgramScenario ? shippingText : "—"}
+              </td>
+            </tr>
+
+            <tr>
+              <th
+                scope="row"
+                className="py-2 pr-3 text-left font-medium text-[var(--sm-text-secondary)]"
+              >
+                {taxHeaderLabel}
+              </th>
+              <td
+                className={[
+                  "px-3 py-2 text-right",
+                  yourTaxCell.emphasize
+                    ? "font-semibold text-[var(--sm-accent-emerald)]"
+                    : "text-[var(--sm-text)]",
+                ].join(" ")}
+              >
+                {yourTaxCell.text}
+              </td>
+              <td
+                className={[
+                  "py-2 pl-3 text-right",
+                  bestTaxCell.emphasize
+                    ? "font-semibold text-[var(--sm-accent-emerald)]"
+                    : "text-[var(--sm-text)]",
+                ].join(" ")}
+              >
+                {bestTaxCell.text}
+              </td>
+            </tr>
+
+            <tr className="border-t-2 border-[var(--sm-border)] bg-[var(--sm-surface-subtle)]">
+              <th
+                scope="row"
+                className="rounded-l-[var(--sm-radius-sm)] py-2.5 pl-2 pr-3 text-left text-xs font-bold text-[var(--sm-text)]"
+              >
+                {copy.totalPriceRow}
+              </th>
+              <td className="px-3 py-2.5 text-right text-sm font-extrabold text-[var(--sm-text)]">
+                {renderScenarioTotalCell(yourScenario, copy.excludesTaxHint)}
+              </td>
+              <td className="rounded-r-[var(--sm-radius-sm)] py-2.5 pl-3 pr-2 text-right text-sm font-extrabold text-[var(--sm-accent-emerald)]">
+                {renderScenarioTotalCell(
+                  bestProgramScenario,
+                  copy.excludesTaxHint,
+                )}
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div className="mt-3 space-y-1.5 border-t border-[var(--sm-border-subtle)] pt-2.5 text-xs">
+        <p className="m-0 text-[var(--sm-text-secondary)]">{footerNote}</p>
+        {!salesTax ? (
+          <p className="m-0 text-[11px] text-[var(--sm-text-muted)]">
+            {copy.addZipHint}
+          </p>
+        ) : null}
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+          {bestProgram ? (
+            <Link
+              href={`/programs/${encodeURIComponent(bestProgram.pkey)}`}
+              className="font-semibold text-[var(--sm-link)] hover:underline"
+            >
+              {copy.howToSignUp} →
+            </Link>
+          ) : (
+            <Link
+              href="/programs"
+              className="font-semibold text-[var(--sm-link)] hover:underline"
+            >
+              {copy.explorePrograms} →
+            </Link>
+          )}
+          <Link
+            href="/user-panel#programs"
+            className="font-semibold text-[var(--sm-link)] hover:underline"
+          >
+            {copy.managePrograms}
+          </Link>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 /**
- * Compact tax & program adjustment breakdown rendered inside the News Detail
- * hero price card.
+ * Compact "Your price" breakdown and hoverable comparison tooltip table
+ * rendered inside the News Detail hero price card.
  */
 export function NewsProgramPriceSummary({
   numericPrice,
   pricing,
   salesTax,
 }: NewsProgramPriceSummaryProps) {
-  if (numericPrice === null) {
+  const locale = useLocaleOrDefault();
+  const copy = getNewsDetailMessages(locale).yourPrice;
+  const [open, setOpen] = React.useState(false);
+
+  React.useEffect(() => {
+    if (!open) {
+      return;
+    }
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setOpen(false);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [open]);
+
+  if (numericPrice === null || !pricing.yourScenario) {
     return null;
   }
 
+  const { yourScenario, bestProgram, extraSavingsWithBestProgram, userHasBestProgram } =
+    pricing;
   const hasProgramPriceReduction = pricing.programDiscountAmount > 0;
   const hasTaxLine = salesTax !== null && pricing.effectiveTaxAmount !== null;
   const bestUnjoined = pricing.bestUnjoinedProgram;
-
-  if (
-    !hasProgramPriceReduction &&
-    !pricing.taxExemptApplied &&
-    !hasTaxLine &&
-    !bestUnjoined
-  ) {
-    return null;
-  }
-
   const bestUnjoinedBadge = bestUnjoined
     ? formatProgramBenefitBadge(bestUnjoined)
     : null;
+  let upgradeCallout: string | null = null;
+  if (!userHasBestProgram && bestProgram && extraSavingsWithBestProgram > 0) {
+    upgradeCallout = `${copy.saveMoreBadge(formatMoney(extraSavingsWithBestProgram))} with ${bestProgram.name}`;
+  } else if (pricing.joinedPrograms.length === 0 && bestUnjoined) {
+    upgradeCallout = `Qualify for extra discount with ${bestUnjoined.name}${bestUnjoinedBadge ? ` (${bestUnjoinedBadge})` : ""}`;
+  }
 
   return (
     <div
       className="mt-2.5 space-y-1.5 border-t border-[var(--sm-border-subtle)] pt-2.5 text-xs lg:text-right"
       data-testid="news-program-price-summary"
     >
+      <Popover
+        open={open}
+        onOpenChange={setOpen}
+        trigger={["hover", "focus", "click"]}
+        placement="bottomRight"
+        mouseEnterDelay={0.1}
+        mouseLeaveDelay={0.2}
+        arrow={false}
+        styles={{
+          root: { maxWidth: "min(540px, calc(100vw - 1.5rem))" },
+          container: {
+            padding: 0,
+            background: "transparent",
+            boxShadow: "none",
+          },
+          content: { padding: 0 },
+        }}
+        content={
+          <YourPriceComparisonTooltip
+            pricing={pricing}
+            salesTax={salesTax}
+            copy={copy}
+          />
+        }
+      >
+        <button
+          type="button"
+          aria-expanded={open}
+          data-testid="your-price-trigger"
+          className="group flex w-full cursor-pointer items-center justify-between gap-2 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-3 py-2 text-left transition hover:border-[var(--sm-brand-500)] hover:bg-[var(--sm-surface-tint)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sm-brand-500)]"
+        >
+          <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.12em] text-[var(--sm-text-secondary)] group-hover:text-[var(--sm-link)]">
+            <span>{copy.label}</span>
+            <InfoCircleOutlined aria-hidden="true" className="text-xs" />
+          </span>
+          <span className="flex items-baseline gap-1 text-right">
+            <span
+              data-testid="your-price-value"
+              className="text-base font-extrabold tracking-[-0.02em] text-[var(--sm-text)]"
+            >
+              {formatPrice(yourScenario.totalPrice)}
+            </span>
+            <span className="text-[10px] font-medium text-[var(--sm-text-muted)]">
+              {yourScenario.includesTax
+                ? copy.includesTaxHint
+                : copy.excludesTaxHint}
+            </span>
+          </span>
+        </button>
+      </Popover>
+
       {hasProgramPriceReduction ? (
         <p className="m-0 font-semibold text-[var(--sm-accent-emerald)]">
           Program price applied (save {formatPrice(pricing.programDiscountAmount)})
@@ -223,14 +690,13 @@ export function NewsProgramPriceSummary({
         </p>
       ) : null}
 
-      {pricing.joinedPrograms.length === 0 && bestUnjoined ? (
+      {upgradeCallout ? (
         <p className="m-0">
           <Link
             href="/user-panel#programs"
             className="font-semibold text-[var(--sm-link)] transition hover:underline"
           >
-            Qualify for extra discount with {bestUnjoined.name}
-            {bestUnjoinedBadge ? ` (${bestUnjoinedBadge})` : ""}
+            {upgradeCallout}
           </Link>
         </p>
       ) : null}

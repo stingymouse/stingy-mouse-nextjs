@@ -172,9 +172,25 @@ export function extractUserSalesTax(
   };
 }
 
+export type ProgramScenarioBreakdown = {
+  programs: ProgramSummary[];
+  basePrice: number;
+  discountAmount: number;
+  adjustedItemPrice: number;
+  shippingAmount: number;
+  estimatedTaxAmount: number | null;
+  effectiveTaxAmount: number | null;
+  taxExemptApplied: boolean;
+  taxSavedAmount: number;
+  totalPrice: number;
+  includesTax: boolean;
+  totalSavings: number;
+};
+
 export type ProgramPricingResult = {
   joinedPrograms: ProgramSummary[];
   unjoinedPrograms: ProgramSummary[];
+  shippingAmount: number;
   programDiscountAmount: number;
   adjustedItemPrice: number;
   estimatedTaxAmount: number | null;
@@ -186,6 +202,11 @@ export type ProgramPricingResult = {
   baselineTotalWithTax: number | null;
   bestUnjoinedProgram: ProgramSummary | null;
   potentialUnjoinedSavings: number;
+  yourScenario: ProgramScenarioBreakdown | null;
+  bestProgram: ProgramSummary | null;
+  bestProgramScenario: ProgramScenarioBreakdown | null;
+  extraSavingsWithBestProgram: number;
+  userHasBestProgram: boolean;
 };
 
 function computeSingleProgramItemDiscount(
@@ -211,6 +232,81 @@ function computeSingleProgramItemDiscount(
 
 function roundCurrency(value: number): number {
   return Math.round(value * 100) / 100;
+}
+
+function buildScenarioBreakdown(params: {
+  programs: ProgramSummary[];
+  safePrice: number;
+  safeShipping: number;
+  taxRatePercent: number | null;
+  hasTaxRate: boolean;
+  baselineEstimatedTax: number | null;
+}): ProgramScenarioBreakdown {
+  const {
+    programs,
+    safePrice,
+    safeShipping,
+    taxRatePercent,
+    hasTaxRate,
+    baselineEstimatedTax,
+  } = params;
+
+  let rawDiscount = 0;
+  for (const program of programs) {
+    const discount = computeSingleProgramItemDiscount(program, safePrice);
+    if (discount > rawDiscount) {
+      rawDiscount = discount;
+    }
+  }
+  const discountAmount = roundCurrency(rawDiscount);
+  const adjustedItemPrice = roundCurrency(Math.max(0, safePrice - discountAmount));
+  const taxExemptApplied = programs.some(
+    (program) => program.benefit_type === "tax_exempt",
+  );
+  let effectiveTaxAmount: number | null = null;
+  if (taxExemptApplied) {
+    effectiveTaxAmount = 0;
+  } else if (hasTaxRate && taxRatePercent !== null) {
+    effectiveTaxAmount = roundCurrency((adjustedItemPrice * taxRatePercent) / 100);
+  }
+
+  const taxSavedAmount =
+    baselineEstimatedTax !== null && effectiveTaxAmount !== null
+      ? roundCurrency(Math.max(0, baselineEstimatedTax - effectiveTaxAmount))
+      : 0;
+  const totalPrice = roundCurrency(
+    adjustedItemPrice + safeShipping + (effectiveTaxAmount ?? 0),
+  );
+  const totalSavings = roundCurrency(discountAmount + taxSavedAmount);
+
+  return {
+    programs,
+    basePrice: roundCurrency(safePrice),
+    discountAmount,
+    adjustedItemPrice,
+    shippingAmount: roundCurrency(safeShipping),
+    estimatedTaxAmount: baselineEstimatedTax,
+    effectiveTaxAmount,
+    taxExemptApplied,
+    taxSavedAmount,
+    totalPrice,
+    includesTax: hasTaxRate || taxExemptApplied,
+    totalSavings,
+  };
+}
+
+function isBetterProgramCandidate(
+  candidate: ProgramScenarioBreakdown,
+  currentBest: ProgramScenarioBreakdown,
+  hasTaxRate: boolean,
+): boolean {
+  if (candidate.totalSavings !== currentBest.totalSavings) {
+    return candidate.totalSavings > currentBest.totalSavings;
+  }
+  if (!hasTaxRate && candidate.taxExemptApplied !== currentBest.taxExemptApplied) {
+    return candidate.taxExemptApplied;
+  }
+  return candidate.totalPrice < currentBest.totalPrice;
 }
 
 export function computeProgramAdjustedPricing(params: {
@@ -240,27 +336,28 @@ export function computeProgramAdjustedPricing(params: {
   const hasTaxRate =
     taxRatePercent !== null && Number.isFinite(taxRatePercent) && taxRatePercent >= 0;
 
-  // Apply the strongest joined item-level discount (credit card / membership discounts
-  // typically do not stack multiplicatively on the same store checkout).
-  let rawDiscount = 0;
-  for (const program of joinedPrograms) {
-    const discount = computeSingleProgramItemDiscount(program, safePrice);
-    if (discount > rawDiscount) {
-      rawDiscount = discount;
-    }
-  }
-  const programDiscountAmount = roundCurrency(rawDiscount);
-  const adjustedItemPrice = roundCurrency(
-    Math.max(0, safePrice - programDiscountAmount),
-  );
-
-  const taxExemptApplied = joinedPrograms.some(
-    (program) => program.benefit_type === "tax_exempt",
-  );
   const estimatedTaxAmount =
     basePrice !== null && hasTaxRate
       ? roundCurrency((safePrice * taxRatePercent) / 100)
       : null;
+
+  const yourScenario =
+    basePrice !== null
+      ? buildScenarioBreakdown({
+          programs: joinedPrograms,
+          safePrice,
+          safeShipping,
+          taxRatePercent,
+          hasTaxRate,
+          baselineEstimatedTax: estimatedTaxAmount,
+        })
+      : null;
+
+  const programDiscountAmount = yourScenario?.discountAmount ?? 0;
+  const adjustedItemPrice = yourScenario?.adjustedItemPrice ?? 0;
+  const taxExemptApplied = joinedPrograms.some(
+    (program) => program.benefit_type === "tax_exempt",
+  );
   const effectiveTaxAmount =
     basePrice !== null && hasTaxRate
       ? taxExemptApplied
@@ -302,9 +399,47 @@ export function computeProgramAdjustedPricing(params: {
     }
   }
 
+  // Evaluate every matching program (joined or unjoined) to identify the single best
+  // discount option for the side-by-side "Your price vs. Best program" comparison table.
+  let bestProgram: ProgramSummary | null = null;
+  let bestProgramScenario: ProgramScenarioBreakdown | null = null;
+  if (basePrice !== null) {
+    for (const program of matchingPrograms) {
+      const candidate = buildScenarioBreakdown({
+        programs: [program],
+        safePrice,
+        safeShipping,
+        taxRatePercent,
+        hasTaxRate,
+        baselineEstimatedTax: estimatedTaxAmount,
+      });
+      if (
+        !bestProgramScenario ||
+        isBetterProgramCandidate(candidate, bestProgramScenario, hasTaxRate)
+      ) {
+        bestProgram = program;
+        bestProgramScenario = candidate;
+      }
+    }
+  }
+
+  const extraSavingsWithBestProgram =
+    yourScenario && bestProgramScenario
+      ? roundCurrency(Math.max(0, yourScenario.totalPrice - bestProgramScenario.totalPrice))
+      : 0;
+
+  const userHasBestProgram =
+    bestProgram !== null &&
+    yourScenario !== null &&
+    bestProgramScenario !== null &&
+    (joinedProgramIds.has(bestProgram.pkey) ||
+      (yourScenario.totalPrice <= bestProgramScenario.totalPrice &&
+        (!bestProgramScenario.taxExemptApplied || yourScenario.taxExemptApplied)));
+
   return {
     joinedPrograms,
     unjoinedPrograms,
+    shippingAmount: roundCurrency(safeShipping),
     programDiscountAmount,
     adjustedItemPrice,
     estimatedTaxAmount,
@@ -316,5 +451,10 @@ export function computeProgramAdjustedPricing(params: {
     baselineTotalWithTax,
     bestUnjoinedProgram,
     potentialUnjoinedSavings,
+    yourScenario,
+    bestProgram,
+    bestProgramScenario,
+    extraSavingsWithBestProgram,
+    userHasBestProgram,
   };
 }

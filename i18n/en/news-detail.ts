@@ -171,4 +171,43 @@ export const newsDetailEn = {
       },
     },
   },
+  yourPrice: {
+    label: "Your price",
+    includesTaxHint: "incl. est. tax",
+    excludesTaxHint: "+ tax",
+    hoverHint: "Hover to compare with best program",
+    tooltipTitle: "Your Price vs. Best Program",
+    tableCaption: "Price comparison between your associated programs and the best available program",
+    breakdownColumn: "Breakdown",
+    yourPriceColumn: "Your price",
+    bestProgramColumn: "Best program",
+    programRow: "Program",
+    dealPriceRow: "Deal price",
+    programDiscountRow: "Program discount",
+    shippingRow: "Shipping",
+    estTaxRow: "Est. tax",
+    totalPriceRow: "Total price",
+    noProgram: "None associated",
+    noBestProgram: "No program found",
+    freeLabel: "Free",
+    waivedTax: "$0.00 (waived)",
+    setZipPrompt: "Set ZIP",
+    bestDiscountBadge: "Best discount",
+    saveSalesTaxBadge: "Saves sales tax",
+    saveMoreBadge(amount: string) {
+      return `Save ${amount} more`;
+    },
+    bestAppliedFooter: "You're already associated with the best program discount for this deal.",
+    switchFooter(programName: string, amount: string) {
+      return `Associate ${programName} to save ${amount} more on this deal.`;
+    },
+    taxExemptFooter(programName: string) {
+      return `Associate ${programName} to save estimated sales tax on this deal.`;
+    },
+    noProgramFooter: "No store or brand savings program is linked to this deal yet.",
+    addZipHint: "Add your ZIP code in User Settings to estimate sales tax.",
+    howToSignUp: "Program guide",
+    managePrograms: "Manage my programs",
+    explorePrograms: "Explore all programs",
+  },
 } as const;

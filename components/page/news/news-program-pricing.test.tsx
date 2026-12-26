@@ -1,5 +1,5 @@
 import React from "react";
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { useAuthMock, fetchBackendWithAuthMock } = vi.hoisted(() => ({
@@ -35,6 +35,7 @@ vi.mock("@/lib/auth-backend-client", () => ({
 import {
   computeProgramAdjustedPricing,
   extractUserSalesTax,
+  normalizeProgramRecord,
 } from "@/lib/program-pricing";
 import {
   NewsProgramPriceSummary,
@@ -344,5 +345,168 @@ describe("News program pricing and tags", () => {
       expect(consoleSpy).toHaveBeenCalled();
     });
     consoleSpy.mockRestore();
+  });
+
+  it("shows Your price area and opens big comparison tooltip table (associated program vs best program) with Escape dismiss", async () => {
+    const twoPct = normalizeProgramRecord({
+      pkey: "prog-2pct",
+      name: "Costco Anywhere Visa",
+      type: "credit_card",
+      benefit_type: "percent_off",
+      benefit_value: 2,
+    })!;
+    const fivePct = normalizeProgramRecord({
+      pkey: "prog-5pct",
+      name: "Target Circle Card",
+      type: "credit_card",
+      benefit_type: "percent_off",
+      benefit_value: 5,
+    })!;
+    const salesTax = {
+      pkey: "ca",
+      name: "California",
+      stateRate: 7.25,
+      avgLocalRate: 1.5,
+      totalRate: 8.75,
+    };
+
+    const pricing = computeProgramAdjustedPricing({
+      basePrice: 500,
+      shipping: 10,
+      taxRatePercent: salesTax.totalRate,
+      matchingPrograms: [twoPct, fivePct],
+      joinedProgramIds: new Set(["prog-2pct"]),
+    });
+
+    render(
+      <NewsProgramPriceSummary
+        numericPrice={500}
+        pricing={pricing}
+        salesTax={salesTax}
+      />,
+    );
+
+    const trigger = screen.getByTestId("your-price-trigger");
+    expect(trigger).toHaveTextContent(/Your price/i);
+    expect(screen.getByTestId("your-price-value")).toHaveTextContent("$542.88");
+    expect(trigger).toHaveAttribute("aria-expanded", "false");
+
+    fireEvent.click(trigger);
+
+    const tooltip = await screen.findByTestId("your-price-comparison-tooltip");
+    expect(tooltip).toHaveTextContent("Your Price vs. Best Program");
+    expect(tooltip).toHaveTextContent("Save $16.32 more");
+    expect(tooltip).toHaveTextContent("Costco Anywhere Visa");
+    expect(tooltip).toHaveTextContent("Target Circle Card");
+    expect(tooltip).toHaveTextContent("-$10");
+    expect(tooltip).toHaveTextContent("-$25");
+    expect(tooltip).toHaveTextContent("$10");
+    expect(tooltip).toHaveTextContent("$542.88");
+    expect(tooltip).toHaveTextContent("$526.56");
+    expect(
+      screen.getByRole("link", { name: /Program guide/i }),
+    ).toHaveAttribute("href", "/programs/prog-5pct");
+    expect(
+      screen.getByRole("link", { name: /Manage my programs/i }),
+    ).toHaveAttribute("href", "/user-panel#programs");
+
+    // Pressing Escape dismisses the open tooltip
+    fireEvent.keyDown(window, { key: "Escape" });
+    await waitFor(() => {
+      expect(trigger).toHaveAttribute("aria-expanded", "false");
+    });
+  });
+
+  it("renders comparison tooltip states for best-applied, unjoined tax_exempt without ZIP, and no matching programs", async () => {
+    const payboo = normalizeProgramRecord({
+      pkey: "prog-payboo",
+      name: "B&H Payboo Credit Card",
+      type: "credit_card",
+      benefit_type: "tax_exempt",
+    })!;
+
+    // 1) User already has best program (B&H Payboo with tax set)
+    const caTax = {
+      pkey: "ca",
+      name: "California",
+      stateRate: 7.25,
+      avgLocalRate: 1.5,
+      totalRate: 8.75,
+    };
+    const bestAppliedPricing = computeProgramAdjustedPricing({
+      basePrice: 1000,
+      shipping: 0,
+      taxRatePercent: caTax.totalRate,
+      matchingPrograms: [payboo],
+      joinedProgramIds: new Set(["prog-payboo"]),
+    });
+
+    const { rerender } = render(
+      <NewsProgramPriceSummary
+        numericPrice={1000}
+        pricing={bestAppliedPricing}
+        salesTax={caTax}
+      />,
+    );
+
+    fireEvent.click(screen.getByTestId("your-price-trigger"));
+    const bestTooltip = await screen.findByTestId("your-price-comparison-tooltip");
+    expect(bestTooltip).toHaveTextContent("Best discount");
+    expect(bestTooltip).toHaveTextContent("$0.00 (waived)");
+    expect(bestTooltip).toHaveTextContent("Free");
+    expect(bestTooltip).toHaveTextContent(
+      /already associated with the best program discount/i,
+    );
+
+    // 2) No ZIP code set + unjoined tax_exempt program
+    const noZipPricing = computeProgramAdjustedPricing({
+      basePrice: 1000,
+      shipping: 0,
+      taxRatePercent: null,
+      matchingPrograms: [payboo],
+      joinedProgramIds: new Set(),
+    });
+    rerender(
+      <NewsProgramPriceSummary
+        numericPrice={1000}
+        pricing={noZipPricing}
+        salesTax={null}
+      />,
+    );
+    expect(screen.getByTestId("your-price-comparison-tooltip")).toHaveTextContent(
+      "Set ZIP",
+    );
+    expect(screen.getByTestId("your-price-comparison-tooltip")).toHaveTextContent(
+      "Saves sales tax",
+    );
+    expect(screen.getByTestId("your-price-comparison-tooltip")).toHaveTextContent(
+      /Add your ZIP code in User Settings/i,
+    );
+
+    // 3) No matching programs + paid shipping
+    const noProgramsPricing = computeProgramAdjustedPricing({
+      basePrice: 120,
+      shipping: 12,
+      taxRatePercent: null,
+      matchingPrograms: [],
+      joinedProgramIds: new Set(),
+    });
+    rerender(
+      <NewsProgramPriceSummary
+        numericPrice={120}
+        pricing={noProgramsPricing}
+        salesTax={null}
+      />,
+    );
+    expect(screen.getByTestId("your-price-value")).toHaveTextContent("$132");
+    expect(screen.getByTestId("your-price-comparison-tooltip")).toHaveTextContent(
+      "None associated",
+    );
+    expect(screen.getByTestId("your-price-comparison-tooltip")).toHaveTextContent(
+      "No program found",
+    );
+    expect(
+      screen.getByRole("link", { name: /Explore all programs/i }),
+    ).toHaveAttribute("href", "/programs");
   });
 });
