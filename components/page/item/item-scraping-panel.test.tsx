@@ -203,4 +203,118 @@ describe("ItemScrapingPanel", () => {
       );
     });
   });
+
+  it("supports editing and removing scraping URLs and handles API/loading states", async () => {
+    // 1. Loading spinner while auth is resolving
+    useAuthMock.mockReturnValue({ loading: true, profile: null });
+    const { unmount } = renderPanel();
+    expect(document.querySelector(".ant-spin")).toBeInTheDocument();
+    unmount();
+
+    // 2. Fetch failure displays alert
+    useAuthMock.mockReturnValue({
+      loading: false,
+      profile: { pkey: "admin-1", Permission: { type: "admin" } },
+    });
+    fetchBackendWithAuthMock.mockRejectedValueOnce(new Error("Backend unreachable"));
+    const { unmount: unmountErr } = renderPanel();
+    await waitFor(() => {
+      expect(screen.getByText("Backend unreachable")).toBeInTheDocument();
+    });
+    unmountErr();
+
+    // 3. Edit modal + Remove confirmation + status variants
+    fetchBackendWithAuthMock.mockResolvedValue({
+      data: {
+        ...samplePayload,
+        targets: [
+          ...samplePayload.targets,
+          {
+            ...samplePayload.targets[0],
+            pkey: "target-3",
+            url: "https://www.amazon.com/dp/B0BLOCKED1",
+            last_status: "blocked",
+            last_error_message: "CAPTCHA returned",
+            News: null,
+            last_price: "49.5",
+          },
+          {
+            ...samplePayload.targets[0],
+            pkey: "target-4",
+            url: "https://www.amazon.com/dp/B0FAILED01",
+            last_status: "failed",
+            News: null,
+            last_price: null,
+          },
+          {
+            ...samplePayload.targets[0],
+            pkey: "target-5",
+            url: "https://www.amazon.com/dp/B0SKIPPED1",
+            last_status: "skipped",
+            News: null,
+            last_price: null,
+          },
+          {
+            ...samplePayload.targets[0],
+            pkey: "target-6",
+            url: "https://www.amazon.com/dp/B0SAME0001",
+            last_status: "unchanged",
+            News: null,
+            last_price: null,
+          },
+        ],
+      },
+    });
+
+    renderPanel();
+
+    await waitFor(() => {
+      expect(screen.getAllByRole("button", { name: "Edit" }).length).toBeGreaterThan(0);
+    });
+
+    expect(screen.getByText("$49.50")).toBeInTheDocument();
+    expect(screen.getByText("blocked")).toBeInTheDocument();
+    expect(screen.getByText("failed")).toBeInTheDocument();
+    expect(screen.getByText("skipped")).toBeInTheDocument();
+    expect(screen.getByText("unchanged")).toBeInTheDocument();
+
+    // Open Edit modal, update URL, and save
+    fireEvent.click(screen.getAllByRole("button", { name: "Edit" })[0]);
+    const editInput = await screen.findByLabelText("Edit scraping URL");
+    fireEvent.change(editInput, {
+      target: { value: "https://www.amazon.com/dp/B0UPDATED1" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => {
+      expect(fetchBackendWithAuthMock).toHaveBeenCalledWith(
+        "/scrape-target/target-1",
+        expect.objectContaining({
+          method: "PUT",
+          body: JSON.stringify({
+            url: "https://www.amazon.com/dp/B0UPDATED1",
+            enabled: true,
+          }),
+        }),
+      );
+    });
+
+    // Click Remove -> confirm Popconfirm -> DELETE
+    const initialRemoveCount = screen.getAllByRole("button", { name: "Remove" }).length;
+    fireEvent.click(screen.getAllByRole("button", { name: "Remove" })[0]);
+    await waitFor(() => {
+      expect(screen.getAllByRole("button", { name: "Remove" }).length).toBeGreaterThan(
+        initialRemoveCount,
+      );
+    });
+    const confirmButton = screen.getAllByRole("button", { name: "Remove" }).at(-1)!;
+    fireEvent.click(confirmButton);
+
+    await waitFor(() => {
+      expect(fetchBackendWithAuthMock).toHaveBeenCalledWith(
+        "/scrape-target/target-1",
+        expect.objectContaining({ method: "DELETE" }),
+      );
+    });
+  });
 });

@@ -273,4 +273,25 @@ describe("ItemDetailPage", () => {
       "item-scraping-panel",
     );
   });
+
+  it("renders the scraping sign-in guard directly when a guest visits /scraping", () => {
+    window.history.replaceState(null, "", "/item-detail/item-1/scraping");
+
+    render(
+      <ItemDetailPage
+        entityId="item-1"
+        entity={{ title: "MacBook Pro", description: "MacBook details", published: true }}
+        analytics={null}
+        recommendations={[]}
+        experiences={null}
+        newsList={null}
+        currentView="scraping"
+        currentNewsPage={1}
+        showScrapingTab={false}
+      />,
+    );
+
+    expect(screen.getByText("item-scraping-panel")).toBeInTheDocument();
+    expect(screen.queryByRole("tab", { name: "Scraping" })).not.toBeInTheDocument();
+  });
 });
