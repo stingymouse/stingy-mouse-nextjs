@@ -662,15 +662,54 @@ export function formatEventScheduleRange(event: EntityRecord, locale: SupportedL
   return `${startLabel} – ${endLabel}`;
 }
 
+function stripMarkdownLinksAndImages(input: string): string {
+  let result = "";
+  let cursor = 0;
+
+  while (cursor < input.length) {
+    const bracketIndex = input.indexOf("[", cursor);
+    if (bracketIndex === -1) {
+      result += input.slice(cursor);
+      break;
+    }
+
+    const closeBracket = input.indexOf("]", bracketIndex + 1);
+    if (closeBracket === -1) {
+      result += input.slice(cursor);
+      break;
+    }
+
+    if (input[closeBracket + 1] !== "(") {
+      result += input.slice(cursor, bracketIndex + 1);
+      cursor = bracketIndex + 1;
+      continue;
+    }
+
+    const closeParen = input.indexOf(")", closeBracket + 2);
+    if (closeParen === -1) {
+      result += input.slice(cursor);
+      break;
+    }
+
+    const isImage = bracketIndex > cursor && input[bracketIndex - 1] === "!";
+    const tokenStart = isImage ? bracketIndex - 1 : bracketIndex;
+    result += input.slice(cursor, tokenStart);
+    result += isImage ? " " : input.slice(bracketIndex + 1, closeBracket);
+    cursor = closeParen + 1;
+  }
+
+  return result;
+}
+
 export function stripMarkdownToPlainText(value: string | null | undefined) {
   if (!value) {
     return "";
   }
 
-  return value
-    .replace(/!\[[^\]]*\]\([^)]*\)/g, " ")
-    .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
-    .replace(/(^|\n)\s*[-*+]\s+/g, " ")
+  return stripMarkdownLinksAndImages(value)
+    .split("\n")
+    .map((line) => line.trimStart().replace(/^[-*+][ \t]+/, ""))
+    .join(" ")
     .replace(/[#>*_`~]+/g, " ")
     .replace(/\s+/g, " ")
     .trim();

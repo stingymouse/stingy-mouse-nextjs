@@ -293,6 +293,10 @@ describe("event-list-page helpers", () => {
     expect(stripMarkdownToPlainText("![img](a.png) **Big** [Sale](https://x.com) #1")).toBe(
       "Big Sale 1",
     );
+    expect(
+      stripMarkdownToPlainText("- First\n  * Second\n+ Third [plain] [unclosed](url"),
+    ).toBe("First Second Third [plain] [unclosed](url");
+    expect(stripMarkdownToPlainText("unclosed [bracket")).toBe("unclosed [bracket");
     expect(stripMarkdownToPlainText(null)).toBe("");
   });
 
