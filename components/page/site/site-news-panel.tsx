@@ -180,7 +180,6 @@ export function SiteNewsPanel({
         <div
           role="region"
           aria-label="Store related news listings"
-          tabIndex={0}
           className="overflow-x-auto rounded-[var(--sm-radius-lg)] border border-[var(--sm-border)] bg-[var(--sm-surface)]"
         >
           <table aria-label="Related News" className="w-full min-w-96 border-collapse text-left text-sm">

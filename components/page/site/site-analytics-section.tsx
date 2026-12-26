@@ -654,7 +654,6 @@ export function SiteAnalyticsSection({
           <div
             role="region"
             aria-label="Top performing store deals"
-            tabIndex={0}
             className="overflow-x-auto rounded-[var(--sm-radius-md)] border border-[var(--sm-border)]"
           >
             <table className="min-w-full border-collapse text-left text-sm">
