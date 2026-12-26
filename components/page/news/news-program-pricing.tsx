@@ -38,29 +38,44 @@ type UseNewsProgramsArgs = {
 };
 
 const EMPTY_PROGRAM_IDS: ReadonlySet<string> = new Set();
-const GUEST_ZIP_STORAGE_KEY = "sm_sales_tax_zip";
+const GUEST_TAX_STATE_STORAGE_KEY = "sm_sales_tax_state";
 
 let cachedDetectedSalesTax: SalesTaxSummary | null | undefined;
 let detectedSalesTaxRequest: Promise<SalesTaxSummary | null> | null = null;
 
-function readStoredGuestZipcode(): string | null {
+function readStoredGuestSalesTax(): SalesTaxSummary | null {
   if (typeof window === "undefined") {
     return null;
   }
   try {
-    const raw = window.localStorage.getItem(GUEST_ZIP_STORAGE_KEY);
-    return raw && isValidUsZipcode(raw) ? raw.trim() : null;
+    const raw = window.localStorage.getItem(GUEST_TAX_STATE_STORAGE_KEY);
+    if (!raw) {
+      return null;
+    }
+    return parseSalesTaxRecord(JSON.parse(raw));
   } catch {
     return null;
   }
 }
 
-function writeStoredGuestZipcode(zipcode: string): void {
+function writeStoredGuestSalesTax(tax: SalesTaxSummary): void {
   if (typeof window === "undefined") {
     return;
   }
   try {
-    window.localStorage.setItem(GUEST_ZIP_STORAGE_KEY, zipcode);
+    // Store only state-level tax rates (never persist raw postal codes in clear text).
+    const stateLevelOnly = {
+      pkey: tax.pkey,
+      name: tax.name,
+      state_code: tax.stateCode ?? null,
+      state_rate: tax.stateRate,
+      average_local_rate: tax.avgLocalRate,
+      year: tax.year ?? null,
+    };
+    window.localStorage.setItem(
+      GUEST_TAX_STATE_STORAGE_KEY,
+      JSON.stringify(stateLevelOnly),
+    );
   } catch {
     // Ignore storage quota or private-mode restrictions.
   }
@@ -130,13 +145,12 @@ export function useEffectiveSalesTax({ enabled }: { enabled: boolean }) {
     let cancelled = false;
     void (async () => {
       try {
-        const storedZip = readStoredGuestZipcode();
-        if (storedZip) {
-          const byZip = await fetchTaxByZipcode(storedZip);
-          if (!cancelled && byZip) {
-            setFallbackTax(byZip);
-            return;
+        const storedTax = readStoredGuestSalesTax();
+        if (storedTax) {
+          if (!cancelled) {
+            setFallbackTax(storedTax);
           }
+          return;
         }
 
         const detected = await fetchDetectedSalesTax();
@@ -189,7 +203,7 @@ export function useEffectiveSalesTax({ enabled }: { enabled: boolean }) {
           setZipError("invalid");
           return false;
         }
-        writeStoredGuestZipcode(trimmed);
+        writeStoredGuestSalesTax(resolved);
         setFallbackTax(resolved);
         return true;
       } catch {
