@@ -350,7 +350,7 @@ export const commonEn = {
       anyPriceChange: "Any price change",
       belowPercentLabel: "Price drop",
       belowDollarLabel: "Price drop",
-      exactPriceLabel: "Item price",
+      exactPriceLabel: "Notify if price",
       ofItem: "vs.",
       priceSuffix: "price",
       compareLast: "Last",

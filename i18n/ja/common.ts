@@ -350,7 +350,7 @@ export const commonJa = {
       anyPriceChange: "すべての価格変動",
       belowPercentLabel: "値下がり率",
       belowDollarLabel: "値下がり額",
-      exactPriceLabel: "商品価格",
+      exactPriceLabel: "価格が次の条件のとき",
       ofItem: "（基準:",
       priceSuffix: "価格）",
       compareLast: "直近",

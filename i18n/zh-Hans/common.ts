@@ -349,7 +349,7 @@ export const commonZhHans = {
       anyPriceChange: "任何价格变动",
       belowPercentLabel: "降价幅度",
       belowDollarLabel: "降价金额",
-      exactPriceLabel: "商品价格",
+      exactPriceLabel: "当价格满足条件时通知",
       ofItem: "对比",
       priceSuffix: "价格",
       compareLast: "最近一次",

@@ -32,13 +32,7 @@ type PriceNotificationMessages = NotificationDeliveryMessages & {
   enablePriceNotifications: string;
   criteria: string;
   anyPriceChange: string;
-  belowPercentLabel: string;
-  belowDollarLabel: string;
   exactPriceLabel: string;
-  ofItem: string;
-  priceSuffix: string;
-  compareLast: string;
-  compareLowest: string;
   alertWhen: string;
   comparisonLte: string;
   comparisonGte: string;
@@ -60,11 +54,7 @@ type NotificationComparison = "lt" | "lte" | "eq" | "gt" | "gte";
 
 type NotificationFormValues = {
   enabled: boolean;
-  type: "any" | "percent" | "dollar" | "cost";
-  comparePercent: "last" | "lowest";
-  compareDollar: "last" | "lowest";
-  percentValue: number | null;
-  dollarValue: number | null;
+  type: "any" | "cost";
   costValue: number | null;
   comparison: NotificationComparison;
   frequency: "now" | "day" | "week";
@@ -82,112 +72,11 @@ const COMPARISON_VALUES: NotificationComparison[] = [
 const defaultNotificationFormValues: NotificationFormValues = {
   enabled: false,
   type: "any",
-  comparePercent: "last",
-  compareDollar: "last",
-  percentValue: null,
-  dollarValue: null,
   costValue: null,
   comparison: "lt",
   frequency: "now",
   method: "email",
 };
-
-type ComparisonOption = { value: NotificationComparison; label: string };
-
-function ComparisonOperatorSelect({
-  ariaLabel,
-  disabled,
-  options,
-}: {
-  ariaLabel: string;
-  disabled: boolean;
-  options: ComparisonOption[];
-}) {
-  return (
-    <Form.Item name="comparison" noStyle>
-      <Select
-        aria-label={ariaLabel}
-        disabled={disabled}
-        className="!w-[10.25rem]"
-        options={options}
-      />
-    </Form.Item>
-  );
-}
-
-function DiscountCriteriaRow({
-  value,
-  label,
-  valueFieldName,
-  compareFieldName,
-  prefix,
-  suffix,
-  active,
-  notificationEnabled,
-  rowClassName,
-  messages,
-  comparisonOptions,
-}: {
-  value: "percent" | "dollar";
-  label: string;
-  valueFieldName: "percentValue" | "dollarValue";
-  compareFieldName: "comparePercent" | "compareDollar";
-  prefix?: string;
-  suffix?: string;
-  active: boolean;
-  notificationEnabled: boolean;
-  rowClassName: string;
-  messages: PriceNotificationMessages;
-  comparisonOptions: ComparisonOption[];
-}) {
-  const inputDisabled = !notificationEnabled || !active;
-
-  return (
-    <div className={rowClassName}>
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-2">
-        <Radio value={value}>{label}</Radio>
-        {active ? (
-          <ComparisonOperatorSelect
-            ariaLabel={messages.alertWhen}
-            disabled={!notificationEnabled}
-            options={comparisonOptions}
-          />
-        ) : null}
-        {prefix ? (
-          <span className="text-[var(--sm-text-secondary)]">{prefix}</span>
-        ) : null}
-        <Form.Item name={valueFieldName} noStyle>
-          <InputNumber
-            aria-label={label}
-            min={0.01}
-            disabled={inputDisabled}
-            className="!w-[5.25rem]"
-          />
-        </Form.Item>
-        <span className="text-[var(--sm-text-secondary)]">
-          {suffix ? `${suffix} ` : ""}
-          {messages.ofItem}
-        </span>
-        <Form.Item name={compareFieldName} noStyle>
-          <Select
-            aria-label={messages.compareLast}
-            disabled={inputDisabled}
-            className="!w-[6.25rem]"
-            options={[
-              { value: "last", label: messages.compareLast },
-              { value: "lowest", label: messages.compareLowest },
-            ]}
-          />
-        </Form.Item>
-        {messages.priceSuffix ? (
-          <span className="text-[var(--sm-text-secondary)]">
-            {messages.priceSuffix}
-          </span>
-        ) : null}
-      </div>
-    </div>
-  );
-}
 
 function buildNotificationFormValues(
   record: EntityRecord | null,
@@ -197,36 +86,25 @@ function buildNotificationFormValues(
   }
 
   const criteriaType = readTrimmedString(record, "criteria_type") ?? "any";
+  const isCost = criteriaType === "cost";
   const criteriaValue = readNumber(record.criteria_value);
   const frequency = readTrimmedString(record, "frequency");
   const method = readStringArray(record, "method")[0];
   const storedComparison = readTrimmedString(record, "comparison");
-  const isDiscountCriteria =
-    criteriaType.startsWith("percent_") || criteriaType.startsWith("dollar_");
 
   return {
     enabled: readBooleanLike(record.enabled),
-    type: criteriaType.startsWith("percent_")
-      ? "percent"
-      : criteriaType.startsWith("dollar_")
-        ? "dollar"
-        : criteriaType === "cost"
-          ? "cost"
-          : "any",
-    comparePercent: criteriaType.endsWith("lowest") ? "lowest" : "last",
-    compareDollar: criteriaType.endsWith("lowest") ? "lowest" : "last",
-    percentValue: criteriaType.startsWith("percent_") ? criteriaValue : null,
-    dollarValue: criteriaType.startsWith("dollar_") ? criteriaValue : null,
-    costValue: criteriaType === "cost" ? criteriaValue : null,
-    // Legacy rows (comparison null) keep their historical operator: cost
-    // fired below-or-equal, discount alerts fired strictly greater.
+    type: isCost ? "cost" : "any",
+    costValue: isCost ? criteriaValue : null,
+    // Legacy cost rows (comparison null) keep their historical below-or-equal
+    // operator; new selections default to strictly less-than ("lt").
     comparison: COMPARISON_VALUES.includes(
       storedComparison as NotificationComparison,
     )
       ? (storedComparison as NotificationComparison)
-      : isDiscountCriteria
-        ? "gt"
-        : "lte",
+      : isCost
+        ? "lte"
+        : "lt",
     frequency:
       frequency === "day" || frequency === "week" || frequency === "now"
         ? frequency
@@ -238,11 +116,7 @@ function buildNotificationFormValues(
 function clearNotificationFieldErrors(
   form: ReturnType<typeof Form.useForm<NotificationFormValues>>[0],
 ) {
-  form.setFields([
-    { name: "percentValue", errors: [] },
-    { name: "dollarValue", errors: [] },
-    { name: "costValue", errors: [] },
-  ]);
+  form.setFields([{ name: "costValue", errors: [] }]);
 }
 
 export function PriceNotificationPanel({
@@ -261,12 +135,10 @@ export function PriceNotificationPanel({
   const [saving, setSaving] = React.useState(false);
   const [dirty, setDirty] = React.useState(false);
   const syncingFormRef = React.useRef(false);
+  const fallbackValues = buildNotificationFormValues(notificationRecord);
   const notificationEnabled =
-    Form.useWatch("enabled", form) ??
-    buildNotificationFormValues(notificationRecord).enabled;
-  const criteriaType =
-    Form.useWatch("type", form) ??
-    buildNotificationFormValues(notificationRecord).type;
+    Form.useWatch("enabled", form) ?? fallbackValues.enabled;
+  const criteriaType = Form.useWatch("type", form) ?? fallbackValues.type;
 
   const applyNotificationRecordToForm = React.useCallback(
     (record: EntityRecord | null) => {
@@ -331,36 +203,10 @@ export function PriceNotificationPanel({
       const values = await form.validateFields();
       clearNotificationFieldErrors(form);
 
-      let type = "any";
+      let type: "any" | "cost" = "any";
       let value = 0;
 
-      if (values.type === "percent") {
-        if (
-          typeof values.percentValue !== "number" ||
-          !Number.isFinite(values.percentValue) ||
-          values.percentValue <= 0
-        ) {
-          form.setFields([
-            { name: "percentValue", errors: [messages.invalidNumber] },
-          ]);
-          return;
-        }
-        type = `percent_${values.comparePercent}`;
-        value = values.percentValue;
-      } else if (values.type === "dollar") {
-        if (
-          typeof values.dollarValue !== "number" ||
-          !Number.isFinite(values.dollarValue) ||
-          values.dollarValue <= 0
-        ) {
-          form.setFields([
-            { name: "dollarValue", errors: [messages.invalidNumber] },
-          ]);
-          return;
-        }
-        type = `dollar_${values.compareDollar}`;
-        value = values.dollarValue;
-      } else if (values.type === "cost") {
+      if (values.type === "cost") {
         if (
           typeof values.costValue !== "number" ||
           !Number.isFinite(values.costValue) ||
@@ -387,8 +233,8 @@ export function PriceNotificationPanel({
             frequency: values.frequency,
             method: values.method,
             value,
-            // comparison only matters for threshold criteria; 'any' ignores it
-            ...(type !== "any" ? { comparison: values.comparison } : {}),
+            // comparison only applies to price-threshold alerts
+            ...(type === "cost" ? { comparison: values.comparison } : {}),
           }),
         },
       );
@@ -424,7 +270,10 @@ export function PriceNotificationPanel({
     return <Skeleton active paragraph={{ rows: 8 }} />;
   }
 
-  const comparisonOptions: ComparisonOption[] = [
+  const comparisonOptions: Array<{
+    value: NotificationComparison;
+    label: string;
+  }> = [
     { value: "lt", label: `< ${messages.comparisonLt}` },
     { value: "lte", label: `≤ ${messages.comparisonLte}` },
     { value: "eq", label: `= ${messages.comparisonEq}` },
@@ -446,13 +295,15 @@ export function PriceNotificationPanel({
     !notificationEnabled ? "cursor-not-allowed opacity-55" : "",
   ].join(" ");
 
+  const thresholdDisabled = !notificationEnabled || criteriaType !== "cost";
+
   return (
     <div className="@container">
       <p className={introClassName}>{messages.notificationIntro}</p>
       <Form<NotificationFormValues>
         form={form}
         layout="vertical"
-        initialValues={buildNotificationFormValues(notificationRecord)}
+        initialValues={fallbackValues}
         onValuesChange={() => {
           if (!syncingFormRef.current) {
             setDirty(true);
@@ -479,30 +330,15 @@ export function PriceNotificationPanel({
                 disabled={!notificationEnabled}
                 className="w-full"
                 onChange={(event) => {
-                  // Each criteria kind picks a natural default operator when
-                  // selected by the user: exact item price defaults to `<`
-                  // (less than), while percent/dollar drops default to `>`
-                  // (greater than). Loading existing records never fires this.
                   const nextType =
                     typeof event === "string"
                       ? event
                       : ((
                           event as { target?: { value?: unknown } }
                         )?.target?.value as string | undefined);
-                  if (
-                    nextType !== "any" &&
-                    nextType !== "percent" &&
-                    nextType !== "dollar" &&
-                    nextType !== "cost"
-                  ) {
-                    return;
+                  if (nextType === "cost") {
+                    form.setFieldsValue({ comparison: "lt" });
                   }
-                  form.setFieldsValue({
-                    comparison:
-                      nextType === "percent" || nextType === "dollar"
-                        ? "gt"
-                        : "lt",
-                  });
                 }}
               >
                 <div className="space-y-2.5">
@@ -512,50 +348,23 @@ export function PriceNotificationPanel({
                     <Radio value="any">{messages.anyPriceChange}</Radio>
                   </label>
 
-                  <DiscountCriteriaRow
-                    value="percent"
-                    label={messages.belowPercentLabel}
-                    valueFieldName="percentValue"
-                    compareFieldName="comparePercent"
-                    suffix="%"
-                    active={criteriaType === "percent"}
-                    notificationEnabled={notificationEnabled}
-                    rowClassName={optionRowClass(criteriaType === "percent")}
-                    messages={messages}
-                    comparisonOptions={comparisonOptions}
-                  />
-
-                  <DiscountCriteriaRow
-                    value="dollar"
-                    label={messages.belowDollarLabel}
-                    valueFieldName="dollarValue"
-                    compareFieldName="compareDollar"
-                    prefix="$"
-                    active={criteriaType === "dollar"}
-                    notificationEnabled={notificationEnabled}
-                    rowClassName={optionRowClass(criteriaType === "dollar")}
-                    messages={messages}
-                    comparisonOptions={comparisonOptions}
-                  />
-
                   <div className={optionRowClass(criteriaType === "cost")}>
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-2">
                       <Radio value="cost">{messages.exactPriceLabel}</Radio>
-                      {criteriaType === "cost" ? (
-                        <ComparisonOperatorSelect
-                          ariaLabel={messages.alertWhen}
-                          disabled={!notificationEnabled}
+                      <Form.Item name="comparison" noStyle>
+                        <Select
+                          aria-label={messages.alertWhen}
+                          disabled={thresholdDisabled}
+                          className="!w-[10.25rem]"
                           options={comparisonOptions}
                         />
-                      ) : null}
+                      </Form.Item>
                       <span className="text-[var(--sm-text-secondary)]">$</span>
                       <Form.Item name="costValue" noStyle>
                         <InputNumber
                           aria-label={messages.exactPriceLabel}
                           min={0.01}
-                          disabled={
-                            !notificationEnabled || criteriaType !== "cost"
-                          }
+                          disabled={thresholdDisabled}
                           className="!w-[6.25rem]"
                         />
                       </Form.Item>
@@ -572,7 +381,10 @@ export function PriceNotificationPanel({
                 {messages.deliverFrequency}
               </h4>
               <Form.Item name="frequency" className="!mb-0">
-                <Radio.Group disabled={!notificationEnabled} className="grid gap-2.5">
+                <Radio.Group
+                  disabled={!notificationEnabled}
+                  className="grid gap-2.5"
+                >
                   <Radio value="now">
                     <span className="wrap-anywhere">{messages.frequencyNow}</span>
                   </Radio>
@@ -591,7 +403,10 @@ export function PriceNotificationPanel({
                 {messages.notificationMethod}
               </h4>
               <Form.Item name="method" className="!mb-0">
-                <Radio.Group disabled={!notificationEnabled} className="grid gap-2.5">
+                <Radio.Group
+                  disabled={!notificationEnabled}
+                  className="grid gap-2.5"
+                >
                   <Radio value="email" className="!items-start">
                     <span className="wrap-anywhere">
                       {messages.email}

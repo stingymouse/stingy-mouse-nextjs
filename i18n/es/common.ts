@@ -351,7 +351,7 @@ export const commonEs = {
       anyPriceChange: "Cualquier cambio de precio",
       belowPercentLabel: "Bajada de precio",
       belowDollarLabel: "Bajada de precio",
-      exactPriceLabel: "Precio del artículo",
+      exactPriceLabel: "Avisar si el precio",
       ofItem: "frente al precio",
       priceSuffix: "",
       compareLast: "reciente",

@@ -346,7 +346,7 @@ export const commonZhHant = {
       anyPriceChange: "任何價格變化",
       belowPercentLabel: "降價幅度",
       belowDollarLabel: "降價金額",
-      exactPriceLabel: "商品價格",
+      exactPriceLabel: "當價格符合條件時通知",
       ofItem: "對比",
       priceSuffix: "價格",
       compareLast: "最近一次",
