@@ -231,7 +231,7 @@ export function PriceNotificationPanel({
   const profileEmail = readTrimmedString(asRecord(auth.profile), "email");
   const [notificationRecord, setNotificationRecord] =
     React.useState<EntityRecord | null>(null);
-  const [loading, setLoading] = React.useState(false);
+  const [loading, setLoading] = React.useState(true);
   const [saving, setSaving] = React.useState(false);
   const [dirty, setDirty] = React.useState(false);
   const syncingFormRef = React.useRef(false);
