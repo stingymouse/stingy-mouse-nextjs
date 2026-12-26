@@ -78,6 +78,7 @@ export const commonZhHant = {
   },
   footer: {
     copyright: "版權所有 © 2026 StingyMouse。保留所有權利。",
+    backendVersion: "後端版本 v{version}",
     sections: [
       {
         title: "使用情境",

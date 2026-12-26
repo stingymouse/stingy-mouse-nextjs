@@ -17,6 +17,8 @@ import { UnpublishedEntityOverlay } from "@/components/page/shared/unpublished-e
 import { EntityManagementPanel } from "@/components/page/shared/entity-management-panel";
 import { MarkdownContent } from "@/components/page/shared/markdown-content";
 import { SanitizedHtmlContent } from "@/components/page/shared/sanitized-html-content";
+import { getEntityDetailMessages } from "@/i18n/get-entity-detail-messages";
+import type { SupportedLocale } from "@/i18n/locale";
 import {
   buildItemHeroStats,
   buildLatestItemNewsSummary,
@@ -52,6 +54,7 @@ type ItemDetailPageProps = {
   currentNewsPage: number;
   isPreview?: boolean;
   showScrapingTab?: boolean;
+  locale?: SupportedLocale;
 };
 
 export function ItemDetailPage({
@@ -65,8 +68,12 @@ export function ItemDetailPage({
   currentNewsPage,
   isPreview = false,
   showScrapingTab = false,
+  locale = "en",
 }: ItemDetailPageProps) {
-  const title = entity ? resolveEntityTitle(entity, "Item detail") : "Item detail";
+  const itemCopy = getEntityDetailMessages(locale).itemDetail;
+  const title = entity
+    ? resolveEntityTitle(entity, itemCopy.titleFallback)
+    : itemCopy.titleFallback;
   const brand = readNestedEntity(entity, "Brand");
   const family = readNestedEntity(entity, "Item_family");
   const description =
@@ -107,7 +114,7 @@ export function ItemDetailPage({
   return (
     <section className="relative pt-4 sm:pt-6">
       {!isPublished ? (
-        <UnpublishedEntityOverlay message="This item is unpublished" />
+        <UnpublishedEntityOverlay message={itemCopy.unpublished} />
       ) : null}
 
       <div className="space-y-6">
@@ -169,6 +176,7 @@ export function ItemDetailPage({
                   entityId={entityId}
                   newsList={newsList}
                   currentNewsPage={currentNewsPage}
+                  locale={locale}
                 />
               }
               resourcesPanel={
@@ -180,6 +188,7 @@ export function ItemDetailPage({
                   latestNewsUpdated={latestNewsUpdated}
                   resources={resources}
                   ebayCards={ebayCards}
+                  locale={locale}
                 />
               }
               scrapingPanel={<ItemScrapingPanel entityId={entityId} />}
@@ -201,31 +210,31 @@ export function ItemDetailPage({
                 <div className="min-w-0 space-y-4">
                   <dl className="flex flex-wrap gap-2 text-sm wrap-anywhere text-[var(--sm-text)] [&>div]:min-w-0 [&>div]:flex-[1_1_9rem] [&>div]:rounded-[var(--sm-radius-md)] [&>div]:bg-[var(--sm-surface-subtle)] [&>div]:px-3 [&>div]:py-2.5 [&_dd]:mt-1 [&_dt]:text-xs [&_dt]:font-medium [&_dt]:text-[var(--sm-text-secondary)]">
                     <div>
-                      <dt>Brand</dt>
+                      <dt>{itemCopy.brandLabel}</dt>
                       <dd>
                         {brand && brandId ? (
                           <Link href={`/brand-detail/${brandId}`} className={detailLinkClassName}>
-                            {resolveEntityTitle(brand, "Brand")}
+                            {resolveEntityTitle(brand, itemCopy.brandLabel)}
                           </Link>
-                        ) : "Unknown"}
+                        ) : itemCopy.unknown}
                       </dd>
                     </div>
                     <div>
-                      <dt>Family</dt>
+                      <dt>{itemCopy.familyLabel}</dt>
                       <dd>
                         {family && brandId && familyId ? (
                           <Link
                             href={`/brand-detail/${brandId}/family/${familyId}`}
                             className={detailLinkClassName}
                           >
-                            {resolveEntityTitle(family, "Family")}
+                            {resolveEntityTitle(family, itemCopy.familyLabel)}
                           </Link>
-                        ) : "Unknown"}
+                        ) : itemCopy.unknown}
                       </dd>
                     </div>
                     {year ? (
                       <div>
-                        <dt>Year</dt>
+                        <dt>{itemCopy.yearLabel}</dt>
                         <dd>
                           {brandId && familyId ? (
                             <Link
@@ -240,7 +249,7 @@ export function ItemDetailPage({
                     ) : null}
                     {model ? (
                       <div>
-                        <dt>Model</dt>
+                        <dt>{itemCopy.modelLabel}</dt>
                         <dd>{model}</dd>
                       </div>
                     ) : null}
@@ -255,7 +264,7 @@ export function ItemDetailPage({
                   {description.trim() ? (
                     <section className="space-y-2 pt-1">
                       <h2 className="text-sm font-semibold text-[var(--sm-text)]">
-                        Description
+                        {itemCopy.descriptionHeading}
                       </h2>
                       {looksLikeHtml(description) ? (
                         <SanitizedHtmlContent html={description} className={descriptionBlockClasses} />

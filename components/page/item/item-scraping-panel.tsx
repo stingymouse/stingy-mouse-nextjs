@@ -18,6 +18,9 @@ import {
 import type { ColumnsType } from "antd/es/table";
 
 import { useAuth } from "@/components/providers/auth-provider";
+import { useLocaleOrDefault } from "@/components/providers/locale-provider";
+import { formatMessage } from "@/i18n/format";
+import { getEntityDetailMessages } from "@/i18n/get-entity-detail-messages";
 import {
   fetchBackendWithAuth,
   unwrapBackendData,
@@ -37,7 +40,10 @@ type ItemScrapingPanelProps = {
   entityId: string;
 };
 
-function formatDateTime(value: string | null | undefined): string {
+function formatDateTime(
+  value: string | null | undefined,
+  locale?: string,
+): string {
   if (!value) {
     return "—";
   }
@@ -45,7 +51,7 @@ function formatDateTime(value: string | null | undefined): string {
   if (Number.isNaN(date.getTime())) {
     return "—";
   }
-  return date.toLocaleString(undefined, {
+  return date.toLocaleString(locale, {
     year: "numeric",
     month: "short",
     day: "numeric",
@@ -82,8 +88,19 @@ function statusTagColor(status: string | null | undefined): string {
 export function ItemScrapingPanel({ entityId }: ItemScrapingPanelProps) {
   const { message } = AntdApp.useApp();
   const auth = useAuth();
+  const locale = useLocaleOrDefault();
+  const copy = getEntityDetailMessages(locale).itemDetail.scraping;
   const isSignedIn = Boolean(auth.profile);
   const canManage = canModerateEntities(auth.profile);
+
+  const statusLabels: Record<string, string> = {
+    pending: copy.statusPending,
+    success: copy.statusSuccess,
+    unchanged: copy.statusUnchanged,
+    skipped: copy.statusSkipped,
+    blocked: copy.statusBlocked,
+    failed: copy.statusFailed,
+  };
 
   const [payload, setPayload] = React.useState<ItemScrapeTargetsPayload | null>(
     null,
@@ -137,9 +154,7 @@ export function ItemScrapingPanel({ entityId }: ItemScrapingPanelProps) {
       } catch (err) {
         if (!cancelled) {
           setError(
-            err instanceof Error
-              ? err.message
-              : "Failed to load scraping targets.",
+            err instanceof Error ? err.message : copy.loadError,
           );
         }
       } finally {
@@ -154,21 +169,25 @@ export function ItemScrapingPanel({ entityId }: ItemScrapingPanelProps) {
     return () => {
       cancelled = true;
     };
-  }, [entityId, isSignedIn, reloadNonce]);
+  }, [copy.loadError, entityId, isSignedIn, reloadNonce]);
 
   const matchedNewSite = matchSupportedScrapeSite(newUrl, supportedSites);
   const canSubmitNew = Boolean(newUrl.trim() && matchedNewSite);
   const addDisabledTooltip =
     !newUrl.trim() || matchedNewSite
       ? undefined
-      : `Scraping is not available for this site. Available for: ${availableSitesLabel}`;
+      : formatMessage(copy.unsupportedSiteTooltip, {
+          sites: availableSitesLabel,
+        });
 
   const matchedEditSite = matchSupportedScrapeSite(editUrl, supportedSites);
   const canSubmitEdit = Boolean(editUrl.trim() && matchedEditSite);
   const editDisabledTooltip =
     !editUrl.trim() || matchedEditSite
       ? undefined
-      : `Scraping is not available for this site. Available for: ${availableSitesLabel}`;
+      : formatMessage(copy.unsupportedSiteTooltip, {
+          sites: availableSitesLabel,
+        });
 
   const handleAdd = async () => {
     if (!canSubmitNew) {
@@ -188,12 +207,10 @@ export function ItemScrapingPanel({ entityId }: ItemScrapingPanelProps) {
       );
       setNewUrl("");
       setNewEnabled(true);
-      message.success("Scrape URL added.");
+      message.success(copy.addedSuccess);
       refreshTargets();
     } catch (err) {
-      message.error(
-        err instanceof Error ? err.message : "Failed to add scrape URL.",
-      );
+      message.error(err instanceof Error ? err.message : copy.addError);
     } finally {
       setAdding(false);
     }
@@ -213,13 +230,11 @@ export function ItemScrapingPanel({ entityId }: ItemScrapingPanelProps) {
         },
       );
       message.success(
-        nextEnabled ? "Scraping URL enabled." : "Scraping URL disabled.",
+        nextEnabled ? copy.enabledSuccess : copy.disabledSuccess,
       );
       refreshTargets();
     } catch (err) {
-      message.error(
-        err instanceof Error ? err.message : "Failed to update scraping URL.",
-      );
+      message.error(err instanceof Error ? err.message : copy.toggleError);
     } finally {
       setTogglingId(null);
     }
@@ -242,12 +257,10 @@ export function ItemScrapingPanel({ entityId }: ItemScrapingPanelProps) {
         },
       );
       setEditingTarget(null);
-      message.success("Scrape URL updated.");
+      message.success(copy.updatedSuccess);
       refreshTargets();
     } catch (err) {
-      message.error(
-        err instanceof Error ? err.message : "Failed to update scrape URL.",
-      );
+      message.error(err instanceof Error ? err.message : copy.updateError);
     } finally {
       setSavingEdit(false);
     }
@@ -262,12 +275,10 @@ export function ItemScrapingPanel({ entityId }: ItemScrapingPanelProps) {
           method: "DELETE",
         },
       );
-      message.success("Scrape URL removed.");
+      message.success(copy.removedSuccess);
       refreshTargets();
     } catch (err) {
-      message.error(
-        err instanceof Error ? err.message : "Failed to remove scrape URL.",
-      );
+      message.error(err instanceof Error ? err.message : copy.removeError);
     } finally {
       setDeletingId(null);
     }
@@ -286,8 +297,8 @@ export function ItemScrapingPanel({ entityId }: ItemScrapingPanelProps) {
       <Alert
         type="info"
         showIcon
-        title="Sign in required"
-        description="Sign in to view the scraping list and run history for this item."
+        title={copy.signInTitle}
+        description={copy.signInDescription}
       />
     );
   }
@@ -303,7 +314,7 @@ export function ItemScrapingPanel({ entityId }: ItemScrapingPanelProps) {
 
   const columns: ColumnsType<ItemScrapeTargetRecord> = [
     {
-      title: "Site & URL",
+      title: copy.siteAndUrlCol,
       key: "url",
       render: (_, record) => {
         const safeUrl = toSafeHttpUrl(record.url);
@@ -311,7 +322,7 @@ export function ItemScrapingPanel({ entityId }: ItemScrapingPanelProps) {
           <div className="min-w-0 space-y-1">
             <div className="flex flex-wrap items-center gap-1.5">
               <span className="font-medium text-[var(--sm-text)]">
-                {record.Site?.name ?? "Store"}
+                {record.Site?.name ?? copy.storeFallback}
               </span>
               <Tag className="!m-0 text-xs">{record.source}</Tag>
             </div>
@@ -335,7 +346,7 @@ export function ItemScrapingPanel({ entityId }: ItemScrapingPanelProps) {
       },
     },
     {
-      title: "Enabled",
+      title: copy.enabledCol,
       dataIndex: "enabled",
       key: "enabled",
       width: 130,
@@ -343,25 +354,28 @@ export function ItemScrapingPanel({ entityId }: ItemScrapingPanelProps) {
         canManage ? (
           <Switch
             checked={enabled}
-            checkedChildren="Enabled"
-            unCheckedChildren="Disabled"
+            checkedChildren={copy.enabledLabel}
+            unCheckedChildren={copy.disabledLabel}
             loading={togglingId === record.pkey}
             onChange={(checked) => void handleToggleEnabled(record, checked)}
           />
         ) : (
           <Tag color={enabled ? "green" : "default"}>
-            {enabled ? "Enabled" : "Disabled"}
+            {enabled ? copy.enabledLabel : copy.disabledLabel}
           </Tag>
         ),
     },
     {
-      title: "Status",
+      title: copy.statusCol,
       dataIndex: "last_status",
       key: "last_status",
       width: 120,
       render: (status: string | null, record) => {
+        const statusKey = status ?? "pending";
         const tag = (
-          <Tag color={statusTagColor(status)}>{status ?? "pending"}</Tag>
+          <Tag color={statusTagColor(status)}>
+            {statusLabels[statusKey] ?? statusKey}
+          </Tag>
         );
         return record.last_error_message ? (
           <Tooltip title={record.last_error_message}>{tag}</Tooltip>
@@ -371,29 +385,29 @@ export function ItemScrapingPanel({ entityId }: ItemScrapingPanelProps) {
       },
     },
     {
-      title: "First Started",
+      title: copy.firstStartedCol,
       dataIndex: "first_scraped_at",
       key: "first_scraped_at",
       width: 165,
       render: (value: string | null) => (
         <span className="text-xs text-[var(--sm-text-secondary)]">
-          {formatDateTime(value)}
+          {formatDateTime(value, locale)}
         </span>
       ),
     },
     {
-      title: "Last Run",
+      title: copy.lastRunCol,
       dataIndex: "last_scraped_at",
       key: "last_scraped_at",
       width: 165,
       render: (value: string | null) => (
         <span className="text-xs text-[var(--sm-text-secondary)]">
-          {formatDateTime(value)}
+          {formatDateTime(value, locale)}
         </span>
       ),
     },
     {
-      title: "Last Scraped News",
+      title: copy.lastScrapedNewsCol,
       key: "last_news",
       render: (_, record) =>
         record.News ? (
@@ -421,7 +435,7 @@ export function ItemScrapingPanel({ entityId }: ItemScrapingPanelProps) {
 
   if (canManage) {
     columns.push({
-      title: "Actions",
+      title: copy.actionsCol,
       key: "actions",
       width: 140,
       render: (_, record) => (
@@ -434,12 +448,12 @@ export function ItemScrapingPanel({ entityId }: ItemScrapingPanelProps) {
               setEditEnabled(record.enabled);
             }}
           >
-            Edit
+            {copy.editButton}
           </Button>
           <Popconfirm
-            title="Remove this scraping URL?"
-            okText="Remove"
-            cancelText="Cancel"
+            title={copy.removeConfirmTitle}
+            okText={copy.removeButton}
+            cancelText={copy.cancelButton}
             onConfirm={() => void handleDelete(record.pkey)}
           >
             <Button
@@ -447,7 +461,7 @@ export function ItemScrapingPanel({ entityId }: ItemScrapingPanelProps) {
               danger
               loading={deletingId === record.pkey}
             >
-              Remove
+              {copy.removeButton}
             </Button>
           </Popconfirm>
         </div>
@@ -459,25 +473,28 @@ export function ItemScrapingPanel({ entityId }: ItemScrapingPanelProps) {
     <div className="space-y-4">
       <dl className="grid grid-cols-2 gap-2.5 text-sm sm:grid-cols-4 [&>div]:rounded-[var(--sm-radius-md)] [&>div]:bg-[var(--sm-surface-subtle)] [&>div]:px-3.5 [&>div]:py-2.5 [&_dd]:mt-1 [&_dd]:font-semibold [&_dd]:text-[var(--sm-text)] [&_dt]:text-xs [&_dt]:text-[var(--sm-text-secondary)]">
         <div>
-          <dt>Associated URLs</dt>
+          <dt>{copy.associatedUrlsLabel}</dt>
           <dd>{summary.total}</dd>
         </div>
         <div>
-          <dt>Enabled / Disabled</dt>
+          <dt>{copy.enabledDisabledLabel}</dt>
           <dd>
-            {summary.enabled} enabled · {summary.disabled} disabled
+            {formatMessage(copy.enabledDisabledCount, {
+              enabled: summary.enabled,
+              disabled: summary.disabled,
+            })}
           </dd>
         </div>
         <div>
-          <dt>First Started</dt>
+          <dt>{copy.firstStartedCol}</dt>
           <dd className="text-xs sm:text-sm">
-            {formatDateTime(summary.first_scraped_at)}
+            {formatDateTime(summary.first_scraped_at, locale)}
           </dd>
         </div>
         <div>
-          <dt>Last Run</dt>
+          <dt>{copy.lastRunCol}</dt>
           <dd className="text-xs sm:text-sm">
-            {formatDateTime(summary.last_scraped_at)}
+            {formatDateTime(summary.last_scraped_at, locale)}
           </dd>
         </div>
       </dl>
@@ -486,10 +503,12 @@ export function ItemScrapingPanel({ entityId }: ItemScrapingPanelProps) {
         <div className="space-y-2 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-3.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-xs font-semibold text-[var(--sm-text)]">
-              Add Scraping URL
+              {copy.addSectionTitle}
             </span>
             <span className="text-xs text-[var(--sm-text-secondary)]">
-              Available sites: {availableSitesLabel}
+              {formatMessage(copy.availableSites, {
+                sites: availableSitesLabel,
+              })}
             </span>
           </div>
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
@@ -497,14 +516,14 @@ export function ItemScrapingPanel({ entityId }: ItemScrapingPanelProps) {
               value={newUrl}
               onChange={(event) => setNewUrl(event.target.value)}
               placeholder="https://www.amazon.com/dp/..."
-              aria-label="Scraping URL"
+              aria-label={copy.urlInputAria}
               className="flex-1"
             />
             <div className="flex items-center gap-2">
               <Switch
                 checked={newEnabled}
-                checkedChildren="Enabled"
-                unCheckedChildren="Disabled"
+                checkedChildren={copy.enabledLabel}
+                unCheckedChildren={copy.disabledLabel}
                 onChange={setNewEnabled}
               />
               <Tooltip title={addDisabledTooltip}>
@@ -515,7 +534,7 @@ export function ItemScrapingPanel({ entityId }: ItemScrapingPanelProps) {
                     disabled={!canSubmitNew}
                     onClick={() => void handleAdd()}
                   >
-                    Add URL
+                    {copy.addUrlButton}
                   </Button>
                 </span>
               </Tooltip>
@@ -535,17 +554,17 @@ export function ItemScrapingPanel({ entityId }: ItemScrapingPanelProps) {
         pagination={targets.length > 10 ? { pageSize: 10 } : false}
         scroll={{ x: 760 }}
         locale={{
-          emptyText: "No scraping URLs are associated with this item yet.",
+          emptyText: copy.emptyTable,
         }}
       />
 
       <Modal
         open={Boolean(editingTarget)}
-        title="Edit Scraping URL"
+        title={copy.editModalTitle}
         onCancel={() => setEditingTarget(null)}
         footer={[
           <Button key="cancel" onClick={() => setEditingTarget(null)}>
-            Cancel
+            {copy.cancelButton}
           </Button>,
           <Tooltip key="save" title={editDisabledTooltip}>
             <span>
@@ -555,7 +574,7 @@ export function ItemScrapingPanel({ entityId }: ItemScrapingPanelProps) {
                 disabled={!canSubmitEdit}
                 onClick={() => void handleSaveEdit()}
               >
-                Save
+                {copy.saveButton}
               </Button>
             </span>
           </Tooltip>,
@@ -563,25 +582,23 @@ export function ItemScrapingPanel({ entityId }: ItemScrapingPanelProps) {
       >
         <div className="space-y-3 pt-2">
           <div className="text-xs text-[var(--sm-text-secondary)]">
-            Available sites: {availableSitesLabel}
+            {formatMessage(copy.availableSites, { sites: availableSitesLabel })}
           </div>
           <Input
             value={editUrl}
             onChange={(event) => setEditUrl(event.target.value)}
             placeholder="https://www.amazon.com/dp/..."
-            aria-label="Edit scraping URL"
+            aria-label={copy.editUrlAria}
           />
           <div className="flex items-center gap-2">
             <Switch
               checked={editEnabled}
-              checkedChildren="Enabled"
-              unCheckedChildren="Disabled"
+              checkedChildren={copy.enabledLabel}
+              unCheckedChildren={copy.disabledLabel}
               onChange={setEditEnabled}
             />
             <span className="text-xs text-[var(--sm-text-secondary)]">
-              {editEnabled
-                ? "Enabled for scheduled scraping"
-                : "Paused / disabled"}
+              {editEnabled ? copy.scheduledHint : copy.pausedHint}
             </span>
           </div>
         </div>

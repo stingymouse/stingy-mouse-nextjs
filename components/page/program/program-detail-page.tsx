@@ -15,6 +15,9 @@ import { AppButtonLink } from "@/components/page/shared/app-button-link";
 import { MarkdownContent } from "@/components/page/shared/markdown-content";
 import { PageIntro } from "@/components/page/shared/page-intro";
 import { useAuth } from "@/components/providers/auth-provider";
+import { useLocaleOrDefault } from "@/components/providers/locale-provider";
+import { formatMessage } from "@/i18n/format";
+import { getProgramMessages } from "@/i18n/get-program-messages";
 import { buildLoginHref } from "@/lib/auth-redirect";
 import {
   fetchBackendWithAuth,
@@ -34,25 +37,37 @@ type ProgramDetailPageProps = {
   programId: string;
 };
 
-function describeBenefitImpact(program: ProgramSummary): string {
+type ProgramDetailCopy = ReturnType<typeof getProgramMessages>["detail"];
+
+function describeBenefitImpact(
+  program: ProgramSummary,
+  detailCopy: ProgramDetailCopy,
+): string {
   switch (program.benefit_type) {
     case "tax_exempt":
-      return "When associated with your account, StingyMouse estimates $0 sales tax on matching deals and highlights how much estimated tax you save based on your ZIP code.";
+      return detailCopy.impactTaxExempt;
     case "percent_off":
       return program.benefit_value
-        ? `When associated with your account, StingyMouse automatically previews ${program.benefit_value}% off matching deals and reminds you to use this program at checkout.`
-        : "Applies a percentage discount on matching deals when associated with your account.";
+        ? formatMessage(detailCopy.impactPercentOffValue, {
+            value: program.benefit_value,
+          })
+        : detailCopy.impactPercentOffGeneric;
     case "dollar_off":
       return program.benefit_value
-        ? `When associated with your account, StingyMouse automatically deducts $${program.benefit_value} from matching deal prices and reminds you to use this program at checkout.`
-        : "Applies a flat dollar discount on matching deals when associated with your account.";
+        ? formatMessage(detailCopy.impactDollarOffValue, {
+            value: program.benefit_value,
+          })
+        : detailCopy.impactDollarOffGeneric;
     default:
-      return "Associating this program tags matching deals with a checkout reminder so you never miss your perks.";
+      return detailCopy.impactInfo;
   }
 }
 
 export function ProgramDetailPage({ programId }: ProgramDetailPageProps) {
   const auth = useAuth();
+  const locale = useLocaleOrDefault();
+  const programCopy = getProgramMessages(locale);
+  const detailCopy = programCopy.detail;
   const { message } = App.useApp();
   const pathname = usePathname();
   const [program, setProgram] = React.useState<ProgramSummary | null>(null);
@@ -119,7 +134,7 @@ export function ProgramDetailPage({ programId }: ProgramDetailPageProps) {
     };
   }, [auth.user, programId]);
 
-  const handleToggleAssociation = React.useCallback(async () => {
+  async function handleToggleAssociation() {
     if (!program || !auth.user) {
       return;
     }
@@ -135,23 +150,21 @@ export function ProgramDetailPage({ programId }: ProgramDetailPageProps) {
       );
       setJoined(!joined);
       message.success(
-        joined
-          ? "Removed program from your account."
-          : "Associated program with your account.",
+        joined ? detailCopy.removedSuccess : detailCopy.associatedSuccess,
       );
     } catch (error) {
       console.error(error);
-      message.error("We couldn't update your program association.");
+      message.error(detailCopy.associationError);
     } finally {
       setSaving(false);
     }
-  }, [auth.user, joined, message, program]);
+  }
 
   if (loading) {
     return (
       <section className="space-y-4">
         <div className="sm-card py-12 text-center text-sm text-[var(--sm-text-muted)]">
-          Loading program details…
+          {detailCopy.loading}
         </div>
       </section>
     );
@@ -165,17 +178,26 @@ export function ProgramDetailPage({ programId }: ProgramDetailPageProps) {
           className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--sm-link)] hover:underline"
         >
           <ArrowLeftOutlined aria-hidden="true" className="text-xs" />
-          Back to all programs
+          {detailCopy.backToAll}
         </Link>
         <div className="sm-card py-12">
-          <Empty description="We couldn't find that program." />
+          <Empty description={detailCopy.notFound} />
         </div>
       </section>
     );
   }
 
-  const benefitBadge = formatProgramBenefitBadge(program);
-  const cardNetworkLabel = formatCardNetworkLabel(program.card_network);
+  const benefitBadge = formatProgramBenefitBadge(program, programCopy.benefits);
+  const cardNetworkLabel = formatCardNetworkLabel(
+    program.card_network,
+    programCopy.cardNetworks,
+  );
+  const typeTagLabel =
+    program.type === "credit_card"
+      ? programCopy.types.credit_card
+      : program.type === "membership"
+        ? programCopy.types.membership
+        : programCopy.types.other;
   const safeSignupUrl = toSafeHttpUrl(program.signup_url);
   const offeringHref =
     program.entity_id && program.offering_name
@@ -190,7 +212,7 @@ export function ProgramDetailPage({ programId }: ProgramDetailPageProps) {
           className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--sm-link)] hover:underline"
         >
           <ArrowLeftOutlined aria-hidden="true" className="text-xs" />
-          Back to all programs
+          {detailCopy.backToAll}
         </Link>
         {auth.user ? (
           <Link
@@ -198,13 +220,13 @@ export function ProgramDetailPage({ programId }: ProgramDetailPageProps) {
             className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--sm-text-secondary)] transition hover:text-[var(--sm-link)] hover:underline"
           >
             <SettingOutlined aria-hidden="true" />
-            Manage all programs in User Settings
+            {detailCopy.manageAllInSettings}
           </Link>
         ) : null}
       </div>
 
       <PageIntro
-        eyebrow={formatProgramTypeLabel(program.type)}
+        eyebrow={formatProgramTypeLabel(program.type, programCopy.types)}
         title={program.name}
         subtitle={
           <div className="mt-2 flex flex-wrap items-center gap-2">
@@ -212,7 +234,7 @@ export function ProgramDetailPage({ programId }: ProgramDetailPageProps) {
               color={program.type === "membership" ? "gold" : "blue"}
               className="!m-0"
             >
-              {program.type.replace("_", " ")}
+              {typeTagLabel}
             </Tag>
             {cardNetworkLabel ? (
               <Tag color="cyan" className="!m-0">
@@ -227,12 +249,12 @@ export function ProgramDetailPage({ programId }: ProgramDetailPageProps) {
             {joined ? (
               <span className="inline-flex items-center gap-1 rounded-[var(--sm-radius-pill)] bg-emerald-500/12 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
                 <CheckCircleFilled aria-hidden="true" />
-                Associated with your account
+                {detailCopy.associatedWithAccount}
               </span>
             ) : null}
             {offeringHref && program.offering_name ? (
               <span className="text-sm text-[var(--sm-text-secondary)]">
-                Offered by{" "}
+                {detailCopy.offeredBy}{" "}
                 <Link
                   href={offeringHref}
                   className="font-semibold text-[var(--sm-link)] hover:underline"
@@ -255,8 +277,10 @@ export function ProgramDetailPage({ programId }: ProgramDetailPageProps) {
               >
                 <span>
                   {program.offering_name
-                    ? `Sign up at ${program.offering_name}`
-                    : "Sign up for program"}
+                    ? formatMessage(detailCopy.signUpAt, {
+                        offering: program.offering_name,
+                      })
+                    : detailCopy.signUpForProgram}
                 </span>
                 <ExportOutlined aria-hidden="true" className="text-xs" />
               </a>
@@ -268,11 +292,11 @@ export function ProgramDetailPage({ programId }: ProgramDetailPageProps) {
                 loading={saving}
                 onClick={() => void handleToggleAssociation()}
               >
-                {joined ? "Disassociate program" : "Associate with my account"}
+                {joined ? detailCopy.disassociate : detailCopy.associate}
               </Button>
             ) : (
               <AppButtonLink href={buildLoginHref(pathname)}>
-                Sign in to associate
+                {detailCopy.signInToAssociate}
               </AppButtonLink>
             )}
           </div>
@@ -284,27 +308,26 @@ export function ProgramDetailPage({ programId }: ProgramDetailPageProps) {
         <div className="sm-card space-y-5 p-6">
           <div>
             <p className="m-0 text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--sm-text-muted)]">
-              What this program is
+              {detailCopy.whatItIsEyebrow}
             </p>
             <p className="m-0 mt-2 text-sm leading-6 text-[var(--sm-text-secondary)]">
-              {program.description ??
-                "Use this store or brand program to unlock extra perks on qualifying purchases."}
+              {program.description ?? detailCopy.defaultDescription}
             </p>
           </div>
 
           <div className="rounded-[var(--sm-radius-md)] border border-[var(--sm-border-subtle)] bg-[var(--sm-surface-subtle)] p-4">
             <p className="m-0 text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--sm-text-muted)]">
-              How StingyMouse calculates your savings
+              {detailCopy.howCalculatedEyebrow}
             </p>
             <p className="m-0 mt-1.5 text-sm leading-6 text-[var(--sm-text-secondary)]">
-              {describeBenefitImpact(program)}
+              {describeBenefitImpact(program, detailCopy)}
             </p>
           </div>
         </div>
 
         <div className="sm-card space-y-4 p-6">
           <p className="m-0 text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--sm-text-muted)]">
-            How to sign up & use it
+            {detailCopy.howToSignUpEyebrow}
           </p>
 
           {program.signup_steps ? (
@@ -315,7 +338,7 @@ export function ProgramDetailPage({ programId }: ProgramDetailPageProps) {
           ) : (
             <ol className="m-0 list-decimal space-y-2 pl-5 text-sm leading-6 text-[var(--sm-text-secondary)]">
               <li>
-                Visit{" "}
+                {detailCopy.step1VisitPrefix}{" "}
                 {safeSignupUrl ? (
                   <a
                     href={safeSignupUrl}
@@ -323,31 +346,37 @@ export function ProgramDetailPage({ programId }: ProgramDetailPageProps) {
                     rel="noreferrer"
                     className="font-semibold text-[var(--sm-link)] hover:underline"
                   >
-                    the official {program.name} sign-up page
+                    {formatMessage(detailCopy.step1OfficialPage, {
+                      name: program.name,
+                    })}
                   </a>
                 ) : (
                   <span>
-                    {program.offering_name ?? "the retailer"}&apos;s official
-                    website
+                    {formatMessage(detailCopy.step1OfficialWebsite, {
+                      offering:
+                        program.offering_name ??
+                        detailCopy.step1RetailerFallback,
+                    })}
                   </span>
                 )}{" "}
-                and enroll in {program.name}.
+                {formatMessage(detailCopy.step1EnrollSuffix, {
+                  name: program.name,
+                })}
               </li>
               <li>
-                Click <strong>Associate with my account</strong> on this page or
-                select <strong>{program.name}</strong> in{" "}
+                {detailCopy.step2Prefix}{" "}
+                <strong>{detailCopy.associate}</strong>{" "}
+                {detailCopy.step2Middle} <strong>{program.name}</strong>{" "}
+                {detailCopy.step2In}{" "}
                 <Link
                   href="/user-panel#programs"
                   className="font-semibold text-[var(--sm-link)] hover:underline"
                 >
-                  User Settings
+                  {detailCopy.step2UserSettings}
                 </Link>
                 .
               </li>
-              <li>
-                StingyMouse will automatically show your adjusted price and
-                checkout reminder on every matching deal.
-              </li>
+              <li>{detailCopy.step3}</li>
             </ol>
           )}
 
@@ -359,7 +388,7 @@ export function ProgramDetailPage({ programId }: ProgramDetailPageProps) {
                 rel="noreferrer"
                 className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--sm-link)] hover:underline"
               >
-                <span>Open official sign-up page</span>
+                <span>{detailCopy.openOfficialPage}</span>
                 <ExportOutlined aria-hidden="true" className="text-xs" />
               </a>
             </div>

@@ -9,6 +9,9 @@ import {
   formatRelativeDate,
   readNumber,
 } from "@/components/page/shared/entity-detail-format";
+import { useLocaleOrDefault } from "@/components/providers/locale-provider";
+import { formatMessage } from "@/i18n/format";
+import { getEntityDetailMessages } from "@/i18n/get-entity-detail-messages";
 import {
   resolveEntityId,
   resolveEntityTitle,
@@ -89,6 +92,9 @@ export function EntityNewsTable({
   regionLabel,
   showSeller = false,
 }: EntityNewsTableProps) {
+  const locale = useLocaleOrDefault();
+  const tableCopy = getEntityDetailMessages(locale).newsTable;
+
   return (
     <div
       role="region"
@@ -96,37 +102,37 @@ export function EntityNewsTable({
       className="min-w-0 overflow-x-auto rounded-[var(--sm-radius-lg)] border border-[var(--sm-border)] bg-[var(--sm-surface)]"
     >
       <table
-        aria-label="Related News"
+        aria-label={tableCopy.tableAria}
         className="w-full min-w-96 border-collapse text-left text-sm"
       >
         <thead className="border-b border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] text-xs text-[var(--sm-text-secondary)]">
           <tr>
             <th scope="col" className="px-2.5 py-2.5 font-semibold sm:px-4">
-              Title
+              {tableCopy.titleCol}
             </th>
             <th
               scope="col"
               className={`${showSeller ? "w-[27%]" : "w-[26%]"} px-2 py-2.5 font-semibold sm:px-4`}
             >
-              Item
+              {tableCopy.itemCol}
             </th>
             {showSeller ? (
               <th scope="col" className="w-[18%] px-2 py-2.5 font-semibold sm:px-4">
-                Seller
+                {tableCopy.sellerCol}
               </th>
             ) : null}
             <th
               scope="col"
               className="w-px px-2.5 py-2.5 text-right font-semibold sm:px-4"
             >
-              Price
+              {tableCopy.priceCol}
             </th>
           </tr>
         </thead>
         <tbody className="divide-y divide-[var(--sm-border-subtle)]">
           {items.map((news, index) => {
             const newsId = resolveEntityId(news, "");
-            const title = resolveEntityTitle(news, "News");
+            const title = resolveEntityTitle(news, tableCopy.newsFallback);
             const price = readEntityNumericField(news, "price");
             const formalPrice = readEntityNumericField(news, "formal_price");
             const savingsPercent = computeSavingsPercent(price, formalPrice);
@@ -162,7 +168,13 @@ export function EntityNewsTable({
                             -{savingsPercent}%
                           </span>
                         ) : null}
-                        {postedLabel ? <span>Posted {postedLabel}</span> : null}
+                        {postedLabel ? (
+                          <span>
+                            {formatMessage(tableCopy.postedPrefix, {
+                              date: postedLabel,
+                            })}
+                          </span>
+                        ) : null}
                       </div>
                     ) : null}
                   </div>

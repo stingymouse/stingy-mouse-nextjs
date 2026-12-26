@@ -19,6 +19,9 @@ import {
   taxonomyNodeKey,
   type TaxonomyTreeNode,
 } from "@/components/page/taxonomy/taxonomy-tree.helpers";
+import { useLocaleOrDefault } from "@/components/providers/locale-provider";
+import { formatMessage } from "@/i18n/format";
+import { getEntityDetailMessages } from "@/i18n/get-entity-detail-messages";
 import {
   resolveEntityId,
   resolveEntityImage,
@@ -83,14 +86,20 @@ function toTreeData(nodes: TaxonomyTreeNode[], searchTerm: string): CategoryTree
   });
 }
 
+type SiteCategoriesCopy = ReturnType<
+  typeof getEntityDetailMessages
+>["siteDetail"]["categories"];
+
 function DealSpotlightGrid({
   deals,
   emptyMessage,
   variant,
+  copy,
 }: {
   deals: EntityRecord[];
   emptyMessage: string;
   variant: "popular" | "recent";
+  copy: SiteCategoriesCopy;
 }) {
   if (!deals.length) {
     return (
@@ -104,7 +113,10 @@ function DealSpotlightGrid({
     <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
       {deals.slice(0, 6).map((deal, index) => {
         const id = resolveEntityId(deal, "");
-        const title = resolveEntityTitle(deal, `Deal ${index + 1}`);
+        const title = resolveEntityTitle(
+          deal,
+          formatMessage(copy.dealFallback, { index: index + 1 }),
+        );
         const image = resolveEntityImage(deal);
         const price = readNumber(
           typeof deal.price === "string" ? deal.price.trim() || null : deal.price,
@@ -157,10 +169,12 @@ function DealSpotlightGrid({
                   </span>
                 ) : variant === "popular" && views !== null ? (
                   <span className="sm-numeral font-semibold text-[var(--sm-text-secondary)]">
-                    {views.toLocaleString()} views
+                    {formatMessage(copy.viewsCount, {
+                      count: views.toLocaleString(),
+                    })}
                   </span>
                 ) : (
-                  <span className="text-[var(--sm-text-muted)]">View deal</span>
+                  <span className="text-[var(--sm-text-muted)]">{copy.viewDeal}</span>
                 )}
 
                 {rating !== null ? (
@@ -197,6 +211,8 @@ export function SiteCategorySection({
   overviewStatus,
 }: SiteCategorySectionProps) {
   const router = useRouter();
+  const locale = useLocaleOrDefault();
+  const copy = getEntityDetailMessages(locale).siteDetail.categories;
   const [query, setQuery] = useState("");
   const [itemFilter, setItemFilter] = useState("");
   const [expandMode, setExpandMode] = useState<"default" | "all" | "none">("default");
@@ -231,10 +247,10 @@ export function SiteCategorySection({
 
   return (
     <div className="grid gap-6 md:grid-cols-[16rem_minmax(0,1fr)]">
-      <section aria-label="Categories" className="min-w-0 space-y-3">
+      <section aria-label={copy.heading} className="min-w-0 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <h2 className="text-lg font-semibold text-[var(--sm-text)]">Categories</h2>
+            <h2 className="text-lg font-semibold text-[var(--sm-text)]">{copy.heading}</h2>
             {categories.length > 0 ? (
               <span className="sm-numeral inline-flex min-w-6 justify-center rounded-[var(--sm-radius-pill)] bg-[var(--sm-surface-tint)] px-2 py-0.5 text-xs font-bold text-[var(--sm-link)]">
                 {categories.length}
@@ -250,7 +266,7 @@ export function SiteCategorySection({
               }
               className="cursor-pointer text-xs font-semibold text-[var(--sm-link)] hover:underline"
             >
-              {expandMode === "all" ? "Collapse all" : "Expand all"}
+              {expandMode === "all" ? copy.collapseAll : copy.expandAll}
             </button>
           ) : null}
         </div>
@@ -258,8 +274,8 @@ export function SiteCategorySection({
         {tree.length ? (
           <div className="space-y-3">
             <Input
-              aria-label="Search categories"
-              placeholder="Search categories"
+              aria-label={copy.searchPlaceholder}
+              placeholder={copy.searchPlaceholder}
               prefix={<SearchOutlined aria-hidden="true" />}
               allowClear
               value={query}
@@ -271,14 +287,14 @@ export function SiteCategorySection({
                 prefetch={false}
                 className="inline-flex items-center text-xs font-semibold text-[var(--sm-link)] hover:underline"
               >
-                ← All store spotlight &amp; categories
+                {copy.allSpotlightLink}
               </Link>
             ) : null}
             {treeData.length ? (
               <div className="md:max-h-[34rem] md:overflow-y-auto md:pr-1">
                 <Tree<CategoryTreeDataNode>
                   key={treeKey}
-                  aria-label="Categories"
+                  aria-label={copy.heading}
                   blockNode
                   showLine
                   defaultExpandAll={expandMode === "all" || Boolean(searchTerm)}
@@ -297,13 +313,13 @@ export function SiteCategorySection({
               </div>
             ) : (
               <p role="status" className="text-sm text-[var(--sm-text-muted)]">
-                No categories match your search.
+                {copy.noMatch}
               </p>
             )}
           </div>
         ) : (
           <p className="text-sm text-[var(--sm-text-muted)]">
-            No categories are available for this site yet.
+            {copy.empty}
           </p>
         )}
       </section>
@@ -314,10 +330,15 @@ export function SiteCategorySection({
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--sm-link)]">
-                  Selected Category
+                  {copy.selectedEyebrow}
                 </p>
                 <h3 className="mt-0.5 text-lg font-semibold text-[var(--sm-text)]">
-                  Items in {resolveEntityTitle(selectedCategory, "Category")}
+                  {formatMessage(copy.itemsInCategory, {
+                    name: resolveEntityTitle(
+                      selectedCategory,
+                      copy.categoryFallback,
+                    ),
+                  })}
                   <span className="sm-numeral ml-2 text-sm font-normal text-[var(--sm-text-muted)]">
                     ({selectedItems.length})
                   </span>
@@ -326,8 +347,8 @@ export function SiteCategorySection({
 
               {selectedItems.length > 3 ? (
                 <Input
-                  aria-label="Filter items in category"
-                  placeholder="Filter items..."
+                  aria-label={copy.filterItemsAria}
+                  placeholder={copy.filterItemsPlaceholder}
                   prefix={<SearchOutlined aria-hidden="true" />}
                   allowClear
                   value={itemFilter}
@@ -341,7 +362,10 @@ export function SiteCategorySection({
               <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                 {filteredItems.map((item, index) => {
                   const id = resolveEntityId(item);
-                  const title = resolveEntityTitle(item, `Item ${index + 1}`);
+                  const title = resolveEntityTitle(
+                    item,
+                    formatMessage(copy.itemFallback, { index: index + 1 }),
+                  );
                   const image = resolveEntityImage(item);
 
                   return (
@@ -368,18 +392,18 @@ export function SiteCategorySection({
               </ul>
             ) : selectedItems.length > 0 ? (
               <p role="status" className="text-sm text-[var(--sm-text-muted)]">
-                No items in this category match &ldquo;{itemFilter.trim()}&rdquo;.
+                {formatMessage(copy.noItemMatch, { query: itemFilter.trim() })}
               </p>
             ) : (
               <p className="text-sm text-[var(--sm-text-muted)]">
-                No published items are linked to this category yet.
+                {copy.noCategoryItems}
               </p>
             )}
           </section>
         ) : overviewStatus === "loading" ? (
           <div
             aria-busy="true"
-            aria-label="Store spotlight"
+            aria-label={copy.spotlightAria}
             role="status"
             className="space-y-4 motion-safe:animate-pulse"
           >
@@ -388,7 +412,7 @@ export function SiteCategorySection({
           </div>
         ) : overviewStatus === "error" ? (
           <p className="text-sm text-[var(--sm-text-muted)]">
-            Store highlights could not be loaded.
+            {copy.highlightsError}
           </p>
         ) : (
           <>
@@ -396,10 +420,10 @@ export function SiteCategorySection({
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--sm-link)]">
-                    Trending at this Store
+                    {copy.trendingEyebrow}
                   </p>
                   <h3 className="mt-0.5 text-lg font-semibold text-[var(--sm-text)]">
-                    Popular Deals
+                    {copy.popularDeals}
                   </h3>
                 </div>
                 <Link
@@ -407,13 +431,14 @@ export function SiteCategorySection({
                   prefetch={false}
                   className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--sm-link)] hover:underline"
                 >
-                  Most viewed <ArrowRightOutlined aria-hidden="true" />
+                  {copy.mostViewed} <ArrowRightOutlined aria-hidden="true" />
                 </Link>
               </div>
               <DealSpotlightGrid
                 deals={popularNews}
                 variant="popular"
-                emptyMessage="No popular deals have been tracked for this store yet. Select a category on the left to browse linked products."
+                emptyMessage={copy.noPopularDeals}
+                copy={copy}
               />
             </section>
 
@@ -421,10 +446,10 @@ export function SiteCategorySection({
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--sm-link)]">
-                    Freshly Posted
+                    {copy.freshlyPostedEyebrow}
                   </p>
                   <h3 className="mt-0.5 text-lg font-semibold text-[var(--sm-text)]">
-                    Recent Store Deals
+                    {copy.recentDeals}
                   </h3>
                 </div>
                 <Link
@@ -432,13 +457,14 @@ export function SiteCategorySection({
                   prefetch={false}
                   className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--sm-link)] hover:underline"
                 >
-                  Browse all deals <ArrowRightOutlined aria-hidden="true" />
+                  {copy.browseAllDeals} <ArrowRightOutlined aria-hidden="true" />
                 </Link>
               </div>
               <DealSpotlightGrid
                 deals={recentNews}
                 variant="recent"
-                emptyMessage="No recent store deals are published yet."
+                emptyMessage={copy.noRecentDeals}
+                copy={copy}
               />
             </section>
           </>

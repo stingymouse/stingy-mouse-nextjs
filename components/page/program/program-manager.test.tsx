@@ -186,7 +186,7 @@ describe("ProgramManager", () => {
     fireEvent.mouseDown(screen.getByRole("combobox", { name: "Offering" }));
     fireEvent.click(await screen.findByText("Costco"));
     fireEvent.mouseDown(screen.getByRole("combobox", { name: "Benefit type" }));
-    fireEvent.click(await screen.findByText("dollar_off"));
+    fireEvent.click(await screen.findByText("Dollar off"));
     fireEvent.change(await screen.findByLabelText("Benefit value"), {
       target: { value: "0" },
     });

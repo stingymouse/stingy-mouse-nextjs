@@ -7,6 +7,9 @@ import {
   type ModernChartOption,
 } from "@/components/charts/modern-chart-surface";
 import { SectionCard } from "@/components/page/shared/section-card";
+import { useLocaleOrDefault } from "@/components/providers/locale-provider";
+import { formatMessage } from "@/i18n/format";
+import { getEntityDetailMessages } from "@/i18n/get-entity-detail-messages";
 import type { EntityRecord } from "@/lib/stingy-mouse-api";
 
 export type TrendTimelinePoint = {
@@ -164,6 +167,7 @@ export function summarizeTrendPoints(points: TrendTimelinePoint[]) {
 function buildInteractiveTrendOption(
   points: TrendTimelinePoint[],
   style: TrendChartStyle,
+  labels: { interestAxis: string; searchInterestSeries: string },
 ): ModernChartOption | null {
   if (!points.length) {
     return null;
@@ -174,7 +178,7 @@ function buildInteractiveTrendOption(
       chart: "bar",
       indexBy: "label",
       keys: ["value"],
-      yTitle: "Interest",
+      yTitle: labels.interestAxis,
       data: points.map((point) => ({
         label: point.label,
         value: point.value,
@@ -189,10 +193,10 @@ function buildInteractiveTrendOption(
     xTickCount: 5,
     yMin: 0,
     yMax: 100,
-    yTitle: "Interest",
+    yTitle: labels.interestAxis,
     data: [
       {
-        id: "Search Interest",
+        id: labels.searchInterestSeries,
         color: "#00989b",
         data: points.map((point) => ({
           x: new Date(point.timestamp),
@@ -218,6 +222,8 @@ export function EntityGoogleTrendCard({
   emptyMessage,
   height = 260,
 }: EntityGoogleTrendCardProps) {
+  const locale = useLocaleOrDefault();
+  const trendsCopy = getEntityDetailMessages(locale).trends;
   const [range, setRange] = useState<TrendRangeKey>("2y");
   const [chartStyle, setChartStyle] = useState<TrendChartStyle>("line");
 
@@ -230,27 +236,40 @@ export function EntityGoogleTrendCard({
   const summary = useMemo(() => summarizeTrendPoints(visiblePoints), [visiblePoints]);
   const activeOption = useMemo(() => {
     if (visiblePoints.length > 0) {
-      return buildInteractiveTrendOption(visiblePoints, chartStyle);
+      return buildInteractiveTrendOption(visiblePoints, chartStyle, {
+        interestAxis: trendsCopy.interestAxis,
+        searchInterestSeries: trendsCopy.searchInterestSeries,
+      });
     }
     return option;
-  }, [visiblePoints, chartStyle, option]);
+  }, [
+    visiblePoints,
+    chartStyle,
+    option,
+    trendsCopy.interestAxis,
+    trendsCopy.searchInterestSeries,
+  ]);
 
   const momentumBadge =
     summary?.momentumPercent !== null && summary?.momentumPercent !== undefined
       ? summary.momentumPercent >= 8
         ? {
-            label: `+${summary.momentumPercent}% rising`,
+            label: formatMessage(trendsCopy.rising, {
+              percent: summary.momentumPercent,
+            }),
             className:
               "bg-[var(--sm-surface-tint)] text-[var(--sm-accent-emerald)] border-[var(--sm-border-strong)]",
           }
         : summary.momentumPercent <= -8
           ? {
-              label: `${summary.momentumPercent}% cooling`,
+              label: formatMessage(trendsCopy.cooling, {
+                percent: summary.momentumPercent,
+              }),
               className:
                 "bg-[var(--sm-surface)] text-[var(--sm-accent-coral)] border-[var(--sm-accent-coral)]/30",
             }
           : {
-              label: "Steady",
+              label: trendsCopy.steady,
               className:
                 "bg-[var(--sm-surface)] text-[var(--sm-text-secondary)] border-[var(--sm-border)]",
             }
@@ -262,7 +281,7 @@ export function EntityGoogleTrendCard({
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[var(--sm-link)]">
-              Google Trends
+              {trendsCopy.eyebrow}
             </p>
             {momentumBadge ? (
               <span
@@ -273,7 +292,7 @@ export function EntityGoogleTrendCard({
             ) : null}
           </div>
           <h3 className="mt-1 text-base font-semibold text-[var(--sm-text)]">
-            Google Search Interest
+            {trendsCopy.title}
           </h3>
         </div>
 
@@ -281,7 +300,7 @@ export function EntityGoogleTrendCard({
           <div className="flex flex-wrap items-center gap-1.5">
             <div
               role="group"
-              aria-label="Trend timeframe"
+              aria-label={trendsCopy.timeframeAria}
               className="inline-flex rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-0.5"
             >
               {RANGE_OPTIONS.map((item) => {
@@ -307,7 +326,7 @@ export function EntityGoogleTrendCard({
 
             <div
               role="group"
-              aria-label="Trend chart style"
+              aria-label={trendsCopy.chartStyleAria}
               className="inline-flex rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-0.5"
             >
               {(["line", "bar"] as const).map((styleKey) => {
@@ -319,13 +338,13 @@ export function EntityGoogleTrendCard({
                     aria-pressed={active}
                     onClick={() => setChartStyle(styleKey)}
                     className={[
-                      "cursor-pointer rounded-[var(--sm-radius-sm)] px-2 py-1 text-xs font-semibold capitalize transition",
+                      "cursor-pointer rounded-[var(--sm-radius-sm)] px-2 py-1 text-xs font-semibold transition",
                       active
                         ? "bg-[var(--sm-surface)] text-[var(--sm-link)] shadow-xs"
                         : "text-[var(--sm-text-muted)] hover:text-[var(--sm-text)]",
                     ].join(" ")}
                   >
-                    {styleKey === "line" ? "Area" : "Bars"}
+                    {styleKey === "line" ? trendsCopy.area : trendsCopy.bars}
                   </button>
                 );
               })}
@@ -338,7 +357,7 @@ export function EntityGoogleTrendCard({
         <dl className="mt-3 grid grid-cols-3 gap-2">
           <div className="rounded-[var(--sm-radius-md)] border border-[var(--sm-border-subtle)] bg-[var(--sm-surface-subtle)] px-3 py-2">
             <dt className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--sm-text-muted)]">
-              Latest
+              {trendsCopy.latest}
             </dt>
             <dd className="sm-numeral mt-0.5 text-base font-bold text-[var(--sm-text)]">
               {summary.latest.value}
@@ -347,7 +366,7 @@ export function EntityGoogleTrendCard({
           </div>
           <div className="rounded-[var(--sm-radius-md)] border border-[var(--sm-border-subtle)] bg-[var(--sm-surface-subtle)] px-3 py-2">
             <dt className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--sm-text-muted)]">
-              Peak
+              {trendsCopy.peak}
             </dt>
             <dd className="sm-numeral mt-0.5 truncate text-base font-bold text-[var(--sm-text)]" title={summary.peak.label}>
               {summary.peak.value}
@@ -358,7 +377,7 @@ export function EntityGoogleTrendCard({
           </div>
           <div className="rounded-[var(--sm-radius-md)] border border-[var(--sm-border-subtle)] bg-[var(--sm-surface-subtle)] px-3 py-2">
             <dt className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--sm-text-muted)]">
-              Average
+              {trendsCopy.average}
             </dt>
             <dd className="sm-numeral mt-0.5 text-base font-bold text-[var(--sm-text)]">
               {summary.average}
@@ -368,7 +387,14 @@ export function EntityGoogleTrendCard({
         </dl>
       ) : null}
 
-      <div className="mt-4 flex-1" aria-label={entityTitle ? `${entityTitle} search interest chart` : undefined}>
+      <div
+        className="mt-4 flex-1"
+        aria-label={
+          entityTitle
+            ? formatMessage(trendsCopy.chartAria, { title: entityTitle })
+            : undefined
+        }
+      >
         <ModernChartSurface option={activeOption} height={height} emptyMessage={emptyMessage} />
       </div>
     </SectionCard>

@@ -5,6 +5,7 @@ import React from "react";
 import type { BrandDetailView } from "@/components/page/brand/brand-detail-helpers";
 import { BrandDetailPage } from "@/components/page/brand/brand-detail-page";
 import { useAuth } from "@/components/providers/auth-provider";
+import { useLocaleOrDefault } from "@/components/providers/locale-provider";
 import { fetchBackendWithAuth, unwrapBackendData } from "@/lib/auth-backend-client";
 import {
   BrandItemsListBundle,
@@ -55,6 +56,7 @@ export function BrandDetailRouteClient({
   initialTrendData,
 }: BrandDetailRouteClientProps) {
   const auth = useAuth();
+  const locale = useLocaleOrDefault();
   const [fetchedEntity, setFetchedEntity] = React.useState<{
     id: string;
     data: EntityRecord | null;
@@ -113,6 +115,7 @@ export function BrandDetailRouteClient({
       trendData={initialTrendData}
       keywordNews={initialKeywordNews}
       currentView={currentView}
+      locale={locale}
     />
   );
 }

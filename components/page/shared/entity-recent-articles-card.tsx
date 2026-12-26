@@ -6,6 +6,9 @@ import Link from "next/link";
 
 import { formatRelativeDate } from "@/components/page/shared/entity-detail-format";
 import { SectionCard } from "@/components/page/shared/section-card";
+import { useLocaleOrDefault } from "@/components/providers/locale-provider";
+import { formatMessage } from "@/i18n/format";
+import { getEntityDetailMessages } from "@/i18n/get-entity-detail-messages";
 import { EntityRecord, formatDateLabel, resolveEntityId } from "@/lib/stingy-mouse-api";
 
 type EntityRecentArticlesCardProps = {
@@ -59,10 +62,14 @@ function readArticleDate(article: EntityRecord) {
 export function EntityRecentArticlesCard({
   articles,
   emptyMessage,
-  eyebrow = "External Coverage",
-  title = "Recent News",
+  eyebrow,
+  title,
   initialVisibleCount = 5,
 }: EntityRecentArticlesCardProps) {
+  const locale = useLocaleOrDefault();
+  const articlesCopy = getEntityDetailMessages(locale).recentArticles;
+  const resolvedEyebrow = eyebrow ?? articlesCopy.eyebrow;
+  const resolvedTitle = title ?? articlesCopy.title;
   const [expanded, setExpanded] = useState(false);
   const canToggle = articles.length > initialVisibleCount;
   const visibleArticles = expanded ? articles : articles.slice(0, initialVisibleCount);
@@ -72,13 +79,18 @@ export function EntityRecentArticlesCard({
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[var(--sm-link)]">
-            {eyebrow}
+            {resolvedEyebrow}
           </p>
-          <h3 className="mt-1 text-base font-semibold text-[var(--sm-text)]">{title}</h3>
+          <h3 className="mt-1 text-base font-semibold text-[var(--sm-text)]">{resolvedTitle}</h3>
         </div>
         {articles.length > 0 ? (
           <span className="sm-numeral inline-flex items-center rounded-[var(--sm-radius-pill)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-2.5 py-0.5 text-xs font-semibold text-[var(--sm-text-secondary)]">
-            {articles.length} {articles.length === 1 ? "article" : "articles"}
+            {formatMessage(
+              articles.length === 1
+                ? articlesCopy.articleSingular
+                : articlesCopy.articlePlural,
+              { count: articles.length },
+            )}
           </span>
         ) : null}
       </div>
@@ -90,7 +102,9 @@ export function EntityRecentArticlesCard({
               const articleTitle =
                 "title" in article && typeof article.title === "string"
                   ? article.title
-                  : `Article ${index + 1}`;
+                  : formatMessage(articlesCopy.articleFallback, {
+                      index: index + 1,
+                    });
               const articleUrl =
                 "url" in article && typeof article.url === "string" ? article.url : null;
               const isExternal = Boolean(articleUrl && /^https?:\/\//i.test(articleUrl));
@@ -170,8 +184,8 @@ export function EntityRecentArticlesCard({
             className="cursor-pointer text-xs font-semibold text-[var(--sm-link)] hover:underline"
           >
             {expanded
-              ? "Show fewer articles"
-              : `Show all ${articles.length} articles`}
+              ? articlesCopy.showFewer
+              : formatMessage(articlesCopy.showAll, { count: articles.length })}
           </button>
         </div>
       ) : null}

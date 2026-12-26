@@ -8,6 +8,9 @@ import Link from "next/link";
 import { BrandItemCardGrid } from "@/components/page/brand/brand-item-card-grid";
 import { EmptyStateCard } from "@/components/page/shared/empty-state-card";
 import { readAverageRating } from "@/components/page/shared/entity-detail-format";
+import { useLocaleOrDefault } from "@/components/providers/locale-provider";
+import { formatMessage } from "@/i18n/format";
+import { getEntityDetailMessages } from "@/i18n/get-entity-detail-messages";
 import {
   entityListConfig,
   resolveEntityId,
@@ -22,16 +25,18 @@ type BrandCatalogPanelProps = {
   initialCatalog: BrandItemsListBundle | null;
 };
 
-const SORT_OPTIONS = [
-  { value: "year", label: "Release Year" },
-  { value: "created_at", label: "Newest Added" },
-  { value: "name", label: "Name" },
-];
-
 export function BrandCatalogPanel({
   entityId,
   initialCatalog,
 }: BrandCatalogPanelProps) {
+  const locale = useLocaleOrDefault();
+  const brandCopy = getEntityDetailMessages(locale).brandDetail;
+  const catalogCopy = brandCopy.catalog;
+  const sortOptions = [
+    { value: "year", label: catalogCopy.sortYear },
+    { value: "created_at", label: catalogCopy.sortNewest },
+    { value: "name", label: catalogCopy.sortName },
+  ];
   const [page, setPage] = useState(1);
   const [sort, setSort] = useState(initialCatalog?.sort ?? "year");
   const [viewMode, setViewMode] = useState<"grid" | "table">("grid");
@@ -112,18 +117,25 @@ export function BrandCatalogPanel({
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
-          <h2 className="text-lg font-semibold text-[var(--sm-text)]">Full Catalog</h2>
+          <h2 className="text-lg font-semibold text-[var(--sm-text)]">
+            {catalogCopy.heading}
+          </h2>
           {totalCount !== null ? (
             <span className="sm-numeral inline-flex items-center rounded-[var(--sm-radius-pill)] bg-[var(--sm-surface-tint)] px-2.5 py-0.5 text-xs font-bold text-[var(--sm-link)]">
-              {totalCount.toLocaleString()} {totalCount === 1 ? "item" : "items"}
+              {formatMessage(
+                totalCount === 1
+                  ? brandCopy.itemSingular
+                  : brandCopy.itemPlural,
+                { count: totalCount.toLocaleString() },
+              )}
             </span>
           ) : null}
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           <Input
-            aria-label="Filter catalog items"
-            placeholder="Filter this page..."
+            aria-label={catalogCopy.filterAria}
+            placeholder={catalogCopy.filterPlaceholder}
             prefix={<SearchOutlined aria-hidden="true" />}
             allowClear
             value={filterQuery}
@@ -132,24 +144,24 @@ export function BrandCatalogPanel({
           />
 
           <Select
-            aria-label="Sort catalog"
+            aria-label={catalogCopy.sortAria}
             value={sort}
             onChange={(nextSort) => {
               setPage(1);
               setSort(nextSort);
             }}
-            options={SORT_OPTIONS}
+            options={sortOptions}
             className="min-w-36"
           />
 
           <div
             role="group"
-            aria-label="Catalog view layout"
+            aria-label={catalogCopy.viewLayoutAria}
             className="inline-flex rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-0.5"
           >
             <button
               type="button"
-              aria-label="Grid view"
+              aria-label={catalogCopy.gridViewAria}
               aria-pressed={viewMode === "grid"}
               onClick={() => setViewMode("grid")}
               className={[
@@ -163,7 +175,7 @@ export function BrandCatalogPanel({
             </button>
             <button
               type="button"
-              aria-label="Table view"
+              aria-label={catalogCopy.tableViewAria}
               aria-pressed={viewMode === "table"}
               onClick={() => setViewMode("table")}
               className={[
@@ -180,11 +192,11 @@ export function BrandCatalogPanel({
       </div>
 
       {state.status === "error" && state.key === requestKey ? (
-        <EmptyStateCard>Brand catalog could not be loaded.</EmptyStateCard>
+        <EmptyStateCard>{catalogCopy.loadError}</EmptyStateCard>
       ) : isLoading ? (
         <div
           aria-busy="true"
-          aria-label="Catalog"
+          aria-label={catalogCopy.loadingAria}
           role="status"
           className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 motion-safe:animate-pulse"
         >
@@ -199,34 +211,45 @@ export function BrandCatalogPanel({
       ) : filteredItems.length === 0 ? (
         <EmptyStateCard>
           {items.length > 0
-            ? `No catalog items on this page match "${filterQuery.trim()}".`
-            : "No published catalog items are available for this brand yet."}
+            ? formatMessage(catalogCopy.noMatch, { query: filterQuery.trim() })
+            : catalogCopy.empty}
         </EmptyStateCard>
       ) : viewMode === "grid" ? (
         <BrandItemCardGrid
           items={filteredItems}
-          emptyMessage="No published catalog items are available for this brand yet."
+          emptyMessage={catalogCopy.empty}
           compact
         />
       ) : (
         <div
           role="region"
-          aria-label="Brand catalog table"
+          aria-label={catalogCopy.tableAria}
           className="overflow-x-auto rounded-[var(--sm-radius-lg)] border border-[var(--sm-border)] bg-[var(--sm-surface)]"
         >
           <table className="w-full min-w-96 border-collapse text-left text-sm">
             <thead className="border-b border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] text-xs text-[var(--sm-text-secondary)]">
               <tr>
-                <th scope="col" className="px-3 py-2.5 font-semibold sm:px-4">Product</th>
-                <th scope="col" className="px-3 py-2.5 font-semibold sm:px-4">Family</th>
-                <th scope="col" className="px-3 py-2.5 text-right font-semibold sm:px-4">Year</th>
-                <th scope="col" className="px-3 py-2.5 text-right font-semibold sm:px-4">Rating</th>
+                <th scope="col" className="px-3 py-2.5 font-semibold sm:px-4">
+                  {catalogCopy.productCol}
+                </th>
+                <th scope="col" className="px-3 py-2.5 font-semibold sm:px-4">
+                  {catalogCopy.familyCol}
+                </th>
+                <th scope="col" className="px-3 py-2.5 text-right font-semibold sm:px-4">
+                  {catalogCopy.yearCol}
+                </th>
+                <th scope="col" className="px-3 py-2.5 text-right font-semibold sm:px-4">
+                  {catalogCopy.ratingCol}
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--sm-border-subtle)]">
               {filteredItems.map((item, index) => {
                 const id = resolveEntityId(item, "");
-                const name = resolveEntityTitle(item, `Item ${index + 1}`);
+                const name = resolveEntityTitle(
+                  item,
+                  formatMessage(catalogCopy.itemFallback, { index: index + 1 }),
+                );
                 const family = resolveNestedEntity(item, "Item_family");
                 const familyName = family ? resolveEntityTitle(family, "") : "";
                 const year =
@@ -272,12 +295,16 @@ export function BrandCatalogPanel({
 
       {(page > 1 || hasNext) && !isLoading ? (
         <nav
-          aria-label="Catalog pagination"
+          aria-label={catalogCopy.paginationAria}
           className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--sm-border-subtle)] pt-4 text-sm"
         >
           <span className="sm-numeral text-xs font-medium text-[var(--sm-text-muted)]">
-            Page {page}
-            {totalPages !== null ? ` of ${totalPages}` : ""}
+            {totalPages !== null
+              ? formatMessage(catalogCopy.pageOfLabel, {
+                  page,
+                  total: totalPages,
+                })
+              : formatMessage(catalogCopy.pageLabel, { page })}
           </span>
           <div className="flex items-center gap-2">
             <Button
@@ -285,14 +312,14 @@ export function BrandCatalogPanel({
               disabled={page <= 1}
               onClick={() => setPage((prev) => Math.max(prev - 1, 1))}
             >
-              Previous
+              {catalogCopy.previous}
             </Button>
             <Button
               size="small"
               disabled={!hasNext}
               onClick={() => setPage((prev) => prev + 1)}
             >
-              Next
+              {catalogCopy.next}
             </Button>
           </div>
         </nav>

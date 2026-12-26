@@ -13,6 +13,9 @@ import {
   readEntityNumericField,
 } from "@/components/page/shared/entity-news-table";
 import { PaginationBar } from "@/components/page/shared/pagination-bar";
+import { useLocaleOrDefault } from "@/components/providers/locale-provider";
+import { formatMessage } from "@/i18n/format";
+import { getEntityDetailMessages } from "@/i18n/get-entity-detail-messages";
 import {
   entityListConfig,
   resolveEntityTitle,
@@ -33,6 +36,8 @@ export function SiteNewsPanel({
   newsList,
   currentNewsPage,
 }: SiteNewsPanelProps) {
+  const locale = useLocaleOrDefault();
+  const newsCopy = getEntityDetailMessages(locale).siteDetail.news;
   const [filterQuery, setFilterQuery] = useState("");
   const { defaultSort, pageSize } = entityListConfig.news;
   const items = useMemo(() => newsList?.items ?? [], [newsList?.items]);
@@ -40,8 +45,8 @@ export function SiteNewsPanel({
   const includeCrawled = newsList?.includeCrawled ?? false;
   const totalCount = newsList?.totalCount ?? null;
   const sortOptions = [
-    { label: "Newest First", value: defaultSort },
-    { label: "Most Viewed", value: "popular" },
+    { label: newsCopy.newestFirst, value: defaultSort },
+    { label: newsCopy.mostViewed, value: "popular" },
   ].map((option) => ({
     label: option.label,
     href: buildNewsPath(entityId, 1, option.value, includeCrawled),
@@ -52,8 +57,13 @@ export function SiteNewsPanel({
     totalPages ?? currentNewsPage + Number(items.length === pageSize);
   const pageLabel =
     totalPages === 0
-      ? "0 pages"
-      : `Page ${currentNewsPage}${totalPages === null ? "" : ` of ${totalPages}`}`;
+      ? newsCopy.zeroPages
+      : totalPages === null
+        ? formatMessage(newsCopy.pageLabel, { page: currentNewsPage })
+        : formatMessage(newsCopy.pageOfLabel, {
+            page: currentNewsPage,
+            total: totalPages,
+          });
 
   const priceSummary = useMemo(() => {
     const prices: number[] = [];
@@ -101,17 +111,17 @@ export function SiteNewsPanel({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <NewsListControls
           sortOptions={sortOptions}
-          groupLabel="Sort"
-          updatesLabel="Auto posted"
-          onLabel="Shown"
-          offLabel="Hidden"
+          groupLabel={newsCopy.sortLabel}
+          updatesLabel={newsCopy.autoPosted}
+          onLabel={newsCopy.shown}
+          offLabel={newsCopy.hidden}
           includeCrawled={includeCrawled}
           toggleHref={buildNewsPath(entityId, 1, sort, !includeCrawled)}
         />
         {items.length > 1 ? (
           <Input
-            aria-label="Filter deals on this page"
-            placeholder="Filter deals on this page..."
+            aria-label={newsCopy.filterAria}
+            placeholder={newsCopy.filterPlaceholder}
             prefix={<SearchOutlined aria-hidden="true" />}
             allowClear
             value={filterQuery}
@@ -124,11 +134,11 @@ export function SiteNewsPanel({
       {priceSummary ? (
         <MetricSummaryStrip
           metrics={[
-            { label: "Deals Listed", value: (totalCount ?? items.length).toLocaleString() },
-            { label: "Lowest on Page", value: formatPrice(priceSummary.lowest), tone: "emerald" },
-            { label: "Average Price", value: formatPrice(priceSummary.average) },
+            { label: newsCopy.dealsListed, value: (totalCount ?? items.length).toLocaleString() },
+            { label: newsCopy.lowestOnPage, value: formatPrice(priceSummary.lowest), tone: "emerald" },
+            { label: newsCopy.averagePrice, value: formatPrice(priceSummary.average) },
             {
-              label: "Discounted",
+              label: newsCopy.discounted,
               value: `${priceSummary.discountedCount} / ${priceSummary.pricedCount}`,
               tone: "link",
             },
@@ -138,16 +148,16 @@ export function SiteNewsPanel({
 
       {items.length === 0 ? (
         <EmptyStateCard>
-          No site news is available for this view yet.
+          {newsCopy.empty}
         </EmptyStateCard>
       ) : filteredItems.length === 0 ? (
         <EmptyStateCard>
-          No deals on this page match &ldquo;{filterQuery.trim()}&rdquo;.
+          {formatMessage(newsCopy.noMatch, { query: filterQuery.trim() })}
         </EmptyStateCard>
       ) : (
         <EntityNewsTable
           items={filteredItems}
-          regionLabel="Store related news listings"
+          regionLabel={newsCopy.tableRegionAria}
         />
       )}
 
@@ -156,7 +166,7 @@ export function SiteNewsPanel({
         currentPage={currentNewsPage}
         totalPages={availablePages}
         totalCount={totalCount}
-        totalCountLabel={totalCount === 1 ? "deal" : "deals"}
+        totalCountLabel={totalCount === 1 ? newsCopy.dealSingular : newsCopy.dealPlural}
         buildPageHref={(page) => buildNewsPath(entityId, page, sort, includeCrawled)}
       />
     </div>

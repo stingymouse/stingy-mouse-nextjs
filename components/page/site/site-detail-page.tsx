@@ -20,6 +20,10 @@ import {
   buildCategoryHref,
 } from "./site-category-section.helpers";
 import { formatAcceptedCardNetworksLabel } from "@/lib/program-pricing";
+import { formatMessage } from "@/i18n/format";
+import { getEntityDetailMessages } from "@/i18n/get-entity-detail-messages";
+import { getProgramMessages } from "@/i18n/get-program-messages";
+import type { SupportedLocale } from "@/i18n/locale";
 import {
   resolveEntityId,
   resolveEntityImages,
@@ -50,6 +54,7 @@ type SiteDetailPageProps = {
   selectedCategory: EntityRecord | null;
   selectedCategoryItems: EntityRecord[];
   isPreview?: boolean;
+  locale?: SupportedLocale;
 };
 
 export function SiteDetailPage({
@@ -72,8 +77,13 @@ export function SiteDetailPage({
   selectedCategory,
   selectedCategoryItems,
   isPreview = false,
+  locale = "en",
 }: SiteDetailPageProps) {
-  const title = entity ? resolveEntityTitle(entity, "Site detail") : "Site detail";
+  const siteCopy = getEntityDetailMessages(locale).siteDetail;
+  const programCopy = getProgramMessages(locale);
+  const title = entity
+    ? resolveEntityTitle(entity, siteCopy.titleFallback)
+    : siteCopy.titleFallback;
   const images = resolveEntityImages(entity);
   const {
     href,
@@ -141,10 +151,20 @@ export function SiteDetailPage({
     entity && Array.isArray(entity.accepted_card_networks)
       ? (entity.accepted_card_networks as string[])
       : null,
+    {
+      networkLabels: programCopy.cardNetworks,
+      onlySingleTemplate: programCopy.acceptedCards.onlySingle,
+      acceptsMultipleTemplate: programCopy.acceptedCards.acceptsMultiple,
+    },
   );
   const categoryCountLabel =
     categories.length > 0
-      ? `${categories.length} ${categories.length === 1 ? "category" : "categories"}`
+      ? formatMessage(
+          categories.length === 1
+            ? siteCopy.categorySingular
+            : siteCopy.categoryPlural,
+          { count: categories.length },
+        )
       : null;
   const countPill = [categoryCountLabel, cardRestrictionLabel]
     .filter((part): part is string => Boolean(part))
@@ -157,10 +177,10 @@ export function SiteDetailPage({
       entity={entity}
       title={title}
       images={images}
-      badgeLabel="Store"
+      badgeLabel={siteCopy.badge}
       countPill={countPill}
       isPublished={readPublishedState(entity)}
-      unpublishedMessage="This site is unpublished"
+      unpublishedMessage={siteCopy.unpublished}
       href={href}
       wikiHref={wikiHref}
       sharePath={`/site-detail/${encodeURIComponent(entityId)}`}
@@ -177,10 +197,11 @@ export function SiteDetailPage({
       trendOption={trendOption}
       trendData={trendData}
       recentArticles={recentArticles}
-      marketPulseLabel="Store market pulse"
-      emptyTrendMessage="Trend data is not available yet for this site."
-      emptyArticlesMessage="No recent articles are available for this site yet."
+      marketPulseLabel={siteCopy.marketPulse}
+      emptyTrendMessage={siteCopy.emptyTrend}
+      emptyArticlesMessage={siteCopy.emptyArticles}
       showInteractivePanels={showInteractivePanels}
+      locale={locale}
       tabsContent={
         showInteractivePanels ? (
           <SiteDetailTabs

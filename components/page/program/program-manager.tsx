@@ -12,6 +12,8 @@ import {
 } from "antd";
 import { PlusOutlined } from "@ant-design/icons";
 
+import { useLocaleOrDefault } from "@/components/providers/locale-provider";
+import { getProgramMessages } from "@/i18n/get-program-messages";
 import { fetchBackendWithAuth, unwrapBackendData } from "@/lib/auth-backend-client";
 import {
   CARD_NETWORKS,
@@ -86,6 +88,9 @@ function toEditorState(program: ProgramSummary): EditorState {
  * (PUT /program/:id) — both endpoints are moderator-guarded server-side.
  */
 export function ProgramManager() {
+  const locale = useLocaleOrDefault();
+  const programCopy = getProgramMessages(locale);
+  const copy = programCopy.manager;
   const { message } = App.useApp();
   const [programs, setPrograms] = React.useState<ProgramSummary[]>([]);
   const [brands, setBrands] = React.useState<Record<string, unknown>[]>([]);
@@ -145,7 +150,7 @@ export function ProgramManager() {
       } catch (error) {
         console.error(error);
         if (!cancelled) {
-          message.error("We couldn't load programs.");
+          message.error(copy.loadError);
         }
       } finally {
         if (!cancelled) {
@@ -158,7 +163,7 @@ export function ProgramManager() {
     return () => {
       cancelled = true;
     };
-  }, [loadPrograms, message]);
+  }, [copy.loadError, loadPrograms, message]);
 
   const entityOptions = React.useMemo(() => {
     const source = editor?.entityType === "site" ? sites : brands;
@@ -171,19 +176,19 @@ export function ProgramManager() {
       return { value: pkey, label: name };
     });
   }, [brands, editor?.entityType, sites]);
-  const saveProgram = React.useCallback(async () => {
+  async function saveProgram() {
     if (!editor) {
       return;
     }
     if (!editor.name.trim() || !editor.entityId) {
-      message.error("Program name and offering are required.");
+      message.error(copy.requiredError);
       return;
     }
     const needsValue =
       editor.benefitType === "percent_off" || editor.benefitType === "dollar_off";
     const parsedValue = needsValue ? Number(editor.benefitValue) : null;
     if (needsValue && (!Number.isFinite(parsedValue) || (parsedValue ?? 0) <= 0)) {
-      message.error("Please enter a positive benefit value.");
+      message.error(copy.positiveBenefitError);
       return;
     }
 
@@ -206,7 +211,7 @@ export function ProgramManager() {
             active: editor.active,
           }),
         });
-        message.success("Program updated.");
+        message.success(copy.updatedSuccess);
       } else {
         await fetchBackendWithAuth("/program/create", {
           method: "POST",
@@ -231,43 +236,39 @@ export function ProgramManager() {
             active: editor.active,
           }),
         });
-        message.success("Program created.");
+        message.success(copy.createdSuccess);
       }
       setEditor(null);
       await loadPrograms();
     } catch (error) {
       console.error(error);
       message.error(
-        editor.mode === "edit"
-          ? "We couldn't update the program."
-          : "We couldn't create the program.",
+        editor.mode === "edit" ? copy.updateError : copy.createError,
       );
     } finally {
       setSaving(false);
     }
-  }, [editor, loadPrograms, message]);
+  }
   return (
     <div className="space-y-4" data-testid="program-manager">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="m-0 text-sm text-[var(--sm-text-secondary)]">
-          Programs are benefits offered by a brand or site (card perks,
-          memberships, tax exemptions). Visitors see them on the related entity
-          pages.
+          {copy.intro}
         </p>
         <Button
           type="primary"
           icon={<PlusOutlined />}
           onClick={() => setEditor({ ...EMPTY_EDITOR })}
         >
-          New program
+          {copy.newProgram}
         </Button>
       </div>
 
       {loading ? (
-        <p className="m-0 text-sm text-[var(--sm-text-muted)]">Loading programs…</p>
+        <p className="m-0 text-sm text-[var(--sm-text-muted)]">{copy.loading}</p>
       ) : programs.length === 0 ? (
         <p className="m-0 text-sm text-[var(--sm-text-muted)]">
-          No programs yet. Create the first one.
+          {copy.empty}
         </p>
       ) : (
         <ul className="m-0 list-none space-y-2 p-0">
@@ -279,20 +280,22 @@ export function ProgramManager() {
               <div className="min-w-0">
                 <p className="m-0 truncate text-sm font-semibold text-[var(--sm-text)]">
                   {program.name}
-                  {program.active ? null : <Tag className="ml-2">inactive</Tag>}
+                  {program.active ? null : (
+                    <Tag className="ml-2">{copy.inactiveTag}</Tag>
+                  )}
                 </p>
                 <p className="m-0 truncate text-xs text-[var(--sm-text-secondary)]">
-                  {program.entity_type === "b" ? "Brand" : "Site"}
+                  {program.entity_type === "b" ? copy.brandLabel : copy.siteLabel}
                   {program.offering_name ? ` · ${program.offering_name}` : ""} ·{" "}
-                  {formatProgramTypeLabel(program.type)}
+                  {formatProgramTypeLabel(program.type, programCopy.types)}
                   {program.card_network
-                    ? ` (${formatCardNetworkLabel(program.card_network)})`
+                    ? ` (${formatCardNetworkLabel(program.card_network, programCopy.cardNetworks)})`
                     : ""}{" "}
-                  · {formatProgramBenefitBadge(program)}
+                  · {formatProgramBenefitBadge(program, programCopy.benefits)}
                 </p>
               </div>
               <Button size="small" onClick={() => setEditor(toEditorState(program))}>
-                Edit
+                {copy.editButton}
               </Button>
             </li>
           ))}
@@ -300,12 +303,12 @@ export function ProgramManager() {
       )}
       <Modal
         open={Boolean(editor)}
-        title={editor?.mode === "edit" ? "Edit program" : "New program"}
+        title={editor?.mode === "edit" ? copy.editProgram : copy.newProgram}
         onCancel={() => setEditor(null)}
         onOk={() => void saveProgram()}
         confirmLoading={saving}
-        okText="Save"
-        cancelText="Cancel"
+        okText={copy.saveButton}
+        cancelText={copy.cancelButton}
         destroyOnHidden
       >
         {editor ? (
@@ -313,7 +316,7 @@ export function ProgramManager() {
             {editor.mode === "create" ? (
               <>
                 <Select
-                  aria-label="Offering type"
+                  aria-label={copy.offeringTypeAriaLabel}
                   value={editor.entityType}
                   onChange={(value: "brand" | "site") =>
                     setEditor((current) =>
@@ -323,16 +326,16 @@ export function ProgramManager() {
                     )
                   }
                   options={[
-                    { value: "brand", label: "Brand" },
-                    { value: "site", label: "Site" },
+                    { value: "brand", label: copy.brandLabel },
+                    { value: "site", label: copy.siteLabel },
                   ]}
                   className="w-full"
                 />
                 <Select
-                  aria-label="Offering"
+                  aria-label={copy.offeringAriaLabel}
                   showSearch
                   value={editor.entityId || undefined}
-                  placeholder="Pick the brand or site"
+                  placeholder={copy.offeringPlaceholder}
                   onChange={(value: string) =>
                     setEditor((current) =>
                       current ? { ...current, entityId: value } : current,
@@ -344,8 +347,8 @@ export function ProgramManager() {
               </>
             ) : null}
             <Input
-              aria-label="Program name"
-              placeholder="Program name"
+              aria-label={copy.programNameAriaLabel}
+              placeholder={copy.programNamePlaceholder}
               value={editor.name}
               onChange={(event) =>
                 setEditor((current) =>
@@ -354,7 +357,7 @@ export function ProgramManager() {
               }
             />
             <Select
-              aria-label="Program type"
+              aria-label={copy.programTypeAriaLabel}
               value={editor.type}
               onChange={(value: (typeof PROGRAM_TYPES)[number]) =>
                 setEditor((current) =>
@@ -370,15 +373,15 @@ export function ProgramManager() {
               }
               options={PROGRAM_TYPES.map((value) => ({
                 value,
-                label: formatProgramTypeLabel(value),
+                label: formatProgramTypeLabel(value, programCopy.types),
               }))}
               className="w-full"
             />
             {editor.type === "credit_card" ? (
               <Select
-                aria-label="Card network"
+                aria-label={copy.cardNetworkAriaLabel}
                 allowClear
-                placeholder="Credit card network (e.g. Visa, Mastercard)"
+                placeholder={copy.cardNetworkPlaceholder}
                 value={editor.cardNetwork || undefined}
                 onChange={(value: CardNetwork | undefined) =>
                   setEditor((current) =>
@@ -387,27 +390,32 @@ export function ProgramManager() {
                 }
                 options={CARD_NETWORKS.map((value) => ({
                   value,
-                  label: formatCardNetworkLabel(value) ?? value,
+                  label:
+                    formatCardNetworkLabel(value, programCopy.cardNetworks) ??
+                    value,
                 }))}
                 className="w-full"
               />
             ) : null}
             <Space.Compact className="w-full">
               <Select
-                aria-label="Benefit type"
+                aria-label={copy.benefitTypeAriaLabel}
                 value={editor.benefitType}
                 onChange={(value: (typeof BENEFIT_TYPES)[number]) =>
                   setEditor((current) =>
                     current ? { ...current, benefitType: value } : current,
                   )
                 }
-                options={BENEFIT_TYPES.map((value) => ({ value, label: value }))}
+                options={BENEFIT_TYPES.map((value) => ({
+                  value,
+                  label: programCopy.benefits.types[value],
+                }))}
                 className="w-1/2"
               />
               {editor.benefitType === "percent_off" ||
               editor.benefitType === "dollar_off" ? (
                 <Input
-                  aria-label="Benefit value"
+                  aria-label={copy.benefitValueAriaLabel}
                   inputMode="decimal"
                   placeholder={editor.benefitType === "percent_off" ? "%" : "$"}
                   value={editor.benefitValue}
@@ -423,8 +431,8 @@ export function ProgramManager() {
               ) : null}
             </Space.Compact>
             <Input
-              aria-label="Signup URL"
-              placeholder="Signup URL (optional)"
+              aria-label={copy.signupUrlAriaLabel}
+              placeholder={copy.signupUrlPlaceholder}
               value={editor.signupUrl}
               onChange={(event) =>
                 setEditor((current) =>
@@ -435,8 +443,8 @@ export function ProgramManager() {
               }
             />
             <Input.TextArea
-              aria-label="Description"
-              placeholder="Description (optional)"
+              aria-label={copy.descriptionAriaLabel}
+              placeholder={copy.descriptionPlaceholder}
               rows={2}
               value={editor.description}
               onChange={(event) =>
@@ -449,7 +457,7 @@ export function ProgramManager() {
             />
             {editor.mode === "edit" ? (
               <Select
-                aria-label="Active"
+                aria-label={copy.activeAriaLabel}
                 value={editor.active}
                 onChange={(value: boolean) =>
                   setEditor((current) =>
@@ -457,8 +465,8 @@ export function ProgramManager() {
                   )
                 }
                 options={[
-                  { value: true, label: "Active" },
-                  { value: false, label: "Inactive" },
+                  { value: true, label: copy.activeOption },
+                  { value: false, label: copy.inactiveOption },
                 ]}
                 className="w-full"
               />

@@ -7,15 +7,17 @@ import {
   CompactTabLabel,
   EntityDetailSlideTabs,
 } from "@/components/page/shared/entity-detail-slide-tabs";
+import { useLocaleOrDefault } from "@/components/providers/locale-provider";
+import { getEntityDetailMessages } from "@/i18n/get-entity-detail-messages";
 
 import { buildBrandPath } from "./brand-detail-helpers";
 import type { BrandPrimaryTab } from "./brand-detail-page.helpers";
 
-const brandSections: Array<{ view: BrandPrimaryTab; label: string }> = [
-  { view: "general", label: "General" },
-  { view: "catalog", label: "Catalog" },
-  { view: "analytics", label: "Analytics" },
-  { view: "news", label: "Related News" },
+const BRAND_TAB_VIEWS: readonly BrandPrimaryTab[] = [
+  "general",
+  "catalog",
+  "analytics",
+  "news",
 ];
 
 type BrandDetailTabsProps = {
@@ -37,6 +39,13 @@ export function BrandDetailTabs({
   newsPanel,
   children,
 }: BrandDetailTabsProps) {
+  const locale = useLocaleOrDefault();
+  const tabCopy = getEntityDetailMessages(locale).brandDetail.tabs;
+  const brandSections: Array<{ view: BrandPrimaryTab; label: string }> =
+    BRAND_TAB_VIEWS.map((view) => ({
+      view,
+      label: tabCopy[view],
+    }));
   const pathname = usePathname()?.replace(/\/$/, "");
   const baseHref = buildBrandPath(entityId, "info");
   const subpage = pathname?.startsWith(`${baseHref}/`)

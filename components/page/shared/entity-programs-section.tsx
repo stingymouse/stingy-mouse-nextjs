@@ -4,6 +4,8 @@ import React from "react";
 import Link from "next/link";
 import { Tag } from "antd";
 
+import { useLocaleOrDefault } from "@/components/providers/locale-provider";
+import { getProgramMessages } from "@/i18n/get-program-messages";
 import {
   fetchBackendWithAuth,
   unwrapBackendData,
@@ -29,6 +31,8 @@ export function EntityProgramsSection({
   entityId,
   entityType,
 }: EntityProgramsSectionProps) {
+  const locale = useLocaleOrDefault();
+  const programCopy = getProgramMessages(locale);
   const [programs, setPrograms] = React.useState<ProgramSummary[]>([]);
   const [loaded, setLoaded] = React.useState(false);
 
@@ -79,19 +83,31 @@ export function EntityProgramsSection({
     <section className="mt-6" data-testid="entity-programs-section">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <h2 className="m-0 text-xs font-bold uppercase tracking-[0.14em] text-[var(--sm-text-muted)]">
-          Programs
+          {programCopy.entitySection.heading}
         </h2>
         <Link
           href="/programs"
           className="text-xs font-semibold text-[var(--sm-link)] transition hover:underline"
         >
-          Browse all programs →
+          {programCopy.entitySection.browseAll}
         </Link>
       </div>
       <div className="grid gap-3 md:grid-cols-2">
         {programs.map((program) => {
-          const benefit = formatProgramBenefitBadge(program);
-          const cardNetworkLabel = formatCardNetworkLabel(program.card_network);
+          const benefit = formatProgramBenefitBadge(
+            program,
+            programCopy.benefits,
+          );
+          const cardNetworkLabel = formatCardNetworkLabel(
+            program.card_network,
+            programCopy.cardNetworks,
+          );
+          const typeTagLabel =
+            program.type === "credit_card"
+              ? programCopy.types.credit_card
+              : program.type === "membership"
+                ? programCopy.types.membership
+                : programCopy.types.other;
 
           return (
             <div
@@ -111,7 +127,7 @@ export function EntityProgramsSection({
                       color={program.type === "membership" ? "gold" : "blue"}
                       className="!m-0"
                     >
-                      {program.type.replace("_", " ")}
+                      {typeTagLabel}
                     </Tag>
                   ) : null}
                   {cardNetworkLabel ? (
@@ -136,7 +152,7 @@ export function EntityProgramsSection({
                   href={`/programs/${encodeURIComponent(program.pkey)}`}
                   className="font-semibold text-[var(--sm-link)] hover:underline"
                 >
-                  How to sign up & associate →
+                  {programCopy.entitySection.howToSignUpAndAssociate}
                 </Link>
               </div>
             </div>

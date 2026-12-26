@@ -11,6 +11,8 @@ import { EntityRecentArticlesCard } from "@/components/page/shared/entity-recent
 import { EntityShareButton } from "@/components/page/shared/entity-share-button";
 import { EntitySocialActions } from "@/components/page/shared/entity-social-actions";
 import { UnpublishedEntityOverlay } from "@/components/page/shared/unpublished-entity-overlay";
+import { getEntityDetailMessages } from "@/i18n/get-entity-detail-messages";
+import type { SupportedLocale } from "@/i18n/locale";
 import type { EntityRecord } from "@/lib/stingy-mouse-api";
 
 type CatalogEntityDetailShellProps = {
@@ -38,6 +40,7 @@ type CatalogEntityDetailShellProps = {
   showInteractivePanels: boolean;
   tabsContent: ReactNode;
   discussionContent: ReactNode;
+  locale?: SupportedLocale;
 };
 
 export function CatalogEntityDetailShell({
@@ -65,7 +68,9 @@ export function CatalogEntityDetailShell({
   showInteractivePanels,
   tabsContent,
   discussionContent,
+  locale = "en",
 }: CatalogEntityDetailShellProps) {
+  const shellCopy = getEntityDetailMessages(locale).shell;
   const dimTargetId = `${kind}-detail-content-${entityId}`;
   const hostname = href ? new URL(href).hostname.replace(/^www\./i, "") : null;
   const hasExternalLinks = Boolean(href || wikiHref || crunchbaseHref);
@@ -131,7 +136,7 @@ export function CatalogEntityDetailShell({
                   icon={<ExportOutlined aria-hidden="true" />}
                   className="px-3 sm:px-4"
                 >
-                  Visit website
+                  {shellCopy.visitWebsite}
                 </AppButtonLink>
               ) : null}
               {wikiHref ? (
@@ -140,7 +145,7 @@ export function CatalogEntityDetailShell({
                   target="_blank"
                   className="px-3 sm:px-4"
                 >
-                  Wikipedia
+                  {shellCopy.wikipedia}
                 </AppButtonLink>
               ) : null}
               {crunchbaseHref ? (
@@ -149,7 +154,7 @@ export function CatalogEntityDetailShell({
                   target="_blank"
                   className="px-3 sm:px-4"
                 >
-                  Crunchbase
+                  {shellCopy.crunchbase}
                 </AppButtonLink>
               ) : null}
               {showInteractivePanels ? (
@@ -220,7 +225,7 @@ export function CatalogEntityDetailShell({
       {showInteractivePanels ? (
         <section
           id="discussion"
-          aria-label="Discussion"
+          aria-label={shellCopy.discussionAria}
           data-edit-dim={dimTargetId}
           className="sm-card min-w-0 scroll-mt-24 p-4 sm:p-6"
         >

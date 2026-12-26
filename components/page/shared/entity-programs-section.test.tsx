@@ -66,8 +66,8 @@ describe("EntityProgramsSection", () => {
       expect(screen.getByText("Tax Pay Card")).toBeInTheDocument();
       expect(screen.getByText("Warehouse Club")).toBeInTheDocument();
     });
-    expect(screen.getByText("credit card")).toBeInTheDocument();
-    expect(screen.getByText("membership")).toBeInTheDocument();
+    expect(screen.getByText("Credit card")).toBeInTheDocument();
+    expect(screen.getByText("Membership")).toBeInTheDocument();
     expect(screen.getByText("Pays the sales tax.")).toBeInTheDocument();
     expect(
       screen.getByTestId("entity-programs-section"),
