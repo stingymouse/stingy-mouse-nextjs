@@ -1,7 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback } from "react";
 
+import {
+  AnalyticsPanelSkeleton,
+  usePanelData,
+} from "@/components/page/shared/detail-panel-primitives";
 import { EmptyStateCard } from "@/components/page/shared/empty-state-card";
 import type { EntityRecord, SiteNewsListBundle } from "@/lib/stingy-mouse-api";
 
@@ -15,44 +19,6 @@ import {
   type SiteOverviewData,
 } from "./site-detail-data";
 import { SiteNewsPanel } from "./site-news-panel";
-
-type PanelState<T> =
-  | { status: "loading" }
-  | { status: "error" }
-  | { status: "loaded"; data: T };
-
-function usePanelData<T>(initialData: T | null, load: () => Promise<T>): PanelState<T> {
-  const requestRef = useRef<{ load: () => Promise<T>; promise: Promise<T> } | null>(null);
-  const [result, setResult] = useState<{
-    load: () => Promise<T>;
-    state: PanelState<T>;
-  } | null>(null);
-
-  useEffect(() => {
-    if (initialData !== null) return;
-
-    const previous = requestRef.current;
-    const request = previous?.load === load ? previous : { load, promise: load() };
-    requestRef.current = request;
-
-    let cancelled = false;
-    void request.promise.then(
-      (data) => {
-        if (!cancelled) setResult({ load, state: { status: "loaded", data } });
-      },
-      () => {
-        if (!cancelled) setResult({ load, state: { status: "error" } });
-      },
-    );
-
-    return () => {
-      cancelled = true;
-    };
-  }, [initialData, load]);
-
-  if (initialData !== null) return { status: "loaded", data: initialData };
-  return result?.load === load ? result.state : { status: "loading" };
-}
 
 const emptyOverview: SiteOverviewData = {
   categories: [],
@@ -109,27 +75,7 @@ export function SiteDetailAnalyticsPanel({
     return <EmptyStateCard>Store analytics could not be loaded.</EmptyStateCard>;
   }
   if (analytics.status === "loading") {
-    return (
-      <div
-        aria-busy="true"
-        aria-label="Analytics"
-        role="status"
-        className="space-y-5 motion-safe:animate-pulse"
-      >
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-hidden="true">
-          {Array.from({ length: 6 }, (_, index) => (
-            <div
-              key={index}
-              className="h-24 rounded-[var(--sm-radius-md)] bg-[var(--sm-surface-subtle)]"
-            />
-          ))}
-        </div>
-        <div
-          aria-hidden="true"
-          className="h-72 rounded-[var(--sm-radius-md)] bg-[var(--sm-surface-subtle)]"
-        />
-      </div>
-    );
+    return <AnalyticsPanelSkeleton />;
   }
 
   return (

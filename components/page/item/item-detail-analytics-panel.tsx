@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 
+import { AnalyticsPanelSkeleton } from "@/components/page/shared/detail-panel-primitives";
 import {
   getItemAnalyticsBundle,
   type EntityRecord,
@@ -69,14 +70,5 @@ export function ItemDetailAnalyticsPanel({
     return <ItemAnalyticsSection entity={entity} analytics={analytics} />;
   }
 
-  return (
-    <div aria-busy="true" aria-label="Analytics" role="status" className="space-y-6 motion-safe:animate-pulse">
-      <div className="grid gap-4 sm:grid-cols-3">
-        <div className="h-24 rounded-[var(--sm-radius-md)] bg-[var(--sm-surface-subtle)]" />
-        <div className="h-24 rounded-[var(--sm-radius-md)] bg-[var(--sm-surface-subtle)]" />
-        <div className="h-24 rounded-[var(--sm-radius-md)] bg-[var(--sm-surface-subtle)]" />
-      </div>
-      <div className="h-80 rounded-[var(--sm-radius-md)] bg-[var(--sm-surface-subtle)]" />
-    </div>
-  );
+  return <AnalyticsPanelSkeleton cards={3} />;
 }

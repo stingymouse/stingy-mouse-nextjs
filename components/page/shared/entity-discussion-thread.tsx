@@ -592,6 +592,110 @@ function EntityDiscussionComposer({
   );
 }
 
+function CommentModerationActions({
+  canEdit,
+  canDelete,
+  onEdit,
+  onDelete,
+  compact = false,
+  editLabel,
+  deleteLabel,
+  confirmDeleteLabel,
+  cancelLabel,
+}: {
+  canEdit: boolean;
+  canDelete: boolean;
+  onEdit?: () => void;
+  onDelete?: () => Promise<unknown>;
+  compact?: boolean;
+  editLabel: string;
+  deleteLabel: string;
+  confirmDeleteLabel: string;
+  cancelLabel: string;
+}) {
+  const [confirmingDelete, setConfirmingDelete] = React.useState(false);
+  const [deleting, setDeleting] = React.useState(false);
+
+  const handleConfirmDelete = async () => {
+    if (!onDelete || deleting) return;
+    setDeleting(true);
+    try {
+      await onDelete();
+    } finally {
+      setDeleting(false);
+      setConfirmingDelete(false);
+    }
+  };
+
+  const buttonSurfaceClass = compact
+    ? "px-2 py-0.5 text-[11px] hover:bg-[var(--sm-surface)]"
+    : "px-2 py-1 text-xs hover:bg-[var(--sm-surface-subtle)]";
+
+  return (
+    <>
+      {canEdit && onEdit ? (
+        <button
+          type="button"
+          onClick={onEdit}
+          className={cn(
+            "inline-flex cursor-pointer items-center gap-1 rounded-[var(--sm-radius-sm)] font-semibold text-[var(--sm-text-muted)] transition hover:text-[var(--sm-text)]",
+            buttonSurfaceClass,
+          )}
+        >
+          <EditOutlined aria-hidden="true" />
+          <span>{editLabel}</span>
+        </button>
+      ) : null}
+
+      {canDelete && onDelete ? (
+        confirmingDelete ? (
+          <span
+            className={cn(
+              "inline-flex items-center rounded-[var(--sm-radius-sm)] border border-[var(--sm-accent-coral)]/40 py-0.5",
+              compact
+                ? "gap-1 bg-[var(--sm-surface)] px-1.5 text-[11px]"
+                : "gap-1.5 bg-[var(--sm-surface-subtle)] px-2 text-xs",
+            )}
+          >
+            <button
+              type="button"
+              disabled={deleting}
+              onClick={() => void handleConfirmDelete()}
+              className="cursor-pointer font-semibold text-[var(--sm-accent-coral)] hover:underline disabled:opacity-50"
+            >
+              {confirmDeleteLabel}
+            </button>
+            <span aria-hidden="true" className="text-[var(--sm-border-strong)]">
+              /
+            </span>
+            <button
+              type="button"
+              disabled={deleting}
+              onClick={() => setConfirmingDelete(false)}
+              className="cursor-pointer font-medium text-[var(--sm-text-muted)] hover:text-[var(--sm-text)]"
+            >
+              {cancelLabel}
+            </button>
+          </span>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setConfirmingDelete(true)}
+            aria-label={deleteLabel}
+            className={cn(
+              "inline-flex cursor-pointer items-center gap-1 rounded-[var(--sm-radius-sm)] font-semibold text-[var(--sm-text-muted)] transition hover:text-[var(--sm-accent-coral)]",
+              buttonSurfaceClass,
+            )}
+          >
+            <DeleteOutlined aria-hidden="true" />
+            <span>{deleteLabel}</span>
+          </button>
+        )
+      ) : null}
+    </>
+  );
+}
+
 function DiscussionReplyRow({
   reply,
   rootPkey,
@@ -620,8 +724,6 @@ function DiscussionReplyRow({
   const { locale } = useLocale();
   const ui = getEntityDetailMessages(locale).discussionUi;
   const [editing, setEditing] = React.useState(false);
-  const [confirmingDelete, setConfirmingDelete] = React.useState(false);
-  const [deleting, setDeleting] = React.useState(false);
 
   const authorLabel = getUserLabel(reply.user, fallbackUserText);
   const isOwner = Boolean(currentUserId && reply.user?.pkey === currentUserId);
@@ -629,17 +731,6 @@ function DiscussionReplyRow({
   const relativeTime = formatRelativeTime(reply.created_at, locale);
   const exactTime = formatExactDateTime(reply.created_at, locale);
   const reactions = resolveEntryReactions(reply);
-
-  const handleConfirmDelete = async () => {
-    if (!onDeleteComment || deleting) return;
-    setDeleting(true);
-    try {
-      await onDeleteComment(reply.pkey);
-    } finally {
-      setDeleting(false);
-      setConfirmingDelete(false);
-    }
-  };
 
   return (
     <div
@@ -730,52 +821,21 @@ function DiscussionReplyRow({
                   </button>
                 ) : null}
 
-                {isOwner && onEditComment ? (
-                  <button
-                    type="button"
-                    onClick={() => setEditing(true)}
-                    className="inline-flex cursor-pointer items-center gap-1 rounded-[var(--sm-radius-sm)] px-2 py-0.5 text-[11px] font-semibold text-[var(--sm-text-muted)] transition hover:bg-[var(--sm-surface)] hover:text-[var(--sm-text)]"
-                  >
-                    <EditOutlined aria-hidden="true" />
-                    <span>{ui.editAction}</span>
-                  </button>
-                ) : null}
-
-                {canDelete && onDeleteComment ? (
-                  confirmingDelete ? (
-                    <span className="inline-flex items-center gap-1 rounded-[var(--sm-radius-sm)] border border-[var(--sm-accent-coral)]/40 bg-[var(--sm-surface)] px-1.5 py-0.5 text-[11px]">
-                      <button
-                        type="button"
-                        disabled={deleting}
-                        onClick={() => void handleConfirmDelete()}
-                        className="cursor-pointer font-semibold text-[var(--sm-accent-coral)] hover:underline disabled:opacity-50"
-                      >
-                        {ui.confirmDelete}
-                      </button>
-                      <span aria-hidden="true" className="text-[var(--sm-border-strong)]">
-                        /
-                      </span>
-                      <button
-                        type="button"
-                        disabled={deleting}
-                        onClick={() => setConfirmingDelete(false)}
-                        className="cursor-pointer font-medium text-[var(--sm-text-muted)] hover:text-[var(--sm-text)]"
-                      >
-                        {ui.cancelAction}
-                      </button>
-                    </span>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => setConfirmingDelete(true)}
-                      aria-label={ui.deleteAction}
-                      className="inline-flex cursor-pointer items-center gap-1 rounded-[var(--sm-radius-sm)] px-2 py-0.5 text-[11px] font-semibold text-[var(--sm-text-muted)] transition hover:bg-[var(--sm-surface)] hover:text-[var(--sm-accent-coral)]"
-                    >
-                      <DeleteOutlined aria-hidden="true" />
-                      <span>{ui.deleteAction}</span>
-                    </button>
-                  )
-                ) : null}
+                <CommentModerationActions
+                  canEdit={isOwner && Boolean(onEditComment)}
+                  canDelete={canDelete && Boolean(onDeleteComment)}
+                  onEdit={onEditComment ? () => setEditing(true) : undefined}
+                  onDelete={
+                    onDeleteComment
+                      ? () => onDeleteComment(reply.pkey)
+                      : undefined
+                  }
+                  compact
+                  editLabel={ui.editAction}
+                  deleteLabel={ui.deleteAction}
+                  confirmDeleteLabel={ui.confirmDelete}
+                  cancelLabel={ui.cancelAction}
+                />
               </div>
             </div>
           ) : null}
@@ -816,8 +876,6 @@ function DiscussionEntryCard({
   } | null>(null);
   const [showAllReplies, setShowAllReplies] = React.useState(false);
   const [editing, setEditing] = React.useState(false);
-  const [confirmingDelete, setConfirmingDelete] = React.useState(false);
-  const [deleting, setDeleting] = React.useState(false);
 
   const authorLabel = getUserLabel(entry.user, fallbackUserText);
   const isOwner = Boolean(currentUserId && entry.user?.pkey === currentUserId);
@@ -832,17 +890,6 @@ function DiscussionEntryCard({
     showAllReplies || hiddenRepliesCount === 0
       ? replies
       : replies.slice(0, VISIBLE_REPLIES_COLLAPSED);
-
-  const handleConfirmDelete = async () => {
-    if (!onDeleteComment || deleting) return;
-    setDeleting(true);
-    try {
-      await onDeleteComment(entry.pkey);
-    } finally {
-      setDeleting(false);
-      setConfirmingDelete(false);
-    }
-  };
 
   return (
     <article
@@ -951,52 +998,20 @@ function DiscussionEntryCard({
                   </button>
                 ) : null}
 
-                {canEdit && onEditComment ? (
-                  <button
-                    type="button"
-                    onClick={() => setEditing(true)}
-                    className="inline-flex cursor-pointer items-center gap-1 rounded-[var(--sm-radius-sm)] px-2 py-1 text-xs font-semibold text-[var(--sm-text-muted)] transition hover:bg-[var(--sm-surface-subtle)] hover:text-[var(--sm-text)]"
-                  >
-                    <EditOutlined aria-hidden="true" />
-                    <span>{ui.editAction}</span>
-                  </button>
-                ) : null}
-
-                {canDelete && onDeleteComment ? (
-                  confirmingDelete ? (
-                    <span className="inline-flex items-center gap-1.5 rounded-[var(--sm-radius-sm)] border border-[var(--sm-accent-coral)]/40 bg-[var(--sm-surface-subtle)] px-2 py-0.5 text-xs">
-                      <button
-                        type="button"
-                        disabled={deleting}
-                        onClick={() => void handleConfirmDelete()}
-                        className="cursor-pointer font-semibold text-[var(--sm-accent-coral)] hover:underline disabled:opacity-50"
-                      >
-                        {ui.confirmDelete}
-                      </button>
-                      <span aria-hidden="true" className="text-[var(--sm-border-strong)]">
-                        /
-                      </span>
-                      <button
-                        type="button"
-                        disabled={deleting}
-                        onClick={() => setConfirmingDelete(false)}
-                        className="cursor-pointer font-medium text-[var(--sm-text-muted)] hover:text-[var(--sm-text)]"
-                      >
-                        {ui.cancelAction}
-                      </button>
-                    </span>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => setConfirmingDelete(true)}
-                      aria-label={ui.deleteAction}
-                      className="inline-flex cursor-pointer items-center gap-1 rounded-[var(--sm-radius-sm)] px-2 py-1 text-xs font-semibold text-[var(--sm-text-muted)] transition hover:bg-[var(--sm-surface-subtle)] hover:text-[var(--sm-accent-coral)]"
-                    >
-                      <DeleteOutlined aria-hidden="true" />
-                      <span>{ui.deleteAction}</span>
-                    </button>
-                  )
-                ) : null}
+                <CommentModerationActions
+                  canEdit={canEdit && Boolean(onEditComment)}
+                  canDelete={canDelete && Boolean(onDeleteComment)}
+                  onEdit={onEditComment ? () => setEditing(true) : undefined}
+                  onDelete={
+                    onDeleteComment
+                      ? () => onDeleteComment(entry.pkey)
+                      : undefined
+                  }
+                  editLabel={ui.editAction}
+                  deleteLabel={ui.deleteAction}
+                  confirmDeleteLabel={ui.confirmDelete}
+                  cancelLabel={ui.cancelAction}
+                />
               </div>
             </div>
           ) : null}
