@@ -1,181 +1,109 @@
 "use client";
 
-import Link from "next/link";
-import { Drawer, Table } from "antd";
-import type { TableProps } from "antd";
-import { usePathname, useRouter } from "next/navigation";
 import React from "react";
-
-import { EventCreateAction, EventListControls } from "@/components/page/event/event-list-controls";
-import { useLocale } from "@/components/providers/locale-provider";
-import { EmptyStateCard } from "@/components/page/shared/empty-state-card";
-import { EntityImageCarousel } from "@/components/page/shared/entity-image-carousel";
-import { EntityManagementPanel } from "@/components/page/shared/entity-management-panel";
-import { MarkdownContent } from "@/components/page/shared/markdown-content";
-import { PageIntro } from "@/components/page/shared/page-intro";
-import { getAppMessages } from "@/i18n/get-app-messages";
-import { getIntlLocale, type SupportedLocale } from "@/i18n/locale";
 import {
-  EntityRecord,
+  AppstoreOutlined,
+  CalendarOutlined,
+  EnvironmentOutlined,
+  ExportOutlined,
+  SearchOutlined,
+  TagOutlined,
+  TeamOutlined,
+  UnorderedListOutlined,
+} from "@ant-design/icons";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+
+import { EventDetailDrawer } from "@/components/page/event/event-detail-drawer";
+import { EventInsightsPanel } from "@/components/page/event/event-insights-panel";
+import {
+  EventCreateAction,
+  EventListControls,
+} from "@/components/page/event/event-list-controls";
+import { EmptyStateCard } from "@/components/page/shared/empty-state-card";
+import { EntityImage } from "@/components/page/shared/entity-image";
+import { useLocale } from "@/components/providers/locale-provider";
+import { getAppMessages } from "@/i18n/get-app-messages";
+import { getIntlLocale } from "@/i18n/locale";
+import {
   resolveEntityDescription,
   resolveEntityId,
-  resolveEntityImages,
+  resolveEntityImage,
   resolveEntityTitle,
+  type EntityRecord,
 } from "@/lib/stingy-mouse-api";
 import {
   buildCalendarDays,
   buildCurrentMonthEvents,
-  buildDayEvents,
+  buildDayEventSpans,
+  EVENT_TYPE_META,
   formatCalendarDayKey,
+  formatEventCountdown,
   formatEventDate,
+  formatEventDuration,
+  formatEventScheduleRange,
   formatMonthPath,
+  getEventDurationMs,
   parseMonthDateFromIso,
+  readEventMetadata,
   readEventRelatedDeals,
-  readEventUser,
+  readEventType,
+  resolveEventDateBounds,
+  resolveEventStatus,
+  stripMarkdownToPlainText,
+  type EventCategoryType,
+  type EventLifecycleStatus,
 } from "./event-list-page.helpers";
 
 type EventListPageProps = {
   monthDateIso: string;
   events: EntityRecord[];
+  yearEvents?: EntityRecord[];
   selectedEvent: EntityRecord | null;
 };
 
-type EventTableRow = {
-  key: string;
-  date: string;
-  title: string;
-  start: string;
-  end: string;
-  summary: string;
-  event: EntityRecord;
+type EventSortKey = "soonest" | "deals" | "duration" | "name";
+type ListLayoutMode = "cards" | "table";
+
+const STATUS_PILL_STYLES: Record<
+  EventLifecycleStatus,
+  { label: string; className: string }
+> = {
+  live: {
+    label: "Live now",
+    className:
+      "border-[var(--sm-border-strong)] bg-[var(--sm-surface-tint)] text-[var(--sm-accent-emerald)]",
+  },
+  upcoming: {
+    label: "Upcoming",
+    className:
+      "border-sky-300/60 bg-sky-50 text-sky-800 dark:border-sky-500/40 dark:bg-sky-950/60 dark:text-sky-200",
+  },
+  ended: {
+    label: "Ended",
+    className:
+      "border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] text-[var(--sm-text-muted)]",
+  },
 };
 
-function EventDetailDrawer({
-  event,
-  open,
-  onClose,
-  locale,
-}: {
-  event: EntityRecord | null;
-  open: boolean;
-  onClose: () => void;
-  locale: SupportedLocale;
-}) {
-  const messages = getAppMessages(locale).eventsPage;
-  const selectedUser = readEventUser(event);
-  const relatedDeals = React.useMemo(() => readEventRelatedDeals(event), [event]);
-  const dimTargetId = event ? `event-detail-content-${resolveEntityId(event, "event")}` : null;
-  const selectedUserId =
-    selectedUser && typeof selectedUser.pkey === "string" ? selectedUser.pkey : null;
-  const selectedUserName =
-    selectedUser && typeof selectedUser.name === "string"
-      ? selectedUser.name
-      : messages.drawer.unknownUser;
-  const images = resolveEntityImages(event);
+function subscribeNoop() {
+  return () => {};
+}
 
-  return (
-    <Drawer
-      title={event ? resolveEntityTitle(event, messages.table.fallbackEvent) : messages.drawer.title}
-      placement="right"
-      size="large"
-      open={open}
-      onClose={onClose}
-      destroyOnHidden={false}
-    >
-      {event ? (
-        <div className="space-y-5">
-          {images.length ? (
-            <div data-edit-dim={dimTargetId ?? undefined}>
-              <EntityImageCarousel
-                images={images}
-                alt={resolveEntityTitle(event, messages.table.fallbackEvent)}
-                fit="contain"
-                frameClassName="h-[18rem] overflow-hidden rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)]"
-                imageClassName="bg-[var(--sm-surface)]"
-              />
-            </div>
-          ) : null}
-          <div data-edit-dim={dimTargetId ?? undefined}>
-            <MarkdownContent
-              content={resolveEntityDescription(event) ?? messages.drawer.noDescription}
-              className="text-sm leading-7 text-[var(--sm-text-secondary)]"
-            />
-          </div>
-          <EntityManagementPanel
-            key={resolveEntityId(event, "event")}
-            kind="event"
-            entityId={resolveEntityId(event, "event")}
-            entityTitle={resolveEntityTitle(event, messages.table.fallbackEvent)}
-            entity={event}
-            onDeleted={onClose}
-            dimTargetId={dimTargetId ?? undefined}
-          />
-          <div
-            data-edit-dim={dimTargetId ?? undefined}
-            className="space-y-2.5 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-4 text-sm text-[var(--sm-text-secondary)]"
-          >
-            <p>
-              <span className="font-semibold text-[var(--sm-text)]">{messages.drawer.starts}</span>{" "}
-              {formatEventDate(event.start_time, locale) ?? messages.table.notAvailable}
-            </p>
-            <p>
-              <span className="font-semibold text-[var(--sm-text)]">{messages.drawer.ends}</span>{" "}
-              {formatEventDate(event.end_time, locale) ?? messages.table.notAvailable}
-            </p>
-            {selectedUserId ? (
-              <p>
-                <span className="font-semibold text-[var(--sm-text)]">{messages.drawer.postedBy}</span>{" "}
-                <Link
-                  href={`/user/${encodeURIComponent(selectedUserId)}`}
-                  className="font-semibold text-[var(--sm-link)] hover:underline"
-                >
-                  {selectedUserName}
-                </Link>
-              </p>
-            ) : null}
-          </div>
-          {relatedDeals.length ? (
-            <div
-              data-testid="event-related-deals"
-              data-edit-dim={dimTargetId ?? undefined}
-              className="space-y-2 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] p-4"
-            >
-              <p className="text-sm font-bold text-[var(--sm-text)]">
-                {messages.drawer.relatedDeals}
-              </p>
-              <ul className="space-y-1.5 text-sm">
-                {relatedDeals.map((deal) => (
-                  <li key={deal.id} className="flex flex-wrap items-center gap-2">
-                    <Link
-                      href={`/news-detail/${encodeURIComponent(deal.id)}`}
-                      className="font-semibold text-[var(--sm-link)] hover:underline"
-                    >
-                      {deal.title}
-                    </Link>
-                    {deal.itemId ? (
-                      <Link
-                        href={`/item-detail/${encodeURIComponent(deal.itemId)}`}
-                        className="text-xs font-medium text-[var(--sm-text-secondary)] hover:underline"
-                      >
-                        {deal.itemName ?? messages.drawer.dealItem}
-                      </Link>
-                    ) : null}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ) : null}
-        </div>
-      ) : (
-        <EmptyStateCard>{messages.drawer.empty}</EmptyStateCard>
-      )}
-    </Drawer>
-  );
+function getClientReferenceTime() {
+  // Minute-bucketed timestamp keeps useSyncExternalStore's snapshot stable
+  // during React commits while staying accurate for live countdowns.
+  return Math.floor(Date.now() / 60_000) * 60_000;
+}
+
+function getClientTodayKey() {
+  return formatCalendarDayKey(new Date());
 }
 
 export function EventListPage({
   monthDateIso,
   events,
+  yearEvents,
   selectedEvent,
 }: EventListPageProps) {
   const { locale } = useLocale();
@@ -186,17 +114,30 @@ export function EventListPage({
     () => parseMonthDateFromIso(monthDateIso),
     [monthDateIso],
   );
+  const referenceTime = React.useSyncExternalStore(
+    subscribeNoop,
+    getClientReferenceTime,
+    () => monthDate.getTime(),
+  );
   const todayKey = React.useSyncExternalStore(
-    () => () => {},
-    () => formatCalendarDayKey(new Date()),
+    subscribeNoop,
+    getClientTodayKey,
     () => null,
   );
+
   // List view is the default landing mode; the calendar stays one click away.
   const [listMode, setListMode] = React.useState(true);
+  const [listLayout, setListLayout] = React.useState<ListLayoutMode>("cards");
+  const [searchQuery, setSearchQuery] = React.useState("");
+  const [selectedType, setSelectedType] = React.useState<EventCategoryType | "all">("all");
+  const [selectedStatus, setSelectedStatus] = React.useState<EventLifecycleStatus | "all">("all");
+  const [onlyWithDeals, setOnlyWithDeals] = React.useState(false);
+  const [sortBy, setSortBy] = React.useState<EventSortKey>("soonest");
+  const [expandedDays, setExpandedDays] = React.useState<Record<string, boolean>>({});
   const [clientActiveEvent, setClientActiveEvent] = React.useState<EntityRecord | null>(null);
   const [dismissedServerEventId, setDismissedServerEventId] = React.useState<string | null>(null);
-  const dayEvents = buildDayEvents(events);
-  const calendarDays = buildCalendarDays(monthDate);
+
+  const calendarDays = React.useMemo(() => buildCalendarDays(monthDate), [monthDate]);
   const monthLabel = React.useMemo(
     () =>
       new Intl.DateTimeFormat(getIntlLocale(locale), {
@@ -207,83 +148,87 @@ export function EventListPage({
   );
   const previousMonth = new Date(monthDate.getFullYear(), monthDate.getMonth() - 1, 1);
   const nextMonth = new Date(monthDate.getFullYear(), monthDate.getMonth() + 1, 1);
+  const previousYear = new Date(monthDate.getFullYear() - 1, monthDate.getMonth(), 1);
+  const nextYear = new Date(monthDate.getFullYear() + 1, monthDate.getMonth(), 1);
+
   const currentMonthEvents = React.useMemo(
     () => buildCurrentMonthEvents(events, monthDate),
     [events, monthDate],
   );
-  const tableRows = React.useMemo<EventTableRow[]>(
-    () =>
-      currentMonthEvents.map((event, index) => ({
-        key: resolveEntityId(event, `event-${index + 1}`),
-        date:
-          formatEventDate(event.start_time, locale, {
-            month: "short",
-            day: "numeric",
-            year: "numeric",
-          }) ?? messages.table.notAvailable,
-        title: resolveEntityTitle(event, `${messages.table.fallbackEvent} ${index + 1}`),
-        start: formatEventDate(event.start_time, locale) ?? messages.table.notAvailable,
-        end: formatEventDate(event.end_time, locale) ?? messages.table.notAvailable,
-        summary: resolveEntityDescription(event) ?? messages.table.noDescription,
-        event,
-      })),
-    [currentMonthEvents, locale, messages.table.fallbackEvent, messages.table.noDescription, messages.table.notAvailable],
+
+  const matchesFilters = React.useCallback(
+    (event: EntityRecord) => {
+      if (selectedType !== "all" && readEventType(event) !== selectedType) {
+        return false;
+      }
+      if (
+        selectedStatus !== "all" &&
+        resolveEventStatus(event, referenceTime) !== selectedStatus
+      ) {
+        return false;
+      }
+      if (onlyWithDeals && readEventRelatedDeals(event).length === 0) {
+        return false;
+      }
+      const term = searchQuery.trim().toLowerCase();
+      if (!term) {
+        return true;
+      }
+      const meta = readEventMetadata(event);
+      const title = resolveEntityTitle(event, "").toLowerCase();
+      const description = (resolveEntityDescription(event) ?? "").toLowerCase();
+      const dealTitles = readEventRelatedDeals(event)
+        .map((deal) => `${deal.title} ${deal.itemName ?? ""}`)
+        .join(" ")
+        .toLowerCase();
+      return (
+        title.includes(term) ||
+        description.includes(term) ||
+        (meta.organizer?.toLowerCase().includes(term) ?? false) ||
+        (meta.location?.toLowerCase().includes(term) ?? false) ||
+        dealTitles.includes(term)
+      );
+    },
+    [selectedType, selectedStatus, onlyWithDeals, searchQuery, referenceTime],
   );
+
+  const filteredMonthEvents = React.useMemo(() => {
+    const filtered = currentMonthEvents.filter(matchesFilters);
+    if (sortBy === "soonest") {
+      return filtered;
+    }
+
+    return [...filtered].sort((left, right) => {
+      if (sortBy === "deals") {
+        return readEventRelatedDeals(right).length - readEventRelatedDeals(left).length;
+      }
+      if (sortBy === "duration") {
+        return getEventDurationMs(right) - getEventDurationMs(left);
+      }
+      return resolveEntityTitle(left, "").localeCompare(resolveEntityTitle(right, ""));
+    });
+  }, [currentMonthEvents, matchesFilters, sortBy]);
+
+  const filteredCalendarSpans = React.useMemo(
+    () => buildDayEventSpans(events.filter(matchesFilters), calendarDays),
+    [events, matchesFilters, calendarDays],
+  );
+
+  const hasActiveFilters =
+    selectedType !== "all" ||
+    selectedStatus !== "all" ||
+    onlyWithDeals ||
+    searchQuery.trim().length > 0;
+
   const selectedEventId = selectedEvent ? resolveEntityId(selectedEvent) : null;
   const activeEvent =
-    clientActiveEvent ?? (selectedEventId && dismissedServerEventId !== selectedEventId ? selectedEvent : null);
+    clientActiveEvent ??
+    (selectedEventId && dismissedServerEventId !== selectedEventId ? selectedEvent : null);
 
   const handleOpenEvent = React.useCallback((event: EntityRecord) => {
     setDismissedServerEventId(null);
     setClientActiveEvent(event);
   }, []);
-
-  const tableColumns = React.useMemo<TableProps<EventTableRow>["columns"]>(
-    () => [
-      {
-        title: messages.table.columns.date,
-        dataIndex: "date",
-        key: "date",
-        width: 140,
-      },
-      {
-        title: messages.table.columns.event,
-        dataIndex: "title",
-        key: "title",
-        render: (value: string, record: EventTableRow) => (
-          <button
-            type="button"
-            onClick={(event) => {
-              event.stopPropagation();
-              handleOpenEvent(record.event);
-            }}
-            className="cursor-pointer text-left font-semibold text-[var(--sm-text)] hover:text-[var(--sm-link)] hover:underline"
-          >
-            {value}
-          </button>
-        ),
-      },
-      {
-        title: messages.table.columns.start,
-        dataIndex: "start",
-        key: "start",
-        width: 180,
-      },
-      {
-        title: messages.table.columns.end,
-        dataIndex: "end",
-        key: "end",
-        width: 180,
-      },
-      {
-        title: messages.table.columns.summary,
-        dataIndex: "summary",
-        key: "summary",
-        ellipsis: true,
-      },
-    ],
-    [handleOpenEvent, messages.table.columns.date, messages.table.columns.end, messages.table.columns.event, messages.table.columns.start, messages.table.columns.summary],
-  );
 
   const handleCloseDrawer = React.useCallback(() => {
     setClientActiveEvent(null);
@@ -297,25 +242,62 @@ export function EventListPage({
     }
   }, [monthDate, pathname, router, selectedEventId]);
 
+  const resetFilters = () => {
+    setSearchQuery("");
+    setSelectedType("all");
+    setSelectedStatus("all");
+    setOnlyWithDeals(false);
+  };
+
   return (
-    <section className="space-y-6">
-      <PageIntro
-        eyebrow={messages.eyebrow}
-        title={messages.title}
-        compact
-        aside={
+    <section className="space-y-6 pt-2 sm:pt-4">
+      <header className="sm-card @container p-4 sm:p-6">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+          <div className="min-w-0 space-y-1.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center rounded-[var(--sm-radius-pill)] bg-[var(--sm-surface-tint)] px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--sm-link)]">
+                {messages.eyebrow}
+              </span>
+              <span className="sm-numeral inline-flex items-center gap-1 rounded-[var(--sm-radius-pill)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-2.5 py-0.5 text-xs font-semibold text-[var(--sm-text-secondary)]">
+                <CalendarOutlined aria-hidden="true" />
+                {monthLabel}
+              </span>
+            </div>
+            <h1 className="text-2xl leading-tight font-bold tracking-tight text-[var(--sm-text)] sm:text-3xl">
+              {messages.title}
+            </h1>
+            <p className="max-w-2xl text-sm text-[var(--sm-text-secondary)]">
+              Track seasonal sales, product launches, holidays, and linked deals with live countdowns and calendar exports.
+            </p>
+          </div>
+
           <div className="flex flex-col items-stretch gap-3 lg:items-end">
-            <div className="flex w-full flex-wrap items-center gap-2.5">
+            <div className="flex flex-wrap items-center gap-2">
               <EventListControls
                 previousMonthHref={formatMonthPath(previousMonth)}
                 currentMonthHref="/event-list"
                 nextMonthHref={formatMonthPath(nextMonth)}
               />
-              <div className="ml-auto">
-                <EventCreateAction />
+              <div className="inline-flex items-center overflow-hidden rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] text-xs font-semibold">
+                <Link
+                  href={formatMonthPath(previousYear)}
+                  prefetch={false}
+                  className="inline-flex h-9 items-center border-r border-[var(--sm-border)] px-2.5 text-[var(--sm-text-secondary)] hover:bg-[var(--sm-surface-subtle)] hover:text-[var(--sm-text)]"
+                >
+                  {previousYear.getFullYear()}
+                </Link>
+                <Link
+                  href={formatMonthPath(nextYear)}
+                  prefetch={false}
+                  className="inline-flex h-9 items-center px-2.5 text-[var(--sm-text-secondary)] hover:bg-[var(--sm-surface-subtle)] hover:text-[var(--sm-text)]"
+                >
+                  {nextYear.getFullYear()}
+                </Link>
               </div>
+              <EventCreateAction />
             </div>
-            <div className="inline-flex self-end rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-0.5 text-xs font-semibold">
+
+            <div className="inline-flex self-start rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-0.5 text-xs font-semibold lg:self-end">
               <button
                 type="button"
                 onClick={() => setListMode(false)}
@@ -344,108 +326,513 @@ export function EventListPage({
               </button>
             </div>
           </div>
-        }
+        </div>
+      </header>
+
+      <EventInsightsPanel
+        monthEvents={currentMonthEvents}
+        yearEvents={yearEvents ?? events}
+        monthDate={monthDate}
+        locale={locale}
+        referenceTime={referenceTime}
+        selectedType={selectedType}
+        onSelectType={setSelectedType}
+        onInspectEvent={handleOpenEvent}
       />
 
-      {!listMode ? (
-        <div className="sm-card p-4 sm:p-6">
-          <div className="mb-4 flex items-center justify-between gap-3">
-            <h2 className="text-lg font-bold tracking-tight text-[var(--sm-text)] sm:text-xl">
-              {monthLabel}
-            </h2>
-            <span className="sm-numeral text-xs font-semibold text-[var(--sm-text-muted)]">
-              {currentMonthEvents.length}
-            </span>
-          </div>
-          <div className="overflow-hidden rounded-[var(--sm-radius-md)] border border-[var(--sm-border)]">
-            <div className="grid grid-cols-7 border-b border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] text-center text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--sm-text-muted)]">
-              {messages.weekdays.map((label) => (
-                <div key={label} className="px-2 py-2.5">
-                  {label}
-                </div>
-              ))}
+      <div className="sm-card space-y-5 p-4 sm:p-6">
+        <div className="flex flex-col gap-3 border-b border-[var(--sm-border-subtle)] pb-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <h2 className="text-lg font-bold text-[var(--sm-text)]">
+                {listMode ? messages.table.title : monthLabel}
+              </h2>
+              <span className="sm-numeral inline-flex min-w-6 justify-center rounded-[var(--sm-radius-pill)] bg-[var(--sm-surface-tint)] px-2 py-0.5 text-xs font-bold text-[var(--sm-link)]">
+                {filteredMonthEvents.length}
+              </span>
             </div>
-            <div className="grid grid-cols-7">
-              {calendarDays.map((day) => {
-                const key = formatCalendarDayKey(day);
-                const items = dayEvents[key] ?? [];
-                const inMonth = day.getMonth() === monthDate.getMonth();
-                const isToday = todayKey !== null && key === todayKey;
 
-                return (
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="relative flex items-center">
+                <SearchOutlined
+                  aria-hidden="true"
+                  className="pointer-events-none absolute left-3 text-xs text-[var(--sm-text-muted)]"
+                />
+                <input
+                  type="search"
+                  aria-label="Search events"
+                  placeholder="Search title, organizer, location, deals..."
+                  value={searchQuery}
+                  onChange={(event) => setSearchQuery(event.target.value)}
+                  className="h-9 w-56 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] pr-3 pl-8 text-xs text-[var(--sm-text)] placeholder:text-[var(--sm-text-muted)] focus:border-[var(--sm-brand-500)] focus:outline-none sm:w-64"
+                />
+              </div>
+
+              {listMode ? (
+                <>
+                  <select
+                    aria-label="Sort events"
+                    value={sortBy}
+                    onChange={(event) => setSortBy(event.target.value as EventSortKey)}
+                    className="h-9 min-w-40 cursor-pointer rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-3 text-xs font-semibold text-[var(--sm-text)] focus:border-[var(--sm-brand-500)] focus:outline-none"
+                  >
+                    <option value="soonest">Start Date</option>
+                    <option value="deals">Most Linked Deals</option>
+                    <option value="duration">Longest Duration</option>
+                    <option value="name">Name (A–Z)</option>
+                  </select>
+
                   <div
-                    key={key}
+                    role="group"
+                    aria-label="List presentation"
+                    className="inline-flex rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-0.5"
+                  >
+                    <button
+                      type="button"
+                      aria-label="Card view"
+                      aria-pressed={listLayout === "cards"}
+                      onClick={() => setListLayout("cards")}
+                      className={[
+                        "cursor-pointer rounded-[var(--sm-radius-sm)] px-2.5 py-1 text-xs font-semibold transition",
+                        listLayout === "cards"
+                          ? "bg-[var(--sm-surface)] text-[var(--sm-link)] shadow-xs"
+                          : "text-[var(--sm-text-muted)] hover:text-[var(--sm-text)]",
+                      ].join(" ")}
+                    >
+                      <AppstoreOutlined aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      aria-label="Table view"
+                      aria-pressed={listLayout === "table"}
+                      onClick={() => setListLayout("table")}
+                      className={[
+                        "cursor-pointer rounded-[var(--sm-radius-sm)] px-2.5 py-1 text-xs font-semibold transition",
+                        listLayout === "table"
+                          ? "bg-[var(--sm-surface)] text-[var(--sm-link)] shadow-xs"
+                          : "text-[var(--sm-text-muted)] hover:text-[var(--sm-text)]",
+                      ].join(" ")}
+                    >
+                      <UnorderedListOutlined aria-hidden="true" />
+                    </button>
+                  </div>
+                </>
+              ) : null}
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <div
+              role="group"
+              aria-label="Filter by status"
+              className="flex flex-wrap items-center gap-1.5"
+            >
+              {(
+                [
+                  { key: "all", label: "All statuses" },
+                  { key: "live", label: "Live now" },
+                  { key: "upcoming", label: "Upcoming" },
+                  { key: "ended", label: "Ended" },
+                ] as const
+              ).map((option) => {
+                const active = selectedStatus === option.key;
+                return (
+                  <button
+                    key={option.key}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setSelectedStatus(option.key)}
                     className={[
-                      "min-h-[6.5rem] border-b border-r border-[var(--sm-border-subtle)] p-2.5",
-                      isToday
-                        ? "bg-[var(--sm-surface-tint)] ring-2 ring-inset ring-[var(--sm-brand-500)]"
-                        : inMonth
-                          ? "bg-[var(--sm-surface)]"
-                          : "bg-[var(--sm-surface-subtle)] text-[var(--sm-text-muted)]",
+                      "cursor-pointer rounded-[var(--sm-radius-pill)] border px-2.5 py-1 text-xs font-semibold transition",
+                      active
+                        ? "border-[var(--sm-brand-500)] bg-[var(--sm-surface-tint)] text-[var(--sm-link)]"
+                        : "border-[var(--sm-border)] bg-[var(--sm-surface)] text-[var(--sm-text-secondary)] hover:text-[var(--sm-text)]",
                     ].join(" ")}
                   >
-                    <div className="flex items-center justify-between">
-                      <span
-                        className={[
-                          "sm-numeral text-xs font-semibold sm:text-sm",
-                          isToday
-                            ? "inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-[var(--sm-primary)] px-1.5 text-[var(--sm-primary-contrast)]"
-                            : inMonth
-                              ? "text-[var(--sm-text)]"
-                              : "text-[var(--sm-text-muted)]",
-                        ].join(" ")}
-                      >
-                        {day.getDate()}
-                      </span>
-                    </div>
-                    <div className="mt-2 space-y-1.5">
-                      {items.slice(0, 2).map((event) => {
-                        const id = resolveEntityId(event);
-                        return (
-                          <button
-                            key={id}
-                            type="button"
-                            onClick={() => handleOpenEvent(event)}
-                            className="block w-full cursor-pointer truncate rounded-[var(--sm-radius-sm)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-2 py-1 text-left text-[0.72rem] font-medium leading-4 text-[var(--sm-text)] transition hover:border-[var(--sm-border-strong)] hover:bg-[var(--sm-surface-tint)]"
-                          >
-                            {resolveEntityTitle(event, messages.table.fallbackEvent)}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
+                    {option.label}
+                  </button>
                 );
               })}
             </div>
+
+            <button
+              type="button"
+              aria-pressed={onlyWithDeals}
+              onClick={() => setOnlyWithDeals((prev) => !prev)}
+              className={[
+                "inline-flex cursor-pointer items-center gap-1 rounded-[var(--sm-radius-pill)] border px-2.5 py-1 text-xs font-semibold transition",
+                onlyWithDeals
+                  ? "border-[var(--sm-brand-500)] bg-[var(--sm-surface-tint)] text-[var(--sm-link)]"
+                  : "border-[var(--sm-border)] bg-[var(--sm-surface)] text-[var(--sm-text-secondary)] hover:text-[var(--sm-text)]",
+              ].join(" ")}
+            >
+              <TagOutlined aria-hidden="true" />
+              With linked deals
+            </button>
+
+            {hasActiveFilters ? (
+              <button
+                type="button"
+                onClick={resetFilters}
+                className="ml-auto cursor-pointer text-xs font-semibold text-[var(--sm-link)] hover:underline"
+              >
+                Reset filters
+              </button>
+            ) : null}
           </div>
         </div>
-      ) : (
-        <div className="sm-card p-5 sm:p-6">
-          <h2 className="text-lg font-bold text-[var(--sm-text)]">{messages.table.title}</h2>
-          <div className="mt-5">
-            {tableRows.length > 0 ? (
-              <Table<EventTableRow>
-                rowKey="key"
-                columns={tableColumns}
-                dataSource={tableRows}
-                pagination={false}
-                rowClassName={() => "cursor-pointer"}
-                onRow={(record) => ({
-                  onClick: () => handleOpenEvent(record.event),
+
+        {!listMode ? (
+          <div className="overflow-x-auto rounded-[var(--sm-radius-md)] border border-[var(--sm-border)]">
+            <div className="min-w-[44rem]">
+              <div className="grid grid-cols-7 border-b border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] text-center text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--sm-text-muted)]">
+                {messages.weekdays.map((label) => (
+                  <div key={label} className="px-2 py-2.5">
+                    {label}
+                  </div>
+                ))}
+              </div>
+              <div className="grid grid-cols-7">
+                {calendarDays.map((day) => {
+                  const key = formatCalendarDayKey(day);
+                  const items = filteredCalendarSpans[key] ?? [];
+                  const inMonth = day.getMonth() === monthDate.getMonth();
+                  const isToday = todayKey !== null && key === todayKey;
+                  const isExpanded = Boolean(expandedDays[key]);
+                  const visibleItems = isExpanded ? items : items.slice(0, 3);
+                  const hiddenCount = items.length - visibleItems.length;
+
+                  return (
+                    <div
+                      key={key}
+                      className={[
+                        "min-h-[7rem] border-b border-r border-[var(--sm-border-subtle)] p-2",
+                        isToday
+                          ? "bg-[var(--sm-surface-tint)] ring-2 ring-inset ring-[var(--sm-brand-500)]"
+                          : inMonth
+                            ? "bg-[var(--sm-surface)]"
+                            : "bg-[var(--sm-surface-subtle)] text-[var(--sm-text-muted)]",
+                      ].join(" ")}
+                    >
+                      <div className="flex items-center justify-between">
+                        <span
+                          className={[
+                            "sm-numeral text-xs font-semibold sm:text-sm",
+                            isToday
+                              ? "inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-[var(--sm-primary)] px-1.5 text-[var(--sm-primary-contrast)]"
+                              : inMonth
+                                ? "text-[var(--sm-text)]"
+                                : "text-[var(--sm-text-muted)]",
+                          ].join(" ")}
+                        >
+                          {day.getDate()}
+                        </span>
+                        {items.length > 0 ? (
+                          <span className="sm-numeral text-[10px] font-semibold text-[var(--sm-text-muted)]">
+                            {items.length}
+                          </span>
+                        ) : null}
+                      </div>
+                      <div className="mt-1.5 space-y-1">
+                        {visibleItems.map((event) => {
+                          const id = resolveEntityId(event);
+                          const typeMeta = EVENT_TYPE_META[readEventType(event)];
+                          return (
+                            <button
+                              key={`${key}-${id}`}
+                              type="button"
+                              onClick={() => handleOpenEvent(event)}
+                              className={`block w-full cursor-pointer truncate rounded-[var(--sm-radius-sm)] border px-2 py-1 text-left text-[0.72rem] leading-4 font-medium transition ${typeMeta.calendarPillClass}`}
+                            >
+                              {resolveEntityTitle(event, messages.table.fallbackEvent)}
+                            </button>
+                          );
+                        })}
+                        {hiddenCount > 0 ? (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setExpandedDays((prev) => ({ ...prev, [key]: true }))
+                            }
+                            className="block w-full cursor-pointer px-1 text-left text-[11px] font-semibold text-[var(--sm-link)] hover:underline"
+                          >
+                            +{hiddenCount} more
+                          </button>
+                        ) : null}
+                      </div>
+                    </div>
+                  );
                 })}
-                scroll={{ x: 860 }}
-              />
-            ) : (
-              <EmptyStateCard>{messages.table.empty}</EmptyStateCard>
-            )}
+              </div>
+            </div>
           </div>
-        </div>
-      )}
+        ) : filteredMonthEvents.length === 0 ? (
+          <EmptyStateCard>
+            {hasActiveFilters
+              ? "No events match your current filters."
+              : messages.table.empty}
+          </EmptyStateCard>
+        ) : listLayout === "cards" ? (
+          <div className="grid gap-4 md:grid-cols-2">
+            {filteredMonthEvents.map((event, index) => {
+              const id = resolveEntityId(event, `event-${index + 1}`);
+              const title = resolveEntityTitle(
+                event,
+                `${messages.table.fallbackEvent} ${index + 1}`,
+              );
+              const meta = readEventMetadata(event);
+              const typeMeta = EVENT_TYPE_META[meta.eventType];
+              const status = resolveEventStatus(event, referenceTime);
+              const statusPill = STATUS_PILL_STYLES[status];
+              const countdown = formatEventCountdown(event, referenceTime, locale);
+              const duration = formatEventDuration(event, locale);
+              const schedule = formatEventScheduleRange(event, locale);
+              const deals = readEventRelatedDeals(event);
+              const excerpt = stripMarkdownToPlainText(resolveEntityDescription(event));
+              const image = resolveEntityImage(event);
+              const bounds = resolveEventDateBounds(event);
+              const validStart = bounds?.start ?? null;
+
+              return (
+                <article
+                  key={id}
+                  className="flex flex-col justify-between gap-4 rounded-[var(--sm-radius-lg)] border border-[var(--sm-border)] bg-[var(--sm-surface)] p-4 transition hover:border-[var(--sm-brand-500)] hover:shadow-sm"
+                >
+                  <div className="flex items-start gap-3.5">
+                    {validStart ? (
+                      <div className="flex w-14 shrink-0 flex-col items-center justify-center rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] py-2 text-center">
+                        <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--sm-link)]">
+                          {new Intl.DateTimeFormat(getIntlLocale(locale), {
+                            month: "short",
+                          }).format(validStart)}
+                        </span>
+                        <span className="sm-numeral text-xl leading-tight font-extrabold text-[var(--sm-text)]">
+                          {validStart.getDate()}
+                        </span>
+                      </div>
+                    ) : null}
+
+                    <div className="min-w-0 flex-1 space-y-2">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span
+                          className={`inline-flex items-center rounded-[var(--sm-radius-pill)] border px-2 py-0.5 text-[11px] font-bold ${statusPill.className}`}
+                        >
+                          {statusPill.label}
+                        </span>
+                        <span
+                          className={`inline-flex items-center rounded-[var(--sm-radius-pill)] border px-2 py-0.5 text-[11px] font-semibold ${typeMeta.badgeClass}`}
+                        >
+                          {typeMeta.label}
+                        </span>
+                        {duration ? (
+                          <span className="sm-numeral rounded-[var(--sm-radius-pill)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-2 py-0.5 text-[11px] font-medium text-[var(--sm-text-muted)]">
+                            {duration}
+                          </span>
+                        ) : null}
+                      </div>
+
+                      <h3 className="text-base leading-snug font-bold wrap-anywhere text-[var(--sm-text)]">
+                        <button
+                          type="button"
+                          onClick={() => handleOpenEvent(event)}
+                          className="cursor-pointer text-left transition hover:text-[var(--sm-link)] hover:underline"
+                        >
+                          {title}
+                        </button>
+                      </h3>
+
+                      {schedule ? (
+                        <p className="sm-numeral text-xs font-medium text-[var(--sm-text-secondary)]">
+                          {schedule}
+                          {status !== "ended" ? (
+                            <span className="ml-2 font-semibold text-[var(--sm-link)]">
+                              · {countdown}
+                            </span>
+                          ) : null}
+                        </p>
+                      ) : null}
+
+                      {excerpt ? (
+                        <p className="line-clamp-2 text-sm leading-6 text-[var(--sm-text-secondary)]">
+                          {excerpt}
+                        </p>
+                      ) : null}
+                    </div>
+
+                    {image ? (
+                      <EntityImage
+                        src={image}
+                        alt=""
+                        className="hidden size-16 shrink-0 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] object-contain p-1 sm:block"
+                      />
+                    ) : null}
+                  </div>
+
+                  <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--sm-border-subtle)] pt-3 text-xs">
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[var(--sm-text-muted)]">
+                      {meta.organizer ? (
+                        <span className="inline-flex items-center gap-1">
+                          <TeamOutlined aria-hidden="true" />
+                          {meta.organizer}
+                        </span>
+                      ) : null}
+                      {meta.location ? (
+                        <span className="inline-flex items-center gap-1">
+                          <EnvironmentOutlined aria-hidden="true" />
+                          {meta.location}
+                        </span>
+                      ) : null}
+                      {deals.length > 0 ? (
+                        <span className="sm-numeral inline-flex items-center gap-1 font-semibold text-[var(--sm-link)]">
+                          <TagOutlined aria-hidden="true" />
+                          {deals.length} {deals.length === 1 ? "deal" : "deals"}
+                        </span>
+                      ) : null}
+                    </div>
+
+                    <div className="flex items-center gap-3">
+                      {meta.website ? (
+                        <a
+                          href={meta.website}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1 font-semibold text-[var(--sm-text-secondary)] hover:text-[var(--sm-link)] hover:underline"
+                        >
+                          Website
+                          <ExportOutlined aria-hidden="true" className="text-[10px]" />
+                        </a>
+                      ) : null}
+                      <button
+                        type="button"
+                        onClick={() => handleOpenEvent(event)}
+                        className="cursor-pointer font-semibold text-[var(--sm-link)] hover:underline"
+                      >
+                        Details →
+                      </button>
+                    </div>
+                  </footer>
+                </article>
+              );
+            })}
+          </div>
+        ) : (
+          <div
+            role="region"
+            aria-label="Events schedule table"
+            className="overflow-x-auto rounded-[var(--sm-radius-lg)] border border-[var(--sm-border)] bg-[var(--sm-surface)]"
+          >
+            <table className="w-full min-w-[44rem] border-collapse text-left text-sm">
+              <thead className="border-b border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] text-xs text-[var(--sm-text-secondary)]">
+                <tr>
+                  <th scope="col" className="px-3 py-2.5 font-semibold sm:px-4">
+                    {messages.table.columns.date}
+                  </th>
+                  <th scope="col" className="px-3 py-2.5 font-semibold sm:px-4">
+                    {messages.table.columns.event}
+                  </th>
+                  <th scope="col" className="px-3 py-2.5 font-semibold sm:px-4">
+                    Type / Status
+                  </th>
+                  <th scope="col" className="px-3 py-2.5 font-semibold sm:px-4">
+                    {messages.table.columns.start}
+                  </th>
+                  <th scope="col" className="px-3 py-2.5 font-semibold sm:px-4">
+                    {messages.table.columns.end}
+                  </th>
+                  <th scope="col" className="px-3 py-2.5 text-right font-semibold sm:px-4">
+                    Deals
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[var(--sm-border-subtle)]">
+                {filteredMonthEvents.map((event, index) => {
+                  const id = resolveEntityId(event, `event-${index + 1}`);
+                  const title = resolveEntityTitle(
+                    event,
+                    `${messages.table.fallbackEvent} ${index + 1}`,
+                  );
+                  const meta = readEventMetadata(event);
+                  const typeMeta = EVENT_TYPE_META[meta.eventType];
+                  const status = resolveEventStatus(event, referenceTime);
+                  const statusPill = STATUS_PILL_STYLES[status];
+                  const deals = readEventRelatedDeals(event);
+                  const bounds = resolveEventDateBounds(event);
+                  const tableDateOpts: Intl.DateTimeFormatOptions = meta.allDay
+                    ? { month: "short", day: "numeric", year: "numeric" }
+                    : { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" };
+
+                  return (
+                    <tr
+                      key={id}
+                      className="transition hover:bg-[var(--sm-surface-subtle)]/60"
+                    >
+                      <td className="sm-numeral px-3 py-3 whitespace-nowrap text-[var(--sm-text-secondary)] sm:px-4">
+                        {bounds
+                          ? new Intl.DateTimeFormat(locale, {
+                              month: "short",
+                              day: "numeric",
+                              year: "numeric",
+                            }).format(bounds.start)
+                          : messages.table.notAvailable}
+                      </td>
+                      <td className="px-3 py-3 font-semibold wrap-anywhere sm:px-4">
+                        <button
+                          type="button"
+                          onClick={() => handleOpenEvent(event)}
+                          className="cursor-pointer text-left text-[var(--sm-link)] hover:underline"
+                        >
+                          {title}
+                        </button>
+                        {meta.organizer || meta.location ? (
+                          <p className="mt-0.5 text-xs font-normal text-[var(--sm-text-muted)]">
+                            {[meta.organizer, meta.location].filter(Boolean).join(" · ")}
+                          </p>
+                        ) : null}
+                      </td>
+                      <td className="px-3 py-3 whitespace-nowrap sm:px-4">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span
+                            className={`inline-flex rounded-[var(--sm-radius-pill)] border px-2 py-0.5 text-[11px] font-semibold ${typeMeta.badgeClass}`}
+                          >
+                            {typeMeta.label}
+                          </span>
+                          <span
+                            className={`inline-flex rounded-[var(--sm-radius-pill)] border px-2 py-0.5 text-[11px] font-bold ${statusPill.className}`}
+                          >
+                            {statusPill.label}
+                          </span>
+                        </div>
+                      </td>
+                      <td className="sm-numeral px-3 py-3 whitespace-nowrap text-[var(--sm-text-secondary)] sm:px-4">
+                        {bounds
+                          ? new Intl.DateTimeFormat(locale, tableDateOpts).format(bounds.start)
+                          : (formatEventDate(event.start_time, locale) ??
+                              messages.table.notAvailable)}
+                      </td>
+                      <td className="sm-numeral px-3 py-3 whitespace-nowrap text-[var(--sm-text-secondary)] sm:px-4">
+                        {bounds
+                          ? new Intl.DateTimeFormat(locale, tableDateOpts).format(bounds.end)
+                          : (formatEventDate(event.end_time, locale) ??
+                              messages.table.notAvailable)}
+                      </td>
+                      <td className="sm-numeral px-3 py-3 text-right font-semibold whitespace-nowrap text-[var(--sm-text)] sm:px-4">
+                        {deals.length > 0 ? deals.length : "—"}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
       <EventDetailDrawer
         event={activeEvent}
         open={Boolean(activeEvent)}
         onClose={handleCloseDrawer}
         locale={locale}
+        referenceTime={referenceTime}
       />
     </section>
   );
