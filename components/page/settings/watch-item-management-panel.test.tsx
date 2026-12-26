@@ -190,6 +190,12 @@ describe("WatchItemManagementPanel", () => {
       "href",
       "/brand-detail/brand-sony/family/fam-anc",
     );
+
+    // Drawer panel uses @container and semantic dark-mode tokens (no hardcoded light bg-white/slate-900)
+    const root = screen.getByRole("heading", { name: "Sony WH-1000XM5" }).closest(".\\@container");
+    expect(root).not.toBeNull();
+    expect(root?.innerHTML).not.toContain("bg-[#fbfefe]");
+    expect(root?.innerHTML).not.toContain("bg-white/85");
   });
 
   it("renders placeholders when image, date, news, site, or brand data are absent", async () => {

@@ -793,5 +793,11 @@ describe("PriceNotificationPanel", () => {
     await waitFor(() => {
       expect(messageSuccessMock).toHaveBeenCalledWith(messages.alertSaved);
     });
+
+    // Uses container queries and semantic tokens so narrow drawers stack cleanly in dark mode
+    const formEl = screen.getByTestId("checkbox-enabled").closest("form");
+    expect(formEl?.parentElement).toHaveClass("@container");
+    expect(formEl?.innerHTML).not.toContain("xl:flex-row");
+    expect(formEl?.innerHTML).not.toContain("bg-[#fbfefe]");
   });
 });

@@ -4,7 +4,6 @@ import {
   App as AntdApp,
   Button,
   Checkbox,
-  Divider,
   Form,
   InputNumber,
   Radio,
@@ -152,7 +151,7 @@ function clearNotificationFieldErrors(
 export function PriceNotificationPanel({
   itemId,
   messages,
-  introClassName = "mb-4 text-sm text-slate-500",
+  introClassName = "mb-4 text-sm leading-6 text-[var(--sm-text-secondary)]",
   onSaved,
 }: PriceNotificationPanelProps) {
   const auth = useAuth();
@@ -324,8 +323,17 @@ export function PriceNotificationPanel({
     return <Skeleton active paragraph={{ rows: 8 }} />;
   }
 
+  const optionRowClass = (active: boolean) =>
+    [
+      "block rounded-[var(--sm-radius-md)] border px-3.5 py-3 text-sm text-[var(--sm-text)] transition",
+      notificationEnabled && active
+        ? "border-[var(--sm-brand-500)] bg-[var(--sm-surface-tint)]"
+        : "border-[var(--sm-border)] bg-[var(--sm-surface)]",
+      !notificationEnabled ? "opacity-65" : "",
+    ].join(" ");
+
   return (
-    <div>
+    <div className="@container">
       <p className={introClassName}>{messages.notificationIntro}</p>
       <Form<NotificationFormValues>
         form={form}
@@ -337,13 +345,17 @@ export function PriceNotificationPanel({
           }
         }}
       >
-        <div className="flex flex-col gap-6 xl:flex-row xl:items-start">
-          <div className="xl:min-w-[21rem] xl:flex-1">
-            <Form.Item name="enabled" valuePropName="checked" className="!mb-4">
-              <Checkbox>{messages.enablePriceNotifications}</Checkbox>
-            </Form.Item>
+        <div className="flex flex-col gap-5 @[54rem]:flex-row @[54rem]:items-start">
+          <div className="min-w-0 @[54rem]:flex-[1.2]">
+            <div className="mb-4 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] px-3.5 py-2.5">
+              <Form.Item name="enabled" valuePropName="checked" className="!mb-0">
+                <Checkbox>{messages.enablePriceNotifications}</Checkbox>
+              </Form.Item>
+            </div>
 
-            <Divider plain>{messages.criteria}</Divider>
+            <h4 className="mb-2.5 text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--sm-text-muted)]">
+              {messages.criteria}
+            </h4>
 
             <Form.Item name="type" className="!mb-0">
               <Radio.Group
@@ -378,13 +390,13 @@ export function PriceNotificationPanel({
                   });
                 }}
               >
-                <div className="space-y-3">
-                  <label className="flex rounded-2xl border border-slate-100 bg-[#fbfefe] px-4 py-3 text-sm text-slate-700">
+                <div className="space-y-2.5">
+                  <label className={`flex cursor-pointer items-center ${optionRowClass(criteriaType === "any")}`}>
                     <Radio value="any">{messages.anyPriceChange}</Radio>
                   </label>
 
-                  <div className="block rounded-2xl border border-slate-100 bg-[#fbfefe] px-4 py-3 text-sm text-slate-700">
-                    <div className="flex flex-wrap items-center gap-2">
+                  <div className={optionRowClass(criteriaType === "percent")}>
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-2">
                       <Radio value="percent">{messages.belowPercentLabel}</Radio>
                       <Form.Item name="percentValue" noStyle>
                         <InputNumber
@@ -393,31 +405,35 @@ export function PriceNotificationPanel({
                           disabled={
                             !notificationEnabled || criteriaType !== "percent"
                           }
-                          className="!w-[6.5rem]"
+                          className="!w-[5.75rem]"
                         />
                       </Form.Item>
-                      <span>% {messages.ofItem}</span>
+                      <span className="text-[var(--sm-text-secondary)]">
+                        % {messages.ofItem}
+                      </span>
                       <Form.Item name="comparePercent" noStyle>
                         <Select
                           aria-label={messages.compareLast}
                           disabled={
                             !notificationEnabled || criteriaType !== "percent"
                           }
-                          className="!w-[7rem]"
+                          className="!w-[6.75rem]"
                           options={[
                             { value: "last", label: messages.compareLast },
                             { value: "lowest", label: messages.compareLowest },
                           ]}
                         />
                       </Form.Item>
-                      <span>{messages.priceSuffix}</span>
+                      <span className="text-[var(--sm-text-secondary)]">
+                        {messages.priceSuffix}
+                      </span>
                     </div>
                   </div>
 
-                  <div className="block rounded-2xl border border-slate-100 bg-[#fbfefe] px-4 py-3 text-sm text-slate-700">
-                    <div className="flex flex-wrap items-center gap-2">
+                  <div className={optionRowClass(criteriaType === "dollar")}>
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-2">
                       <Radio value="dollar">{messages.belowDollarLabel}</Radio>
-                      <span>$</span>
+                      <span className="text-[var(--sm-text-secondary)]">$</span>
                       <Form.Item name="dollarValue" noStyle>
                         <InputNumber
                           aria-label={messages.belowDollarLabel}
@@ -425,31 +441,35 @@ export function PriceNotificationPanel({
                           disabled={
                             !notificationEnabled || criteriaType !== "dollar"
                           }
-                          className="!w-[6.5rem]"
+                          className="!w-[5.75rem]"
                         />
                       </Form.Item>
-                      <span>{messages.ofItem}</span>
+                      <span className="text-[var(--sm-text-secondary)]">
+                        {messages.ofItem}
+                      </span>
                       <Form.Item name="compareDollar" noStyle>
                         <Select
                           aria-label={messages.compareLast}
                           disabled={
                             !notificationEnabled || criteriaType !== "dollar"
                           }
-                          className="!w-[7rem]"
+                          className="!w-[6.75rem]"
                           options={[
                             { value: "last", label: messages.compareLast },
                             { value: "lowest", label: messages.compareLowest },
                           ]}
                         />
                       </Form.Item>
-                      <span>{messages.priceSuffix}</span>
+                      <span className="text-[var(--sm-text-secondary)]">
+                        {messages.priceSuffix}
+                      </span>
                     </div>
                   </div>
 
-                  <div className="block rounded-2xl border border-slate-100 bg-[#fbfefe] px-4 py-3 text-sm text-slate-700">
-                    <div className="flex flex-wrap items-center gap-2">
+                  <div className={optionRowClass(criteriaType === "cost")}>
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-2">
                       <Radio value="cost">{messages.exactPriceLabel}</Radio>
-                      <span>$</span>
+                      <span className="text-[var(--sm-text-secondary)]">$</span>
                       <Form.Item name="costValue" noStyle>
                         <InputNumber
                           aria-label={messages.exactPriceLabel}
@@ -457,7 +477,7 @@ export function PriceNotificationPanel({
                           disabled={
                             !notificationEnabled || criteriaType !== "cost"
                           }
-                          className="!w-[7rem]"
+                          className="!w-[6.75rem]"
                         />
                       </Form.Item>
                     </div>
@@ -467,13 +487,13 @@ export function PriceNotificationPanel({
             </Form.Item>
 
             {criteriaType !== "any" ? (
-              <div className="mt-3 flex flex-wrap items-center gap-2 rounded-2xl border border-slate-100 bg-[#fbfefe] px-4 py-3 text-sm text-slate-700">
-                <span>{messages.alertWhen}</span>
+              <div className="mt-2.5 flex flex-wrap items-center gap-2 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] px-3.5 py-3 text-sm text-[var(--sm-text-secondary)]">
+                <span className="font-medium text-[var(--sm-text)]">{messages.alertWhen}</span>
                 <Form.Item name="comparison" noStyle>
                   <Select
                     aria-label={messages.alertWhen}
                     disabled={!notificationEnabled}
-                    className="!w-[11rem]"
+                    className="!min-w-[10.5rem]"
                     options={[
                       { value: "lte", label: messages.comparisonLte },
                       { value: "gte", label: messages.comparisonGte },
@@ -487,29 +507,49 @@ export function PriceNotificationPanel({
             ) : null}
           </div>
 
-          <div className="grid flex-1 gap-6 md:grid-cols-2">
-            <div>
-              <Divider plain>{messages.deliverFrequency}</Divider>
+          <div className="grid min-w-0 gap-3.5 @[28rem]:grid-cols-2 @[54rem]:flex-1">
+            <div className="min-w-0 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] p-4">
+              <h4 className="mb-3 text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--sm-text-muted)]">
+                {messages.deliverFrequency}
+              </h4>
               <Form.Item name="frequency" className="!mb-0">
-                <Radio.Group disabled={!notificationEnabled} className="grid gap-3">
-                  <Radio value="now">{messages.frequencyNow}</Radio>
-                  <Radio value="day">{messages.frequencyDay}</Radio>
-                  <Radio value="week">{messages.frequencyWeek}</Radio>
+                <Radio.Group disabled={!notificationEnabled} className="grid gap-2.5">
+                  <Radio value="now">
+                    <span className="wrap-anywhere">{messages.frequencyNow}</span>
+                  </Radio>
+                  <Radio value="day">
+                    <span className="wrap-anywhere">{messages.frequencyDay}</span>
+                  </Radio>
+                  <Radio value="week">
+                    <span className="wrap-anywhere">{messages.frequencyWeek}</span>
+                  </Radio>
                 </Radio.Group>
               </Form.Item>
             </div>
 
-            <div>
-              <Divider plain>{messages.notificationMethod}</Divider>
+            <div className="min-w-0 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] p-4">
+              <h4 className="mb-3 text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--sm-text-muted)]">
+                {messages.notificationMethod}
+              </h4>
               <Form.Item name="method" className="!mb-0">
-                <Radio.Group disabled={!notificationEnabled} className="grid gap-3">
-                  <Radio value="email">
-                    {messages.email}
-                    {profileEmail ? ` (${profileEmail})` : ""}
+                <Radio.Group disabled={!notificationEnabled} className="grid gap-2.5">
+                  <Radio value="email" className="!items-start">
+                    <span className="wrap-anywhere">
+                      {messages.email}
+                      {profileEmail ? (
+                        <span className="block text-xs text-[var(--sm-text-muted)]">
+                          {profileEmail}
+                        </span>
+                      ) : null}
+                    </span>
                   </Radio>
-                  <Radio value="text" disabled>
-                    {messages.text}
-                    {` (${messages.textUnavailable})`}
+                  <Radio value="text" disabled className="!items-start">
+                    <span className="wrap-anywhere">
+                      {messages.text}
+                      <span className="block text-xs text-[var(--sm-text-muted)]">
+                        {messages.textUnavailable}
+                      </span>
+                    </span>
                   </Radio>
                 </Radio.Group>
               </Form.Item>
@@ -518,18 +558,18 @@ export function PriceNotificationPanel({
         </div>
 
         {dirty ? (
-          <div className="mt-6 flex flex-wrap gap-3">
+          <div className="mt-5 flex flex-wrap gap-2.5">
             <Button
               type="primary"
               loading={saving}
               onClick={() => void handleSaveNotification()}
-              className="!rounded-full !bg-[#007c83] !px-5 !font-medium !shadow-none hover:!bg-[#0a6a71]"
+              className="!rounded-[var(--sm-radius-md)] !px-5 !font-semibold !shadow-none"
             >
               {messages.save}
             </Button>
             <Button
               onClick={handleCancelNotification}
-              className="!rounded-full !px-5 !font-medium"
+              className="!rounded-[var(--sm-radius-md)] !border-[var(--sm-border)] !bg-[var(--sm-surface)] !px-5 !font-semibold !text-[var(--sm-text)]"
             >
               {messages.cancel}
             </Button>
