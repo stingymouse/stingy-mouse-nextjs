@@ -479,15 +479,14 @@ describe("PriceNotificationPanel", () => {
     expect(screen.queryByText(/buyer@example\.com/)).not.toBeInTheDocument();
   });
 
-  it("hydrates existing cost notification, allows cancel reset, and saves updates", async () => {
+  it("hydrates existing percent_lowest notification, allows cancel reset, and saves updates", async () => {
     const onSaved = vi.fn();
     fetchBackendWithAuthMock
       .mockResolvedValueOnce({
         data: {
           enabled: "1",
-          criteria_type: "cost",
-          criteria_value: 250,
-          comparison: "lte",
+          criteria_type: "percent_lowest",
+          criteria_value: 20,
           frequency: "week",
           method: ["email"],
         },
@@ -510,9 +509,11 @@ describe("PriceNotificationPanel", () => {
     await flushMicrotasks();
 
     expect(screen.getByText(/buyer@example\.com/)).toBeInTheDocument();
-    expect(screen.getByTestId("radio-type-cost")).toBeChecked();
-    expect(screen.getByTestId("number-costValue")).toHaveValue("250");
-    expect(screen.getByTestId("select-comparison")).toHaveValue("lte");
+    expect(screen.getByTestId("radio-type-rule")).toBeChecked();
+    expect(screen.getByTestId("select-ruleKind")).toHaveValue("percent");
+    expect(screen.getByTestId("select-comparison")).toHaveValue("gt");
+    expect(screen.getByTestId("number-thresholdValue")).toHaveValue("20");
+    expect(screen.getByTestId("select-compareBase")).toHaveValue("lowest");
     expect(screen.getByTestId("radio-frequency-week")).toBeChecked();
 
     // Edit form -> becomes dirty -> cancel restores loaded values
@@ -521,7 +522,7 @@ describe("PriceNotificationPanel", () => {
 
     fireEvent.click(screen.getByRole("button", { name: messages.cancel }));
     await flushMicrotasks();
-    expect(screen.getByTestId("radio-type-cost")).toBeChecked();
+    expect(screen.getByTestId("radio-type-rule")).toBeChecked();
     expect(screen.queryByRole("button", { name: messages.save })).not.toBeInTheDocument();
 
     // Switch to "any" and frequency "day" and save
@@ -553,14 +554,24 @@ describe("PriceNotificationPanel", () => {
     );
   });
 
-  it("handles legacy discount rows gracefully, validates price input, and saves cost with chosen operator", async () => {
+  it("validates threshold input and saves Price ($), Drop (%), and Drop ($) rules with operators", async () => {
     fetchBackendWithAuthMock
       .mockResolvedValueOnce({
         data: {
           enabled: 1,
-          criteria_type: "percent_lowest",
+          criteria_type: "dollar_last",
           criteria_value: 20,
           frequency: "invalid",
+          method: ["text"],
+        },
+      })
+      .mockResolvedValueOnce({
+        data: {
+          enabled: true,
+          criteria_type: "percent_lowest",
+          criteria_value: 25,
+          comparison: "gte",
+          frequency: "now",
           method: ["text"],
         },
       })
@@ -573,45 +584,55 @@ describe("PriceNotificationPanel", () => {
           frequency: "now",
           method: ["text"],
         },
-      })
-      .mockResolvedValueOnce({
-        data: {
-          enabled: true,
-          criteria_type: "cost",
-          criteria_value: 150,
-          comparison: "gte",
-          frequency: "now",
-          method: ["text"],
-        },
       });
 
     render(<PriceNotificationPanel itemId="item-3" messages={messages} />);
 
     await waitFor(() => {
-      expect(screen.getByTestId("radio-type-any")).toBeChecked();
+      expect(screen.getByTestId("radio-type-rule")).toBeChecked();
     });
     await flushMicrotasks();
 
+    expect(screen.getByTestId("select-ruleKind")).toHaveValue("dollar");
+    expect(screen.getByTestId("select-compareBase")).toHaveValue("last");
+    expect(screen.getByTestId("number-thresholdValue")).toHaveValue("20");
     expect(screen.getByTestId("radio-frequency-now")).toBeChecked();
     expect(screen.getByTestId("radio-method-text")).toBeChecked();
 
-    // Cost invalid (empty) -> error, no POST
-    fireEvent.click(screen.getByTestId("radio-type-cost"));
+    // Invalid (0) -> error, no POST
+    fireEvent.change(screen.getByTestId("number-thresholdValue"), { target: { value: "0" } });
     fireEvent.click(screen.getByRole("button", { name: messages.save }));
     await waitFor(() => {
-      expect(screen.getByTestId("error-costValue")).toHaveTextContent(messages.invalidNumber);
+      expect(screen.getByTestId("error-thresholdValue")).toHaveTextContent(messages.invalidNumber);
     });
     expect(fetchBackendWithAuthMock).toHaveBeenCalledTimes(1);
 
-    // Cost invalid (0) -> error
-    fireEvent.change(screen.getByTestId("number-costValue"), { target: { value: "0" } });
+    // Switch metric to percent -> defaults comparison to gte (>=)
+    fireEvent.change(screen.getByTestId("select-ruleKind"), { target: { value: "percent" } });
+    fireEvent.change(screen.getByTestId("select-compareBase"), { target: { value: "lowest" } });
+    fireEvent.change(screen.getByTestId("number-thresholdValue"), { target: { value: "25" } });
     fireEvent.click(screen.getByRole("button", { name: messages.save }));
     await waitFor(() => {
-      expect(screen.getByTestId("error-costValue")).toHaveTextContent(messages.invalidNumber);
+      expect(fetchBackendWithAuthMock).toHaveBeenCalledWith(
+        "/user/pricing-notification/set",
+        expect.objectContaining({
+          body: JSON.stringify({
+            item: "item-3",
+            enabled: true,
+            type: "percent_lowest",
+            frequency: "now",
+            method: "text",
+            value: 25,
+            comparison: "gte",
+          }),
+        }),
+      );
     });
+    await flushMicrotasks();
 
-    // Cost valid (user selecting cost defaults comparison to "lt" / less than)
-    fireEvent.change(screen.getByTestId("number-costValue"), { target: { value: "199" } });
+    // Switch metric to cost (Price $) -> defaults comparison to lt (<)
+    fireEvent.change(screen.getByTestId("select-ruleKind"), { target: { value: "cost" } });
+    fireEvent.change(screen.getByTestId("number-thresholdValue"), { target: { value: "199" } });
     fireEvent.click(screen.getByRole("button", { name: messages.save }));
     await waitFor(() => {
       expect(fetchBackendWithAuthMock).toHaveBeenCalledWith(
@@ -629,31 +650,9 @@ describe("PriceNotificationPanel", () => {
         }),
       );
     });
-    await flushMicrotasks();
-
-    // Switch operator to gte (>=) and save
-    fireEvent.change(screen.getByTestId("select-comparison"), { target: { value: "gte" } });
-    fireEvent.change(screen.getByTestId("number-costValue"), { target: { value: "150" } });
-    fireEvent.click(screen.getByRole("button", { name: messages.save }));
-    await waitFor(() => {
-      expect(fetchBackendWithAuthMock).toHaveBeenCalledWith(
-        "/user/pricing-notification/set",
-        expect.objectContaining({
-          body: JSON.stringify({
-            item: "item-3",
-            enabled: true,
-            type: "cost",
-            frequency: "now",
-            method: "text",
-            value: 150,
-            comparison: "gte",
-          }),
-        }),
-      );
-    });
   });
 
-  it("enables the comparison selector for cost criteria and disables it for any", async () => {
+  it("enables rule controls for rule criteria and disables them for any", async () => {
     fetchBackendWithAuthMock.mockResolvedValueOnce({
       data: {
         enabled: true,
@@ -683,11 +682,12 @@ describe("PriceNotificationPanel", () => {
     // legacy cost rows preserve below-or-equal
     expect(comparisonSelect.value).toBe("lte");
 
-    // switching to "any" disables both the operator selector and price input
+    // switching to "any" disables rule controls
     fireEvent.click(screen.getByTestId("radio-type-any"));
     await waitFor(() => {
+      expect(screen.getByTestId("select-ruleKind")).toBeDisabled();
       expect(screen.getByTestId("select-comparison")).toBeDisabled();
-      expect(screen.getByTestId("number-costValue")).toBeDisabled();
+      expect(screen.getByTestId("number-thresholdValue")).toBeDisabled();
     });
   });
 

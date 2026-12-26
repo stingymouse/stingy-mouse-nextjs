@@ -33,6 +33,12 @@ type PriceNotificationMessages = NotificationDeliveryMessages & {
   criteria: string;
   anyPriceChange: string;
   exactPriceLabel: string;
+  targetPriceLabel?: string;
+  belowPercentLabel: string;
+  belowDollarLabel: string;
+  ofItem: string;
+  compareLast: string;
+  compareLowest: string;
   alertWhen: string;
   comparisonLte: string;
   comparisonGte: string;
@@ -51,11 +57,14 @@ type PriceNotificationPanelProps = {
 };
 
 type NotificationComparison = "lt" | "lte" | "eq" | "gt" | "gte";
+type NotificationRuleKind = "cost" | "percent" | "dollar";
 
 type NotificationFormValues = {
   enabled: boolean;
-  type: "any" | "cost";
-  costValue: number | null;
+  type: "any" | "rule";
+  ruleKind: NotificationRuleKind;
+  compareBase: "last" | "lowest";
+  thresholdValue: number | null;
   comparison: NotificationComparison;
   frequency: "now" | "day" | "week";
   method: "email" | "text";
@@ -72,7 +81,9 @@ const COMPARISON_VALUES: NotificationComparison[] = [
 const defaultNotificationFormValues: NotificationFormValues = {
   enabled: false,
   type: "any",
-  costValue: null,
+  ruleKind: "cost",
+  compareBase: "lowest",
+  thresholdValue: null,
   comparison: "lt",
   frequency: "now",
   method: "email",
@@ -86,7 +97,15 @@ function buildNotificationFormValues(
   }
 
   const criteriaType = readTrimmedString(record, "criteria_type") ?? "any";
+  const isPercent = criteriaType.startsWith("percent_");
+  const isDollar = criteriaType.startsWith("dollar_");
   const isCost = criteriaType === "cost";
+  const isRule = isCost || isPercent || isDollar;
+  const ruleKind: NotificationRuleKind = isPercent
+    ? "percent"
+    : isDollar
+      ? "dollar"
+      : "cost";
   const criteriaValue = readNumber(record.criteria_value);
   const frequency = readTrimmedString(record, "frequency");
   const method = readStringArray(record, "method")[0];
@@ -94,17 +113,21 @@ function buildNotificationFormValues(
 
   return {
     enabled: readBooleanLike(record.enabled),
-    type: isCost ? "cost" : "any",
-    costValue: isCost ? criteriaValue : null,
-    // Legacy cost rows (comparison null) keep their historical below-or-equal
-    // operator; new selections default to strictly less-than ("lt").
+    type: isRule ? "rule" : "any",
+    ruleKind,
+    compareBase: criteriaType.endsWith("last") ? "last" : "lowest",
+    thresholdValue: isRule ? criteriaValue : null,
+    // Preserve historical operator semantics for legacy rows (comparison null):
+    // cost fired at-or-below, percent/dollar fired strictly above.
     comparison: COMPARISON_VALUES.includes(
       storedComparison as NotificationComparison,
     )
       ? (storedComparison as NotificationComparison)
-      : isCost
-        ? "lte"
-        : "lt",
+      : isPercent || isDollar
+        ? "gt"
+        : isCost
+          ? "lte"
+          : "lt",
     frequency:
       frequency === "day" || frequency === "week" || frequency === "now"
         ? frequency
@@ -116,7 +139,7 @@ function buildNotificationFormValues(
 function clearNotificationFieldErrors(
   form: ReturnType<typeof Form.useForm<NotificationFormValues>>[0],
 ) {
-  form.setFields([{ name: "costValue", errors: [] }]);
+  form.setFields([{ name: "thresholdValue", errors: [] }]);
 }
 
 export function PriceNotificationPanel({
@@ -139,6 +162,7 @@ export function PriceNotificationPanel({
   const notificationEnabled =
     Form.useWatch("enabled", form) ?? fallbackValues.enabled;
   const criteriaType = Form.useWatch("type", form) ?? fallbackValues.type;
+  const ruleKind = Form.useWatch("ruleKind", form) ?? fallbackValues.ruleKind;
 
   const applyNotificationRecordToForm = React.useCallback(
     (record: EntityRecord | null) => {
@@ -203,22 +227,25 @@ export function PriceNotificationPanel({
       const values = await form.validateFields();
       clearNotificationFieldErrors(form);
 
-      let type: "any" | "cost" = "any";
+      let type = "any";
       let value = 0;
 
-      if (values.type === "cost") {
+      if (values.type === "rule") {
         if (
-          typeof values.costValue !== "number" ||
-          !Number.isFinite(values.costValue) ||
-          values.costValue <= 0
+          typeof values.thresholdValue !== "number" ||
+          !Number.isFinite(values.thresholdValue) ||
+          values.thresholdValue <= 0
         ) {
           form.setFields([
-            { name: "costValue", errors: [messages.invalidNumber] },
+            { name: "thresholdValue", errors: [messages.invalidNumber] },
           ]);
           return;
         }
-        type = "cost";
-        value = values.costValue;
+        value = values.thresholdValue;
+        type =
+          values.ruleKind === "cost"
+            ? "cost"
+            : `${values.ruleKind}_${values.compareBase}`;
       }
 
       setSaving(true);
@@ -233,8 +260,8 @@ export function PriceNotificationPanel({
             frequency: values.frequency,
             method: values.method,
             value,
-            // comparison only applies to price-threshold alerts
-            ...(type === "cost" ? { comparison: values.comparison } : {}),
+            // comparison only applies to threshold rules
+            ...(type !== "any" ? { comparison: values.comparison } : {}),
           }),
         },
       );
@@ -281,6 +308,15 @@ export function PriceNotificationPanel({
     { value: "gt", label: `> ${messages.comparisonGt}` },
   ];
 
+  const ruleKindOptions: Array<{
+    value: NotificationRuleKind;
+    label: string;
+  }> = [
+    { value: "cost", label: messages.targetPriceLabel ?? "Price ($)" },
+    { value: "percent", label: messages.belowPercentLabel },
+    { value: "dollar", label: messages.belowDollarLabel },
+  ];
+
   const optionRowClass = (active: boolean) =>
     [
       "block rounded-[var(--sm-radius-md)] border px-3.5 py-3 text-sm text-[var(--sm-text)] transition",
@@ -295,7 +331,8 @@ export function PriceNotificationPanel({
     !notificationEnabled ? "cursor-not-allowed opacity-55" : "",
   ].join(" ");
 
-  const thresholdDisabled = !notificationEnabled || criteriaType !== "cost";
+  const thresholdDisabled = !notificationEnabled || criteriaType !== "rule";
+  const isDropMetric = ruleKind === "percent" || ruleKind === "dollar";
 
   return (
     <div className="@container">
@@ -336,8 +373,11 @@ export function PriceNotificationPanel({
                       : ((
                           event as { target?: { value?: unknown } }
                         )?.target?.value as string | undefined);
-                  if (nextType === "cost") {
-                    form.setFieldsValue({ comparison: "lt" });
+                  if (nextType === "rule") {
+                    const currentKind = form.getFieldValue("ruleKind") ?? "cost";
+                    form.setFieldsValue({
+                      comparison: currentKind === "cost" ? "lt" : "gte",
+                    });
                   }
                 }}
               >
@@ -348,9 +388,22 @@ export function PriceNotificationPanel({
                     <Radio value="any">{messages.anyPriceChange}</Radio>
                   </label>
 
-                  <div className={optionRowClass(criteriaType === "cost")}>
+                  <div className={optionRowClass(criteriaType === "rule")}>
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-2">
-                      <Radio value="cost">{messages.exactPriceLabel}</Radio>
+                      <Radio value="rule">{messages.exactPriceLabel}</Radio>
+                      <Form.Item name="ruleKind" noStyle>
+                        <Select
+                          aria-label={messages.criteria}
+                          disabled={thresholdDisabled}
+                          className="!w-[7.25rem]"
+                          options={ruleKindOptions}
+                          onChange={(nextKind: NotificationRuleKind) => {
+                            form.setFieldsValue({
+                              comparison: nextKind === "cost" ? "lt" : "gte",
+                            });
+                          }}
+                        />
+                      </Form.Item>
                       <Form.Item name="comparison" noStyle>
                         <Select
                           aria-label={messages.alertWhen}
@@ -359,15 +412,38 @@ export function PriceNotificationPanel({
                           options={comparisonOptions}
                         />
                       </Form.Item>
-                      <span className="text-[var(--sm-text-secondary)]">$</span>
-                      <Form.Item name="costValue" noStyle>
+                      {ruleKind !== "percent" ? (
+                        <span className="text-[var(--sm-text-secondary)]">$</span>
+                      ) : null}
+                      <Form.Item name="thresholdValue" noStyle>
                         <InputNumber
                           aria-label={messages.exactPriceLabel}
                           min={0.01}
                           disabled={thresholdDisabled}
-                          className="!w-[6.25rem]"
+                          className="!w-[5.5rem]"
                         />
                       </Form.Item>
+                      {ruleKind === "percent" ? (
+                        <span className="text-[var(--sm-text-secondary)]">%</span>
+                      ) : null}
+                      {isDropMetric ? (
+                        <>
+                          <span className="text-[var(--sm-text-secondary)]">
+                            {messages.ofItem}
+                          </span>
+                          <Form.Item name="compareBase" noStyle>
+                            <Select
+                              aria-label={messages.compareLast}
+                              disabled={thresholdDisabled}
+                              className="!w-[6.25rem]"
+                              options={[
+                                { value: "lowest", label: messages.compareLowest },
+                                { value: "last", label: messages.compareLast },
+                              ]}
+                            />
+                          </Form.Item>
+                        </>
+                      ) : null}
                     </div>
                   </div>
                 </div>
