@@ -6,7 +6,6 @@ export type TaxonomyTreeNode = {
   description?: string;
   parentId?: string | null;
   brand?: string | null;
-  site?: string | null;
   /** Number of items attached directly to this node (categories only). */
   itemCount?: number;
   children: TaxonomyTreeNode[];
@@ -18,7 +17,6 @@ type FlatTaxonomyRecord = EntityRecord & {
   description?: string;
   parent_pkey?: string | null;
   brand?: string | null;
-  site?: string | null;
   items?: string[];
 };
 
@@ -73,7 +71,6 @@ function attachChildren(
     description: toOptionalString(record.description) ?? undefined,
     parentId: toOptionalString(record.parent_pkey),
     brand: toOptionalString(record.brand),
-    site: toOptionalString(record.site),
     itemCount,
     children,
   };
