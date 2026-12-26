@@ -40,6 +40,8 @@ import {
 import {
   NewsProgramPriceSummary,
   NewsProgramTagsBanner,
+  resetDetectedSalesTaxCache,
+  useEffectiveSalesTax,
   useNewsPrograms,
 } from "./news-program-pricing";
 
@@ -84,6 +86,7 @@ function Harness({
 describe("News program pricing and tags", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    resetDetectedSalesTaxCache();
   });
 
   it("shows green checkmark reminder and adjusted price when user has a matching program tag", async () => {
@@ -506,5 +509,172 @@ describe("News program pricing and tags", () => {
     expect(
       screen.getByRole("link", { name: /Explore programs/i }),
     ).toHaveAttribute("href", "/programs");
+  });
+
+  it("auto-detects guest sales tax and supports inline ZIP entry to compute tax-included totals", async () => {
+    resetDetectedSalesTaxCache();
+
+    useAuthMock.mockReturnValue({
+      user: null,
+      profile: null,
+    });
+    fetchBackendWithAuthMock.mockImplementation(async (path: string) => {
+      if (path === "/state-sales-tax/detect") {
+        return {
+          data: {
+            zipcode: "94105",
+            pkey: "st-ca",
+            name: "California",
+            state_code: "CA",
+            state_rate: 7.25,
+            average_local_rate: 1.74,
+            total_rate: 8.99,
+            year: 2026,
+          },
+        };
+      }
+      if (path === "/state-sales-tax/zipcode/10001") {
+        return {
+          data: {
+            zipcode: "10001",
+            pkey: "st-ny",
+            name: "New York",
+            state_code: "NY",
+            state_rate: 4,
+            average_local_rate: 4.54,
+            total_rate: 8.54,
+            year: 2026,
+          },
+        };
+      }
+      return { data: null };
+    });
+
+    function TaxHarness() {
+      const { salesTax, applyZipcode, savingZip, zipError } =
+        useEffectiveSalesTax({ enabled: true });
+      const pricing = computeProgramAdjustedPricing({
+        basePrice: 100,
+        shipping: 5,
+        taxRatePercent: salesTax?.totalRate ?? null,
+        matchingPrograms: [],
+        joinedProgramIds: new Set(),
+      });
+
+      return (
+        <NewsProgramPriceSummary
+          numericPrice={100}
+          pricing={pricing}
+          salesTax={salesTax}
+          onApplyZipcode={applyZipcode}
+          savingZip={savingZip}
+          zipError={zipError}
+        />
+      );
+    }
+
+    render(<TaxHarness />);
+
+    // Auto-detected California 8.99% tax updates trigger total from $105 to $113.99
+    await waitFor(() => {
+      expect(screen.getByTestId("your-price-value")).toHaveTextContent("$113.99");
+    });
+
+    fireEvent.click(screen.getByTestId("your-price-trigger"));
+    const tooltip = await screen.findByTestId("your-price-comparison-tooltip");
+    expect(tooltip).toHaveTextContent("Est. tax (CA 8.99%)");
+    expect(tooltip).toHaveTextContent("$8.99");
+    expect(tooltip).toHaveTextContent("$113.99");
+    expect(tooltip).not.toHaveTextContent("+ tax");
+
+    // Click ZIP button to change ZIP inline
+    fireEvent.click(screen.getByRole("button", { name: "ZIP 94105" }));
+    const zipInput = screen.getByLabelText("5-digit ZIP");
+    fireEvent.change(zipInput, { target: { value: "123" } });
+    fireEvent.submit(screen.getByTestId("tooltip-zip-form"));
+    expect(tooltip).toHaveTextContent("Enter a valid 5-digit US ZIP code.");
+
+    fireEvent.change(zipInput, { target: { value: "10001" } });
+    fireEvent.submit(screen.getByTestId("tooltip-zip-form"));
+
+    await waitFor(() => {
+      expect(screen.getByTestId("your-price-value")).toHaveTextContent("$113.54");
+    });
+    expect(tooltip).toHaveTextContent("Est. tax (NY 8.54%)");
+    expect(tooltip).toHaveTextContent("ZIP 10001");
+  });
+
+  it("saves inline ZIP code to signed-in user profile and refreshes profile", async () => {
+    resetDetectedSalesTaxCache();
+    const refreshProfile = vi.fn().mockResolvedValue(undefined);
+    useAuthMock.mockReturnValue({
+      user: { uid: "u-99" },
+      profile: { pkey: "u-99" },
+      refreshProfile,
+    });
+    fetchBackendWithAuthMock.mockImplementation(async (path: string) => {
+      if (path === "/state-sales-tax/detect") {
+        return { data: null };
+      }
+      if (path === "/user/profile") {
+        return {
+          data: {
+            pkey: "u-99",
+            zipcode: "20001",
+            State_sales_tax: {
+              pkey: "st-dc",
+              name: "District of Columbia",
+              state_code: "DC",
+              state_rate: 6,
+              average_local_rate: 0,
+              year: 2026,
+            },
+          },
+        };
+      }
+      return { data: null };
+    });
+
+    function SignedInTaxHarness() {
+      const { salesTax, applyZipcode, savingZip, zipError } =
+        useEffectiveSalesTax({ enabled: true });
+      const pricing = computeProgramAdjustedPricing({
+        basePrice: 200,
+        shipping: 0,
+        taxRatePercent: salesTax?.totalRate ?? null,
+        matchingPrograms: [],
+        joinedProgramIds: new Set(),
+      });
+
+      return (
+        <NewsProgramPriceSummary
+          numericPrice={200}
+          pricing={pricing}
+          salesTax={salesTax}
+          onApplyZipcode={applyZipcode}
+          savingZip={savingZip}
+          zipError={zipError}
+        />
+      );
+    }
+
+    render(<SignedInTaxHarness />);
+    fireEvent.click(screen.getByTestId("your-price-trigger"));
+    const tooltip = await screen.findByTestId("your-price-comparison-tooltip");
+    expect(tooltip).toHaveTextContent("+ tax");
+
+    fireEvent.click(screen.getByRole("button", { name: "Set ZIP" }));
+    fireEvent.change(screen.getByLabelText("5-digit ZIP"), {
+      target: { value: "20001" },
+    });
+    fireEvent.submit(screen.getByTestId("tooltip-zip-form"));
+
+    await waitFor(() => {
+      expect(screen.getByTestId("your-price-value")).toHaveTextContent("$212");
+    });
+    expect(tooltip).toHaveTextContent("Est. tax (DC 6%)");
+    expect(tooltip).toHaveTextContent("$12.00");
+    expect(tooltip).not.toHaveTextContent("+ tax");
+    expect(refreshProfile).toHaveBeenCalledTimes(1);
   });
 });

@@ -7,6 +7,7 @@ import {
   formatProgramTypeLabel,
   isValidUsZipcode,
   normalizeProgramRecord,
+  parseSalesTaxRecord,
 } from "./program-pricing";
 
 describe("program-pricing", () => {
@@ -279,5 +280,53 @@ describe("program-pricing", () => {
     });
     expect(nullPrice.yourScenario).toBeNull();
     expect(nullPrice.bestProgram).toBeNull();
+  });
+
+  it("parses standalone sales tax lookup responses including state_code, year, and zipcode", () => {
+    expect(parseSalesTaxRecord(null)).toBeNull();
+    expect(parseSalesTaxRecord({})).toBeNull();
+    expect(
+      parseSalesTaxRecord({
+        pkey: "st-ca",
+        name: "California",
+        state_code: "CA",
+        state_rate: 7.25,
+        average_local_rate: 1.74,
+        year: 2026,
+        zipcode: "94105",
+      }),
+    ).toEqual({
+      pkey: "st-ca",
+      name: "California",
+      stateCode: "CA",
+      stateRate: 7.25,
+      avgLocalRate: 1.74,
+      totalRate: 8.99,
+      year: 2026,
+      zipcode: "94105",
+    });
+
+    expect(
+      extractUserSalesTax({
+        zipcode: "20001",
+        State_sales_tax: {
+          pkey: "st-dc",
+          name: "District of Columbia",
+          state_code: "DC",
+          state_rate: 6,
+          average_local_rate: 0,
+          year: 2026,
+        },
+      }),
+    ).toEqual({
+      pkey: "st-dc",
+      name: "District of Columbia",
+      stateCode: "DC",
+      stateRate: 6,
+      avgLocalRate: 0,
+      totalRate: 6,
+      year: 2026,
+      zipcode: "20001",
+    });
   });
 });

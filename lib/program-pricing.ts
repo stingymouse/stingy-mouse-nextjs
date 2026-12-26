@@ -22,9 +22,12 @@ export type ProgramSummary = {
 export type SalesTaxSummary = {
   pkey: string | null;
   name: string | null;
+  stateCode?: string | null;
   stateRate: number;
   avgLocalRate: number;
   totalRate: number;
+  year?: number | null;
+  zipcode?: string | null;
 };
 
 const VALID_BENEFIT_TYPES = new Set<ProgramBenefitType>([
@@ -146,6 +149,41 @@ export function formatProgramTypeLabel(type: string): string {
   }
 }
 
+export function parseSalesTaxRecord(
+  rawTax: unknown,
+): SalesTaxSummary | null {
+  if (!rawTax || typeof rawTax !== "object") {
+    return null;
+  }
+
+  const record = rawTax as Record<string, unknown>;
+  const pkey = readOptionalString(record, "pkey");
+  const name = readOptionalString(record, "name");
+  const stateRate = readOptionalNumber(record, "state_rate");
+  const avgLocalRate = readOptionalNumber(record, "average_local_rate");
+  if (!pkey && !name && stateRate === null && avgLocalRate === null) {
+    return null;
+  }
+
+  const safeStateRate = stateRate ?? 0;
+  const safeAvgLocalRate = avgLocalRate ?? 0;
+  const totalRate = Number((safeStateRate + safeAvgLocalRate).toFixed(4));
+  const stateCode = readOptionalString(record, "state_code");
+  const year = readOptionalNumber(record, "year");
+  const zipcode = readOptionalString(record, "zipcode");
+
+  return {
+    pkey,
+    name,
+    ...(stateCode ? { stateCode } : {}),
+    stateRate: safeStateRate,
+    avgLocalRate: safeAvgLocalRate,
+    totalRate,
+    ...(year !== null ? { year } : {}),
+    ...(zipcode ? { zipcode } : {}),
+  };
+}
+
 export function extractUserSalesTax(
   profile: Record<string, unknown> | null | undefined,
 ): SalesTaxSummary | null {
@@ -153,23 +191,15 @@ export function extractUserSalesTax(
     return null;
   }
 
-  const rawTax = profile.State_sales_tax;
-  if (!rawTax || typeof rawTax !== "object") {
+  const parsed = parseSalesTaxRecord(profile.State_sales_tax);
+  if (!parsed) {
     return null;
   }
 
-  const record = rawTax as Record<string, unknown>;
-  const stateRate = readOptionalNumber(record, "state_rate") ?? 0;
-  const avgLocalRate = readOptionalNumber(record, "average_local_rate") ?? 0;
-  const totalRate = Number((stateRate + avgLocalRate).toFixed(4));
-
-  return {
-    pkey: readOptionalString(record, "pkey"),
-    name: readOptionalString(record, "name"),
-    stateRate,
-    avgLocalRate,
-    totalRate,
-  };
+  const profileZip = readOptionalString(profile, "zipcode");
+  return profileZip && !parsed.zipcode
+    ? { ...parsed, zipcode: profileZip }
+    : parsed;
 }
 
 export type ProgramScenarioBreakdown = {
