@@ -486,7 +486,8 @@ describe("PriceNotificationPanel", () => {
         data: {
           enabled: "1",
           criteria_type: "percent_lowest",
-          criteria_value: 12,
+          criteria_value: 20,
+          comparison: "lte",
           frequency: "week",
           method: ["email"],
         },
@@ -510,7 +511,8 @@ describe("PriceNotificationPanel", () => {
 
     expect(screen.getByText(/buyer@example\.com/)).toBeInTheDocument();
     expect(screen.getByTestId("radio-type-percent")).toBeChecked();
-    expect(screen.getByTestId("number-percentValue")).toHaveValue("12");
+    expect(screen.getByTestId("select-comparison")).toHaveValue("lte");
+    expect(screen.getByTestId("number-percentValue")).toHaveValue("20");
     expect(screen.getByTestId("select-comparePercent")).toHaveValue("lowest");
     expect(screen.getByTestId("radio-frequency-week")).toBeChecked();
 
@@ -552,7 +554,7 @@ describe("PriceNotificationPanel", () => {
     );
   });
 
-  it("validates and saves percent, dollar, and exact cost criteria types", async () => {
+  it("validates and saves dollar ($) and percent (%) rules with operators", async () => {
     fetchBackendWithAuthMock
       .mockResolvedValueOnce({
         data: {
@@ -566,28 +568,21 @@ describe("PriceNotificationPanel", () => {
       .mockResolvedValueOnce({
         data: {
           enabled: true,
-          criteria_type: "percent_lowest",
-          criteria_value: 15,
-          frequency: "now",
-          method: ["email"],
-        },
-      })
-      .mockResolvedValueOnce({
-        data: {
-          enabled: true,
           criteria_type: "dollar_lowest",
-          criteria_value: 30,
+          criteria_value: 35,
+          comparison: "lt",
           frequency: "now",
-          method: ["email"],
+          method: ["text"],
         },
       })
       .mockResolvedValueOnce({
         data: {
           enabled: true,
-          criteria_type: "cost",
-          criteria_value: 199,
+          criteria_type: "percent_lowest",
+          criteria_value: 25,
+          comparison: "gte",
           frequency: "now",
-          method: ["email"],
+          method: ["text"],
         },
       });
 
@@ -598,52 +593,22 @@ describe("PriceNotificationPanel", () => {
     });
     await flushMicrotasks();
 
+    expect(screen.getByTestId("select-compareDollar")).toHaveValue("last");
     expect(screen.getByTestId("number-dollarValue")).toHaveValue("20");
     expect(screen.getByTestId("radio-frequency-now")).toBeChecked();
     expect(screen.getByTestId("radio-method-text")).toBeChecked();
 
-    // Percent invalid (empty) -> error, no POST
-    fireEvent.click(screen.getByTestId("radio-type-percent"));
-    fireEvent.click(screen.getByRole("button", { name: messages.save }));
-    await waitFor(() => {
-      expect(screen.getByTestId("error-percentValue")).toHaveTextContent(messages.invalidNumber);
-    });
-    expect(fetchBackendWithAuthMock).toHaveBeenCalledTimes(1);
-
-    // Percent valid
-    fireEvent.change(screen.getByTestId("number-percentValue"), { target: { value: "15" } });
-    fireEvent.change(screen.getByTestId("select-comparePercent"), { target: { value: "lowest" } });
-    fireEvent.click(screen.getByRole("button", { name: messages.save }));
-
-    await waitFor(() => {
-      expect(fetchBackendWithAuthMock).toHaveBeenCalledWith(
-        "/user/pricing-notification/set",
-        expect.objectContaining({
-          body: JSON.stringify({
-            item: "item-3",
-            enabled: true,
-            type: "percent_lowest",
-            frequency: "now",
-            method: "text",
-            value: 15,
-            comparison: "gt",
-          }),
-        }),
-      );
-    });
-    await flushMicrotasks();
-
-    // Dollar invalid (0) -> error
-    fireEvent.click(screen.getByTestId("radio-type-dollar"));
+    // Dollar invalid (0) -> error, no POST
     fireEvent.change(screen.getByTestId("number-dollarValue"), { target: { value: "0" } });
     fireEvent.click(screen.getByRole("button", { name: messages.save }));
     await waitFor(() => {
       expect(screen.getByTestId("error-dollarValue")).toHaveTextContent(messages.invalidNumber);
     });
+    expect(fetchBackendWithAuthMock).toHaveBeenCalledTimes(1);
 
-    // Dollar valid
-    fireEvent.change(screen.getByTestId("number-dollarValue"), { target: { value: "30" } });
+    // Dollar valid (defaults to lt / Less than)
     fireEvent.change(screen.getByTestId("select-compareDollar"), { target: { value: "lowest" } });
+    fireEvent.change(screen.getByTestId("number-dollarValue"), { target: { value: "35" } });
     fireEvent.click(screen.getByRole("button", { name: messages.save }));
     await waitFor(() => {
       expect(fetchBackendWithAuthMock).toHaveBeenCalledWith(
@@ -654,24 +619,26 @@ describe("PriceNotificationPanel", () => {
             enabled: true,
             type: "dollar_lowest",
             frequency: "now",
-            method: "email",
-            value: 30,
-            comparison: "gt",
+            method: "text",
+            value: 35,
+            comparison: "lt",
           }),
         }),
       );
     });
     await flushMicrotasks();
 
-    // Cost invalid (empty) -> error
-    fireEvent.click(screen.getByTestId("radio-type-cost"));
+    // Percent invalid (empty) -> error
+    fireEvent.click(screen.getByTestId("radio-type-percent"));
     fireEvent.click(screen.getByRole("button", { name: messages.save }));
     await waitFor(() => {
-      expect(screen.getByTestId("error-costValue")).toHaveTextContent(messages.invalidNumber);
+      expect(screen.getByTestId("error-percentValue")).toHaveTextContent(messages.invalidNumber);
     });
 
-    // Cost valid
-    fireEvent.change(screen.getByTestId("number-costValue"), { target: { value: "199" } });
+    // Percent valid with explicit >= operator
+    fireEvent.change(screen.getByTestId("select-comparison"), { target: { value: "gte" } });
+    fireEvent.change(screen.getByTestId("select-comparePercent"), { target: { value: "lowest" } });
+    fireEvent.change(screen.getByTestId("number-percentValue"), { target: { value: "25" } });
     fireEvent.click(screen.getByRole("button", { name: messages.save }));
     await waitFor(() => {
       expect(fetchBackendWithAuthMock).toHaveBeenCalledWith(
@@ -680,24 +647,24 @@ describe("PriceNotificationPanel", () => {
           body: JSON.stringify({
             item: "item-3",
             enabled: true,
-            type: "cost",
+            type: "percent_lowest",
             frequency: "now",
-            method: "email",
-            value: 199,
-            comparison: "lte",
+            method: "text",
+            value: 25,
+            comparison: "gte",
           }),
         }),
       );
     });
   });
 
-  it("shows the comparison selector for threshold criteria and hides it for any", async () => {
+  it("shows comparison selector with lt first for threshold rules and disables body when unchecked", async () => {
     fetchBackendWithAuthMock.mockResolvedValueOnce({
       data: {
         enabled: true,
-        criteria_type: "cost",
+        criteria_type: "dollar_lowest",
         criteria_value: 45,
-        comparison: null, // legacy row: no explicit operator
+        comparison: null,
         frequency: "now",
         method: ["email"],
       },
@@ -709,23 +676,34 @@ describe("PriceNotificationPanel", () => {
       expect(screen.getByTestId("select-comparison")).toBeInTheDocument();
     });
 
-    // legacy cost rows default to below-or-equal
-    expect(
-      (screen.getByTestId("select-comparison") as HTMLSelectElement).value,
-    ).toBe("lte");
+    const comparisonSelect = screen.getByTestId("select-comparison") as HTMLSelectElement;
+    expect(Array.from(comparisonSelect.options).map((o) => o.value)).toEqual([
+      "lt",
+      "lte",
+      "eq",
+      "gte",
+      "gt",
+    ]);
+    expect(comparisonSelect.value).toBe("lt");
 
-    // switching to "any" hides the selector — comparison is meaningless there
+    // switching to "any" hides active form-bound comparison selector
     fireEvent.click(screen.getByTestId("radio-type-any"));
     await waitFor(() => {
       expect(screen.queryByTestId("select-comparison")).not.toBeInTheDocument();
     });
+
+    // unchecking master toggle disables the unified settings body
+    fireEvent.click(screen.getByTestId("checkbox-enabled"));
+    expect(screen.getByTestId("price-watch-settings-body")).toHaveAttribute("aria-disabled", "true");
+    expect(screen.getByTestId("radio-frequency-now")).toBeDisabled();
+    expect(screen.getByTestId("radio-method-email")).toBeDisabled();
   });
 
   it("hydrates an explicit comparison operator from the record", async () => {
     fetchBackendWithAuthMock.mockResolvedValueOnce({
       data: {
         enabled: true,
-        criteria_type: "cost",
+        criteria_type: "dollar_lowest",
         criteria_value: 45,
         comparison: "eq",
         frequency: "now",
@@ -736,11 +714,10 @@ describe("PriceNotificationPanel", () => {
     render(<PriceNotificationPanel itemId="item-eq" messages={messages} />);
 
     await waitFor(() => {
-      expect(screen.getByTestId("select-comparison")).toBeInTheDocument();
+      expect(
+        (screen.getByTestId("select-comparison") as HTMLSelectElement).value,
+      ).toBe("eq");
     });
-    expect(
-      (screen.getByTestId("select-comparison") as HTMLSelectElement).value,
-    ).toBe("eq");
   });
 
   it("handles load errors, save errors, form validation errorFields, and disabling alerts", async () => {
@@ -789,9 +766,17 @@ describe("PriceNotificationPanel", () => {
 
     // Toggle enabled off and save successfully even when refreshProfile rejects
     fireEvent.click(screen.getByTestId("checkbox-enabled"));
+    expect(screen.getByTestId("radio-frequency-now")).toBeDisabled();
+    expect(screen.getByTestId("radio-method-email")).toBeDisabled();
     fireEvent.click(screen.getByRole("button", { name: messages.save }));
     await waitFor(() => {
       expect(messageSuccessMock).toHaveBeenCalledWith(messages.alertSaved);
     });
+
+    // Uses container queries and semantic tokens so narrow drawers stack cleanly in dark mode
+    const formEl = screen.getByTestId("checkbox-enabled").closest("form");
+    expect(formEl?.parentElement).toHaveClass("@container");
+    expect(formEl?.innerHTML).not.toContain("xl:flex-row");
+    expect(formEl?.innerHTML).not.toContain("bg-[#fbfefe]");
   });
 });

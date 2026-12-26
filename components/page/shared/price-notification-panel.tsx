@@ -4,7 +4,6 @@ import {
   App as AntdApp,
   Button,
   Checkbox,
-  Divider,
   Form,
   InputNumber,
   Radio,
@@ -35,7 +34,6 @@ type PriceNotificationMessages = NotificationDeliveryMessages & {
   anyPriceChange: string;
   belowPercentLabel: string;
   belowDollarLabel: string;
-  exactPriceLabel: string;
   ofItem: string;
   priceSuffix: string;
   compareLast: string;
@@ -58,19 +56,21 @@ type PriceNotificationPanelProps = {
 };
 
 type NotificationComparison = "lt" | "lte" | "eq" | "gt" | "gte";
+type NotificationCriteriaType = "any" | "dollar" | "percent";
 
 type NotificationFormValues = {
   enabled: boolean;
-  type: "any" | "percent" | "dollar" | "cost";
-  comparePercent: "last" | "lowest";
-  compareDollar: "last" | "lowest";
-  percentValue: number | null;
+  type: NotificationCriteriaType;
+  compareDollar: "lowest" | "last";
+  comparePercent: "lowest" | "last";
   dollarValue: number | null;
-  costValue: number | null;
+  percentValue: number | null;
   comparison: NotificationComparison;
   frequency: "now" | "day" | "week";
   method: "email" | "text";
 };
+
+type ComparisonOption = { value: NotificationComparison; label: string };
 
 const COMPARISON_VALUES: NotificationComparison[] = [
   "lt",
@@ -83,12 +83,11 @@ const COMPARISON_VALUES: NotificationComparison[] = [
 const defaultNotificationFormValues: NotificationFormValues = {
   enabled: false,
   type: "any",
-  comparePercent: "last",
-  compareDollar: "last",
-  percentValue: null,
+  compareDollar: "lowest",
+  comparePercent: "lowest",
   dollarValue: null,
-  costValue: null,
-  comparison: "lte",
+  percentValue: null,
+  comparison: "lt",
   frequency: "now",
   method: "email",
 };
@@ -101,36 +100,25 @@ function buildNotificationFormValues(
   }
 
   const criteriaType = readTrimmedString(record, "criteria_type") ?? "any";
+  const isPercent = criteriaType.startsWith("percent_");
+  const isDollar = criteriaType.startsWith("dollar_");
   const criteriaValue = readNumber(record.criteria_value);
   const frequency = readTrimmedString(record, "frequency");
   const method = readStringArray(record, "method")[0];
   const storedComparison = readTrimmedString(record, "comparison");
-  const isDiscountCriteria =
-    criteriaType.startsWith("percent_") || criteriaType.startsWith("dollar_");
 
   return {
     enabled: readBooleanLike(record.enabled),
-    type: criteriaType.startsWith("percent_")
-      ? "percent"
-      : criteriaType.startsWith("dollar_")
-        ? "dollar"
-        : criteriaType === "cost"
-          ? "cost"
-          : "any",
-    comparePercent: criteriaType.endsWith("lowest") ? "lowest" : "last",
-    compareDollar: criteriaType.endsWith("lowest") ? "lowest" : "last",
-    percentValue: criteriaType.startsWith("percent_") ? criteriaValue : null,
-    dollarValue: criteriaType.startsWith("dollar_") ? criteriaValue : null,
-    costValue: criteriaType === "cost" ? criteriaValue : null,
-    // Legacy rows (comparison null) keep their historical operator: cost
-    // fired below-or-equal, discount alerts fired strictly greater.
+    type: isPercent ? "percent" : isDollar ? "dollar" : "any",
+    compareDollar: criteriaType.endsWith("last") ? "last" : "lowest",
+    comparePercent: criteriaType.endsWith("last") ? "last" : "lowest",
+    dollarValue: isDollar ? criteriaValue : null,
+    percentValue: isPercent ? criteriaValue : null,
     comparison: COMPARISON_VALUES.includes(
       storedComparison as NotificationComparison,
     )
       ? (storedComparison as NotificationComparison)
-      : isDiscountCriteria
-        ? "gt"
-        : "lte",
+      : "lt",
     frequency:
       frequency === "day" || frequency === "week" || frequency === "now"
         ? frequency
@@ -143,16 +131,98 @@ function clearNotificationFieldErrors(
   form: ReturnType<typeof Form.useForm<NotificationFormValues>>[0],
 ) {
   form.setFields([
-    { name: "percentValue", errors: [] },
     { name: "dollarValue", errors: [] },
-    { name: "costValue", errors: [] },
+    { name: "percentValue", errors: [] },
   ]);
+}
+
+function ThresholdCriteriaRow({
+  value,
+  label,
+  valueFieldName,
+  compareFieldName,
+  unit,
+  active,
+  notificationEnabled,
+  rowClassName,
+  messages,
+  comparisonOptions,
+}: {
+  value: "dollar" | "percent";
+  label: string;
+  valueFieldName: "dollarValue" | "percentValue";
+  compareFieldName: "compareDollar" | "comparePercent";
+  unit: "$" | "%";
+  active: boolean;
+  notificationEnabled: boolean;
+  rowClassName: string;
+  messages: PriceNotificationMessages;
+  comparisonOptions: ComparisonOption[];
+}) {
+  const inputDisabled = !notificationEnabled || !active;
+
+  return (
+    <div className={rowClassName}>
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-2">
+        <Radio value={value}>{label}</Radio>
+        {active ? (
+          <Form.Item name="comparison" noStyle>
+            <Select
+              aria-label={messages.alertWhen}
+              disabled={!notificationEnabled}
+              className="!w-[11rem]"
+              options={comparisonOptions}
+            />
+          </Form.Item>
+        ) : (
+          <Select
+            aria-hidden="true"
+            disabled
+            value="lt"
+            className="!w-[11rem]"
+            options={comparisonOptions}
+          />
+        )}
+        {unit === "$" ? (
+          <span className="text-[var(--sm-text-secondary)]">$</span>
+        ) : null}
+        <Form.Item name={valueFieldName} noStyle>
+          <InputNumber
+            aria-label={`${label} (${unit})`}
+            min={0.01}
+            disabled={inputDisabled}
+            className="!w-[5.25rem]"
+          />
+        </Form.Item>
+        {unit === "%" ? (
+          <span className="text-[var(--sm-text-secondary)]">%</span>
+        ) : null}
+        <span className="text-[var(--sm-text-secondary)]">{messages.ofItem}</span>
+        <Form.Item name={compareFieldName} noStyle>
+          <Select
+            aria-label={`${messages.compareLowest} / ${messages.compareLast}`}
+            disabled={inputDisabled}
+            className="!w-[6.25rem]"
+            options={[
+              { value: "lowest", label: messages.compareLowest },
+              { value: "last", label: messages.compareLast },
+            ]}
+          />
+        </Form.Item>
+        {messages.priceSuffix ? (
+          <span className="text-[var(--sm-text-secondary)]">
+            {messages.priceSuffix}
+          </span>
+        ) : null}
+      </div>
+    </div>
+  );
 }
 
 export function PriceNotificationPanel({
   itemId,
   messages,
-  introClassName = "mb-4 text-sm text-slate-500",
+  introClassName = "mb-3 text-sm leading-6 text-[var(--sm-text-secondary)]",
   onSaved,
 }: PriceNotificationPanelProps) {
   const auth = useAuth();
@@ -161,12 +231,14 @@ export function PriceNotificationPanel({
   const profileEmail = readTrimmedString(asRecord(auth.profile), "email");
   const [notificationRecord, setNotificationRecord] =
     React.useState<EntityRecord | null>(null);
-  const [loading, setLoading] = React.useState(false);
+  const [loading, setLoading] = React.useState(true);
   const [saving, setSaving] = React.useState(false);
   const [dirty, setDirty] = React.useState(false);
   const syncingFormRef = React.useRef(false);
-  const notificationEnabled = Form.useWatch("enabled", form) ?? false;
-  const criteriaType = Form.useWatch("type", form) ?? "any";
+  const fallbackValues = buildNotificationFormValues(notificationRecord);
+  const notificationEnabled =
+    Form.useWatch("enabled", form) ?? fallbackValues.enabled;
+  const criteriaType = Form.useWatch("type", form) ?? fallbackValues.type;
 
   const applyNotificationRecordToForm = React.useCallback(
     (record: EntityRecord | null) => {
@@ -234,20 +306,7 @@ export function PriceNotificationPanel({
       let type = "any";
       let value = 0;
 
-      if (values.type === "percent") {
-        if (
-          typeof values.percentValue !== "number" ||
-          !Number.isFinite(values.percentValue) ||
-          values.percentValue <= 0
-        ) {
-          form.setFields([
-            { name: "percentValue", errors: [messages.invalidNumber] },
-          ]);
-          return;
-        }
-        type = `percent_${values.comparePercent}`;
-        value = values.percentValue;
-      } else if (values.type === "dollar") {
+      if (values.type === "dollar") {
         if (
           typeof values.dollarValue !== "number" ||
           !Number.isFinite(values.dollarValue) ||
@@ -260,19 +319,19 @@ export function PriceNotificationPanel({
         }
         type = `dollar_${values.compareDollar}`;
         value = values.dollarValue;
-      } else if (values.type === "cost") {
+      } else if (values.type === "percent") {
         if (
-          typeof values.costValue !== "number" ||
-          !Number.isFinite(values.costValue) ||
-          values.costValue <= 0
+          typeof values.percentValue !== "number" ||
+          !Number.isFinite(values.percentValue) ||
+          values.percentValue <= 0
         ) {
           form.setFields([
-            { name: "costValue", errors: [messages.invalidNumber] },
+            { name: "percentValue", errors: [messages.invalidNumber] },
           ]);
           return;
         }
-        type = "cost";
-        value = values.costValue;
+        type = `percent_${values.comparePercent}`;
+        value = values.percentValue;
       }
 
       setSaving(true);
@@ -287,7 +346,7 @@ export function PriceNotificationPanel({
             frequency: values.frequency,
             method: values.method,
             value,
-            // comparison only matters for threshold criteria; 'any' ignores it
+            // comparison only applies to dollar/percent threshold rules
             ...(type !== "any" ? { comparison: values.comparison } : {}),
           }),
         },
@@ -324,212 +383,182 @@ export function PriceNotificationPanel({
     return <Skeleton active paragraph={{ rows: 8 }} />;
   }
 
+  const comparisonOptions: ComparisonOption[] = [
+    { value: "lt", label: `< ${messages.comparisonLt}` },
+    { value: "lte", label: `≤ ${messages.comparisonLte}` },
+    { value: "eq", label: `= ${messages.comparisonEq}` },
+    { value: "gte", label: `≥ ${messages.comparisonGte}` },
+    { value: "gt", label: `> ${messages.comparisonGt}` },
+  ];
+
+  const optionRowClass = (active: boolean) =>
+    [
+      "block rounded-[var(--sm-radius-md)] border px-3.5 py-3 text-sm text-[var(--sm-text)] transition",
+      notificationEnabled && active
+        ? "border-[var(--sm-brand-500)] bg-[var(--sm-surface-tint)]"
+        : "border-[var(--sm-border)] bg-[var(--sm-surface)]",
+    ].join(" ");
+
   return (
-    <div>
+    <div className="@container">
       <p className={introClassName}>{messages.notificationIntro}</p>
       <Form<NotificationFormValues>
         form={form}
         layout="vertical"
-        initialValues={defaultNotificationFormValues}
+        initialValues={fallbackValues}
         onValuesChange={() => {
           if (!syncingFormRef.current) {
             setDirty(true);
           }
         }}
       >
-        <div className="flex flex-col gap-6 xl:flex-row xl:items-start">
-          <div className="xl:min-w-[21rem] xl:flex-1">
-            <Form.Item name="enabled" valuePropName="checked" className="!mb-4">
-              <Checkbox>{messages.enablePriceNotifications}</Checkbox>
-            </Form.Item>
+        <div className="rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] p-4">
+          <Form.Item name="enabled" valuePropName="checked" className="!mb-0">
+            <Checkbox>
+              <span className="font-semibold text-[var(--sm-text)]">
+                {messages.enablePriceNotifications}
+              </span>
+            </Checkbox>
+          </Form.Item>
 
-            <Divider plain>{messages.criteria}</Divider>
+          <hr className="my-4 border-0 border-t border-[var(--sm-border)]" />
 
-            <Form.Item name="type" className="!mb-0">
-              <Radio.Group
-                disabled={!notificationEnabled}
-                className="w-full"
-                onChange={(event) => {
-                  // Each criteria kind has a sensible default operator: cost
-                  // compares the price (at-or-below is the historic deal
-                  // alert), percent/dollar compare the discount (strictly
-                  // greater is the historic behavior). User-driven changes
-                  // only — loading a record never fires this. antd passes a
-                  // change event; accept a raw value too (test harnesses).
-                  const nextType =
-                    typeof event === "string"
-                      ? event
-                      : ((
-                          event as { target?: { value?: unknown } }
-                        )?.target?.value as string | undefined);
-                  if (
-                    nextType !== "any" &&
-                    nextType !== "percent" &&
-                    nextType !== "dollar" &&
-                    nextType !== "cost"
-                  ) {
-                    return;
-                  }
-                  form.setFieldsValue({
-                    comparison:
-                      nextType === "percent" || nextType === "dollar"
-                        ? "gt"
-                        : "lte",
-                  });
-                }}
-              >
-                <div className="space-y-3">
-                  <label className="flex rounded-2xl border border-slate-100 bg-[#fbfefe] px-4 py-3 text-sm text-slate-700">
-                    <Radio value="any">{messages.anyPriceChange}</Radio>
-                  </label>
-
-                  <div className="block rounded-2xl border border-slate-100 bg-[#fbfefe] px-4 py-3 text-sm text-slate-700">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <Radio value="percent">{messages.belowPercentLabel}</Radio>
-                      <Form.Item name="percentValue" noStyle>
-                        <InputNumber
-                          aria-label={messages.belowPercentLabel}
-                          min={0.01}
-                          disabled={
-                            !notificationEnabled || criteriaType !== "percent"
-                          }
-                          className="!w-[6.5rem]"
-                        />
-                      </Form.Item>
-                      <span>% {messages.ofItem}</span>
-                      <Form.Item name="comparePercent" noStyle>
-                        <Select
-                          aria-label={messages.compareLast}
-                          disabled={
-                            !notificationEnabled || criteriaType !== "percent"
-                          }
-                          className="!w-[7rem]"
-                          options={[
-                            { value: "last", label: messages.compareLast },
-                            { value: "lowest", label: messages.compareLowest },
-                          ]}
-                        />
-                      </Form.Item>
-                      <span>{messages.priceSuffix}</span>
-                    </div>
-                  </div>
-
-                  <div className="block rounded-2xl border border-slate-100 bg-[#fbfefe] px-4 py-3 text-sm text-slate-700">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <Radio value="dollar">{messages.belowDollarLabel}</Radio>
-                      <span>$</span>
-                      <Form.Item name="dollarValue" noStyle>
-                        <InputNumber
-                          aria-label={messages.belowDollarLabel}
-                          min={0.01}
-                          disabled={
-                            !notificationEnabled || criteriaType !== "dollar"
-                          }
-                          className="!w-[6.5rem]"
-                        />
-                      </Form.Item>
-                      <span>{messages.ofItem}</span>
-                      <Form.Item name="compareDollar" noStyle>
-                        <Select
-                          aria-label={messages.compareLast}
-                          disabled={
-                            !notificationEnabled || criteriaType !== "dollar"
-                          }
-                          className="!w-[7rem]"
-                          options={[
-                            { value: "last", label: messages.compareLast },
-                            { value: "lowest", label: messages.compareLowest },
-                          ]}
-                        />
-                      </Form.Item>
-                      <span>{messages.priceSuffix}</span>
-                    </div>
-                  </div>
-
-                  <div className="block rounded-2xl border border-slate-100 bg-[#fbfefe] px-4 py-3 text-sm text-slate-700">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <Radio value="cost">{messages.exactPriceLabel}</Radio>
-                      <span>$</span>
-                      <Form.Item name="costValue" noStyle>
-                        <InputNumber
-                          aria-label={messages.exactPriceLabel}
-                          min={0.01}
-                          disabled={
-                            !notificationEnabled || criteriaType !== "cost"
-                          }
-                          className="!w-[7rem]"
-                        />
-                      </Form.Item>
-                    </div>
-                  </div>
-                </div>
-              </Radio.Group>
-            </Form.Item>
-
-            {criteriaType !== "any" ? (
-              <div className="mt-3 flex flex-wrap items-center gap-2 rounded-2xl border border-slate-100 bg-[#fbfefe] px-4 py-3 text-sm text-slate-700">
-                <span>{messages.alertWhen}</span>
-                <Form.Item name="comparison" noStyle>
-                  <Select
-                    aria-label={messages.alertWhen}
-                    disabled={!notificationEnabled}
-                    className="!w-[11rem]"
-                    options={[
-                      { value: "lte", label: messages.comparisonLte },
-                      { value: "gte", label: messages.comparisonGte },
-                      { value: "eq", label: messages.comparisonEq },
-                      { value: "lt", label: messages.comparisonLt },
-                      { value: "gt", label: messages.comparisonGt },
-                    ]}
-                  />
-                </Form.Item>
-              </div>
-            ) : null}
-          </div>
-
-          <div className="grid flex-1 gap-6 md:grid-cols-2">
+          <div
+            data-testid="price-watch-settings-body"
+            aria-disabled={!notificationEnabled}
+            className={[
+              "space-y-5 transition",
+              !notificationEnabled ? "cursor-not-allowed opacity-50" : "",
+            ].join(" ")}
+          >
             <div>
-              <Divider plain>{messages.deliverFrequency}</Divider>
-              <Form.Item name="frequency" className="!mb-0">
-                <Radio.Group disabled={!notificationEnabled} className="grid gap-3">
-                  <Radio value="now">{messages.frequencyNow}</Radio>
-                  <Radio value="day">{messages.frequencyDay}</Radio>
-                  <Radio value="week">{messages.frequencyWeek}</Radio>
+              <h4 className="mb-2.5 text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--sm-text-muted)]">
+                {messages.criteria}
+              </h4>
+
+              <Form.Item name="type" className="!mb-0">
+                <Radio.Group
+                  disabled={!notificationEnabled}
+                  className="w-full"
+                  onChange={(event) => {
+                    const nextType =
+                      typeof event === "string"
+                        ? event
+                        : ((
+                            event as { target?: { value?: unknown } }
+                          )?.target?.value as string | undefined);
+                    if (nextType === "dollar" || nextType === "percent") {
+                      form.setFieldsValue({ comparison: "lt" });
+                    }
+                  }}
+                >
+                  <div className="space-y-2.5">
+                    <label
+                      className={`flex items-center ${notificationEnabled ? "cursor-pointer" : "cursor-not-allowed"} ${optionRowClass(criteriaType === "any")}`}
+                    >
+                      <Radio value="any">{messages.anyPriceChange}</Radio>
+                    </label>
+
+                    <ThresholdCriteriaRow
+                      value="dollar"
+                      label={messages.belowDollarLabel}
+                      valueFieldName="dollarValue"
+                      compareFieldName="compareDollar"
+                      unit="$"
+                      active={criteriaType === "dollar"}
+                      notificationEnabled={notificationEnabled}
+                      rowClassName={optionRowClass(criteriaType === "dollar")}
+                      messages={messages}
+                      comparisonOptions={comparisonOptions}
+                    />
+
+                    <ThresholdCriteriaRow
+                      value="percent"
+                      label={messages.belowPercentLabel}
+                      valueFieldName="percentValue"
+                      compareFieldName="comparePercent"
+                      unit="%"
+                      active={criteriaType === "percent"}
+                      notificationEnabled={notificationEnabled}
+                      rowClassName={optionRowClass(criteriaType === "percent")}
+                      messages={messages}
+                      comparisonOptions={comparisonOptions}
+                    />
+                  </div>
                 </Radio.Group>
               </Form.Item>
             </div>
 
-            <div>
-              <Divider plain>{messages.notificationMethod}</Divider>
-              <Form.Item name="method" className="!mb-0">
-                <Radio.Group disabled={!notificationEnabled} className="grid gap-3">
-                  <Radio value="email">
-                    {messages.email}
-                    {profileEmail ? ` (${profileEmail})` : ""}
-                  </Radio>
-                  <Radio value="text" disabled>
-                    {messages.text}
-                    {` (${messages.textUnavailable})`}
-                  </Radio>
-                </Radio.Group>
-              </Form.Item>
+            <div className="grid min-w-0 gap-3.5 @[28rem]:grid-cols-2">
+              <div className="min-w-0 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-3.5">
+                <h4 className="mb-2.5 text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--sm-text-muted)]">
+                  {messages.deliverFrequency}
+                </h4>
+                <Form.Item name="frequency" className="!mb-0">
+                  <Radio.Group
+                    disabled={!notificationEnabled}
+                    className="grid gap-2"
+                  >
+                    <Radio value="now">
+                      <span className="wrap-anywhere">{messages.frequencyNow}</span>
+                    </Radio>
+                    <Radio value="day">
+                      <span className="wrap-anywhere">{messages.frequencyDay}</span>
+                    </Radio>
+                    <Radio value="week">
+                      <span className="wrap-anywhere">{messages.frequencyWeek}</span>
+                    </Radio>
+                  </Radio.Group>
+                </Form.Item>
+              </div>
+
+              <div className="min-w-0 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-3.5">
+                <h4 className="mb-2.5 text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--sm-text-muted)]">
+                  {messages.notificationMethod}
+                </h4>
+                <Form.Item name="method" className="!mb-0">
+                  <Radio.Group
+                    disabled={!notificationEnabled}
+                    className="grid gap-2"
+                  >
+                    <Radio value="email" className="!items-start">
+                      <span className="wrap-anywhere">
+                        {messages.email}
+                        {profileEmail ? (
+                          <span className="block text-xs text-[var(--sm-text-muted)]">
+                            {profileEmail}
+                          </span>
+                        ) : null}
+                      </span>
+                    </Radio>
+                    <Radio value="text" disabled className="!items-start">
+                      <span className="wrap-anywhere">
+                        {messages.text}
+                        <span className="block text-xs text-[var(--sm-text-muted)]">
+                          {messages.textUnavailable}
+                        </span>
+                      </span>
+                    </Radio>
+                  </Radio.Group>
+                </Form.Item>
+              </div>
             </div>
           </div>
         </div>
 
         {dirty ? (
-          <div className="mt-6 flex flex-wrap gap-3">
+          <div className="mt-4 flex flex-wrap gap-2.5">
             <Button
               type="primary"
               loading={saving}
               onClick={() => void handleSaveNotification()}
-              className="!rounded-full !bg-[#007c83] !px-5 !font-medium !shadow-none hover:!bg-[#0a6a71]"
+              className="!rounded-[var(--sm-radius-md)] !px-5 !font-semibold !shadow-none"
             >
               {messages.save}
             </Button>
             <Button
               onClick={handleCancelNotification}
-              className="!rounded-full !px-5 !font-medium"
+              className="!rounded-[var(--sm-radius-md)] !border-[var(--sm-border)] !bg-[var(--sm-surface)] !px-5 !font-semibold !text-[var(--sm-text)]"
             >
               {messages.cancel}
             </Button>

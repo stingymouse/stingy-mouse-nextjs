@@ -159,31 +159,37 @@ export function WatchItemManagementPanel({
   return (
     <div
       className={[
-        "rounded-[1.35rem] border border-[#cfeeee] bg-[linear-gradient(180deg,#f6ffff,#edf7fb)] p-5 shadow-[0_18px_44px_rgba(15,23,42,0.08)]",
-        embeddedInDrawer ? "h-full overflow-y-auto shadow-none" : "",
+        "@container",
+        embeddedInDrawer
+          ? "space-y-4"
+          : "sm-card p-5",
       ].join(" ")}
     >
-      <div className="flex flex-col gap-5 xl:flex-row xl:items-start xl:justify-between">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-          <div className="flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-[1.5rem] bg-[#dff5f4]">
+      <div className="rounded-[var(--sm-radius-lg)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-4">
+        <div className="flex flex-col gap-4 @[24rem]:flex-row @[24rem]:items-center">
+          <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)]">
             <EntityImage
               src={itemImage}
               alt={itemTitle}
-              width={96}
-              height={96}
+              width={80}
+              height={80}
               className="h-full w-full object-cover"
               unoptimized
               fallback={
-                <span className="px-3 text-center text-xs uppercase tracking-[0.18em] text-slate-400">
+                <span className="px-2 text-center text-[11px] font-medium uppercase tracking-[0.14em] text-[var(--sm-text-muted)]">
                   {watchListMessages.noImage}
                 </span>
               }
             />
           </div>
-          <div className="min-w-0">
-            <h3 className="mt-3 text-xl font-semibold text-slate-900">{itemTitle}</h3>
-            {itemDate ? <p className="mt-2 text-sm text-slate-500">{itemDate}</p> : null}
-            <div className="mt-4 flex flex-wrap gap-2">
+          <div className="min-w-0 flex-1">
+            <h3 className="text-lg leading-snug font-bold wrap-anywhere text-[var(--sm-text)]">
+              {itemTitle}
+            </h3>
+            {itemDate ? (
+              <p className="sm-numeral mt-1 text-xs text-[var(--sm-text-muted)]">{itemDate}</p>
+            ) : null}
+            <div className="mt-3 flex flex-wrap items-center gap-2">
               <AppButtonLink href={`/item-detail/${encodeURIComponent(itemId)}`}>
                 {settingsMessages.itemCta}
               </AppButtonLink>
@@ -191,7 +197,7 @@ export function WatchItemManagementPanel({
                 danger
                 loading={removingWatch}
                 onClick={() => void handleUnwatch()}
-                className="!rounded-full !border-[#f3b3bf] !px-4 !font-medium"
+                className="!rounded-[var(--sm-radius-md)] !bg-transparent !px-3.5 !font-semibold"
               >
                 {watchListMessages.unwatch}
               </Button>
@@ -200,70 +206,84 @@ export function WatchItemManagementPanel({
         </div>
       </div>
 
-      <div className="mt-5 space-y-5">
-        <div className="rounded-[1.1rem] border border-white/80 bg-white/85 p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.6)]">
+      <div className={embeddedInDrawer ? "space-y-4" : "mt-5 space-y-5"}>
+        <div className="rounded-[var(--sm-radius-lg)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-4">
           {overviewLoading ? (
             <Skeleton active paragraph={{ rows: 5 }} />
           ) : (
-            <div className="grid gap-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
-              <div className="rounded-[1rem] border border-slate-100 bg-[#fbfefe] p-4">
-                <h4 className="text-sm font-semibold uppercase tracking-[0.18em] text-slate-500">
+            <div className="grid gap-3.5 @[28rem]:grid-cols-2">
+              <div className="min-w-0 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] p-4">
+                <h4 className="text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--sm-text-muted)]">
                   {watchListMessages.lastPriceUpdate}
                 </h4>
                 {latestNews ? (
-                  <div className="mt-4 space-y-2 text-sm text-slate-700">
+                  <div className="mt-3 space-y-2 text-sm text-[var(--sm-text-secondary)]">
                     {latestNewsTotal !== null ? (
-                      <p className="text-lg font-semibold text-[#007c83]">
+                      <p className="sm-numeral text-xl font-bold text-[var(--sm-link)]">
                         {formatPrice(latestNewsTotal) ?? latestNewsTotal.toString()}
                       </p>
                     ) : null}
                     {latestNewsSite ? (
-                      <p>
-                        <span className="font-medium text-slate-900">{watchListMessages.from}: </span>
+                      <p className="wrap-anywhere">
+                        <span className="font-semibold text-[var(--sm-text)]">
+                          {watchListMessages.from}:{" "}
+                        </span>
                         <Link
                           href={`/site-detail/${encodeURIComponent(resolveEntityId(latestNewsSite, ""))}`}
-                          className="text-[#007c83] hover:text-[#0a3940]"
+                          className="font-semibold text-[var(--sm-link)] hover:underline"
                         >
                           {resolveEntityTitle(latestNewsSite, watchListMessages.from)}
                         </Link>
                       </p>
                     ) : null}
-                    <p>
-                      <span className="font-medium text-slate-900">{watchListMessages.posted}: </span>
-                      {formatDate(readTrimmedString(latestNews, "created_at"), locale) ?? settingsMessages.unknownDate}
+                    <p className="sm-numeral wrap-anywhere">
+                      <span className="font-semibold text-[var(--sm-text)]">
+                        {watchListMessages.posted}:{" "}
+                      </span>
+                      {formatDate(readTrimmedString(latestNews, "created_at"), locale) ??
+                        settingsMessages.unknownDate}
                     </p>
                   </div>
                 ) : (
-                  <p className="mt-4 text-sm text-slate-500">{watchListMessages.overviewEmpty}</p>
+                  <p className="mt-3 text-sm text-[var(--sm-text-muted)]">
+                    {watchListMessages.overviewEmpty}
+                  </p>
                 )}
               </div>
 
-              <div className="rounded-[1rem] border border-slate-100 bg-[#fbfefe] p-4 text-sm text-slate-700">
-                <h4 className="text-sm font-semibold uppercase tracking-[0.18em] text-slate-500">
+              <div className="min-w-0 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] p-4 text-sm text-[var(--sm-text-secondary)]">
+                <h4 className="text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--sm-text-muted)]">
                   {watchListMessages.manage}
                 </h4>
-                <div className="mt-4 space-y-3">
+                <div className="mt-3 space-y-2.5">
                   {overviewBrand ? (
-                    <p>
-                      <span className="font-medium text-slate-900">{watchListMessages.brand}: </span>
+                    <p className="wrap-anywhere">
+                      <span className="font-semibold text-[var(--sm-text)]">
+                        {watchListMessages.brand}:{" "}
+                      </span>
                       <Link
                         href={`/brand-detail/${encodeURIComponent(resolveEntityId(overviewBrand, ""))}`}
-                        className="text-[#007c83] hover:text-[#0a3940]"
+                        className="font-semibold text-[var(--sm-link)] hover:underline"
                       >
                         {resolveEntityTitle(overviewBrand, watchListMessages.brand)}
                       </Link>
                     </p>
                   ) : null}
                   {overviewFamily && overviewBrand ? (
-                    <p>
-                      <span className="font-medium text-slate-900">{watchListMessages.family}: </span>
+                    <p className="wrap-anywhere">
+                      <span className="font-semibold text-[var(--sm-text)]">
+                        {watchListMessages.family}:{" "}
+                      </span>
                       <Link
                         href={`/brand-detail/${encodeURIComponent(resolveEntityId(overviewBrand, ""))}/family/${encodeURIComponent(resolveEntityId(overviewFamily, ""))}`}
-                        className="text-[#007c83] hover:text-[#0a3940]"
+                        className="font-semibold text-[var(--sm-link)] hover:underline"
                       >
                         {resolveEntityTitle(overviewFamily, watchListMessages.family)}
                       </Link>
                     </p>
+                  ) : null}
+                  {!overviewBrand ? (
+                    <p className="text-sm text-[var(--sm-text-muted)]">—</p>
                   ) : null}
                 </div>
               </div>
@@ -271,7 +291,7 @@ export function WatchItemManagementPanel({
           )}
         </div>
 
-        <div className="rounded-[1.1rem] border border-white/80 bg-white/85 p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.6)]">
+        <div className="rounded-[var(--sm-radius-lg)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-4">
           <PriceNotificationPanel itemId={itemId} messages={watchListMessages} />
         </div>
       </div>
