@@ -19,6 +19,7 @@ import {
   buildAllCategoriesHref,
   buildCategoryHref,
 } from "./site-category-section.helpers";
+import { formatAcceptedCardNetworksLabel } from "@/lib/program-pricing";
 import {
   resolveEntityId,
   resolveEntityImages,
@@ -136,10 +137,18 @@ export function SiteDetailPage({
     ),
   };
 
-  const countPill =
+  const cardRestrictionLabel = formatAcceptedCardNetworksLabel(
+    entity && Array.isArray(entity.accepted_card_networks)
+      ? (entity.accepted_card_networks as string[])
+      : null,
+  );
+  const categoryCountLabel =
     categories.length > 0
       ? `${categories.length} ${categories.length === 1 ? "category" : "categories"}`
       : null;
+  const countPill = [categoryCountLabel, cardRestrictionLabel]
+    .filter((part): part is string => Boolean(part))
+    .join(" · ") || null;
 
   return (
     <CatalogEntityDetailShell

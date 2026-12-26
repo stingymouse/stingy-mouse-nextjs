@@ -21,6 +21,7 @@ import {
   unwrapBackendData,
 } from "@/lib/auth-backend-client";
 import {
+  formatCardNetworkLabel,
   formatProgramBenefitBadge,
   formatProgramTypeLabel,
   normalizeProgramRecord,
@@ -174,6 +175,7 @@ export function ProgramDetailPage({ programId }: ProgramDetailPageProps) {
   }
 
   const benefitBadge = formatProgramBenefitBadge(program);
+  const cardNetworkLabel = formatCardNetworkLabel(program.card_network);
   const safeSignupUrl = toSafeHttpUrl(program.signup_url);
   const offeringHref =
     program.entity_id && program.offering_name
@@ -212,6 +214,11 @@ export function ProgramDetailPage({ programId }: ProgramDetailPageProps) {
             >
               {program.type.replace("_", " ")}
             </Tag>
+            {cardNetworkLabel ? (
+              <Tag color="cyan" className="!m-0">
+                {cardNetworkLabel}
+              </Tag>
+            ) : null}
             {benefitBadge ? (
               <Tag color="green" className="!m-0">
                 {benefitBadge}

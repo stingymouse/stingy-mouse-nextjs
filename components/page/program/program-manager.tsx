@@ -14,9 +14,12 @@ import { PlusOutlined } from "@ant-design/icons";
 
 import { fetchBackendWithAuth, unwrapBackendData } from "@/lib/auth-backend-client";
 import {
+  CARD_NETWORKS,
+  formatCardNetworkLabel,
   formatProgramBenefitBadge,
   formatProgramTypeLabel,
   normalizeProgramRecord,
+  type CardNetwork,
   type ProgramSummary,
 } from "@/lib/program-pricing";
 
@@ -35,6 +38,7 @@ type EditorState = {
   entityId: string;
   name: string;
   type: (typeof PROGRAM_TYPES)[number];
+  cardNetwork: CardNetwork | "";
   benefitType: (typeof BENEFIT_TYPES)[number];
   benefitValue: string;
   signupUrl: string;
@@ -48,6 +52,7 @@ const EMPTY_EDITOR: EditorState = {
   entityId: "",
   name: "",
   type: "membership",
+  cardNetwork: "",
   benefitType: "info",
   benefitValue: "",
   signupUrl: "",
@@ -65,6 +70,7 @@ function toEditorState(program: ProgramSummary): EditorState {
     type: (PROGRAM_TYPES as readonly string[]).includes(program.type)
       ? (program.type as (typeof PROGRAM_TYPES)[number])
       : "other",
+    cardNetwork: program.card_network ?? "",
     benefitType: program.benefit_type,
     benefitValue:
       program.benefit_value === null ? "" : String(program.benefit_value),
@@ -189,6 +195,8 @@ export function ProgramManager() {
           body: JSON.stringify({
             name: editor.name.trim(),
             type: editor.type,
+            card_network:
+              editor.type === "credit_card" ? editor.cardNetwork || null : null,
             benefit_type: editor.benefitType,
             ...(needsValue && parsedValue !== null
               ? { benefit_value: parsedValue }
@@ -207,6 +215,9 @@ export function ProgramManager() {
             entity_id: editor.entityId,
             name: editor.name.trim(),
             type: editor.type,
+            ...(editor.type === "credit_card" && editor.cardNetwork
+              ? { card_network: editor.cardNetwork }
+              : {}),
             benefit_type: editor.benefitType,
             ...(needsValue && parsedValue !== null
               ? { benefit_value: parsedValue }
@@ -273,8 +284,11 @@ export function ProgramManager() {
                 <p className="m-0 truncate text-xs text-[var(--sm-text-secondary)]">
                   {program.entity_type === "b" ? "Brand" : "Site"}
                   {program.offering_name ? ` · ${program.offering_name}` : ""} ·{" "}
-                  {formatProgramTypeLabel(program.type)} ·{" "}
-                  {formatProgramBenefitBadge(program)}
+                  {formatProgramTypeLabel(program.type)}
+                  {program.card_network
+                    ? ` (${formatCardNetworkLabel(program.card_network)})`
+                    : ""}{" "}
+                  · {formatProgramBenefitBadge(program)}
                 </p>
               </div>
               <Button size="small" onClick={() => setEditor(toEditorState(program))}>
@@ -344,7 +358,14 @@ export function ProgramManager() {
               value={editor.type}
               onChange={(value: (typeof PROGRAM_TYPES)[number]) =>
                 setEditor((current) =>
-                  current ? { ...current, type: value } : current,
+                  current
+                    ? {
+                        ...current,
+                        type: value,
+                        cardNetwork:
+                          value === "credit_card" ? current.cardNetwork : "",
+                      }
+                    : current,
                 )
               }
               options={PROGRAM_TYPES.map((value) => ({
@@ -353,6 +374,24 @@ export function ProgramManager() {
               }))}
               className="w-full"
             />
+            {editor.type === "credit_card" ? (
+              <Select
+                aria-label="Card network"
+                allowClear
+                placeholder="Credit card network (e.g. Visa, Mastercard)"
+                value={editor.cardNetwork || undefined}
+                onChange={(value: CardNetwork | undefined) =>
+                  setEditor((current) =>
+                    current ? { ...current, cardNetwork: value ?? "" } : current,
+                  )
+                }
+                options={CARD_NETWORKS.map((value) => ({
+                  value,
+                  label: formatCardNetworkLabel(value) ?? value,
+                }))}
+                className="w-full"
+              />
+            ) : null}
             <Space.Compact className="w-full">
               <Select
                 aria-label="Benefit type"

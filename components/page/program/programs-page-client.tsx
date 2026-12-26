@@ -19,6 +19,7 @@ import {
   unwrapBackendData,
 } from "@/lib/auth-backend-client";
 import {
+  formatCardNetworkLabel,
   formatProgramBenefitBadge,
   normalizeProgramRecord,
   type ProgramSummary,
@@ -144,6 +145,7 @@ export function ProgramsPageClient() {
       const haystack = [
         program.name,
         program.offering_name ?? "",
+        formatCardNetworkLabel(program.card_network) ?? "",
         program.description ?? "",
         program.signup_steps ?? "",
       ]
@@ -256,6 +258,7 @@ export function ProgramsPageClient() {
           {visiblePrograms.map((program) => {
             const joined = joinedIds.has(program.pkey);
             const benefitBadge = formatProgramBenefitBadge(program);
+            const cardNetworkLabel = formatCardNetworkLabel(program.card_network);
             const safeSignupUrl = toSafeHttpUrl(program.signup_url);
 
             return (
@@ -280,6 +283,11 @@ export function ProgramsPageClient() {
                           className="!m-0"
                         >
                           {program.type.replace("_", " ")}
+                        </Tag>
+                      ) : null}
+                      {cardNetworkLabel ? (
+                        <Tag color="cyan" className="!m-0">
+                          {cardNetworkLabel}
                         </Tag>
                       ) : null}
                       {benefitBadge ? (

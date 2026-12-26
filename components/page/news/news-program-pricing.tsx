@@ -20,6 +20,7 @@ import {
 } from "@/lib/auth-backend-client";
 import {
   extractUserSalesTax,
+  formatCardNetworkLabel,
   formatProgramBenefitBadge,
   isValidUsZipcode,
   normalizeProgramRecord,
@@ -236,6 +237,7 @@ export function useNewsPrograms({
                 body: JSON.stringify({
                   entity_id: brandId,
                   entity_type: "brand",
+                  ...(siteId ? { for_site_id: siteId } : {}),
                   active_only: true,
                   offset: 0,
                   num: 20,
@@ -407,6 +409,7 @@ function renderBestProgramHeader(
   }
 
   const badge = formatProgramBenefitBadge(bestProgram);
+  const networkLabel = formatCardNetworkLabel(bestProgram.card_network);
   return (
     <div className="mt-1 flex flex-col items-end gap-1 leading-snug">
       <Link
@@ -415,10 +418,19 @@ function renderBestProgramHeader(
       >
         {bestProgram.name}
       </Link>
-      {badge ? (
-        <span className="inline-flex items-center rounded-[var(--sm-radius-pill)] bg-[var(--sm-surface)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--sm-link)] shadow-2xs">
-          {badge}
-        </span>
+      {badge || networkLabel ? (
+        <div className="flex flex-wrap items-center justify-end gap-1">
+          {networkLabel ? (
+            <span className="inline-flex items-center rounded-[var(--sm-radius-pill)] border border-[var(--sm-border)] bg-[var(--sm-surface)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--sm-text-secondary)]">
+              {networkLabel}
+            </span>
+          ) : null}
+          {badge ? (
+            <span className="inline-flex items-center rounded-[var(--sm-radius-pill)] bg-[var(--sm-surface)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--sm-link)] shadow-2xs">
+              {badge}
+            </span>
+          ) : null}
+        </div>
       ) : null}
     </div>
   );

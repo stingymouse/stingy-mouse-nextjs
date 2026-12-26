@@ -258,4 +258,46 @@ describe("ProgramManager", () => {
       );
     });
   });
+
+  it("shows Card network selector for credit_card programs and submits card_network", async () => {
+    render(<ProgramManager />);
+    await screen.findByText("Costco membership");
+
+    fireEvent.click(screen.getByRole("button", { name: /New program/ }));
+    fireEvent.change(await screen.findByLabelText("Program name"), {
+      target: { value: "Costco Anywhere Visa" },
+    });
+    fireEvent.mouseDown(screen.getByRole("combobox", { name: "Offering" }));
+    fireEvent.click(await screen.findByText("Costco"));
+
+    // Switch Program type to Credit Card -> reveals Card network select
+    fireEvent.mouseDown(screen.getByRole("combobox", { name: "Program type" }));
+    fireEvent.click(
+      await screen.findByText("Credit Card", {
+        selector: ".ant-select-item-option-content",
+      }),
+    );
+
+    const networkSelect = await screen.findByRole("combobox", {
+      name: "Card network",
+    });
+    fireEvent.mouseDown(networkSelect);
+    fireEvent.click(
+      await screen.findByText("Visa", {
+        selector: ".ant-select-item-option-content",
+      }),
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /Save/ }));
+
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith(
+        "/program/create",
+        expect.objectContaining({
+          method: "POST",
+          body: expect.stringContaining('"card_network":"visa"'),
+        }),
+      );
+    });
+  });
 });

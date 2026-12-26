@@ -3,9 +3,14 @@ import { describe, expect, it } from "vitest";
 import {
   computeProgramAdjustedPricing,
   extractUserSalesTax,
+  formatAcceptedCardNetworksLabel,
+  formatCardNetworkLabel,
   formatProgramBenefitBadge,
   formatProgramTypeLabel,
+  isProgramCompatibleWithSite,
   isValidUsZipcode,
+  normalizeCardNetwork,
+  normalizeCardNetworks,
   normalizeProgramRecord,
   parseSalesTaxRecord,
 } from "./program-pricing";
@@ -328,5 +333,69 @@ describe("program-pricing", () => {
       year: 2026,
       zipcode: "20001",
     });
+  });
+
+  it("filters incompatible credit card networks against site restrictions (e.g. Costco Visa-only)", () => {
+    expect(normalizeCardNetwork("VISA")).toBe("visa");
+    expect(normalizeCardNetwork("unknown")).toBeNull();
+    expect(normalizeCardNetworks(["Visa", "visa", "MASTERCARD", "bad"])).toEqual([
+      "visa",
+      "mastercard",
+    ]);
+    expect(formatCardNetworkLabel("amex")).toBe("American Express");
+    expect(formatCardNetworkLabel("store_card")).toBe("Store Card");
+    expect(formatAcceptedCardNetworksLabel(["visa"])).toBe("Visa only");
+    expect(formatAcceptedCardNetworksLabel(["visa", "mastercard"])).toBe(
+      "Accepts Visa, Mastercard",
+    );
+    expect(formatAcceptedCardNetworksLabel([])).toBeNull();
+
+    const appleMastercard = normalizeProgramRecord({
+      pkey: "p-apple-mc",
+      name: "Apple Card",
+      type: "credit_card",
+      card_network: "mastercard",
+      benefit_type: "percent_off",
+      benefit_value: 3,
+    })!;
+    const costcoVisa = normalizeProgramRecord({
+      pkey: "p-costco-visa",
+      name: "Costco Anywhere Visa",
+      type: "credit_card",
+      card_network: "visa",
+      benefit_type: "percent_off",
+      benefit_value: 2,
+    })!;
+    const costcoExec = normalizeProgramRecord({
+      pkey: "p-costco-exec",
+      name: "Costco Executive Membership",
+      type: "membership",
+      card_network: "visa",
+      benefit_type: "percent_off",
+      benefit_value: 2,
+    })!;
+
+    expect(appleMastercard.card_network).toBe("mastercard");
+    expect(costcoExec.card_network).toBeNull();
+    expect(isProgramCompatibleWithSite(appleMastercard, ["visa"])).toBe(false);
+    expect(isProgramCompatibleWithSite(costcoVisa, ["visa"])).toBe(true);
+    expect(isProgramCompatibleWithSite(costcoExec, ["visa"])).toBe(true);
+    expect(isProgramCompatibleWithSite(appleMastercard, [])).toBe(true);
+
+    const pricing = computeProgramAdjustedPricing({
+      basePrice: 289.99,
+      shipping: 5,
+      taxRatePercent: 8.99,
+      matchingPrograms: [appleMastercard, costcoVisa, costcoExec],
+      joinedProgramIds: new Set(["p-apple-mc"]),
+      acceptedCardNetworks: ["visa"],
+    });
+
+    expect(pricing.joinedPrograms).toEqual([]);
+    expect(pricing.unjoinedPrograms.map((p) => p.pkey)).toEqual([
+      "p-costco-visa",
+      "p-costco-exec",
+    ]);
+    expect(pricing.bestProgram?.pkey).toBe("p-costco-visa");
   });
 });

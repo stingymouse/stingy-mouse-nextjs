@@ -35,7 +35,10 @@ import {
 import { useAuth } from "@/components/providers/auth-provider";
 import { useLocale } from "@/components/providers/locale-provider";
 import { getNewsDetailMessages } from "@/i18n/get-news-detail-messages";
-import { computeProgramAdjustedPricing } from "@/lib/program-pricing";
+import {
+  computeProgramAdjustedPricing,
+  normalizeCardNetworks,
+} from "@/lib/program-pricing";
 import {
   EntityExperienceBundle,
   EntityRecord,
@@ -183,12 +186,18 @@ export function NewsDetailPage({
     savingZip,
     zipError,
   } = useEffectiveSalesTax({ enabled: showInteractivePanels });
+  const siteAcceptedCardNetworks = normalizeCardNetworks(
+    entity && typeof entity.Site === "object" && entity.Site
+      ? (entity.Site as Record<string, unknown>).accepted_card_networks
+      : null,
+  );
   const programPricing = computeProgramAdjustedPricing({
     basePrice: numericPrice,
     shipping: numericShipping,
     taxRatePercent: userSalesTax?.totalRate ?? null,
     matchingPrograms,
     joinedProgramIds,
+    acceptedCardNetworks: siteAcceptedCardNetworks,
   });
   const hasProgramDiscount =
     numericPrice !== null && programPricing.programDiscountAmount > 0;

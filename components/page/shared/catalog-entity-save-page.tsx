@@ -1,6 +1,15 @@
 "use client";
 
-import { App as AntdApp, Button, Form, Input, Result, Spin, type UploadFile } from "antd";
+import {
+  App as AntdApp,
+  Button,
+  Form,
+  Input,
+  Result,
+  Select,
+  Spin,
+  type UploadFile,
+} from "antd";
 import React from "react";
 
 import { buildCurrentPageLink } from "@/components/page/request/request-page-client.helpers";
@@ -38,6 +47,12 @@ import {
   getRequestTypeForEntityChange,
   readString,
 } from "@/lib/entity-management";
+import {
+  CARD_NETWORKS,
+  formatCardNetworkLabel,
+  normalizeCardNetworks,
+  type CardNetwork,
+} from "@/lib/program-pricing";
 import type { EntityRecord } from "@/lib/stingy-mouse-api";
 
 export type CatalogSaveFormValues = {
@@ -46,6 +61,7 @@ export type CatalogSaveFormValues = {
   url?: string;
   wiki_query_title?: string;
   crunchbase_query_title?: string;
+  accepted_card_networks?: CardNetwork[];
 };
 
 export type CatalogSaveDraft = {
@@ -73,6 +89,7 @@ export type CatalogEntitySaveConfig = {
   urlLabel: string;
   wikiPlaceholder: string;
   includeCrunchbase?: boolean;
+  includeAcceptedCardNetworks?: boolean;
   externalUrlPlaceholder: string;
 };
 
@@ -116,12 +133,14 @@ function buildPreviewCatalogEntity({
   kind,
   labelCapitalized,
   includeCrunchbase,
+  includeAcceptedCardNetworks,
   values,
   previewImageUrls,
 }: {
   kind: "brand" | "site";
   labelCapitalized: string;
   includeCrunchbase?: boolean;
+  includeAcceptedCardNetworks?: boolean;
   values: CatalogSaveFormValues;
   previewImageUrls: Array<{ url: string }>;
 }): EntityRecord {
@@ -132,6 +151,13 @@ function buildPreviewCatalogEntity({
     wiki_query_title: sanitizeString(values.wiki_query_title) || "",
     ...(includeCrunchbase
       ? { crunchbase_query_title: sanitizeString(values.crunchbase_query_title) || "" }
+      : {}),
+    ...(includeAcceptedCardNetworks
+      ? {
+          accepted_card_networks: normalizeCardNetworks(
+            values.accepted_card_networks,
+          ),
+        }
       : {}),
     image: previewImageUrls[0]?.url ?? "",
     social: {
@@ -233,6 +259,13 @@ export function CatalogEntitySavePage({
           ...(config.includeCrunchbase
             ? { crunchbase_query_title: readString(detail, "crunchbase_query_title") ?? "" }
             : {}),
+          ...(config.includeAcceptedCardNetworks
+            ? {
+                accepted_card_networks: normalizeCardNetworks(
+                  detail.accepted_card_networks,
+                ),
+              }
+            : {}),
         });
         const existingImage = readString(detail, config.detailImageKeys);
         setMediaFiles(existingImage ? [toRemoteUploadFile(existingImage)] : []);
@@ -257,6 +290,7 @@ export function CatalogEntitySavePage({
     config.apiBasePath,
     config.detailImageKeys,
     config.detailUrlKeys,
+    config.includeAcceptedCardNetworks,
     config.includeCrunchbase,
     form,
     initialId,
@@ -293,6 +327,13 @@ export function CatalogEntitySavePage({
         ...(config.includeCrunchbase
           ? { crunchbase_query_title: values.crunchbase_query_title?.trim() || "" }
           : {}),
+        ...(config.includeAcceptedCardNetworks
+          ? {
+              accepted_card_networks: normalizeCardNetworks(
+                values.accepted_card_networks,
+              ),
+            }
+          : {}),
       };
 
       augmentPayload?.(payload, effectivePkey);
@@ -310,6 +351,13 @@ export function CatalogEntitySavePage({
           `Wiki query title: ${values.wiki_query_title?.trim() || "(none)"}`,
           config.includeCrunchbase
             ? `Crunchbase query title: ${values.crunchbase_query_title?.trim() || "(none)"}`
+            : null,
+          config.includeAcceptedCardNetworks
+            ? `Accepted card networks: ${
+                normalizeCardNetworks(values.accepted_card_networks)
+                  .map((code) => formatCardNetworkLabel(code) ?? code)
+                  .join(", ") || "All standard cards"
+              }`
             : null,
           ...(extraRequestLines ? extraRequestLines(effectivePkey) : []),
         ].filter((line): line is string => line !== null);
@@ -358,6 +406,7 @@ export function CatalogEntitySavePage({
     autoPublishOnUpdate,
     canManage,
     config.apiBasePath,
+    config.includeAcceptedCardNetworks,
     config.includeCrunchbase,
     extraRequestLines,
     form,
@@ -393,10 +442,18 @@ export function CatalogEntitySavePage({
         kind,
         labelCapitalized,
         includeCrunchbase: config.includeCrunchbase,
+        includeAcceptedCardNetworks: config.includeAcceptedCardNetworks,
         values: currentValues,
         previewImageUrls,
       }),
-    [config.includeCrunchbase, currentValues, kind, labelCapitalized, previewImageUrls],
+    [
+      config.includeAcceptedCardNetworks,
+      config.includeCrunchbase,
+      currentValues,
+      kind,
+      labelCapitalized,
+      previewImageUrls,
+    ],
   );
 
   return (
@@ -538,6 +595,26 @@ export function CatalogEntitySavePage({
                 {config.includeCrunchbase ? (
                   <Form.Item name="crunchbase_query_title" label="Crunchbase query title">
                     <Input size="large" placeholder="Razer Inc." />
+                  </Form.Item>
+                ) : null}
+
+                {config.includeAcceptedCardNetworks ? (
+                  <Form.Item
+                    name="accepted_card_networks"
+                    label="Accepted credit card networks"
+                    extra="Leave empty if this site accepts all standard credit cards. Choose specific networks (e.g. Visa for Costco) to restrict credit card program matching."
+                    className="md:col-span-2"
+                  >
+                    <Select
+                      mode="multiple"
+                      size="large"
+                      allowClear
+                      placeholder="All credit cards accepted (no restriction)"
+                      options={CARD_NETWORKS.map((code) => ({
+                        value: code,
+                        label: formatCardNetworkLabel(code) ?? code,
+                      }))}
+                    />
                   </Form.Item>
                 ) : null}
               </SaveEditorSection>
