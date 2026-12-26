@@ -10,10 +10,12 @@ import {
 
 type ItemDetailBodyTabsProps = {
   entityId: string;
-  activeTab: "description" | "analytics" | "news" | "resources";
+  activeTab: "description" | "analytics" | "news" | "resources" | "scraping";
   analyticsPanel: ReactNode;
   newsPanel: ReactNode;
   resourcesPanel: ReactNode;
+  scrapingPanel?: ReactNode;
+  showScrapingTab?: boolean;
   children: ReactNode;
   isPreview: boolean;
 };
@@ -24,6 +26,8 @@ export function ItemDetailBodyTabs({
   analyticsPanel,
   newsPanel,
   resourcesPanel,
+  scrapingPanel,
+  showScrapingTab = false,
   children,
   isPreview,
 }: ItemDetailBodyTabsProps) {
@@ -33,15 +37,42 @@ export function ItemDetailBodyTabs({
   const subpage = pathname?.startsWith(`${descriptionPath}/`)
     ? pathname.slice(descriptionPath.length + 1)
     : null;
-  const selectedTab = subpage === "analytics" || subpage === "news" || subpage === "resources"
-    ? subpage
-    : pathname === descriptionPath || subpage ? "description" : activeTab;
+  const isScrapingRoute = subpage === "scraping" || activeTab === "scraping";
+  const selectedTab =
+    subpage === "analytics" ||
+    subpage === "news" ||
+    subpage === "resources" ||
+    (subpage === "scraping" && showScrapingTab)
+      ? subpage
+      : pathname === descriptionPath || subpage
+        ? "description"
+        : activeTab === "scraping" && !showScrapingTab
+          ? "description"
+          : activeTab;
 
   if (isPreview) {
     if (activeTab === "news") return newsPanel;
     if (activeTab === "resources") return resourcesPanel;
     return children;
   }
+
+  if (isScrapingRoute && !showScrapingTab && scrapingPanel) {
+    return <>{scrapingPanel}</>;
+  }
+
+  const tabItems = [
+    { key: "description", label: "Description", children },
+    { key: "analytics", label: "Analytics", children: analyticsPanel },
+    {
+      key: "news",
+      label: <CompactTabLabel maxWidthClass="max-[359px]:max-w-12">Related News</CompactTabLabel>,
+      children: newsPanel,
+    },
+    { key: "resources", label: "Resources", children: resourcesPanel },
+    ...(showScrapingTab && scrapingPanel
+      ? [{ key: "scraping", label: "Scraping", children: scrapingPanel }]
+      : []),
+  ];
 
   return (
     <EntityDetailSlideTabs
@@ -57,16 +88,7 @@ export function ItemDetailBodyTabs({
         }
         window.history.pushState(null, "", href);
       }}
-      items={[
-        { key: "description", label: "Description", children },
-        { key: "analytics", label: "Analytics", children: analyticsPanel },
-        {
-          key: "news",
-          label: <CompactTabLabel maxWidthClass="max-[359px]:max-w-12">Related News</CompactTabLabel>,
-          children: newsPanel,
-        },
-        { key: "resources", label: "Resources", children: resourcesPanel },
-      ]}
+      items={tabItems}
     />
   );
 }

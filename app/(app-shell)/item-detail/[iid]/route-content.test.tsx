@@ -97,4 +97,16 @@ describe("item detail routes", () => {
       initialExperiences: experiences,
     });
   });
+
+  it("passes the scraping view without fetching unrelated tabs on the direct Scraping route", async () => {
+    const page = await renderItemDetailRoute(itemId, "scraping", {});
+
+    expect(getItemAnalyticsBundle).not.toHaveBeenCalled();
+    expect(getItemNewsList).not.toHaveBeenCalled();
+    expect(buildItemRecommendations).not.toHaveBeenCalled();
+    expect(page.props).toMatchObject({
+      currentView: "scraping",
+      initialExperiences: experiences,
+    });
+  });
 });

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Checkbox, Form, Input, Select } from "antd";
+import { Checkbox, Form, Input, Select, Tooltip } from "antd";
 
 import { EmojiTextArea } from "@/components/page/shared/emoji-text-area";
 import { EntityImageAssociationField } from "@/components/page/shared/entity-image-association-field";
@@ -9,6 +9,11 @@ import { MouseRatingInput } from "@/components/page/shared/mouse-rating-input";
 import { SaveEditorSection } from "@/components/page/shared/save-editor-chrome";
 import { useAuth } from "@/components/providers/auth-provider";
 import { isHttpUrl } from "@/lib/entity-image-files";
+import {
+  DEFAULT_SUPPORTED_SCRAPE_SITES,
+  matchSupportedScrapeSite,
+  type SupportedScrapeSite,
+} from "@/lib/scrape-targets";
 
 type LookupOption = {
   value: string;
@@ -39,6 +44,7 @@ type NewsBasicsSectionProps = {
   bulkQuantityRequired: string;
   currentRating: number | undefined;
   onRatingChange: (value: number) => void;
+  supportedScrapeSites?: SupportedScrapeSite[];
   sectionTitle: string;
 };
 
@@ -147,6 +153,7 @@ export function NewsBasicsSection({
   bulkQuantityRequired,
   currentRating,
   onRatingChange,
+  supportedScrapeSites = DEFAULT_SUPPORTED_SCRAPE_SITES,
   sectionTitle,
 }: NewsBasicsSectionProps) {
   return (
@@ -197,6 +204,45 @@ export function NewsBasicsSection({
       >
         <Input size="large" placeholder={linkPlaceholder} />
       </Form.Item>
+
+      {!isEditing ? (
+        <Form.Item
+          noStyle
+          shouldUpdate={(prev, cur) => prev.link !== cur.link}
+        >
+          {({ getFieldValue }) => {
+            const currentLink = getFieldValue("link") as string | undefined;
+            const supported = Boolean(
+              matchSupportedScrapeSite(currentLink, supportedScrapeSites),
+            );
+            const checkbox = (
+              <Form.Item
+                name="enable_scraping"
+                valuePropName="checked"
+                className="!mb-0"
+              >
+                <Checkbox disabled={!supported}>
+                  Add this URL to the item&apos;s price scraping list
+                </Checkbox>
+              </Form.Item>
+            );
+
+            return (
+              <div className="md:col-span-2">
+                <Tooltip
+                  title={
+                    supported
+                      ? undefined
+                      : "Scraping is not available for this site"
+                  }
+                >
+                  <span className="inline-block">{checkbox}</span>
+                </Tooltip>
+              </div>
+            );
+          }}
+        </Form.Item>
+      ) : null}
 
       <Form.Item
         name="price"

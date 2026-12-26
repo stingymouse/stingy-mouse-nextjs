@@ -90,7 +90,7 @@ function readRecommendationPriceLabel(item: EntityRecord) {
 
 export function buildItemPath(
   entityId: string,
-  view: "overview" | "discussion" | "analytics" | "news" | "resources",
+  view: "overview" | "discussion" | "analytics" | "news" | "resources" | "scraping",
   page = 1,
   sort = "created_at",
   includeCrawled = false,

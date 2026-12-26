@@ -46,6 +46,11 @@ import {
   uploadManagedImages,
 } from "@/lib/entity-image-files";
 import { asRecord, canEditEntity } from "@/lib/entity-management";
+import {
+  DEFAULT_SUPPORTED_SCRAPE_SITES,
+  matchSupportedScrapeSite,
+  type SupportedScrapeSite,
+} from "@/lib/scrape-targets";
 import { EntityRecord, resolveEntityId } from "@/lib/stingy-mouse-api";
 
 type NewsSavePageClientProps = {
@@ -90,6 +95,7 @@ type NewsFormValues = {
   YMMV?: boolean;
   bulk_deal?: boolean;
   bulk_quantity?: string;
+  enable_scraping?: boolean;
   timed?: boolean;
   start_time?: string;
   end_time?: string;
@@ -438,10 +444,47 @@ export function NewsSavePageClient({
       YMMV: false,
       bulk_deal: false,
       bulk_quantity: "",
+      enable_scraping: false,
       timed: false,
       buying_condition: [],
     });
   }, [form]);
+
+  const [supportedScrapeSites, setSupportedScrapeSites] = React.useState<
+    SupportedScrapeSite[]
+  >(DEFAULT_SUPPORTED_SCRAPE_SITES);
+  const watchedLink = Form.useWatch("link", form);
+
+  React.useEffect(() => {
+    if (isEditing) {
+      return;
+    }
+    let cancelled = false;
+    fetchBackendWithAuth<{ data?: SupportedScrapeSite[] }>(
+      "/scrape-target/supported-sites",
+    )
+      .then((response) => {
+        const sites = unwrapBackendData(response);
+        if (!cancelled && Array.isArray(sites) && sites.length > 0) {
+          setSupportedScrapeSites(sites);
+        }
+      })
+      .catch(() => undefined);
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isEditing]);
+
+  React.useEffect(() => {
+    if (
+      !isEditing &&
+      !matchSupportedScrapeSite(watchedLink, supportedScrapeSites) &&
+      form.getFieldValue("enable_scraping")
+    ) {
+      form.setFieldValue("enable_scraping", false);
+    }
+  }, [form, isEditing, supportedScrapeSites, watchedLink]);
 
   React.useEffect(() => {
     let cancelled = false;
@@ -855,6 +898,10 @@ export function NewsSavePageClient({
         payload.pkey = values.pkey;
       } else {
         payload.rating = Math.round((values.rating || 0) * 2);
+        payload.enable_scraping = Boolean(
+          values.enable_scraping &&
+            matchSupportedScrapeSite(normalizedLink, supportedScrapeSites),
+        );
       }
 
       const response = await fetchBackendWithAuth("/news", {
@@ -877,6 +924,7 @@ export function NewsSavePageClient({
     messages.validation.titleRequired,
     previewValues,
     runSubmit,
+    supportedScrapeSites,
     uploadLocalImages,
   ]);
 
@@ -898,6 +946,7 @@ export function NewsSavePageClient({
       condition: defaultCondition?.value,
       incentive_amount: "0",
       YMMV: false,
+      enable_scraping: false,
       timed: false,
       buying_condition: [],
     });
@@ -1035,6 +1084,7 @@ export function NewsSavePageClient({
               formalShippingLabel={messages.fields.formalShippingLabel}
               currentRating={currentRating}
               onRatingChange={(value) => form.setFieldValue("rating", value)}
+              supportedScrapeSites={supportedScrapeSites}
             />
 
             <NewsAssociationsSection
