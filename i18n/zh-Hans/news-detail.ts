@@ -163,4 +163,43 @@ export const newsDetailZhHans = {
       },
     },
   },
+  yourPrice: {
+    label: "预估",
+    includesTaxHint: "含预估税",
+    excludesTaxHint: "+ 税",
+    hoverHint: "悬停查看详情",
+    tooltipTitle: "预估总价",
+    tableCaption: "你已关联的计划与最佳可用计划的价格对比",
+    breakdownColumn: "明细",
+    yourPriceColumn: "你的价格",
+    bestProgramColumn: "最佳计划",
+    programRow: "计划",
+    dealPriceRow: "优惠价",
+    programDiscountRow: "计划折扣",
+    shippingRow: "运费",
+    estTaxRow: "预估税费",
+    totalPriceRow: "总价",
+    noProgram: "未关联计划",
+    noBestProgram: "暂无可用计划",
+    freeLabel: "免运费",
+    waivedTax: "$0.00（免税）",
+    setZipPrompt: "设置邮编",
+    bestDiscountBadge: "已享最佳折扣",
+    saveSalesTaxBadge: "省销售税",
+    saveMoreBadge(amount: string) {
+      return `再省 ${amount}`;
+    },
+    bestAppliedFooter: "你已关联此优惠可享的最佳计划折扣。",
+    switchFooter(programName: string, amount: string) {
+      return `关联 ${programName} 可在此优惠上额外节省 ${amount}。`;
+    },
+    taxExemptFooter(programName: string) {
+      return `关联 ${programName} 可节省此优惠的预估销售税。`;
+    },
+    noProgramFooter: "该商家或品牌暂未关联优惠计划。",
+    addZipHint: "在用户设置中添加邮编即可估算销售税。",
+    howToSignUp: "计划指南",
+    managePrograms: "管理我的计划",
+    explorePrograms: "浏览全部计划",
+  },
 } as const;

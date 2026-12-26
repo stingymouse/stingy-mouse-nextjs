@@ -180,4 +180,43 @@ export const newsDetailEs = {
       },
     },
   },
+  yourPrice: {
+    label: "Est.",
+    includesTaxHint: "incl. imp.",
+    excludesTaxHint: "+ imp.",
+    hoverHint: "Pasa el cursor para ver detalles",
+    tooltipTitle: "Precio estimado",
+    tableCaption: "Comparación de precios entre tus programas asociados y el mejor programa disponible",
+    breakdownColumn: "Desglose",
+    yourPriceColumn: "Tu precio",
+    bestProgramColumn: "Mejor programa",
+    programRow: "Programa",
+    dealPriceRow: "Precio de oferta",
+    programDiscountRow: "Descuento del programa",
+    shippingRow: "Envío",
+    estTaxRow: "Impuesto est.",
+    totalPriceRow: "Precio total",
+    noProgram: "Ninguno asociado",
+    noBestProgram: "Sin programa disponible",
+    freeLabel: "Gratis",
+    waivedTax: "$0.00 (exento)",
+    setZipPrompt: "Añadir CP",
+    bestDiscountBadge: "Mejor descuento",
+    saveSalesTaxBadge: "Ahorra impuestos",
+    saveMoreBadge(amount: string) {
+      return `Ahorra ${amount} más`;
+    },
+    bestAppliedFooter: "Ya tienes asociado el mejor descuento de programa para esta oferta.",
+    switchFooter(programName: string, amount: string) {
+      return `Asocia ${programName} para ahorrar ${amount} más en esta oferta.`;
+    },
+    taxExemptFooter(programName: string) {
+      return `Asocia ${programName} para ahorrar el impuesto estimado en esta oferta.`;
+    },
+    noProgramFooter: "Aún no hay programas de ahorro vinculados a esta oferta.",
+    addZipHint: "Agrega tu código postal en Configuración para estimar impuestos.",
+    howToSignUp: "Guía del programa",
+    managePrograms: "Administrar mis programas",
+    explorePrograms: "Explorar todos los programas",
+  },
 } as const;
