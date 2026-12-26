@@ -382,7 +382,6 @@ function YourPriceComparisonTooltip({
       <div
         role="region"
         aria-label={copy.tableCaption}
-        tabIndex={0}
         className="mt-3 overflow-x-auto"
       >
         <table className="w-full border-collapse text-xs">
