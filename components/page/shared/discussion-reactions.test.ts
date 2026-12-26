@@ -4,6 +4,8 @@ import {
   REACTION_PALETTE,
   REACTION_POPULAR,
   applyEmojiReaction,
+  formatExactDateTime,
+  formatRelativeTime,
   resolveEntryReactions,
 } from "./discussion-reactions";
 
@@ -59,7 +61,7 @@ describe("applyEmojiReaction", () => {
     ).toEqual([{ emoji: "👎", count: 4 }]);
   });
 
-  it("switches from my emoji to the picked one", () => {
+  it("allows reacting with multiple distinct emojis on the same entry", () => {
     expect(
       applyEmojiReaction(
         [
@@ -69,13 +71,24 @@ describe("applyEmojiReaction", () => {
         "❤️",
       ),
     ).toEqual([
-      { emoji: "👍", count: 0, mine: false },
+      { emoji: "👍", count: 1, mine: true },
       { emoji: "❤️", count: 3, mine: true },
-    ].filter((chip) => chip.count > 0));
+    ]);
   });
 
   it("keeps the palette ordered with the popular row first and no duplicates", () => {
     expect(REACTION_PALETTE.slice(0, REACTION_POPULAR.length)).toEqual([...REACTION_POPULAR]);
     expect(new Set(REACTION_PALETTE).size).toBe(REACTION_PALETTE.length);
+  });
+});
+
+describe("timestamp formatters", () => {
+  it("formats recent timestamps relatively and older ones as short dates", () => {
+    const now = Date.parse("2026-06-15T12:00:00.000Z");
+    expect(formatRelativeTime("2026-06-15T10:00:00.000Z", "en", now)).toMatch(/2.*hr|2.*h/i);
+    expect(formatRelativeTime("2026-01-10T10:00:00.000Z", "en", now)).toContain("Jan");
+    expect(formatRelativeTime("invalid-date", "en", now)).toBeNull();
+    expect(formatExactDateTime("2026-06-15T10:00:00.000Z", "en")).toContain("2026");
+    expect(formatExactDateTime(null, "en")).toBeNull();
   });
 });

@@ -1,5 +1,5 @@
 import React from "react";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -37,65 +37,27 @@ vi.mock("antd", () => {
   const TextArea = ({
     value,
     onChange,
+    onKeyDown,
     placeholder,
     rows,
+    disabled,
   }: {
     value?: string;
     onChange?: React.ChangeEventHandler<HTMLTextAreaElement>;
+    onKeyDown?: React.KeyboardEventHandler<HTMLTextAreaElement>;
     placeholder?: string;
     rows?: number;
+    disabled?: boolean;
   }) => (
     <textarea
       data-testid="discussion-textarea"
       value={value ?? ""}
       onChange={onChange}
+      onKeyDown={onKeyDown}
       placeholder={placeholder}
       rows={rows}
+      disabled={disabled}
     />
-  );
-
-  const Select = ({
-    value = [],
-    onChange,
-    options = [],
-    disabled,
-    placeholder,
-  }: {
-    value?: string[];
-    onChange?: (values: string[]) => void;
-    options?: Array<{ value: string; label: string }>;
-    disabled?: boolean;
-    placeholder?: string;
-  }) => (
-    <div data-testid="experience-select" data-disabled={disabled ? "true" : "false"}>
-      <span data-testid="experience-select-placeholder">{placeholder}</span>
-      <span data-testid="experience-select-value">{value.join(",")}</span>
-      <span data-testid="experience-options-count">{options.length}</span>
-      <button
-        type="button"
-        data-testid="select-tags-existing-and-new"
-        disabled={disabled}
-        onClick={() => onChange?.(["Great Value", "Fast Shipping", "  Fresh Tag  "])}
-      >
-        Select existing and new tags
-      </button>
-      <button
-        type="button"
-        data-testid="select-tags-same"
-        disabled={disabled}
-        onClick={() => onChange?.(["great value"])}
-      >
-        Select unchanged tags
-      </button>
-      <button
-        type="button"
-        data-testid="select-tags-sorted-only"
-        disabled={disabled}
-        onClick={() => onChange?.(["Zeta Tag", "Alpha Tag"])}
-      >
-        Select sorted tags
-      </button>
-    </div>
   );
 
   const Pagination = ({
@@ -134,52 +96,45 @@ vi.mock("antd", () => {
       children,
       onClick,
       loading,
+      disabled,
     }: {
       children?: React.ReactNode;
       onClick?: () => void;
       loading?: boolean;
+      disabled?: boolean;
     }) => (
-      <button type="button" onClick={onClick} data-loading={loading ? "true" : "false"}>
+      <button
+        type="button"
+        onClick={onClick}
+        disabled={disabled}
+        data-loading={loading ? "true" : "false"}
+      >
         {children}
       </button>
     ),
     Empty: ({ description }: { description?: React.ReactNode }) => (
       <div data-testid="discussion-empty">{description}</div>
     ),
-    Dropdown: ({
-      menu,
-      children,
-    }: {
-      menu?: {
-        items?: Array<{ key?: string; label?: React.ReactNode }>;
-        onClick?: (info: { key: string }) => void;
-      };
-      children?: React.ReactNode;
-    }) => (
-      <span>
-        {children}
-        <span data-testid="reaction-picker-menu">
-          {(menu?.items ?? []).map((item) => (
-            <button
-              key={item.key}
-              type="button"
-              onClick={() => menu?.onClick?.({ key: item.key ?? "" })}
-            >
-              {item.label}
-            </button>
-          ))}
-        </span>
-      </span>
-    ),
     Input: { TextArea },
     Pagination,
-    Select,
   };
 });
 
 vi.mock("next/navigation", () => ({
   usePathname: () => usePathnameMock(),
   useRouter: () => ({ refresh: routerRefreshMock }),
+}));
+
+vi.mock("next/link", () => ({
+  default: ({
+    href,
+    children,
+    ...rest
+  }: React.AnchorHTMLAttributes<HTMLAnchorElement> & { href: string }) => (
+    <a href={href} {...rest}>
+      {children}
+    </a>
+  ),
 }));
 
 vi.mock("@/components/providers/auth-provider", () => ({
@@ -237,6 +192,11 @@ vi.mock("@/lib/auth-backend-client", async () => {
   };
 });
 
+const EXP_1 = "11111111-1111-4111-8111-111111111111";
+const EXP_2 = "22222222-2222-4222-8222-222222222222";
+const USER_1 = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+const USER_2 = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+
 const copy: EntityManagedDiscussionCopy = {
   fallbackUser: "Community member",
   communityTags: "Community tags",
@@ -264,7 +224,25 @@ const copy: EntityManagedDiscussionCopy = {
   },
 };
 
-describe("EntityManagedDiscussionPanel & EntityDiscussionThread", () => {
+function makeEmptyBundle() {
+  return {
+    data: {
+      summary: {
+        averageRating: null,
+        ratingCount: 0,
+        commentCount: 0,
+        rootCommentCount: 0,
+        reviewCount: 0,
+      },
+      my: { rating: null, experiences: [] },
+      experiences: { tags: [], suggestions: [] },
+      entries: [],
+      pagination: { page: 1, limit: 10, total: 0, hasMore: false },
+    },
+  };
+}
+
+describe("EntityManagedDiscussionPanel & EntityDiscussionSection (redesigned)", () => {
   let consoleErrorSpy: ReturnType<typeof vi.spyOn>;
 
   beforeEach(() => {
@@ -285,7 +263,7 @@ describe("EntityManagedDiscussionPanel & EntityDiscussionThread", () => {
     consoleErrorSpy.mockRestore();
   });
 
-  it("renders signed-out state, empty tags/feed, custom login href, count events, and sign-in-to-react prompt", async () => {
+  it("renders signed-out state, custom login href, count events, and sign-in-to-react prompt", async () => {
     useAuthMock.mockReturnValue({ user: null, profile: null, loading: false });
     const countEvents: Array<{ entityId: string; discussionCount: number }> = [];
     const listener = (event: Event) => {
@@ -293,29 +271,35 @@ describe("EntityManagedDiscussionPanel & EntityDiscussionThread", () => {
     };
     window.addEventListener("discussion-count-update", listener);
 
-    fetchBackendWithAuthMock.mockImplementation(async (path: string) => {
-      if (path.startsWith("/comment/get/")) {
-        return {
-          data: [
-            {
-              pkey: "c-1",
-              content: "Signed-out visible comment",
-              created_at: "invalid-date",
-              likes: 2,
-              dislikes: 0,
-              User: { email: "anon@example.com" },
-            },
-          ],
-          totalCount: 3,
-        };
-      }
-      if (path.startsWith("/rating/list-review/")) {
-        return { data: [], totalCount: 1 };
-      }
-      if (path === "/experience/all") {
-        throw new Error("options unavailable");
-      }
-      return { data: null };
+    fetchBackendWithAuthMock.mockResolvedValue({
+      data: {
+        summary: {
+          averageRating: 8.4,
+          ratingCount: 5,
+          commentCount: 3,
+          rootCommentCount: 2,
+          reviewCount: 1,
+        },
+        my: { rating: null, experiences: [] },
+        experiences: {
+          tags: [{ pkey: EXP_1, name: "Great Value", count: 4, mine: false }],
+          suggestions: [],
+        },
+        entries: [
+          {
+            id: "comment-c-1",
+            pkey: "c-1",
+            kind: "comment",
+            content: "Signed-out visible comment",
+            timestamp: "2026-06-10T10:00:00.000Z",
+            reactions: [{ emoji: "👍", count: 2, mine: false }],
+            user: { pkey: USER_2, name: "Bob" },
+            replies: [],
+            replyCount: 0,
+          },
+        ],
+        pagination: { page: 1, limit: 10, total: 1, hasMore: false },
+      },
     });
 
     try {
@@ -333,16 +317,19 @@ describe("EntityManagedDiscussionPanel & EntityDiscussionThread", () => {
         expect(screen.getByText("Signed-out visible comment")).toBeInTheDocument();
       });
 
-      expect(screen.getByText("No tags yet")).toBeInTheDocument();
-      expect(screen.getByText("anon@example.com")).toBeInTheDocument();
+      expect(screen.getByText("4.2")).toBeInTheDocument();
       expect(screen.getByRole("link", { name: "Go to login" })).toHaveAttribute(
         "href",
         "/login?redirect=%2Fitem-detail%2Fitem-1",
       );
 
-      // Click like while signed out -> info toast, no API call
-      fireEvent.click(screen.getByRole("button", { name: /2/ }));
+      // Click reaction while signed out -> info toast
+      fireEvent.click(screen.getByRole("button", { name: "React with 👍 (2)" }));
       expect(messageInfoMock).toHaveBeenCalledWith(copy.messages.signInToReact);
+
+      // Click tag while signed out -> sign in info toast
+      fireEvent.click(screen.getByRole("button", { name: /Great Value/ }));
+      expect(messageInfoMock).toHaveBeenCalledWith("Sign in to vote on feeling tags.");
 
       await waitFor(() => {
         expect(
@@ -352,7 +339,6 @@ describe("EntityManagedDiscussionPanel & EntityDiscussionThread", () => {
         ).toBe(true);
       });
 
-      // Test countMode="comments" and custom loginHref
       rerender(
         <EntityManagedDiscussionPanel
           entityId="item-1"
@@ -380,133 +366,91 @@ describe("EntityManagedDiscussionPanel & EntityDiscussionThread", () => {
     }
   });
 
-  it("rejects over-long comments client-side with the contentTooLong message", async () => {
+  it("supports threaded replies, multi-emoji reaction popover, filter/sort, and inline edit/delete", async () => {
     useAuthMock.mockReturnValue({
       user: { uid: "u-1" },
-      profile: { pkey: "u-1", name: "Alice" },
+      profile: { pkey: USER_1, name: "Alice" },
       loading: false,
     });
 
-    fetchBackendWithAuthMock.mockImplementation(async (path: string) => {
-      if (path.startsWith("/comment/get/")) {
-        return { data: [], totalCount: 0 };
-      }
-      if (path.startsWith("/rating/list-review/")) {
-        return { data: [], totalCount: 0 };
-      }
-      return { data: null };
-    });
-
-    render(
-      <EntityManagedDiscussionPanel
-        entityId="item-9"
-        initialExperiences={null}
-        copy={copy}
-      />,
-    );
-
-    await waitFor(() => {
-      expect(
-        screen.getByTestId("discussion-textarea"),
-      ).toBeInTheDocument();
-    });
-
-    // One char over the backend comment cap (5000)
-    fireEvent.change(screen.getByTestId("discussion-textarea"), {
-      target: { value: "a".repeat(5001) },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Submit" }));
-
-    expect(messageErrorMock).toHaveBeenCalledWith(copy.messages.contentTooLong);
-    expect(
-      fetchBackendWithAuthMock.mock.calls.some((call) =>
-        String(call[0]).startsWith("/comment/create/"),
-      ),
-    ).toBe(false);
-  });
-
-  it("loads paginated feed (multi-page fetch), merges comments & reviews, paginates UI, and handles reactions with rollback", async () => {
-    useAuthMock.mockReturnValue({
-      user: { uid: "u-1" },
-      profile: { pkey: "u-1", name: "Alice" },
-      loading: false,
-    });
-
-    const manyComments = Array.from({ length: 11 }, (_, idx) => ({
-      pkey: `c-${idx + 1}`,
-      content: `Comment #${idx + 1}`,
-      created_at: idx === 10 ? null : `2026-05-${String(20 - idx).padStart(2, "0")}T12:00:00.000Z`,
-      likes: idx === 0 ? 5 : 0,
-      dislikes: idx === 0 ? 1 : 0,
-      liking: false,
-      disliking: false,
-      User: idx === 0 ? { name: "Bob", icon: "https://cdn.example.com/bob.png" } : idx === 1 ? {} : null,
-    }));
-
-    let commentFetchCalls = 0;
     fetchBackendWithAuthMock.mockImplementation(async (path: string, init?: RequestInit) => {
-      if (path === "/comment/get/item-2") {
-        commentFetchCalls += 1;
-        if (commentFetchCalls === 1) {
-          // Triggers loadFullList second fetch since totalCount > initialItems.length
-          return { data: manyComments.slice(0, 5), totalCount: 11 };
-        }
-        return { data: manyComments, totalCount: 11 };
-      }
-      if (path === "/rating/list-review/item-2") {
-        return {
-          data: [
-            {
-              pkey: "r-1",
-              rating: 8,
-              review: "Solid **hardware** review!",
-              updated_at: "2026-05-25T09:00:00.000Z",
-              likes: 1,
-              dislikes: 0,
-              liking: true,
-              disliking: false,
-              User: { name: "Reviewer" },
-            },
-            {
-              pkey: "r-blank",
-              rating: 6,
-              review: "   ",
-              created_at: "2026-05-24T09:00:00.000Z",
-            },
-          ],
-          totalCount: 2,
-        };
-      }
-      if (path === "/rating/my/item-2") {
-        return { data: { pkey: "r-self", rating: 7 } };
-      }
-      if (path === "/experience/all") {
-        return {
-          data: [
-            { pkey: "exp-1", name: "Great Value" },
-            { pkey: "exp-2", name: "Fast Shipping" },
-            { pkey: "exp-empty", name: "   " },
-          ],
-        };
-      }
-      if (path === "/experience/eid/item-2") {
+      if (path.startsWith("/social/discussion/item-2")) {
         return {
           data: {
-            all: [
-              { name: "Great Value", _count: 4 },
-              { name: "Durable", _count: { experience_id: "7" } },
-              { _count: { experience_id: 0 } },
+            summary: {
+              averageRating: 9,
+              ratingCount: 2,
+              commentCount: 2,
+              rootCommentCount: 1,
+              reviewCount: 1,
+            },
+            my: { rating: { pkey: "r-1", rating: 9, review: "Love it" }, experiences: ["Great Value"] },
+            experiences: {
+              tags: [
+                { pkey: EXP_1, name: "Great Value", count: 3, mine: true },
+                { pkey: EXP_2, name: "Fast Shipping", count: 1, mine: false },
+              ],
+              suggestions: [
+                { pkey: EXP_1, name: "Great Value" },
+                { pkey: EXP_2, name: "Fast Shipping" },
+              ],
+            },
+            entries: [
+              {
+                id: "review-r-1",
+                pkey: "r-1",
+                kind: "review",
+                rating: 9,
+                content: "Solid **hardware** review!",
+                timestamp: "2026-06-14T09:00:00.000Z",
+                reactions: [{ emoji: "👍", count: 1, mine: true }],
+                user: { pkey: USER_1, name: "Alice" },
+                replies: [],
+                replyCount: 0,
+              },
+              {
+                id: "comment-c-1",
+                pkey: "c-1",
+                kind: "comment",
+                content: "Does it include a cable?",
+                timestamp: "2026-06-13T09:00:00.000Z",
+                reactions: [{ emoji: "👍", count: 2, mine: false }],
+                user: { pkey: USER_1, name: "Alice" },
+                replies: [
+                  {
+                    pkey: "c-reply-1",
+                    kind: "comment",
+                    content: "Yes, USB-C included!",
+                    created_at: "2026-06-13T10:00:00.000Z",
+                    reply_to: "c-1",
+                    replyToAuthor: null,
+                    edited: false,
+                    user: { pkey: USER_2, name: "Bob" },
+                    reactions: [],
+                  },
+                ],
+                replyCount: 1,
+              },
             ],
-            self: [{ Experience: { name: "Great Value" } }, { Experience: null }],
+            pagination: { page: 1, limit: 10, total: 2, hasMore: false },
           },
         };
       }
       if (path === "/user-mood-activity/emoji") {
         const body = JSON.parse(String(init?.body ?? "{}"));
-        if (body.emoji === "👎") {
+        if (body.emoji === "🚨") {
           throw new Error("Reaction failed");
         }
         return { data: { ok: true } };
+      }
+      if (path === "/comment/create/item-2") {
+        return { data: { pkey: "c-reply-new" } };
+      }
+      if (path === "/comment/c-1" && init?.method === "PATCH") {
+        return { data: { pkey: "c-1", content: "Updated question" } };
+      }
+      if (path === "/comment/c-1" && init?.method === "DELETE") {
+        return { data: { deleted: true, pkey: "c-1" } };
       }
       return { data: null };
     });
@@ -516,7 +460,6 @@ describe("EntityManagedDiscussionPanel & EntityDiscussionThread", () => {
         entityId="item-2"
         initialExperiences={null}
         copy={copy}
-        countEventName="discussion-total"
       />,
     );
 
@@ -524,149 +467,166 @@ describe("EntityManagedDiscussionPanel & EntityDiscussionThread", () => {
       expect(screen.getByText("hardware")).toBeInTheDocument();
     });
 
-    // Multi-page loadFullList called twice
-    expect(commentFetchCalls).toBe(2);
+    // Review score badge & community pulse both display 4.5
+    expect(screen.getAllByText("4.5").length).toBeGreaterThanOrEqual(2);
+    // Threaded reply is visible under root comment
+    expect(screen.getByText("Yes, USB-C included!")).toBeInTheDocument();
 
-    // Community tags rendered with numeric count, object count, and fallback label
-    expect(screen.getByText("Great Value (4)")).toBeInTheDocument();
-    expect(screen.getByText("Durable (7)")).toBeInTheDocument();
-    expect(screen.getByText("Tag #3")).toBeInTheDocument();
+    // Open reaction popover on first card and add 🔥 while keeping 👍 (multi-emoji)
+    const addReactionButtons = screen.getAllByRole("button", { name: "Add reaction" });
+    fireEvent.click(addReactionButtons[0]);
+    const popover = screen.getByTestId("reaction-picker-popover");
+    fireEvent.click(within(popover).getByRole("button", { name: "React with 🔥" }));
 
-    // Blank review filtered out; pagination rendered for 12 total entries (>10)
-    expect(screen.getByTestId("discussion-pagination")).toBeInTheDocument();
-    expect(screen.getByText("Comment #1")).toBeInTheDocument();
-    expect(screen.queryByText("Comment #11")).not.toBeInTheDocument();
-
-    // Navigate to page 2
-    fireEvent.click(screen.getByRole("button", { name: "Page 2" }));
-    expect(screen.getByText("Comment #11")).toBeInTheDocument();
-
-    // Return to page 1 and test reactions
-    fireEvent.click(screen.getByRole("button", { name: "Page 1" }));
-
-    // Review r-1 renders a legacy 👍 chip (liking=true, likes=1) plus the
-    // always-visible picker (one picker per thread entry).
-    expect(
-      screen.getAllByRole("button", { name: "Add reaction" }).length,
-    ).toBeGreaterThan(0);
-    const reviewChip = screen.getByRole("button", { name: "React with 👍 (1)" });
-
-    // Toggle off our own 👍 -> PUT /emoji, chip disappears at count 0.
-    fireEvent.click(reviewChip);
     await waitFor(() => {
       expect(fetchBackendWithAuthMock).toHaveBeenCalledWith(
         "/user-mood-activity/emoji",
         expect.objectContaining({
           method: "PUT",
-          body: JSON.stringify({ id: "r-1", emoji: "👍" }),
+          body: JSON.stringify({ id: "r-1", emoji: "🔥" }),
         }),
       );
     });
-    expect(
-      screen.queryByRole("button", { name: "React with 👍 (1)" }),
-    ).toBeNull();
+    expect(screen.getByRole("button", { name: "React with 👍 (1)" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "React with 🔥 (1)" })).toBeInTheDocument();
 
-    // Comment c-1 renders legacy chips 👍(5) and 👎(1).
-    const commentLikeChip = screen.getByRole("button", { name: "React with 👍 (5)" });
-    const commentDislikeChip = screen.getByRole("button", { name: "React with 👎 (1)" });
-
-    // "Me too" on the 👍 chip -> count 6.
-    fireEvent.click(commentLikeChip);
-    await waitFor(() => {
-      expect(
-        screen.getByRole("button", { name: "React with 👍 (6)" }),
-      ).toBeInTheDocument();
-    });
-
-    // 👎 pick fails -> error message and optimistic rollback.
-    fireEvent.click(screen.getByRole("button", { name: "React with 👎 (1)" }));
+    // Error rollback on failed emoji
+    fireEvent.click(addReactionButtons[0]);
+    fireEvent.click(
+      within(screen.getByTestId("reaction-picker-popover")).getByRole("button", {
+        name: "React with 🚨",
+      }),
+    );
     await waitFor(() => {
       expect(messageErrorMock).toHaveBeenCalledWith(copy.messages.reactionFailed);
     });
-    expect(
-      screen.getByRole("button", { name: "React with 👎 (1)" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "React with 👍 (6)" }),
-    ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "React with 🚨 (1)" })).toBeNull();
+
+    // Post a threaded reply to c-1
+    const replyButtons = screen.getAllByRole("button", { name: /Reply/ });
+    fireEvent.click(replyButtons[0]);
+    const replyBox = screen.getByTestId("reply-composer-c-1");
+    fireEvent.change(within(replyBox).getByTestId("discussion-textarea"), {
+      target: { value: "Thanks Bob!" },
+    });
+    fireEvent.click(within(replyBox).getByRole("button", { name: "Post reply" }));
+
+    await waitFor(() => {
+      expect(fetchBackendWithAuthMock).toHaveBeenCalledWith(
+        "/comment/create/item-2",
+        expect.objectContaining({
+          method: "POST",
+          body: JSON.stringify({ content: "Thanks Bob!", replyto: "c-1" }),
+        }),
+      );
+    });
+
+    // Edit own comment c-1
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+    const editTextareas = screen.getAllByTestId("discussion-textarea");
+    fireEvent.change(editTextareas[editTextareas.length - 1], {
+      target: { value: "Updated question" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => {
+      expect(fetchBackendWithAuthMock).toHaveBeenCalledWith(
+        "/comment/c-1",
+        expect.objectContaining({
+          method: "PATCH",
+          body: JSON.stringify({ content: "Updated question" }),
+        }),
+      );
+    });
+
+    // Delete own comment c-1 with inline confirmation
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete?" }));
+    await waitFor(() => {
+      expect(fetchBackendWithAuthMock).toHaveBeenCalledWith(
+        "/comment/c-1",
+        expect.objectContaining({ method: "DELETE" }),
+      );
+    });
+
+    // Switch filter and sort triggers unified query with params
+    fireEvent.click(screen.getByRole("button", { name: /Reviews/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Top" }));
+    await waitFor(() => {
+      expect(
+        fetchBackendWithAuthMock.mock.calls.some((call) =>
+          String(call[0]).includes("sort=top&filter=reviews"),
+        ),
+      ).toBe(true);
+    });
   });
 
-  it("submits comments, ratings, and experience tags (including existing+fresh tags) and handles errors", async () => {
+  it("handles interactive feeling tags, custom tag creation, rating, and composer comment/review modes", async () => {
     useAuthMock.mockReturnValue({
       user: { uid: "u-1" },
-      profile: { pkey: "u-1", name: "Alice" },
+      profile: { pkey: USER_1, name: "Alice" },
       loading: false,
     });
 
-    let failExperienceSave = false;
-    let failRatingSave = false;
-    let failCommentCreate = false;
-
-    const autoInterestEvents: Array<{ entityId?: string }> = [];
-    const autoInterestListener = (event: Event) => {
-      autoInterestEvents.push((event as CustomEvent).detail);
-    };
-    window.addEventListener("entity-auto-interest", autoInterestListener);
-
-    fetchBackendWithAuthMock.mockImplementation(async (path: string) => {
-      if (path === "/comment/get/item-3") {
-        return { data: [], totalCount: 0 };
-      }
-      if (path === "/rating/list-review/item-3") {
-        return { data: [], totalCount: 0 };
-      }
-      if (path === "/rating/my/item-3") {
-        return { data: null };
-      }
-      if (path === "/experience/all") {
-        return {
-          data: [
-            { pkey: "exp-1", name: "Great Value" },
-            { pkey: "exp-2", name: "Fast Shipping" },
-          ],
-        };
-      }
-      if (path === "/experience/eid/item-3") {
+    let savedRating: number | null = null;
+    fetchBackendWithAuthMock.mockImplementation(async (path: string, init?: RequestInit) => {
+      if (path.startsWith("/social/discussion/item-3")) {
         return {
           data: {
-            all: [{ name: "Great Value", _count: 1 }],
-            self: [{ Experience: { name: "Great Value" } }],
+            summary: {
+              averageRating: savedRating,
+              ratingCount: savedRating ? 1 : 0,
+              commentCount: 0,
+              rootCommentCount: 0,
+              reviewCount: 0,
+            },
+            my: {
+              rating: savedRating ? { pkey: "r-self", rating: savedRating } : null,
+              experiences: ["Great Value"],
+            },
+            experiences: {
+              tags: [
+                { pkey: EXP_1, name: "Great Value", count: 1, mine: true },
+                { pkey: EXP_2, name: "Fast Shipping", count: 2, mine: false },
+              ],
+              suggestions: [
+                { pkey: EXP_1, name: "Great Value" },
+                { pkey: EXP_2, name: "Fast Shipping" },
+              ],
+            },
+            entries: [],
+            pagination: { page: 1, limit: 10, total: 0, hasMore: false },
           },
         };
       }
       if (path === "/experience/set/item-3") {
-        if (failExperienceSave) {
-          throw new Error("Experience error");
-        }
         return {
           data: {
-            all: [{ name: "Great Value", _count: 2 }],
+            all: [
+              { experience_id: EXP_1, name: "Great Value", _count: 1 },
+              { experience_id: EXP_2, name: "Fast Shipping", _count: 3 },
+            ],
             self: [
               { Experience: { name: "Great Value" } },
               { Experience: { name: "Fast Shipping" } },
-              { Experience: { name: "Fresh Tag" } },
             ],
             app: [
-              { pkey: "exp-1", name: "Great Value" },
-              { pkey: "exp-2", name: "Fast Shipping" },
-              { pkey: "exp-3", name: "Fresh Tag" },
+              { pkey: EXP_1, name: "Great Value" },
+              { pkey: EXP_2, name: "Fast Shipping" },
             ],
           },
         };
       }
       if (path === "/rating/rate") {
-        if (failRatingSave) {
-          throw new Error("Rate error");
+        const body = JSON.parse(String(init?.body ?? "{}"));
+        if (typeof body.rating === "number") {
+          savedRating = body.rating;
         }
         return { data: { ok: true } };
       }
       if (path === "/comment/create/item-3") {
-        if (failCommentCreate) {
-          throw new Error("Comment error");
-        }
         return { data: { pkey: "c-new" } };
       }
-      return { data: null };
+      return makeEmptyBundle();
     });
 
     render(
@@ -680,25 +640,9 @@ describe("EntityManagedDiscussionPanel & EntityDiscussionThread", () => {
     await waitFor(() => {
       expect(screen.getByTestId("discussion-empty")).toHaveTextContent(copy.noFeed);
     });
-    await waitFor(() => {
-      expect(screen.getByTestId("experience-select-value")).toHaveTextContent("Great Value");
-    });
 
-    // 1. Submitting with no text, no rating, no tag changes -> needInput error
-    const submitBtn = screen.getByRole("button", { name: "Submit" });
-    fireEvent.click(submitBtn);
-    expect(messageErrorMock).toHaveBeenCalledWith(copy.messages.needInput);
-
-    // 2. Selecting unchanged tags (case-insensitive match) -> does NOT call /experience/set
-    fireEvent.click(screen.getByTestId("select-tags-same"));
-    await waitFor(() => {
-      expect(
-        fetchBackendWithAuthMock.mock.calls.some((call) => call[0] === "/experience/set/item-3"),
-      ).toBe(false);
-    });
-
-    // 3. Selecting existing + fresh tags -> calls /experience/set with existed & fresh arrays
-    fireEvent.click(screen.getByTestId("select-tags-existing-and-new"));
+    // 1. Click an existing community tag pill to +1 it immediately
+    fireEvent.click(screen.getByRole("button", { name: /Fast Shipping/ }));
     await waitFor(() => {
       expect(fetchBackendWithAuthMock).toHaveBeenCalledWith(
         "/experience/set/item-3",
@@ -706,37 +650,49 @@ describe("EntityManagedDiscussionPanel & EntityDiscussionThread", () => {
           method: "POST",
           body: JSON.stringify({
             experience: {
-              existed: ["exp-1", "exp-2"],
-              fresh: ["Fresh Tag"],
+              existed: [EXP_1, EXP_2],
+              fresh: [],
             },
           }),
         }),
       );
     });
-    expect(screen.getByTestId("experience-options-count")).toHaveTextContent("3");
 
-    // 4. Commit experience error path
-    failExperienceSave = true;
-    fireEvent.click(screen.getByTestId("select-tags-sorted-only"));
-    await waitFor(() => {
-      expect(messageErrorMock).toHaveBeenCalledWith(copy.messages.submitFailed);
+    // 2. Add a custom tag via the inline popover
+    fireEvent.click(screen.getByRole("button", { name: "Add tag" }));
+    const tagPopover = screen.getByTestId("feeling-tag-popover");
+    fireEvent.change(within(tagPopover).getByPlaceholderText("Type a feeling tag…"), {
+      target: { value: "Quiet Fan" },
     });
-    failExperienceSave = false;
+    fireEvent.click(within(tagPopover).getByRole("button", { name: "Add" }));
+    await waitFor(() => {
+      expect(fetchBackendWithAuthMock).toHaveBeenCalledWith(
+        "/experience/set/item-3",
+        expect.objectContaining({
+          method: "POST",
+          body: JSON.stringify({
+            experience: {
+              existed: [EXP_1, EXP_2],
+              fresh: ["Quiet Fan"],
+            },
+          }),
+        }),
+      );
+    });
 
-    // 5. Post comment only
+    // 3. Expand comment composer & reject over-long comment client-side
+    fireEvent.click(screen.getByRole("button", { name: "Add a comment or ask a question…" }));
+    fireEvent.change(screen.getByTestId("discussion-textarea"), {
+      target: { value: "a".repeat(5001) },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Post comment" }));
+    expect(messageErrorMock).toHaveBeenCalledWith(copy.messages.contentTooLong);
+
+    // 4. Post valid comment
     fireEvent.change(screen.getByTestId("discussion-textarea"), {
       target: { value: "  Great deal!  " },
     });
-    // Also exercise commitRating(0) early return
-    fireEvent.click(screen.getByTestId("rate-0"));
-
-    // Reset tags back to synced self tags so only comment posts
-    fireEvent.click(screen.getByTestId("select-tags-existing-and-new"));
-    await waitFor(() => {
-      expect(screen.getByTestId("experience-select-value")).toHaveTextContent("Fresh Tag");
-    });
-
-    fireEvent.click(submitBtn);
+    fireEvent.click(screen.getByRole("button", { name: "Post comment" }));
     await waitFor(() => {
       expect(fetchBackendWithAuthMock).toHaveBeenCalledWith(
         "/comment/create/item-3",
@@ -747,13 +703,9 @@ describe("EntityManagedDiscussionPanel & EntityDiscussionThread", () => {
       );
     });
     expect(messageSuccessMock).toHaveBeenCalledWith(copy.messages.commentPosted);
-    await waitFor(() => {
-      expect(autoInterestEvents).toEqual([]);
-    });
-    window.removeEventListener("entity-auto-interest", autoInterestListener);
 
-    // 6. Rate immediately (commitRating) -> calls /rating/rate with rating = 9 (4.5 * 2) without wiping review
-    fireEvent.click(screen.getByTestId("rate-4-5"));
+    // 5. Instant 1-click rating via feeling bar
+    fireEvent.click(screen.getAllByTestId("rate-4-5")[0]);
     await waitFor(() => {
       expect(fetchBackendWithAuthMock).toHaveBeenCalledWith(
         "/rating/rate",
@@ -764,37 +716,25 @@ describe("EntityManagedDiscussionPanel & EntityDiscussionThread", () => {
       );
     });
 
-    // 7. commitRating failure leaves ratingTouched=true, then submitting saves full review + tags
-    failRatingSave = true;
-    fireEvent.click(screen.getByTestId("rate-4-5"));
-    await waitFor(() => {
-      expect(messageErrorMock).toHaveBeenCalledWith(copy.messages.submitFailed);
-    });
-
-    failRatingSave = false;
+    // 6. Switch composer to Review mode and save full review
+    fireEvent.click(screen.getByRole("button", { name: "Review" }));
     fireEvent.change(screen.getByTestId("discussion-textarea"), {
-      target: { value: "Updated full review" },
+      target: { value: "Worth every penny" },
     });
-    fireEvent.click(submitBtn);
+    fireEvent.click(screen.getByRole("button", { name: "Save review" }));
     await waitFor(() => {
       expect(fetchBackendWithAuthMock).toHaveBeenCalledWith(
         "/rating/rate",
         expect.objectContaining({
           method: "POST",
-          body: JSON.stringify({ eid: "item-3", rating: 9, review: "Updated full review" }),
+          body: JSON.stringify({
+            eid: "item-3",
+            rating: 9,
+            review: "Worth every penny",
+          }),
         }),
       );
     });
     expect(messageSuccessMock).toHaveBeenCalledWith(copy.messages.reviewSaved);
-
-    // 8. submitContribution comment failure
-    failCommentCreate = true;
-    fireEvent.change(screen.getByTestId("discussion-textarea"), {
-      target: { value: "Will fail" },
-    });
-    fireEvent.click(submitBtn);
-    await waitFor(() => {
-      expect(messageErrorMock).toHaveBeenCalledWith(copy.messages.submitFailed);
-    });
   });
 });
