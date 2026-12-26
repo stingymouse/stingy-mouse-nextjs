@@ -108,7 +108,7 @@ function ComparisonOperatorSelect({
       <Select
         aria-label={ariaLabel}
         disabled={disabled}
-        className="!min-w-[8.75rem]"
+        className="!w-[9.5rem]"
         options={options}
       />
     </Form.Item>
@@ -261,8 +261,12 @@ export function PriceNotificationPanel({
   const [saving, setSaving] = React.useState(false);
   const [dirty, setDirty] = React.useState(false);
   const syncingFormRef = React.useRef(false);
-  const notificationEnabled = Form.useWatch("enabled", form) ?? false;
-  const criteriaType = Form.useWatch("type", form) ?? "any";
+  const notificationEnabled =
+    Form.useWatch("enabled", form) ??
+    buildNotificationFormValues(notificationRecord).enabled;
+  const criteriaType =
+    Form.useWatch("type", form) ??
+    buildNotificationFormValues(notificationRecord).type;
 
   const applyNotificationRecordToForm = React.useCallback(
     (record: EntityRecord | null) => {
@@ -443,7 +447,7 @@ export function PriceNotificationPanel({
       <Form<NotificationFormValues>
         form={form}
         layout="vertical"
-        initialValues={defaultNotificationFormValues}
+        initialValues={buildNotificationFormValues(notificationRecord)}
         onValuesChange={() => {
           if (!syncingFormRef.current) {
             setDirty(true);
