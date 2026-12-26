@@ -1,7 +1,13 @@
 import Link from "next/link";
 
+import { readAverageRating } from "@/components/page/shared/entity-detail-format";
 import { EntityImage, EntityImagePlaceholder } from "@/components/page/shared/entity-image";
-import { EntityRecord, resolveEntityId, resolveEntityTitle } from "@/lib/stingy-mouse-api";
+import {
+  EntityRecord,
+  resolveEntityId,
+  resolveEntityTitle,
+  resolveNestedEntity,
+} from "@/lib/stingy-mouse-api";
 
 type BrandItemCardGridProps = {
   items: EntityRecord[];
@@ -16,7 +22,7 @@ export function BrandItemCardGrid({
 }: BrandItemCardGridProps) {
   if (!items.length) {
     return (
-      <div className="rounded-[1.25rem] border border-dashed border-[#cfeaea] bg-[#f7fcfc] px-5 py-8 text-sm leading-7 text-slate-600">
+      <div className="rounded-[var(--sm-radius-md)] border border-dashed border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-5 py-8 text-sm leading-7 text-[var(--sm-text-muted)]">
         {emptyMessage}
       </div>
     );
@@ -25,7 +31,9 @@ export function BrandItemCardGrid({
   return (
     <div
       className={
-        compact ? "grid gap-3 sm:grid-cols-2 xl:grid-cols-3" : "grid gap-4 sm:grid-cols-2 xl:grid-cols-3"
+        compact
+          ? "grid gap-3 sm:grid-cols-2 xl:grid-cols-3"
+          : "grid gap-4 sm:grid-cols-2 xl:grid-cols-3"
       }
     >
       {items.map((item, index) => {
@@ -40,51 +48,76 @@ export function BrandItemCardGrid({
           (typeof item.year === "number" || typeof item.year === "string")
             ? String(item.year)
             : null;
+        const family = resolveNestedEntity(item, "Item_family");
+        const familyName = family ? resolveEntityTitle(family, "") : "";
+        const rating = readAverageRating(item, "rating");
 
         return (
           <Link
             key={id}
             href={`/item-detail/${encodeURIComponent(id)}`}
-            className={[
-              "group overflow-hidden border border-slate-200 bg-[linear-gradient(180deg,#ffffff,#fbffff)] transition hover:-translate-y-1 hover:border-[#b1e7e7] hover:shadow-[0_18px_45px_rgba(0,179,179,0.12)]",
-              compact ? "shadow-[0_12px_28px_rgba(0,179,179,0.08)]" : "",
-            ].join(" ")}
+            prefetch={false}
+            className="group block h-full"
           >
-            <div
-              className={[
-                "overflow-hidden bg-[linear-gradient(135deg,#d8f5f5,#f5fbfb)]",
-                compact ? "aspect-[1.2/0.9]" : "aspect-[1.15/1]",
-              ].join(" ")}
-            >
-              <EntityImage
-                src={image}
-                alt={title}
-                width={420}
-                height={365}
-                unoptimized
+            <article className="flex h-full flex-col overflow-hidden rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] transition group-hover:-translate-y-0.5 group-hover:border-[var(--sm-brand-500)] group-hover:shadow-sm">
+              <div
                 className={[
-                  "h-full w-full transition duration-500 group-hover:scale-105",
-                  compact ? "object-contain p-4" : "object-cover",
+                  "overflow-hidden bg-[var(--sm-surface-subtle)]",
+                  compact ? "aspect-[1.2/0.85]" : "aspect-[1.15/1]",
                 ].join(" ")}
-                fallback={
-                  <EntityImagePlaceholder
-                    className={`flex h-full items-center justify-center font-medium uppercase tracking-[0.2em] text-[#007c83] ${compact ? "text-xs" : "text-sm"}`}
-                  />
-                }
-              />
-            </div>
-            <div className={compact ? "space-y-2 p-4" : "space-y-3 p-5"}>
-              <div>
-                <h3 className={compact ? "text-base font-semibold text-slate-900" : "text-lg font-semibold text-slate-900"}>
-                  {title}
-                </h3>
-                {year ? (
-                  <p className={compact ? "mt-1 text-xs leading-5 text-slate-600" : "mt-2 text-sm leading-6 text-slate-600"}>
-                    Year {year}
-                  </p>
+              >
+                <EntityImage
+                  src={image}
+                  alt={title}
+                  width={420}
+                  height={365}
+                  unoptimized
+                  className={[
+                    "h-full w-full transition duration-300 group-hover:scale-105",
+                    compact ? "object-contain p-3.5" : "object-cover",
+                  ].join(" ")}
+                  fallback={
+                    <EntityImagePlaceholder
+                      className={`flex h-full items-center justify-center font-medium uppercase tracking-[0.2em] text-[var(--sm-text-muted)] ${compact ? "text-xs" : "text-sm"}`}
+                    />
+                  }
+                />
+              </div>
+              <div className={compact ? "flex flex-1 flex-col justify-between gap-2 p-3.5" : "flex flex-1 flex-col justify-between gap-3 p-4"}>
+                <div>
+                  <h3
+                    className={[
+                      "line-clamp-2 font-semibold text-[var(--sm-text)] transition group-hover:text-[var(--sm-link)]",
+                      compact ? "text-sm leading-5" : "text-base leading-6",
+                    ].join(" ")}
+                  >
+                    {title}
+                  </h3>
+                  {familyName ? (
+                    <p className="mt-1 truncate text-xs text-[var(--sm-text-muted)]">
+                      {familyName}
+                    </p>
+                  ) : null}
+                </div>
+
+                {year || rating !== null ? (
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--sm-border-subtle)] pt-2 text-xs">
+                    {year ? (
+                      <span className="sm-numeral text-[var(--sm-text-secondary)]">
+                        Year {year}
+                      </span>
+                    ) : (
+                      <span />
+                    )}
+                    {rating !== null ? (
+                      <span className="sm-numeral rounded-[var(--sm-radius-pill)] bg-[var(--sm-surface-tint)] px-2 py-0.5 font-semibold text-[var(--sm-link)]">
+                        ★ {rating.toFixed(1)}
+                      </span>
+                    ) : null}
+                  </div>
                 ) : null}
               </div>
-            </div>
+            </article>
           </Link>
         );
       })}

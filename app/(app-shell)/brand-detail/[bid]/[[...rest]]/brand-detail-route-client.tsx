@@ -2,18 +2,21 @@
 
 import React from "react";
 
+import type { BrandDetailView } from "@/components/page/brand/brand-detail-helpers";
 import { BrandDetailPage } from "@/components/page/brand/brand-detail-page";
 import { useAuth } from "@/components/providers/auth-provider";
 import { fetchBackendWithAuth, unwrapBackendData } from "@/lib/auth-backend-client";
 import {
+  BrandItemsListBundle,
   EntityExperienceBundle,
   EntityRecord,
   StatsRecord,
 } from "@/lib/stingy-mouse-api";
 
 type BrandDetailRouteClientProps = {
-  currentView: "info" | "family" | "discussion" | "analytics";
+  currentView: BrandDetailView;
   entityId: string;
+  initialCatalog?: BrandItemsListBundle | null;
   initialCountData: EntityRecord | null;
   initialEntity: EntityRecord | null;
   initialExperiences: EntityExperienceBundle | null;
@@ -23,6 +26,8 @@ type BrandDetailRouteClientProps = {
   initialLatestItems: EntityRecord[];
   initialLatestRatedItems: EntityRecord[];
   initialPopularItems: EntityRecord[];
+  initialRecentNews: EntityRecord[];
+  initialScoreGroup?: StatsRecord | null;
   initialSelectedFamilyId: string | null;
   initialSelectedYear: string | null;
   initialStats: StatsRecord | null;
@@ -32,6 +37,7 @@ type BrandDetailRouteClientProps = {
 export function BrandDetailRouteClient({
   currentView,
   entityId,
+  initialCatalog = null,
   initialCountData,
   initialEntity,
   initialExperiences,
@@ -41,6 +47,8 @@ export function BrandDetailRouteClient({
   initialLatestItems,
   initialLatestRatedItems,
   initialPopularItems,
+  initialRecentNews,
+  initialScoreGroup = null,
   initialSelectedFamilyId,
   initialSelectedYear,
   initialStats,
@@ -92,6 +100,8 @@ export function BrandDetailRouteClient({
       families={initialFamilies}
       popularItems={initialPopularItems}
       latestItems={initialLatestItems}
+      catalog={initialCatalog}
+      recentNews={initialRecentNews}
       selectedFamilyId={initialSelectedFamilyId}
       selectedYear={initialSelectedYear}
       familyItems={initialFamilyItems}
@@ -99,6 +109,7 @@ export function BrandDetailRouteClient({
       countData={initialCountData}
       stats={initialStats}
       latestRatedItems={initialLatestRatedItems}
+      scoreGroup={initialScoreGroup}
       trendData={initialTrendData}
       keywordNews={initialKeywordNews}
       currentView={currentView}

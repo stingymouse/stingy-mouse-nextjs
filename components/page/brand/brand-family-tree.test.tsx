@@ -1,127 +1,74 @@
-import React from "react";
-import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { pushMock } = vi.hoisted(() => ({
-  pushMock: vi.fn(),
-}));
+const { pushMock } = vi.hoisted(() => ({ pushMock: vi.fn() }));
 
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({
-    push: pushMock,
-  }),
-}));
-
-vi.mock("antd", () => ({
-  Input: {
-    Search: ({
-      value,
-      onChange,
-      placeholder,
-    }: {
-      value?: string;
-      onChange?: (event: { target: { value: string } }) => void;
-      placeholder?: string;
-    }) => (
-      <input
-        value={value}
-        placeholder={placeholder}
-        onChange={(event) => onChange?.({ target: { value: event.target.value } })}
-      />
-    ),
-  },
-  Tree: ({
-    treeData = [],
-    onSelect,
-  }: {
-    treeData?: Array<{
-      key: string;
-      title: React.ReactNode;
-      familyId?: string;
-      children?: unknown[];
-    }>;
-    onSelect?: (
-      selectedKeys: React.Key[],
-      info: { node: { key: string; familyId?: string; children?: unknown[] } },
-    ) => void;
-  }) => {
-    const renderNodes = (
-      nodes: Array<{
-        key: string;
-        title: React.ReactNode;
-        familyId?: string;
-        children?: unknown[];
-      }>,
-    ): React.ReactNode =>
-      nodes.map((node) => (
-        <div key={node.key}>
-          <div>{node.title}</div>
-          <button
-            type="button"
-            onClick={() => onSelect?.([node.key], { node })}
-          >
-            select-{node.familyId}
-          </button>
-          {Array.isArray(node.children) ? renderNodes(node.children as typeof nodes) : null}
-        </div>
-      ));
-
-    return <div>{renderNodes(treeData)}</div>;
-  },
+  useRouter: () => ({ push: pushMock }),
 }));
 
 import { BrandFamilyTree } from "./brand-family-tree";
 
+const families = [
+  {
+    id: "family-1",
+    title: "MacBook",
+    children: [
+      { id: "family-2", title: "MacBook Air", children: [] },
+      { id: "family-3", title: "MacBook Pro", children: [] },
+    ],
+  },
+  { id: "family-4", title: "iPhone", children: [] },
+];
+
 describe("BrandFamilyTree", () => {
-  it("navigates to the root when the selected family is clicked again", () => {
-    pushMock.mockReset();
-
-    render(
-      <BrandFamilyTree
-        entityId="brand-1"
-        selectedFamilyId="family-1"
-        families={[
-          {
-            id: "family-1",
-            title: "MacBook",
-            children: [{ id: "family-2", title: "MacBook Air" }],
-          },
-        ]}
-      />,
-    );
-
-    fireEvent.click(screen.getByRole("link", { name: "MacBook" }));
-
-    expect(pushMock).toHaveBeenCalledWith("/brand-detail/brand-1", { scroll: false });
+  beforeEach(() => {
+    pushMock.mockClear();
   });
 
-  it("navigates to nested families from click, keyboard, and tree selection", () => {
-    pushMock.mockReset();
-
+  it("navigates to the root when the selected family is clicked again", () => {
     render(
-      <BrandFamilyTree
-        entityId="brand-1"
-        selectedFamilyId="family-1"
-        families={[
-          {
-            id: "family-1",
-            title: "MacBook",
-            children: [{ id: "family-2", title: "MacBook Air" }],
-          },
-        ]}
-      />,
+      <BrandFamilyTree entityId="brand-1" selectedFamilyId="family-1" families={families} />,
     );
 
-    fireEvent.keyDown(screen.getByRole("link", { name: "MacBook Air" }), { key: "Enter" });
-    fireEvent.click(screen.getByText("select-family-2"));
+    fireEvent.click(within(screen.getByRole("tree")).getByText("MacBook"));
 
-    expect(pushMock).toHaveBeenNthCalledWith(
-      1,
+    expect(pushMock).toHaveBeenCalledExactlyOnceWith("/brand-detail/brand-1", { scroll: false });
+  });
+
+  it("keeps matching descendants and their ancestors when filtering, and selects the result", () => {
+    render(<BrandFamilyTree entityId="brand-1" families={families} />);
+
+    const search = screen.getByRole("textbox", { name: "Search product family" });
+    fireEvent.change(search, { target: { value: " AIR " } });
+
+    const tree = within(screen.getByRole("tree"));
+    expect(tree.getByRole("treeitem", { name: /MacBook$/ })).toBeInTheDocument();
+    expect(tree.queryByText("MacBook Pro")).not.toBeInTheDocument();
+    expect(tree.queryByText("iPhone")).not.toBeInTheDocument();
+
+    fireEvent.click(tree.getByText("Air"));
+    expect(pushMock).toHaveBeenCalledExactlyOnceWith(
       "/brand-detail/brand-1/family/family-2",
       { scroll: false },
     );
-    expect(pushMock).toHaveBeenNthCalledWith(
-      2,
+
+    fireEvent.change(search, { target: { value: "camera" } });
+    expect(screen.getByRole("status")).toHaveTextContent("No matches.");
+    fireEvent.change(search, { target: { value: "" } });
+    expect(within(screen.getByRole("tree")).getByText("iPhone")).toBeInTheDocument();
+  });
+
+  it("opens a nested family using the tree keyboard controls", () => {
+    render(<BrandFamilyTree entityId="brand-1" families={families} />);
+
+    const tree = screen.getByRole("tree");
+    fireEvent.keyDown(tree, { key: "Home" });
+    fireEvent.keyDown(tree, { key: "ArrowRight" });
+    fireEvent.keyDown(tree, { key: "ArrowDown" });
+    fireEvent.keyDown(tree, { key: "Enter" });
+
+    expect(pushMock).toHaveBeenCalledExactlyOnceWith(
       "/brand-detail/brand-1/family/family-2",
       { scroll: false },
     );

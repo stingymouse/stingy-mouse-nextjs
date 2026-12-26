@@ -1,35 +1,70 @@
 "use client";
 
-import React from "react";
+import { useMemo, useState } from "react";
+import { SearchOutlined } from "@ant-design/icons";
 import { Input, Tree } from "antd";
+import type { DataNode } from "antd/es/tree";
 import { useRouter } from "next/navigation";
+
 import { useLocaleOrDefault } from "@/components/providers/locale-provider";
 import { getAppMessages } from "@/i18n/get-app-messages";
-import type { DataNode } from "antd/es/tree";
+import type { BrandFamilyNode } from "./brand-detail-helpers";
 import {
-  buildBrandFamilyPath,
   buildBrandFamilySelectionHref,
   buildExpandedKeys,
+  buildSelectedPathKeys,
   familyKey,
 } from "./brand-family-tree.helpers";
 
-type BrandFamilyTreeFamily = {
-  id: string;
-  title: string;
-  children?: BrandFamilyTreeFamily[];
-};
-
 type BrandFamilyTreeProps = {
   entityId: string;
-  families: BrandFamilyTreeFamily[];
+  families: BrandFamilyNode[];
   selectedFamilyId?: string | null;
 };
 
-type BrandTreeDataNode = DataNode & {
-  href?: string;
-  familyId?: string;
-  children?: BrandTreeDataNode[];
+type BrandTreeDataNode = Omit<DataNode, "children"> & {
+  familyId: string;
+  children: BrandTreeDataNode[];
 };
+
+function collectAllFamilyKeys(families: BrandFamilyNode[]): string[] {
+  const keys: string[] = [];
+  for (const family of families) {
+    keys.push(familyKey(family.id));
+    if (family.children.length) {
+      keys.push(...collectAllFamilyKeys(family.children));
+    }
+  }
+  return keys;
+}
+
+function buildTreeData(families: BrandFamilyNode[], searchTerm: string): BrandTreeDataNode[] {
+  return families.flatMap((family) => {
+    const index = family.title.toLowerCase().indexOf(searchTerm);
+    const children = buildTreeData(family.children, searchTerm);
+    if (index < 0 && !children.length) return [];
+
+    return [
+      {
+        key: familyKey(family.id),
+        title:
+          searchTerm && index >= 0 ? (
+            <span>
+              {family.title.slice(0, index)}
+              <mark className="rounded-[2px] bg-[var(--sm-surface-tint)] font-semibold text-[var(--sm-link)]">
+                {family.title.slice(index, index + searchTerm.length)}
+              </mark>
+              {family.title.slice(index + searchTerm.length)}
+            </span>
+          ) : (
+            family.title
+          ),
+        familyId: family.id,
+        children,
+      },
+    ];
+  });
+}
 
 export function BrandFamilyTree({
   entityId,
@@ -39,125 +74,85 @@ export function BrandFamilyTree({
   const router = useRouter();
   const locale = useLocaleOrDefault();
   const taxonomyMessages = getAppMessages(locale).taxonomy;
-  const [searchValue, setSearchValue] = React.useState("");
-  const [userExpandedKeys, setUserExpandedKeys] = React.useState<string[]>([]);
-
+  const [searchValue, setSearchValue] = useState("");
+  const [expandMode, setExpandMode] = useState<"default" | "all" | "none">("default");
   const searchTerm = searchValue.trim().toLowerCase();
-
-  const treeData = React.useMemo<BrandTreeDataNode[]>(
-    () =>
-      families.map(function buildNode(family): BrandTreeDataNode {
-        const familyChildren: BrandTreeDataNode[] = family.children?.map(buildNode) ?? [];
-        const index = searchTerm ? family.title.toLowerCase().indexOf(searchTerm) : -1;
-        const textBlock =
-          index >= 0
-            ? (
-              <span>
-                {family.title.slice(0, index)}
-                <span className="bg-[#dff7f7] font-semibold text-[#0b7178]">
-                  {family.title.slice(index, index + searchTerm.length)}
-                </span>
-                {family.title.slice(index + searchTerm.length)}
-              </span>
-            )
-            : family.title;
-
-        return {
-          key: familyKey(family.id),
-          title: (
-            <span
-              role="link"
-              tabIndex={0}
-              className="block cursor-pointer"
-              onClick={(event) => {
-                event.preventDefault();
-                event.stopPropagation();
-                router.push(buildBrandFamilySelectionHref(entityId, selectedFamilyId, family.id), {
-                  scroll: false,
-                });
-              }}
-              onKeyDown={(event) => {
-                if (event.key !== "Enter" && event.key !== " ") {
-                  return;
-                }
-
-                event.preventDefault();
-                event.stopPropagation();
-                router.push(buildBrandFamilySelectionHref(entityId, selectedFamilyId, family.id), {
-                  scroll: false,
-                });
-              }}
-            >
-              {textBlock}
-            </span>
-          ),
-          href: buildBrandFamilyPath(entityId, family.id),
-          familyId: family.id,
-          children: familyChildren,
-        };
-      }),
-    [entityId, families, router, searchTerm, selectedFamilyId],
+  const treeData = useMemo(() => buildTreeData(families, searchTerm), [families, searchTerm]);
+  const allFamilyKeys = useMemo(() => collectAllFamilyKeys(families), [families]);
+  const hasNestedFamilies = useMemo(
+    () => families.some((family) => family.children.length > 0),
+    [families],
   );
-
-  const selectedKeys = React.useMemo(() => {
-    if (selectedFamilyId) {
-      return [familyKey(selectedFamilyId)];
-    }
-
-    return [];
-  }, [selectedFamilyId]);
-
-  const expandedKeys = React.useMemo(() => {
-    return buildExpandedKeys({
-      families,
-      selectedFamilyId,
-      rawSearchTerm: searchValue,
-      userExpandedKeys,
-    });
-  }, [families, searchValue, selectedFamilyId, userExpandedKeys]);
+  const defaultExpandedKeys =
+    expandMode === "all"
+      ? allFamilyKeys
+      : expandMode === "none"
+        ? []
+        : searchTerm
+          ? buildExpandedKeys({
+              families,
+              selectedFamilyId,
+              rawSearchTerm: searchTerm,
+              userExpandedKeys: [],
+            })
+          : buildSelectedPathKeys(families, selectedFamilyId);
 
   return (
-    <div className="border border-[#d4f1f1] bg-[linear-gradient(180deg,#fdffff,#f2fbfb)] p-4">
-      <Input.Search
-        placeholder={taxonomyMessages.searchFamily}
-        aria-label={taxonomyMessages.searchFamily}
-        allowClear
-        value={searchValue}
-        onChange={(event) => setSearchValue(event.target.value)}
-        className="mb-3"
-      />
-      <Tree
-        blockNode
-        autoExpandParent
-        selectedKeys={selectedKeys}
-        expandedKeys={expandedKeys}
-        onExpand={(keys) => setUserExpandedKeys(keys.map(String))}
-        treeData={treeData}
-        onSelect={(_, info) => {
-          const familyId =
-            typeof (info.node as { familyId?: unknown }).familyId === "string"
-              ? ((info.node as { familyId?: string }).familyId ?? null)
-              : null;
-          const href = familyId
-            ? buildBrandFamilySelectionHref(entityId, selectedFamilyId, familyId)
-            : null;
-          if (href) {
-            router.push(href, { scroll: false });
-          }
-        }}
-        className={[
-          "[&_.ant-tree-list-holder-inner]:gap-1",
-          "[&_.ant-tree-node-content-wrapper]:rounded-[var(--sm-radius-sm)]",
-          "[&_.ant-tree-node-content-wrapper]:px-2",
-          "[&_.ant-tree-node-content-wrapper]:py-1.5",
-          "[&_.ant-tree-node-content-wrapper]:text-sm",
-          "[&_.ant-tree-node-content-wrapper]:font-medium",
-          "[&_.ant-tree-node-content-wrapper]:text-[#33585f]",
-          "[&_.ant-tree-node-content-wrapper:hover]:bg-[#eefbfb]",
-          "[&_.ant-tree-treenode-selected_.ant-tree-node-content-wrapper]:bg-[#dff7f7]",
-          "[&_.ant-tree-switcher]:text-[#76a8ae]",
-        ].join(" ")}
-      />
+    <div className="space-y-3">
+      <div className="flex items-center gap-2">
+        <Input
+          placeholder={taxonomyMessages.searchFamily}
+          aria-label={taxonomyMessages.searchFamily}
+          prefix={<SearchOutlined aria-hidden="true" />}
+          allowClear
+          value={searchValue}
+          onChange={(event) => setSearchValue(event.target.value)}
+          className="flex-1"
+        />
+        {hasNestedFamilies ? (
+          <button
+            type="button"
+            onClick={() =>
+              setExpandMode((prev) => (prev === "all" ? "none" : "all"))
+            }
+            className="shrink-0 cursor-pointer text-xs font-semibold text-[var(--sm-link)] hover:underline"
+          >
+            {expandMode === "all" ? "Collapse" : "Expand"}
+          </button>
+        ) : null}
+      </div>
+
+      {treeData.length ? (
+        <div className="md:max-h-[34rem] md:overflow-y-auto md:pr-1">
+          <Tree<BrandTreeDataNode>
+            key={`${searchTerm}:${expandMode}`}
+            aria-label="Product families"
+            blockNode
+            showLine
+            defaultExpandedKeys={defaultExpandedKeys}
+            selectedKeys={selectedFamilyId ? [familyKey(selectedFamilyId)] : []}
+            treeData={treeData}
+            onSelect={(_, { node }) => {
+              router.push(
+                buildBrandFamilySelectionHref(entityId, selectedFamilyId, node.familyId),
+                {
+                  scroll: false,
+                },
+              );
+            }}
+            className={[
+              "min-w-0 [&_.ant-tree-node-content-wrapper]:py-1 [&_.ant-tree-title]:wrap-anywhere",
+              "[&_.ant-tree-treenode-selected_.ant-tree-node-content-wrapper]:bg-[var(--sm-surface-tint)]!",
+              "[&_.ant-tree-treenode-selected_.ant-tree-title]:font-semibold",
+              "[&_.ant-tree-treenode-selected_.ant-tree-title]:text-[var(--sm-link)]",
+            ].join(" ")}
+          />
+        </div>
+      ) : (
+        <p role="status" className="text-sm text-[var(--sm-text-muted)]">
+          {taxonomyMessages.noMatches}
+        </p>
+      )}
     </div>
   );
 }

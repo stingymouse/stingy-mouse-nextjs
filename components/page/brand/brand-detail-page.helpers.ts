@@ -1,7 +1,4 @@
-import {
-  buildBrandPath,
-  getDefaultBrandFamilyId,
-} from "@/components/page/brand/brand-detail-helpers";
+import type { BrandDetailView } from "@/components/page/brand/brand-detail-helpers";
 import {
   buildTrendOption,
   readAggregateCount,
@@ -75,54 +72,33 @@ export function buildBrandHeroStats(entity: EntityRecord | null) {
   ];
 }
 
-export function resolveBrandActiveTab(
-  currentView: "info" | "family" | "discussion" | "analytics",
-): "family" | "discussion" | "analytics" {
-  return currentView === "discussion"
-    ? "discussion"
-    : currentView === "analytics"
-      ? "analytics"
-      : "family";
-}
+export type BrandPrimaryTab = "general" | "catalog" | "analytics" | "news";
 
-export function buildBrandFamilyHref(
-  entityId: string,
-  families: EntityRecord[],
-  selectedFamilyId: string | null,
-  selectedYear: string | null,
-) {
-  const defaultFamilyId = getDefaultBrandFamilyId(families);
-  return buildBrandPath(
-    entityId,
-    "family",
-    selectedFamilyId ?? defaultFamilyId,
-    selectedYear,
-  );
+export function resolveBrandActiveTab(
+  currentView: BrandDetailView,
+): BrandPrimaryTab {
+  if (
+    currentView === "catalog" ||
+    currentView === "analytics" ||
+    currentView === "news"
+  ) {
+    return currentView;
+  }
+  return "general";
 }
 
 export function buildBrandDetailDerivedData(params: {
-  entityId: string;
   entity: EntityRecord | null;
-  families: EntityRecord[];
-  selectedFamilyId: string | null;
-  selectedYear: string | null;
-  currentView: "info" | "family" | "discussion" | "analytics";
-  trendData: EntityRecord | null;
-  keywordNews: EntityRecord | null;
+  currentView: BrandDetailView;
   title: string;
+  trendData?: EntityRecord | null;
 }) {
   const social = readBrandSocialSummary(params.entity);
 
   return {
     ...buildBrandReferenceHrefs(params.entity, params.title),
-    trendOption: buildTrendOption(params.trendData),
+    trendOption: buildTrendOption(params.trendData ?? null),
     activeTab: resolveBrandActiveTab(params.currentView),
-    familyHref: buildBrandFamilyHref(
-      params.entityId,
-      params.families,
-      params.selectedFamilyId,
-      params.selectedYear,
-    ),
     discussionCount: social.discussionCount,
     heroStats: buildBrandHeroStats(params.entity),
   };
