@@ -210,8 +210,9 @@ describe("Entity & user detail pages", () => {
 
     renderWithShell(await NewsDetailRoute({ params: Promise.resolve({ nid: "news-1" }) }));
 
-    const priceRow = screen.getByText("$49.99").parentElement;
+    const priceRow = screen.getByText("$49.99", { selector: "p" }).parentElement;
     expect(Array.from(priceRow?.querySelectorAll("li") ?? [], (tag) => tag.textContent)).toEqual(labels);
+    expect(screen.getByTestId("your-price-trigger")).toHaveTextContent("$49.99");
   });
 
   it("renders /item-detail/[iid]", async () => {

@@ -168,4 +168,116 @@ describe("program-pricing", () => {
     expect(formatProgramTypeLabel("other")).toBe("Program");
     expect(extractUserSalesTax({ State_sales_tax: null })).toBeNull();
   });
+
+  it("compares your joined program total vs the best available program total", () => {
+    const twoPct = normalizeProgramRecord({
+      pkey: "p-2pct",
+      name: "Costco Anywhere Visa",
+      type: "credit_card",
+      benefit_type: "percent_off",
+      benefit_value: 2,
+    })!;
+    const fivePct = normalizeProgramRecord({
+      pkey: "p-5pct",
+      name: "Store 5% Card",
+      type: "credit_card",
+      benefit_type: "percent_off",
+      benefit_value: 5,
+    })!;
+    const infoOnly = normalizeProgramRecord({
+      pkey: "p-info",
+      name: "Free Shipping Club",
+      type: "membership",
+      benefit_type: "info",
+    })!;
+
+    const result = computeProgramAdjustedPricing({
+      basePrice: 500,
+      shipping: 10,
+      taxRatePercent: 8.75,
+      matchingPrograms: [infoOnly, twoPct, fivePct],
+      joinedProgramIds: new Set(["p-2pct"]),
+    });
+
+    expect(result.shippingAmount).toBe(10);
+    expect(result.yourScenario?.totalPrice).toBe(542.88);
+    expect(result.bestProgram?.pkey).toBe("p-5pct");
+    expect(result.bestProgramScenario?.totalPrice).toBe(526.56);
+    expect(result.extraSavingsWithBestProgram).toBe(16.32);
+    expect(result.userHasBestProgram).toBe(false);
+  });
+
+  it("marks userHasBestProgram when joined program is best or beats single programs, and ranks tax_exempt above info without ZIP", () => {
+    const payboo = normalizeProgramRecord({
+      pkey: "p-payboo",
+      name: "B&H Payboo Credit Card",
+      type: "credit_card",
+      benefit_type: "tax_exempt",
+    })!;
+    const infoOnly = normalizeProgramRecord({
+      pkey: "p-info",
+      name: "Store Membership",
+      type: "membership",
+      benefit_type: "info",
+    })!;
+    const fivePct = normalizeProgramRecord({
+      pkey: "p-5pct",
+      name: "Brand 5% Card",
+      type: "credit_card",
+      benefit_type: "percent_off",
+      benefit_value: 5,
+    })!;
+
+    // Without ZIP (taxRatePercent = null), tax_exempt still beats info-only
+    const noZip = computeProgramAdjustedPricing({
+      basePrice: 1000,
+      shipping: 0,
+      taxRatePercent: null,
+      matchingPrograms: [infoOnly, payboo],
+      joinedProgramIds: new Set(),
+    });
+    expect(noZip.yourScenario?.includesTax).toBe(false);
+    expect(noZip.yourScenario?.totalPrice).toBe(1000);
+    expect(noZip.bestProgram?.pkey).toBe("p-payboo");
+    expect(noZip.bestProgramScenario?.taxExemptApplied).toBe(true);
+    expect(noZip.bestProgramScenario?.includesTax).toBe(true);
+    expect(noZip.userHasBestProgram).toBe(false);
+
+    // Combined joined programs (tax_exempt + 5% off) beat any single program
+    const combined = computeProgramAdjustedPricing({
+      basePrice: 400,
+      shipping: 10,
+      taxRatePercent: 8.75,
+      matchingPrograms: [payboo, fivePct],
+      joinedProgramIds: new Set(["p-payboo", "p-5pct"]),
+    });
+    expect(combined.yourScenario?.totalPrice).toBe(390);
+    expect(combined.bestProgram?.pkey).toBe("p-payboo");
+    expect(combined.bestProgramScenario?.totalPrice).toBe(410);
+    expect(combined.extraSavingsWithBestProgram).toBe(0);
+    expect(combined.userHasBestProgram).toBe(true);
+
+    // Empty matching programs still builds yourScenario
+    const noPrograms = computeProgramAdjustedPricing({
+      basePrice: 150,
+      shipping: 5,
+      taxRatePercent: null,
+      matchingPrograms: [],
+      joinedProgramIds: new Set(),
+    });
+    expect(noPrograms.yourScenario?.totalPrice).toBe(155);
+    expect(noPrograms.bestProgram).toBeNull();
+    expect(noPrograms.bestProgramScenario).toBeNull();
+    expect(noPrograms.extraSavingsWithBestProgram).toBe(0);
+    expect(noPrograms.userHasBestProgram).toBe(false);
+
+    // Null basePrice produces null scenarios
+    const nullPrice = computeProgramAdjustedPricing({
+      basePrice: null,
+      matchingPrograms: [payboo],
+      joinedProgramIds: new Set(),
+    });
+    expect(nullPrice.yourScenario).toBeNull();
+    expect(nullPrice.bestProgram).toBeNull();
+  });
 });

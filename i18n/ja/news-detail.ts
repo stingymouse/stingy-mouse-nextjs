@@ -171,4 +171,43 @@ export const newsDetailJa = {
       },
     },
   },
+  yourPrice: {
+    label: "推定",
+    includesTaxHint: "税込推定",
+    excludesTaxHint: "+ 税",
+    hoverHint: "ホバーして詳細を見る",
+    tooltipTitle: "推定価格",
+    tableCaption: "登録済みプログラムと最適な利用可能プログラムの価格比較",
+    breakdownColumn: "内訳",
+    yourPriceColumn: "あなたの価格",
+    bestProgramColumn: "最適なプログラム",
+    programRow: "プログラム",
+    dealPriceRow: "セール価格",
+    programDiscountRow: "プログラム割引",
+    shippingRow: "送料",
+    estTaxRow: "推定税額",
+    totalPriceRow: "合計金額",
+    noProgram: "未登録",
+    noBestProgram: "対象プログラムなし",
+    freeLabel: "無料",
+    waivedTax: "$0.00 (免除)",
+    setZipPrompt: "郵便番号を設定",
+    bestDiscountBadge: "最大割引適用中",
+    saveSalesTaxBadge: "消費税を節約",
+    saveMoreBadge(amount: string) {
+      return `さらに ${amount} お得`;
+    },
+    bestAppliedFooter: "このセールで最もお得なプログラムがすでに適用されています。",
+    switchFooter(programName: string, amount: string) {
+      return `${programName} を登録すると、このセールがさらに ${amount} お得になります。`;
+    },
+    taxExemptFooter(programName: string) {
+      return `${programName} を登録すると、このセールの推定税額を節約できます。`;
+    },
+    noProgramFooter: "このストア・ブランドに紐づく割引プログラムはまだありません。",
+    addZipHint: "ユーザー設定で郵便番号を設定すると推定税額を計算できます。",
+    howToSignUp: "プログラムガイド",
+    managePrograms: "マイプログラムを管理",
+    explorePrograms: "すべてのプログラムを見る",
+  },
 } as const;
