@@ -212,7 +212,6 @@ export function BrandCatalogPanel({
         <div
           role="region"
           aria-label="Brand catalog table"
-          tabIndex={0}
           className="overflow-x-auto rounded-[var(--sm-radius-lg)] border border-[var(--sm-border)] bg-[var(--sm-surface)]"
         >
           <table className="w-full min-w-96 border-collapse text-left text-sm">

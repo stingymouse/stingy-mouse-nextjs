@@ -244,7 +244,6 @@ export function BrandNewsPanel({ items }: { items: EntityRecord[] }) {
         <div
           aria-label="Recent brand news listings"
           role="region"
-          tabIndex={0}
           className="min-w-0 overflow-x-auto rounded-[var(--sm-radius-lg)] border border-[var(--sm-border)] bg-[var(--sm-surface)]"
         >
           <table
