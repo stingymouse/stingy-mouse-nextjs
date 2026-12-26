@@ -796,6 +796,8 @@ describe("PriceNotificationPanel", () => {
 
     // Toggle enabled off and save successfully even when refreshProfile rejects
     fireEvent.click(screen.getByTestId("checkbox-enabled"));
+    expect(screen.getByTestId("radio-frequency-now")).toBeDisabled();
+    expect(screen.getByTestId("radio-method-email")).toBeDisabled();
     fireEvent.click(screen.getByRole("button", { name: messages.save }));
     await waitFor(() => {
       expect(messageSuccessMock).toHaveBeenCalledWith(messages.alertSaved);

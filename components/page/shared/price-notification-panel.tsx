@@ -108,7 +108,7 @@ function ComparisonOperatorSelect({
       <Select
         aria-label={ariaLabel}
         disabled={disabled}
-        className="!w-[9.5rem]"
+        className="!w-[10.25rem]"
         options={options}
       />
     </Form.Item>
@@ -425,11 +425,11 @@ export function PriceNotificationPanel({
   }
 
   const comparisonOptions: ComparisonOption[] = [
-    { value: "lt", label: messages.comparisonLt },
-    { value: "lte", label: messages.comparisonLte },
-    { value: "eq", label: messages.comparisonEq },
-    { value: "gte", label: messages.comparisonGte },
-    { value: "gt", label: messages.comparisonGt },
+    { value: "lt", label: `< ${messages.comparisonLt}` },
+    { value: "lte", label: `≤ ${messages.comparisonLte}` },
+    { value: "eq", label: `= ${messages.comparisonEq}` },
+    { value: "gte", label: `≥ ${messages.comparisonGte}` },
+    { value: "gt", label: `> ${messages.comparisonGt}` },
   ];
 
   const optionRowClass = (active: boolean) =>
@@ -438,8 +438,13 @@ export function PriceNotificationPanel({
       notificationEnabled && active
         ? "border-[var(--sm-brand-500)] bg-[var(--sm-surface-tint)]"
         : "border-[var(--sm-border)] bg-[var(--sm-surface)]",
-      !notificationEnabled ? "opacity-65" : "",
+      !notificationEnabled ? "cursor-not-allowed opacity-55" : "",
     ].join(" ");
+
+  const sectionCardClass = [
+    "min-w-0 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] p-4 transition",
+    !notificationEnabled ? "cursor-not-allowed opacity-55" : "",
+  ].join(" ");
 
   return (
     <div className="@container">
@@ -454,14 +459,17 @@ export function PriceNotificationPanel({
           }
         }}
       >
-        <div className="flex flex-col gap-5 @[54rem]:flex-row @[54rem]:items-start">
-          <div className="min-w-0 @[54rem]:flex-[1.2]">
-            <div className="mb-4 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] px-3.5 py-2.5">
-              <Form.Item name="enabled" valuePropName="checked" className="!mb-0">
-                <Checkbox>{messages.enablePriceNotifications}</Checkbox>
-              </Form.Item>
-            </div>
+        <div className="mb-4 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] px-3.5 py-2.5">
+          <Form.Item name="enabled" valuePropName="checked" className="!mb-0">
+            <Checkbox>{messages.enablePriceNotifications}</Checkbox>
+          </Form.Item>
+        </div>
 
+        <div
+          aria-disabled={!notificationEnabled}
+          className="flex flex-col gap-5 @[54rem]:flex-row @[54rem]:items-start"
+        >
+          <div className="min-w-0 @[54rem]:flex-[1.2]">
             <h4 className="mb-2.5 text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--sm-text-muted)]">
               {messages.criteria}
             </h4>
@@ -498,7 +506,9 @@ export function PriceNotificationPanel({
                 }}
               >
                 <div className="space-y-2.5">
-                  <label className={`flex cursor-pointer items-center ${optionRowClass(criteriaType === "any")}`}>
+                  <label
+                    className={`flex items-center ${notificationEnabled ? "cursor-pointer" : "cursor-not-allowed"} ${optionRowClass(criteriaType === "any")}`}
+                  >
                     <Radio value="any">{messages.anyPriceChange}</Radio>
                   </label>
 
@@ -557,7 +567,7 @@ export function PriceNotificationPanel({
           </div>
 
           <div className="grid min-w-0 gap-3.5 @[28rem]:grid-cols-2 @[54rem]:flex-1">
-            <div className="min-w-0 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] p-4">
+            <div className={sectionCardClass}>
               <h4 className="mb-3 text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--sm-text-muted)]">
                 {messages.deliverFrequency}
               </h4>
@@ -576,7 +586,7 @@ export function PriceNotificationPanel({
               </Form.Item>
             </div>
 
-            <div className="min-w-0 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] p-4">
+            <div className={sectionCardClass}>
               <h4 className="mb-3 text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--sm-text-muted)]">
                 {messages.notificationMethod}
               </h4>
