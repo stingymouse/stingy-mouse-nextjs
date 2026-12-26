@@ -184,6 +184,10 @@ export const newsDetailZhHant = {
     freeLabel: "免運費",
     waivedTax: "$0.00（免稅）",
     setZipPrompt: "設定郵遞區號",
+    changeZip: "變更郵遞區號",
+    zipPlaceholder: "5碼郵遞區號",
+    applyZip: "套用",
+    invalidZip: "請輸入有效的5碼美國郵遞區號。",
     bestDiscountBadge: "已享最佳折扣",
     saveSalesTaxBadge: "省銷售稅",
     saveMoreBadge(amount: string) {

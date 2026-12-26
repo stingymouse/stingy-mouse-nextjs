@@ -11,6 +11,7 @@ import { NewsPriceLowBadges } from "@/components/page/news/news-price-low-badges
 import {
   NewsProgramPriceSummary,
   NewsProgramTagsBanner,
+  useEffectiveSalesTax,
   useNewsPrograms,
 } from "@/components/page/news/news-program-pricing";
 import { ClampedTextTooltip } from "@/components/page/shared/clamped-text-tooltip";
@@ -34,11 +35,7 @@ import {
 import { useAuth } from "@/components/providers/auth-provider";
 import { useLocale } from "@/components/providers/locale-provider";
 import { getNewsDetailMessages } from "@/i18n/get-news-detail-messages";
-import { asRecord } from "@/lib/entity-management";
-import {
-  computeProgramAdjustedPricing,
-  extractUserSalesTax,
-} from "@/lib/program-pricing";
+import { computeProgramAdjustedPricing } from "@/lib/program-pricing";
 import {
   EntityExperienceBundle,
   EntityRecord,
@@ -180,7 +177,12 @@ export function NewsDetailPage({
     brandId,
     enabled: showInteractivePanels,
   });
-  const userSalesTax = extractUserSalesTax(asRecord(auth.profile));
+  const {
+    salesTax: userSalesTax,
+    applyZipcode,
+    savingZip,
+    zipError,
+  } = useEffectiveSalesTax({ enabled: showInteractivePanels });
   const programPricing = computeProgramAdjustedPricing({
     basePrice: numericPrice,
     shipping: numericShipping,
@@ -304,6 +306,9 @@ export function NewsDetailPage({
               numericPrice={numericPrice}
               pricing={programPricing}
               salesTax={userSalesTax}
+              onApplyZipcode={applyZipcode}
+              savingZip={savingZip}
+              zipError={zipError}
             />
           </div>
         }

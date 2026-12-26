@@ -192,6 +192,10 @@ export const newsDetailEn = {
     freeLabel: "Free",
     waivedTax: "$0.00 (waived)",
     setZipPrompt: "Set ZIP",
+    changeZip: "Change ZIP",
+    zipPlaceholder: "5-digit ZIP",
+    applyZip: "Apply",
+    invalidZip: "Enter a valid 5-digit US ZIP code.",
     bestDiscountBadge: "Best applied",
     saveSalesTaxBadge: "Saves sales tax",
     saveMoreBadge(amount: string) {

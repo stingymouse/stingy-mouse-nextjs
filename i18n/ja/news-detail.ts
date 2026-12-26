@@ -192,6 +192,10 @@ export const newsDetailJa = {
     freeLabel: "無料",
     waivedTax: "$0.00 (免除)",
     setZipPrompt: "郵便番号を設定",
+    changeZip: "郵便番号を変更",
+    zipPlaceholder: "5桁の郵便番号",
+    applyZip: "適用",
+    invalidZip: "有効な5桁の米国郵便番号を入力してください。",
     bestDiscountBadge: "最大割引適用中",
     saveSalesTaxBadge: "消費税を節約",
     saveMoreBadge(amount: string) {

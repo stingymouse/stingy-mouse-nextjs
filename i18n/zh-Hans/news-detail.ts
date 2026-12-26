@@ -184,6 +184,10 @@ export const newsDetailZhHans = {
     freeLabel: "免运费",
     waivedTax: "$0.00（免税）",
     setZipPrompt: "设置邮编",
+    changeZip: "更改邮编",
+    zipPlaceholder: "5位邮编",
+    applyZip: "应用",
+    invalidZip: "请输入有效的5位美国邮编。",
     bestDiscountBadge: "已享最佳折扣",
     saveSalesTaxBadge: "省销售税",
     saveMoreBadge(amount: string) {

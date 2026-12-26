@@ -19,8 +19,11 @@ import {
   unwrapBackendData,
 } from "@/lib/auth-backend-client";
 import {
+  extractUserSalesTax,
   formatProgramBenefitBadge,
+  isValidUsZipcode,
   normalizeProgramRecord,
+  parseSalesTaxRecord,
   type ProgramPricingResult,
   type ProgramScenarioBreakdown,
   type ProgramSummary,
@@ -35,6 +38,180 @@ type UseNewsProgramsArgs = {
 };
 
 const EMPTY_PROGRAM_IDS: ReadonlySet<string> = new Set();
+const GUEST_ZIP_STORAGE_KEY = "sm_sales_tax_zip";
+
+let cachedDetectedSalesTax: SalesTaxSummary | null | undefined;
+let detectedSalesTaxRequest: Promise<SalesTaxSummary | null> | null = null;
+
+function readStoredGuestZipcode(): string | null {
+  if (typeof window === "undefined") {
+    return null;
+  }
+  try {
+    const raw = window.localStorage.getItem(GUEST_ZIP_STORAGE_KEY);
+    return raw && isValidUsZipcode(raw) ? raw.trim() : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeStoredGuestZipcode(zipcode: string): void {
+  if (typeof window === "undefined") {
+    return;
+  }
+  try {
+    window.localStorage.setItem(GUEST_ZIP_STORAGE_KEY, zipcode);
+  } catch {
+    // Ignore storage quota or private-mode restrictions.
+  }
+}
+
+async function fetchTaxByZipcode(zipcode: string): Promise<SalesTaxSummary | null> {
+  const response = await fetchBackendWithAuth<{ data?: Record<string, unknown> }>(
+    `/state-sales-tax/zipcode/${encodeURIComponent(zipcode)}`,
+  );
+  return parseSalesTaxRecord(unwrapBackendData(response));
+}
+
+async function fetchDetectedSalesTax(): Promise<SalesTaxSummary | null> {
+  if (cachedDetectedSalesTax !== undefined) {
+    return cachedDetectedSalesTax;
+  }
+  if (!detectedSalesTaxRequest) {
+    detectedSalesTaxRequest = fetchBackendWithAuth<{
+      data?: Record<string, unknown> | null;
+    }>("/state-sales-tax/detect")
+      .then((response) => {
+        const parsed = parseSalesTaxRecord(unwrapBackendData(response));
+        cachedDetectedSalesTax = parsed;
+        return parsed;
+      })
+      .catch(() => {
+        cachedDetectedSalesTax = null;
+        return null;
+      })
+      .finally(() => {
+        detectedSalesTaxRequest = null;
+      });
+  }
+  return detectedSalesTaxRequest;
+}
+
+export function resetDetectedSalesTaxCache(): void {
+  cachedDetectedSalesTax = undefined;
+  detectedSalesTaxRequest = null;
+}
+
+/**
+ * Resolves the active US sales tax rate for the current viewer:
+ * 1. Signed-in user's profile State_sales_tax (mapped from saved ZIP code).
+ * 2. Guest-selected ZIP code stored in localStorage (/state-sales-tax/zipcode/:zip).
+ * 3. Best-effort location auto-detection (/state-sales-tax/detect).
+ */
+export function useEffectiveSalesTax({ enabled }: { enabled: boolean }) {
+  const auth = useAuth();
+  const profileRecord =
+    auth.profile && typeof auth.profile === "object" ? auth.profile : null;
+  const profileSalesTax = React.useMemo(
+    () => extractUserSalesTax(profileRecord),
+    [profileRecord],
+  );
+  const [fallbackTax, setFallbackTax] = React.useState<SalesTaxSummary | null>(
+    null,
+  );
+  const [savingZip, setSavingZip] = React.useState(false);
+  const [zipError, setZipError] = React.useState<string | null>(null);
+
+  React.useEffect(() => {
+    if (!enabled || profileSalesTax) {
+      return;
+    }
+
+    let cancelled = false;
+    void (async () => {
+      try {
+        const storedZip = readStoredGuestZipcode();
+        if (storedZip) {
+          const byZip = await fetchTaxByZipcode(storedZip);
+          if (!cancelled && byZip) {
+            setFallbackTax(byZip);
+            return;
+          }
+        }
+
+        const detected = await fetchDetectedSalesTax();
+        if (!cancelled && detected) {
+          setFallbackTax(detected);
+        }
+      } catch {
+        // Keep graceful fallback when tax detection is unavailable.
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [enabled, profileSalesTax]);
+
+  const applyZipcode = React.useCallback(
+    async (rawZip: string): Promise<boolean> => {
+      const trimmed = rawZip.trim();
+      if (!isValidUsZipcode(trimmed)) {
+        setZipError("invalid");
+        return false;
+      }
+
+      setSavingZip(true);
+      setZipError(null);
+      try {
+        if (auth.user) {
+          const response = await fetchBackendWithAuth<{
+            data?: Record<string, unknown>;
+          }>("/user/profile", {
+            method: "PUT",
+            body: JSON.stringify({ zipcode: trimmed }),
+          });
+          const updatedProfile = unwrapBackendData(response) as
+            | Record<string, unknown>
+            | null;
+          const resolved = extractUserSalesTax(updatedProfile);
+          if (resolved) {
+            setFallbackTax(resolved);
+          }
+          if (typeof auth.refreshProfile === "function") {
+            await auth.refreshProfile();
+          }
+          return true;
+        }
+
+        const resolved = await fetchTaxByZipcode(trimmed);
+        if (!resolved) {
+          setZipError("invalid");
+          return false;
+        }
+        writeStoredGuestZipcode(trimmed);
+        setFallbackTax(resolved);
+        return true;
+      } catch {
+        setZipError("invalid");
+        return false;
+      } finally {
+        setSavingZip(false);
+      }
+    },
+    [auth],
+  );
+
+  const salesTax = profileSalesTax ?? fallbackTax;
+
+  return {
+    salesTax,
+    zipcode: salesTax?.zipcode ?? null,
+    savingZip,
+    zipError,
+    applyZipcode,
+  };
+}
 
 export function useNewsPrograms({
   siteId,
@@ -165,6 +342,9 @@ type NewsProgramPriceSummaryProps = {
   numericPrice: number | null;
   pricing: ProgramPricingResult;
   salesTax: SalesTaxSummary | null;
+  onApplyZipcode?: (zipcode: string) => Promise<boolean>;
+  savingZip?: boolean;
+  zipError?: string | null;
 };
 
 type YourPriceMessages = ReturnType<typeof getNewsDetailMessages>["yourPrice"];
@@ -310,12 +490,26 @@ function resolveComparisonHeaderBadge(
   return null;
 }
 
-function renderScenarioTaxContent(cell: {
-  text: string;
-  emphasize: boolean;
-  needsZip: boolean;
-}): React.ReactNode {
+function renderScenarioTaxContent(
+  cell: {
+    text: string;
+    emphasize: boolean;
+    needsZip: boolean;
+  },
+  onOpenZipEditor?: () => void,
+): React.ReactNode {
   if (cell.needsZip) {
+    if (onOpenZipEditor) {
+      return (
+        <button
+          type="button"
+          onClick={onOpenZipEditor}
+          className="cursor-pointer border-0 bg-transparent p-0 font-medium text-[var(--sm-link)] underline decoration-dotted underline-offset-2 hover:decoration-solid"
+        >
+          {cell.text}
+        </button>
+      );
+    }
     return (
       <Link
         href="/user-panel"
@@ -347,24 +541,45 @@ function renderScenarioTotalCell(
   );
 }
 
+function formatTaxHeaderLabel(
+  salesTax: SalesTaxSummary | null,
+  estTaxRow: string,
+): string {
+  if (!salesTax) {
+    return estTaxRow;
+  }
+  const regionLabel = salesTax.stateCode ?? salesTax.name;
+  if (regionLabel) {
+    return `${estTaxRow} (${regionLabel} ${salesTax.totalRate}%)`;
+  }
+  return `${estTaxRow} (${salesTax.totalRate}%)`;
+}
+
 function YourPriceComparisonTooltip({
   pricing,
   salesTax,
   copy,
+  onApplyZipcode,
+  savingZip = false,
+  zipError = null,
 }: {
   pricing: ProgramPricingResult;
   salesTax: SalesTaxSummary | null;
   copy: YourPriceMessages;
+  onApplyZipcode?: (zipcode: string) => Promise<boolean>;
+  savingZip?: boolean;
+  zipError?: string | null;
 }) {
   const { yourScenario, bestProgram, bestProgramScenario } = pricing;
+  const [editingZip, setEditingZip] = React.useState(false);
+  const [zipDraft, setZipDraft] = React.useState(salesTax?.zipcode ?? "");
+  const [localError, setLocalError] = React.useState(false);
 
   if (!yourScenario) {
     return null;
   }
 
-  const taxHeaderLabel = salesTax
-    ? `${copy.estTaxRow} (${salesTax.totalRate}%)`
-    : copy.estTaxRow;
+  const taxHeaderLabel = formatTaxHeaderLabel(salesTax, copy.estTaxRow);
   const yourDiscountCell = formatScenarioDiscountCell(yourScenario);
   const bestDiscountCell = formatScenarioDiscountCell(bestProgramScenario);
   const yourTaxCell = formatScenarioTaxCell(yourScenario, copy);
@@ -374,6 +589,32 @@ function YourPriceComparisonTooltip({
       ? formatTableMoney(yourScenario.shippingAmount)
       : copy.freeLabel;
   const headerBadge = resolveComparisonHeaderBadge(pricing, copy);
+  const openZipEditor = onApplyZipcode
+    ? () => {
+        setZipDraft(salesTax?.zipcode ?? "");
+        setLocalError(false);
+        setEditingZip(true);
+      }
+    : undefined;
+
+  async function handleZipSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!onApplyZipcode) {
+      return;
+    }
+    const digits = zipDraft.trim();
+    if (!isValidUsZipcode(digits)) {
+      setLocalError(true);
+      return;
+    }
+    setLocalError(false);
+    const ok = await onApplyZipcode(digits);
+    if (ok) {
+      setEditingZip(false);
+    } else {
+      setLocalError(true);
+    }
+  }
 
   return (
     <div
@@ -505,7 +746,18 @@ function YourPriceComparisonTooltip({
                 scope="row"
                 className="py-1.5 pr-2 text-left font-normal text-[var(--sm-text-secondary)]"
               >
-                {taxHeaderLabel}
+                <span className="block">{taxHeaderLabel}</span>
+                {salesTax && openZipEditor && !editingZip ? (
+                  <button
+                    type="button"
+                    onClick={openZipEditor}
+                    className="mt-0.5 cursor-pointer border-0 bg-transparent p-0 text-[10px] font-medium text-[var(--sm-link)] underline decoration-dotted underline-offset-2 hover:decoration-solid"
+                  >
+                    {salesTax.zipcode
+                      ? `ZIP ${salesTax.zipcode}`
+                      : copy.changeZip}
+                  </button>
+                ) : null}
               </th>
               <td
                 className={[
@@ -515,7 +767,7 @@ function YourPriceComparisonTooltip({
                     : "text-[var(--sm-text)]",
                 ].join(" ")}
               >
-                {renderScenarioTaxContent(yourTaxCell)}
+                {renderScenarioTaxContent(yourTaxCell, openZipEditor)}
               </td>
               <td
                 className={[
@@ -525,7 +777,7 @@ function YourPriceComparisonTooltip({
                     : "text-[var(--sm-text)]",
                 ].join(" ")}
               >
-                {renderScenarioTaxContent(bestTaxCell)}
+                {renderScenarioTaxContent(bestTaxCell, openZipEditor)}
               </td>
             </tr>
           </tbody>
@@ -549,6 +801,44 @@ function YourPriceComparisonTooltip({
             </tr>
           </tfoot>
         </table>
+
+        {editingZip && onApplyZipcode ? (
+          <form
+            onSubmit={(event) => void handleZipSubmit(event)}
+            data-testid="tooltip-zip-form"
+            className="mt-2.5 border-t border-[var(--sm-border-subtle)] pt-2.5"
+          >
+            <div className="flex items-center gap-1.5">
+              <input
+                type="text"
+                inputMode="numeric"
+                maxLength={5}
+                value={zipDraft}
+                onChange={(event) => {
+                  setZipDraft(event.target.value.replaceAll(/\D/g, "").slice(0, 5));
+                  if (localError) {
+                    setLocalError(false);
+                  }
+                }}
+                placeholder={copy.zipPlaceholder}
+                aria-label={copy.zipPlaceholder}
+                className="min-w-0 flex-1 rounded-[var(--sm-radius-sm)] border border-[var(--sm-border)] bg-[var(--sm-surface)] px-2 py-1 text-xs text-[var(--sm-text)] outline-none focus:border-[var(--sm-brand-500)]"
+              />
+              <button
+                type="submit"
+                disabled={savingZip}
+                className="cursor-pointer rounded-[var(--sm-radius-sm)] border-0 bg-[var(--sm-primary)] px-2.5 py-1 text-xs font-semibold text-[var(--sm-primary-contrast)] transition hover:opacity-90 disabled:opacity-60"
+              >
+                {copy.applyZip}
+              </button>
+            </div>
+            {localError || zipError ? (
+              <p className="mt-1 mb-0 text-[11px] font-medium text-rose-600 dark:text-rose-400">
+                {copy.invalidZip}
+              </p>
+            ) : null}
+          </form>
+        ) : null}
       </div>
 
       <div className="flex items-center justify-between gap-3 border-t border-[var(--sm-border-subtle)] bg-[var(--sm-surface-subtle)]/70 px-4 py-2 text-[11px]">
@@ -586,6 +876,9 @@ export function NewsProgramPriceSummary({
   numericPrice,
   pricing,
   salesTax,
+  onApplyZipcode,
+  savingZip,
+  zipError,
 }: NewsProgramPriceSummaryProps) {
   const locale = useLocaleOrDefault();
   const copy = getNewsDetailMessages(locale).yourPrice;
@@ -640,6 +933,9 @@ export function NewsProgramPriceSummary({
             pricing={pricing}
             salesTax={salesTax}
             copy={copy}
+            onApplyZipcode={onApplyZipcode}
+            savingZip={savingZip}
+            zipError={zipError}
           />
         }
       >
