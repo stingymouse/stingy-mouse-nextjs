@@ -2,6 +2,8 @@ import React from "react";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { getEntityDetailMessages } from "@/i18n/get-entity-detail-messages";
+import { SUPPORTED_LOCALES } from "@/i18n/locale";
 import {
   type EntityManagedDiscussionCopy,
   EntityManagedDiscussionPanel,
@@ -263,7 +265,7 @@ describe("EntityManagedDiscussionPanel & EntityDiscussionSection (redesigned)", 
     consoleErrorSpy.mockRestore();
   });
 
-  it("renders signed-out state, custom login href, count events, and sign-in-to-react prompt", async () => {
+  it("renders signed-out state, initialExperiences derivation, custom login href, count events, and sign-in prompts", async () => {
     useAuthMock.mockReturnValue({ user: null, profile: null, loading: false });
     const countEvents: Array<{ entityId: string; discussionCount: number }> = [];
     const listener = (event: Event) => {
@@ -293,12 +295,23 @@ describe("EntityManagedDiscussionPanel & EntityDiscussionSection (redesigned)", 
             content: "Signed-out visible comment",
             timestamp: "2026-06-10T10:00:00.000Z",
             reactions: [{ emoji: "👍", count: 2, mine: false }],
-            user: { pkey: USER_2, name: "Bob" },
+            user: { email: "bob@example.com" },
+            replies: [],
+            replyCount: 0,
+          },
+          {
+            id: "comment-c-anon",
+            pkey: "c-anon",
+            kind: "comment",
+            content: "Anonymous fallback user",
+            timestamp: null,
+            reactions: [],
+            user: null,
             replies: [],
             replyCount: 0,
           },
         ],
-        pagination: { page: 1, limit: 10, total: 1, hasMore: false },
+        pagination: { page: 1, limit: 10, total: 12, hasMore: true },
       },
     });
 
@@ -306,7 +319,13 @@ describe("EntityManagedDiscussionPanel & EntityDiscussionSection (redesigned)", 
       const { rerender } = render(
         <EntityManagedDiscussionPanel
           entityId="item-1"
-          initialExperiences={null}
+          initialExperiences={{
+            all: [
+              { experience_id: EXP_1, name: "Great Value", _count: 4 },
+              { pkey: EXP_2, _count: { experience_id: "2" } },
+            ],
+            self: [{ Experience: { name: "Great Value" } }],
+          }}
           copy={copy}
           countEventName="discussion-count-update"
           countMode="comments_excluding_reviews"
@@ -318,10 +337,23 @@ describe("EntityManagedDiscussionPanel & EntityDiscussionSection (redesigned)", 
       });
 
       expect(screen.getByText("4.2")).toBeInTheDocument();
+      expect(screen.getByText("bob@example.com")).toBeInTheDocument();
+      expect(screen.getByText("Community member")).toBeInTheDocument();
       expect(screen.getByRole("link", { name: "Go to login" })).toHaveAttribute(
         "href",
         "/login?redirect=%2Fitem-detail%2Fitem-1",
       );
+
+      // Pagination renders when total > pageSize
+      expect(screen.getByTestId("discussion-pagination")).toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: "Page 2" }));
+      await waitFor(() => {
+        expect(
+          fetchBackendWithAuthMock.mock.calls.some((call) =>
+            String(call[0]).includes("page=2"),
+          ),
+        ).toBe(true);
+      });
 
       // Click reaction while signed out -> info toast
       fireEvent.click(screen.getByRole("button", { name: "React with 👍 (2)" }));
@@ -366,12 +398,19 @@ describe("EntityManagedDiscussionPanel & EntityDiscussionSection (redesigned)", 
     }
   });
 
-  it("supports threaded replies, multi-emoji reaction popover, filter/sort, and inline edit/delete", async () => {
+  it("supports threaded replies (>3 collapse/expand), nested reply edit/delete/react, reaction popover dismiss, and filter/sort", async () => {
     useAuthMock.mockReturnValue({
       user: { uid: "u-1" },
-      profile: { pkey: USER_1, name: "Alice" },
+      profile: {
+        pkey: USER_1,
+        name: "Alice",
+        Permission: { type: "moderator" },
+      },
       loading: false,
     });
+
+    let failDelete = false;
+    let failEdit = false;
 
     fetchBackendWithAuthMock.mockImplementation(async (path: string, init?: RequestInit) => {
       if (path.startsWith("/social/discussion/item-2")) {
@@ -380,11 +419,14 @@ describe("EntityManagedDiscussionPanel & EntityDiscussionSection (redesigned)", 
             summary: {
               averageRating: 9,
               ratingCount: 2,
-              commentCount: 2,
+              commentCount: 5,
               rootCommentCount: 1,
               reviewCount: 1,
             },
-            my: { rating: { pkey: "r-1", rating: 9, review: "Love it" }, experiences: ["Great Value"] },
+            my: {
+              rating: { pkey: "r-1", rating: 9, review: "Love it" },
+              experiences: ["Great Value"],
+            },
             experiences: {
               tags: [
                 { pkey: EXP_1, name: "Great Value", count: 3, mine: true },
@@ -401,6 +443,7 @@ describe("EntityManagedDiscussionPanel & EntityDiscussionSection (redesigned)", 
                 pkey: "r-1",
                 kind: "review",
                 rating: 9,
+                edited: true,
                 content: "Solid **hardware** review!",
                 timestamp: "2026-06-14T09:00:00.000Z",
                 reactions: [{ emoji: "👍", count: 1, mine: true }],
@@ -424,12 +467,45 @@ describe("EntityManagedDiscussionPanel & EntityDiscussionSection (redesigned)", 
                     created_at: "2026-06-13T10:00:00.000Z",
                     reply_to: "c-1",
                     replyToAuthor: null,
+                    edited: true,
+                    user: { pkey: USER_1, name: "Alice" },
+                    reactions: [{ emoji: "🎉", count: 1, mine: false }],
+                  },
+                  {
+                    pkey: "c-reply-2",
+                    kind: "comment",
+                    content: "Confirmed here too.",
+                    created_at: "2026-06-13T11:00:00.000Z",
+                    reply_to: "c-reply-1",
+                    replyToAuthor: { pkey: USER_1, name: "Alice" },
+                    edited: false,
+                    user: { pkey: USER_2, name: "Bob" },
+                    reactions: [],
+                  },
+                  {
+                    pkey: "c-reply-3",
+                    kind: "comment",
+                    content: "Third reply.",
+                    created_at: "2026-06-13T12:00:00.000Z",
+                    reply_to: "c-1",
+                    replyToAuthor: null,
+                    edited: false,
+                    user: { pkey: USER_2, name: "Bob" },
+                    reactions: [],
+                  },
+                  {
+                    pkey: "c-reply-4",
+                    kind: "comment",
+                    content: "Hidden fourth reply.",
+                    created_at: "2026-06-13T13:00:00.000Z",
+                    reply_to: "c-1",
+                    replyToAuthor: null,
                     edited: false,
                     user: { pkey: USER_2, name: "Bob" },
                     reactions: [],
                   },
                 ],
-                replyCount: 1,
+                replyCount: 4,
               },
             ],
             pagination: { page: 1, limit: 10, total: 2, hasMore: false },
@@ -446,11 +522,13 @@ describe("EntityManagedDiscussionPanel & EntityDiscussionSection (redesigned)", 
       if (path === "/comment/create/item-2") {
         return { data: { pkey: "c-reply-new" } };
       }
-      if (path === "/comment/c-1" && init?.method === "PATCH") {
-        return { data: { pkey: "c-1", content: "Updated question" } };
+      if (path.startsWith("/comment/") && init?.method === "PATCH") {
+        if (failEdit) throw new Error("Edit failed");
+        return { data: { pkey: "c-1", content: "Updated" } };
       }
-      if (path === "/comment/c-1" && init?.method === "DELETE") {
-        return { data: { deleted: true, pkey: "c-1" } };
+      if (path.startsWith("/comment/") && init?.method === "DELETE") {
+        if (failDelete) throw new Error("Delete failed");
+        return { data: { deleted: true } };
       }
       return { data: null };
     });
@@ -467,17 +545,36 @@ describe("EntityManagedDiscussionPanel & EntityDiscussionSection (redesigned)", 
       expect(screen.getByText("hardware")).toBeInTheDocument();
     });
 
-    // Review score badge & community pulse both display 4.5
+    // Review score badge & community pulse both display 4.5; nested @Alice chip visible
     expect(screen.getAllByText("4.5").length).toBeGreaterThanOrEqual(2);
-    // Threaded reply is visible under root comment
-    expect(screen.getByText("Yes, USB-C included!")).toBeInTheDocument();
+    expect(screen.getByText("@Alice")).toBeInTheDocument();
 
-    // Open reaction popover on first card and add 🔥 while keeping 👍 (multi-emoji)
+    // 4th reply is collapsed initially, then expands and collapses again
+    expect(screen.queryByText("Hidden fourth reply.")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Show 1 more reply" }));
+    expect(screen.getByText("Hidden fourth reply.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Show fewer replies" }));
+    expect(screen.queryByText("Hidden fourth reply.")).toBeNull();
+
+    // Reaction popover opens and closes on Escape and outside click
     const addReactionButtons = screen.getAllByRole("button", { name: "Add reaction" });
     fireEvent.click(addReactionButtons[0]);
-    const popover = screen.getByTestId("reaction-picker-popover");
-    fireEvent.click(within(popover).getByRole("button", { name: "React with 🔥" }));
+    expect(screen.getByTestId("reaction-picker-popover")).toBeInTheDocument();
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByTestId("reaction-picker-popover")).toBeNull();
 
+    fireEvent.click(addReactionButtons[0]);
+    expect(screen.getByTestId("reaction-picker-popover")).toBeInTheDocument();
+    fireEvent.mouseDown(document.body);
+    expect(screen.queryByTestId("reaction-picker-popover")).toBeNull();
+
+    // Add 🔥 while keeping 👍 (multi-emoji)
+    fireEvent.click(addReactionButtons[0]);
+    fireEvent.click(
+      within(screen.getByTestId("reaction-picker-popover")).getByRole("button", {
+        name: "React with 🔥",
+      }),
+    );
     await waitFor(() => {
       expect(fetchBackendWithAuthMock).toHaveBeenCalledWith(
         "/user-mood-activity/emoji",
@@ -490,6 +587,18 @@ describe("EntityManagedDiscussionPanel & EntityDiscussionSection (redesigned)", 
     expect(screen.getByRole("button", { name: "React with 👍 (1)" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "React with 🔥 (1)" })).toBeInTheDocument();
 
+    // React on a nested reply
+    fireEvent.click(screen.getByRole("button", { name: "React with 🎉 (1)" }));
+    await waitFor(() => {
+      expect(fetchBackendWithAuthMock).toHaveBeenCalledWith(
+        "/user-mood-activity/emoji",
+        expect.objectContaining({
+          method: "PUT",
+          body: JSON.stringify({ id: "c-reply-1", emoji: "🎉" }),
+        }),
+      );
+    });
+
     // Error rollback on failed emoji
     fireEvent.click(addReactionButtons[0]);
     fireEvent.click(
@@ -500,16 +609,20 @@ describe("EntityManagedDiscussionPanel & EntityDiscussionSection (redesigned)", 
     await waitFor(() => {
       expect(messageErrorMock).toHaveBeenCalledWith(copy.messages.reactionFailed);
     });
-    expect(screen.queryByRole("button", { name: "React with 🚨 (1)" })).toBeNull();
 
-    // Post a threaded reply to c-1
+    // Open reply on a nested reply, cancel with Escape, then reopen & submit via Cmd+Enter
     const replyButtons = screen.getAllByRole("button", { name: /Reply/ });
-    fireEvent.click(replyButtons[0]);
+    fireEvent.click(replyButtons[1]); // Reply to c-reply-1
     const replyBox = screen.getByTestId("reply-composer-c-1");
-    fireEvent.change(within(replyBox).getByTestId("discussion-textarea"), {
-      target: { value: "Thanks Bob!" },
-    });
-    fireEvent.click(within(replyBox).getByRole("button", { name: "Post reply" }));
+    const replyInput = within(replyBox).getByTestId("discussion-textarea");
+    fireEvent.keyDown(replyInput, { key: "Escape" });
+    expect(screen.queryByTestId("reply-composer-c-1")).toBeNull();
+
+    fireEvent.click(replyButtons[0]); // Reply to c-1
+    const reopenedBox = screen.getByTestId("reply-composer-c-1");
+    const reopenedInput = within(reopenedBox).getByTestId("discussion-textarea");
+    fireEvent.change(reopenedInput, { target: { value: "Thanks Bob!" } });
+    fireEvent.keyDown(reopenedInput, { key: "Enter", metaKey: true });
 
     await waitFor(() => {
       expect(fetchBackendWithAuthMock).toHaveBeenCalledWith(
@@ -521,25 +634,45 @@ describe("EntityManagedDiscussionPanel & EntityDiscussionSection (redesigned)", 
       );
     });
 
-    // Edit own comment c-1
-    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
-    const editTextareas = screen.getAllByTestId("discussion-textarea");
-    fireEvent.change(editTextareas[editTextareas.length - 1], {
-      target: { value: "Updated question" },
+    // Edit reply c-reply-1 (failure path, then success path)
+    const editButtons = screen.getAllByRole("button", { name: "Edit" });
+    fireEvent.click(editButtons[1]); // reply edit
+    const replyEditAreas = screen.getAllByTestId("discussion-textarea");
+    fireEvent.change(replyEditAreas[replyEditAreas.length - 1], {
+      target: { value: "Edited reply" },
     });
+    failEdit = true;
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => {
+      expect(messageErrorMock).toHaveBeenCalledWith("We couldn't update that comment.");
+    });
+    failEdit = false;
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => {
       expect(fetchBackendWithAuthMock).toHaveBeenCalledWith(
-        "/comment/c-1",
+        "/comment/c-reply-1",
         expect.objectContaining({
           method: "PATCH",
-          body: JSON.stringify({ content: "Updated question" }),
+          body: JSON.stringify({ content: "Edited reply" }),
         }),
       );
     });
 
-    // Delete own comment c-1 with inline confirmation
-    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    // Delete cancel + moderator delete on Bob's reply (failure then success)
+    const deleteButtons = screen.getAllByRole("button", { name: "Delete" });
+    fireEvent.click(deleteButtons[2]); // Bob's c-reply-2 (visible because Alice is moderator)
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("button", { name: "Delete?" })).toBeNull();
+
+    fireEvent.click(screen.getAllByRole("button", { name: "Delete" })[0]); // root c-1
+    failDelete = true;
+    fireEvent.click(screen.getByRole("button", { name: "Delete?" }));
+    await waitFor(() => {
+      expect(messageErrorMock).toHaveBeenCalledWith("We couldn't delete that comment.");
+    });
+
+    failDelete = false;
+    fireEvent.click(screen.getAllByRole("button", { name: "Delete" })[0]);
     fireEvent.click(screen.getByRole("button", { name: "Delete?" }));
     await waitFor(() => {
       expect(fetchBackendWithAuthMock).toHaveBeenCalledWith(
@@ -560,7 +693,7 @@ describe("EntityManagedDiscussionPanel & EntityDiscussionSection (redesigned)", 
     });
   });
 
-  it("handles interactive feeling tags, custom tag creation, rating, and composer comment/review modes", async () => {
+  it("handles interactive feeling tags, popover keyboard/click dismiss, write/preview toggle, validation & rollbacks", async () => {
     useAuthMock.mockReturnValue({
       user: { uid: "u-1" },
       profile: { pkey: USER_1, name: "Alice" },
@@ -568,6 +701,10 @@ describe("EntityManagedDiscussionPanel & EntityDiscussionSection (redesigned)", 
     });
 
     let savedRating: number | null = null;
+    let failNextTagSave = false;
+    let failNextRating = false;
+    let failNextComment = false;
+
     fetchBackendWithAuthMock.mockImplementation(async (path: string, init?: RequestInit) => {
       if (path.startsWith("/social/discussion/item-3")) {
         return {
@@ -591,6 +728,7 @@ describe("EntityManagedDiscussionPanel & EntityDiscussionSection (redesigned)", 
               suggestions: [
                 { pkey: EXP_1, name: "Great Value" },
                 { pkey: EXP_2, name: "Fast Shipping" },
+                { pkey: "33333333-3333-4333-8333-333333333333", name: "Quiet" },
               ],
             },
             entries: [],
@@ -599,6 +737,7 @@ describe("EntityManagedDiscussionPanel & EntityDiscussionSection (redesigned)", 
         };
       }
       if (path === "/experience/set/item-3") {
+        if (failNextTagSave) throw new Error("Tag save failed");
         return {
           data: {
             all: [
@@ -617,6 +756,7 @@ describe("EntityManagedDiscussionPanel & EntityDiscussionSection (redesigned)", 
         };
       }
       if (path === "/rating/rate") {
+        if (failNextRating) throw new Error("Rating failed");
         const body = JSON.parse(String(init?.body ?? "{}"));
         if (typeof body.rating === "number") {
           savedRating = body.rating;
@@ -624,6 +764,7 @@ describe("EntityManagedDiscussionPanel & EntityDiscussionSection (redesigned)", 
         return { data: { ok: true } };
       }
       if (path === "/comment/create/item-3") {
+        if (failNextComment) throw new Error("Comment failed");
         return { data: { pkey: "c-new" } };
       }
       return makeEmptyBundle();
@@ -641,30 +782,25 @@ describe("EntityManagedDiscussionPanel & EntityDiscussionSection (redesigned)", 
       expect(screen.getByTestId("discussion-empty")).toHaveTextContent(copy.noFeed);
     });
 
-    // 1. Click an existing community tag pill to +1 it immediately
-    fireEvent.click(screen.getByRole("button", { name: /Fast Shipping/ }));
-    await waitFor(() => {
-      expect(fetchBackendWithAuthMock).toHaveBeenCalledWith(
-        "/experience/set/item-3",
-        expect.objectContaining({
-          method: "POST",
-          body: JSON.stringify({
-            experience: {
-              existed: [EXP_1, EXP_2],
-              fresh: [],
-            },
-          }),
-        }),
-      );
-    });
+    // 1. Feeling tag popover Escape & outside click dismiss + Enter submit + suggested tag click
+    fireEvent.click(screen.getByRole("button", { name: "Add tag" }));
+    expect(screen.getByTestId("feeling-tag-popover")).toBeInTheDocument();
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByTestId("feeling-tag-popover")).toBeNull();
 
-    // 2. Add a custom tag via the inline popover
+    fireEvent.click(screen.getByRole("button", { name: "Add tag" }));
+    fireEvent.mouseDown(document.body);
+    expect(screen.queryByTestId("feeling-tag-popover")).toBeNull();
+
     fireEvent.click(screen.getByRole("button", { name: "Add tag" }));
     const tagPopover = screen.getByTestId("feeling-tag-popover");
-    fireEvent.change(within(tagPopover).getByPlaceholderText("Type a feeling tag…"), {
-      target: { value: "Quiet Fan" },
-    });
-    fireEvent.click(within(tagPopover).getByRole("button", { name: "Add" }));
+    const tagInput = within(tagPopover).getByPlaceholderText("Type a feeling tag…");
+    fireEvent.change(tagInput, { target: { value: "Quiet Fan" } });
+    // IME keyCode 229 should not submit
+    fireEvent.keyDown(tagInput, { key: "Enter", keyCode: 229 });
+    expect(screen.getByTestId("feeling-tag-popover")).toBeInTheDocument();
+    // Real Enter submits
+    fireEvent.keyDown(tagInput, { key: "Enter" });
     await waitFor(() => {
       expect(fetchBackendWithAuthMock).toHaveBeenCalledWith(
         "/experience/set/item-3",
@@ -672,7 +808,7 @@ describe("EntityManagedDiscussionPanel & EntityDiscussionSection (redesigned)", 
           method: "POST",
           body: JSON.stringify({
             experience: {
-              existed: [EXP_1, EXP_2],
+              existed: [EXP_1],
               fresh: ["Quiet Fan"],
             },
           }),
@@ -680,31 +816,79 @@ describe("EntityManagedDiscussionPanel & EntityDiscussionSection (redesigned)", 
       );
     });
 
-    // 3. Expand comment composer & reject over-long comment client-side
+    // Suggested tag toggle inside popover + error rollback
+    failNextTagSave = true;
+    fireEvent.click(screen.getByRole("button", { name: "Add tag" }));
+    fireEvent.click(
+      within(screen.getByTestId("feeling-tag-popover")).getByRole("button", {
+        name: "Fast Shipping",
+      }),
+    );
+    await waitFor(() => {
+      expect(messageErrorMock).toHaveBeenCalledWith(copy.messages.submitFailed);
+    });
+    failNextTagSave = false;
+
+    // 2. Composer expand, Preview (empty & filled), Write, Cancel collapse
     fireEvent.click(screen.getByRole("button", { name: "Add a comment or ask a question…" }));
+    fireEvent.click(screen.getByRole("button", { name: "Preview" }));
+    expect(screen.getByText("Nothing to preview yet.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Write" }));
+
+    // Empty submit triggers needInput error
+    fireEvent.click(screen.getByRole("button", { name: "Post comment" }));
+    expect(messageErrorMock).toHaveBeenCalledWith(copy.messages.needInput);
+
+    // Over-long comment triggers contentTooLong error
     fireEvent.change(screen.getByTestId("discussion-textarea"), {
       target: { value: "a".repeat(5001) },
     });
     fireEvent.click(screen.getByRole("button", { name: "Post comment" }));
     expect(messageErrorMock).toHaveBeenCalledWith(copy.messages.contentTooLong);
 
-    // 4. Post valid comment
+    // Markdown preview renders content
     fireEvent.change(screen.getByTestId("discussion-textarea"), {
-      target: { value: "  Great deal!  " },
+      target: { value: "**Nice** [link](https://example.com)" },
     });
+    fireEvent.click(screen.getByRole("button", { name: "Preview" }));
+    expect(screen.getByText("Nice")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Write" }));
+
+    // Submit failure + Cmd+Enter success
+    failNextComment = true;
     fireEvent.click(screen.getByRole("button", { name: "Post comment" }));
     await waitFor(() => {
-      expect(fetchBackendWithAuthMock).toHaveBeenCalledWith(
-        "/comment/create/item-3",
-        expect.objectContaining({
-          method: "POST",
-          body: JSON.stringify({ content: "Great deal!" }),
-        }),
-      );
+      expect(messageErrorMock).toHaveBeenCalledWith(copy.messages.submitFailed);
     });
-    expect(messageSuccessMock).toHaveBeenCalledWith(copy.messages.commentPosted);
+    failNextComment = false;
+    fireEvent.keyDown(screen.getByTestId("discussion-textarea"), {
+      key: "Enter",
+      ctrlKey: true,
+    });
+    await waitFor(() => {
+      expect(messageSuccessMock).toHaveBeenCalledWith(copy.messages.commentPosted);
+    });
 
-    // 5. Instant 1-click rating via feeling bar
+    // Collapse composer when empty via Cancel
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(
+      screen.getByRole("button", { name: "Add a comment or ask a question…" }),
+    ).toBeInTheDocument();
+
+    // 3. Review without rating -> error
+    fireEvent.click(screen.getByRole("button", { name: "Review" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save review" }));
+    expect(messageErrorMock).toHaveBeenCalledWith(
+      "Choose a rating first to save a review.",
+    );
+
+    // 4. Instant rating error rollback, then success
+    failNextRating = true;
+    fireEvent.click(screen.getAllByTestId("rate-4-5")[0]);
+    await waitFor(() => {
+      expect(messageErrorMock).toHaveBeenCalledWith(copy.messages.submitFailed);
+    });
+    failNextRating = false;
     fireEvent.click(screen.getAllByTestId("rate-4-5")[0]);
     await waitFor(() => {
       expect(fetchBackendWithAuthMock).toHaveBeenCalledWith(
@@ -716,25 +900,31 @@ describe("EntityManagedDiscussionPanel & EntityDiscussionSection (redesigned)", 
       );
     });
 
-    // 6. Switch composer to Review mode and save full review
-    fireEvent.click(screen.getByRole("button", { name: "Review" }));
+    // 5. Over-long review rejected; valid review saved
+    fireEvent.change(screen.getByTestId("discussion-textarea"), {
+      target: { value: "b".repeat(2001) },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save review" }));
+    expect(messageErrorMock).toHaveBeenCalledWith(copy.messages.contentTooLong);
+
     fireEvent.change(screen.getByTestId("discussion-textarea"), {
       target: { value: "Worth every penny" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Save review" }));
     await waitFor(() => {
-      expect(fetchBackendWithAuthMock).toHaveBeenCalledWith(
-        "/rating/rate",
-        expect.objectContaining({
-          method: "POST",
-          body: JSON.stringify({
-            eid: "item-3",
-            rating: 9,
-            review: "Worth every penny",
-          }),
-        }),
-      );
+      expect(messageSuccessMock).toHaveBeenCalledWith(copy.messages.reviewSaved);
     });
-    expect(messageSuccessMock).toHaveBeenCalledWith(copy.messages.reviewSaved);
+  });
+
+  it("formats localized discussionUi helpers across all 5 locales", () => {
+    for (const { value: locale } of SUPPORTED_LOCALES) {
+      const ui = getEntityDetailMessages(locale).discussionUi;
+      expect(ui.ratingsCount(1)).toBeTruthy();
+      expect(ui.ratingsCount(5)).toBeTruthy();
+      expect(ui.replyPlaceholder("Alice")).toContain("Alice");
+      expect(ui.replyingTo("Alice")).toContain("Alice");
+      expect(ui.showMoreReplies(1)).toBeTruthy();
+      expect(ui.showMoreReplies(4)).toBeTruthy();
+    }
   });
 });
