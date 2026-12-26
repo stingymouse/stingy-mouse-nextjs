@@ -34,24 +34,24 @@ export function MarkdownContent({
       data-component="MarkdownContent"
       className={cn(
         "break-words",
-        "[&_a]:font-medium [&_a]:text-inherit [&_a]:underline [&_a]:decoration-[#00b3b3]/60 [&_a]:underline-offset-[3px]",
-        "[&_blockquote]:my-4 [&_blockquote]:border-l-2 [&_blockquote]:border-[#bfe7e8] [&_blockquote]:pl-4 [&_blockquote]:italic [&_blockquote]:text-[#567f86]",
-        "[&_code]:rounded-[var(--sm-radius-sm)] [&_code]:bg-[#eef8f8] [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-[0.95em] [&_code]:text-[#19474d]",
-        "[&_h1]:mt-5 [&_h1]:text-2xl [&_h1]:font-semibold [&_h1]:leading-tight [&_h1]:text-[#0a3940]",
-        "[&_h2]:mt-5 [&_h2]:text-xl [&_h2]:font-semibold [&_h2]:leading-tight [&_h2]:text-[#0a3940]",
-        "[&_h3]:mt-4 [&_h3]:text-lg [&_h3]:font-semibold [&_h3]:leading-snug [&_h3]:text-[#0a3940]",
-        "[&_hr]:my-4 [&_hr]:border-0 [&_hr]:border-t [&_hr]:border-[#d7eff0]",
+        "[&_a]:font-medium [&_a]:text-[var(--sm-link)] [&_a]:underline [&_a]:decoration-[var(--sm-brand-500)]/55 [&_a]:underline-offset-[3px] hover:[&_a]:text-[var(--sm-link-hover)]",
+        "[&_blockquote]:my-3 [&_blockquote]:border-l-2 [&_blockquote]:border-[var(--sm-border-strong)] [&_blockquote]:pl-3.5 [&_blockquote]:italic [&_blockquote]:text-[var(--sm-text-muted)]",
+        "[&_code]:rounded-[var(--sm-radius-sm)] [&_code]:bg-[var(--sm-surface-tint)] [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-[0.9em] [&_code]:text-[var(--sm-text)]",
+        "[&_h1]:mt-4 [&_h1]:text-xl [&_h1]:font-semibold [&_h1]:leading-tight [&_h1]:text-[var(--sm-text)]",
+        "[&_h2]:mt-4 [&_h2]:text-lg [&_h2]:font-semibold [&_h2]:leading-tight [&_h2]:text-[var(--sm-text)]",
+        "[&_h3]:mt-3.5 [&_h3]:text-base [&_h3]:font-semibold [&_h3]:leading-snug [&_h3]:text-[var(--sm-text)]",
+        "[&_hr]:my-4 [&_hr]:border-0 [&_hr]:border-t [&_hr]:border-[var(--sm-border)]",
         "[&_li>p]:my-0",
-        "[&_ol]:my-3 [&_ol]:list-decimal [&_ol]:pl-5",
-        "[&_p]:my-0 [&_p]:leading-7",
-        "[&_p+p]:mt-3",
-        "[&_pre]:my-4 [&_pre]:overflow-x-auto [&_pre]:border [&_pre]:border-[#d7eff0] [&_pre]:bg-[#f7fcfc] [&_pre]:p-3",
+        "[&_ol]:my-2.5 [&_ol]:list-decimal [&_ol]:pl-5",
+        "[&_p]:my-0 [&_p]:leading-relaxed",
+        "[&_p+p]:mt-2.5",
+        "[&_pre]:my-3 [&_pre]:overflow-x-auto [&_pre]:rounded-[var(--sm-radius-md)] [&_pre]:border [&_pre]:border-[var(--sm-border)] [&_pre]:bg-[var(--sm-surface-subtle)] [&_pre]:p-3",
         "[&_pre_code]:bg-transparent [&_pre_code]:p-0",
-        "[&_strong]:font-semibold [&_strong]:text-[#103d44]",
-        "[&_table]:my-4 [&_table]:w-full [&_table]:border-collapse",
-        "[&_tbody_td]:border [&_tbody_td]:border-[#d7eff0] [&_tbody_td]:px-3 [&_tbody_td]:py-2",
-        "[&_thead_th]:border [&_thead_th]:border-[#d7eff0] [&_thead_th]:bg-[#f1fbfb] [&_thead_th]:px-3 [&_thead_th]:py-2 [&_thead_th]:text-left",
-        "[&_ul]:my-3 [&_ul]:list-disc [&_ul]:pl-5",
+        "[&_strong]:font-semibold [&_strong]:text-[var(--sm-text)]",
+        "[&_table]:my-3 [&_table]:w-full [&_table]:border-collapse",
+        "[&_tbody_td]:border [&_tbody_td]:border-[var(--sm-border)] [&_tbody_td]:px-3 [&_tbody_td]:py-2",
+        "[&_thead_th]:border [&_thead_th]:border-[var(--sm-border)] [&_thead_th]:bg-[var(--sm-surface-subtle)] [&_thead_th]:px-3 [&_thead_th]:py-2 [&_thead_th]:text-left",
+        "[&_ul]:my-2.5 [&_ul]:list-disc [&_ul]:pl-5",
         className,
       )}
     >
@@ -103,7 +103,7 @@ export function MarkdownEditorPreview({
           >
             <div
               className={cn(
-                "border border-[#d8f2f2] bg-[linear-gradient(180deg,#fbffff,#f1fbfb)] p-4",
+                "rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-4",
                 previewClassName,
               )}
             >
@@ -113,7 +113,7 @@ export function MarkdownEditorPreview({
         ) : (
           <div
             className={cn(
-              "animate-in fade-in-0 slide-in-from-right-2 border border-[#d8f2f2] bg-[linear-gradient(180deg,#fbffff,#f1fbfb)] p-4 duration-300",
+              "animate-in fade-in-0 slide-in-from-right-2 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-4 duration-300",
               previewClassName,
             )}
           >

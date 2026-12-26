@@ -786,8 +786,17 @@ describe("Shell, home, search, controls, events, and login interactive workflows
           }}
         />
         <EntityDiscussionSection
-          topExperiences={[]}
-          experienceFallback={(index) => `Tag ${index + 1}`}
+          feelingBar={{
+            averageRating: 8,
+            ratingCount: 1,
+            myStars: 0,
+            tags: [],
+            suggestions: [],
+            communityTagsLabel: "Community tags",
+            noTagsText: "No tags",
+            isSignedIn: false,
+            loginHref: "/login",
+          }}
           discussionFeed={[
             {
               id: "c-1",
@@ -801,16 +810,24 @@ describe("Shell, home, search, controls, events, and login interactive workflows
               id: "c-2",
               pkey: "c-2",
               kind: "review",
+              rating: 8,
               content: null,
               user: { name: "Sam" },
             },
           ]}
           loading={false}
           loadingText="Loading..."
-          noTagsText="No tags"
           noFeedText="No discussions"
           fallbackUserText="Member"
-          communityTagsLabel="Community tags"
+          filter="all"
+          onFilterChange={() => {}}
+          sort="newest"
+          onSortChange={() => {}}
+          counts={{ all: 2, reviews: 1, comments: 1 }}
+          page={1}
+          pageSize={10}
+          total={2}
+          onPageChange={() => {}}
         />
       </div>,
     );
