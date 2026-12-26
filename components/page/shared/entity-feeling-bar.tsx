@@ -6,6 +6,7 @@ import { CheckOutlined, PlusOutlined } from "@ant-design/icons";
 
 import { MouseRatingDisplay } from "@/components/page/shared/mouse-rating-display";
 import { MouseRatingInput } from "@/components/page/shared/mouse-rating-input";
+import { useDismissiblePopover } from "@/components/page/shared/use-dismissible-popover";
 import { useLocale } from "@/components/providers/locale-provider";
 import { getEntityDetailMessages } from "@/i18n/get-entity-detail-messages";
 import { cn } from "@/lib/utils";
@@ -72,33 +73,17 @@ export function EntityFeelingBar({
       ? averageRating / 2
       : 0;
 
+  useDismissiblePopover({
+    open: pickerOpen,
+    onClose: () => setPickerOpen(false),
+    containerRef: popoverRef,
+    triggerRef,
+  });
+
   React.useEffect(() => {
-    if (!pickerOpen) {
-      return;
+    if (pickerOpen) {
+      inputRef.current?.focus();
     }
-
-    inputRef.current?.focus();
-
-    const handlePointerDown = (event: MouseEvent) => {
-      if (!popoverRef.current?.contains(event.target as Node)) {
-        setPickerOpen(false);
-      }
-    };
-
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        setPickerOpen(false);
-        triggerRef.current?.focus();
-      }
-    };
-
-    document.addEventListener("mousedown", handlePointerDown);
-    document.addEventListener("keydown", handleKeyDown);
-    return () => {
-      document.removeEventListener("mousedown", handlePointerDown);
-      document.removeEventListener("keydown", handleKeyDown);
-    };
   }, [pickerOpen]);
 
   const myTagSet = React.useMemo(

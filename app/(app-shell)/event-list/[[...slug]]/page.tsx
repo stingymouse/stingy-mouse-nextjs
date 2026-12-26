@@ -4,7 +4,11 @@ import { redirect } from "next/navigation";
 import { EventListRouteClient } from "../event-list-route-client";
 import { isSafeEntityParam } from "@/lib/entity-param";
 import { buildPageMetadata } from "@/lib/metadata";
-import { getEventDetail, getEventsByRange } from "@/lib/stingy-mouse-api";
+import {
+  getEventDetail,
+  getEventsByRange,
+  getEventsByYear,
+} from "@/lib/stingy-mouse-api";
 
 export const metadata: Metadata = buildPageMetadata(
   "Shopping Events",
@@ -86,15 +90,19 @@ export default async function EventPage({ params }: Props) {
     ),
   );
 
-  const events = await getEventsByRange(start.toISOString(), end.toISOString());
+  const [events, yearEvents] = await Promise.all([
+    getEventsByRange(start.toISOString(), end.toISOString()),
+    getEventsByYear(calendarMonth.year),
+  ]);
   const monthDateToken = `${calendarMonth.year}-${String(calendarMonth.month).padStart(2, "0")}-01`;
 
   return (
     <EventListRouteClient
       monthDateIso={monthDateToken}
       initialEvents={events}
+      initialYearEvents={yearEvents}
       initialSelectedEvent={selectedEvent}
-      selectedEventId={slug?.[0] === "view" ? slug[1] ?? null : null}
+      selectedEventId={slug?.[0] === "view" ? (slug[1] ?? null) : null}
     />
   );
 }

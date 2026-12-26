@@ -244,6 +244,7 @@ export function EntityManagementPanel({
       {canRequestChange ? (
         <Button
           size={actionSize}
+          className="!border-[var(--sm-border)] !bg-[var(--sm-surface-subtle)] !text-[var(--sm-text)] hover:!border-[var(--sm-brand-500)] hover:!text-[var(--sm-link)]"
           onClick={() => {
             setRequestDraft({ details: "", expired: false });
             setRequestOpen(true);
@@ -371,7 +372,11 @@ export function EntityManagementPanel({
 
   const editorContentClassName =
     editorClassName ??
-    (editorMode === "modal" ? "" : variant === "inline" ? "basis-full" : "mt-6 border-t border-slate-100 pt-6");
+    (editorMode === "modal"
+      ? ""
+      : variant === "inline"
+        ? "basis-full"
+        : "mt-6 border-t border-[var(--sm-border-subtle)] pt-6");
 
   const editorFooterAction =
     canTogglePublished || canDelete ? (
@@ -427,13 +432,13 @@ export function EntityManagementPanel({
           {editorMode === "inline" ? editorContent : null}
         </>
       ) : (
-        <div className="rounded-[1.5rem] border border-[#d9eeee] bg-white p-5 shadow-[0_20px_50px_rgba(15,23,42,0.07)]">
+        <div className="rounded-[var(--sm-radius-lg)] border border-[var(--sm-border)] bg-[var(--sm-surface)] p-5 shadow-xs">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#007c83]">
+              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--sm-link)]">
                 Record workflow
               </p>
-              <p className="mt-2 text-sm leading-7 text-slate-600">
+              <p className="mt-2 text-sm leading-7 text-[var(--sm-text-secondary)]">
                 {canEdit
                   ? `Your role can edit this ${kind} directly from here.`
                   : `Need a correction on this ${kind}? Send a change request for moderator review.`}
@@ -474,7 +479,7 @@ export function EntityManagementPanel({
         onCancel={closeRequestModal}
       >
         {!auth.profile && !auth.loading ? (
-          <div className="space-y-4 rounded-[1.25rem] border border-dashed border-[#b8dddd] bg-[#f6fbfb] p-5 text-sm leading-7 text-slate-600">
+          <div className="space-y-4 rounded-[var(--sm-radius-md)] border border-dashed border-[var(--sm-border-strong)] bg-[var(--sm-surface-subtle)] p-5 text-sm leading-7 text-[var(--sm-text-secondary)]">
             <p>
               You need to sign in before you can request a change to this {kind}.
             </p>
@@ -483,7 +488,7 @@ export function EntityManagementPanel({
             </p>
           </div>
         ) : auth.loading ? (
-          <div className="rounded-[1.25rem] border border-dashed border-[#b8dddd] bg-[#f6fbfb] p-5 text-sm leading-7 text-slate-600">
+          <div className="rounded-[var(--sm-radius-md)] border border-dashed border-[var(--sm-border-strong)] bg-[var(--sm-surface-subtle)] p-5 text-sm leading-7 text-[var(--sm-text-secondary)]">
             Checking your account…
           </div>
         ) : (
@@ -498,7 +503,7 @@ export function EntityManagementPanel({
               });
             }}
           >
-            <div className="mb-4 rounded-[1.25rem] border border-[#d9eeee] bg-[#f8fdfd] p-4 text-sm leading-7 text-slate-600">
+            <div className="mb-4 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-4 text-sm leading-7 text-[var(--sm-text-secondary)]">
               Tell us what should change and include the correct value, URL, or wording if you have it.
             </div>
             <Form.Item
@@ -507,7 +512,7 @@ export function EntityManagementPanel({
                 <div className="flex w-full flex-wrap items-center justify-between gap-3">
                   <span>What should change?</span>
                   {showExpiredToggle ? (
-                    <div className="flex items-center gap-3 text-sm font-medium text-slate-700">
+                    <div className="flex items-center gap-3 text-sm font-medium text-[var(--sm-text)]">
                       <span>Expired</span>
                       <Form.Item name="expired" valuePropName="checked" noStyle>
                         <Switch aria-label="Expired" />

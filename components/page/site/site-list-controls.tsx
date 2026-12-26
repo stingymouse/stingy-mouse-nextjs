@@ -1,47 +1,15 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { Select } from "antd";
+import {
+  EntitySortSelect,
+  type EntitySortOption,
+} from "@/components/page/shared/entity-sort-select";
 
 type SiteListControlsProps = {
-  sortOptions: Array<{
-    label: string;
-    href: string;
-    active: boolean;
-  }>;
+  sortOptions: EntitySortOption[];
   groupLabel: string;
 };
 
-export function SiteListControls({
-  sortOptions,
-  groupLabel,
-}: SiteListControlsProps) {
-  const router = useRouter();
-  const activeOption = sortOptions.find((option) => option.active) ?? sortOptions[0] ?? null;
-
-  return (
-    <div
-      data-component="SiteListControls"
-      className="min-w-[14rem] rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] px-3.5 py-3 shadow-xs"
-    >
-      <p className="mb-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--sm-text-muted)]">
-        {groupLabel}
-      </p>
-      <Select
-        value={activeOption?.href}
-        aria-label={groupLabel}
-        onChange={(href) => {
-          if (href && href !== activeOption?.href) {
-            router.push(href, { scroll: false });
-          }
-        }}
-        options={sortOptions.map((option) => ({
-          value: option.href,
-          label: option.label,
-        }))}
-        className="w-full"
-        popupMatchSelectWidth
-      />
-    </div>
-  );
+export function SiteListControls(props: SiteListControlsProps) {
+  return <EntitySortSelect {...props} componentName="SiteListControls" />;
 }

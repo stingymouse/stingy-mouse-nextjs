@@ -3,6 +3,7 @@
 import * as React from "react";
 import { Input } from "antd";
 
+import { useDismissiblePopover } from "@/components/page/shared/use-dismissible-popover";
 import { useLocale } from "@/components/providers/locale-provider";
 import { getCommonMessages } from "@/i18n/get-common-messages";
 import { expandEmojiShortcodes, searchEmojis } from "@/lib/emoji";
@@ -218,22 +219,13 @@ export function EmojiTextArea({
   const currentValue = value ?? "";
   const textareaDisabled = Boolean(rest.disabled || rest.readOnly);
 
-  React.useEffect(() => {
-    if (!pickerOpen) {
-      return;
-    }
-
-    const handlePointerDown = (event: MouseEvent) => {
-      if (!wrapperRef.current?.contains(event.target as Node)) {
-        setPickerOpen(false);
-      }
-    };
-
-    document.addEventListener("mousedown", handlePointerDown);
-    return () => {
-      document.removeEventListener("mousedown", handlePointerDown);
-    };
-  }, [pickerOpen]);
+  const closePicker = React.useCallback(() => setPickerOpen(false), []);
+  useDismissiblePopover({
+    open: pickerOpen,
+    onClose: closePicker,
+    containerRef: wrapperRef,
+    closeOnEscape: false,
+  });
 
   React.useEffect(() => {
     const pending = pendingSelectionRef.current;

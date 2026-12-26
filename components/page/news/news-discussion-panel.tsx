@@ -1,11 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
-
+import {
+  EntityDiscussionHeading,
+  useLiveDiscussionCount,
+} from "@/components/page/shared/entity-discussion-heading";
 import { EntityManagedDiscussionPanel } from "@/components/page/shared/entity-managed-discussion-panel";
 import { useLocale } from "@/components/providers/locale-provider";
 import { getNewsDetailMessages } from "@/i18n/get-news-detail-messages";
-import { EntityExperienceBundle } from "@/lib/stingy-mouse-api";
+import type { EntityExperienceBundle } from "@/lib/stingy-mouse-api";
 
 type NewsDiscussionPanelProps = {
   entityId: string;
@@ -22,31 +24,19 @@ export function NewsDiscussionPanel({
 }: NewsDiscussionPanelProps) {
   const { locale } = useLocale();
   const messages = getNewsDetailMessages(locale);
-  const [liveCount, setLiveCount] = useState<{ entityId: string; discussionCount: number } | null>(null);
-  const discussionCount = liveCount?.entityId === entityId
-    ? liveCount.discussionCount
-    : initialDiscussionCount;
-
-  useEffect(() => {
-    const handleDiscussionCount = (event: Event) => {
-      const detail = (event as CustomEvent<{ entityId: string; discussionCount: number }>).detail;
-      if (detail?.entityId === entityId) {
-        setLiveCount(detail);
-      }
-    };
-
-    window.addEventListener(DISCUSSION_COUNT_EVENT, handleDiscussionCount);
-    return () => window.removeEventListener(DISCUSSION_COUNT_EVENT, handleDiscussionCount);
-  }, [entityId]);
+  const discussionCount =
+    useLiveDiscussionCount(
+      entityId,
+      DISCUSSION_COUNT_EVENT,
+      initialDiscussionCount,
+    ) ?? initialDiscussionCount;
 
   return (
     <section className="space-y-5">
-      <h2 className="flex items-center gap-2 border-b border-[var(--sm-border)] pb-3 text-base font-semibold text-[var(--sm-text)]">
-        {messages.page.tabs.discussion}
-        <span className="sm-numeral inline-flex min-w-6 justify-center rounded-[var(--sm-radius-pill)] bg-[var(--sm-surface-tint)] px-2 py-0.5 text-xs font-bold text-[var(--sm-link)]">
-          {discussionCount}
-        </span>
-      </h2>
+      <EntityDiscussionHeading
+        title={messages.page.tabs.discussion}
+        count={discussionCount}
+      />
       <EntityManagedDiscussionPanel
         entityId={entityId}
         initialExperiences={initialExperiences}
