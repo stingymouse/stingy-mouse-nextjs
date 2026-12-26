@@ -41,6 +41,7 @@ const SITE_SAVE_CONFIG: CatalogEntitySaveConfig = {
   namePlaceholder: "Amazon",
   urlLabel: "Site URL",
   wikiPlaceholder: "Amazon (company)",
+  includeAcceptedCardNetworks: true,
   externalUrlPlaceholder: "https://cdn.example.com/site.png",
 };
 

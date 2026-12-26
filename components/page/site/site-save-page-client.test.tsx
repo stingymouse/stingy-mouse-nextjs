@@ -284,6 +284,42 @@ vi.mock("antd", () => {
     </div>
   );
 
+  const Select = ({
+    value,
+    onChange,
+    disabled,
+    options = [],
+    placeholder,
+    "data-field": dataField,
+  }: {
+    value?: string[];
+    onChange?: (next: string[]) => void;
+    disabled?: boolean;
+    options?: Array<{ value: string; label: string }>;
+    placeholder?: string;
+    "data-field"?: string;
+  }) => (
+    <select
+      id={dataField}
+      data-testid={dataField ? `select-${dataField}` : undefined}
+      multiple
+      value={Array.isArray(value) ? value : []}
+      disabled={disabled}
+      aria-label={placeholder ?? dataField}
+      onChange={(event) =>
+        onChange?.(
+          Array.from(event.target.selectedOptions).map((opt) => opt.value),
+        )
+      }
+    >
+      {options.map((opt) => (
+        <option key={opt.value} value={opt.value}>
+          {opt.label}
+        </option>
+      ))}
+    </select>
+  );
+
   const antdMessage = {
     success: messageSuccessMock,
     error: messageErrorMock,
@@ -298,6 +334,7 @@ vi.mock("antd", () => {
     Form,
     Input,
     Result,
+    Select,
     Spin: () => <div data-testid="site-loading-spinner">Loading</div>,
     Steps,
   };
@@ -500,6 +537,7 @@ describe("SiteSavePageClient", () => {
       url: "https://amazon.com",
       image: "https://cdn.example.com/amazon.png",
       wiki_query_title: "Amazon (company)",
+      accepted_card_networks: [],
       published: true,
     });
 

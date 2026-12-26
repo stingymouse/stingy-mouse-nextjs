@@ -9,6 +9,7 @@ import {
   unwrapBackendData,
 } from "@/lib/auth-backend-client";
 import {
+  formatCardNetworkLabel,
   formatProgramBenefitBadge,
   normalizeProgramRecord,
   type ProgramSummary,
@@ -90,6 +91,7 @@ export function EntityProgramsSection({
       <div className="grid gap-3 md:grid-cols-2">
         {programs.map((program) => {
           const benefit = formatProgramBenefitBadge(program);
+          const cardNetworkLabel = formatCardNetworkLabel(program.card_network);
 
           return (
             <div
@@ -110,6 +112,11 @@ export function EntityProgramsSection({
                       className="!m-0"
                     >
                       {program.type.replace("_", " ")}
+                    </Tag>
+                  ) : null}
+                  {cardNetworkLabel ? (
+                    <Tag color="cyan" className="!m-0">
+                      {cardNetworkLabel}
                     </Tag>
                   ) : null}
                   {benefit ? (

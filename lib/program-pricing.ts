@@ -4,12 +4,98 @@ export type ProgramBenefitType =
   | "dollar_off"
   | "info";
 
+export const CARD_NETWORKS = [
+  "visa",
+  "mastercard",
+  "amex",
+  "discover",
+  "store_card",
+  "other",
+] as const;
+
+export type CardNetwork = (typeof CARD_NETWORKS)[number];
+
+export const CARD_NETWORK_LABELS: Readonly<Record<CardNetwork, string>> = {
+  visa: "Visa",
+  mastercard: "Mastercard",
+  amex: "American Express",
+  discover: "Discover",
+  store_card: "Store Card",
+  other: "Other",
+};
+
+const VALID_CARD_NETWORKS = new Set<string>(CARD_NETWORKS);
+
+export function normalizeCardNetwork(raw: unknown): CardNetwork | null {
+  if (typeof raw !== "string") {
+    return null;
+  }
+  const normalized = raw.trim().toLowerCase();
+  return VALID_CARD_NETWORKS.has(normalized)
+    ? (normalized as CardNetwork)
+    : null;
+}
+
+export function normalizeCardNetworks(raw: unknown): CardNetwork[] {
+  if (!Array.isArray(raw)) {
+    return [];
+  }
+  const result: CardNetwork[] = [];
+  const seen = new Set<CardNetwork>();
+  for (const item of raw) {
+    const normalized = normalizeCardNetwork(item);
+    if (normalized && !seen.has(normalized)) {
+      seen.add(normalized);
+      result.push(normalized);
+    }
+  }
+  return result;
+}
+
+export function formatCardNetworkLabel(
+  network: string | null | undefined,
+): string | null {
+  const normalized = normalizeCardNetwork(network);
+  return normalized ? CARD_NETWORK_LABELS[normalized] : null;
+}
+
+export function formatAcceptedCardNetworksLabel(
+  networks: readonly string[] | null | undefined,
+): string | null {
+  const normalized = normalizeCardNetworks(networks);
+  if (normalized.length === 0) {
+    return null;
+  }
+  const labels = normalized.map((code) => CARD_NETWORK_LABELS[code]);
+  return labels.length === 1
+    ? `${labels[0]} only`
+    : `Accepts ${labels.join(", ")}`;
+}
+
+export function isProgramCompatibleWithSite(
+  program: Pick<ProgramSummary, "type" | "card_network">,
+  acceptedCardNetworks?: readonly string[] | null,
+): boolean {
+  if (program.type !== "credit_card") {
+    return true;
+  }
+  const allowed = normalizeCardNetworks(acceptedCardNetworks);
+  if (allowed.length === 0) {
+    return true;
+  }
+  if (!program.card_network) {
+    return true;
+  }
+  return allowed.includes(program.card_network);
+}
+
 export type ProgramSummary = {
   pkey: string;
   entity_id: string;
   entity_type: string;
   name: string;
   type: string;
+  card_network: CardNetwork | null;
   description: string | null;
   benefit_type: ProgramBenefitType;
   benefit_value: number | null;
@@ -93,12 +179,17 @@ export function normalizeProgramRecord(
       ? readOptionalNumber(raw, "benefit_value")
       : null;
 
+  const type = readOptionalString(raw, "type") ?? "other";
+  const cardNetwork =
+    type === "credit_card" ? normalizeCardNetwork(raw.card_network) : null;
+
   return {
     pkey,
     entity_id: readOptionalString(raw, "entity_id") ?? "",
     entity_type: readOptionalString(raw, "entity_type") ?? "",
     name,
-    type: readOptionalString(raw, "type") ?? "other",
+    type,
+    card_network: cardNetwork,
     description: readOptionalString(raw, "description"),
     benefit_type: benefitType,
     benefit_value: benefitValue,
@@ -345,6 +436,7 @@ export function computeProgramAdjustedPricing(params: {
   taxRatePercent?: number | null;
   matchingPrograms: ProgramSummary[];
   joinedProgramIds: ReadonlySet<string>;
+  acceptedCardNetworks?: readonly string[] | null;
 }): ProgramPricingResult {
   const {
     basePrice,
@@ -352,12 +444,16 @@ export function computeProgramAdjustedPricing(params: {
     taxRatePercent = null,
     matchingPrograms,
     joinedProgramIds,
+    acceptedCardNetworks = null,
   } = params;
 
-  const joinedPrograms = matchingPrograms.filter((program) =>
+  const eligiblePrograms = matchingPrograms.filter((program) =>
+    isProgramCompatibleWithSite(program, acceptedCardNetworks),
+  );
+  const joinedPrograms = eligiblePrograms.filter((program) =>
     joinedProgramIds.has(program.pkey),
   );
-  const unjoinedPrograms = matchingPrograms.filter(
+  const unjoinedPrograms = eligiblePrograms.filter(
     (program) => !joinedProgramIds.has(program.pkey),
   );
 
@@ -434,7 +530,7 @@ export function computeProgramAdjustedPricing(params: {
   let bestProgram: ProgramSummary | null = null;
   let bestProgramScenario: ProgramScenarioBreakdown | null = null;
   if (basePrice !== null) {
-    for (const program of matchingPrograms) {
+    for (const program of eligiblePrograms) {
       const candidate = buildScenarioBreakdown({
         programs: [program],
         safePrice,
