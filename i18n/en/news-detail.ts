@@ -172,7 +172,7 @@ export const newsDetailEn = {
     },
   },
   yourPrice: {
-    label: "Price estimate",
+    label: "Est.",
     includesTaxHint: "incl. tax",
     excludesTaxHint: "+ tax",
     hoverHint: "Hover for price breakdown",

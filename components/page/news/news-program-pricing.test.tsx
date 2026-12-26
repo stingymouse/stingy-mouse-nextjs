@@ -387,7 +387,8 @@ describe("News program pricing and tags", () => {
     );
 
     const trigger = screen.getByTestId("your-price-trigger");
-    expect(trigger).toHaveTextContent(/Price estimate/i);
+    expect(trigger).toHaveTextContent(/Est\./i);
+    expect(trigger).toHaveAttribute("aria-label", "Price estimate: $542.88");
     expect(screen.getByTestId("your-price-value")).toHaveTextContent("$542.88");
     expect(trigger).toHaveAttribute("aria-expanded", "false");
 

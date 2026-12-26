@@ -164,7 +164,7 @@ export const newsDetailZhHans = {
     },
   },
   yourPrice: {
-    label: "预估总价",
+    label: "预估",
     includesTaxHint: "含预估税",
     excludesTaxHint: "+ 税",
     hoverHint: "悬停查看详情",

@@ -164,7 +164,7 @@ export const newsDetailZhHant = {
     },
   },
   yourPrice: {
-    label: "預估總價",
+    label: "預估",
     includesTaxHint: "含預估稅",
     excludesTaxHint: "+ 稅",
     hoverHint: "游標移至上方檢視明細",

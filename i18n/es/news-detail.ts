@@ -181,7 +181,7 @@ export const newsDetailEs = {
     },
   },
   yourPrice: {
-    label: "Precio estimado",
+    label: "Est.",
     includesTaxHint: "incl. imp.",
     excludesTaxHint: "+ imp.",
     hoverHint: "Pasa el cursor para ver detalles",

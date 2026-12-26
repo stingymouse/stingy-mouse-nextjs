@@ -615,7 +615,7 @@ export function NewsProgramPriceSummary({
 
   return (
     <div
-      className="mt-2 flex flex-col items-start gap-1 text-xs lg:items-end"
+      className="mt-1 flex flex-col items-start gap-0.5 text-[11px] lg:items-end"
       data-testid="news-program-price-summary"
     >
       <Popover
@@ -646,19 +646,22 @@ export function NewsProgramPriceSummary({
         <button
           type="button"
           aria-expanded={open}
+          aria-label={`${copy.tooltipTitle}: ${formatMoney(yourScenario.totalPrice)}`}
           data-testid="your-price-trigger"
-          className="group inline-flex cursor-pointer items-center gap-1.5 rounded-[var(--sm-radius-pill)] border border-[var(--sm-border-subtle)] bg-[var(--sm-surface-subtle)] px-2.5 py-1 font-sans text-xs font-medium text-[var(--sm-text-secondary)] transition hover:border-[var(--sm-brand-300)] hover:bg-[var(--sm-surface-tint)] hover:text-[var(--sm-link)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sm-brand-500)]"
+          className="group inline-flex cursor-pointer items-center gap-1 border-0 bg-transparent px-0 py-0.5 font-sans text-[11px] font-medium text-[var(--sm-text-muted)] transition hover:text-[var(--sm-link)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sm-brand-500)]"
         >
-          <span>{copy.label}</span>
-          <span
-            data-testid="your-price-value"
-            className="font-semibold tabular-nums text-[var(--sm-text)] group-hover:text-[var(--sm-link)]"
-          >
-            {formatMoney(yourScenario.totalPrice)}
+          <span className="underline decoration-dotted underline-offset-2 group-hover:decoration-solid">
+            {copy.label}{" "}
+            <span
+              data-testid="your-price-value"
+              className="font-semibold tabular-nums text-[var(--sm-text-secondary)] group-hover:text-[var(--sm-link)]"
+            >
+              {formatMoney(yourScenario.totalPrice)}
+            </span>
           </span>
           <InfoCircleOutlined
             aria-hidden="true"
-            className="text-[11px] text-[var(--sm-text-muted)] group-hover:text-[var(--sm-link)]"
+            className="text-[10px] text-[var(--sm-text-muted)] group-hover:text-[var(--sm-link)]"
           />
         </button>
       </Popover>

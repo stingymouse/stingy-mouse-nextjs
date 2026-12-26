@@ -172,7 +172,7 @@ export const newsDetailJa = {
     },
   },
   yourPrice: {
-    label: "推定価格",
+    label: "推定",
     includesTaxHint: "税込推定",
     excludesTaxHint: "+ 税",
     hoverHint: "ホバーして詳細を見る",
