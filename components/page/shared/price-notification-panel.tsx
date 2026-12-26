@@ -87,10 +87,107 @@ const defaultNotificationFormValues: NotificationFormValues = {
   percentValue: null,
   dollarValue: null,
   costValue: null,
-  comparison: "lte",
+  comparison: "lt",
   frequency: "now",
   method: "email",
 };
+
+type ComparisonOption = { value: NotificationComparison; label: string };
+
+function ComparisonOperatorSelect({
+  ariaLabel,
+  disabled,
+  options,
+}: {
+  ariaLabel: string;
+  disabled: boolean;
+  options: ComparisonOption[];
+}) {
+  return (
+    <Form.Item name="comparison" noStyle>
+      <Select
+        aria-label={ariaLabel}
+        disabled={disabled}
+        className="!min-w-[8.75rem]"
+        options={options}
+      />
+    </Form.Item>
+  );
+}
+
+function DiscountCriteriaRow({
+  value,
+  label,
+  valueFieldName,
+  compareFieldName,
+  prefix,
+  suffix,
+  active,
+  notificationEnabled,
+  rowClassName,
+  messages,
+  comparisonOptions,
+}: {
+  value: "percent" | "dollar";
+  label: string;
+  valueFieldName: "percentValue" | "dollarValue";
+  compareFieldName: "comparePercent" | "compareDollar";
+  prefix?: string;
+  suffix?: string;
+  active: boolean;
+  notificationEnabled: boolean;
+  rowClassName: string;
+  messages: PriceNotificationMessages;
+  comparisonOptions: ComparisonOption[];
+}) {
+  const inputDisabled = !notificationEnabled || !active;
+
+  return (
+    <div className={rowClassName}>
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-2">
+        <Radio value={value}>{label}</Radio>
+        {active ? (
+          <ComparisonOperatorSelect
+            ariaLabel={messages.alertWhen}
+            disabled={!notificationEnabled}
+            options={comparisonOptions}
+          />
+        ) : null}
+        {prefix ? (
+          <span className="text-[var(--sm-text-secondary)]">{prefix}</span>
+        ) : null}
+        <Form.Item name={valueFieldName} noStyle>
+          <InputNumber
+            aria-label={label}
+            min={0.01}
+            disabled={inputDisabled}
+            className="!w-[5.25rem]"
+          />
+        </Form.Item>
+        <span className="text-[var(--sm-text-secondary)]">
+          {suffix ? `${suffix} ` : ""}
+          {messages.ofItem}
+        </span>
+        <Form.Item name={compareFieldName} noStyle>
+          <Select
+            aria-label={messages.compareLast}
+            disabled={inputDisabled}
+            className="!w-[6.25rem]"
+            options={[
+              { value: "last", label: messages.compareLast },
+              { value: "lowest", label: messages.compareLowest },
+            ]}
+          />
+        </Form.Item>
+        {messages.priceSuffix ? (
+          <span className="text-[var(--sm-text-secondary)]">
+            {messages.priceSuffix}
+          </span>
+        ) : null}
+      </div>
+    </div>
+  );
+}
 
 function buildNotificationFormValues(
   record: EntityRecord | null,
@@ -323,6 +420,14 @@ export function PriceNotificationPanel({
     return <Skeleton active paragraph={{ rows: 8 }} />;
   }
 
+  const comparisonOptions: ComparisonOption[] = [
+    { value: "lt", label: messages.comparisonLt },
+    { value: "lte", label: messages.comparisonLte },
+    { value: "eq", label: messages.comparisonEq },
+    { value: "gte", label: messages.comparisonGte },
+    { value: "gt", label: messages.comparisonGt },
+  ];
+
   const optionRowClass = (active: boolean) =>
     [
       "block rounded-[var(--sm-radius-md)] border px-3.5 py-3 text-sm text-[var(--sm-text)] transition",
@@ -362,12 +467,10 @@ export function PriceNotificationPanel({
                 disabled={!notificationEnabled}
                 className="w-full"
                 onChange={(event) => {
-                  // Each criteria kind has a sensible default operator: cost
-                  // compares the price (at-or-below is the historic deal
-                  // alert), percent/dollar compare the discount (strictly
-                  // greater is the historic behavior). User-driven changes
-                  // only — loading a record never fires this. antd passes a
-                  // change event; accept a raw value too (test harnesses).
+                  // Each criteria kind picks a natural default operator when
+                  // selected by the user: exact item price defaults to `<`
+                  // (less than), while percent/dollar drops default to `>`
+                  // (greater than). Loading existing records never fires this.
                   const nextType =
                     typeof event === "string"
                       ? event
@@ -386,7 +489,7 @@ export function PriceNotificationPanel({
                     comparison:
                       nextType === "percent" || nextType === "dollar"
                         ? "gt"
-                        : "lte",
+                        : "lt",
                   });
                 }}
               >
@@ -395,80 +498,42 @@ export function PriceNotificationPanel({
                     <Radio value="any">{messages.anyPriceChange}</Radio>
                   </label>
 
-                  <div className={optionRowClass(criteriaType === "percent")}>
-                    <div className="flex flex-wrap items-center gap-x-2 gap-y-2">
-                      <Radio value="percent">{messages.belowPercentLabel}</Radio>
-                      <Form.Item name="percentValue" noStyle>
-                        <InputNumber
-                          aria-label={messages.belowPercentLabel}
-                          min={0.01}
-                          disabled={
-                            !notificationEnabled || criteriaType !== "percent"
-                          }
-                          className="!w-[5.75rem]"
-                        />
-                      </Form.Item>
-                      <span className="text-[var(--sm-text-secondary)]">
-                        % {messages.ofItem}
-                      </span>
-                      <Form.Item name="comparePercent" noStyle>
-                        <Select
-                          aria-label={messages.compareLast}
-                          disabled={
-                            !notificationEnabled || criteriaType !== "percent"
-                          }
-                          className="!w-[6.75rem]"
-                          options={[
-                            { value: "last", label: messages.compareLast },
-                            { value: "lowest", label: messages.compareLowest },
-                          ]}
-                        />
-                      </Form.Item>
-                      <span className="text-[var(--sm-text-secondary)]">
-                        {messages.priceSuffix}
-                      </span>
-                    </div>
-                  </div>
+                  <DiscountCriteriaRow
+                    value="percent"
+                    label={messages.belowPercentLabel}
+                    valueFieldName="percentValue"
+                    compareFieldName="comparePercent"
+                    suffix="%"
+                    active={criteriaType === "percent"}
+                    notificationEnabled={notificationEnabled}
+                    rowClassName={optionRowClass(criteriaType === "percent")}
+                    messages={messages}
+                    comparisonOptions={comparisonOptions}
+                  />
 
-                  <div className={optionRowClass(criteriaType === "dollar")}>
-                    <div className="flex flex-wrap items-center gap-x-2 gap-y-2">
-                      <Radio value="dollar">{messages.belowDollarLabel}</Radio>
-                      <span className="text-[var(--sm-text-secondary)]">$</span>
-                      <Form.Item name="dollarValue" noStyle>
-                        <InputNumber
-                          aria-label={messages.belowDollarLabel}
-                          min={0.01}
-                          disabled={
-                            !notificationEnabled || criteriaType !== "dollar"
-                          }
-                          className="!w-[5.75rem]"
-                        />
-                      </Form.Item>
-                      <span className="text-[var(--sm-text-secondary)]">
-                        {messages.ofItem}
-                      </span>
-                      <Form.Item name="compareDollar" noStyle>
-                        <Select
-                          aria-label={messages.compareLast}
-                          disabled={
-                            !notificationEnabled || criteriaType !== "dollar"
-                          }
-                          className="!w-[6.75rem]"
-                          options={[
-                            { value: "last", label: messages.compareLast },
-                            { value: "lowest", label: messages.compareLowest },
-                          ]}
-                        />
-                      </Form.Item>
-                      <span className="text-[var(--sm-text-secondary)]">
-                        {messages.priceSuffix}
-                      </span>
-                    </div>
-                  </div>
+                  <DiscountCriteriaRow
+                    value="dollar"
+                    label={messages.belowDollarLabel}
+                    valueFieldName="dollarValue"
+                    compareFieldName="compareDollar"
+                    prefix="$"
+                    active={criteriaType === "dollar"}
+                    notificationEnabled={notificationEnabled}
+                    rowClassName={optionRowClass(criteriaType === "dollar")}
+                    messages={messages}
+                    comparisonOptions={comparisonOptions}
+                  />
 
                   <div className={optionRowClass(criteriaType === "cost")}>
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-2">
                       <Radio value="cost">{messages.exactPriceLabel}</Radio>
+                      {criteriaType === "cost" ? (
+                        <ComparisonOperatorSelect
+                          ariaLabel={messages.alertWhen}
+                          disabled={!notificationEnabled}
+                          options={comparisonOptions}
+                        />
+                      ) : null}
                       <span className="text-[var(--sm-text-secondary)]">$</span>
                       <Form.Item name="costValue" noStyle>
                         <InputNumber
@@ -477,7 +542,7 @@ export function PriceNotificationPanel({
                           disabled={
                             !notificationEnabled || criteriaType !== "cost"
                           }
-                          className="!w-[6.75rem]"
+                          className="!w-[6.25rem]"
                         />
                       </Form.Item>
                     </div>
@@ -485,26 +550,6 @@ export function PriceNotificationPanel({
                 </div>
               </Radio.Group>
             </Form.Item>
-
-            {criteriaType !== "any" ? (
-              <div className="mt-2.5 flex flex-wrap items-center gap-2 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] px-3.5 py-3 text-sm text-[var(--sm-text-secondary)]">
-                <span className="font-medium text-[var(--sm-text)]">{messages.alertWhen}</span>
-                <Form.Item name="comparison" noStyle>
-                  <Select
-                    aria-label={messages.alertWhen}
-                    disabled={!notificationEnabled}
-                    className="!min-w-[10.5rem]"
-                    options={[
-                      { value: "lte", label: messages.comparisonLte },
-                      { value: "gte", label: messages.comparisonGte },
-                      { value: "eq", label: messages.comparisonEq },
-                      { value: "lt", label: messages.comparisonLt },
-                      { value: "gt", label: messages.comparisonGt },
-                    ]}
-                  />
-                </Form.Item>
-              </div>
-            ) : null}
           </div>
 
           <div className="grid min-w-0 gap-3.5 @[28rem]:grid-cols-2 @[54rem]:flex-1">

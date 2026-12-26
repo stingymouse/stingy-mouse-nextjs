@@ -670,7 +670,7 @@ describe("PriceNotificationPanel", () => {
       expect(screen.getByTestId("error-costValue")).toHaveTextContent(messages.invalidNumber);
     });
 
-    // Cost valid
+    // Cost valid (user selecting cost defaults comparison to "lt" / less than)
     fireEvent.change(screen.getByTestId("number-costValue"), { target: { value: "199" } });
     fireEvent.click(screen.getByRole("button", { name: messages.save }));
     await waitFor(() => {
@@ -684,7 +684,7 @@ describe("PriceNotificationPanel", () => {
             frequency: "now",
             method: "email",
             value: 199,
-            comparison: "lte",
+            comparison: "lt",
           }),
         }),
       );
@@ -709,10 +709,17 @@ describe("PriceNotificationPanel", () => {
       expect(screen.getByTestId("select-comparison")).toBeInTheDocument();
     });
 
-    // legacy cost rows default to below-or-equal
-    expect(
-      (screen.getByTestId("select-comparison") as HTMLSelectElement).value,
-    ).toBe("lte");
+    const comparisonSelect = screen.getByTestId("select-comparison") as HTMLSelectElement;
+    // Operator options start with less-than ("lt") first
+    expect(Array.from(comparisonSelect.options).map((o) => o.value)).toEqual([
+      "lt",
+      "lte",
+      "eq",
+      "gte",
+      "gt",
+    ]);
+    // legacy cost rows preserve below-or-equal
+    expect(comparisonSelect.value).toBe("lte");
 
     // switching to "any" hides the selector — comparison is meaningless there
     fireEvent.click(screen.getByTestId("radio-type-any"));
