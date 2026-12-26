@@ -4,6 +4,7 @@ import React from "react";
 
 import { ItemDetailPage } from "@/components/page/item/item-detail-page";
 import { useAuth } from "@/components/providers/auth-provider";
+import { useLocaleOrDefault } from "@/components/providers/locale-provider";
 import { fetchBackendWithAuth, unwrapBackendData } from "@/lib/auth-backend-client";
 import {
   EntityExperienceBundle,
@@ -40,6 +41,7 @@ export function ItemDetailRouteClient({
   initialRecommendations,
 }: ItemDetailRouteClientProps) {
   const auth = useAuth();
+  const locale = useLocaleOrDefault();
   const [fetchedEntity, setFetchedEntity] = React.useState<{
     id: string;
     data: EntityRecord | null;
@@ -89,6 +91,7 @@ export function ItemDetailRouteClient({
       currentView={currentView}
       currentNewsPage={currentNewsPage}
       showScrapingTab={Boolean(auth.profile)}
+      locale={locale}
     />
   );
 }

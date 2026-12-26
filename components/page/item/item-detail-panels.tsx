@@ -6,6 +6,9 @@ import { EmptyStateCard } from "@/components/page/shared/empty-state-card";
 import { formatPrice, readNumber } from "@/components/page/shared/entity-detail-format";
 import { EntityImage, EntityImagePlaceholder } from "@/components/page/shared/entity-image";
 import { PaginationBar } from "@/components/page/shared/pagination-bar";
+import { formatMessage } from "@/i18n/format";
+import { getEntityDetailMessages } from "@/i18n/get-entity-detail-messages";
+import type { SupportedLocale } from "@/i18n/locale";
 import {
   EntityRecord,
   ItemNewsListBundle,
@@ -24,12 +27,14 @@ type ItemResourcesPanelProps = {
   latestNewsUpdated: string | null;
   resources: Array<{ title: string; link: string }>;
   ebayCards: EntityRecord[];
+  locale?: SupportedLocale;
 };
 
 type ItemNewsPanelProps = {
   entityId: string;
   newsList: ItemNewsListBundle | null;
   currentNewsPage: number;
+  locale?: SupportedLocale;
 };
 
 function readRecommendationImage(item: EntityRecord) {
@@ -46,7 +51,10 @@ function readRecommendationImage(item: EntityRecord) {
   return resolveEntityImage(item);
 }
 
-function readRecommendationPriceLabel(item: EntityRecord) {
+function readRecommendationPriceLabel(
+  item: EntityRecord,
+  freeShippingLabel: string,
+) {
   const price =
     typeof item.price === "object" &&
     item.price &&
@@ -82,7 +90,7 @@ function readRecommendationPriceLabel(item: EntityRecord) {
   const shippingValue = Number(shippingCost);
   const shippingLabel =
     Number.isFinite(shippingValue) && shippingValue === 0
-      ? "Free Shipping"
+      ? freeShippingLabel
       : shippingCost;
 
   return `${price} + ${shippingLabel}`;
@@ -128,7 +136,10 @@ export function ItemResourcesPanel({
   latestNewsUpdated,
   resources,
   ebayCards,
+  locale = "en",
 }: ItemResourcesPanelProps) {
+  const resourcesCopy = getEntityDetailMessages(locale).itemDetail.resources;
+
   return (
     <div className="space-y-6">
       <div className="grid gap-6 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
@@ -136,13 +147,13 @@ export function ItemResourcesPanel({
           {latestNews && latestNewsId ? (
             <div className="rounded-[var(--sm-radius-lg)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-5">
               <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--sm-link)]">
-                Latest News
+                {resourcesCopy.latestNewsEyebrow}
               </p>
               <Link
                 href={`/news-detail/${encodeURIComponent(latestNewsId)}`}
                 className="mt-2.5 block text-base font-semibold leading-6 text-[var(--sm-text)] transition hover:text-[var(--sm-link)]"
               >
-                {resolveEntityTitle(latestNews, "Latest news")}
+                {resolveEntityTitle(latestNews, resourcesCopy.latestNewsFallback)}
               </Link>
               <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-[var(--sm-text-secondary)]">
                 {latestNewsPrice ? (
@@ -158,7 +169,7 @@ export function ItemResourcesPanel({
               </div>
               <div className="mt-4">
                 <AppButtonLink href={buildItemPath(entityId, "news")} type="primary">
-                  More Related News...
+                  {resourcesCopy.moreRelatedNews}
                 </AppButtonLink>
               </div>
             </div>
@@ -167,7 +178,7 @@ export function ItemResourcesPanel({
           {resources.length > 0 ? (
             <div className="rounded-[var(--sm-radius-lg)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-5">
               <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--sm-link)]">
-                Useful Links
+                {resourcesCopy.usefulLinksEyebrow}
               </p>
               <div className="mt-3 space-y-2.5 text-sm leading-6">
                 {resources.map((resource) => (
@@ -187,14 +198,14 @@ export function ItemResourcesPanel({
 
           {!latestNews && resources.length === 0 ? (
             <EmptyStateCard>
-              No additional resources are attached to this item yet.
+              {resourcesCopy.noResources}
             </EmptyStateCard>
           ) : null}
         </div>
 
         <div className="rounded-[var(--sm-radius-lg)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-5">
           <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--sm-link)]">
-            Real-time eBay Listing
+            {resourcesCopy.ebayListingEyebrow}
           </p>
           {ebayCards.length > 0 ? (
             <div className="mt-4 grid grid-cols-2 gap-3.5 xl:grid-cols-3">
@@ -203,9 +214,17 @@ export function ItemResourcesPanel({
                 const titleText =
                   typeof item.title === "string"
                     ? item.title
-                    : resolveEntityTitle(item, `Listing ${index + 1}`);
+                    : resolveEntityTitle(
+                        item,
+                        formatMessage(resourcesCopy.listingFallback, {
+                          index: index + 1,
+                        }),
+                      );
                 const href = toSafeHttpUrl(item.itemWebUrl);
-                const priceLabel = readRecommendationPriceLabel(item);
+                const priceLabel = readRecommendationPriceLabel(
+                  item,
+                  resourcesCopy.freeShipping,
+                );
                 const cardBody = (
                   <>
                     <div className="relative aspect-square overflow-hidden border-b border-[var(--sm-border-subtle)] bg-[var(--sm-surface-subtle)]">
@@ -258,7 +277,7 @@ export function ItemResourcesPanel({
           ) : (
             <div className="mt-4">
               <EmptyStateCard>
-                Similar listings are not available right now.
+                {resourcesCopy.noSimilarListings}
               </EmptyStateCard>
             </div>
           )}
@@ -272,14 +291,18 @@ export function ItemNewsPanel({
   entityId,
   newsList,
   currentNewsPage,
+  locale = "en",
 }: ItemNewsPanelProps) {
+  const entityCopy = getEntityDetailMessages(locale);
+  const newsCopy = entityCopy.itemDetail.news;
+  const tableCopy = entityCopy.newsTable;
   const items = newsList?.items ?? [];
   const sort = newsList?.sort ?? "created_at";
   const includeCrawled = newsList?.includeCrawled ?? false;
   const totalCount = newsList?.totalCount ?? null;
   const sortOptions = [
-    { label: "Newest First", value: "created_at" },
-    { label: "Most Viewed", value: "popular" },
+    { label: newsCopy.newestFirst, value: "created_at" },
+    { label: newsCopy.mostViewed, value: "popular" },
   ].map((option) => ({
     label: option.label,
     href: buildItemPath(entityId, "news", 1, option.value, includeCrawled),
@@ -288,40 +311,46 @@ export function ItemNewsPanel({
   const pageSize = 10;
   const totalPages = totalCount === null ? null : Math.ceil(totalCount / pageSize);
   const availablePages = totalPages ?? currentNewsPage + Number(items.length === pageSize);
-  const pageLabel = totalPages === 0
-    ? "0 pages"
-    : `Page ${currentNewsPage}${totalPages === null ? "" : ` of ${totalPages}`}`;
+  const pageLabel =
+    totalPages === 0
+      ? newsCopy.zeroPages
+      : totalPages === null
+        ? formatMessage(newsCopy.pageLabel, { page: currentNewsPage })
+        : formatMessage(newsCopy.pageOfLabel, {
+            page: currentNewsPage,
+            total: totalPages,
+          });
 
   return (
     <div className="space-y-5">
       <NewsListControls
         sortOptions={sortOptions}
-        groupLabel="Sort"
-        updatesLabel="Auto posted"
-        onLabel="Shown"
-        offLabel="Hidden"
+        groupLabel={newsCopy.sortLabel}
+        updatesLabel={newsCopy.autoPosted}
+        onLabel={newsCopy.shown}
+        offLabel={newsCopy.hidden}
         toggleHref={buildItemPath(entityId, "news", 1, sort, !includeCrawled)}
         includeCrawled={includeCrawled}
       />
 
       {items.length === 0 ? (
         <EmptyStateCard>
-          No related news is available for this item right now.
+          {newsCopy.empty}
         </EmptyStateCard>
       ) : (
         <div className="overflow-x-auto rounded-[var(--sm-radius-lg)] border border-[var(--sm-border)] bg-[var(--sm-surface)]">
-          <table aria-label="Related News" className="w-full border-collapse text-left text-sm">
+          <table aria-label={tableCopy.tableAria} className="w-full border-collapse text-left text-sm">
             <thead className="border-b border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] text-xs text-[var(--sm-text-secondary)]">
               <tr>
-                <th scope="col" className="px-2.5 py-2.5 font-semibold sm:px-4">Title</th>
-                <th scope="col" className="w-[28%] px-2 py-2.5 font-semibold sm:px-4">Site</th>
-                <th scope="col" className="w-px px-2.5 py-2.5 text-right font-semibold sm:px-4">Price</th>
+                <th scope="col" className="px-2.5 py-2.5 font-semibold sm:px-4">{tableCopy.titleCol}</th>
+                <th scope="col" className="w-[28%] px-2 py-2.5 font-semibold sm:px-4">{tableCopy.siteCol}</th>
+                <th scope="col" className="w-px px-2.5 py-2.5 text-right font-semibold sm:px-4">{tableCopy.priceCol}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--sm-border-subtle)]">
               {items.map((item, index) => {
                 const newsId = resolveEntityId(item, "");
-                const title = resolveEntityTitle(item, "News");
+                const title = resolveEntityTitle(item, tableCopy.newsFallback);
                 const site = resolveNestedEntity(item, "Site");
                 const siteName = site ? resolveEntityTitle(site, "") : "";
                 const siteId = site ? resolveEntityId(site, "") : "";
@@ -361,7 +390,7 @@ export function ItemNewsPanel({
         currentPage={currentNewsPage}
         totalPages={availablePages}
         totalCount={totalCount}
-        totalCountLabel={totalCount === 1 ? "deal" : "deals"}
+        totalCountLabel={totalCount === 1 ? newsCopy.dealSingular : newsCopy.dealPlural}
         buildPageHref={(page) => buildItemPath(entityId, "news", page, sort, includeCrawled)}
       />
     </div>

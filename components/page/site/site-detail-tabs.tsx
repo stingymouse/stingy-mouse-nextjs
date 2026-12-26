@@ -7,14 +7,10 @@ import {
   CompactTabLabel,
   EntityDetailSlideTabs,
 } from "@/components/page/shared/entity-detail-slide-tabs";
+import { useLocaleOrDefault } from "@/components/providers/locale-provider";
+import { getEntityDetailMessages } from "@/i18n/get-entity-detail-messages";
 
 import type { SitePrimaryTab } from "./site-detail-page.helpers";
-
-const siteSections: Array<{ view: SitePrimaryTab; label: string }> = [
-  { view: "categories", label: "General" },
-  { view: "analytics", label: "Analytics" },
-  { view: "news", label: "Related News" },
-];
 
 type SiteDetailTabsProps = {
   entityId: string;
@@ -33,6 +29,13 @@ export function SiteDetailTabs({
   newsPanel,
   children,
 }: SiteDetailTabsProps) {
+  const locale = useLocaleOrDefault();
+  const tabCopy = getEntityDetailMessages(locale).siteDetail.tabs;
+  const siteSections: Array<{ view: SitePrimaryTab; label: string }> = [
+    { view: "categories", label: tabCopy.general },
+    { view: "analytics", label: tabCopy.analytics },
+    { view: "news", label: tabCopy.news },
+  ];
   const pathname = usePathname()?.replace(/\/$/, "");
   const basePath = `/site-detail/${encodeURIComponent(entityId)}`;
   const subpage = pathname?.startsWith(`${basePath}/`)

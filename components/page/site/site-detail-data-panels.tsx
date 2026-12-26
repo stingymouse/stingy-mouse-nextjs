@@ -7,6 +7,8 @@ import {
   usePanelData,
 } from "@/components/page/shared/detail-panel-primitives";
 import { EmptyStateCard } from "@/components/page/shared/empty-state-card";
+import { useLocaleOrDefault } from "@/components/providers/locale-provider";
+import { getEntityDetailMessages } from "@/i18n/get-entity-detail-messages";
 import type { EntityRecord, SiteNewsListBundle } from "@/lib/stingy-mouse-api";
 
 import { SiteAnalyticsSection } from "./site-analytics-section";
@@ -68,11 +70,13 @@ export function SiteDetailAnalyticsPanel({
   title,
   initialAnalytics,
 }: SiteDetailAnalyticsPanelProps) {
+  const locale = useLocaleOrDefault();
+  const siteCopy = getEntityDetailMessages(locale).siteDetail;
   const load = useCallback(() => getSiteAnalyticsData(entityId), [entityId]);
   const analytics = usePanelData(initialAnalytics, load);
 
   if (analytics.status === "error") {
-    return <EmptyStateCard>Store analytics could not be loaded.</EmptyStateCard>;
+    return <EmptyStateCard>{siteCopy.analyticsError}</EmptyStateCard>;
   }
   if (analytics.status === "loading") {
     return <AnalyticsPanelSkeleton />;
@@ -101,6 +105,8 @@ export function SiteRelatedNewsPanel({
   currentNewsPage,
   initialNewsList,
 }: SiteRelatedNewsPanelProps) {
+  const locale = useLocaleOrDefault();
+  const siteCopy = getEntityDetailMessages(locale).siteDetail;
   const load = useCallback(
     () => getSiteDealsData(entityId, currentNewsPage),
     [entityId, currentNewsPage],
@@ -108,12 +114,12 @@ export function SiteRelatedNewsPanel({
   const news = usePanelData(initialNewsList, load);
 
   if (news.status === "error") {
-    return <EmptyStateCard>Related store deals could not be loaded.</EmptyStateCard>;
+    return <EmptyStateCard>{siteCopy.newsError}</EmptyStateCard>;
   }
   if (news.status === "loading") {
     return (
       <p role="status" className="text-sm text-[var(--sm-text-muted)]">
-        Loading store deals…
+        {siteCopy.loadingNews}
       </p>
     );
   }

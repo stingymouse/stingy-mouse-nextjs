@@ -17,6 +17,8 @@ import {
   AnalyticsKpiCard,
 } from "@/components/page/shared/analytics-primitives";
 import { AppButtonLink } from "@/components/page/shared/app-button-link";
+import { formatMessage } from "@/i18n/format";
+import { getAppMessages } from "@/i18n/get-app-messages";
 import type { SupportedLocale } from "@/i18n/locale";
 import {
   resolveEntityDescription,
@@ -58,6 +60,7 @@ export function EventInsightsPanel({
   onSelectType,
   onInspectEvent,
 }: EventInsightsPanelProps) {
+  const insightsCopy = getAppMessages(locale).eventsPage.insights;
   const year = monthDate.getFullYear();
   const activeMonthIndex = monthDate.getMonth();
 
@@ -110,44 +113,57 @@ export function EventInsightsPanel({
     <div className="space-y-5">
       <div className="grid gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
         <AnalyticsKpiCard
-          label="Events This Month"
+          label={insightsCopy.eventsThisMonth}
           value={monthEvents.length.toLocaleString()}
           detail={
             yearEvents.length > 0
-              ? `${yearEvents.length.toLocaleString()} scheduled in ${year}`
-              : `In ${monthDate.toLocaleString("en-US", { month: "long", year: "numeric" })}`
+              ? formatMessage(insightsCopy.scheduledInYear, {
+                  count: yearEvents.length.toLocaleString(),
+                  year,
+                })
+              : formatMessage(insightsCopy.inMonth, {
+                  month: monthDate.toLocaleString(locale, {
+                    month: "long",
+                    year: "numeric",
+                  }),
+                })
           }
           accent="brand"
         />
         <AnalyticsKpiCard
-          label="Happening Now"
+          label={insightsCopy.happeningNow}
           value={metrics.liveCount.toLocaleString()}
           detail={
             metrics.liveCount > 0
-              ? "Active shopping windows"
-              : "No live events right now"
+              ? insightsCopy.activeShoppingWindows
+              : insightsCopy.noLiveEvents
           }
           accent="emerald"
         />
         <AnalyticsKpiCard
-          label="Upcoming"
+          label={insightsCopy.upcoming}
           value={metrics.upcomingCount.toLocaleString()}
           detail={
             spotlight && spotlight.status === "upcoming"
               ? formatEventCountdown(spotlight.event, referenceTime, locale)
               : metrics.upcomingCount > 0
-                ? "Scheduled later this month"
-                : "No upcoming events queued"
+                ? insightsCopy.scheduledLaterThisMonth
+                : insightsCopy.noUpcomingEvents
           }
           accent="ocean"
         />
         <AnalyticsKpiCard
-          label="Linked Deals"
+          label={insightsCopy.linkedDeals}
           value={metrics.totalDeals.toLocaleString()}
           detail={
             metrics.dealEventsCount > 0
-              ? `Across ${metrics.dealEventsCount} ${metrics.dealEventsCount === 1 ? "event" : "events"}`
-              : "No deals linked this month"
+              ? formatMessage(
+                  metrics.dealEventsCount === 1
+                    ? insightsCopy.acrossOneEvent
+                    : insightsCopy.acrossManyEvents,
+                  { count: metrics.dealEventsCount },
+                )
+              : insightsCopy.noDealsLinkedThisMonth
           }
           accent="amber"
         />
@@ -155,7 +171,7 @@ export function EventInsightsPanel({
 
       {spotlight && spotlightMeta && spotlightTypeMeta ? (
         <article
-          aria-label="Featured event spotlight"
+          aria-label={insightsCopy.spotlightAria}
           className="sm-card relative overflow-hidden border-[var(--sm-border-strong)] p-4 sm:p-5"
         >
           <div
@@ -177,7 +193,9 @@ export function EventInsightsPanel({
                     aria-hidden="true"
                     className={`h-1.5 w-1.5 rounded-full ${spotlight.status === "live" ? "bg-[var(--sm-accent-emerald)]" : "bg-sky-500"}`}
                   />
-                  {spotlight.status === "live" ? "Live Spotlight" : "Up Next"}
+                  {spotlight.status === "live"
+                    ? insightsCopy.liveSpotlight
+                    : insightsCopy.upNext}
                 </span>
                 <span
                   className={`inline-flex items-center rounded-[var(--sm-radius-pill)] border px-2.5 py-0.5 text-xs font-semibold ${spotlightTypeMeta.badgeClass}`}
@@ -190,7 +208,10 @@ export function EventInsightsPanel({
               </div>
 
               <h2 className="text-lg font-bold tracking-tight wrap-anywhere text-[var(--sm-text)] sm:text-xl">
-                {resolveEntityTitle(spotlight.event, "Featured Event")}
+                {resolveEntityTitle(
+                  spotlight.event,
+                  insightsCopy.featuredEventFallback,
+                )}
               </h2>
 
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[var(--sm-text-secondary)]">
@@ -214,7 +235,12 @@ export function EventInsightsPanel({
                 {spotlightDeals.length > 0 ? (
                   <span className="sm-numeral inline-flex items-center gap-1 font-semibold text-[var(--sm-link)]">
                     <TagOutlined aria-hidden="true" />
-                    {spotlightDeals.length} linked {spotlightDeals.length === 1 ? "deal" : "deals"}
+                    {formatMessage(
+                      spotlightDeals.length === 1
+                        ? insightsCopy.linkedDealSingular
+                        : insightsCopy.linkedDealPlural,
+                      { count: spotlightDeals.length },
+                    )}
                   </span>
                 ) : null}
               </div>
@@ -233,7 +259,7 @@ export function EventInsightsPanel({
                 iconPlacement="end"
                 onClick={() => onInspectEvent(spotlight.event)}
               >
-                Inspect event
+                {insightsCopy.inspectEvent}
               </Button>
               {spotlightMeta.website ? (
                 <AppButtonLink
@@ -241,7 +267,7 @@ export function EventInsightsPanel({
                   target="_blank"
                   icon={<ExportOutlined aria-hidden="true" />}
                 >
-                  Website
+                  {insightsCopy.website}
                 </AppButtonLink>
               ) : null}
             </div>
@@ -251,9 +277,9 @@ export function EventInsightsPanel({
 
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]">
         <AnalyticsChartCard
-          eyebrow={`${year} Event Cadence`}
-          title="Monthly Event Activity"
-          description="Jump directly to any month to plan around major sales, product launches, and holidays."
+          eyebrow={formatMessage(insightsCopy.eventCadenceEyebrow, { year })}
+          title={insightsCopy.monthlyActivityTitle}
+          description={insightsCopy.monthlyActivityDescription}
           className="h-full"
         >
           <div className="space-y-4">
@@ -261,12 +287,16 @@ export function EventInsightsPanel({
               <ModernChartSurface
                 option={annualActivity.chartOption}
                 height={240}
-                emptyMessage={`No events have been scheduled for ${year} yet.`}
+                emptyMessage={formatMessage(insightsCopy.emptyYearEvents, {
+                  year,
+                })}
               />
             </div>
 
             <nav
-              aria-label={`${year} month quick navigation`}
+              aria-label={formatMessage(insightsCopy.monthQuickNavAria, {
+                year,
+              })}
               className="grid grid-cols-4 gap-1.5 sm:grid-cols-6"
             >
               {annualActivity.months.map((entry) => {
@@ -294,9 +324,9 @@ export function EventInsightsPanel({
         </AnalyticsChartCard>
 
         <AnalyticsChartCard
-          eyebrow={`${year} Category Mix`}
-          title="Event Types"
-          description="Click a category to filter events in this month."
+          eyebrow={formatMessage(insightsCopy.categoryMixEyebrow, { year })}
+          title={insightsCopy.eventTypesTitle}
+          description={insightsCopy.eventTypesDescription}
           className="h-full"
         >
           <div className="flex flex-1 flex-col justify-between gap-4">
@@ -304,14 +334,14 @@ export function EventInsightsPanel({
               <ModernChartSurface
                 option={typeBreakdown.chartOption}
                 height={240}
-                emptyMessage="Event type distribution will appear once events are scheduled."
+                emptyMessage={insightsCopy.emptyEventTypes}
               />
             </div>
 
             {typeBreakdown.counts.length > 0 ? (
               <div
                 role="group"
-                aria-label="Filter by event category"
+                aria-label={insightsCopy.filterCategoryAria}
                 className="flex flex-wrap gap-1.5"
               >
                 <button
@@ -325,7 +355,7 @@ export function EventInsightsPanel({
                       : "border-[var(--sm-border)] bg-[var(--sm-surface)] text-[var(--sm-text-secondary)] hover:text-[var(--sm-text)]",
                   ].join(" ")}
                 >
-                  All types
+                  {insightsCopy.allTypes}
                 </button>
                 {typeBreakdown.counts.map((entry) => {
                   const active = selectedType === entry.type;

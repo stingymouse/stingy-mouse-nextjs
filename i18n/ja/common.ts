@@ -78,6 +78,7 @@ export const commonJa = {
   },
   footer: {
     copyright: "Copyright © 2026 StingyMouse. All rights reserved.",
+    backendVersion: "バックエンド v{version}",
     sections: [
       {
         title: "活用シーン",

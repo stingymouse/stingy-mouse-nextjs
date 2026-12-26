@@ -4,12 +4,18 @@ import { useEffect, useRef, useState } from "react";
 import { CheckOutlined, ShareAltOutlined } from "@ant-design/icons";
 import { Button } from "antd";
 
+import { useLocaleOrDefault } from "@/components/providers/locale-provider";
+import { formatMessage } from "@/i18n/format";
+import { getEntityDetailMessages } from "@/i18n/get-entity-detail-messages";
+
 type EntityShareButtonProps = {
   title: string;
   path?: string;
 };
 
 export function EntityShareButton({ title, path }: EntityShareButtonProps) {
+  const locale = useLocaleOrDefault();
+  const shareCopy = getEntityDetailMessages(locale).share;
   const [copied, setCopied] = useState(false);
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -51,9 +57,12 @@ export function EntityShareButton({ title, path }: EntityShareButtonProps) {
         void handleShare();
       }}
       icon={copied ? <CheckOutlined aria-hidden="true" /> : <ShareAltOutlined aria-hidden="true" />}
-      aria-label={copied ? `Copied link for ${title}` : `Copy link for ${title}`}
+      aria-label={formatMessage(
+        copied ? shareCopy.copiedLinkAria : shareCopy.copyLinkAria,
+        { title },
+      )}
     >
-      {copied ? "Copied" : "Share"}
+      {copied ? shareCopy.copied : shareCopy.share}
     </Button>
   );
 }

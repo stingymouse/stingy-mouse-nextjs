@@ -54,22 +54,32 @@ export function normalizeCardNetworks(raw: unknown): CardNetwork[] {
 
 export function formatCardNetworkLabel(
   network: string | null | undefined,
+  labels: Readonly<Record<CardNetwork, string>> = CARD_NETWORK_LABELS,
 ): string | null {
   const normalized = normalizeCardNetwork(network);
-  return normalized ? CARD_NETWORK_LABELS[normalized] : null;
+  return normalized ? labels[normalized] : null;
 }
 
 export function formatAcceptedCardNetworksLabel(
   networks: readonly string[] | null | undefined,
+  options?: {
+    networkLabels?: Readonly<Record<CardNetwork, string>>;
+    onlySingleTemplate?: string;
+    acceptsMultipleTemplate?: string;
+  },
 ): string | null {
   const normalized = normalizeCardNetworks(networks);
   if (normalized.length === 0) {
     return null;
   }
-  const labels = normalized.map((code) => CARD_NETWORK_LABELS[code]);
-  return labels.length === 1
-    ? `${labels[0]} only`
-    : `Accepts ${labels.join(", ")}`;
+  const networkLabels = options?.networkLabels ?? CARD_NETWORK_LABELS;
+  const labels = normalized.map((code) => networkLabels[code]);
+  if (labels.length === 1) {
+    const template = options?.onlySingleTemplate ?? "{network} only";
+    return template.replace("{network}", labels[0]);
+  }
+  const template = options?.acceptsMultipleTemplate ?? "Accepts {networks}";
+  return template.replace("{networks}", labels.join(", "));
 }
 
 export function isProgramCompatibleWithSite(
@@ -202,9 +212,14 @@ export function normalizeProgramRecord(
 
 export function formatProgramBenefitBadge(
   program: Pick<ProgramSummary, "benefit_type" | "benefit_value">,
+  labels?: {
+    savesSalesTax: string;
+    percentOff: string;
+    dollarOff: string;
+  },
 ): string | null {
   if (program.benefit_type === "tax_exempt") {
-    return "Saves sales tax";
+    return labels?.savesSalesTax ?? "Saves sales tax";
   }
   if (
     program.benefit_type === "percent_off" &&
@@ -214,7 +229,7 @@ export function formatProgramBenefitBadge(
     const formatted = Number.isInteger(program.benefit_value)
       ? String(program.benefit_value)
       : program.benefit_value.toFixed(1).replace(/\.0$/, "");
-    return `${formatted}% off`;
+    return (labels?.percentOff ?? "{value}% off").replace("{value}", formatted);
   }
   if (
     program.benefit_type === "dollar_off" &&
@@ -224,19 +239,26 @@ export function formatProgramBenefitBadge(
     const formatted = Number.isInteger(program.benefit_value)
       ? String(program.benefit_value)
       : program.benefit_value.toFixed(2);
-    return `$${formatted} off`;
+    return (labels?.dollarOff ?? "${value} off").replace("{value}", formatted);
   }
   return null;
 }
 
-export function formatProgramTypeLabel(type: string): string {
+export function formatProgramTypeLabel(
+  type: string,
+  labels?: {
+    creditCardTitle: string;
+    membershipTitle: string;
+    defaultTitle: string;
+  },
+): string {
   switch (type) {
     case "credit_card":
-      return "Credit Card";
+      return labels?.creditCardTitle ?? "Credit Card";
     case "membership":
-      return "Membership";
+      return labels?.membershipTitle ?? "Membership";
     default:
-      return "Program";
+      return labels?.defaultTitle ?? "Program";
   }
 }
 

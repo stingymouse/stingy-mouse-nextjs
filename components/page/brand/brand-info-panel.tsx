@@ -7,6 +7,8 @@ import {
   buildBrandFamilyTree,
   buildBrandPath,
 } from "@/components/page/brand/brand-detail-helpers";
+import { getEntityDetailMessages } from "@/i18n/get-entity-detail-messages";
+import type { SupportedLocale } from "@/i18n/locale";
 import { resolveEntityId, resolveEntityTitle, type EntityRecord } from "@/lib/stingy-mouse-api";
 
 type BrandInfoPanelProps = {
@@ -18,6 +20,7 @@ type BrandInfoPanelProps = {
   selectedYear?: string | null;
   familyItems?: EntityRecord[];
   overviewStatus?: "loading" | "error";
+  locale?: SupportedLocale;
 };
 
 export function BrandInfoPanel({
@@ -29,7 +32,9 @@ export function BrandInfoPanel({
   selectedYear = null,
   familyItems = [],
   overviewStatus,
+  locale = "en",
 }: BrandInfoPanelProps) {
+  const brandCopy = getEntityDetailMessages(locale).brandDetail;
   const familyTree = buildBrandFamilyTree(families);
   const selectedFamily = selectedFamilyId
     ? families.find((family) => resolveEntityId(family, "") === selectedFamilyId)
@@ -42,13 +47,15 @@ export function BrandInfoPanel({
   return (
     <div
       role="region"
-      aria-label="Brand overview"
+      aria-label={brandCopy.overviewAria}
       className="grid gap-6 md:grid-cols-[16rem_minmax(0,1fr)]"
     >
-      <section aria-label="Product families" className="min-w-0 space-y-3">
+      <section aria-label={brandCopy.productFamilies} className="min-w-0 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <h2 className="text-lg font-semibold text-[var(--sm-text)]">Product families</h2>
+            <h2 className="text-lg font-semibold text-[var(--sm-text)]">
+              {brandCopy.productFamilies}
+            </h2>
             {families.length > 0 ? (
               <span className="sm-numeral inline-flex min-w-6 justify-center rounded-[var(--sm-radius-pill)] bg-[var(--sm-surface-tint)] px-2 py-0.5 text-xs font-bold text-[var(--sm-link)]">
                 {families.length}
@@ -63,7 +70,7 @@ export function BrandInfoPanel({
             prefetch={false}
             className="inline-flex items-center text-xs font-semibold text-[var(--sm-link)] hover:underline"
           >
-            ← All popular &amp; latest items
+            {brandCopy.allPopularAndLatest}
           </Link>
         ) : null}
 
@@ -75,7 +82,7 @@ export function BrandInfoPanel({
           />
         ) : (
           <p className="text-sm text-[var(--sm-text-muted)]">
-            No product families are available for this brand yet.
+            {brandCopy.noFamilies}
           </p>
         )}
       </section>
@@ -84,7 +91,11 @@ export function BrandInfoPanel({
         {selectedFamilyId ? (
           <BrandFamilyPanel
             key={selectedFamilyId}
-            familyName={selectedFamily ? resolveEntityTitle(selectedFamily, "Family") : null}
+            familyName={
+              selectedFamily
+                ? resolveEntityTitle(selectedFamily, brandCopy.catalog.familyCol)
+                : null
+            }
             familyDescription={selectedFamilyDescription}
             selectedYear={selectedYear}
             familyItems={familyItems}
@@ -92,7 +103,7 @@ export function BrandInfoPanel({
         ) : overviewStatus === "loading" ? (
           <div
             aria-busy="true"
-            aria-label="Popular and latest items"
+            aria-label={brandCopy.popularAndLatestAria}
             role="status"
             className="space-y-4 motion-safe:animate-pulse"
           >
@@ -107,37 +118,37 @@ export function BrandInfoPanel({
           </div>
         ) : overviewStatus === "error" ? (
           <p className="text-sm text-[var(--sm-text-muted)]">
-            Popular and latest items could not be loaded.
+            {brandCopy.overviewError}
           </p>
         ) : (
           <>
             <section className="space-y-3">
               <div>
                 <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--sm-link)]">
-                  Community Favorites
+                  {brandCopy.communityFavorites}
                 </p>
                 <h2 className="mt-0.5 text-lg font-semibold text-[var(--sm-text)]">
-                  Popular items
+                  {brandCopy.popularItems}
                 </h2>
               </div>
               <BrandItemCardGrid
                 items={popularItems}
-                emptyMessage="No popular brand items are available yet."
+                emptyMessage={brandCopy.noPopularItems}
                 compact
               />
             </section>
             <section className="space-y-3 border-t border-[var(--sm-border-subtle)] pt-5">
               <div>
                 <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--sm-link)]">
-                  Recent Releases
+                  {brandCopy.recentReleases}
                 </p>
                 <h2 className="mt-0.5 text-lg font-semibold text-[var(--sm-text)]">
-                  Latest items
+                  {brandCopy.latestItems}
                 </h2>
               </div>
               <BrandItemCardGrid
                 items={latestItems}
-                emptyMessage="No latest brand items are available yet."
+                emptyMessage={brandCopy.noLatestItems}
                 compact
               />
             </section>

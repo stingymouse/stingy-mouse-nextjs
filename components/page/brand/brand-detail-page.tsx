@@ -17,6 +17,9 @@ import {
   readPublishedState,
 } from "@/components/page/shared/entity-detail-format";
 import { ItemFamilyManagementPanel } from "@/components/page/shared/item-family-management-panel";
+import { formatMessage } from "@/i18n/format";
+import { getEntityDetailMessages } from "@/i18n/get-entity-detail-messages";
+import type { SupportedLocale } from "@/i18n/locale";
 import {
   resolveEntityImages,
   resolveEntityTitle,
@@ -46,6 +49,7 @@ type BrandDetailPageProps = {
   recentNews?: EntityRecord[];
   currentView: BrandDetailView;
   isPreview?: boolean;
+  locale?: SupportedLocale;
 };
 
 export function BrandDetailPage({
@@ -68,8 +72,12 @@ export function BrandDetailPage({
   recentNews = [],
   currentView,
   isPreview = false,
+  locale = "en",
 }: BrandDetailPageProps) {
-  const title = entity ? resolveEntityTitle(entity, "Brand detail") : "Brand detail";
+  const brandCopy = getEntityDetailMessages(locale).brandDetail;
+  const title = entity
+    ? resolveEntityTitle(entity, brandCopy.titleFallback)
+    : brandCopy.titleFallback;
   const images = resolveEntityImages(entity);
   const {
     href,
@@ -103,6 +111,7 @@ export function BrandDetailPage({
         selectedYear={selectedYear}
         familyItems={familyItems}
         initialOverview={hasInitialOverview ? { popularItems, latestItems } : null}
+        locale={locale}
       />
     ),
     catalog: (
@@ -132,7 +141,12 @@ export function BrandDetailPage({
 
   const countPill =
     families.length > 0
-      ? `${families.length} ${families.length === 1 ? "product family" : "product families"}`
+      ? formatMessage(
+          families.length === 1
+            ? brandCopy.familySingular
+            : brandCopy.familyPlural,
+          { count: families.length },
+        )
       : null;
 
   return (
@@ -142,10 +156,10 @@ export function BrandDetailPage({
       entity={entity}
       title={title}
       images={images}
-      badgeLabel="Brand"
+      badgeLabel={brandCopy.badge}
       countPill={countPill}
       isPublished={readPublishedState(entity)}
-      unpublishedMessage="This brand is unpublished"
+      unpublishedMessage={brandCopy.unpublished}
       href={entity ? href : null}
       wikiHref={entity ? wikiHref : null}
       crunchbaseHref={entity ? crunchbaseHref : null}
@@ -161,10 +175,11 @@ export function BrandDetailPage({
       trendOption={trendOption}
       trendData={trendData}
       recentArticles={recentArticles}
-      marketPulseLabel="Brand market pulse"
-      emptyTrendMessage="Trend data is not available yet for this brand."
-      emptyArticlesMessage="No recent articles are available for this brand yet."
+      marketPulseLabel={brandCopy.marketPulse}
+      emptyTrendMessage={brandCopy.emptyTrend}
+      emptyArticlesMessage={brandCopy.emptyArticles}
       showInteractivePanels={showInteractivePanels}
+      locale={locale}
       tabsContent={
         showInteractivePanels ? (
           <BrandDetailTabs

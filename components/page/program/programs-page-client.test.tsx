@@ -125,8 +125,8 @@ describe("ProgramsPageClient", () => {
       expect(screen.getByText("Tax Pay Card")).toBeInTheDocument();
       expect(screen.getByText("Warehouse Club")).toBeInTheDocument();
     });
-    expect(screen.getByText("credit card")).toBeInTheDocument();
-    expect(screen.getByText("membership")).toBeInTheDocument();
+    expect(screen.getAllByText("Credit card").length).toBeGreaterThanOrEqual(2);
+    expect(screen.getAllByText("Membership").length).toBeGreaterThanOrEqual(2);
     expect(screen.getByRole("link", { name: "BHPhoto" })).toHaveAttribute(
       "href",
       "/site-detail/site-1",

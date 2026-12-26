@@ -4,6 +4,7 @@ import React from "react";
 
 import { SiteDetailPage } from "@/components/page/site/site-detail-page";
 import { useAuth } from "@/components/providers/auth-provider";
+import { useLocaleOrDefault } from "@/components/providers/locale-provider";
 import { fetchBackendWithAuth, unwrapBackendData } from "@/lib/auth-backend-client";
 import {
   EntityExperienceBundle,
@@ -54,6 +55,7 @@ export function SiteDetailRouteClient({
   initialTrendData,
 }: SiteDetailRouteClientProps) {
   const auth = useAuth();
+  const locale = useLocaleOrDefault();
   const [fetchedEntity, setFetchedEntity] = React.useState<{
     id: string;
     data: EntityRecord | null;
@@ -112,6 +114,7 @@ export function SiteDetailRouteClient({
       categories={initialCategories}
       selectedCategory={initialSelectedCategory}
       selectedCategoryItems={initialSelectedCategoryItems}
+      locale={locale}
     />
   );
 }

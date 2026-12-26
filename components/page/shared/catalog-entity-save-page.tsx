@@ -27,6 +27,8 @@ import {
   SaveEditorTitleWithType,
 } from "@/components/page/shared/save-editor-chrome";
 import { useAuth } from "@/components/providers/auth-provider";
+import { useLocaleOrDefault } from "@/components/providers/locale-provider";
+import { getProgramMessages } from "@/i18n/get-program-messages";
 import {
   fetchBackendWithAuth,
   unwrapBackendData,
@@ -192,6 +194,8 @@ export function CatalogEntitySavePage({
 }: CatalogEntitySavePageProps) {
   const { kind, label, labelCapitalized } = config;
   const auth = useAuth();
+  const locale = useLocaleOrDefault();
+  const programCopy = getProgramMessages(locale);
   const { message } = AntdApp.useApp();
   const [form] = Form.useForm<CatalogSaveFormValues>();
   const [loading, setLoading] = React.useState(Boolean(initialId));
@@ -601,18 +605,20 @@ export function CatalogEntitySavePage({
                 {config.includeAcceptedCardNetworks ? (
                   <Form.Item
                     name="accepted_card_networks"
-                    label="Accepted credit card networks"
-                    extra="Leave empty if this site accepts all standard credit cards. Choose specific networks (e.g. Visa for Costco) to restrict credit card program matching."
+                    label={programCopy.acceptedCards.fieldLabel}
+                    extra={programCopy.acceptedCards.fieldExtra}
                     className="md:col-span-2"
                   >
                     <Select
                       mode="multiple"
                       size="large"
                       allowClear
-                      placeholder="All credit cards accepted (no restriction)"
+                      placeholder={programCopy.acceptedCards.fieldPlaceholder}
                       options={CARD_NETWORKS.map((code) => ({
                         value: code,
-                        label: formatCardNetworkLabel(code) ?? code,
+                        label:
+                          formatCardNetworkLabel(code, programCopy.cardNetworks) ??
+                          code,
                       }))}
                     />
                   </Form.Item>

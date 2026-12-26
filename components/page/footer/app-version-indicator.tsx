@@ -2,6 +2,10 @@
 
 import { useEffect, useState } from "react";
 
+import { useLocaleOrDefault } from "@/components/providers/locale-provider";
+import { formatMessage } from "@/i18n/format";
+import { getCommonMessages } from "@/i18n/get-common-messages";
+
 function readAppVersion() {
   const raw =
     typeof process.env.NEXT_PUBLIC_APP_VERSION === "string"
@@ -21,6 +25,8 @@ function resolveBackendOrigin() {
 }
 
 export function AppVersionIndicator() {
+  const locale = useLocaleOrDefault();
+  const common = getCommonMessages(locale);
   const [backendVersion, setBackendVersion] = useState<string | null>(null);
   const appVersion = readAppVersion();
 
@@ -66,7 +72,12 @@ export function AppVersionIndicator() {
       {backendVersion ? (
         <span>
           {" "}
-          · <span data-testid="backend-version">Backend v{backendVersion}</span>
+          ·{" "}
+          <span data-testid="backend-version">
+            {formatMessage(common.footer.backendVersion, {
+              version: backendVersion,
+            })}
+          </span>
         </span>
       ) : null}
     </p>

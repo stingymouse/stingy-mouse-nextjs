@@ -78,6 +78,7 @@ export const commonZhHans = {
   },
   footer: {
     copyright: "版权所有 © 2026 StingyMouse。保留所有权利。",
+    backendVersion: "后端 v{version}",
     sections: [
       {
         title: "使用场景",

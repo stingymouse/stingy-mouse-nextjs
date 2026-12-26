@@ -11,6 +11,9 @@ import {
   sortBrandFamilyItems,
   sortBrandFamilyYears,
 } from "@/components/page/brand/brand-family-panel.helpers";
+import { useLocaleOrDefault } from "@/components/providers/locale-provider";
+import { formatMessage } from "@/i18n/format";
+import { getEntityDetailMessages } from "@/i18n/get-entity-detail-messages";
 import { resolveEntityTitle, type EntityRecord } from "@/lib/stingy-mouse-api";
 
 type BrandFamilyPanelProps = {
@@ -26,6 +29,8 @@ export function BrandFamilyPanel({
   selectedYear,
   familyItems,
 }: BrandFamilyPanelProps) {
+  const locale = useLocaleOrDefault();
+  const brandCopy = getEntityDetailMessages(locale).brandDetail;
   const [filterQuery, setFilterQuery] = useState("");
   const [activeYear, setActiveYear] = useState<string | null>(selectedYear);
 
@@ -51,10 +56,12 @@ export function BrandFamilyPanel({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--sm-link)]">
-            Selected Product Family
+            {brandCopy.selectedFamilyEyebrow}
           </p>
           <h2 className="mt-0.5 text-lg font-semibold text-[var(--sm-text)]">
-            {familyName ? `Items in ${familyName}` : "Family items"}
+            {familyName
+              ? formatMessage(brandCopy.itemsInFamily, { name: familyName })
+              : brandCopy.familyItems}
             <span className="sm-numeral ml-2 text-sm font-normal text-[var(--sm-text-muted)]">
               ({familyItems.length})
             </span>
@@ -63,8 +70,8 @@ export function BrandFamilyPanel({
 
         {familyItems.length > 3 ? (
           <Input
-            aria-label="Filter items in family"
-            placeholder="Filter items in family..."
+            aria-label={brandCopy.filterFamilyAria}
+            placeholder={brandCopy.filterFamilyPlaceholder}
             prefix={<SearchOutlined aria-hidden="true" />}
             allowClear
             value={filterQuery}
@@ -81,7 +88,7 @@ export function BrandFamilyPanel({
       ) : null}
 
       {years.length > 1 ? (
-        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Jump to release year">
+        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={brandCopy.jumpToYearAria}>
           {years.map((year) => {
             const active = resolvedYear === year;
             const count = itemsByYear[year]?.length ?? 0;
@@ -98,7 +105,7 @@ export function BrandFamilyPanel({
                     : "border-[var(--sm-border)] bg-[var(--sm-surface)] text-[var(--sm-text-secondary)] hover:border-[var(--sm-brand-300)] hover:text-[var(--sm-text)]",
                 ].join(" ")}
               >
-                {year === "Unknown" ? "Unknown" : year} ({count})
+                {year === "Unknown" ? brandCopy.unknown : year} ({count})
               </button>
             );
           })}
@@ -119,16 +126,25 @@ export function BrandFamilyPanel({
               key: year,
               label: (
                 <span className="flex items-center justify-between gap-2 pr-2 font-semibold text-[var(--sm-text)]">
-                  <span>{year === "Unknown" ? "Unknown year" : `Year ${year}`}</span>
+                  <span>
+                    {year === "Unknown"
+                      ? brandCopy.unknownYear
+                      : formatMessage(brandCopy.yearLabel, { year })}
+                  </span>
                   <span className="sm-numeral rounded-[var(--sm-radius-pill)] bg-[var(--sm-surface-subtle)] px-2 py-0.5 text-xs font-medium text-[var(--sm-text-muted)]">
-                    {yearItems.length} {yearItems.length === 1 ? "item" : "items"}
+                    {formatMessage(
+                      yearItems.length === 1
+                        ? brandCopy.itemSingular
+                        : brandCopy.itemPlural,
+                      { count: yearItems.length },
+                    )}
                   </span>
                 </span>
               ),
               children: (
                 <BrandItemCardGrid
                   items={yearItems}
-                  emptyMessage="No items are available for this family yet."
+                  emptyMessage={brandCopy.noFamilyItems}
                   compact
                 />
               ),
@@ -138,11 +154,11 @@ export function BrandFamilyPanel({
         />
       ) : familyItems.length > 0 ? (
         <p role="status" className="text-sm text-[var(--sm-text-muted)]">
-          No items in this family match &ldquo;{filterQuery.trim()}&rdquo;.
+          {formatMessage(brandCopy.noFamilyMatch, { query: filterQuery.trim() })}
         </p>
       ) : (
         <p className="text-sm text-[var(--sm-text-muted)]">
-          No items are available for the selected family yet.
+          {brandCopy.noFamilyItemsSelected}
         </p>
       )}
     </section>

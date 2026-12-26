@@ -7,6 +7,9 @@ import {
   usePanelData,
 } from "@/components/page/shared/detail-panel-primitives";
 import { EmptyStateCard } from "@/components/page/shared/empty-state-card";
+import { useLocaleOrDefault } from "@/components/providers/locale-provider";
+import { getEntityDetailMessages } from "@/i18n/get-entity-detail-messages";
+import type { SupportedLocale } from "@/i18n/locale";
 import {
   getBrandRecentNews,
   type BrandItemsListBundle,
@@ -33,6 +36,7 @@ type BrandGeneralPanelProps = {
   selectedYear: string | null;
   familyItems: EntityRecord[];
   initialOverview: BrandOverviewData | null;
+  locale?: SupportedLocale;
 };
 
 export function BrandGeneralPanel({
@@ -42,7 +46,10 @@ export function BrandGeneralPanel({
   selectedYear,
   familyItems,
   initialOverview,
+  locale,
 }: BrandGeneralPanelProps) {
+  const activeLocale = useLocaleOrDefault();
+  const resolvedLocale = locale ?? activeLocale;
   const load = useCallback(() => getBrandOverviewData(entityId), [entityId]);
   const overview = usePanelData(selectedFamilyId ? emptyOverview : initialOverview, load);
   const { popularItems, latestItems } =
@@ -58,6 +65,7 @@ export function BrandGeneralPanel({
       popularItems={popularItems}
       latestItems={latestItems}
       overviewStatus={overview.status === "loaded" ? undefined : overview.status}
+      locale={resolvedLocale}
     />
   );
 }
@@ -85,11 +93,13 @@ export function BrandDetailAnalyticsPanel({
   title,
   initialAnalytics,
 }: BrandDetailAnalyticsPanelProps) {
+  const locale = useLocaleOrDefault();
+  const brandCopy = getEntityDetailMessages(locale).brandDetail;
   const load = useCallback(() => getBrandAnalyticsData(entityId), [entityId]);
   const analytics = usePanelData(initialAnalytics, load);
 
   if (analytics.status === "error") {
-    return <EmptyStateCard>Brand analytics could not be loaded.</EmptyStateCard>;
+    return <EmptyStateCard>{brandCopy.analyticsError}</EmptyStateCard>;
   }
   if (analytics.status === "loading") {
     return <AnalyticsPanelSkeleton />;
@@ -116,16 +126,18 @@ export function BrandRelatedNewsPanel({
   entityId,
   initialNews,
 }: BrandRelatedNewsPanelProps) {
+  const locale = useLocaleOrDefault();
+  const brandCopy = getEntityDetailMessages(locale).brandDetail;
   const load = useCallback(() => getBrandRecentNews(entityId), [entityId]);
   const news = usePanelData(initialNews, load);
 
   if (news.status === "error") {
-    return <EmptyStateCard>Related news could not be loaded.</EmptyStateCard>;
+    return <EmptyStateCard>{brandCopy.newsError}</EmptyStateCard>;
   }
   if (news.status === "loading") {
     return (
       <p role="status" className="text-sm text-[var(--sm-text-muted)]">
-        Loading related news…
+        {brandCopy.loadingNews}
       </p>
     );
   }

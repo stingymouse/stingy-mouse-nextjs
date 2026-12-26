@@ -13,7 +13,9 @@ import {
 import { formatPrice } from "@/components/page/shared/entity-detail-format";
 import { useAuth } from "@/components/providers/auth-provider";
 import { useLocaleOrDefault } from "@/components/providers/locale-provider";
+import { formatMessage } from "@/i18n/format";
 import { getNewsDetailMessages } from "@/i18n/get-news-detail-messages";
+import { getProgramMessages } from "@/i18n/get-program-messages";
 import {
   fetchBackendWithAuth,
   unwrapBackendData,
@@ -357,9 +359,12 @@ function formatScenarioTaxCell(
   return { text: copy.setZipPrompt, emphasize: false, needsZip: true };
 }
 
+type ProgramMessages = ReturnType<typeof getProgramMessages>;
+
 function renderYourProgramsHeader(
   programs: ProgramSummary[],
   noProgramLabel: string,
+  programCopy: ProgramMessages,
 ): React.ReactNode {
   if (programs.length === 0) {
     return (
@@ -372,7 +377,7 @@ function renderYourProgramsHeader(
   return (
     <div className="mt-1 flex flex-col items-end gap-1">
       {programs.map((program) => {
-        const badge = formatProgramBenefitBadge(program);
+        const badge = formatProgramBenefitBadge(program, programCopy.benefits);
         return (
           <div
             key={program.pkey}
@@ -399,6 +404,7 @@ function renderYourProgramsHeader(
 function renderBestProgramHeader(
   bestProgram: ProgramSummary | null,
   noBestProgramLabel: string,
+  programCopy: ProgramMessages,
 ): React.ReactNode {
   if (!bestProgram) {
     return (
@@ -408,8 +414,11 @@ function renderBestProgramHeader(
     );
   }
 
-  const badge = formatProgramBenefitBadge(bestProgram);
-  const networkLabel = formatCardNetworkLabel(bestProgram.card_network);
+  const badge = formatProgramBenefitBadge(bestProgram, programCopy.benefits);
+  const networkLabel = formatCardNetworkLabel(
+    bestProgram.card_network,
+    programCopy.cardNetworks,
+  );
   return (
     <div className="mt-1 flex flex-col items-end gap-1 leading-snug">
       <Link
@@ -554,6 +563,8 @@ function YourPriceComparisonTooltip({
   zipError?: string | null;
 }) {
   const { yourScenario, bestProgram, bestProgramScenario } = pricing;
+  const locale = useLocaleOrDefault();
+  const programCopy = getProgramMessages(locale);
   const [editingZip, setEditingZip] = React.useState(false);
   const [zipDraft, setZipDraft] = React.useState(salesTax?.zipcode ?? "");
   const [localError, setLocalError] = React.useState(false);
@@ -649,7 +660,11 @@ function YourPriceComparisonTooltip({
                 <span className="block text-[10px] font-semibold uppercase tracking-[0.08em] text-[var(--sm-text-muted)]">
                   {copy.yourPriceColumn}
                 </span>
-                {renderYourProgramsHeader(yourScenario.programs, copy.noProgram)}
+                {renderYourProgramsHeader(
+                  yourScenario.programs,
+                  copy.noProgram,
+                  programCopy,
+                )}
               </th>
               <th
                 scope="col"
@@ -658,7 +673,11 @@ function YourPriceComparisonTooltip({
                 <span className="block text-[10px] font-semibold uppercase tracking-[0.08em] text-[var(--sm-link)]">
                   {copy.bestProgramColumn}
                 </span>
-                {renderBestProgramHeader(bestProgram, copy.noBestProgram)}
+                {renderBestProgramHeader(
+                  bestProgram,
+                  copy.noBestProgram,
+                  programCopy,
+                )}
               </th>
             </tr>
           </thead>
@@ -737,7 +756,9 @@ function YourPriceComparisonTooltip({
                     className="mt-0.5 cursor-pointer border-0 bg-transparent p-0 text-[10px] font-medium text-[var(--sm-link)] underline decoration-dotted underline-offset-2 hover:decoration-solid"
                   >
                     {salesTax.zipcode
-                      ? `ZIP ${salesTax.zipcode}`
+                      ? formatMessage(programCopy.newsBanner.zipCodeLabel, {
+                          zipcode: salesTax.zipcode,
+                        })
                       : copy.changeZip}
                   </button>
                 ) : null}
@@ -865,6 +886,8 @@ export function NewsProgramPriceSummary({
 }: NewsProgramPriceSummaryProps) {
   const locale = useLocaleOrDefault();
   const copy = getNewsDetailMessages(locale).yourPrice;
+  const programCopy = getProgramMessages(locale);
+  const bannerCopy = programCopy.newsBanner;
   const [open, setOpen] = React.useState(false);
 
   React.useEffect(() => {
@@ -947,24 +970,33 @@ export function NewsProgramPriceSummary({
 
       {hasProgramPriceReduction ? (
         <p className="m-0 font-sans text-[11px] font-semibold text-[var(--sm-accent-emerald)]">
-          Program price applied (save {formatMoney(pricing.programDiscountAmount)})
+          {formatMessage(bannerCopy.programPriceApplied, {
+            amount: formatMoney(pricing.programDiscountAmount),
+          })}
         </p>
       ) : null}
 
       {pricing.taxExemptApplied ? (
         <p className="m-0 font-sans text-[11px] font-semibold text-[var(--sm-accent-emerald)]">
-          Sales tax waived with your program
           {pricing.taxSavedAmount > 0
-            ? ` (save ${formatMoney(pricing.taxSavedAmount)} est. tax)`
-            : ""}
+            ? formatMessage(bannerCopy.salesTaxWaivedWithAmount, {
+                amount: formatMoney(pricing.taxSavedAmount),
+              })
+            : bannerCopy.salesTaxWaived}
         </p>
       ) : null}
 
       {hasTaxLine && salesTax ? (
         <p className="m-0 font-sans text-[11px] text-[var(--sm-text-muted)]">
           {pricing.taxExemptApplied
-            ? `Est. tax (${salesTax.name ?? "ZIP"}): $0.00`
-            : `Est. tax (${salesTax.name ?? "ZIP"} ${salesTax.totalRate}%): ${formatMoney(pricing.effectiveTaxAmount ?? 0)}`}
+            ? formatMessage(bannerCopy.estTaxZero, {
+                region: salesTax.name ?? bannerCopy.zipFallback,
+              })
+            : formatMessage(bannerCopy.estTaxAmount, {
+                region: salesTax.name ?? bannerCopy.zipFallback,
+                rate: salesTax.totalRate,
+                amount: formatMoney(pricing.effectiveTaxAmount ?? 0),
+              })}
         </p>
       ) : null}
     </div>
@@ -988,6 +1020,10 @@ export function NewsProgramTagsBanner({
   numericPrice,
   pricing,
 }: NewsProgramTagsBannerProps) {
+  const locale = useLocaleOrDefault();
+  const programCopy = getProgramMessages(locale);
+  const bannerCopy = programCopy.newsBanner;
+
   if (
     pricing.joinedPrograms.length === 0 &&
     pricing.unjoinedPrograms.length === 0
@@ -1002,19 +1038,22 @@ export function NewsProgramTagsBanner({
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="m-0 text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--sm-text-muted)]">
-          Matching Programs & Extra Savings
+          {bannerCopy.heading}
         </p>
         <Link
           href="/programs"
           className="text-xs font-semibold text-[var(--sm-link)] transition hover:underline"
         >
-          Explore all programs →
+          {bannerCopy.exploreAll}
         </Link>
       </div>
 
       <div className="space-y-2">
         {pricing.joinedPrograms.map((program) => {
-          const benefit = formatProgramBenefitBadge(program);
+          const benefit = formatProgramBenefitBadge(
+            program,
+            programCopy.benefits,
+          );
           return (
             <div
               key={program.pkey}
@@ -1027,7 +1066,9 @@ export function NewsProgramTagsBanner({
                   className="text-base text-emerald-600 dark:text-emerald-400"
                 />
                 <span className="font-semibold text-[var(--sm-text)]">
-                  Using {program.name}
+                  {formatMessage(bannerCopy.usingProgram, {
+                    name: program.name,
+                  })}
                 </span>
                 {benefit ? (
                   <span className="inline-flex items-center rounded-[var(--sm-radius-pill)] bg-emerald-600/15 px-2 py-0.5 text-xs font-bold text-emerald-700 dark:text-emerald-300">
@@ -1035,21 +1076,24 @@ export function NewsProgramTagsBanner({
                   </span>
                 ) : null}
                 <span className="text-xs text-[var(--sm-text-secondary)]">
-                  Please use this program at checkout to receive your adjusted price.
+                  {bannerCopy.checkoutReminder}
                 </span>
               </div>
               <Link
                 href={`/programs/${encodeURIComponent(program.pkey)}`}
                 className="text-xs font-semibold text-[var(--sm-link)] transition hover:underline"
               >
-                Program guide
+                {bannerCopy.programGuide}
               </Link>
             </div>
           );
         })}
 
         {pricing.unjoinedPrograms.map((program) => {
-          const benefit = formatProgramBenefitBadge(program);
+          const benefit = formatProgramBenefitBadge(
+            program,
+            programCopy.benefits,
+          );
           let extraSavingsHint: string | null = null;
           if (
             numericPrice !== null &&
@@ -1057,20 +1101,30 @@ export function NewsProgramTagsBanner({
             program.benefit_type === "percent_off" &&
             program.benefit_value
           ) {
-            extraSavingsHint = `save ${formatPrice((numericPrice * program.benefit_value) / 100)}`;
+            const saved = (numericPrice * program.benefit_value) / 100;
+            extraSavingsHint = formatMessage(bannerCopy.saveAmount, {
+              amount: formatPrice(saved) ?? formatMoney(saved),
+            });
           } else if (
             numericPrice !== null &&
             numericPrice > 0 &&
             program.benefit_type === "dollar_off" &&
             program.benefit_value
           ) {
-            extraSavingsHint = `save ${formatPrice(Math.min(numericPrice, program.benefit_value))}`;
+            const saved = Math.min(numericPrice, program.benefit_value);
+            extraSavingsHint = formatMessage(bannerCopy.saveAmount, {
+              amount: formatPrice(saved) ?? formatMoney(saved),
+            });
           } else if (
             program.benefit_type === "tax_exempt" &&
             pricing.estimatedTaxAmount !== null &&
             pricing.estimatedTaxAmount > 0
           ) {
-            extraSavingsHint = `save ~${formatPrice(pricing.estimatedTaxAmount)} est. tax`;
+            extraSavingsHint = formatMessage(bannerCopy.saveEstTax, {
+              amount:
+                formatPrice(pricing.estimatedTaxAmount) ??
+                formatMoney(pricing.estimatedTaxAmount),
+            });
           }
 
           return (
@@ -1088,7 +1142,9 @@ export function NewsProgramTagsBanner({
                   className="text-base text-[var(--sm-link)]"
                 />
                 <span className="font-semibold text-[var(--sm-text)] group-hover:text-[var(--sm-link)] group-hover:underline">
-                  You qualify for extra discount with {program.name}
+                  {formatMessage(bannerCopy.qualifyForExtra, {
+                    name: program.name,
+                  })}
                 </span>
                 {benefit ? (
                   <span className="inline-flex items-center rounded-[var(--sm-radius-pill)] bg-[var(--sm-surface-tint)] px-2 py-0.5 text-xs font-bold text-[var(--sm-link)]">
@@ -1101,7 +1157,7 @@ export function NewsProgramTagsBanner({
                   </span>
                 ) : null}
                 <span className="inline-flex items-center gap-0.5 text-xs font-medium text-[var(--sm-text-muted)]">
-                  Add in User Settings
+                  {bannerCopy.addInSettings}
                   <RightOutlined aria-hidden="true" className="text-[10px]" />
                 </span>
               </Link>
@@ -1109,7 +1165,7 @@ export function NewsProgramTagsBanner({
                 href={`/programs/${encodeURIComponent(program.pkey)}`}
                 className="text-xs font-semibold text-[var(--sm-link)] transition hover:underline"
               >
-                How to sign up
+                {bannerCopy.howToSignUp}
               </Link>
             </div>
           );

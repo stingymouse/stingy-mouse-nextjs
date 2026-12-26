@@ -12,6 +12,9 @@ import {
   AnalyticsChartCard,
   AnalyticsSectionHeader,
 } from "@/components/page/shared/analytics-primitives";
+import { useLocaleOrDefault } from "@/components/providers/locale-provider";
+import { formatMessage } from "@/i18n/format";
+import { getAppMessages } from "@/i18n/get-app-messages";
 import {
   type BlsSeriesSummary,
   type FxCurrencyCode,
@@ -259,10 +262,13 @@ export function buildBackendInflationOption(
   };
 }
 
+type MacroDashboardCopy = ReturnType<typeof getAppMessages>["home"]["macroDashboard"];
+
 function buildBlsCpiLineOption(
   seriesList: BlsSeriesSummary[],
   preset: CpiPreset,
   percentMode: boolean,
+  dashboardCopy: MacroDashboardCopy,
 ): ModernChartOption | null {
   const filtered = seriesList.filter((entry) => entry.group === preset);
   const active = filtered.length > 0 ? filtered : seriesList.slice(0, 4);
@@ -293,12 +299,15 @@ function buildBlsCpiLineOption(
       percentMode ? formatCompactPercent(val) : val.toFixed(1),
     ),
     ...computeTightYBounds(lines, 0.22),
-    yTitle: percentMode ? "YoY %" : "CPI Index",
+    yTitle: percentMode
+      ? dashboardCopy.yoyPercentAxis
+      : dashboardCopy.cpiIndexAxis,
   };
 }
 
 function buildCategoryYoYBarOption(
   cpiSeries: BlsSeriesSummary[],
+  dashboardCopy: MacroDashboardCopy,
 ): ModernChartOption | null {
   const rows = cpiSeries
     .filter((entry) => entry.yoyPercent !== null)
@@ -317,7 +326,7 @@ function buildCategoryYoYBarOption(
     layout: "horizontal",
     indexBy: "category",
     keys: ["yoy"],
-    xTitle: "YoY %",
+    xTitle: dashboardCopy.yoyPercentAxis,
     data: rows,
   };
 }
@@ -327,6 +336,7 @@ function buildLaborChartOption(
   headlineCpi: BlsSeriesSummary | null,
   wageSeries: BlsSeriesSummary | null,
   unemploymentSeries: BlsSeriesSummary | null,
+  dashboardCopy: MacroDashboardCopy,
 ): ModernChartOption | null {
   if (laborTab === "unemployment") {
     if (!unemploymentSeries?.points.length) {
@@ -335,7 +345,7 @@ function buildLaborChartOption(
 
     const series: ModernChartLineSeries[] = [
       {
-        id: "Unemployment Rate",
+        id: dashboardCopy.unemploymentSeries,
         color: STINGYMOUSE_PALETTE.brand500,
         data: unemploymentSeries.points.map((pt) => ({
           x: pt.date,
@@ -348,7 +358,7 @@ function buildLaborChartOption(
       chart: "line",
       enableArea: true,
       hidePoints: true,
-      yTitle: "Rate %",
+      yTitle: dashboardCopy.ratePercentAxis,
       data: series,
       markers: buildSeriesMinMaxMarkers(series, (val) => `${val.toFixed(1)}%`),
       ...computeTightYBounds(series, 0.25),
@@ -360,7 +370,7 @@ function buildLaborChartOption(
     const wageYoY = computeYoYSeries(wageSeries.points);
     if (wageYoY.length) {
       series.push({
-        id: "Hourly Wage YoY %",
+        id: dashboardCopy.hourlyWageSeries,
         color: STINGYMOUSE_PALETTE.brand500,
         data: wageYoY.map((pt) => ({ x: pt.date, y: pt.value })),
       });
@@ -370,7 +380,7 @@ function buildLaborChartOption(
     const cpiYoY = computeYoYSeries(headlineCpi.points);
     if (cpiYoY.length) {
       series.push({
-        id: "Headline CPI YoY %",
+        id: dashboardCopy.headlineCpiSeries,
         color: STINGYMOUSE_PALETTE.accentAmber,
         data: cpiYoY.map((pt) => ({ x: pt.date, y: pt.value })),
       });
@@ -384,7 +394,7 @@ function buildLaborChartOption(
   return {
     chart: "line",
     hidePoints: true,
-    yTitle: "YoY %",
+    yTitle: dashboardCopy.yoyPercentAxis,
     data: series,
     markers: buildSeriesMinMaxMarkers(series, formatCompactPercent),
     ...computeTightYBounds(series, 0.22),
@@ -394,6 +404,7 @@ function buildLaborChartOption(
 function buildFxOption(
   currencies: FxCurrencySummary[],
   filter: FxFilter,
+  dashboardCopy: MacroDashboardCopy,
 ): ModernChartOption | null {
   if (!currencies.length) {
     return null;
@@ -407,7 +418,7 @@ function buildFxOption(
 
     const series: ModernChartLineSeries[] = [
       {
-        id: `1 USD in ${selected.code}`,
+        id: formatMessage(dashboardCopy.fxSeriesName, { code: selected.code }),
         color: STINGYMOUSE_PALETTE.brand500,
         data: selected.points.map((pt) => ({ x: pt.date, y: pt.rate })),
       },
@@ -449,7 +460,7 @@ function buildFxOption(
     layout: "horizontal",
     indexBy: "currency",
     keys: ["change"],
-    xTitle: "90-Day Change %",
+    xTitle: dashboardCopy.fxChangeAxis,
     data: rows,
   };
 }
@@ -486,14 +497,15 @@ function getBlsTabDescription(
   blsView: BlsViewTab,
   laborTab: LaborTab,
   fallbackDescription: string,
+  dashboardCopy: MacroDashboardCopy,
 ): string {
   if (blsView === "categories") {
-    return "12-month YoY inflation across 11 BLS consumer categories, ranked fastest to slowest.";
+    return dashboardCopy.descCategories;
   }
   if (blsView === "labor") {
     return laborTab === "wages"
-      ? "Hourly earnings growth vs. headline CPI inflation — positive gap means rising purchasing power."
-      : "Seasonally adjusted U.S. unemployment rate from the Bureau of Labor Statistics.";
+      ? dashboardCopy.descWages
+      : dashboardCopy.descUnemployment;
   }
   return fallbackDescription;
 }
@@ -516,17 +528,19 @@ function BlsHeadlineStrip({
   realWageGap,
   wageSeries,
   unemploymentSeries,
+  dashboardCopy,
 }: {
   headlineCpi: BlsSeriesSummary | null;
   realWageGap: number | null;
   wageSeries: BlsSeriesSummary | null;
   unemploymentSeries: BlsSeriesSummary | null;
+  dashboardCopy: MacroDashboardCopy;
 }) {
   return (
     <div className="grid grid-cols-3 gap-2 rounded-[var(--sm-radius-md)] border border-[var(--sm-border-subtle)] bg-[var(--sm-surface-subtle)] px-3 py-2.5">
       <div className="min-w-0">
         <p className="truncate text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--sm-text-muted)]">
-          Headline CPI
+          {dashboardCopy.headlineCpi}
         </p>
         <p
           className={[
@@ -539,7 +553,7 @@ function BlsHeadlineStrip({
       </div>
       <div className="min-w-0 border-l border-[var(--sm-border-subtle)] pl-3">
         <p className="truncate text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--sm-text-muted)]">
-          Real Wage Gap
+          {dashboardCopy.realWageGap}
         </p>
         <p
           className={[
@@ -552,14 +566,15 @@ function BlsHeadlineStrip({
           {formatDeltaPercent(realWageGap)}
           {wageSeries?.latestValue ? (
             <span className="ml-1.5 hidden text-[11px] font-medium text-[var(--sm-text-muted)] sm:inline">
-              (${wageSeries.latestValue.toFixed(2)}/hr)
+              (${wageSeries.latestValue.toFixed(2)}
+              {dashboardCopy.perHour})
             </span>
           ) : null}
         </p>
       </div>
       <div className="min-w-0 border-l border-[var(--sm-border-subtle)] pl-3">
         <p className="truncate text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--sm-text-muted)]">
-          Unemployment
+          {dashboardCopy.unemployment}
         </p>
         <p className="sm-numeral mt-0.5 text-sm font-bold text-[var(--sm-accent-ocean)] sm:text-base">
           {unemploymentSeries?.latestValue !== null &&
@@ -577,6 +592,8 @@ export function HomeMacroDashboard({
   backendInflationSeries,
   macroCopy,
 }: HomeMacroDashboardProps) {
+  const locale = useLocaleOrDefault();
+  const dashboardCopy = getAppMessages(locale).home.macroDashboard;
   const [blsView, setBlsView] = useState<BlsViewTab>("cpi");
   const [percentMode, setPercentMode] = useState(true);
   const [cpiPreset, setCpiPreset] = useState<CpiPreset>("core");
@@ -609,7 +626,7 @@ export function HomeMacroDashboard({
   const cpiOption = useMemo(
     () =>
       hasLiveBls
-        ? buildBlsCpiLineOption(cpiSeries, cpiPreset, percentMode)
+        ? buildBlsCpiLineOption(cpiSeries, cpiPreset, percentMode, dashboardCopy)
         : buildBackendInflationOption(
             backendInflationSeries,
             percentMode,
@@ -619,14 +636,15 @@ export function HomeMacroDashboard({
       backendInflationSeries,
       cpiPreset,
       cpiSeries,
+      dashboardCopy,
       hasLiveBls,
       macroCopy.seriesFallback,
       percentMode,
     ],
   );
   const categoryBarOption = useMemo(
-    () => buildCategoryYoYBarOption(cpiSeries),
-    [cpiSeries],
+    () => buildCategoryYoYBarOption(cpiSeries, dashboardCopy),
+    [cpiSeries, dashboardCopy],
   );
   const laborOption = useMemo(
     () =>
@@ -635,12 +653,13 @@ export function HomeMacroDashboard({
         headlineCpi,
         wageSeries,
         unemploymentSeries,
+        dashboardCopy,
       ),
-    [headlineCpi, laborTab, unemploymentSeries, wageSeries],
+    [dashboardCopy, headlineCpi, laborTab, unemploymentSeries, wageSeries],
   );
   const fxOption = useMemo(
-    () => buildFxOption(fxCurrencies, fxFilter),
-    [fxCurrencies, fxFilter],
+    () => buildFxOption(fxCurrencies, fxFilter, dashboardCopy),
+    [dashboardCopy, fxCurrencies, fxFilter],
   );
 
   const activeStaple = useMemo(
@@ -667,24 +686,25 @@ export function HomeMacroDashboard({
   let activeBlsEmptyMessage = macroCopy.noData;
   if (hasLiveBls && blsView === "categories") {
     activeBlsChartOption = categoryBarOption;
-    activeBlsEmptyMessage = "Category CPI breakdown is temporarily unavailable.";
+    activeBlsEmptyMessage = dashboardCopy.emptyCategories;
   } else if (hasLiveBls && blsView === "labor") {
     activeBlsChartOption = laborOption;
-    activeBlsEmptyMessage =
-      "BLS wage and labor series are temporarily unavailable.";
+    activeBlsEmptyMessage = dashboardCopy.emptyLabor;
   }
 
   return (
-    <section aria-label="Consumer Macro Intelligence" className="space-y-5">
+    <section aria-label={dashboardCopy.sectionAria} className="space-y-5">
       <AnalyticsSectionHeader
         eyebrow={macroCopy.eyebrow}
-        title="Consumer Macro & Purchasing Power"
-        description="Live U.S. Bureau of Labor Statistics inflation, retail staples, and European Central Bank FX benchmarks."
+        title={dashboardCopy.title}
+        description={dashboardCopy.description}
         action={
           <div className="flex flex-wrap items-center gap-2 text-xs">
             {macro?.blsUpdatedLabel ? (
               <span className="rounded-[var(--sm-radius-pill)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-3 py-1 font-semibold text-[var(--sm-text-secondary)]">
-                BLS · {macro.blsUpdatedLabel}
+                {formatMessage(dashboardCopy.blsUpdated, {
+                  label: macro.blsUpdatedLabel,
+                })}
               </span>
             ) : null}
             <a
@@ -702,7 +722,7 @@ export function HomeMacroDashboard({
                 rel="noreferrer"
                 className="rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] px-2.5 py-1 font-semibold text-[var(--sm-link)] transition hover:border-[var(--sm-border-strong)] hover:bg-[var(--sm-surface-tint)]"
               >
-                ECB FX
+                {dashboardCopy.ecbFx}
               </a>
             ) : null}
           </div>
@@ -717,12 +737,13 @@ export function HomeMacroDashboard({
         }
       >
         <AnalyticsChartCard
-          eyebrow="BLS Inflation & Labor"
+          eyebrow={dashboardCopy.blsEyebrow}
           title={macroCopy.title}
           description={getBlsTabDescription(
             hasLiveBls ? blsView : "cpi",
             laborTab,
             macroCopy.description,
+            dashboardCopy,
           )}
           className="h-full"
           controls={
@@ -730,10 +751,10 @@ export function HomeMacroDashboard({
               <div className="inline-flex flex-wrap gap-0.5 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] p-0.5 text-xs">
                 {(
                   [
-                    { key: "cpi", label: "CPI Trends" },
-                    { key: "categories", label: "By Category" },
+                    { key: "cpi", label: dashboardCopy.tabCpi },
+                    { key: "categories", label: dashboardCopy.tabCategories },
                     ...(hasLaborData
-                      ? ([{ key: "labor", label: "Wages & Jobs" }] as const)
+                      ? ([{ key: "labor", label: dashboardCopy.tabLabor }] as const)
                       : []),
                   ] as const
                 ).map((tab) => (
@@ -774,6 +795,7 @@ export function HomeMacroDashboard({
                 realWageGap={realWageGap}
                 wageSeries={wageSeries}
                 unemploymentSeries={unemploymentSeries}
+                dashboardCopy={dashboardCopy}
               />
             ) : null}
 
@@ -782,9 +804,9 @@ export function HomeMacroDashboard({
                 <div className="inline-flex flex-wrap gap-0.5 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] p-0.5">
                   {(
                     [
-                      { key: "core", label: "Essentials" },
-                      { key: "shopping", label: "Shopping & Tech" },
-                      { key: "autoHealth", label: "Auto & Health" },
+                      { key: "core", label: dashboardCopy.presetCore },
+                      { key: "shopping", label: dashboardCopy.presetShopping },
+                      { key: "autoHealth", label: dashboardCopy.presetAutoHealth },
                     ] as const
                   ).map((option) => (
                     <button
@@ -822,8 +844,8 @@ export function HomeMacroDashboard({
                 <div className="inline-flex flex-wrap gap-0.5 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] p-0.5">
                   {(
                     [
-                      { key: "wages", label: "Wages vs. CPI" },
-                      { key: "unemployment", label: "Unemployment" },
+                      { key: "wages", label: dashboardCopy.laborWages },
+                      { key: "unemployment", label: dashboardCopy.laborUnemployment },
                     ] as const
                   ).map((option) => (
                     <button
@@ -854,9 +876,9 @@ export function HomeMacroDashboard({
 
         {hasStaples ? (
           <AnalyticsChartCard
-            eyebrow="BLS Retail Prices"
-            title="Everyday Price Basket"
-            description="3-year U.S. city average retail price with high & low markers."
+            eyebrow={dashboardCopy.staplesEyebrow}
+            title={dashboardCopy.staplesTitle}
+            description={dashboardCopy.staplesDescription}
             className="h-full"
             controls={
               activeStaple ? (
@@ -929,7 +951,7 @@ export function HomeMacroDashboard({
               <ModernChartSurface
                 option={stapleOption}
                 height={260}
-                emptyMessage="Price basket history is temporarily unavailable."
+                emptyMessage={dashboardCopy.staplesEmpty}
               />
             </div>
           </AnalyticsChartCard>
@@ -938,16 +960,18 @@ export function HomeMacroDashboard({
 
       {hasFx ? (
         <AnalyticsChartCard
-          eyebrow="Global Import Context"
+          eyebrow={dashboardCopy.fxEyebrow}
           title={
             fxFilter === "all"
-              ? "USD 90-Day Change vs. Major Currencies (ECB)"
-              : `USD / ${fxFilter} 90-Day Rate Trend (ECB)`
+              ? dashboardCopy.fxTitleAll
+              : formatMessage(dashboardCopy.fxTitleSingle, { code: fxFilter })
           }
           description={
             macro?.fxDate
-              ? `Daily European Central Bank reference rates through ${macro.fxDate}. Select any currency to inspect its min-to-max trend.`
-              : "90-day USD exchange rate movement across major international shopping currencies."
+              ? formatMessage(dashboardCopy.fxDescriptionWithDate, {
+                  date: macro.fxDate,
+                })
+              : dashboardCopy.fxDescriptionFallback
           }
           controls={
             <div className="inline-flex flex-wrap gap-0.5 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] p-0.5 text-xs">
@@ -964,7 +988,7 @@ export function HomeMacroDashboard({
                         : "text-[var(--sm-text-secondary)] hover:text-[var(--sm-text)]",
                     ].join(" ")}
                   >
-                    {code === "all" ? "90d Change" : code}
+                    {code === "all" ? dashboardCopy.fxAllButton : code}
                   </button>
                 ),
               )}
@@ -1016,7 +1040,7 @@ export function HomeMacroDashboard({
               <ModernChartSurface
                 option={fxOption}
                 height={235}
-                emptyMessage="ECB currency rates are temporarily unavailable."
+                emptyMessage={dashboardCopy.fxEmpty}
               />
             </div>
           </div>

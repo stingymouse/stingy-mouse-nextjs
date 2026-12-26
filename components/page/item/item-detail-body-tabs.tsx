@@ -7,6 +7,8 @@ import {
   CompactTabLabel,
   EntityDetailSlideTabs,
 } from "@/components/page/shared/entity-detail-slide-tabs";
+import { useLocaleOrDefault } from "@/components/providers/locale-provider";
+import { getEntityDetailMessages } from "@/i18n/get-entity-detail-messages";
 
 type ItemDetailBodyTabsProps = {
   entityId: string;
@@ -31,6 +33,8 @@ export function ItemDetailBodyTabs({
   children,
   isPreview,
 }: ItemDetailBodyTabsProps) {
+  const locale = useLocaleOrDefault();
+  const tabCopy = getEntityDetailMessages(locale).itemDetail.tabs;
   const pathname = usePathname()?.replace(/\/$/, "");
   const router = useRouter();
   const descriptionPath = `/item-detail/${encodeURIComponent(entityId)}`;
@@ -61,16 +65,20 @@ export function ItemDetailBodyTabs({
   }
 
   const tabItems = [
-    { key: "description", label: "Description", children },
-    { key: "analytics", label: "Analytics", children: analyticsPanel },
+    { key: "description", label: tabCopy.description, children },
+    { key: "analytics", label: tabCopy.analytics, children: analyticsPanel },
     {
       key: "news",
-      label: <CompactTabLabel maxWidthClass="max-[359px]:max-w-12">Related News</CompactTabLabel>,
+      label: (
+        <CompactTabLabel maxWidthClass="max-[359px]:max-w-12">
+          {tabCopy.news}
+        </CompactTabLabel>
+      ),
       children: newsPanel,
     },
-    { key: "resources", label: "Resources", children: resourcesPanel },
+    { key: "resources", label: tabCopy.resources, children: resourcesPanel },
     ...(showScrapingTab && scrapingPanel
-      ? [{ key: "scraping", label: "Scraping", children: scrapingPanel }]
+      ? [{ key: "scraping", label: tabCopy.scraping, children: scrapingPanel }]
       : []),
   ];
 

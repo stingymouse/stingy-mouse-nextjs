@@ -11,6 +11,9 @@ import {
   MetricSummaryStrip,
   readEntityNumericField,
 } from "@/components/page/shared/entity-news-table";
+import { useLocaleOrDefault } from "@/components/providers/locale-provider";
+import { formatMessage } from "@/i18n/format";
+import { getEntityDetailMessages } from "@/i18n/get-entity-detail-messages";
 import {
   resolveEntityTitle,
   resolveNestedEntity,
@@ -25,6 +28,8 @@ function readSellerName(news: EntityRecord) {
 }
 
 export function BrandNewsPanel({ items }: { items: EntityRecord[] }) {
+  const locale = useLocaleOrDefault();
+  const newsCopy = getEntityDetailMessages(locale).brandDetail.news;
   const [selectedSeller, setSelectedSeller] = useState<string>("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [sortBy, setSortBy] = useState<BrandNewsSort>("recent");
@@ -94,7 +99,7 @@ export function BrandNewsPanel({ items }: { items: EntityRecord[] }) {
 
   if (items.length === 0) {
     return (
-      <EmptyStateCard>No recent news is available for this brand.</EmptyStateCard>
+      <EmptyStateCard>{newsCopy.empty}</EmptyStateCard>
     );
   }
 
@@ -103,10 +108,10 @@ export function BrandNewsPanel({ items }: { items: EntityRecord[] }) {
       {summary ? (
         <MetricSummaryStrip
           metrics={[
-            { label: "Recent Deals", value: items.length },
-            { label: "Lowest Price", value: formatPrice(summary.lowest), tone: "emerald" },
-            { label: "Average Price", value: formatPrice(summary.average) },
-            { label: "Retailers", value: summary.sellerCount, tone: "link" },
+            { label: newsCopy.recentDeals, value: items.length },
+            { label: newsCopy.lowestPrice, value: formatPrice(summary.lowest), tone: "emerald" },
+            { label: newsCopy.averagePrice, value: formatPrice(summary.average) },
+            { label: newsCopy.retailers, value: summary.sellerCount, tone: "link" },
           ]}
         />
       ) : null}
@@ -116,7 +121,7 @@ export function BrandNewsPanel({ items }: { items: EntityRecord[] }) {
           {sellers.length > 1 ? (
             <div
               role="group"
-              aria-label="Filter deals by seller"
+              aria-label={newsCopy.filterSellerAria}
               className="flex flex-wrap items-center gap-1.5"
             >
               <button
@@ -130,7 +135,7 @@ export function BrandNewsPanel({ items }: { items: EntityRecord[] }) {
                     : "border-[var(--sm-border)] bg-[var(--sm-surface)] text-[var(--sm-text-secondary)] hover:text-[var(--sm-text)]",
                 ].join(" ")}
               >
-                All ({items.length})
+                {formatMessage(newsCopy.allCount, { count: items.length })}
               </button>
               {sellers.map((seller) => {
                 const active = selectedSeller === seller.name;
@@ -158,8 +163,8 @@ export function BrandNewsPanel({ items }: { items: EntityRecord[] }) {
 
           <div className="flex flex-wrap items-center gap-2">
             <Input
-              aria-label="Filter brand deals"
-              placeholder="Filter deals..."
+              aria-label={newsCopy.filterAria}
+              placeholder={newsCopy.filterPlaceholder}
               prefix={<SearchOutlined aria-hidden="true" />}
               allowClear
               value={searchQuery}
@@ -167,13 +172,13 @@ export function BrandNewsPanel({ items }: { items: EntityRecord[] }) {
               className="w-44 sm:w-52"
             />
             <Select
-              aria-label="Sort brand deals"
+              aria-label={newsCopy.sortAria}
               value={sortBy}
               onChange={(next) => setSortBy(next)}
               options={[
-                { value: "recent", label: "Most Recent" },
-                { value: "price_asc", label: "Price: Low → High" },
-                { value: "price_desc", label: "Price: High → Low" },
+                { value: "recent", label: newsCopy.sortRecent },
+                { value: "price_asc", label: newsCopy.sortPriceAsc },
+                { value: "price_desc", label: newsCopy.sortPriceDesc },
               ]}
               className="min-w-40"
             />
@@ -182,11 +187,11 @@ export function BrandNewsPanel({ items }: { items: EntityRecord[] }) {
       ) : null}
 
       {visibleItems.length === 0 ? (
-        <EmptyStateCard>No brand deals match the current filter.</EmptyStateCard>
+        <EmptyStateCard>{newsCopy.noMatch}</EmptyStateCard>
       ) : (
         <EntityNewsTable
           items={visibleItems}
-          regionLabel="Recent brand news listings"
+          regionLabel={newsCopy.tableRegionAria}
           showSeller
         />
       )}

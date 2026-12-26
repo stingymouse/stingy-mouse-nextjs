@@ -78,6 +78,7 @@ export const commonEs = {
   },
   footer: {
     copyright: "Copyright © 2026 StingyMouse. Todos los derechos reservados.",
+    backendVersion: "Backend v{version}",
     sections: [
       {
         title: "Casos de uso",
