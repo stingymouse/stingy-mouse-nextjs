@@ -392,7 +392,7 @@ describe("ItemCategoryManagementPanel", () => {
 
     expect(screen.getByText("Category management")).toBeInTheDocument();
     expect(
-      screen.getByText("Add, rename, reorganize, or remove categories for this site."),
+      screen.getByText("Add, rename, reorganize, or remove shared categories."),
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Add category" })).toBeInTheDocument();
     expect(screen.getByText("Electronics")).toBeInTheDocument();
@@ -417,7 +417,7 @@ describe("ItemCategoryManagementPanel", () => {
     render(<ItemCategoryManagementPanel siteId="site-1" categories={[]} />);
 
     expect(
-      screen.getByText("No categories are available for this site yet."),
+      screen.getByText("No categories are available yet."),
     ).toBeInTheDocument();
     expect(screen.queryByText("Edit")).not.toBeInTheDocument();
   });
@@ -451,7 +451,6 @@ describe("ItemCategoryManagementPanel", () => {
     );
     expect(body).toEqual({
       pkey: null,
-      site: "site-1",
       name: "Laptops",
       parent_pkey: "cat-root",
     });
@@ -495,7 +494,6 @@ describe("ItemCategoryManagementPanel", () => {
     );
     expect(body).toEqual({
       pkey: "cat-child",
-      site: "site-1",
       name: "Cameras & photos",
       parent_pkey: "cat-root",
     });

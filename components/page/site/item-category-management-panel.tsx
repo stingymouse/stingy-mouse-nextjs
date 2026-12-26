@@ -162,8 +162,8 @@ export function ItemCategoryManagementPanel({
   categories,
   selectedCategoryId = null,
   title = "Category management",
-  description = "Add, rename, reorganize, or remove categories for this site.",
-  emptyMessage = "No categories are available for this site yet.",
+  description = "Add, rename, reorganize, or remove shared categories.",
+  emptyMessage = "No categories are available yet.",
   createLabel = "Add category",
 }: ItemCategoryManagementPanelProps) {
   const auth = useAuth();
@@ -248,7 +248,6 @@ export function ItemCategoryManagementPanel({
         method: effectivePkey ? "PUT" : "POST",
         body: JSON.stringify({
           pkey: effectivePkey,
-          site: siteId,
           name: values.name.trim(),
           parent_pkey: values.parent_pkey || "",
         }),
@@ -266,7 +265,7 @@ export function ItemCategoryManagementPanel({
       submitInFlightRef.current = false;
       setSubmitting(false);
     }
-  }, [closeEditor, editingCategoryId, form, message, router, siteId]);
+  }, [closeEditor, editingCategoryId, form, message, router]);
 
   const handleDelete = React.useCallback(
     async (categoryId: string) => {

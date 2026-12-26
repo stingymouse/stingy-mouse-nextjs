@@ -54,7 +54,6 @@ type EditorState = {
   name: string;
   description: string;
   brand: string | null;
-  site: string | null;
   parentId: string | null;
 };
 
@@ -187,7 +186,6 @@ export function TaxonomyManager({
         name: "",
         description: "",
         brand: defaultBrand,
-        site: !isFamily ? (parentNode?.site ?? null) : null,
         parentId,
       });
     },
@@ -202,7 +200,6 @@ export function TaxonomyManager({
       name: node.name,
       description: node.description ?? "",
       brand: node.brand ?? null,
-      site: node.site ?? null,
       parentId: node.parentId ?? null,
     });
   }, []);
@@ -250,14 +247,12 @@ export function TaxonomyManager({
         await createCategory({
           name,
           parent_pkey: editor.parentId,
-          ...(editor.site ? { site: editor.site } : {}),
         });
       } else {
         await updateCategory({
           pkey: editor.id as string,
           name,
           parent_pkey: editor.parentId,
-          ...(editor.site ? { site: editor.site } : {}),
         });
       }
 

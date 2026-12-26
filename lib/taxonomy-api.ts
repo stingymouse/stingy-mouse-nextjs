@@ -46,7 +46,6 @@ export async function deleteFamily(pkey: string) {
 export async function createCategory(input: {
   name: string;
   parent_pkey?: string | null;
-  site?: string | null;
 }) {
   return mutate("/category", {
     method: "POST",
@@ -58,7 +57,6 @@ export async function updateCategory(input: {
   pkey: string;
   name: string;
   parent_pkey?: string | null;
-  site?: string | null;
 }) {
   return mutate("/category", {
     method: "PUT",
