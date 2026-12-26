@@ -4,14 +4,28 @@ import {
   buildCalendarDays,
   buildCurrentMonthEvents,
   buildDayEvents,
+  buildDayEventSpans,
+  buildEventIcsContent,
+  buildEventTypeBreakdown,
+  buildGoogleCalendarUrl,
+  buildMonthlyEventActivity,
+  findSpotlightEvent,
   formatCalendarDayKey,
+  formatEventCountdown,
   formatEventDate,
+  formatEventDuration,
+  formatEventScheduleRange,
   formatMonthPath,
+  getEventDurationMs,
   isSameCalendarDay,
   parseMonthDateFromIso,
+  readEventMetadata,
   readEventRelatedDeals,
+  readEventType,
   readEventUser,
+  resolveEventStatus,
   startOfGrid,
+  stripMarkdownToPlainText,
 } from "./event-list-page.helpers";
 
 describe("event-list-page helpers", () => {
@@ -150,5 +164,222 @@ describe("event-list-page helpers", () => {
     } finally {
       (globalThis as { Temporal?: unknown }).Temporal = originalTemporal;
     }
+  });
+
+  it("spans multi-day events across calendar grid cells and handles empty/out-of-range inputs", () => {
+    const monthDate = new Date(2026, 4, 15, 12, 0, 0);
+    const days = buildCalendarDays(monthDate);
+    expect(buildDayEventSpans([], [])).toEqual({});
+
+    const spans = buildDayEventSpans(
+      [
+        {
+          pkey: "multi-1",
+          start_time: new Date(2026, 4, 10, 9, 0, 0).toISOString(),
+          end_time: new Date(2026, 4, 12, 18, 0, 0).toISOString(),
+        },
+        {
+          pkey: "out-of-range",
+          start_time: new Date(2026, 8, 1, 9, 0, 0).toISOString(),
+        },
+        {
+          pkey: "invalid",
+          start_time: "bad-date",
+        },
+      ],
+      days,
+    );
+
+    expect(Object.keys(spans)).toEqual(["2026-05-10", "2026-05-11", "2026-05-12"]);
+    expect(spans["2026-05-11"]?.[0]?.pkey).toBe("multi-1");
+
+    // Overlapping event from previous month is included in buildCurrentMonthEvents
+    const overlapping = buildCurrentMonthEvents(
+      [
+        {
+          pkey: "carry-over",
+          start_time: new Date(2026, 3, 29, 9, 0, 0).toISOString(),
+          end_time: new Date(2026, 4, 2, 17, 0, 0).toISOString(),
+        },
+      ],
+      monthDate,
+    );
+    expect(overlapping.map((e) => e.pkey)).toEqual(["carry-over"]);
+  });
+
+  it("normalizes event type, metadata, lifecycle status, durations, and countdowns", () => {
+    expect(readEventType({ event_type: "  SALE " })).toBe("sale");
+    expect(readEventType({ event_type: "unknown" })).toBe("other");
+    expect(readEventType(null)).toBe("other");
+
+    expect(
+      readEventMetadata({
+        event_type: "launch",
+        location: " Seattle ",
+        organizer: " Acme ",
+        website: "https://www.acme.example.com/events",
+        allday: true,
+        tz: "America/Los_Angeles",
+        ignore_timezone: false,
+        expired: false,
+      }),
+    ).toEqual({
+      eventType: "launch",
+      location: "Seattle",
+      organizer: "Acme",
+      website: "https://www.acme.example.com/events",
+      websiteHost: "acme.example.com",
+      allDay: true,
+      timezone: "America/Los_Angeles",
+      ignoreTimezone: false,
+      expired: false,
+    });
+
+    const ref = new Date("2026-05-15T12:00:00.000Z").getTime();
+    const liveEvent = {
+      pkey: "ev-live",
+      start_time: "2026-05-14T12:00:00.000Z",
+      end_time: "2026-05-16T15:00:00.000Z",
+    };
+    const upcomingEvent = {
+      pkey: "ev-up",
+      start_time: "2026-05-15T14:30:00.000Z",
+      end_time: "2026-05-15T16:00:00.000Z",
+    };
+    const endedEvent = {
+      pkey: "ev-ended",
+      start_time: "2026-05-01T10:00:00.000Z",
+      end_time: "2026-05-01T12:00:00.000Z",
+    };
+
+    expect(resolveEventStatus(liveEvent, ref)).toBe("live");
+    expect(resolveEventStatus(upcomingEvent, ref)).toBe("upcoming");
+    expect(resolveEventStatus(endedEvent, ref)).toBe("ended");
+    expect(resolveEventStatus({ expired: true }, ref)).toBe("ended");
+    expect(resolveEventStatus({}, ref)).toBe("upcoming");
+
+    expect(getEventDurationMs(upcomingEvent)).toBe(90 * 60 * 1000);
+    expect(getEventDurationMs({ allday: true })).toBe(24 * 60 * 60 * 1000);
+    expect(getEventDurationMs({})).toBe(0);
+
+    expect(formatEventDuration(liveEvent, "en")).toMatch(/2/);
+    expect(formatEventDuration(upcomingEvent, "en")).toMatch(/1/);
+    expect(formatEventDuration({ start_time: "2026-05-15T10:00:00.000Z", allday: true }, "en")).toBe(
+      "All day",
+    );
+    expect(formatEventDuration({}, "en")).toBeNull();
+
+    expect(formatEventCountdown(liveEvent, ref, "en")).toMatch(/^Ends in /);
+    expect(formatEventCountdown(upcomingEvent, ref, "en")).toMatch(/^Starts in /);
+    expect(formatEventCountdown(endedEvent, ref, "en")).toBe("Ended");
+    expect(formatEventCountdown({}, ref, "en")).toBe("Scheduled");
+
+    // Verify fallback path when Intl.DurationFormat is unavailable
+    const intlRecord = Intl as unknown as { DurationFormat?: unknown };
+    const originalDurationFormat = intlRecord.DurationFormat;
+    try {
+      intlRecord.DurationFormat = undefined;
+      expect(formatEventCountdown(upcomingEvent, ref, "en")).toBe("Starts in 2h 30m");
+      expect(formatEventDuration(liveEvent, "en")).toBe("2d 3h");
+    } finally {
+      intlRecord.DurationFormat = originalDurationFormat;
+    }
+
+    expect(formatEventScheduleRange(liveEvent, "en")).toMatch(/–/);
+    expect(
+      formatEventScheduleRange({ start_time: "2026-05-15T00:00:00.000Z", allday: true }, "en"),
+    ).toMatch(/All day/);
+    expect(formatEventScheduleRange({}, "en")).toBeNull();
+    expect(stripMarkdownToPlainText("![img](a.png) **Big** [Sale](https://x.com) #1")).toBe(
+      "Big Sale 1",
+    );
+    expect(stripMarkdownToPlainText(null)).toBe("");
+  });
+
+  it("builds annual activity, category breakdown, spotlight selection, and calendar exports", () => {
+    const ref = new Date("2026-05-15T12:00:00.000Z").getTime();
+    const events = [
+      {
+        pkey: "e-1",
+        name: "Spring Sale, VIP; Edition",
+        event_type: "sale",
+        description: "**Save** big\nLine 2",
+        location: "Online, US",
+        website: "https://example.com/sale",
+        start_time: "2026-05-14T10:00:00.000Z",
+        end_time: "2026-05-18T10:00:00.000Z",
+      },
+      {
+        pkey: "e-2",
+        name: "Autumn Launch",
+        event_type: "launch",
+        allday: true,
+        start_time: "2026-09-10T00:00:00.000Z",
+      },
+    ];
+
+    const activity = buildMonthlyEventActivity(events, 2026, "en");
+    expect(activity.months).toHaveLength(12);
+    expect(activity.months[4]?.count).toBe(1);
+    expect(activity.months[8]?.count).toBe(1);
+    expect(activity.months[4]?.href).toBe("/event-list/2026-05");
+    expect(activity.chartOption?.chart).toBe("bar");
+    expect(buildMonthlyEventActivity([], 2026, "en").chartOption).toBeNull();
+
+    const breakdown = buildEventTypeBreakdown(events);
+    expect(breakdown.counts.map((c) => c.type)).toEqual(["sale", "launch"]);
+    expect(breakdown.chartOption?.chart).toBe("pie");
+    expect(buildEventTypeBreakdown([]).chartOption).toBeNull();
+
+    expect(findSpotlightEvent(events, ref)).toEqual({
+      event: events[0],
+      status: "live",
+    });
+    expect(findSpotlightEvent([events[1]], ref)).toEqual({
+      event: events[1],
+      status: "upcoming",
+    });
+    expect(findSpotlightEvent([], ref)).toBeNull();
+
+    const gcalUrl = buildGoogleCalendarUrl(events[0]);
+    expect(gcalUrl).toContain("https://calendar.google.com/calendar/render?");
+    expect(gcalUrl).toContain("action=TEMPLATE");
+    expect(gcalUrl).toContain("dates=20260514T100000Z%2F20260518T100000Z");
+    expect(gcalUrl).toContain("location=Online%2C+US");
+    expect(buildGoogleCalendarUrl({})).toBeNull();
+
+    const ics = buildEventIcsContent(events[0]);
+    expect(ics).toContain("BEGIN:VCALENDAR");
+    expect(ics).toContain("UID:e-1@stingymouse.com");
+    expect(ics).toContain("SUMMARY:Spring Sale\\, VIP\\; Edition");
+    expect(ics).toContain("LOCATION:Online\\, US");
+    expect(ics).toContain("URL:https://example.com/sale");
+    expect(ics).toContain("END:VCALENDAR");
+
+    const allDayIcs = buildEventIcsContent(events[1]);
+    expect(allDayIcs).toContain("DTSTART;VALUE=DATE:20260910");
+    expect(allDayIcs).toContain("DTEND;VALUE=DATE:20260911");
+    expect(buildEventIcsContent({})).toBeNull();
+
+    // Floating all-day holidays stored as UTC midnight exclusive DTEND stay on their single calendar day
+    const christmas = {
+      pkey: "xmas",
+      name: "Christmas Day",
+      event_type: "public",
+      allday: true,
+      ignore_timezone: true,
+      start_time: "2026-12-25T00:00:00.000Z",
+      end_time: "2026-12-26T00:00:00.000Z",
+    };
+    expect(readEventType(christmas)).toBe("public");
+    expect(readEventType({ event_type: "observance" })).toBe("observance");
+    expect(readEventType({ event_type: "bank" })).toBe("bank");
+    expect(readEventType({ event_type: "optional" })).toBe("optional");
+    expect(formatEventDuration(christmas, "en")).toBe("All day");
+    expect(formatEventScheduleRange(christmas, "en")).toContain("Dec 25, 2026");
+    expect(formatEventScheduleRange(christmas, "en")).toContain("All day");
+    const decSpans = buildDayEventSpans([christmas], buildCalendarDays(new Date(2026, 11, 1)));
+    expect(Object.keys(decSpans)).toEqual(["2026-12-25"]);
+    expect(buildEventIcsContent(christmas)).toContain("DTEND;VALUE=DATE:20261226");
   });
 });

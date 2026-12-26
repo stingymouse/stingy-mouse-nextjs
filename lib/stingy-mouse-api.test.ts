@@ -680,6 +680,8 @@ describe("stingy-mouse-api", () => {
       fetchMock
         .mockResolvedValueOnce(mockJsonResponse({ data: [{ pkey: "ev-1" }] }))
         .mockResolvedValueOnce(mockJsonResponse(null, false))
+        .mockResolvedValueOnce(mockJsonResponse({ data: [{ pkey: "ev-yr-1" }] }))
+        .mockResolvedValueOnce(mockJsonResponse(null, false))
         .mockResolvedValueOnce(mockJsonResponse({ data: { pkey: "u-1", name: "Alex" } }))
         .mockResolvedValueOnce(mockJsonResponse({ data: { posts: 5 } }));
 
@@ -687,6 +689,13 @@ describe("stingy-mouse-api", () => {
         { pkey: "ev-1" },
       ]);
       await expect(api.getEventsByRange("2026-01-01", "2026-01-31")).resolves.toEqual([]);
+      await expect(api.getEventsByYear("not-a-year")).resolves.toEqual([]);
+      await expect(api.getEventsByYear(2026)).resolves.toEqual([{ pkey: "ev-yr-1" }]);
+      expect(fetchMock).toHaveBeenCalledWith(
+        "http://localhost:8080/event/list/year/2026",
+        expect.objectContaining({ cache: "no-store" }),
+      );
+      await expect(api.getEventsByYear("2026")).resolves.toEqual([]);
       await expect(api.getUserProfileBundle("u-1")).resolves.toEqual({
         user: { pkey: "u-1", name: "Alex" },
         stats: { posts: 5 },

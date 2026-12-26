@@ -113,6 +113,7 @@ vi.mock("@/lib/stingy-mouse-api", async (importOriginal) => {
       sort: "created_at",
     })),
     getEventsByRange: vi.fn(async () => []),
+    getEventsByYear: vi.fn(async () => []),
     getEventDetail: vi.fn(async () => null),
     getSearchCounts: vi.fn(async () => ({ news: 0, items: 0, sites: 0, brands: 0, events: 0 })),
     getSearchNewsResults: vi.fn(async () => ({ items: [], totalCount: 0, page: 1 })),

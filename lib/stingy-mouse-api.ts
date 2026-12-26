@@ -1103,6 +1103,19 @@ export async function getEventsByRange(start: string, end: string) {
   return unwrapData(response) ?? [];
 }
 
+export async function getEventsByYear(year: number | string) {
+  const normalizedYear = String(year).trim();
+  if (!/^\d{4}$/.test(normalizedYear)) {
+    return [];
+  }
+
+  const response = await fetchFromBackend<ApiEnvelope<EntityRecord[]> | EntityRecord[]>(
+    `/event/list/year/${encodeURIComponent(normalizedYear)}`,
+  );
+
+  return unwrapData(response) ?? [];
+}
+
 export async function getEventDetail(id: string) {
   const response = await fetchFromBackend<ApiEnvelope<EntityRecord> | EntityRecord>(
     `/event/detail/${encodeURIComponent(id)}`,
