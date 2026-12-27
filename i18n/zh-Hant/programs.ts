@@ -130,6 +130,7 @@ export const programsZhHant = {
     saveAmount: "省 {amount}",
     saveEstTax: "預估省 ~{amount} 稅金",
     addInSettings: "前往使用者設定新增",
+    addShort: "新增",
     howToSignUp: "如何申請",
   },
   manager: {

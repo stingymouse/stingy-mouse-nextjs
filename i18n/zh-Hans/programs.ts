@@ -129,6 +129,7 @@ export const programsZhHans = {
     saveAmount: "省 {amount}",
     saveEstTax: "预计省税约 {amount}",
     addInSettings: "在用户设置中添加",
+    addShort: "添加",
     howToSignUp: "如何申请",
   },
   manager: {

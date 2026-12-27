@@ -7,7 +7,6 @@ import {
   CheckCircleFilled,
   GiftOutlined,
   InfoCircleOutlined,
-  RightOutlined,
 } from "@ant-design/icons";
 
 import { formatPrice } from "@/components/page/shared/entity-detail-format";
@@ -1033,22 +1032,22 @@ export function NewsProgramTagsBanner({
 
   return (
     <div
-      className="space-y-2.5 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-4"
+      className="space-y-1.5 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-3 py-2.5"
       data-testid="news-program-tags-banner"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="m-0 text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--sm-text-muted)]">
+      <div className="flex items-center justify-between gap-2">
+        <p className="m-0 truncate text-[11px] font-bold uppercase tracking-[0.12em] text-[var(--sm-text-muted)]">
           {bannerCopy.heading}
         </p>
         <Link
           href="/programs"
-          className="text-xs font-semibold text-[var(--sm-link)] transition hover:underline"
+          className="shrink-0 whitespace-nowrap text-[11px] font-semibold text-[var(--sm-link)] transition hover:underline"
         >
           {bannerCopy.exploreAll}
         </Link>
       </div>
 
-      <div className="space-y-2">
+      <div className="space-y-1">
         {pricing.joinedPrograms.map((program) => {
           const benefit = formatProgramBenefitBadge(
             program,
@@ -1058,30 +1057,26 @@ export function NewsProgramTagsBanner({
             <div
               key={program.pkey}
               data-testid={`joined-program-tag-${program.pkey}`}
-              className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--sm-radius-md)] border border-emerald-500/35 bg-emerald-500/10 px-3.5 py-2.5 text-sm"
+              title={bannerCopy.checkoutReminder}
+              className="flex items-center justify-between gap-2 rounded-[var(--sm-radius-sm)] border border-emerald-500/30 bg-emerald-500/8 px-2.5 py-1 text-xs"
             >
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex min-w-0 items-center gap-1.5">
                 <CheckCircleFilled
                   aria-hidden="true"
-                  className="text-base text-emerald-600 dark:text-emerald-400"
+                  className="shrink-0 text-xs text-emerald-600 dark:text-emerald-400"
                 />
-                <span className="font-semibold text-[var(--sm-text)]">
-                  {formatMessage(bannerCopy.usingProgram, {
-                    name: program.name,
-                  })}
+                <span className="truncate font-semibold text-[var(--sm-text)]">
+                  {program.name}
                 </span>
                 {benefit ? (
-                  <span className="inline-flex items-center rounded-[var(--sm-radius-pill)] bg-emerald-600/15 px-2 py-0.5 text-xs font-bold text-emerald-700 dark:text-emerald-300">
+                  <span className="shrink-0 whitespace-nowrap rounded-[var(--sm-radius-pill)] bg-emerald-600/15 px-1.5 py-0.5 text-[11px] leading-none font-bold text-emerald-700 dark:text-emerald-300">
                     {benefit}
                   </span>
                 ) : null}
-                <span className="text-xs text-[var(--sm-text-secondary)]">
-                  {bannerCopy.checkoutReminder}
-                </span>
               </div>
               <Link
                 href={`/programs/${encodeURIComponent(program.pkey)}`}
-                className="text-xs font-semibold text-[var(--sm-link)] transition hover:underline"
+                className="shrink-0 whitespace-nowrap text-[11px] font-semibold text-[var(--sm-link)] transition hover:underline"
               >
                 {bannerCopy.programGuide}
               </Link>
@@ -1131,42 +1126,53 @@ export function NewsProgramTagsBanner({
             <div
               key={program.pkey}
               data-testid={`unjoined-program-tag-${program.pkey}`}
-              className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] px-3.5 py-2.5 text-sm"
+              className="flex items-center justify-between gap-2 rounded-[var(--sm-radius-sm)] border border-[var(--sm-border)] bg-[var(--sm-surface)] px-2.5 py-1 text-xs"
             >
               <Link
                 href="/user-panel#programs"
-                className="group flex flex-wrap items-center gap-2 no-underline"
+                title={formatMessage(bannerCopy.qualifyForExtra, {
+                  name: program.name,
+                })}
+                className="group flex min-w-0 items-center gap-1.5 no-underline"
               >
                 <GiftOutlined
                   aria-hidden="true"
-                  className="text-base text-[var(--sm-link)]"
+                  className="shrink-0 text-xs text-[var(--sm-link)]"
                 />
-                <span className="font-semibold text-[var(--sm-text)] group-hover:text-[var(--sm-link)] group-hover:underline">
-                  {formatMessage(bannerCopy.qualifyForExtra, {
-                    name: program.name,
-                  })}
+                <span className="truncate font-semibold text-[var(--sm-text)] group-hover:text-[var(--sm-link)] group-hover:underline">
+                  {program.name}
                 </span>
                 {benefit ? (
-                  <span className="inline-flex items-center rounded-[var(--sm-radius-pill)] bg-[var(--sm-surface-tint)] px-2 py-0.5 text-xs font-bold text-[var(--sm-link)]">
+                  <span className="shrink-0 whitespace-nowrap rounded-[var(--sm-radius-pill)] bg-[var(--sm-surface-tint)] px-1.5 py-0.5 text-[11px] leading-none font-bold text-[var(--sm-link)]">
                     {benefit}
                   </span>
                 ) : null}
                 {extraSavingsHint ? (
-                  <span className="text-xs font-semibold text-[var(--sm-accent-emerald)]">
-                    ({extraSavingsHint})
+                  <span className="shrink-0 whitespace-nowrap text-[11px] font-semibold text-[var(--sm-accent-emerald)]">
+                    · {extraSavingsHint}
                   </span>
                 ) : null}
-                <span className="inline-flex items-center gap-0.5 text-xs font-medium text-[var(--sm-text-muted)]">
-                  {bannerCopy.addInSettings}
-                  <RightOutlined aria-hidden="true" className="text-[10px]" />
+              </Link>
+              <div className="flex shrink-0 items-center gap-2 whitespace-nowrap text-[11px]">
+                <Link
+                  href="/user-panel#programs"
+                  className="font-semibold text-[var(--sm-text-secondary)] transition hover:text-[var(--sm-link)] hover:underline"
+                >
+                  {bannerCopy.addShort}
+                </Link>
+                <span
+                  aria-hidden="true"
+                  className="text-[var(--sm-border-strong)]"
+                >
+                  ·
                 </span>
-              </Link>
-              <Link
-                href={`/programs/${encodeURIComponent(program.pkey)}`}
-                className="text-xs font-semibold text-[var(--sm-link)] transition hover:underline"
-              >
-                {bannerCopy.howToSignUp}
-              </Link>
+                <Link
+                  href={`/programs/${encodeURIComponent(program.pkey)}`}
+                  className="font-semibold text-[var(--sm-link)] transition hover:underline"
+                >
+                  {bannerCopy.howToSignUp}
+                </Link>
+              </div>
             </div>
           );
         })}

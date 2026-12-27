@@ -130,6 +130,7 @@ export const programsJa = {
     saveAmount: "{amount} お得",
     saveEstTax: "推定税額 約 {amount} 節約",
     addInSettings: "ユーザー設定で追加",
+    addShort: "追加",
     howToSignUp: "登録方法",
   },
   manager: {
