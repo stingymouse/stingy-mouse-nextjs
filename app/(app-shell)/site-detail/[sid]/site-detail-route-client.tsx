@@ -29,6 +29,7 @@ type SiteDetailRouteClientProps = {
   initialRecentNews: EntityRecord[];
   initialScoreGroup: StatsRecord | null;
   initialSelectedCategory: EntityRecord | null;
+  initialSelectedCategoryId?: string | null;
   initialSelectedCategoryItems: EntityRecord[];
   initialStats: StatsRecord | null;
   initialTrendData: EntityRecord | null;
@@ -50,6 +51,7 @@ export function SiteDetailRouteClient({
   initialRecentNews,
   initialScoreGroup,
   initialSelectedCategory,
+  initialSelectedCategoryId = null,
   initialSelectedCategoryItems,
   initialStats,
   initialTrendData,
@@ -113,6 +115,7 @@ export function SiteDetailRouteClient({
       keywordNews={initialKeywordNews}
       categories={initialCategories}
       selectedCategory={initialSelectedCategory}
+      selectedCategoryId={initialSelectedCategoryId}
       selectedCategoryItems={initialSelectedCategoryItems}
       locale={locale}
     />

@@ -343,6 +343,7 @@ export const entityDetailEs = {
       collapseAll: "Contraer todo",
       searchPlaceholder: "Buscar categorías",
       allSpotlightLink: "← Todos los destacados y categorías de la tienda",
+      viewAllAcrossSites: "Ver todos los artículos en todos los sitios",
       noMatch: "Ninguna categoría coincide con tu búsqueda.",
       empty: "Aún no hay categorías disponibles para este sitio.",
       selectedEyebrow: "Categoría seleccionada",

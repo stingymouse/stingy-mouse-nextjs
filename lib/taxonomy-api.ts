@@ -1,11 +1,17 @@
 "use client";
 
 import { fetchBackendWithAuth, unwrapBackendData } from "@/lib/auth-backend-client";
+import type { EntityRecord } from "@/lib/stingy-mouse-api";
 
 export type TaxonomyMutationResult = {
   pkey?: string;
   deleted?: boolean;
 } | null;
+
+export type CategoryItemsPageResult = {
+  items: EntityRecord[];
+  totalCount: number | null;
+};
 
 async function mutate(path: string, init?: RequestInit): Promise<TaxonomyMutationResult> {
   const response = await fetchBackendWithAuth<{ data?: TaxonomyMutationResult } | TaxonomyMutationResult | null>(
@@ -13,6 +19,55 @@ async function mutate(path: string, init?: RequestInit): Promise<TaxonomyMutatio
     init,
   );
   return unwrapBackendData<TaxonomyMutationResult>(response);
+}
+
+export async function fetchTaxonomyCategories(siteId?: string): Promise<EntityRecord[]> {
+  const trimmedSiteId = siteId?.trim();
+  const query = trimmedSiteId ? `?site=${encodeURIComponent(trimmedSiteId)}` : "";
+  const response = await fetchBackendWithAuth<{ data?: EntityRecord[] } | EntityRecord[] | null>(
+    `/category${query}`,
+    { method: "GET" },
+  );
+  const unwrapped = unwrapBackendData<EntityRecord[]>(response);
+  return Array.isArray(unwrapped) ? unwrapped : [];
+}
+
+export async function fetchCategoryItems(input: {
+  categoryId: string;
+  page?: number;
+  pageSize?: number;
+  orderBy?: string;
+  desc?: boolean;
+}): Promise<CategoryItemsPageResult> {
+  const page = Math.max(1, input.page ?? 1);
+  const pageSize = Math.max(1, input.pageSize ?? 24);
+  const payload = await fetchBackendWithAuth<{
+    data?: EntityRecord[];
+    totalCount?: number;
+    count?: number;
+  } | null>("/item/list", {
+    method: "POST",
+    body: JSON.stringify({
+      category_id: input.categoryId,
+      offset: (page - 1) * pageSize,
+      num: pageSize,
+      orderBy: input.orderBy ?? "created_at",
+      desc: input.desc ?? true,
+    }),
+  });
+
+  const items = Array.isArray(payload?.data) ? payload.data : [];
+  const rawTotal =
+    typeof payload?.totalCount === "number"
+      ? payload.totalCount
+      : typeof payload?.count === "number"
+        ? payload.count
+        : null;
+
+  return {
+    items,
+    totalCount: rawTotal,
+  };
 }
 
 export async function createFamily(input: {

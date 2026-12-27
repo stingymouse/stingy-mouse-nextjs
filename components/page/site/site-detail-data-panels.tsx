@@ -31,6 +31,7 @@ const emptyOverview: SiteOverviewData = {
 type SiteGeneralPanelProps = {
   entityId: string;
   selectedCategory: EntityRecord | null;
+  selectedCategoryId?: string | null;
   selectedCategoryItems: EntityRecord[];
   initialOverview: SiteOverviewData | null;
 };

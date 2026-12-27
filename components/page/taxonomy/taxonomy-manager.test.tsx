@@ -7,7 +7,8 @@ import { TaxonomyManager } from "./taxonomy-manager";
 const {
   useAuthMock,
   getFamiliesMock,
-  getCategoriesMock,
+  fetchTaxonomyCategoriesMock,
+  fetchCategoryItemsMock,
   getEntityListMock,
   createFamilyMock,
   updateFamilyMock,
@@ -18,7 +19,8 @@ const {
 } = vi.hoisted(() => ({
   useAuthMock: vi.fn(),
   getFamiliesMock: vi.fn(),
-  getCategoriesMock: vi.fn(),
+  fetchTaxonomyCategoriesMock: vi.fn(),
+  fetchCategoryItemsMock: vi.fn(),
   getEntityListMock: vi.fn(),
   createFamilyMock: vi.fn(),
   updateFamilyMock: vi.fn(),
@@ -26,6 +28,10 @@ const {
   createCategoryMock: vi.fn(),
   updateCategoryMock: vi.fn(),
   deleteCategoryMock: vi.fn(),
+}));
+
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/item-categories",
 }));
 
 vi.mock("@/components/providers/auth-provider", () => ({
@@ -47,13 +53,19 @@ vi.mock("antd", async () => {
   };
 });
 
-vi.mock("@/lib/stingy-mouse-api", () => ({
-  getFamilies: (...args: unknown[]) => getFamiliesMock(...args),
-  getTaxonomyCategories: (...args: unknown[]) => getCategoriesMock(...args),
-  getEntityList: (...args: unknown[]) => getEntityListMock(...args),
-}));
+vi.mock("@/lib/stingy-mouse-api", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/stingy-mouse-api")>();
+  return {
+    ...actual,
+    getFamilies: (...args: unknown[]) => getFamiliesMock(...args),
+    getEntityList: (...args: unknown[]) => getEntityListMock(...args),
+  };
+});
 
 vi.mock("@/lib/taxonomy-api", () => ({
+  fetchTaxonomyCategories: (...args: unknown[]) =>
+    fetchTaxonomyCategoriesMock(...args),
+  fetchCategoryItems: (...args: unknown[]) => fetchCategoryItemsMock(...args),
   createFamily: (...args: unknown[]) => createFamilyMock(...args),
   updateFamily: (...args: unknown[]) => updateFamilyMock(...args),
   deleteFamily: (...args: unknown[]) => deleteFamilyMock(...args),
@@ -68,13 +80,22 @@ const FAMILY_RECORDS = [
 ];
 
 function mockGuestSession() {
-  useAuthMock.mockReturnValue({ user: null, profile: null });
+  useAuthMock.mockReturnValue({ user: null, profile: null, loading: false });
+}
+
+function mockMemberSession() {
+  useAuthMock.mockReturnValue({
+    user: { uid: "u-member" },
+    profile: { pkey: "u-member", Permission: { type: "default" } },
+    loading: false,
+  });
 }
 
 function mockModeratorSession() {
   useAuthMock.mockReturnValue({
     user: { uid: "u1" },
     profile: { pkey: "u1", Permission: { type: "moderator" } },
+    loading: false,
   });
 }
 
@@ -338,27 +359,70 @@ describe("TaxonomyManager (families)", () => {
 describe("TaxonomyManager (categories)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    getCategoriesMock.mockResolvedValue([
+    window.history.replaceState(null, "", "/item-categories");
+    fetchTaxonomyCategoriesMock.mockResolvedValue([
       { pkey: "c1", name: "Audio", items: ["i1"] },
-      { pkey: "c2", name: "Headphones", parent_pkey: "c1", items: [] },
+      { pkey: "c2", name: "Headphones", parent_pkey: "c1", items: ["i2"] },
     ]);
+    fetchCategoryItemsMock.mockResolvedValue({
+      items: [
+        { pkey: "i1", name: "Sonos Era 300" },
+        { pkey: "i2", name: "Sony WH-1000XM5" },
+      ],
+      totalCount: 2,
+    });
   });
 
-  it("renders the category tree with item counts and hides actions from guests", async () => {
+  it("blocks guests from seeing categories and does not fetch taxonomy data", () => {
     mockGuestSession();
     render(<TaxonomyManager kind="category" />);
 
-    expect(await screen.findByText("Audio")).toBeTruthy();
-    expect(screen.getByText("(1)")).toBeTruthy();
-    expect(screen.getByText("Headphones")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "New category" })).toBeNull();
+    expect(
+      screen.getByRole("heading", { name: "Sign in to browse item categories" }),
+    ).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Sign in" })).toHaveAttribute(
+      "href",
+      "/login?redirect=%2Fitem-categories",
+    );
+    expect(fetchTaxonomyCategoriesMock).not.toHaveBeenCalled();
+    expect(screen.queryByText("Audio")).toBeNull();
   });
 
-  it("offers deletion to moderators on the selected node", async () => {
+  it("lets signed-in members browse global categories and view all linked items read-only", async () => {
+    mockMemberSession();
+    render(<TaxonomyManager kind="category" />);
+
+    expect(
+      await screen.findByRole("heading", { name: "Browse top-level categories" }),
+    ).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "New category" })).toBeNull();
+
+    // Select Audio (rolled-up count = 2 across Audio + Headphones)
+    fireEvent.click(screen.getByRole("button", { name: /Audio/ }));
+
+    await waitFor(() => {
+      expect(fetchCategoryItemsMock).toHaveBeenCalledWith({
+        categoryId: "c1",
+        page: 1,
+        pageSize: 24,
+        orderBy: "created_at",
+        desc: true,
+      });
+    });
+
+    expect(await screen.findByText("Sonos Era 300")).toBeTruthy();
+    expect(screen.getByText("Sony WH-1000XM5")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Edit" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Delete" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Add sub-category" })).toBeNull();
+  });
+
+  it("offers creation, editing, and deletion to moderators on the selected node", async () => {
     mockModeratorSession();
     deleteCategoryMock.mockResolvedValue({ deleted: true });
     render(<TaxonomyManager kind="category" />);
 
+    fireEvent.click(await screen.findByRole("button", { name: "Expand all" }));
     fireEvent.click(await screen.findByText("Headphones"));
 
     const deleteButton = await screen.findByRole("button", { name: "Delete" });
@@ -389,6 +453,7 @@ describe("TaxonomyManager (categories)", () => {
     updateCategoryMock.mockResolvedValue({ pkey: "c2" });
     render(<TaxonomyManager kind="category" />);
 
+    fireEvent.click(await screen.findByRole("button", { name: "Expand all" }));
     fireEvent.click(await screen.findByText("Headphones"));
     fireEvent.click(await screen.findByRole("button", { name: "Edit" }));
     const nameInput = await screen.findByPlaceholderText("Name");

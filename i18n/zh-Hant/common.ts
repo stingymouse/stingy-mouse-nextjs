@@ -34,6 +34,7 @@ export const commonZhHant = {
     openAdmin: "管理面板",
     logOut: "登出",
     openLogin: "開啟登入頁",
+    categories: "分類",
   },
   notifications: {
     badge: "{count} 則新通知",

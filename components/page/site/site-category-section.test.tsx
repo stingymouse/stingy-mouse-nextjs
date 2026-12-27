@@ -1,10 +1,18 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { push } = vi.hoisted(() => ({ push: vi.fn() }));
+const { push, useAuthMock } = vi.hoisted(() => ({
+  push: vi.fn(),
+  useAuthMock: vi.fn(),
+}));
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push }),
+}));
+
+vi.mock("@/components/providers/auth-provider", () => ({
+  useAuth: () => useAuthMock(),
+  useAuthOrGuest: () => useAuthMock(),
 }));
 
 import { SiteCategorySection } from "./site-category-section";
@@ -18,6 +26,33 @@ const categories = [
 describe("SiteCategorySection", () => {
   beforeEach(() => {
     push.mockClear();
+    useAuthMock.mockReturnValue({
+      user: { uid: "member-1" },
+      profile: { pkey: "member-1", Permission: { type: "default" } },
+      loading: false,
+    });
+  });
+
+  it("lets guests view site-scoped categories and items while hiding the global categories link", () => {
+    useAuthMock.mockReturnValue({ user: null, profile: null, loading: false });
+
+    render(
+      <SiteCategorySection
+        entityId="site-1"
+        categories={categories}
+        selectedCategory={categories[1]}
+        selectedItems={[{ pkey: "item-1", name: "MacBook Pro" }]}
+        popularNews={[{ pkey: "pop-1", title: "OLED TV Steal", count: 520 }]}
+        recentNews={[{ pkey: "rec-1", title: "Coffee Grinder Sale", price: 129 }]}
+      />,
+    );
+
+    expect(screen.getByRole("heading", { name: "Categories" })).toBeInTheDocument();
+    expect(screen.getByRole("tree")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "MacBook Pro" })).toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: /View all items across all sites/ }),
+    ).not.toBeInTheDocument();
   });
 
   it("filters the tree by category name, highlights matches, and shows store spotlight deals", () => {
@@ -85,6 +120,9 @@ describe("SiteCategorySection", () => {
 
     expect(within(screen.getByRole("tree")).getByText("Laptops")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /Items in Laptops/ })).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: /View all items across all sites/ }),
+    ).toHaveAttribute("href", "/item-categories?cid=cat-2");
     expect(screen.getByRole("link", { name: "MacBook Pro" })).toHaveAttribute(
       "href",
       "/item-detail/item-1",

@@ -60,7 +60,18 @@ export default function GlobalHeader() {
   const { locale, setLocale } = useLocale();
   const { preference: themePreference, isDark, setTheme } = useTheme();
   const messages = getCommonMessages(locale);
-  const primaryNav = getPrimaryNav(locale);
+  const baseNav = getPrimaryNav(locale);
+  const primaryNav = auth.user || auth.profile
+    ? [
+        ...baseNav,
+        {
+          name: messages.header.categories,
+          href: "/item-categories",
+          icon: "/assets/theme-mouse/nav/item.svg",
+          matchers: ["/item-categories"],
+        },
+      ]
+    : baseNav;
   const [query, setQuery] = React.useState("");
   const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false);
   const [mobileSearchOpen, setMobileSearchOpen] = React.useState(false);

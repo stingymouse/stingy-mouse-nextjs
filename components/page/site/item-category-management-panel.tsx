@@ -12,6 +12,7 @@ import {
 } from "antd";
 import { useRouter } from "next/navigation";
 
+import { fetchTaxonomyCategories } from "@/lib/taxonomy-api";
 import { buildAllCategoriesHref } from "@/components/page/site/site-category-section.helpers";
 import { useAuth } from "@/components/providers/auth-provider";
 import { useLocaleOrDefault } from "@/components/providers/locale-provider";
@@ -187,15 +188,46 @@ export function ItemCategoryManagementPanel({
     null,
   );
   const canManage = canModerateEntities(auth.profile);
+  const [loadedCategories, setLoadedCategories] = React.useState<
+    EntityRecord[] | null
+  >(null);
+
+  React.useEffect(() => {
+    if (!canManage || categories.length > 0) {
+      return;
+    }
+
+    let cancelled = false;
+    fetchTaxonomyCategories()
+      .then((list) => {
+        if (!cancelled) {
+          setLoadedCategories(list);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setLoadedCategories([]);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [canManage, categories.length]);
+
+  const resolvedCategories = React.useMemo(
+    () => (categories.length > 0 ? categories : (loadedCategories ?? [])),
+    [categories, loadedCategories],
+  );
 
   const { ordered: categorySummaries, byId } = React.useMemo(
-    () => buildCategorySummaries(categories),
-    [categories],
+    () => buildCategorySummaries(resolvedCategories),
+    [resolvedCategories],
   );
 
   const parentOptions = React.useMemo(() => {
     const excludedIds = editingCategoryId
-      ? buildDescendantIds(categories, editingCategoryId)
+      ? buildDescendantIds(resolvedCategories, editingCategoryId)
       : new Set<string>();
     if (editingCategoryId) {
       excludedIds.add(editingCategoryId);
@@ -207,7 +239,7 @@ export function ItemCategoryManagementPanel({
         value: category.id,
         label: `${"— ".repeat(category.depth)}${category.name}`,
       }));
-  }, [categories, categorySummaries, editingCategoryId]);
+  }, [resolvedCategories, categorySummaries, editingCategoryId]);
 
   const closeEditor = React.useCallback(() => {
     setEditorOpen(false);
@@ -223,7 +255,7 @@ export function ItemCategoryManagementPanel({
 
   const openEdit = React.useCallback(
     (categoryId: string) => {
-      const category = categories.find(
+      const category = resolvedCategories.find(
         (entry) => resolveEntityId(entry) === categoryId,
       );
       form.setFieldsValue({
@@ -233,7 +265,7 @@ export function ItemCategoryManagementPanel({
       setEditingCategoryId(categoryId);
       setEditorOpen(true);
     },
-    [categories, form],
+    [resolvedCategories, form],
   );
 
   async function handleSubmit() {

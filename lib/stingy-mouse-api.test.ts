@@ -479,7 +479,7 @@ describe("stingy-mouse-api", () => {
       await expect(api.getSiteRatingRecords("s-1")).resolves.toEqual([]);
     });
 
-    it("fetches site categories with linked item IDs from the taxonomy endpoint", async () => {
+    it("fetches site categories with linked item IDs from the public site categories endpoint", async () => {
       const api = await loadApi();
       const categories = [{ pkey: "cat-1", parent_pkey: "parent-1", items: ["item-1"] }];
       fetchMock
@@ -488,7 +488,7 @@ describe("stingy-mouse-api", () => {
 
       await expect(api.getSiteCategories("site + group")).resolves.toEqual(categories);
       expect(fetchMock).toHaveBeenLastCalledWith(
-        "http://localhost:8080/category?site=site%20%2B%20group",
+        "http://localhost:8080/site/categories/site%20%2B%20group",
         expect.any(Object),
       );
       await expect(api.getSiteCategories("s-1")).resolves.toEqual([]);

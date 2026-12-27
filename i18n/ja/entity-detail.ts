@@ -338,6 +338,7 @@ export const entityDetailJa = {
       collapseAll: "すべて折りたたむ",
       searchPlaceholder: "カテゴリーを検索",
       allSpotlightLink: "← ストア特集とカテゴリー一覧に戻る",
+      viewAllAcrossSites: "全サイトの該当商品をすべて見る",
       noMatch: "検索に一致するカテゴリーはありません。",
       empty: "このサイトのカテゴリーはまだありません。",
       selectedEyebrow: "選択中のカテゴリー",

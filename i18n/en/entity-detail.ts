@@ -338,6 +338,7 @@ export const entityDetailEn = {
       collapseAll: "Collapse all",
       searchPlaceholder: "Search categories",
       allSpotlightLink: "← All store spotlight & categories",
+      viewAllAcrossSites: "View all items across all sites",
       noMatch: "No categories match your search.",
       empty: "No categories are available for this site yet.",
       selectedEyebrow: "Selected Category",

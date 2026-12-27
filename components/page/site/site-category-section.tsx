@@ -20,6 +20,7 @@ import {
   type TaxonomyTreeNode,
 } from "@/components/page/taxonomy/taxonomy-tree.helpers";
 import { useLocaleOrDefault } from "@/components/providers/locale-provider";
+import { useAuthOrGuest } from "@/components/providers/auth-provider";
 import { formatMessage } from "@/i18n/format";
 import { getEntityDetailMessages } from "@/i18n/get-entity-detail-messages";
 import {
@@ -211,6 +212,8 @@ export function SiteCategorySection({
   overviewStatus,
 }: SiteCategorySectionProps) {
   const router = useRouter();
+  const auth = useAuthOrGuest();
+  const canViewGlobalCategories = Boolean(auth.user || auth.profile);
   const locale = useLocaleOrDefault();
   const copy = getEntityDetailMessages(locale).siteDetail.categories;
   const [query, setQuery] = useState("");
@@ -343,6 +346,16 @@ export function SiteCategorySection({
                     ({selectedItems.length})
                   </span>
                 </h3>
+                {canViewGlobalCategories && selectedId ? (
+                  <Link
+                    href={`/item-categories?cid=${encodeURIComponent(selectedId)}`}
+                    prefetch={false}
+                    className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-[var(--sm-link)] hover:underline"
+                  >
+                    {copy.viewAllAcrossSites}{" "}
+                    <ArrowRightOutlined aria-hidden="true" />
+                  </Link>
+                ) : null}
               </div>
 
               {selectedItems.length > 3 ? (
