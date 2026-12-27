@@ -429,5 +429,21 @@ describe("program-pricing", () => {
       year: 2026,
       zipcode: "95110",
     });
+
+    // Also derives local rate from explicit total_rate when average_local_rate is omitted
+    const fromTotalOnly = parseSalesTaxRecord({
+      state_rate: 7.25,
+      total_rate: 9.75,
+      tax_region_name: "Sunnyvale",
+      granularity: "state_average",
+    });
+    expect(fromTotalOnly).toMatchObject({
+      stateRate: 7.25,
+      avgLocalRate: 2.5,
+      totalRate: 9.75,
+      taxRegionName: "Sunnyvale",
+      granularity: "state_average",
+    });
+    expect(parseSalesTaxRecord({})).toBeNull();
   });
 });
