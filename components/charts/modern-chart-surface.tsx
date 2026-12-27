@@ -11,6 +11,8 @@ import type {
   ScatterSymbolType,
 } from "modern-charts/scatter";
 
+import { useLocaleOrDefault } from "@/components/providers/locale-provider";
+import { getCommonMessages } from "@/i18n/get-common-messages";
 import { useTheme } from "@/components/providers/theme-provider";
 import { createScatterXCrosshair, type ScatterXCrosshairOptions } from "./scatter-x-crosshair";
 
@@ -585,10 +587,13 @@ function findScatterPointDatum(seriesList: ModernChartScatterSeries[], clickData
 }
 
 function ChartLoadingOverlay({ chart }: { chart: ModernChartOption["chart"] }) {
+  const locale = useLocaleOrDefault();
+  const ui = getCommonMessages(locale).ui;
+
   return (
     <div
       role="status"
-      aria-label="Loading chart"
+      aria-label={ui.loadingChart}
       data-testid="modern-chart-loading"
       className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 rounded-[var(--sm-radius-md)] bg-[var(--sm-surface)]/85 backdrop-blur-[1px]"
     >
@@ -610,7 +615,7 @@ function ChartLoadingOverlay({ chart }: { chart: ModernChartOption["chart"] }) {
         </div>
       )}
       <span className="text-xs font-semibold tracking-wide text-[var(--sm-text-muted)]">
-        Loading chart…
+        {ui.loadingChartEllipsis}
       </span>
     </div>
   );

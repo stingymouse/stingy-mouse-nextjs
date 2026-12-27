@@ -12,6 +12,9 @@ import { NewsSavePageClient } from "@/components/page/news/news-save-page-client
 import { SiteSavePageClient } from "@/components/page/site/site-save-page-client";
 import { SaveEditorTitleWithType } from "@/components/page/shared/save-editor-chrome";
 import { useAuth } from "@/components/providers/auth-provider";
+import { useLocaleOrDefault } from "@/components/providers/locale-provider";
+import { formatMessage } from "@/i18n/format";
+import { getAdminMessages } from "@/i18n/get-admin-messages";
 import { fetchAppApiWithAuth, fetchBackendWithAuth } from "@/lib/auth-backend-client";
 import {
   asRecord,
@@ -64,11 +67,6 @@ async function tryDeleteEntity(kind: ManagedEntityKind, entityId: string) {
 function readPublishedValue(entity: EntityRecord | null) {
   const value = asRecord(entity)?.published;
   return value === false || value === 0 || value === "0" ? false : true;
-}
-
-function getPublishToggleLabel(kind: ManagedEntityKind, published: boolean) {
-  const action = published ? "Unpublish" : "Publish";
-  return `${action} ${kind}`;
 }
 
 function renderEditor(
@@ -150,11 +148,15 @@ export function EntityManagementPanel({
   editorClassName,
   dimTargetId,
   actionSize = "medium",
-  requestActionLabel = "Request change",
+  requestActionLabel,
   showExpiredToggle = false,
   extraEditorContent,
 }: EntityManagementPanelProps) {
   const auth = useAuth();
+  const locale = useLocaleOrDefault();
+  const copy = getAdminMessages(locale).entityManagement;
+  const kindLabel = copy.kindLabels[kind];
+  const resolvedRequestActionLabel = requestActionLabel ?? copy.requestChange;
   const pathname = usePathname();
   const router = useRouter();
   const { message } = AntdApp.useApp();
@@ -199,10 +201,15 @@ export function EntityManagementPanel({
   const canSubmitRequest = Boolean(
     requestDraft.details.trim() || (showExpiredToggle && requestDraft.expired),
   );
-  const removeLabel = `Remove ${kind}`;
-  const requestModalTitle = auth.profile
-    ? `Request an update for ${entityTitle}`
-    : `Sign in to request an update for ${entityTitle}`;
+  const removeLabel = formatMessage(copy.removeKind, { kind: kindLabel });
+  const publishToggleLabel = formatMessage(
+    isPublished ? copy.unpublishKind : copy.publishKind,
+    { kind: kindLabel },
+  );
+  const requestModalTitle = formatMessage(
+    auth.profile ? copy.requestModalTitleSignedIn : copy.requestModalTitleSignedOut,
+    { title: entityTitle },
+  );
 
   React.useEffect(() => {
     if (!dimTargetId) {
@@ -237,7 +244,7 @@ export function EntityManagementPanel({
     <div className="flex flex-wrap gap-3">
       {canEdit ? (
         <Button size={actionSize} type="primary" onClick={() => setEditorOpen((current) => !current)}>
-          {editorOpen ? "Close edit mode" : "Edit mode"}
+          {editorOpen ? copy.closeEditMode : copy.editMode}
         </Button>
       ) : null}
 
@@ -250,13 +257,13 @@ export function EntityManagementPanel({
             setRequestOpen(true);
           }}
         >
-          {requestActionLabel}
+          {resolvedRequestActionLabel}
         </Button>
       ) : null}
     </div>
   );
 
-  const handleDelete = React.useCallback(async () => {
+  async function handleDelete() {
     setDeleting(true);
 
     try {
@@ -266,7 +273,7 @@ export function EntityManagementPanel({
         throw new Error("Entity delete failed.");
       }
 
-      message.success(`${entityTitle} was removed.`);
+      message.success(formatMessage(copy.removedToast, { title: entityTitle }));
       if (onDeleted) {
         onDeleted();
         return;
@@ -276,13 +283,13 @@ export function EntityManagementPanel({
       router.refresh();
     } catch (error) {
       console.error(error);
-      message.error(`We couldn't remove ${entityTitle}.`);
+      message.error(formatMessage(copy.removeError, { title: entityTitle }));
     } finally {
       setDeleting(false);
     }
-  }, [entityId, entityTitle, kind, message, onDeleted, router]);
+  }
 
-  const handleTogglePublished = React.useCallback(async () => {
+  async function handleTogglePublished() {
     const nextPublished = !isPublished;
     setUpdatingPublished(true);
 
@@ -296,7 +303,12 @@ export function EntityManagementPanel({
       });
 
       setPublishedOverrideState({ entityId, published: nextPublished });
-      message.success(nextPublished ? `${entityTitle} published.` : `${entityTitle} unpublished.`);
+      message.success(
+        formatMessage(
+          nextPublished ? copy.publishedToast : copy.unpublishedToast,
+          { title: entityTitle },
+        ),
+      );
       if (nextPublished) {
         router.refresh();
       } else {
@@ -306,16 +318,17 @@ export function EntityManagementPanel({
     } catch (error) {
       console.error(error);
       message.error(
-        nextPublished
-          ? `We couldn't publish ${entityTitle}.`
-          : `We couldn't unpublish ${entityTitle}.`,
+        formatMessage(
+          nextPublished ? copy.publishError : copy.unpublishError,
+          { title: entityTitle },
+        ),
       );
     } finally {
       setUpdatingPublished(false);
     }
-  }, [entityId, entityTitle, isPublished, kind, message, router]);
+  }
 
-  const submitRequest = React.useCallback(async () => {
+  async function submitRequest() {
     if (!auth.profile) {
       router.push(buildLoginHref(pathname));
       return;
@@ -346,16 +359,16 @@ export function EntityManagementPanel({
         }),
       });
 
-      message.success("Change request submitted.");
+      message.success(copy.requestSubmittedToast);
       setRequestDraft({ details: "", expired: false });
       setRequestOpen(false);
     } catch (error) {
       console.error(error);
-      message.error("We couldn't submit that change request.");
+      message.error(copy.requestSubmitError);
     } finally {
       setSubmittingRequest(false);
     }
-  }, [auth.profile, entityId, entityTitle, kind, message, pathname, requestForm, router, showExpiredToggle]);
+  }
 
   const closeRequestModal = React.useCallback(() => {
     setRequestOpen(false);
@@ -386,14 +399,15 @@ export function EntityManagementPanel({
             loading={updatingPublished}
             onClick={() => void handleTogglePublished()}
           >
-            {getPublishToggleLabel(kind, isPublished)}
+            {publishToggleLabel}
           </Button>
         ) : null}
         {canDelete ? (
           <Popconfirm
-            title={`Remove ${entityTitle}?`}
-            description="This action will permanently remove this record from the catalog."
+            title={formatMessage(copy.removeConfirmTitle, { title: entityTitle })}
+            description={copy.removeConfirmDescription}
             okText={removeLabel}
+            cancelText={copy.cancel}
             okButtonProps={{ danger: true, loading: deleting }}
             onConfirm={() => void handleDelete()}
           >
@@ -436,12 +450,13 @@ export function EntityManagementPanel({
           <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
             <div>
               <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--sm-link)]">
-                Record workflow
+                {copy.recordWorkflow}
               </p>
               <p className="mt-2 text-sm leading-7 text-[var(--sm-text-secondary)]">
-                {canEdit
-                  ? `Your role can edit this ${kind} directly from here.`
-                  : `Need a correction on this ${kind}? Send a change request for moderator review.`}
+                {formatMessage(
+                  canEdit ? copy.canEditDescription : copy.requestDescription,
+                  { kind: kindLabel },
+                )}
               </p>
             </div>
 
@@ -456,7 +471,7 @@ export function EntityManagementPanel({
         open={editorMode === "modal" && editorOpen}
         title={
           <SaveEditorTitleWithType
-            title={`Edit ${entityTitle}`}
+            title={formatMessage(copy.editModalTitle, { title: entityTitle })}
             entityType={kind}
           />
         }
@@ -471,8 +486,8 @@ export function EntityManagementPanel({
       <Modal
         open={requestOpen}
         title={requestModalTitle}
-        okText={auth.profile ? "Send request" : "Go to login"}
-        cancelText={auth.profile ? "Cancel" : "Not now"}
+        okText={auth.profile ? copy.sendRequest : copy.goToLogin}
+        cancelText={auth.profile ? copy.cancel : copy.notNow}
         confirmLoading={submittingRequest}
         okButtonProps={auth.profile ? { disabled: !canSubmitRequest } : undefined}
         onOk={() => void submitRequest()}
@@ -481,15 +496,15 @@ export function EntityManagementPanel({
         {!auth.profile && !auth.loading ? (
           <div className="space-y-4 rounded-[var(--sm-radius-md)] border border-dashed border-[var(--sm-border-strong)] bg-[var(--sm-surface-subtle)] p-5 text-sm leading-7 text-[var(--sm-text-secondary)]">
             <p>
-              You need to sign in before you can request a change to this {kind}.
+              {formatMessage(copy.signInRequiredLine1, { kind: kindLabel })}
             </p>
             <p>
-              After you sign in, describe what looks wrong or outdated and the moderators can review it.
+              {copy.signInRequiredLine2}
             </p>
           </div>
         ) : auth.loading ? (
           <div className="rounded-[var(--sm-radius-md)] border border-dashed border-[var(--sm-border-strong)] bg-[var(--sm-surface-subtle)] p-5 text-sm leading-7 text-[var(--sm-text-secondary)]">
-            Checking your account…
+            {copy.checkingAccount}
           </div>
         ) : (
           <Form
@@ -504,18 +519,18 @@ export function EntityManagementPanel({
             }}
           >
             <div className="mb-4 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-4 text-sm leading-7 text-[var(--sm-text-secondary)]">
-              Tell us what should change and include the correct value, URL, or wording if you have it.
+              {copy.requestInstructions}
             </div>
             <Form.Item
               name="details"
               label={(
                 <div className="flex w-full flex-wrap items-center justify-between gap-3">
-                  <span>What should change?</span>
+                  <span>{copy.whatShouldChange}</span>
                   {showExpiredToggle ? (
                     <div className="flex items-center gap-3 text-sm font-medium text-[var(--sm-text)]">
-                      <span>Expired</span>
+                      <span>{copy.expired}</span>
                       <Form.Item name="expired" valuePropName="checked" noStyle>
-                        <Switch aria-label="Expired" />
+                        <Switch aria-label={copy.expired} />
                       </Form.Item>
                     </div>
                   ) : null}
@@ -524,7 +539,7 @@ export function EntityManagementPanel({
             >
               <Input.TextArea
                 rows={8}
-                placeholder={`Example: The ${kind} name is outdated. Please update it to ..., and replace the current link with ...`}
+                placeholder={formatMessage(copy.detailsPlaceholder, { kind: kindLabel })}
               />
             </Form.Item>
           </Form>

@@ -8,6 +8,8 @@ import { EntityImageAssociationField } from "@/components/page/shared/entity-ima
 import { MouseRatingInput } from "@/components/page/shared/mouse-rating-input";
 import { SaveEditorSection } from "@/components/page/shared/save-editor-chrome";
 import { useAuth } from "@/components/providers/auth-provider";
+import { useLocaleOrDefault } from "@/components/providers/locale-provider";
+import { getAppMessages } from "@/i18n/get-app-messages";
 import { isHttpUrl } from "@/lib/entity-image-files";
 import {
   DEFAULT_SUPPORTED_SCRAPE_SITES,
@@ -533,6 +535,9 @@ export function NewsExtrasSection({
   mediaFiles,
   onMediaChange,
 }: NewsExtrasSectionProps) {
+  const locale = useLocaleOrDefault();
+  const newsSaveCopy = getAppMessages(locale).newsSave;
+
   return (
     <SaveEditorSection step="04" title={sectionTitle}>
       <div className="grid gap-4 md:col-span-2 md:grid-cols-[minmax(0,0.9fr)_minmax(0,0.7fr)_minmax(0,1.4fr)] md:items-start">
@@ -573,7 +578,7 @@ export function NewsExtrasSection({
           fileList={mediaFiles}
           onChange={onMediaChange}
           uploadButtonLabel={uploadButton}
-          invalidUrlMessage="Enter a valid news image URL."
+          invalidUrlMessage={newsSaveCopy.invalidImageUrl}
           uploadTypeError={uploadTypeError}
           uploadSizeError={uploadSizeError}
           externalUrlPlaceholder="https://cdn.example.com/news-image.jpg"

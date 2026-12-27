@@ -2,6 +2,9 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
+import { useLocaleOrDefault } from "@/components/providers/locale-provider";
+import { getCommonMessages } from "@/i18n/get-common-messages";
+
 type DiscussionCountEventDetail = {
   entityId: string;
   discussionCount: number;
@@ -75,11 +78,13 @@ type ScrollableDiscussionFrameProps = {
 export function EntityDiscussionFrame({
   entityId,
   eventName,
-  title = "Discussion",
+  title,
   initialCount,
   scrollToDiscussion = false,
   children,
 }: ScrollableDiscussionFrameProps) {
+  const locale = useLocaleOrDefault();
+  const resolvedTitle = title ?? getCommonMessages(locale).ui.discussionHeading;
   const containerRef = useRef<HTMLDivElement>(null);
   const count = useLiveDiscussionCount(entityId, eventName, initialCount);
 
@@ -95,7 +100,7 @@ export function EntityDiscussionFrame({
 
   return (
     <div ref={containerRef} className="scroll-mt-24 space-y-5">
-      <EntityDiscussionHeading title={title} count={count} />
+      <EntityDiscussionHeading title={resolvedTitle} count={count} />
       {children}
     </div>
   );

@@ -5,6 +5,9 @@ import { App as AntdApp, Button, Form, Input, Modal, Popconfirm, Select } from "
 import { useRouter } from "next/navigation";
 
 import { useAuth } from "@/components/providers/auth-provider";
+import { useLocaleOrDefault } from "@/components/providers/locale-provider";
+import { formatMessage } from "@/i18n/format";
+import { getAdminMessages } from "@/i18n/get-admin-messages";
 import {
   fetchBackendWithAuth,
   getBackendErrorMessage,
@@ -202,13 +205,19 @@ export function ItemFamilyManagementPanel({
   brandId = null,
   families,
   selectedFamilyId = null,
-  title = "Family management",
-  description = "Add, rename, reorganize, or remove product families for this brand.",
-  emptyMessage = "No product families are available for this brand yet.",
-  createLabel = "Add family",
+  title,
+  description,
+  emptyMessage,
+  createLabel,
   onDraftFamiliesChange,
 }: ItemFamilyManagementPanelProps) {
   const auth = useAuth();
+  const locale = useLocaleOrDefault();
+  const copy = getAdminMessages(locale).familyPanel;
+  const resolvedTitle = title ?? copy.title;
+  const resolvedDescription = description ?? copy.description;
+  const resolvedEmptyMessage = emptyMessage ?? copy.emptyMessage;
+  const resolvedCreateLabel = createLabel ?? copy.createLabel;
   const router = useRouter();
   const { message } = AntdApp.useApp();
   const [form] = Form.useForm<FamilyFormValues>();
@@ -268,7 +277,7 @@ export function ItemFamilyManagementPanel({
     form.resetFields();
   }, [form]);
 
-  const handleSubmit = React.useCallback(async () => {
+  async function handleSubmit() {
     if (submitInFlightRef.current) {
       return;
     }
@@ -299,7 +308,7 @@ export function ItemFamilyManagementPanel({
           : [...(families as DraftItemFamily[]), nextFamily];
 
         onDraftFamiliesChange?.(nextFamilies);
-        message.success(effectivePkey ? "Product family updated." : "Product family added.");
+        message.success(effectivePkey ? copy.updatedToast : copy.addedToast);
         closeEditor();
         return;
       }
@@ -315,21 +324,21 @@ export function ItemFamilyManagementPanel({
         }),
       });
 
-      message.success(effectivePkey ? "Product family updated." : "Product family created.");
+      message.success(effectivePkey ? copy.updatedToast : copy.createdToast);
       closeEditor();
       router.refresh();
     } catch (error) {
       if (!isBackendHttpError(error) || error.status >= 500) {
         console.error(error);
       }
-      message.error(getBackendErrorMessage(error, "We couldn't save that product family."));
+      message.error(getBackendErrorMessage(error, copy.saveError));
     } finally {
       submitInFlightRef.current = false;
       setSubmitting(false);
     }
-  }, [brandId, closeEditor, editingFamilyId, families, form, message, mode, onDraftFamiliesChange, router]);
+  }
 
-  const handleDelete = React.useCallback(async (familyId: string) => {
+  async function handleDelete(familyId: string) {
     setDeletingId(familyId);
 
     try {
@@ -343,7 +352,7 @@ export function ItemFamilyManagementPanel({
               : family
           ));
         onDraftFamiliesChange?.(nextFamilies);
-        message.success("Product family removed.");
+        message.success(copy.removedToast);
         return;
       }
 
@@ -351,7 +360,7 @@ export function ItemFamilyManagementPanel({
         method: "DELETE",
       });
 
-      message.success("Product family removed.");
+      message.success(copy.removedToast);
       if (selectedFamilyId === familyId && brandId) {
         router.push(`/brand-detail/${encodeURIComponent(brandId)}/family`, { scroll: false });
       }
@@ -360,11 +369,11 @@ export function ItemFamilyManagementPanel({
       if (!isBackendHttpError(error) || error.status >= 500) {
         console.error(error);
       }
-      message.error(getBackendErrorMessage(error, "We couldn't remove that product family."));
+      message.error(getBackendErrorMessage(error, copy.removeError));
     } finally {
       setDeletingId(null);
     }
-  }, [brandId, families, message, mode, onDraftFamiliesChange, router, selectedFamilyId]);
+  }
 
   if (!canManage) {
     return null;
@@ -376,14 +385,14 @@ export function ItemFamilyManagementPanel({
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#5f99a0]">
-              {title}
+              {resolvedTitle}
             </p>
             <p className="mt-2 text-sm leading-6 text-slate-600">
-              {description}
+              {resolvedDescription}
             </p>
           </div>
           <Button type="primary" onClick={openCreate}>
-            {createLabel}
+            {resolvedCreateLabel}
           </Button>
         </div>
 
@@ -408,25 +417,28 @@ export function ItemFamilyManagementPanel({
                   ) : null}
                   {family.parentId ? (
                     <p className="mt-1 text-xs uppercase tracking-[0.14em] text-[#6c98a0]">
-                      Parent: {byId.get(family.parentId)
+                      {copy.parentPrefix}{" "}
+                      {byId.get(family.parentId)
                         ? resolveFamilyName(byId.get(family.parentId) as ItemFamilyLike)
-                        : "Unknown"}
+                        : copy.unknown}
                     </p>
                   ) : null}
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  <Button onClick={() => openEdit(family.id)}>Edit</Button>
+                  <Button onClick={() => openEdit(family.id)}>{copy.editButton}</Button>
                   <Popconfirm
-                    title={`Remove ${family.name}?`}
-                    description={mode === "draft"
-                      ? "Child families will be moved to the top level."
-                      : "Child families will be moved to the top level. Families with items cannot be deleted."}
-                    okText="Remove family"
+                    title={formatMessage(copy.removeConfirmTitle, { name: family.name })}
+                    description={
+                      mode === "draft"
+                        ? copy.removeConfirmDraftDesc
+                        : copy.removeConfirmPersistedDesc
+                    }
+                    okText={copy.removeOkText}
                     okButtonProps={{ danger: true, loading: deletingId === family.id }}
                     onConfirm={() => void handleDelete(family.id)}
                   >
                     <Button danger loading={deletingId === family.id}>
-                      Remove
+                      {copy.removeButton}
                     </Button>
                   </Popconfirm>
                 </div>
@@ -434,7 +446,7 @@ export function ItemFamilyManagementPanel({
             ))
           ) : (
             <div className="border border-dashed border-[#cfeaea] bg-[#f7fcfc] px-4 py-6 text-sm leading-7 text-slate-600">
-              {emptyMessage}
+              {resolvedEmptyMessage}
             </div>
           )}
         </div>
@@ -442,8 +454,8 @@ export function ItemFamilyManagementPanel({
 
       <Modal
         open={editorOpen}
-        title={editingFamilyId ? "Edit product family" : "Add product family"}
-        okText={editingFamilyId ? "Save changes" : "Create family"}
+        title={editingFamilyId ? copy.editModalTitle : copy.addModalTitle}
+        okText={editingFamilyId ? copy.saveChangesButton : copy.createFamilyButton}
         confirmLoading={submitting}
         destroyOnHidden
         onOk={() => void handleSubmit()}
@@ -452,25 +464,25 @@ export function ItemFamilyManagementPanel({
         <Form form={form} layout="vertical">
           <Form.Item
             name="name"
-            label="Family name"
-            rules={[{ required: true, message: "Family name is required." }]}
+            label={copy.nameLabel}
+            rules={[{ required: true, message: copy.nameRequired }]}
           >
-            <Input placeholder="Vacuums" />
+            <Input placeholder={copy.namePlaceholder} />
           </Form.Item>
 
-          <Form.Item name="parent_pkey" label="Parent family">
+          <Form.Item name="parent_pkey" label={copy.parentLabel}>
             <Select
               allowClear
-              placeholder="Top-level family"
+              placeholder={copy.parentPlaceholder}
               options={parentOptions}
               showSearch={{ optionFilterProp: "label" }}
             />
           </Form.Item>
 
-          <Form.Item name="description" label="Description">
+          <Form.Item name="description" label={copy.descriptionLabel}>
             <Input.TextArea
               rows={4}
-              placeholder="Optional notes about this product family."
+              placeholder={copy.descriptionPlaceholder}
             />
           </Form.Item>
         </Form>

@@ -69,6 +69,7 @@ const RATING_DISTRIBUTION_COLORS: Record<string, string> = {
 export function buildRatingDistributionOption(
   scoreGroup: StatsRecord | null | undefined,
   title: string,
+  chartTitle?: string,
 ): ModernChartOption | null {
   const groups = Array.isArray(scoreGroup?.group) ? scoreGroup.group : [];
   if (!groups.length) {
@@ -94,7 +95,7 @@ export function buildRatingDistributionOption(
   return {
     chart: "pie",
     innerRadius: 0.36,
-    title: `${title} Rating Distribution`,
+    title: chartTitle ?? `${title} Rating Distribution`,
     data,
   };
 }
@@ -115,6 +116,7 @@ export function readExperienceCount(entry: EntityRecord) {
 export function buildComparisonOption(
   title: string,
   stats: StatsRecord | null,
+  labels?: { yTitle?: string; relatedItems?: string },
 ): ModernChartOption | null {
   const brandRating = readAverageRating(stats, "brand_avg_rating");
   const itemRating = readAverageRating(stats, "brand_item_aggr_avg_rating");
@@ -127,20 +129,23 @@ export function buildComparisonOption(
     chart: "bar",
     indexBy: "name",
     keys: ["rating"],
-    yTitle: "Rating",
+    yTitle: labels?.yTitle ?? "Rating",
     data: [
       { name: title, rating: Number((brandRating ?? 0).toFixed(2)) },
-      { name: "Related Items", rating: Number((itemRating ?? 0).toFixed(2)) },
+      { name: labels?.relatedItems ?? "Related Items", rating: Number((itemRating ?? 0).toFixed(2)) },
     ],
   };
 }
 
-export function buildExperienceOption(stats: StatsRecord | null): ModernChartOption | null {
+export function buildExperienceOption(
+  stats: StatsRecord | null,
+  labels?: { brandKey?: string; itemsKey?: string },
+): ModernChartOption | null {
   const brandExperiences = Array.isArray(stats?.brand_top_exps) ? stats.brand_top_exps : [];
   const itemExperiences = Array.isArray(stats?.brand_item_top_exps)
     ? stats.brand_item_top_exps
     : [];
-  const labels = Array.from(
+  const labelsList = Array.from(
     new Set(
       [...brandExperiences, ...itemExperiences]
         .map((entry) => (typeof entry.name === "string" ? entry.name : null))
@@ -148,22 +153,25 @@ export function buildExperienceOption(stats: StatsRecord | null): ModernChartOpt
     ),
   );
 
-  if (!labels.length) {
+  if (!labelsList.length) {
     return null;
   }
+
+  const brandKey = labels?.brandKey ?? "Brand";
+  const itemsKey = labels?.itemsKey ?? "Items";
 
   return {
     chart: "bar",
     indexBy: "label",
-    keys: ["Brand", "Items"],
+    keys: [brandKey, itemsKey],
     groupMode: "grouped",
-    data: labels.map((label) => {
+    data: labelsList.map((label) => {
       const brandTarget = brandExperiences.find((entry) => entry.name === label);
       const itemTarget = itemExperiences.find((entry) => entry.name === label);
       return {
         label,
-        Brand: brandTarget ? readExperienceCount(brandTarget) : 0,
-        Items: itemTarget ? readExperienceCount(itemTarget) : 0,
+        [brandKey]: brandTarget ? readExperienceCount(brandTarget) : 0,
+        [itemsKey]: itemTarget ? readExperienceCount(itemTarget) : 0,
       };
     }),
   };
@@ -171,6 +179,7 @@ export function buildExperienceOption(stats: StatsRecord | null): ModernChartOpt
 
 export function buildCatalogReleaseYearOption(
   latestRatedItems: EntityRecord[],
+  yTitle = "Rated Items",
 ): ModernChartOption | null {
   const counts = new Map<string, number>();
 
@@ -198,7 +207,7 @@ export function buildCatalogReleaseYearOption(
     chart: "bar",
     indexBy: "year",
     keys: ["items"],
-    yTitle: "Rated Items",
+    yTitle,
     data: entries.map(([year, items]) => ({ year, items })),
   };
 }

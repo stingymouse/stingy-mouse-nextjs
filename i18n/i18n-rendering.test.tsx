@@ -1,12 +1,30 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
+import { BrandAnalyticsSection } from "@/components/page/brand/brand-analytics-section";
 import { BrandDetailPage } from "@/components/page/brand/brand-detail-page";
+import {
+  buildEventTypeBreakdown,
+  formatEventCountdown,
+  formatEventDuration,
+  formatEventScheduleRange,
+} from "@/components/page/event/event-list-page.helpers";
+import { ItemAnalyticsSection } from "@/components/page/item/item-analytics-section";
 import { ItemDetailPage } from "@/components/page/item/item-detail-page";
 import { NewsProgramTagsBanner } from "@/components/page/news/news-program-pricing";
+import { buildEntityDiscussionCopy } from "@/components/page/shared/entity-discussion-panel-factory";
 import { EntityShareButton } from "@/components/page/shared/entity-share-button";
+import {
+  SaveEditorPreviewBanner,
+  SaveEditorSteps,
+  SaveEditorTypeBadge,
+} from "@/components/page/shared/save-editor-chrome";
+import { SiteAnalyticsSection } from "@/components/page/site/site-analytics-section";
 import { SiteDetailPage } from "@/components/page/site/site-detail-page";
 import { LocaleProvider } from "@/components/providers/locale-provider";
+import { getAdminMessages } from "@/i18n/get-admin-messages";
+import { getAppMessages } from "@/i18n/get-app-messages";
+import { getEntityDetailMessages } from "@/i18n/get-entity-detail-messages";
 import { getProgramMessages } from "@/i18n/get-program-messages";
 import {
   computeProgramAdjustedPricing,
@@ -210,5 +228,100 @@ describe("localized rendering across non-English locales", () => {
     );
 
     expect(screen.getByText("ブランド")).toBeInTheDocument();
+  });
+
+  it("renders Brand/Site/Item analytics and SaveEditor chrome in Chinese and Spanish", () => {
+    const zhHansEntity = getEntityDetailMessages("zh-Hans");
+    const zhHantAdmin = getAdminMessages("zh-Hant");
+    const esEntity = getEntityDetailMessages("es");
+
+    const { rerender } = render(
+      <LocaleProvider key="zh-Hans" initialLocale="zh-Hans">
+        <BrandAnalyticsSection
+          title="Sony"
+          stats={null}
+          countData={{ count: 42 }}
+          latestRatedItems={[]}
+        />
+        <ItemAnalyticsSection
+          entity={{ pkey: "item-1", name: "WH-1000XM5" }}
+          analytics={{ itemStats: null, brandStats: null, pricingRecords: [] }}
+        />
+      </LocaleProvider>,
+    );
+
+    expect(
+      screen.getByText(zhHansEntity.brandAnalytics.eyebrow),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(zhHansEntity.brandAnalytics.kpiBrandRating),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(zhHansEntity.itemAnalytics.kpiAvgPrice),
+    ).toBeInTheDocument();
+
+    rerender(
+      <LocaleProvider key="es" initialLocale="es">
+        <SiteAnalyticsSection
+          title="Costco"
+          stats={null}
+          countData={{ count: 100 }}
+          ratingRecords={[]}
+          scoreGroup={null}
+          analyticsExperiences={null}
+        />
+      </LocaleProvider>,
+    );
+
+    expect(
+      screen.getByText(esEntity.siteAnalytics.eyebrow),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(esEntity.siteAnalytics.kpiStoreRating),
+    ).toBeInTheDocument();
+
+    rerender(
+      <LocaleProvider key="zh-Hant" initialLocale="zh-Hant">
+        <SaveEditorTypeBadge entityType="news" />
+        <SaveEditorSteps currentStep={0} entityType="news" />
+        <SaveEditorPreviewBanner />
+      </LocaleProvider>,
+    );
+
+    expect(
+      screen.getByText(zhHantAdmin.saveEditor.types.news.label),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(zhHantAdmin.saveEditor.previewTitle),
+    ).toBeInTheDocument();
+  });
+
+  it("localizes event helpers and entity discussion copy across locales", () => {
+    const jaEvents = getAppMessages("ja").eventsPage;
+    const sampleEvent = {
+      pkey: "ev-1",
+      name: "Summer Sale",
+      event_type: "sale",
+      allday: true,
+      start_time: "2026-07-04T00:00:00Z",
+      end_time: "2026-07-04T23:59:59Z",
+    };
+
+    expect(formatEventDuration(sampleEvent, "ja")).toBe(jaEvents.allDay);
+    expect(
+      formatEventCountdown(sampleEvent, Date.parse("2026-07-03T12:00:00Z"), "ja"),
+    ).not.toContain("Starts in");
+    expect(formatEventScheduleRange(sampleEvent, "ja")).toContain(jaEvents.allDay);
+    expect(buildEventTypeBreakdown([sampleEvent], "ja").counts[0]?.label).toBe(
+      jaEvents.types.sale,
+    );
+
+    const esDiscussion = buildEntityDiscussionCopy("brand", "es");
+    expect(esDiscussion.communityTags).toBe(
+      getEntityDetailMessages("es").discussionPanel.communityTags,
+    );
+    expect(esDiscussion.noTags).toContain(
+      getEntityDetailMessages("es").discussionPanel.entityLabels.brand,
+    );
   });
 });

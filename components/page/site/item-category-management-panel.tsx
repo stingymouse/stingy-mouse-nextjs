@@ -14,6 +14,9 @@ import { useRouter } from "next/navigation";
 
 import { buildAllCategoriesHref } from "@/components/page/site/site-category-section.helpers";
 import { useAuth } from "@/components/providers/auth-provider";
+import { useLocaleOrDefault } from "@/components/providers/locale-provider";
+import { formatMessage } from "@/i18n/format";
+import { getAdminMessages } from "@/i18n/get-admin-messages";
 import {
   fetchBackendWithAuth,
   getBackendErrorMessage,
@@ -161,12 +164,18 @@ export function ItemCategoryManagementPanel({
   siteId = null,
   categories,
   selectedCategoryId = null,
-  title = "Category management",
-  description = "Add, rename, reorganize, or remove shared categories.",
-  emptyMessage = "No categories are available yet.",
-  createLabel = "Add category",
+  title,
+  description,
+  emptyMessage,
+  createLabel,
 }: ItemCategoryManagementPanelProps) {
   const auth = useAuth();
+  const locale = useLocaleOrDefault();
+  const copy = getAdminMessages(locale).categoryPanel;
+  const resolvedTitle = title ?? copy.title;
+  const resolvedDescription = description ?? copy.description;
+  const resolvedEmptyMessage = emptyMessage ?? copy.emptyMessage;
+  const resolvedCreateLabel = createLabel ?? copy.createLabel;
   const router = useRouter();
   const { message } = AntdApp.useApp();
   const [form] = Form.useForm<CategoryFormValues>();
@@ -227,7 +236,7 @@ export function ItemCategoryManagementPanel({
     [categories, form],
   );
 
-  const handleSubmit = React.useCallback(async () => {
+  async function handleSubmit() {
     if (submitInFlightRef.current) {
       return;
     }
@@ -253,45 +262,42 @@ export function ItemCategoryManagementPanel({
         }),
       });
 
-      message.success(effectivePkey ? "Category updated." : "Category created.");
+      message.success(effectivePkey ? copy.updatedToast : copy.createdToast);
       closeEditor();
       router.refresh();
     } catch (error) {
       if (!isBackendHttpError(error) || error.status >= 500) {
         console.error(error);
       }
-      message.error(getBackendErrorMessage(error, "We couldn't save that category."));
+      message.error(getBackendErrorMessage(error, copy.saveError));
     } finally {
       submitInFlightRef.current = false;
       setSubmitting(false);
     }
-  }, [closeEditor, editingCategoryId, form, message, router]);
+  }
 
-  const handleDelete = React.useCallback(
-    async (categoryId: string) => {
-      setDeletingId(categoryId);
+  async function handleDelete(categoryId: string) {
+    setDeletingId(categoryId);
 
-      try {
-        await fetchBackendWithAuth(`/category/${encodeURIComponent(categoryId)}`, {
-          method: "DELETE",
-        });
+    try {
+      await fetchBackendWithAuth(`/category/${encodeURIComponent(categoryId)}`, {
+        method: "DELETE",
+      });
 
-        message.success("Category removed.");
-        if (selectedCategoryId === categoryId && siteId) {
-          router.push(buildAllCategoriesHref(siteId), { scroll: false });
-        }
-        router.refresh();
-      } catch (error) {
-        if (!isBackendHttpError(error) || error.status >= 500) {
-          console.error(error);
-        }
-        message.error(getBackendErrorMessage(error, "We couldn't remove that category."));
-      } finally {
-        setDeletingId(null);
+      message.success(copy.removedToast);
+      if (selectedCategoryId === categoryId && siteId) {
+        router.push(buildAllCategoriesHref(siteId), { scroll: false });
       }
-    },
-    [message, router, selectedCategoryId, siteId],
-  );
+      router.refresh();
+    } catch (error) {
+      if (!isBackendHttpError(error) || error.status >= 500) {
+        console.error(error);
+      }
+      message.error(getBackendErrorMessage(error, copy.removeError));
+    } finally {
+      setDeletingId(null);
+    }
+  }
 
   if (!canManage) {
     return null;
@@ -303,14 +309,14 @@ export function ItemCategoryManagementPanel({
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#5f99a0]">
-              {title}
+              {resolvedTitle}
             </p>
             <p className="mt-2 text-sm leading-6 text-slate-600">
-              {description}
+              {resolvedDescription}
             </p>
           </div>
           <Button type="primary" onClick={openCreate}>
-            {createLabel}
+            {resolvedCreateLabel}
           </Button>
         </div>
 
@@ -330,22 +336,22 @@ export function ItemCategoryManagementPanel({
                   </div>
                   {category.parentId ? (
                     <p className="mt-1 text-xs uppercase tracking-[0.14em] text-[#6c98a0]">
-                      Parent:{" "}
+                      {copy.parentPrefix}{" "}
                       {byId.get(category.parentId)
                         ? resolveEntityTitle(
                             byId.get(category.parentId) as EntityRecord,
-                            "Category",
+                            copy.categoryFallback,
                           )
-                        : "Unknown"}
+                        : copy.unknown}
                     </p>
                   ) : null}
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  <Button onClick={() => openEdit(category.id)}>Edit</Button>
+                  <Button onClick={() => openEdit(category.id)}>{copy.editButton}</Button>
                   <Popconfirm
-                    title={`Remove ${category.name}?`}
-                    description="Child categories will be moved to the top level."
-                    okText="Remove category"
+                    title={formatMessage(copy.removeConfirmTitle, { name: category.name })}
+                    description={copy.removeConfirmDesc}
+                    okText={copy.removeOkText}
                     okButtonProps={{
                       danger: true,
                       loading: deletingId === category.id,
@@ -353,7 +359,7 @@ export function ItemCategoryManagementPanel({
                     onConfirm={() => void handleDelete(category.id)}
                   >
                     <Button danger loading={deletingId === category.id}>
-                      Remove
+                      {copy.removeButton}
                     </Button>
                   </Popconfirm>
                 </div>
@@ -361,7 +367,7 @@ export function ItemCategoryManagementPanel({
             ))
           ) : (
             <div className="border border-dashed border-[#cfeaea] bg-[#f7fcfc] px-4 py-6 text-sm leading-7 text-slate-600">
-              {emptyMessage}
+              {resolvedEmptyMessage}
             </div>
           )}
         </div>
@@ -369,8 +375,8 @@ export function ItemCategoryManagementPanel({
 
       <Modal
         open={editorOpen}
-        title={editingCategoryId ? "Edit category" : "Add category"}
-        okText={editingCategoryId ? "Save changes" : "Create category"}
+        title={editingCategoryId ? copy.editModalTitle : copy.addModalTitle}
+        okText={editingCategoryId ? copy.saveChangesButton : copy.createCategoryButton}
         confirmLoading={submitting}
         destroyOnHidden
         onOk={() => void handleSubmit()}
@@ -379,16 +385,16 @@ export function ItemCategoryManagementPanel({
         <Form form={form} layout="vertical">
           <Form.Item
             name="name"
-            label="Category name"
-            rules={[{ required: true, message: "Category name is required." }]}
+            label={copy.nameLabel}
+            rules={[{ required: true, message: copy.nameRequired }]}
           >
-            <Input placeholder="Deals" />
+            <Input placeholder={copy.namePlaceholder} />
           </Form.Item>
 
-          <Form.Item name="parent_pkey" label="Parent category">
+          <Form.Item name="parent_pkey" label={copy.parentLabel}>
             <Select
               allowClear
-              placeholder="Top-level category"
+              placeholder={copy.parentPlaceholder}
               options={parentOptions}
               showSearch={{ optionFilterProp: "label" }}
             />

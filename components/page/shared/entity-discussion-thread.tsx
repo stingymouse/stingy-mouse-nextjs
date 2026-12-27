@@ -425,7 +425,7 @@ function EntityDiscussionComposer({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div
               role="group"
-              aria-label="Contribution type"
+              aria-label={ui.contributionTypeAria}
               className="inline-flex rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-0.5"
             >
               <button
@@ -1154,7 +1154,7 @@ export function EntityDiscussionSection({
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--sm-border-subtle)] pb-3">
           <div
             role="group"
-            aria-label="Filter discussion"
+            aria-label={ui.filterDiscussionAria}
             className="inline-flex flex-wrap items-center gap-1"
           >
             {filterTabs.map((tab) => {
@@ -1181,7 +1181,7 @@ export function EntityDiscussionSection({
 
           <div
             role="group"
-            aria-label="Sort discussion"
+            aria-label={ui.sortDiscussionAria}
             className="inline-flex items-center rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-0.5"
           >
             {sortOptions.map((option) => {

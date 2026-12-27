@@ -4,6 +4,10 @@ import {
   EntityManagedDiscussionCopy,
   EntityManagedDiscussionPanel,
 } from "@/components/page/shared/entity-managed-discussion-panel";
+import { useLocaleOrDefault } from "@/components/providers/locale-provider";
+import { formatMessage } from "@/i18n/format";
+import { getEntityDetailMessages } from "@/i18n/get-entity-detail-messages";
+import type { SupportedLocale } from "@/i18n/locale";
 import { EntityExperienceBundle } from "@/lib/stingy-mouse-api";
 
 export type EntityDiscussionPanelProps = {
@@ -16,36 +20,44 @@ export type EntityDiscussionPanelProps = {
  * only ever differed by the entity noun, so a single templated builder keeps
  * them consistent (and DRY) instead of three copy-pasted objects.
  */
-export function buildEntityDiscussionCopy(label: string): EntityManagedDiscussionCopy {
+export function buildEntityDiscussionCopy(
+  label: string,
+  locale: SupportedLocale = "en",
+): EntityManagedDiscussionCopy {
+  const copy = getEntityDetailMessages(locale).discussionPanel;
+  const localizedEntity =
+    label in copy.entityLabels
+      ? copy.entityLabels[label as keyof typeof copy.entityLabels]
+      : label;
+
   return {
-    fallbackUser: "StingyMouse User",
-    communityTags: "Community tags",
-    noTags: `No experience tags have been recorded for this ${label} yet.`,
+    fallbackUser: copy.fallbackUser,
+    communityTags: copy.communityTags,
+    noTags: formatMessage(copy.noTags, { entity: localizedEntity }),
     experienceFallback(index: number) {
-      return `Experience ${index + 1}`;
+      return formatMessage(copy.experienceFallback, { index: index + 1 });
     },
-    loading: "Loading discussion…",
-    noFeed: `No comments or written reviews have been posted for this ${label} yet.`,
-    signInCard: `Sign in to post comments, save a review, and manage your personal tags on this ${label}.`,
-    goToLogin: "Go to Login",
+    loading: copy.loading,
+    noFeed: formatMessage(copy.noFeed, { entity: localizedEntity }),
+    signInCard: formatMessage(copy.signInCard, { entity: localizedEntity }),
+    goToLogin: copy.goToLogin,
     composer: {
-      title: "Your rating and experience",
-      description: `Each account keeps one saved rating and one set of experience selections for this ${label}. You can still post new comments whenever you want.`,
-      placeholder: "Add a comment, or include stars to update your saved review",
-      helperUpdate: "This will update your saved rating, review, and experience selections.",
-      helperComment:
-        "Without stars, this will post a new comment. Experience selections are still saved to your profile.",
+      title: copy.composerTitle,
+      description: formatMessage(copy.composerDescription, {
+        entity: localizedEntity,
+      }),
+      placeholder: copy.composerPlaceholder,
+      helperUpdate: copy.composerHelperUpdate,
+      helperComment: copy.composerHelperComment,
     },
     messages: {
-      needInput:
-        "Add a note, select a rating, or choose an experience tag before submitting.",
-      contentTooLong:
-        "Please shorten your note — comments are limited to 5,000 characters and reviews to 2,000.",
-      reviewSaved: "Review saved.",
-      commentPosted: "Comment posted.",
-      submitFailed: "We couldn't submit your note.",
-      signInToReact: "Sign in to react to comments and reviews.",
-      reactionFailed: "We couldn't save your reaction.",
+      needInput: copy.needInput,
+      contentTooLong: copy.contentTooLong,
+      reviewSaved: copy.reviewSaved,
+      commentPosted: copy.commentPosted,
+      submitFailed: copy.submitFailed,
+      signInToReact: copy.signInToReact,
+      reactionFailed: copy.reactionFailed,
     },
   };
 }
@@ -61,12 +73,13 @@ export function buildEntityDiscussionPanel({
   label: string;
   countEventName: string;
 }) {
-  const copy = buildEntityDiscussionCopy(label);
-
   function EntityDiscussionPanel({
     entityId,
     initialExperiences,
   }: EntityDiscussionPanelProps) {
+    const locale = useLocaleOrDefault();
+    const copy = buildEntityDiscussionCopy(label, locale);
+
     return (
       <EntityManagedDiscussionPanel
         entityId={entityId}

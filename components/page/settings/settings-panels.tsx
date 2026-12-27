@@ -607,19 +607,21 @@ export function SettingsPostedNewsTable({
     return Number.isFinite(parsed) ? parsed : Number.NEGATIVE_INFINITY;
   }
 
+  const postedCopy = getCommonMessages(locale).settings.postedTable;
+
   return (
     <Table<EntityRecord>
       rowKey={(record) => resolveEntityId(record, resolveEntityTitle(record, "posted-news"))}
       pagination={false}
       dataSource={items}
-      locale={{ emptyText: <Empty description="No posted news yet." /> }}
+      locale={{ emptyText: <Empty description={postedCopy.empty} /> }}
       columns={[
         {
-          title: "Title",
+          title: postedCopy.titleCol,
           key: "title",
           render: (_value, record) => {
             const id = resolveEntityId(record, "");
-            const title = resolveEntityTitle(record, "Untitled news");
+            const title = resolveEntityTitle(record, postedCopy.untitled);
 
             return (
               <div className="min-w-0">
@@ -640,7 +642,7 @@ export function SettingsPostedNewsTable({
           },
         },
         {
-          title: "Last updated",
+          title: postedCopy.lastUpdatedCol,
           key: "updated_at",
           sorter: (a, b) => toTimestamp(a) - toTimestamp(b),
           defaultSortOrder: "descend",
@@ -648,13 +650,13 @@ export function SettingsPostedNewsTable({
             formatDate(readString(asRecord(record), "updated_at"), locale) ?? "N/A",
         },
         {
-          title: "Published",
+          title: postedCopy.publishedCol,
           key: "published",
           render: (_value, record) =>
             readBooleanLike(asRecord(record), "published") ? (
-              <Tag color="green">Published</Tag>
+              <Tag color="green">{postedCopy.publishedTag}</Tag>
             ) : (
-              <Tag>Unpublished</Tag>
+              <Tag>{postedCopy.unpublishedTag}</Tag>
             ),
         },
       ]}
@@ -1044,18 +1046,20 @@ export function SettingsUnpublishedEntitiesPanel({
   renderEntityCreator: (entity: EntityRecord, fallbackLabel: string) => React.ReactNode;
   totalCount: number | null;
 }) {
+  const unpublishedCopy = getCommonMessages(locale).settings.unpublishedPanel;
+
   return (
     <div className="space-y-4">
       <div className="inline-flex items-center gap-2 text-sm text-[var(--sm-text-secondary)]">
         <span className="inline-flex items-center gap-2 font-semibold text-[var(--sm-text)]">
-          Pending publish
+          {unpublishedCopy.heading}
           {typeof totalCount === "number" ? (
             <span className="sm-numeral rounded-full bg-[var(--sm-surface-tint)] px-2 py-0.5 text-xs font-semibold text-[var(--sm-link)]">
               {totalCount}
             </span>
           ) : null}
         </span>
-        <Tooltip title="Entities waiting to be published by a moderator or admin.">
+        <Tooltip title={unpublishedCopy.tooltip}>
           <InfoCircleOutlined className="text-[var(--sm-text-muted)]" />
         </Tooltip>
       </div>
@@ -1064,7 +1068,7 @@ export function SettingsUnpublishedEntitiesPanel({
         loading={loading}
         pagination={false}
         dataSource={items}
-        locale={{ emptyText: <Empty description="No unpublished entities." /> }}
+        locale={{ emptyText: <Empty description={unpublishedCopy.empty} /> }}
         onRow={(record) => ({
           className: "cursor-pointer",
           onClick: (event) => {
@@ -1078,7 +1082,7 @@ export function SettingsUnpublishedEntitiesPanel({
         })}
         columns={[
           {
-            title: "Type",
+            title: unpublishedCopy.typeCol,
             key: "kind",
             render: (_value, record) => (
               <Tag color="blue" className="uppercase">
@@ -1087,30 +1091,31 @@ export function SettingsUnpublishedEntitiesPanel({
             ),
           },
           {
-            title: "Title",
+            title: unpublishedCopy.titleCol,
             key: "entity",
             render: (_value, record) => (
               <p className="m-0 text-sm font-medium leading-6 text-[var(--sm-text)]">
-                {resolveEntityTitle(record.entity, "Untitled entity")}
+                {resolveEntityTitle(record.entity, unpublishedCopy.untitled)}
               </p>
             ),
           },
           {
-            title: "Created at",
+            title: unpublishedCopy.createdAtCol,
             key: "created_at",
             render: (_value, record) =>
               formatDate(resolveEntityDate(record.entity), locale) ?? "N/A",
           },
           {
-            title: "Updated at",
+            title: unpublishedCopy.updatedAtCol,
             key: "updated_at",
             render: (_value, record) =>
               formatDate(readString(record.entity, "updated_at"), locale) ?? "N/A",
           },
           {
-            title: "Created by",
+            title: unpublishedCopy.createdByCol,
             key: "created_by",
-            render: (_value, record) => renderEntityCreator(record.entity, "Unknown"),
+            render: (_value, record) =>
+              renderEntityCreator(record.entity, unpublishedCopy.unknown),
           },
         ]}
       />
@@ -1238,22 +1243,24 @@ export function SettingsRequestsPanel({
           ),
         },
         {
-          title: isAdminRequestView ? "Submitter" : settingsMessages.requests.reviewer,
+          title: isAdminRequestView
+            ? settingsMessages.requestsAdmin.submitterCol
+            : settingsMessages.requests.reviewer,
           key: isAdminRequestView ? "submitter" : "reviewer",
           render: (_value: string | null | undefined, record) => renderRequestOwner(record),
         },
         ...(isAdminRequestView
           ? [{
-              title: "Action",
+              title: settingsMessages.requestsAdmin.actionCol,
               key: "action",
               render: (_value: unknown, record: RequestRecord) => (
                 <div className="flex items-center gap-2">
-                  <Tooltip title="Complete request">
+                  <Tooltip title={settingsMessages.requestsAdmin.completeAction}>
                     <Button
                       type="text"
                       shape="circle"
                       icon={<CheckOutlined />}
-                      aria-label="Complete request"
+                      aria-label={settingsMessages.requestsAdmin.completeAction}
                       disabled={String(record.status ?? "").trim().toLowerCase() !== "pending"}
                       loading={requestActionId === record.pkey}
                       onClick={(event) => {
@@ -1261,32 +1268,32 @@ export function SettingsRequestsPanel({
                         void onReviewRequestAction(
                           record,
                           "accepted",
-                          "Request marked as accepted.",
+                          settingsMessages.requestsAdmin.acceptedToast,
                         );
                       }}
                     />
                   </Tooltip>
                   <Popconfirm
-                    title="Deny this request?"
-                    okText="Deny"
-                    cancelText="Cancel"
+                    title={settingsMessages.requestsAdmin.denyConfirmTitle}
+                    okText={settingsMessages.requestsAdmin.denyButton}
+                    cancelText={settingsMessages.requestsAdmin.cancelButton}
                     disabled={String(record.status ?? "").trim().toLowerCase() !== "pending"}
                     onConfirm={(event) => {
                       event?.stopPropagation();
                       return onReviewRequestAction(
                         record,
                         "denied",
-                        "Request denied.",
+                        settingsMessages.requestsAdmin.deniedToast,
                       );
                     }}
                   >
-                    <Tooltip title="Deny request">
+                    <Tooltip title={settingsMessages.requestsAdmin.denyAction}>
                       <Button
                         type="text"
                         danger
                         shape="circle"
                         icon={<CloseOutlined />}
-                        aria-label="Deny request"
+                        aria-label={settingsMessages.requestsAdmin.denyAction}
                         disabled={String(record.status ?? "").trim().toLowerCase() !== "pending"}
                         loading={requestActionId === record.pkey}
                         onClick={(event) => event.stopPropagation()}
@@ -1312,13 +1319,15 @@ export function SettingsRequestsPanel({
             </div>
             <div>
               <p className="mb-1 text-xs font-bold uppercase tracking-[0.12em] text-[var(--sm-text-muted)]">
-                {isAdminRequestView ? "Submitter" : settingsMessages.requests.reviewer}
+                {isAdminRequestView
+                  ? settingsMessages.requestsAdmin.submitterCol
+                  : settingsMessages.requests.reviewer}
               </p>
               <p className="m-0 text-[var(--sm-text)]">{renderRequestOwner(record)}</p>
             </div>
             <div>
               <p className="mb-1 text-xs font-bold uppercase tracking-[0.12em] text-[var(--sm-text-muted)]">
-                Reviewer comment
+                {settingsMessages.requestsAdmin.reviewerCommentLabel}
               </p>
               {isAdminRequestView ? (
                 <div className="space-y-3">
@@ -1334,7 +1343,7 @@ export function SettingsRequestsPanel({
                       loading={requestActionId === record.pkey}
                       onClick={() => void onSaveReviewerComment(record)}
                     >
-                      Save
+                      {settingsMessages.requestsAdmin.saveButton}
                     </Button>
                   </div>
                 </div>
@@ -1415,10 +1424,10 @@ export function SettingsUsersPanel({
           onChange: onPageChange,
         }}
         dataSource={users}
-        locale={{ emptyText: <Empty description="No users found." /> }}
+        locale={{ emptyText: <Empty description={settingsMessages.usersPanel.empty} /> }}
         columns={[
           {
-            title: "Name",
+            title: settingsMessages.usersPanel.nameCol,
             dataIndex: "name",
             key: "name",
             render: (value: string | null | undefined, record) => (
@@ -1428,7 +1437,7 @@ export function SettingsUsersPanel({
                 </Avatar>
                 <div className="min-w-0">
                   <p className="m-0 truncate text-sm font-medium leading-6 text-[var(--sm-text)]">
-                    {value?.trim() || "Unknown user"}
+                    {value?.trim() || settingsMessages.usersPanel.unknownUser}
                   </p>
                   <p className="m-0 truncate text-xs leading-5 text-[var(--sm-text-muted)]">
                     {record.email?.trim() || "N/A"}
@@ -1438,24 +1447,29 @@ export function SettingsUsersPanel({
             ),
           },
           {
-            title: "Permission",
+            title: settingsMessages.usersPanel.permissionCol,
             dataIndex: "Permission",
             key: "permission",
             filters: permissionFilters,
             onFilter: (value, record) =>
               resolvePermissionFilterValue(record) === String(value),
             render: (value: Record<string, unknown> | null | undefined) => (
-              <Tag color="blue">{resolvePermissionLabel(asRecord(value), "User")}</Tag>
+              <Tag color="blue">
+                {resolvePermissionLabel(
+                  asRecord(value),
+                  settingsMessages.usersPanel.userRoleFallback,
+                )}
+              </Tag>
             ),
           },
           {
-            title: "Last signed in",
+            title: settingsMessages.usersPanel.lastSignedInCol,
             dataIndex: "last_signed_in_time",
             key: "last_signed_in_time",
             render: (value: string | null | undefined) => formatDate(value, locale) ?? "N/A",
           },
           {
-            title: "Action",
+            title: settingsMessages.usersPanel.actionCol,
             key: "action",
             render: (_value: unknown, record) => (
               <Select

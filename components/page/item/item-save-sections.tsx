@@ -22,6 +22,8 @@ import { EmojiTextArea } from "@/components/page/shared/emoji-text-area";
 import { EntityImageAssociationField } from "@/components/page/shared/entity-image-association-field";
 import { MouseRatingInput } from "@/components/page/shared/mouse-rating-input";
 import { SaveEditorSection } from "@/components/page/shared/save-editor-chrome";
+import { useLocaleOrDefault } from "@/components/providers/locale-provider";
+import { getAppMessages } from "@/i18n/get-app-messages";
 import { isHttpUrl } from "@/lib/entity-image-files";
 
 type LookupOption = {
@@ -323,6 +325,9 @@ export function ItemMediaSection({
   mediaFiles,
   onMediaChange,
 }: ItemMediaSectionProps) {
+  const locale = useLocaleOrDefault();
+  const itemSaveCopy = getAppMessages(locale).itemSave;
+
   return (
     <SaveEditorSection step="03" title={sectionTitle} gridClassName="grid gap-4">
       <EntityImageAssociationField
@@ -331,7 +336,7 @@ export function ItemMediaSection({
         fileList={mediaFiles}
         onChange={onMediaChange}
         uploadButtonLabel={uploadButtonLabel}
-        invalidUrlMessage="Enter a valid item image URL."
+        invalidUrlMessage={itemSaveCopy.invalidImageUrl}
         uploadTypeError={uploadTypeError}
         uploadSizeError={uploadSizeError}
         externalUrlPlaceholder="https://cdn.example.com/item-photo.jpg"
@@ -346,6 +351,9 @@ export function ItemResourcesSection({
   validation,
   addResourceLabel,
 }: ItemResourcesSectionProps) {
+  const locale = useLocaleOrDefault();
+  const itemSaveCopy = getAppMessages(locale).itemSave;
+
   return (
     <SaveEditorSection step="04" title={sectionTitle} gridClassName="grid gap-4">
       <Form.List name="resources">
@@ -386,7 +394,7 @@ export function ItemResourcesSection({
                   danger
                   type="text"
                   icon={<MinusCircleOutlined />}
-                  aria-label="Remove resource"
+                  aria-label={itemSaveCopy.removeResourceAria}
                   className="mt-0 self-center md:mt-7"
                   onClick={() => remove(name)}
                 />

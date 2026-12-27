@@ -52,19 +52,16 @@ type EventDetailDrawerProps = {
 
 const STATUS_BADGE_STYLES = {
   live: {
-    label: "Live now",
     className:
       "border-[var(--sm-border-strong)] bg-[var(--sm-surface-tint)] text-[var(--sm-accent-emerald)]",
     dotClassName: "bg-[var(--sm-accent-emerald)]",
   },
   upcoming: {
-    label: "Upcoming",
     className:
       "border-sky-300/60 bg-sky-50 text-sky-800 dark:border-sky-500/40 dark:bg-sky-950/60 dark:text-sky-200",
     dotClassName: "bg-sky-500",
   },
   ended: {
-    label: "Ended",
     className:
       "border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] text-[var(--sm-text-muted)]",
     dotClassName: "bg-[var(--sm-text-muted)]",
@@ -108,6 +105,12 @@ export function EventDetailDrawer({
   const typeMeta = EVENT_TYPE_META[meta.eventType];
   const status = event ? resolveEventStatus(event, referenceTime) : null;
   const statusBadge = status ? STATUS_BADGE_STYLES[status] : null;
+  const statusLabels = {
+    live: messages.statusLive,
+    upcoming: messages.statusUpcoming,
+    ended: messages.statusEnded,
+  } as const;
+  const eventTypeLabel = messages.types[meta.eventType];
   const countdown = event ? formatEventCountdown(event, referenceTime, locale) : null;
   const duration = event ? formatEventDuration(event, locale) : null;
   const googleCalendarUrl = event ? buildGoogleCalendarUrl(event) : null;
@@ -180,7 +183,7 @@ export function EventDetailDrawer({
             data-edit-dim={dimTargetId ?? undefined}
             className="flex flex-wrap items-center gap-2"
           >
-            {statusBadge ? (
+            {statusBadge && status ? (
               <span
                 className={`inline-flex items-center gap-1.5 rounded-[var(--sm-radius-pill)] border px-2.5 py-0.5 text-xs font-bold ${statusBadge.className}`}
               >
@@ -188,14 +191,14 @@ export function EventDetailDrawer({
                   aria-hidden="true"
                   className={`h-1.5 w-1.5 rounded-full ${statusBadge.dotClassName}`}
                 />
-                {statusBadge.label}
+                {statusLabels[status]}
               </span>
             ) : null}
 
             <span
               className={`inline-flex items-center rounded-[var(--sm-radius-pill)] border px-2.5 py-0.5 text-xs font-semibold ${typeMeta.badgeClass}`}
             >
-              {typeMeta.label}
+              {eventTypeLabel}
             </span>
 
             {countdown && status !== "ended" ? (
@@ -206,7 +209,7 @@ export function EventDetailDrawer({
 
             {meta.allDay ? (
               <span className="inline-flex items-center rounded-[var(--sm-radius-pill)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-2.5 py-0.5 text-xs font-medium text-[var(--sm-text-muted)]">
-                All day
+                {messages.allDay}
               </span>
             ) : null}
           </div>
@@ -222,7 +225,7 @@ export function EventDetailDrawer({
                 type="primary"
                 icon={<ExportOutlined aria-hidden="true" />}
               >
-                Visit website
+                {messages.visitWebsite}
               </AppButtonLink>
             ) : null}
             {googleCalendarUrl ? (
@@ -231,7 +234,7 @@ export function EventDetailDrawer({
                 target="_blank"
                 icon={<CalendarOutlined aria-hidden="true" />}
               >
-                Google Calendar
+                {messages.googleCalendar}
               </AppButtonLink>
             ) : null}
             {icsContent ? (
@@ -241,7 +244,7 @@ export function EventDetailDrawer({
                 className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-3 text-xs font-semibold text-[var(--sm-text)] transition hover:border-[var(--sm-brand-500)] hover:text-[var(--sm-link)]"
               >
                 <DownloadOutlined aria-hidden="true" />
-                Download .ics
+                {messages.downloadIcs}
               </button>
             ) : null}
             <button
@@ -256,7 +259,7 @@ export function EventDetailDrawer({
               ) : (
                 <ShareAltOutlined aria-hidden="true" />
               )}
-              {copied ? "Copied" : "Copy link"}
+              {copied ? messages.copied : messages.copyLink}
             </button>
           </div>
 
@@ -295,7 +298,7 @@ export function EventDetailDrawer({
             {duration ? (
               <div>
                 <dt className="text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--sm-text-muted)]">
-                  Duration
+                  {messages.durationLabel}
                 </dt>
                 <dd className="sm-numeral mt-1 font-medium text-[var(--sm-text)]">
                   {duration}
@@ -305,7 +308,7 @@ export function EventDetailDrawer({
             {!meta.allDay && meta.timezone && !meta.ignoreTimezone ? (
               <div>
                 <dt className="text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--sm-text-muted)]">
-                  Timezone
+                  {messages.timezoneLabel}
                 </dt>
                 <dd className="mt-1 font-medium text-[var(--sm-text)]">
                   {meta.timezone}
@@ -316,7 +319,7 @@ export function EventDetailDrawer({
               <div>
                 <dt className="flex items-center gap-1 text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--sm-text-muted)]">
                   <TeamOutlined aria-hidden="true" />
-                  Organizer
+                  {messages.organizerLabel}
                 </dt>
                 <dd className="mt-1 font-medium wrap-anywhere text-[var(--sm-text)]">
                   {meta.organizer}
@@ -327,7 +330,7 @@ export function EventDetailDrawer({
               <div>
                 <dt className="flex items-center gap-1 text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--sm-text-muted)]">
                   <EnvironmentOutlined aria-hidden="true" />
-                  Location
+                  {messages.locationLabel}
                 </dt>
                 <dd className="mt-1 font-medium wrap-anywhere text-[var(--sm-text)]">
                   {meta.location}
@@ -356,7 +359,7 @@ export function EventDetailDrawer({
             className="rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] p-4"
           >
             <h3 className="mb-2 text-xs font-bold uppercase tracking-[0.16em] text-[var(--sm-text-muted)]">
-              About this event
+              {messages.aboutEvent}
             </h3>
             <MarkdownContent
               content={resolveEntityDescription(event) ?? messages.drawer.noDescription}

@@ -591,6 +591,7 @@ vi.mock("@/components/providers/auth-provider", () => ({
 
 vi.mock("@/components/providers/locale-provider", () => ({
   useLocale: () => useLocaleMock(),
+  useLocaleOrDefault: () => useLocaleMock().locale,
 }));
 
 vi.mock("@/components/page/shared/app-button-link", () => ({

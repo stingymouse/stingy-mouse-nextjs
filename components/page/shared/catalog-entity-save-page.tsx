@@ -28,6 +28,8 @@ import {
 } from "@/components/page/shared/save-editor-chrome";
 import { useAuth } from "@/components/providers/auth-provider";
 import { useLocaleOrDefault } from "@/components/providers/locale-provider";
+import { formatMessage } from "@/i18n/format";
+import { getAdminMessages } from "@/i18n/get-admin-messages";
 import { getProgramMessages } from "@/i18n/get-program-messages";
 import {
   fetchBackendWithAuth,
@@ -192,15 +194,19 @@ export function CatalogEntitySavePage({
   extraRequestLines,
   onResetExtra,
 }: CatalogEntitySavePageProps) {
-  const { kind, label, labelCapitalized } = config;
+  const { kind } = config;
   const auth = useAuth();
   const locale = useLocaleOrDefault();
+  const catalogCopy = getAdminMessages(locale).catalogSave;
+  const kindCopy = catalogCopy[kind];
+  const label = kindCopy.label;
+  const labelCapitalized = kindCopy.labelCapitalized;
   const programCopy = getProgramMessages(locale);
   const { message } = AntdApp.useApp();
   const [form] = Form.useForm<CatalogSaveFormValues>();
   const [loading, setLoading] = React.useState(Boolean(initialId));
   const { submitting, submitError, clearSubmitError, runSubmit } = useEntityFormSubmit(
-    `We couldn't save that ${label}.`,
+    formatMessage(catalogCopy.saveError, { label }),
   );
   const [currentStep, setCurrentStep] = React.useState(0);
   const [submittedId, setSubmittedId] = React.useState<string | null>(null);
@@ -276,7 +282,7 @@ export function CatalogEntitySavePage({
       } catch (error) {
         console.error(error);
         if (!cancelled) {
-          message.error(`We couldn't load that ${label}.`);
+          message.error(formatMessage(getAdminMessages(locale).catalogSave.loadError, { label }));
         }
       } finally {
         if (!cancelled) {
@@ -299,6 +305,7 @@ export function CatalogEntitySavePage({
     form,
     initialId,
     label,
+    locale,
     message,
   ]);
 
@@ -311,7 +318,7 @@ export function CatalogEntitySavePage({
     setCurrentStep(1);
   }, [clearSubmitError, form]);
 
-  const handleSubmit = React.useCallback(async () => {
+  async function handleSubmit() {
     await runSubmit(async () => {
       const values =
         previewValues ??
@@ -320,7 +327,7 @@ export function CatalogEntitySavePage({
       const images = await uploadManagedImages({
         endpoint: `${config.apiBasePath}/image-upload-url`,
         files: mediaFiles,
-        uploadUrlError: `We couldn't prepare the ${label} image upload.`,
+        uploadUrlError: formatMessage(catalogCopy.uploadUrlError, { label }),
       });
 
       const payload: Record<string, unknown> = {
@@ -345,9 +352,9 @@ export function CatalogEntitySavePage({
       if (requestMode) {
         const isChangeRequest = Boolean(effectivePkey);
         const descriptionLines = [
-          `Request kind: ${isChangeRequest ? "change" : "create"} ${label}`,
-          `Entity type: ${label}`,
-          effectivePkey ? `${labelCapitalized} id: ${effectivePkey}` : null,
+          `Request kind: ${isChangeRequest ? "change" : "create"} ${config.label}`,
+          `Entity type: ${config.label}`,
+          effectivePkey ? `${config.labelCapitalized} id: ${effectivePkey}` : null,
           `Page: ${buildCurrentPageLink(values.name.trim())}`,
           `Name: ${values.name.trim()}`,
           `URL: ${values.url?.trim() || "(none)"}`,
@@ -377,7 +384,9 @@ export function CatalogEntitySavePage({
         });
 
         setSubmittedId(effectivePkey ?? "request");
-        message.success(`${labelCapitalized} request submitted.`);
+        message.success(
+          formatMessage(catalogCopy.requestSubmittedToast, { labelCapitalized }),
+        );
       } else {
         if (effectivePkey) {
           payload.pkey = effectivePkey;
@@ -399,33 +408,15 @@ export function CatalogEntitySavePage({
           onSubmitted(nextId);
         }
         message.success(
-          effectivePkey ? `${labelCapitalized} updated.` : `${labelCapitalized} created.`,
+          formatMessage(
+            effectivePkey ? catalogCopy.updatedToast : catalogCopy.createdToast,
+            { labelCapitalized },
+          ),
         );
       }
       setCurrentStep(2);
     });
-  }, [
-    augmentPayload,
-    autoPublishOnCreate,
-    autoPublishOnUpdate,
-    canManage,
-    config.apiBasePath,
-    config.includeAcceptedCardNetworks,
-    config.includeCrunchbase,
-    extraRequestLines,
-    form,
-    initialId,
-    kind,
-    label,
-    labelCapitalized,
-    mediaFiles,
-    message,
-    onSubmitted,
-    previewValues,
-    requestMode,
-    runSubmit,
-    submissionMode,
-  ]);
+  }
 
   const resetForAnother = React.useCallback(() => {
     setCurrentStep(0);
@@ -440,41 +431,33 @@ export function CatalogEntitySavePage({
 
   const formDisabled = !auth.profile || auth.loading || submitting;
   const currentValues = previewValues ?? form.getFieldsValue(true);
-  const previewEntity = React.useMemo(
-    () =>
-      buildPreviewCatalogEntity({
-        kind,
-        labelCapitalized,
-        includeCrunchbase: config.includeCrunchbase,
-        includeAcceptedCardNetworks: config.includeAcceptedCardNetworks,
-        values: currentValues,
-        previewImageUrls,
-      }),
-    [
-      config.includeAcceptedCardNetworks,
-      config.includeCrunchbase,
-      currentValues,
-      kind,
-      labelCapitalized,
-      previewImageUrls,
-    ],
-  );
+  const previewEntity = buildPreviewCatalogEntity({
+    kind,
+    labelCapitalized,
+    includeCrunchbase: config.includeCrunchbase,
+    includeAcceptedCardNetworks: config.includeAcceptedCardNetworks,
+    values: currentValues,
+    previewImageUrls,
+  });
 
   return (
     <section className="space-y-6">
       {showIntro ? (
         <PageIntro
-          eyebrow={config.eyebrow}
+          eyebrow={kindCopy.eyebrow}
           title={
             <SaveEditorTitleWithType
-              title={isEditing ? `Update ${label}` : `Create ${label}`}
+              title={formatMessage(
+                isEditing ? catalogCopy.updateTitle : catalogCopy.createTitle,
+                { label },
+              )}
               entityType={kind}
             />
           }
           description={
             requestMode
-              ? `Standard and prime users can submit ${label} requests here for moderator review.`
-              : config.manageDescription
+              ? formatMessage(catalogCopy.requestIntroDescription, { label })
+              : kindCopy.manageDescription
           }
         />
       ) : null}
@@ -482,9 +465,9 @@ export function CatalogEntitySavePage({
       <SaveEditorSurface>
         <SaveEditorNotices
           showSignInNotice={!auth.profile && !auth.loading}
-          signInPrompt={`Sign in with a moderator or admin account to manage ${label}s.`}
+          signInPrompt={formatMessage(catalogCopy.signInPrompt, { label })}
           showRequestNotice={Boolean(auth.profile && !auth.loading && requestMode)}
-          requestPrompt={config.requestNotice}
+          requestPrompt={kindCopy.requestNotice}
         />
 
         <SaveEditorSteps
@@ -509,27 +492,29 @@ export function CatalogEntitySavePage({
             <div className="md:col-span-2">
               <Result
                 status="success"
-                title={
+                title={formatMessage(
                   requestMode
-                    ? `${labelCapitalized} request submitted`
+                    ? catalogCopy.resultRequestTitle
                     : isEditing
-                      ? `${labelCapitalized} updated`
-                      : `${labelCapitalized} saved`
-                }
-                subTitle={
+                      ? catalogCopy.resultUpdatedTitle
+                      : catalogCopy.resultSavedTitle,
+                  { labelCapitalized },
+                )}
+                subTitle={formatMessage(
                   requestMode
-                    ? `Your ${label} request has been sent for moderator review.`
+                    ? catalogCopy.resultRequestSubtitle
                     : isEditing
-                      ? `The ${label} record has been updated.`
-                      : `The ${label} record has been submitted.`
-                }
+                      ? catalogCopy.resultUpdatedSubtitle
+                      : catalogCopy.resultSavedSubtitle,
+                  { label },
+                )}
                 extra={[
                   <Button key="again" type="primary" onClick={() => resetForAnother()}>
                     {isEditing
-                      ? "Edit again"
+                      ? catalogCopy.editAgain
                       : requestMode
-                        ? "Submit another request"
-                        : "Create another"}
+                        ? catalogCopy.submitAnotherRequest
+                        : catalogCopy.createAnother}
                   </Button>,
                   !requestMode && submittedId ? (
                     <AppButtonLink
@@ -537,7 +522,7 @@ export function CatalogEntitySavePage({
                       href={`${config.detailRoutePrefix}/${encodeURIComponent(submittedId)}`}
                       onClick={onViewEntity}
                     >
-                      View {label}
+                      {formatMessage(catalogCopy.viewEntity, { label })}
                     </AppButtonLink>
                   ) : null,
                 ]}
@@ -557,11 +542,14 @@ export function CatalogEntitySavePage({
                 onSubmit={() => void handleSubmit()}
                 submitLabel={
                   submitActionLabel ??
-                  (requestMode
-                    ? `Submit ${label} request`
-                    : isEditing
-                      ? `Update ${label}`
-                      : `Create ${label}`)
+                  formatMessage(
+                    requestMode
+                      ? catalogCopy.submitRequest
+                      : isEditing
+                        ? catalogCopy.updateTitle
+                        : catalogCopy.createTitle,
+                    { label },
+                  )
                 }
               />
             </>
@@ -569,20 +557,27 @@ export function CatalogEntitySavePage({
             <>
               <SaveEditorSection
                 step="01"
-                title={config.identityTitle}
-                description={config.identityDescription}
+                title={kindCopy.identityTitle}
+                description={kindCopy.identityDescription}
               >
                 <Form.Item
                   name="name"
-                  label={config.nameLabel}
-                  rules={[{ required: true, message: `${config.nameLabel} is required.` }]}
+                  label={kindCopy.nameLabel}
+                  rules={[
+                    {
+                      required: true,
+                      message: formatMessage(catalogCopy.fieldRequired, {
+                        field: kindCopy.nameLabel,
+                      }),
+                    },
+                  ]}
                 >
                   <Input size="large" placeholder={config.namePlaceholder} />
                 </Form.Item>
 
                 <Form.Item
                   name="url"
-                  label={config.urlLabel}
+                  label={kindCopy.urlLabel}
                   rules={[{ validator: validateOptionalHttpUrl }]}
                 >
                   <Input size="large" placeholder="https://www.example.com" />
@@ -590,14 +585,17 @@ export function CatalogEntitySavePage({
 
                 <Form.Item
                   name="wiki_query_title"
-                  label="Wiki query title"
+                  label={catalogCopy.wikiQueryTitle}
                   className={config.includeCrunchbase ? undefined : "md:col-span-2"}
                 >
                   <Input size="large" placeholder={config.wikiPlaceholder} />
                 </Form.Item>
 
                 {config.includeCrunchbase ? (
-                  <Form.Item name="crunchbase_query_title" label="Crunchbase query title">
+                  <Form.Item
+                    name="crunchbase_query_title"
+                    label={catalogCopy.crunchbaseQueryTitle}
+                  >
                     <Input size="large" placeholder="Razer Inc." />
                   </Form.Item>
                 ) : null}
@@ -627,19 +625,19 @@ export function CatalogEntitySavePage({
 
               <SaveEditorSection
                 step="02"
-                title={`${labelCapitalized} media`}
+                title={formatMessage(catalogCopy.mediaSectionTitle, { labelCapitalized })}
                 gridClassName="grid gap-4"
               >
                 <EntityImageAssociationField
-                  label={`${labelCapitalized} image`}
-                  hint={`Use either a direct image upload or an external image URL. The first image becomes the ${label} image.`}
+                  label={formatMessage(catalogCopy.mediaImageLabel, { labelCapitalized })}
+                  hint={formatMessage(catalogCopy.mediaImageHint, { label })}
                   fileList={mediaFiles}
                   onChange={setMediaFiles}
                   multiple={false}
                   maxCount={1}
-                  uploadButtonLabel={`Upload ${label} image`}
+                  uploadButtonLabel={formatMessage(catalogCopy.uploadImageButton, { label })}
                   externalUrlPlaceholder={config.externalUrlPlaceholder}
-                  invalidUrlMessage={`Enter a valid ${label} image URL.`}
+                  invalidUrlMessage={formatMessage(catalogCopy.invalidImageUrl, { label })}
                 />
               </SaveEditorSection>
 

@@ -14,6 +14,9 @@ import {
 } from "@/components/page/shared/analytics-primitives";
 import { EmptyStateCard } from "@/components/page/shared/empty-state-card";
 import { MouseRatingDisplay } from "@/components/page/shared/mouse-rating-display";
+import { useLocaleOrDefault } from "@/components/providers/locale-provider";
+import { formatMessage } from "@/i18n/format";
+import { getEntityDetailMessages } from "@/i18n/get-entity-detail-messages";
 import {
   EntityRecord,
   StatsRecord,
@@ -57,6 +60,8 @@ export function BrandAnalyticsSection({
   latestRatedItems,
   scoreGroup = null,
 }: BrandAnalyticsSectionProps) {
+  const locale = useLocaleOrDefault();
+  const copy = getEntityDetailMessages(locale).brandAnalytics;
   const [tableFilter, setTableFilter] = useState("");
   const brandRating = readAverageRating(stats, "brand_avg_rating");
   const itemRating = readAverageRating(stats, "brand_item_aggr_avg_rating");
@@ -75,10 +80,23 @@ export function BrandAnalyticsSection({
     brandRating !== null && itemRating !== null ? itemRating - brandRating : null;
   const views = readNumber(countData?.count) ?? 0;
 
-  const comparisonOption = buildComparisonOption(title, stats);
-  const experienceOption = buildExperienceOption(stats);
-  const distributionOption = buildRatingDistributionOption(scoreGroup, title);
-  const releaseYearOption = buildCatalogReleaseYearOption(latestRatedItems);
+  const comparisonOption = buildComparisonOption(title, stats, {
+    yTitle: copy.ratingAxis,
+    relatedItems: copy.relatedItemsLabel,
+  });
+  const experienceOption = buildExperienceOption(stats, {
+    brandKey: copy.experienceBrandKey,
+    itemsKey: copy.experienceItemsKey,
+  });
+  const distributionOption = buildRatingDistributionOption(
+    scoreGroup,
+    title,
+    formatMessage(copy.distributionChartTitle, { title }),
+  );
+  const releaseYearOption = buildCatalogReleaseYearOption(
+    latestRatedItems,
+    copy.releaseCadenceAxis,
+  );
 
   const filteredRatedItems = useMemo(() => {
     const term = tableFilter.trim().toLowerCase();
@@ -108,102 +126,109 @@ export function BrandAnalyticsSection({
   return (
     <section className="space-y-6">
       <AnalyticsSectionHeader
-        eyebrow="Brand Insights"
-        title={`${title} performance overview`}
-        description="Ratings, score breakdown, community experience signals, and recent catalog feedback."
+        eyebrow={copy.eyebrow}
+        title={formatMessage(copy.title, { title })}
+        description={copy.description}
       />
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <AnalyticsKpiCard
-          label="Brand Rating"
-          value={brandRating !== null ? brandRating.toFixed(2) : "N/A"}
+          label={copy.kpiBrandRating}
+          value={brandRating !== null ? brandRating.toFixed(2) : copy.notAvailable}
           detail={
             brandRatingCount !== null
-              ? `${brandRatingCount.toLocaleString()} direct ratings`
-              : "Direct brand average"
+              ? formatMessage(copy.kpiDirectRatings, {
+                  count: brandRatingCount.toLocaleString(),
+                })
+              : copy.kpiDirectAverage
           }
           accent="brand"
         />
         <AnalyticsKpiCard
-          label="Related Item Rating"
-          value={itemRating !== null ? itemRating.toFixed(2) : "N/A"}
+          label={copy.kpiRelatedItemRating}
+          value={itemRating !== null ? itemRating.toFixed(2) : copy.notAvailable}
           detail={
             itemRatingCount !== null
-              ? `${itemRatingCount.toLocaleString()} item ratings`
-              : "Across catalog items"
+              ? formatMessage(copy.kpiItemRatings, {
+                  count: itemRatingCount.toLocaleString(),
+                })
+              : copy.kpiAcrossCatalog
           }
           accent="emerald"
         />
         <AnalyticsKpiCard
-          label="Catalog vs. Brand Gap"
+          label={copy.kpiGap}
           value={
             ratingDelta !== null
               ? `${ratingDelta >= 0 ? "+" : ""}${ratingDelta.toFixed(2)}`
-              : "N/A"
+              : copy.notAvailable
           }
           detail={
             ratingDelta === null
-              ? "Needs brand & item scores"
+              ? copy.kpiGapNeedsScores
               : ratingDelta >= 0
-                ? "Items rate above brand avg"
-                : "Brand rates above item avg"
+                ? copy.kpiGapItemsAbove
+                : copy.kpiGapBrandAbove
           }
           accent={ratingDelta !== null && ratingDelta < 0 ? "amber" : "emerald"}
         />
         <AnalyticsKpiCard
-          label="Positive Share"
-          value={positiveShare !== null ? `${positiveShare}%` : "N/A"}
+          label={copy.kpiPositiveShare}
+          value={positiveShare !== null ? `${positiveShare}%` : copy.notAvailable}
           detail={
             totalScoreVotes > 0
-              ? `${positiveVotes.toLocaleString()} of ${totalScoreVotes.toLocaleString()} rated 4–5★`
-              : "Awaiting scored reviews"
+              ? formatMessage(copy.kpiPositiveDetail, {
+                  positive: positiveVotes.toLocaleString(),
+                  total: totalScoreVotes.toLocaleString(),
+                })
+              : copy.kpiAwaitingReviews
           }
           accent="brand"
         />
         <AnalyticsKpiCard
-          label="Page Views"
+          label={copy.kpiPageViews}
           value={views.toLocaleString()}
-          detail="Total brand traffic"
+          detail={copy.kpiTotalTraffic}
           accent="ocean"
         />
         <AnalyticsKpiCard
-          label="Rated Items"
+          label={copy.kpiRatedItems}
           value={latestRatedItems.length.toLocaleString()}
-          detail="Recently reviewed"
+          detail={copy.kpiRecentlyReviewed}
           accent="amber"
         />
       </div>
 
       <div className="grid gap-6 xl:grid-cols-2">
         <AnalyticsChartCard
-          eyebrow="Rating Comparison"
-          title="Brand vs. related item rating"
-          description="Compare the brand's rating with ratings across related items."
+          eyebrow={copy.ratingComparisonEyebrow}
+          title={copy.ratingComparisonTitle}
+          description={copy.ratingComparisonDescription}
         >
           <ModernChartSurface
             option={comparisonOption}
             height={300}
-            emptyMessage="Brand comparison data is not available yet for this record."
+            emptyMessage={copy.ratingComparisonEmpty}
           />
         </AnalyticsChartCard>
 
         <AnalyticsChartCard
-          eyebrow="Experience Signals"
-          title="Top experience themes"
-          description="Comparing direct brand tags with experience tags from related items."
+          eyebrow={copy.experienceEyebrow}
+          title={copy.experienceTitle}
+          description={copy.experienceDescription}
         >
           <ModernChartSurface
             option={experienceOption}
             height={300}
-            emptyMessage="No experience trend data is available for this brand yet."
+            emptyMessage={copy.experienceEmpty}
           />
         </AnalyticsChartCard>
       </div>
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] xl:items-stretch">
         <AnalyticsChartCard
-          eyebrow="Score Breakdown"
-          title={`${title} Rating Detail`}
+          eyebrow={copy.scoreBreakdownEyebrow}
+          title={formatMessage(copy.scoreBreakdownTitle, { title })}
           className="h-full"
         >
           <div className="flex flex-1 flex-col justify-between gap-5">
@@ -257,10 +282,10 @@ export function BrandAnalyticsSection({
             </div>
 
             <div className="flex items-center justify-between border-t border-[var(--sm-border-subtle)] pt-3.5 text-xs font-semibold text-[var(--sm-text-secondary)]">
-              <span>Views: {views.toLocaleString()}</span>
+              <span>{formatMessage(copy.viewsLabel, { views: views.toLocaleString() })}</span>
               {totalScoreVotes > 0 ? (
                 <span className="sm-numeral text-[var(--sm-text-muted)]">
-                  {totalScoreVotes.toLocaleString()} scored
+                  {formatMessage(copy.scoredCount, { count: totalScoreVotes.toLocaleString() })}
                 </span>
               ) : null}
             </div>
@@ -268,42 +293,42 @@ export function BrandAnalyticsSection({
         </AnalyticsChartCard>
 
         <AnalyticsChartCard
-          eyebrow="Distribution"
-          title="Brand Rating Share"
-          description="Breakdown of direct brand scores from 1 to 5."
+          eyebrow={copy.distributionEyebrow}
+          title={copy.distributionTitle}
+          description={copy.distributionDescription}
           className="h-full"
         >
           <ModernChartSurface
             option={distributionOption}
             height={280}
-            emptyMessage="Brand rating distribution is not available yet."
+            emptyMessage={copy.distributionEmpty}
           />
         </AnalyticsChartCard>
       </div>
 
       {releaseYearOption ? (
         <AnalyticsChartCard
-          eyebrow="Release Cadence"
-          title="Rated Catalog Activity by Release Year"
-          description="Shows which release years are generating the most recent community ratings."
+          eyebrow={copy.releaseCadenceEyebrow}
+          title={copy.releaseCadenceTitle}
+          description={copy.releaseCadenceDescription}
         >
           <ModernChartSurface
             option={releaseYearOption}
             height={260}
-            emptyMessage="Release year distribution is not available yet."
+            emptyMessage={copy.releaseCadenceEmpty}
           />
         </AnalyticsChartCard>
       ) : null}
 
       <AnalyticsChartCard
-        eyebrow="Catalog Activity"
-        title="Recently rated items"
-        description="See which items under this brand were rated most recently."
+        eyebrow={copy.catalogActivityEyebrow}
+        title={copy.catalogActivityTitle}
+        description={copy.catalogActivityDescription}
         controls={
           latestRatedItems.length > 3 ? (
             <Input
-              aria-label="Filter recently rated items"
-              placeholder="Filter items or families..."
+              aria-label={copy.filterAria}
+              placeholder={copy.filterPlaceholder}
               prefix={<SearchOutlined aria-hidden="true" />}
               allowClear
               value={tableFilter}
@@ -317,26 +342,26 @@ export function BrandAnalyticsSection({
           filteredRatedItems.length > 0 ? (
             <div
               role="region"
-              aria-label="Recently rated brand items"
+              aria-label={copy.tableRegionAria}
               className="overflow-x-auto rounded-[var(--sm-radius-md)] border border-[var(--sm-border)]"
             >
               <table className="min-w-full border-collapse text-left text-sm">
                 <thead>
                   <tr className="border-b border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--sm-text-muted)]">
                     <th scope="col" className="px-4 py-3">
-                      Item
+                      {copy.colItem}
                     </th>
                     <th scope="col" className="px-4 py-3">
-                      Family
+                      {copy.colFamily}
                     </th>
                     <th scope="col" className="px-4 py-3">
-                      Year
+                      {copy.colYear}
                     </th>
                     <th scope="col" className="px-4 py-3">
-                      Score
+                      {copy.colScore}
                     </th>
                     <th scope="col" className="px-4 py-3">
-                      Rated At
+                      {copy.colRatedAt}
                     </th>
                   </tr>
                 </thead>
@@ -382,20 +407,20 @@ export function BrandAnalyticsSection({
                               {itemName}
                             </Link>
                           ) : (
-                            itemName ?? "Unknown"
+                            itemName ?? copy.unknown
                           )}
                         </td>
                         <td className="px-4 py-3 text-[var(--sm-text-secondary)]">
-                          {familyName ?? "N/A"}
+                          {familyName ?? copy.notAvailable}
                         </td>
                         <td className="sm-numeral px-4 py-3 text-[var(--sm-text-secondary)]">
-                          {year ?? "N/A"}
+                          {year ?? copy.notAvailable}
                         </td>
                         <td className="sm-numeral px-4 py-3 font-semibold text-[var(--sm-link)]">
                           {score !== null ? `${score.toFixed(1)} / 5` : "—"}
                         </td>
                         <td className="sm-numeral px-4 py-3 text-[var(--sm-text-muted)]">
-                          {ratedAt ?? "Unknown"}
+                          {ratedAt ?? copy.unknown}
                         </td>
                       </tr>
                     );
@@ -405,12 +430,12 @@ export function BrandAnalyticsSection({
             </div>
           ) : (
             <EmptyStateCard>
-              No recently rated items match &ldquo;{tableFilter.trim()}&rdquo;.
+              {formatMessage(copy.noFilterMatch, { query: tableFilter.trim() })}
             </EmptyStateCard>
           )
         ) : (
           <EmptyStateCard>
-            No recently rated items are available for this brand yet.
+            {copy.noRatedItems}
           </EmptyStateCard>
         )}
       </AnalyticsChartCard>

@@ -9,6 +9,9 @@ import {
   type ReactionChip,
 } from "@/components/page/shared/discussion-reactions";
 import { useDismissiblePopover } from "@/components/page/shared/use-dismissible-popover";
+import { useLocaleOrDefault } from "@/components/providers/locale-provider";
+import { formatMessage } from "@/i18n/format";
+import { getEntityDetailMessages } from "@/i18n/get-entity-detail-messages";
 import { cn } from "@/lib/utils";
 
 type ReactionPickerPopoverProps = {
@@ -24,10 +27,13 @@ const EXTENDED_REACTIONS = REACTION_PALETTE.slice(REACTION_POPULAR.length);
 export function ReactionPickerPopover({
   activeReactions,
   disabled = false,
-  label = "Add reaction",
+  label,
   onSelect,
   compact = false,
 }: ReactionPickerPopoverProps) {
+  const locale = useLocaleOrDefault();
+  const ui = getEntityDetailMessages(locale).discussionUi;
+  const resolvedLabel = label ?? ui.addReaction;
   const [open, setOpen] = React.useState(false);
   const containerRef = React.useRef<HTMLDivElement>(null);
   const triggerRef = React.useRef<HTMLButtonElement>(null);
@@ -57,7 +63,7 @@ export function ReactionPickerPopover({
       <button
         ref={triggerRef}
         type="button"
-        aria-label={label}
+        aria-label={resolvedLabel}
         aria-expanded={open}
         aria-haspopup="dialog"
         disabled={disabled}
@@ -74,7 +80,7 @@ export function ReactionPickerPopover({
       {open ? (
         <div
           role="dialog"
-          aria-label={label}
+          aria-label={resolvedLabel}
           data-testid="reaction-picker-popover"
           className="animate-in fade-in-0 zoom-in-95 absolute bottom-full left-0 z-40 mb-2 w-60 origin-bottom-left rounded-[var(--sm-radius-lg)] border border-[var(--sm-border)] bg-[var(--sm-surface)] p-2 shadow-[var(--sm-shadow-hover)] duration-150"
         >
@@ -85,7 +91,7 @@ export function ReactionPickerPopover({
                 <button
                   key={emoji}
                   type="button"
-                  aria-label={`React with ${emoji}`}
+                  aria-label={formatMessage(ui.reactWithEmojiAria, { emoji })}
                   aria-pressed={selected}
                   onClick={() => handlePick(emoji)}
                   className={cn(
@@ -109,7 +115,7 @@ export function ReactionPickerPopover({
                 <button
                   key={emoji}
                   type="button"
-                  aria-label={`React with ${emoji}`}
+                  aria-label={formatMessage(ui.reactWithEmojiAria, { emoji })}
                   aria-pressed={selected}
                   onClick={() => handlePick(emoji)}
                   className={cn(

@@ -21,6 +21,9 @@ import {
   formatAnalyticsUsd,
 } from "@/components/page/shared/analytics-primitives";
 import { readNumber } from "@/components/page/shared/entity-detail-format";
+import { useLocaleOrDefault } from "@/components/providers/locale-provider";
+import { formatMessage } from "@/i18n/format";
+import { getEntityDetailMessages } from "@/i18n/get-entity-detail-messages";
 import {
   ItemAnalyticsBundle,
   EntityRecord,
@@ -53,8 +56,8 @@ function readAverageRating(stats: Record<string, unknown> | null) {
     : null;
 }
 
-function formatRating(value: number | null) {
-  return value === null ? "N/A" : `${value === 0 ? "0" : value.toFixed(2)} / 5`;
+function formatRating(value: number | null, notAvailable: string) {
+  return value === null ? notAvailable : `${value === 0 ? "0" : value.toFixed(2)} / 5`;
 }
 
 function getNewsHref(record: EntityRecord | null | undefined) {
@@ -126,6 +129,7 @@ function buildPricingOption(
   sorted: Array<{ record: EntityRecord; date: string; value: number }>,
   showAverage: boolean,
   showPrediction: boolean,
+  labels: { history: string; prediction: string; average: string },
 ): ModernChartOption | null {
   if (!sorted.length) {
     return null;
@@ -139,7 +143,7 @@ function buildPricingOption(
   }));
 
   const series: ModernChartScatterSeries[] = [
-    { id: "Price history", color: "#00b3b3", data: scatter },
+    { id: labels.history, color: "#00b3b3", data: scatter },
   ];
 
   if (showPrediction && sorted.length > 1) {
@@ -168,7 +172,7 @@ function buildPricingOption(
       }).filter((point): point is { x: number; y: number } => Boolean(point));
 
       if (prediction.length) {
-        series.push({ id: "Price Prediction", color: "#38bdf8", data: prediction });
+        series.push({ id: labels.prediction, color: "#38bdf8", data: prediction });
       }
     }
   }
@@ -180,7 +184,7 @@ function buildPricingOption(
     series,
     showAverage,
     averageValue,
-    averageLabel: "Average",
+    averageLabel: labels.average,
     averageStroke: "#f59e0b",
   });
 }
@@ -190,10 +194,12 @@ export function ItemAnalyticsSection({
   analytics,
 }: ItemAnalyticsSectionProps) {
   const router = useRouter();
+  const locale = useLocaleOrDefault();
+  const copy = getEntityDetailMessages(locale).itemAnalytics;
   const brand = resolveItemBrandEntity(entity);
-  const itemName = entity ? resolveEntityTitle(entity, "Item") : "Item";
+  const itemName = entity ? resolveEntityTitle(entity, copy.itemFallback) : copy.itemFallback;
   const brandId = brand ? resolveEntityId(brand, "") : "";
-  const brandName = brand ? resolveEntityTitle(brand, "Brand") : "Brand";
+  const brandName = brand ? resolveEntityTitle(brand, copy.brandFallback) : copy.brandFallback;
   const brandHref = brandId ? `/brand-detail/${encodeURIComponent(brandId)}` : undefined;
   const [showAverage, setShowAverage] = useState(true);
   const [showPrediction, setShowPrediction] = useState(true);
@@ -201,8 +207,8 @@ export function ItemAnalyticsSection({
   const itemRating = readAverageRating(analytics.itemStats);
   const brandRating = readAverageRating(analytics.brandStats);
   const comparisonRatings = [
-    { label: "Item rating", name: itemName, value: itemRating, color: "var(--sm-accent-ocean)", hasEntity: Boolean(entity) },
-    { label: "Brand rating", name: brandName, value: brandRating, color: "var(--sm-accent-amber)", href: brandHref, hasEntity: Boolean(brand) },
+    { label: copy.itemRatingLabel, name: itemName, value: itemRating, color: "var(--sm-accent-ocean)", hasEntity: Boolean(entity) },
+    { label: copy.brandRatingLabel, name: brandName, value: brandRating, color: "var(--sm-accent-amber)", href: brandHref, hasEntity: Boolean(brand) },
   ].filter(({ value, hasEntity }) => value !== null || hasEntity);
   const comparisonOption: ModernChartRadialBarOption | null = comparisonRatings.length ? {
     chart: "radial-bar",
@@ -220,6 +226,11 @@ export function ItemAnalyticsSection({
     sortedPricing,
     showAverage,
     showPrediction,
+    {
+      history: copy.priceHistorySeries,
+      prediction: copy.pricePredictionSeries,
+      average: copy.averageLabel,
+    },
   );
 
   const avgPrice = sortedPricing.length
@@ -242,20 +253,22 @@ export function ItemAnalyticsSection({
     <section className="space-y-6">
       <div className="grid gap-4 sm:grid-cols-3">
         <AnalyticsKpiCard
-          label="Average Price"
+          label={copy.kpiAvgPrice}
           value={avgPrice !== null ? formatAnalyticsUsd(avgPrice) : "—"}
-          detail={`${sortedPricing.length.toLocaleString()} price points`}
+          detail={formatMessage(copy.kpiPricePoints, {
+            count: sortedPricing.length.toLocaleString(),
+          })}
           accent="emerald"
         />
         <AnalyticsKpiCard
-          label="Lowest Price"
+          label={copy.kpiLowestPrice}
           value={lowestPrice ? formatAnalyticsUsd(lowestPrice.value) : "—"}
-          detail="Net after shipping & incentives"
+          detail={copy.kpiLowestDetail}
           accent="amber"
           href={getNewsHref(lowestPrice?.record)}
         />
         <AnalyticsKpiCard
-          label="Latest Price"
+          label={copy.kpiLatestPrice}
           value={latestPrice ? formatAnalyticsUsd(latestPrice.value) : "—"}
           detail={latestPrice ? formatDateLabel(latestPrice.date) : undefined}
           accent="coral"
@@ -265,20 +278,20 @@ export function ItemAnalyticsSection({
 
       <div className="grid gap-6 xl:grid-cols-[0.92fr_1.08fr] xl:items-stretch">
         <AnalyticsChartCard
-          eyebrow="Rating Signal"
-          title="Item vs Brand Rating Comparison"
-          description="Compare objective item and brand ratings side by side for this item."
+          eyebrow={copy.ratingSignalEyebrow}
+          title={copy.ratingSignalTitle}
+          description={copy.ratingSignalDescription}
         >
           <div className="flex flex-1 flex-col justify-center gap-3">
             <div aria-hidden={comparisonOption ? true : undefined}>
               <ModernChartSurface
                 option={comparisonOption}
                 height={232}
-                emptyMessage="Rating comparison is not available for this item yet."
+                emptyMessage={copy.ratingSignalEmpty}
               />
             </div>
             {comparisonRatings.length ? (
-              <ul className="space-y-2" aria-label="Rating comparison values">
+              <ul className="space-y-2" aria-label={copy.ratingValuesAria}>
                 {comparisonRatings.map(({ label, name, value, color, href }) => {
                   const rowClassName = "flex min-w-0 items-center gap-2 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-3 py-2.5";
                   const content = (
@@ -289,7 +302,7 @@ export function ItemAnalyticsSection({
                         <span className="block text-sm font-semibold wrap-anywhere text-[var(--sm-text)]">{name}</span>
                       </span>
                       <span className="sm-numeral shrink-0 text-sm font-semibold text-[var(--sm-text)]">
-                        {formatRating(value)}
+                        {formatRating(value, copy.notAvailable)}
                       </span>
                     </>
                   );
@@ -316,22 +329,22 @@ export function ItemAnalyticsSection({
         </AnalyticsChartCard>
 
         <AnalyticsChartCard
-          eyebrow="Price History"
-          title={`${itemName} Pricing`}
-          description="Historical public news pricing with average and prediction toggles."
+          eyebrow={copy.priceHistoryEyebrow}
+          title={formatMessage(copy.priceHistoryTitle, { itemName })}
+          description={copy.priceHistoryDescription}
           controls={
             <div className="flex flex-wrap items-center gap-3 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] px-3 py-2 text-xs font-medium text-[var(--sm-text-secondary)]">
               <Checkbox
                 checked={showAverage}
                 onChange={(event) => setShowAverage(event.target.checked)}
               >
-                Show average pricing
+                {copy.showAveragePricing}
               </Checkbox>
               <Checkbox
                 checked={showPrediction}
                 onChange={(event) => setShowPrediction(event.target.checked)}
               >
-                Show price prediction
+                {copy.showPricePrediction}
               </Checkbox>
             </div>
           }
@@ -341,7 +354,7 @@ export function ItemAnalyticsSection({
             <ModernChartSurface
               option={pricingOption}
               height={500}
-              emptyMessage="Pricing analytics are not available for this item yet."
+              emptyMessage={copy.priceHistoryEmpty}
               onPointClick={handleNewsClick}
             />
           </div>

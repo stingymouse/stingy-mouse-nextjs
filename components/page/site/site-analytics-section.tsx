@@ -18,6 +18,9 @@ import {
 } from "@/components/page/shared/analytics-primitives";
 import { EmptyStateCard } from "@/components/page/shared/empty-state-card";
 import { MouseRatingDisplay } from "@/components/page/shared/mouse-rating-display";
+import { useLocaleOrDefault } from "@/components/providers/locale-provider";
+import { formatMessage } from "@/i18n/format";
+import { getEntityDetailMessages } from "@/i18n/get-entity-detail-messages";
 import {
   EntityExperienceBundle,
   EntityRecord,
@@ -132,9 +135,12 @@ function getScoreIcon(value: number) {
   return "/assets/theme-mouse/score/c5.svg";
 }
 
+type SiteAnalyticsCopy = ReturnType<typeof getEntityDetailMessages>["siteAnalytics"];
+
 function buildComparisonGaugeOption(
   title: string,
   stats: StatsRecord | null,
+  copy: SiteAnalyticsCopy,
 ): ModernChartOption | null {
   const siteRating = readAverageRating(stats, "site_avg_rating");
   const newsRating = readAverageRating(stats, "site_news_aggr_avg_rating");
@@ -149,7 +155,7 @@ function buildComparisonGaugeOption(
     max: 5,
     data: [
       { value: Number((siteRating ?? 0).toFixed(2)), label: title },
-      { value: Number((newsRating ?? 0).toFixed(2)), label: "Related News" },
+      { value: Number((newsRating ?? 0).toFixed(2)), label: copy.benchmarkRelatedNews },
     ],
   };
 }
@@ -165,6 +171,7 @@ const RATING_DISTRIBUTION_COLORS: Record<string, string> = {
 function buildRatingDistributionOption(
   scoreGroup: StatsRecord | null,
   title: string,
+  copy: SiteAnalyticsCopy,
 ): ModernChartOption | null {
   const groups = Array.isArray(scoreGroup?.group) ? scoreGroup.group : [];
   if (!groups.length) {
@@ -190,12 +197,15 @@ function buildRatingDistributionOption(
   return {
     chart: "pie",
     innerRadius: 0.36,
-    title: `${title} Rating Distribution`,
+    title: formatMessage(copy.distributionChartTitle, { title }),
     data,
   };
 }
 
-function buildTimeScatterOption(records: EntityRecord[]): ModernChartOption | null {
+function buildTimeScatterOption(
+  records: EntityRecord[],
+  copy: SiteAnalyticsCopy,
+): ModernChartOption | null {
   const points = records
     .map((record) => {
       const date = readDateValue(record, "updated_at", "created_at");
@@ -209,7 +219,7 @@ function buildTimeScatterOption(records: EntityRecord[]): ModernChartOption | nu
       return {
         x: timestamp,
         y: rating,
-        label: typeof record.title === "string" ? record.title : "News",
+        label: typeof record.title === "string" ? record.title : copy.newsFallback,
         entity: record,
       };
     })
@@ -224,13 +234,14 @@ function buildTimeScatterOption(records: EntityRecord[]): ModernChartOption | nu
 
   return {
     chart: "scatter",
-    title: "All Related News Rating by Time Posted",
-    data: [{ id: "Ratings", color: "#00b3b3", data: points }],
+    title: copy.timelineChartTitle,
+    data: [{ id: copy.timelineSeries, color: "#00b3b3", data: points }],
   };
 }
 
 function buildExperienceRadarOption(
   experiences: EntityExperienceBundle | null,
+  copy: SiteAnalyticsCopy,
 ): ModernChartOption | null {
   const keywords = Array.isArray(experiences?.all) ? experiences.all.slice(0, 8) : [];
   if (!keywords.length) {
@@ -239,17 +250,20 @@ function buildExperienceRadarOption(
 
   return {
     chart: "radar",
-    title: "Top keywords",
+    title: copy.communityTagsChartTitle,
     indexBy: "metric",
     keys: ["count"],
     data: keywords.map((entry) => ({
-      metric: typeof entry.name === "string" ? entry.name : "Experience",
+      metric: typeof entry.name === "string" ? entry.name : copy.experienceFallback,
       count: readExperienceCount(entry),
     })),
   };
 }
 
-function buildSiteVsNewsExperienceOption(stats: StatsRecord | null): ModernChartOption | null {
+function buildSiteVsNewsExperienceOption(
+  stats: StatsRecord | null,
+  copy: SiteAnalyticsCopy,
+): ModernChartOption | null {
   const siteExperiences = Array.isArray(stats?.site_top_exps) ? stats.site_top_exps : [];
   const newsExperiences = Array.isArray(stats?.site_news_top_exps)
     ? stats.site_news_top_exps
@@ -267,24 +281,30 @@ function buildSiteVsNewsExperienceOption(stats: StatsRecord | null): ModernChart
     return null;
   }
 
+  const storeKey = copy.sentimentStoreKey;
+  const dealsKey = copy.sentimentDealsKey;
+
   return {
     chart: "bar",
     indexBy: "label",
-    keys: ["Store", "Deals"],
+    keys: [storeKey, dealsKey],
     groupMode: "grouped",
     data: labels.map((label) => {
       const storeEntry = siteExperiences.find((entry) => entry.name === label);
       const dealEntry = newsExperiences.find((entry) => entry.name === label);
       return {
         label,
-        Store: storeEntry ? readExperienceCount(storeEntry) : 0,
-        Deals: dealEntry ? readExperienceCount(dealEntry) : 0,
+        [storeKey]: storeEntry ? readExperienceCount(storeEntry) : 0,
+        [dealsKey]: dealEntry ? readExperienceCount(dealEntry) : 0,
       };
     }),
   };
 }
 
-function buildInterestVsFeedbackOption(records: EntityRecord[]): ModernChartOption | null {
+function buildInterestVsFeedbackOption(
+  records: EntityRecord[],
+  copy: SiteAnalyticsCopy,
+): ModernChartOption | null {
   const points = records
     .map((record) => {
       const ratingCount = readRatingCount(record);
@@ -293,7 +313,7 @@ function buildInterestVsFeedbackOption(records: EntityRecord[]): ModernChartOpti
       return {
         x: ratingCount,
         y: views,
-        label: typeof record.title === "string" ? record.title : "News",
+        label: typeof record.title === "string" ? record.title : copy.newsFallback,
         entity: record,
       };
     })
@@ -305,10 +325,10 @@ function buildInterestVsFeedbackOption(records: EntityRecord[]): ModernChartOpti
 
   return {
     chart: "scatter",
-    title: "All Related News Interest Vs. Feedback",
-    xTitle: "Feedback (Rating Count)",
-    yTitle: "Interest (Page Views)",
-    data: [{ id: "News", color: "#38bdf8", data: points }],
+    title: copy.engagementChartTitle,
+    xTitle: copy.engagementXAxis,
+    yTitle: copy.engagementYAxis,
+    data: [{ id: copy.engagementSeries, color: "#38bdf8", data: points }],
   };
 }
 
@@ -356,6 +376,8 @@ export function SiteAnalyticsSection({
   analyticsExperiences,
 }: SiteAnalyticsSectionProps) {
   const router = useRouter();
+  const locale = useLocaleOrDefault();
+  const copy = getEntityDetailMessages(locale).siteAnalytics;
   const [leaderboardMode, setLeaderboardMode] = useState<"rated" | "viewed">("rated");
   const siteRating = readScoreGroupAverage(scoreGroup);
   const directSiteAvg = readAverageRating(stats, "site_avg_rating");
@@ -369,19 +391,20 @@ export function SiteAnalyticsSection({
   const positiveShare =
     totalScoreVotes > 0 ? Math.round((positiveVotes / totalScoreVotes) * 100) : null;
   const pricingSummary = useMemo(() => buildDealPricingSummary(ratingRecords), [ratingRecords]);
-  const comparisonOption = buildComparisonGaugeOption(title, stats);
-  const distributionOption = buildRatingDistributionOption(scoreGroup, title);
-  const timeOption = buildTimeScatterOption(ratingRecords);
-  const radarOption = buildExperienceRadarOption(analyticsExperiences);
-  const experienceComparisonOption = buildSiteVsNewsExperienceOption(stats);
-  const interestOption = buildInterestVsFeedbackOption(ratingRecords);
+  const comparisonOption = buildComparisonGaugeOption(title, stats, copy);
+  const distributionOption = buildRatingDistributionOption(scoreGroup, title, copy);
+  const timeOption = buildTimeScatterOption(ratingRecords, copy);
+  const radarOption = buildExperienceRadarOption(analyticsExperiences, copy);
+  const experienceComparisonOption = buildSiteVsNewsExperienceOption(stats, copy);
+  const interestOption = buildInterestVsFeedbackOption(ratingRecords, copy);
   const views = readNumber(countData?.count) ?? 0;
 
   const leaderboardDeals = useMemo(() => {
+    const dealFallback = getEntityDetailMessages(locale).siteAnalytics.dealFallback;
     const scored = ratingRecords.map((record) => ({
       record,
       id: resolveEntityId(record, ""),
-      title: resolveEntityTitle(record, "Deal"),
+      title: resolveEntityTitle(record, dealFallback),
       item: resolveNestedEntity(record, "Item"),
       rating: readRatingValue(record),
       ratingCount: readRatingCount(record),
@@ -399,7 +422,7 @@ export function SiteAnalyticsSection({
           : right.views - left.views,
       )
       .slice(0, 6);
-  }, [ratingRecords, leaderboardMode]);
+  }, [locale, ratingRecords, leaderboardMode]);
 
   const handleNewsPointClick = (params: unknown) => {
     const target = extractChartPointEntity(params);
@@ -411,78 +434,83 @@ export function SiteAnalyticsSection({
   return (
     <section className="space-y-6">
       <AnalyticsSectionHeader
-        eyebrow="Store Insights"
-        title={`${title} analytics overview`}
-        description="Ratings distribution, store vs. deal sentiment, pricing benchmarks, and deal engagement."
+        eyebrow={copy.eyebrow}
+        title={formatMessage(copy.title, { title })}
+        description={copy.description}
       />
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <AnalyticsKpiCard
-          label="Store Rating"
+          label={copy.kpiStoreRating}
           value={
             (siteRating ?? directSiteAvg) !== null
               ? `${(siteRating ?? directSiteAvg ?? 0).toFixed(2)} / 5`
               : "—"
           }
-          detail={`${ratingCount.toLocaleString()} reviews`}
+          detail={formatMessage(copy.kpiReviews, { count: ratingCount.toLocaleString() })}
           accent="brand"
         />
         <AnalyticsKpiCard
-          label="Related News Rating"
+          label={copy.kpiRelatedNewsRating}
           value={relatedNewsAvg !== null ? `${relatedNewsAvg.toFixed(2)} / 5` : "—"}
-          detail="Average across store deals"
+          detail={copy.kpiAvgAcrossDeals}
           accent="emerald"
         />
         <AnalyticsKpiCard
-          label="Positive Share"
+          label={copy.kpiPositiveShare}
           value={positiveShare !== null ? `${positiveShare}%` : "—"}
           detail={
             totalScoreVotes > 0
-              ? `${positiveVotes.toLocaleString()} of ${totalScoreVotes.toLocaleString()} rated 4–5★`
-              : "Awaiting scored reviews"
+              ? formatMessage(copy.kpiPositiveDetail, {
+                  positive: positiveVotes.toLocaleString(),
+                  total: totalScoreVotes.toLocaleString(),
+                })
+              : copy.kpiAwaitingReviews
           }
           accent="brand"
         />
         <AnalyticsKpiCard
-          label="Average Deal Price"
+          label={copy.kpiAvgDealPrice}
           value={pricingSummary ? formatAnalyticsUsd(pricingSummary.average) : "—"}
           detail={
             pricingSummary
-              ? `Lowest tracked: ${formatAnalyticsUsd(pricingSummary.lowest)}`
-              : "No priced deals analyzed"
+              ? formatMessage(copy.kpiLowestTracked, {
+                  price: formatAnalyticsUsd(pricingSummary.lowest),
+                })
+              : copy.kpiNoPricedDeals
           }
           accent="emerald"
         />
         <AnalyticsKpiCard
-          label="Tracked Deals"
+          label={copy.kpiTrackedDeals}
           value={ratingRecords.length.toLocaleString()}
-          detail="News records analyzed"
+          detail={copy.kpiNewsAnalyzed}
           accent="ocean"
         />
         <AnalyticsKpiCard
-          label="Total Views"
+          label={copy.kpiTotalViews}
           value={views.toLocaleString()}
-          detail="Store page visits"
+          detail={copy.kpiStoreVisits}
           accent="amber"
         />
       </div>
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)_minmax(0,1fr)] xl:items-stretch">
         <AnalyticsChartCard
-          eyebrow="Benchmark"
-          title={`${title} vs. all related news rating`}
+          eyebrow={copy.benchmarkEyebrow}
+          title={formatMessage(copy.benchmarkTitle, { title })}
           className="h-full"
         >
           <ModernChartSurface
             option={comparisonOption}
             height={270}
-            emptyMessage="Comparison data is not available right now."
+            emptyMessage={copy.benchmarkEmpty}
           />
         </AnalyticsChartCard>
 
         <AnalyticsChartCard
-          eyebrow="Score Breakdown"
-          title={`${title} Rating Detail`}
+          eyebrow={copy.scoreBreakdownEyebrow}
+          title={formatMessage(copy.scoreBreakdownTitle, { title })}
           className="h-full"
         >
           <div className="flex flex-1 flex-col justify-between gap-5">
@@ -532,10 +560,10 @@ export function SiteAnalyticsSection({
             </div>
 
             <div className="flex items-center justify-between border-t border-[var(--sm-border-subtle)] pt-3.5 text-xs font-semibold text-[var(--sm-text-secondary)]">
-              <span>Views: {views.toLocaleString()}</span>
+              <span>{formatMessage(copy.viewsLabel, { views: views.toLocaleString() })}</span>
               {totalScoreVotes > 0 ? (
                 <span className="sm-numeral text-[var(--sm-text-muted)]">
-                  {totalScoreVotes.toLocaleString()} scored
+                  {formatMessage(copy.scoredCount, { count: totalScoreVotes.toLocaleString() })}
                 </span>
               ) : null}
             </div>
@@ -543,90 +571,90 @@ export function SiteAnalyticsSection({
         </AnalyticsChartCard>
 
         <AnalyticsChartCard
-          eyebrow="Distribution"
-          title="Rating Share"
+          eyebrow={copy.distributionEyebrow}
+          title={copy.distributionTitle}
           className="h-full"
         >
           <ModernChartSurface
             option={distributionOption}
             height={270}
-            emptyMessage="Rating distribution is not available right now."
+            emptyMessage={copy.distributionEmpty}
           />
         </AnalyticsChartCard>
       </div>
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_24rem] xl:items-stretch">
         <AnalyticsChartCard
-          eyebrow="Timeline"
-          title="News Rating Activity Over Time"
-          description="Click any point to inspect the corresponding deal."
+          eyebrow={copy.timelineEyebrow}
+          title={copy.timelineTitle}
+          description={copy.timelineDescription}
           className="h-full"
         >
           <ModernChartSurface
             option={timeOption}
             height={340}
-            emptyMessage="News rating activity over time is not available right now."
+            emptyMessage={copy.timelineEmpty}
             onPointClick={handleNewsPointClick}
           />
         </AnalyticsChartCard>
 
         <AnalyticsChartCard
-          eyebrow="Community Tags"
-          title="Top Experience Themes"
-          description="Most frequent shopper experience keywords."
+          eyebrow={copy.communityTagsEyebrow}
+          title={copy.communityTagsTitle}
+          description={copy.communityTagsDescription}
           className="h-full"
         >
           <ModernChartSurface
             option={radarOption}
             height={340}
-            emptyMessage="Top experience themes are not available right now."
+            emptyMessage={copy.communityTagsEmpty}
           />
         </AnalyticsChartCard>
       </div>
 
       <div className="grid gap-6 xl:grid-cols-2 xl:items-stretch">
         <AnalyticsChartCard
-          eyebrow="Sentiment Comparison"
-          title="Store vs. Deal Experience Signals"
-          description="Compares shopper experience tags on the store itself against tags on its published deals."
+          eyebrow={copy.sentimentEyebrow}
+          title={copy.sentimentTitle}
+          description={copy.sentimentDescription}
           className="h-full"
         >
           <ModernChartSurface
             option={experienceComparisonOption}
             height={320}
-            emptyMessage="Store and deal experience comparison data is not available yet."
+            emptyMessage={copy.sentimentEmpty}
           />
         </AnalyticsChartCard>
 
         <AnalyticsChartCard
-          eyebrow="Engagement"
-          title="Interest vs. Feedback"
-          description="Compares deal page views against community rating counts. Click any point to open the deal."
+          eyebrow={copy.engagementEyebrow}
+          title={copy.engagementTitle}
+          description={copy.engagementDescription}
           className="h-full"
         >
           <ModernChartSurface
             option={interestOption}
             height={320}
-            emptyMessage="Interest and feedback data is not available right now."
+            emptyMessage={copy.engagementEmpty}
             onPointClick={handleNewsPointClick}
           />
         </AnalyticsChartCard>
       </div>
 
       <AnalyticsChartCard
-        eyebrow="Deal Leaderboard"
-        title="Top Performing Store Deals"
-        description="Highlight the standout deals at this store by community rating or shopper attention."
+        eyebrow={copy.leaderboardEyebrow}
+        title={copy.leaderboardTitle}
+        description={copy.leaderboardDescription}
         controls={
           <div
             role="group"
-            aria-label="Leaderboard ranking mode"
+            aria-label={copy.leaderboardModeAria}
             className="inline-flex rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-0.5"
           >
             {(
               [
-                { key: "rated", label: "Highest Rated" },
-                { key: "viewed", label: "Most Viewed" },
+                { key: "rated", label: copy.highestRated },
+                { key: "viewed", label: copy.mostViewed },
               ] as const
             ).map((mode) => {
               const active = leaderboardMode === mode.key;
@@ -653,18 +681,18 @@ export function SiteAnalyticsSection({
         {leaderboardDeals.length > 0 ? (
           <div
             role="region"
-            aria-label="Top performing store deals"
+            aria-label={copy.leaderboardRegionAria}
             className="overflow-x-auto rounded-[var(--sm-radius-md)] border border-[var(--sm-border)]"
           >
             <table className="min-w-full border-collapse text-left text-sm">
               <thead>
                 <tr className="border-b border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--sm-text-muted)]">
                   <th scope="col" className="w-12 px-3 py-2.5">#</th>
-                  <th scope="col" className="px-3 py-2.5">Deal</th>
-                  <th scope="col" className="px-3 py-2.5">Item</th>
-                  <th scope="col" className="px-3 py-2.5 text-right">Price</th>
-                  <th scope="col" className="px-3 py-2.5 text-right">Rating</th>
-                  <th scope="col" className="px-3 py-2.5 text-right">Views</th>
+                  <th scope="col" className="px-3 py-2.5">{copy.colDeal}</th>
+                  <th scope="col" className="px-3 py-2.5">{copy.colItem}</th>
+                  <th scope="col" className="px-3 py-2.5 text-right">{copy.colPrice}</th>
+                  <th scope="col" className="px-3 py-2.5 text-right">{copy.colRating}</th>
+                  <th scope="col" className="px-3 py-2.5 text-right">{copy.colViews}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--sm-border-subtle)] bg-[var(--sm-surface)]">
@@ -722,7 +750,7 @@ export function SiteAnalyticsSection({
           </div>
         ) : (
           <EmptyStateCard>
-            No ranked deal records are available for this store yet.
+            {copy.leaderboardEmpty}
           </EmptyStateCard>
         )}
       </AnalyticsChartCard>

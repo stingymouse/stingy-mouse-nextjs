@@ -4,6 +4,8 @@ import {
   EntityDiscussionHeading,
   useLiveDiscussionCount,
 } from "@/components/page/shared/entity-discussion-heading";
+import { useLocaleOrDefault } from "@/components/providers/locale-provider";
+import { getCommonMessages } from "@/i18n/get-common-messages";
 
 type ItemDiscussionHeadingProps = {
   entityId: string;
@@ -14,6 +16,8 @@ export function ItemDiscussionHeading({
   entityId,
   initialDiscussionCount,
 }: ItemDiscussionHeadingProps) {
+  const locale = useLocaleOrDefault();
+  const discussionTitle = getCommonMessages(locale).ui.discussionHeading;
   const discussionCount =
     useLiveDiscussionCount(
       entityId,
@@ -23,7 +27,7 @@ export function ItemDiscussionHeading({
 
   return (
     <EntityDiscussionHeading
-      title="Discussion"
+      title={discussionTitle}
       count={discussionCount}
       variant="parens"
     />
