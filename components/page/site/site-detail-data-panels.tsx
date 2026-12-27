@@ -1,27 +1,15 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback } from "react";
 
 import {
   AnalyticsPanelSkeleton,
   usePanelData,
 } from "@/components/page/shared/detail-panel-primitives";
 import { EmptyStateCard } from "@/components/page/shared/empty-state-card";
-import {
-  buildCategoryTree,
-  collectCategorySubtreeItemIds,
-  findTaxonomyNode,
-} from "@/components/page/taxonomy/taxonomy-tree.helpers";
-import { useAuthOrGuest } from "@/components/providers/auth-provider";
 import { useLocaleOrDefault } from "@/components/providers/locale-provider";
 import { getEntityDetailMessages } from "@/i18n/get-entity-detail-messages";
-import {
-  getItemsByIds,
-  resolveEntityId,
-  type EntityRecord,
-  type SiteNewsListBundle,
-} from "@/lib/stingy-mouse-api";
-import { fetchTaxonomyCategories } from "@/lib/taxonomy-api";
+import type { EntityRecord, SiteNewsListBundle } from "@/lib/stingy-mouse-api";
 
 import { SiteAnalyticsSection } from "./site-analytics-section";
 import { SiteCategorySection } from "./site-category-section";
@@ -51,118 +39,20 @@ type SiteGeneralPanelProps = {
 export function SiteGeneralPanel({
   entityId,
   selectedCategory,
-  selectedCategoryId = null,
   selectedCategoryItems,
   initialOverview,
 }: SiteGeneralPanelProps) {
-  const auth = useAuthOrGuest();
-  const isAuthenticated = Boolean(auth.user || auth.profile);
   const load = useCallback(() => getSiteOverviewData(entityId), [entityId]);
   const overview = usePanelData(initialOverview, load);
-  const { categories: overviewCategories, popularNews, recentNews } =
+  const { categories, popularNews, recentNews } =
     overview.status === "loaded" ? overview.data : emptyOverview;
-
-  const [authCategories, setAuthCategories] = useState<EntityRecord[] | null>(
-    null,
-  );
-  const [resolvedItemsState, setResolvedItemsState] = useState<{
-    categoryId: string;
-    items: EntityRecord[];
-  } | null>(null);
-
-  useEffect(() => {
-    if (!isAuthenticated) {
-      return;
-    }
-
-    let cancelled = false;
-    fetchTaxonomyCategories(entityId)
-      .then((list) => {
-        if (!cancelled) {
-          setAuthCategories(list);
-        }
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setAuthCategories([]);
-        }
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [entityId, isAuthenticated]);
-
-  const categories = useMemo(
-    () => (isAuthenticated ? (authCategories ?? overviewCategories) : []),
-    [authCategories, isAuthenticated, overviewCategories],
-  );
-
-  const activeCategory = useMemo(() => {
-    if (!isAuthenticated) {
-      return null;
-    }
-    if (selectedCategoryId) {
-      return (
-        categories.find(
-          (entry) => resolveEntityId(entry) === selectedCategoryId,
-        ) ?? selectedCategory
-      );
-    }
-    return selectedCategory;
-  }, [categories, isAuthenticated, selectedCategory, selectedCategoryId]);
-
-  const activeCategoryId = activeCategory
-    ? resolveEntityId(activeCategory, "")
-    : null;
-
-  const activeCategoryItemIds = useMemo(() => {
-    if (!isAuthenticated || !activeCategoryId) {
-      return [];
-    }
-    const tree = buildCategoryTree(categories);
-    const node = findTaxonomyNode(tree, activeCategoryId);
-    return node ? collectCategorySubtreeItemIds(node) : [];
-  }, [activeCategoryId, categories, isAuthenticated]);
-
-  useEffect(() => {
-    if (!isAuthenticated || !activeCategoryId || activeCategoryItemIds.length === 0) {
-      return;
-    }
-
-    let cancelled = false;
-    getItemsByIds(activeCategoryItemIds)
-      .then((items) => {
-        if (!cancelled) {
-          setResolvedItemsState({ categoryId: activeCategoryId, items });
-        }
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setResolvedItemsState({ categoryId: activeCategoryId, items: [] });
-        }
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [activeCategoryId, activeCategoryItemIds, isAuthenticated]);
-
-  const activeItems =
-    isAuthenticated && activeCategoryId
-      ? activeCategoryItemIds.length === 0
-        ? []
-        : resolvedItemsState?.categoryId === activeCategoryId
-          ? resolvedItemsState.items
-          : selectedCategoryItems
-      : [];
 
   return (
     <SiteCategorySection
       entityId={entityId}
       categories={categories}
-      selectedCategory={activeCategory}
-      selectedItems={activeItems}
+      selectedCategory={selectedCategory}
+      selectedItems={selectedCategoryItems}
       popularNews={popularNews}
       recentNews={recentNews}
       overviewStatus={overview.status === "loaded" ? undefined : overview.status}

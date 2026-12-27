@@ -1,6 +1,11 @@
 import { notFound } from "next/navigation";
 
 import {
+  buildCategoryTree,
+  collectCategorySubtreeItemIds,
+  findTaxonomyNode,
+} from "@/components/page/taxonomy/taxonomy-tree.helpers";
+import {
   getSiteAnalyticsData,
   getSiteOverviewData,
 } from "@/components/page/site/site-detail-data";
@@ -84,14 +89,24 @@ export async function renderSiteDetailRoute(
       ? categories.find((category) => resolveEntityId(category) === selectedCategoryId) ??
         null
       : null;
-  const selectedItems =
-    showOverview && selectedCategory && Array.isArray(selectedCategory.items)
-      ? await getItemsByIds(
-          selectedCategory.items.filter(
-            (entry): entry is string =>
-              typeof entry === "string" && entry.trim().length > 0,
-          ),
+  const selectedCategoryNode =
+    showOverview && selectedCategory
+      ? findTaxonomyNode(
+          buildCategoryTree(categories),
+          resolveEntityId(selectedCategory),
         )
+      : null;
+  const selectedCategoryItemIds = selectedCategoryNode
+    ? collectCategorySubtreeItemIds(selectedCategoryNode)
+    : showOverview && selectedCategory && Array.isArray(selectedCategory.items)
+      ? selectedCategory.items.filter(
+          (entry): entry is string =>
+            typeof entry === "string" && entry.trim().length > 0,
+        )
+      : [];
+  const selectedItems =
+    selectedCategoryItemIds.length > 0
+      ? await getItemsByIds(selectedCategoryItemIds)
       : [];
 
   return (

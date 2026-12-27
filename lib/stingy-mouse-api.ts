@@ -888,7 +888,16 @@ export async function getItemsByIds(ids: string[]) {
 }
 
 export async function getSiteCategories(siteId: string) {
-  return siteId.trim() ? getTaxonomyCategories(siteId) : [];
+  const trimmed = siteId.trim();
+  if (!trimmed) {
+    return [];
+  }
+
+  const response = await fetchFromBackend<
+    ApiEnvelope<EntityRecord[]> | EntityRecord[]
+  >(`/site/categories/${encodeURIComponent(trimmed)}`);
+
+  return unwrapData(response) ?? [];
 }
 
 export async function getFamilies() {

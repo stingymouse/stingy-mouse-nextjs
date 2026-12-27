@@ -33,7 +33,7 @@ describe("SiteCategorySection", () => {
     });
   });
 
-  it("hides the categories sidebar and category items from guests while keeping spotlight deals visible", () => {
+  it("lets guests view site-scoped categories and items while hiding the global categories link", () => {
     useAuthMock.mockReturnValue({ user: null, profile: null, loading: false });
 
     render(
@@ -47,11 +47,12 @@ describe("SiteCategorySection", () => {
       />,
     );
 
-    expect(screen.queryByRole("heading", { name: "Categories" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("tree")).not.toBeInTheDocument();
-    expect(screen.queryByText("MacBook Pro")).not.toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Popular Deals" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /OLED TV Steal/ })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Categories" })).toBeInTheDocument();
+    expect(screen.getByRole("tree")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "MacBook Pro" })).toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: /View all items across all sites/ }),
+    ).not.toBeInTheDocument();
   });
 
   it("filters the tree by category name, highlights matches, and shows store spotlight deals", () => {

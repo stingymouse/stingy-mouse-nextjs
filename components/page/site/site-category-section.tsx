@@ -213,7 +213,7 @@ export function SiteCategorySection({
 }: SiteCategorySectionProps) {
   const router = useRouter();
   const auth = useAuthOrGuest();
-  const canViewCategories = Boolean(auth.user || auth.profile);
+  const canViewGlobalCategories = Boolean(auth.user || auth.profile);
   const locale = useLocaleOrDefault();
   const copy = getEntityDetailMessages(locale).siteDetail.categories;
   const [query, setQuery] = useState("");
@@ -248,17 +248,8 @@ export function SiteCategorySection({
         ? []
         : selectedKeys;
 
-  const effectiveSelectedCategory = canViewCategories ? selectedCategory : null;
-
   return (
-    <div
-      className={
-        canViewCategories
-          ? "grid gap-6 md:grid-cols-[16rem_minmax(0,1fr)]"
-          : "space-y-6"
-      }
-    >
-      {canViewCategories ? (
+    <div className="grid gap-6 md:grid-cols-[16rem_minmax(0,1fr)]">
       <section aria-label={copy.heading} className="min-w-0 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
@@ -335,16 +326,9 @@ export function SiteCategorySection({
           </p>
         )}
       </section>
-      ) : null}
 
-      <div
-        className={
-          canViewCategories
-            ? "min-w-0 space-y-6 border-t border-[var(--sm-border-subtle)] pt-5 md:border-t-0 md:border-l md:pt-0 md:pl-6"
-            : "min-w-0 space-y-6"
-        }
-      >
-        {effectiveSelectedCategory ? (
+      <div className="min-w-0 space-y-6 border-t border-[var(--sm-border-subtle)] pt-5 md:border-t-0 md:border-l md:pt-0 md:pl-6">
+        {selectedCategory ? (
           <section className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
@@ -354,7 +338,7 @@ export function SiteCategorySection({
                 <h3 className="mt-0.5 text-lg font-semibold text-[var(--sm-text)]">
                   {formatMessage(copy.itemsInCategory, {
                     name: resolveEntityTitle(
-                      effectiveSelectedCategory,
+                      selectedCategory,
                       copy.categoryFallback,
                     ),
                   })}
@@ -362,7 +346,7 @@ export function SiteCategorySection({
                     ({selectedItems.length})
                   </span>
                 </h3>
-                {selectedId ? (
+                {canViewGlobalCategories && selectedId ? (
                   <Link
                     href={`/item-categories?cid=${encodeURIComponent(selectedId)}`}
                     prefetch={false}

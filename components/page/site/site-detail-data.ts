@@ -1,6 +1,7 @@
 import {
   getEntityExperiences,
   getRatingScoreGroup,
+  getSiteCategories,
   getSiteCount,
   getSiteNewsList,
   getSitePopularNews,
@@ -28,12 +29,13 @@ export type SiteAnalyticsData = {
 };
 
 export async function getSiteOverviewData(siteId: string): Promise<SiteOverviewData> {
-  const [popularNews, recentNews] = await Promise.all([
+  const [categories, popularNews, recentNews] = await Promise.all([
+    getSiteCategories(siteId),
     getSitePopularNews(siteId),
     getSiteRecentNews(siteId),
   ]);
 
-  return { categories: [], popularNews, recentNews };
+  return { categories, popularNews, recentNews };
 }
 
 export async function getSiteAnalyticsData(siteId: string): Promise<SiteAnalyticsData> {
