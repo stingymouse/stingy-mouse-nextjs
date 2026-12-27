@@ -3,6 +3,7 @@
 import Link from "next/link";
 import * as React from "react";
 
+import { EmptyStateCard } from "@/components/page/shared/empty-state-card";
 import {
   effectivePrice,
   formatDate,
@@ -69,7 +70,7 @@ export function WatchlistShell({
           aria-busy="true"
         />
       ) : rows.length === 0 ? (
-        <p className="mt-4 text-sm text-[var(--sm-text-secondary)]">{emptyText}</p>
+        <EmptyStateCard className="mt-6">{emptyText}</EmptyStateCard>
       ) : (
         <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
           <aside className="space-y-2" aria-label={title}>

@@ -548,11 +548,25 @@ vi.mock("antd", () => {
     error: messageErrorMock,
   };
 
+  const Empty = ({
+    description,
+    image,
+  }: {
+    description?: React.ReactNode;
+    image?: React.ReactNode;
+  }) => (
+    <div>
+      {image}
+      {description}
+    </div>
+  );
+
   return {
     App: {
       useApp: () => ({ message: antdMessage }),
     },
     Button,
+    Empty,
     Form,
     Input,
     Modal,

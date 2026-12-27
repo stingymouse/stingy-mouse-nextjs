@@ -4,6 +4,7 @@ import Link from "next/link";
 import { App as AntdApp, Button, Form, Input, Select, Table } from "antd";
 import React from "react";
 
+import { AppEmpty } from "@/components/page/shared/app-empty";
 import { PageIntro } from "@/components/page/shared/page-intro";
 import {
   SaveEditorErrorAlert,
@@ -353,9 +354,15 @@ export function RequestPageClient({
               dataSource={requests}
               pagination={false}
               locale={{
-                emptyText: auth.profile
-                  ? messages.emptySignedIn
-                  : messages.emptySignedOut,
+                emptyText: (
+                  <AppEmpty
+                    description={
+                      auth.profile
+                        ? messages.emptySignedIn
+                        : messages.emptySignedOut
+                    }
+                  />
+                ),
               }}
               columns={[
                 {

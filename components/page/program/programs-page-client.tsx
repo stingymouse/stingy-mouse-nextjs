@@ -3,7 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { App, Button, Empty, Tag } from "antd";
+import { App, Button, Tag } from "antd";
 import {
   CheckCircleFilled,
   ExportOutlined,
@@ -11,6 +11,7 @@ import {
 } from "@ant-design/icons";
 
 import { AppButtonLink } from "@/components/page/shared/app-button-link";
+import { AppEmpty } from "@/components/page/shared/app-empty";
 import { PageIntro } from "@/components/page/shared/page-intro";
 import { useAuth } from "@/components/providers/auth-provider";
 import { useLocaleOrDefault } from "@/components/providers/locale-provider";
@@ -256,7 +257,7 @@ export function ProgramsPageClient() {
         </div>
       ) : visiblePrograms.length === 0 ? (
         <div className="sm-card py-12">
-          <Empty
+          <AppEmpty
             description={
               myOnly && auth.user
                 ? programCopy.browse.emptyJoined

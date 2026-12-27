@@ -8,6 +8,7 @@ import jaJP from "antd/locale/ja_JP";
 import zhCN from "antd/locale/zh_CN";
 import zhTW from "antd/locale/zh_TW";
 
+import { AppEmpty } from "@/components/page/shared/app-empty";
 import { useLocale } from "@/components/providers/locale-provider";
 import { useTheme } from "@/components/providers/theme-provider";
 import type { SupportedLocale } from "@/i18n/locale";
@@ -26,6 +27,26 @@ function getAntdLocale(locale: SupportedLocale) {
     default:
       return enUS;
   }
+}
+
+const COMPACT_EMPTY_COMPONENTS = new Set([
+  "Select",
+  "TreeSelect",
+  "Cascader",
+  "Transfer",
+  "Mentions",
+]);
+
+export function renderAppEmpty(componentName?: string) {
+  if (componentName === "Table.filter") {
+    return null;
+  }
+
+  return (
+    <AppEmpty
+      compact={Boolean(componentName && COMPACT_EMPTY_COMPONENTS.has(componentName))}
+    />
+  );
 }
 
 export default function AntdProvider({ children }: PropsWithChildren) {
@@ -129,7 +150,11 @@ export default function AntdProvider({ children }: PropsWithChildren) {
   );
 
   return (
-    <ConfigProvider theme={themeConfig} locale={getAntdLocale(locale)}>
+    <ConfigProvider
+      theme={themeConfig}
+      locale={getAntdLocale(locale)}
+      renderEmpty={renderAppEmpty}
+    >
       <App>{children}</App>
     </ConfigProvider>
   );

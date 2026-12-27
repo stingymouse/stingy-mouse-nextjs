@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import { Avatar, Button, Empty, Pagination } from "antd";
+import { Avatar, Button, Pagination } from "antd";
 import {
   CommentOutlined,
   DeleteOutlined,
@@ -13,6 +13,7 @@ import {
 } from "@ant-design/icons";
 
 import { AppButtonLink } from "@/components/page/shared/app-button-link";
+import { AppEmpty } from "@/components/page/shared/app-empty";
 import {
   formatExactDateTime,
   formatRelativeTime,
@@ -1265,7 +1266,7 @@ export function EntityDiscussionSection({
           </>
         ) : (
           <div className="rounded-[var(--sm-radius-lg)] border border-dashed border-[var(--sm-border)] bg-[var(--sm-surface-subtle)]/60 px-5 py-8">
-            <Empty description={noFeedText} />
+            <AppEmpty description={noFeedText} />
           </div>
         )}
       </div>

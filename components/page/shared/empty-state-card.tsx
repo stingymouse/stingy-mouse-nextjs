@@ -1,4 +1,42 @@
+/* eslint-disable @next/next/no-img-element */
 import { ReactNode } from "react";
+
+export const SLEEPING_MOUSE_ICON_SRC = "/assets/theme-mouse/404.svg";
+
+type SleepingMouseSize = "sm" | "md" | "lg";
+
+const SLEEPING_MOUSE_DIMENSIONS: Record<SleepingMouseSize, { px: number; className: string }> = {
+  sm: { px: 44, className: "h-11 w-11" },
+  md: { px: 64, className: "h-16 w-16" },
+  lg: { px: 76, className: "h-[76px] w-[76px]" },
+};
+
+export function SleepingMouseIllustration({
+  size = "lg",
+  className,
+}: {
+  size?: SleepingMouseSize;
+  className?: string;
+}) {
+  const { px, className: sizeClass } = SLEEPING_MOUSE_DIMENSIONS[size];
+
+  return (
+    <img
+      src={SLEEPING_MOUSE_ICON_SRC}
+      alt=""
+      aria-hidden="true"
+      width={px}
+      height={px}
+      className={[
+        "mx-auto shrink-0 select-none object-contain opacity-75 dark:invert dark:brightness-110 dark:opacity-80",
+        sizeClass,
+        className ?? "",
+      ]
+        .filter(Boolean)
+        .join(" ")}
+    />
+  );
+}
 
 type EmptyStateCardProps = {
   children: ReactNode;
@@ -16,15 +54,7 @@ export function EmptyStateCard({ children, action, className }: EmptyStateCardPr
         .filter(Boolean)
         .join(" ")}
     >
-      <div
-        aria-hidden="true"
-        className="mb-3 flex h-10 w-10 items-center justify-center rounded-full border border-[var(--sm-border-strong)] bg-[var(--sm-surface-tint)] text-[var(--sm-link)]"
-      >
-        <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8">
-          <circle cx="11" cy="11" r="7" />
-          <path d="m20 20-3.5-3.5" strokeLinecap="round" />
-        </svg>
-      </div>
+      <SleepingMouseIllustration size="lg" className="mb-3" />
       <div className="max-w-md">{children}</div>
       {action ? <div className="mt-4">{action}</div> : null}
     </div>

@@ -3,7 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { App, Button, Empty, Tag } from "antd";
+import { App, Button, Tag } from "antd";
 import {
   ArrowLeftOutlined,
   CheckCircleFilled,
@@ -12,6 +12,7 @@ import {
 } from "@ant-design/icons";
 
 import { AppButtonLink } from "@/components/page/shared/app-button-link";
+import { AppEmpty } from "@/components/page/shared/app-empty";
 import { MarkdownContent } from "@/components/page/shared/markdown-content";
 import { PageIntro } from "@/components/page/shared/page-intro";
 import { useAuth } from "@/components/providers/auth-provider";
@@ -181,7 +182,7 @@ export function ProgramDetailPage({ programId }: ProgramDetailPageProps) {
           {detailCopy.backToAll}
         </Link>
         <div className="sm-card py-12">
-          <Empty description={detailCopy.notFound} />
+          <AppEmpty description={detailCopy.notFound} />
         </div>
       </section>
     );

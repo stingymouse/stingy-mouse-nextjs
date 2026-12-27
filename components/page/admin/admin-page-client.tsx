@@ -5,7 +5,6 @@ import {
   App,
   Button,
   Checkbox,
-  Empty,
   Input,
   Modal,
   Popconfirm,
@@ -14,6 +13,7 @@ import {
   Table,
   Tag,
 } from "antd";
+import { AppEmpty } from "@/components/page/shared/app-empty";
 import {
   ApartmentOutlined,
   AppstoreOutlined,
@@ -764,7 +764,7 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
             rowKey={(record) => readString(record, "pkey") ?? Math.random().toString()}
             loading={loading.entities}
             dataSource={entities}
-            locale={{ emptyText: <Empty description={copy.entitiesTab.empty} /> }}
+            locale={{ emptyText: <AppEmpty description={copy.entitiesTab.empty} /> }}
             pagination={{
               current: entityPage,
               pageSize: ENTITY_PAGE_SIZE,
@@ -1088,7 +1088,7 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
             rowKey={(record) => readString(record, "pkey") ?? Math.random().toString()}
             loading={loading.programs}
             dataSource={programs}
-            locale={{ emptyText: <Empty description={copy.programsTab.empty} /> }}
+            locale={{ emptyText: <AppEmpty description={copy.programsTab.empty} /> }}
             columns={[
               {
                 title: copy.programsTab.programCol,
@@ -1248,7 +1248,7 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
             rowKey={(record) => readString(record, "pkey") ?? Math.random().toString()}
             loading={loading.catalog}
             dataSource={options.records}
-            locale={{ emptyText: <Empty description={options.emptyText} /> }}
+            locale={{ emptyText: <AppEmpty description={options.emptyText} /> }}
             columns={[
               {
                 title: options.columnTitle,
@@ -1382,7 +1382,7 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
             rowKey={(record) => readString(record, "pkey") ?? Math.random().toString()}
             loading={loading.news}
             dataSource={news}
-            locale={{ emptyText: <Empty description={copy.newsQueue.empty} /> }}
+            locale={{ emptyText: <AppEmpty description={copy.newsQueue.empty} /> }}
             columns={[
               {
                 title: copy.newsQueue.newsCol,
@@ -1487,7 +1487,7 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
             })
           ) : (
             <div className="col-span-full flex min-h-[220px] items-center justify-center rounded-[var(--sm-radius-lg)] border border-dashed border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-6">
-              <Empty description={copy.itemQueue.empty} />
+              <AppEmpty description={copy.itemQueue.empty} />
             </div>
           )}
         </div>

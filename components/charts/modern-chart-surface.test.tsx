@@ -24,10 +24,15 @@ function readChartConfigs(tagName: string) {
 }
 
 describe("ModernChartSurface", () => {
-  it("renders the empty state when no option is provided", () => {
-    render(<ModernChartSurface option={null} emptyMessage="Nothing here yet." />);
+  it("renders the empty state with the sleeping mouse illustration when no option is provided", () => {
+    const { container } = render(
+      <ModernChartSurface option={null} emptyMessage="Nothing here yet." />,
+    );
 
     expect(screen.getByText("Nothing here yet.")).toBeInTheDocument();
+    const img = container.querySelector("img");
+    expect(img).not.toBeNull();
+    expect(img).toHaveAttribute("src", "/assets/theme-mouse/404.svg");
   });
 
   it("shows a loading overlay while mounting and clears it after settling", async () => {
