@@ -145,10 +145,13 @@ describe("News program pricing and tags", () => {
 
     expect(
       screen.getByTestId("joined-program-tag-prog-redcard"),
-    ).toHaveTextContent(/Using Target Circle Card/);
+    ).toHaveTextContent(/Target Circle Card/);
     expect(
       screen.getByTestId("joined-program-tag-prog-redcard"),
-    ).toHaveTextContent(/Please use this program at checkout/);
+    ).toHaveAttribute(
+      "title",
+      expect.stringMatching(/Please use this program at checkout/),
+    );
     expect(screen.getByTestId("news-program-price-summary")).toHaveTextContent(
       /Program price applied \(save \$10\)/,
     );
@@ -216,9 +219,13 @@ describe("News program pricing and tags", () => {
 
     expect(screen.getByTestId("adjusted-price")).toHaveTextContent("1000");
     const addLink = screen.getByRole("link", {
-      name: /You qualify for extra discount with B&H Payboo/i,
+      name: /B&H Payboo/i,
     });
     expect(addLink).toHaveAttribute("href", "/user-panel#programs");
+    expect(screen.getByRole("link", { name: "Add" })).toHaveAttribute(
+      "href",
+      "/user-panel#programs",
+    );
     expect(
       screen.getByTestId("unjoined-program-tag-prog-payboo"),
     ).toHaveTextContent(/save ~\$85 est\. tax/);

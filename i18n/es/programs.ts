@@ -130,6 +130,7 @@ export const programsEs = {
     saveAmount: "ahorra {amount}",
     saveEstTax: "ahorra ~{amount} de impuesto est.",
     addInSettings: "Agregar en Configuración de usuario",
+    addShort: "Agregar",
     howToSignUp: "Cómo registrarse",
   },
   manager: {
