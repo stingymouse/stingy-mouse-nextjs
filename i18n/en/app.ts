@@ -1225,6 +1225,8 @@ export const appEn = {
     browseCategories: "Browse the global category hierarchy and explore all linked items across every site.",
     categorySignInTitle: "Sign in to browse item categories",
     categorySignInDescription: "Item categories are only available to signed-in StingyMouse members. Sign in to explore items by category across all sites.",
+    familySignInTitle: "Sign in to browse item families",
+    familySignInDescription: "Global item families are only available to signed-in StingyMouse members. Sign in to explore product families and linked items across all brands.",
     categorySignInCta: "Sign in",
     allCategories: "All categories",
     allFamilies: "All families",

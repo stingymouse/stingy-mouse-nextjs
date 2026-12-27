@@ -1227,6 +1227,8 @@ export const appEs = {
     browseCategories: "Explora la jerarquía global de categorías y descubre todos los artículos vinculados en todos los sitios.",
     categorySignInTitle: "Inicia sesión para ver las categorías",
     categorySignInDescription: "Las categorías de artículos solo están disponibles para miembros registrados de StingyMouse. Inicia sesión para explorar artículos por categoría en todos los sitios.",
+    familySignInTitle: "Inicia sesión para ver las familias de artículos",
+    familySignInDescription: "Las familias globales de artículos solo están disponibles para miembros registrados de StingyMouse. Inicia sesión para explorar familias y artículos vinculados de todas las marcas.",
     categorySignInCta: "Iniciar sesión",
     allCategories: "Todas las categorías",
     allFamilies: "Todas las familias",

@@ -1219,6 +1219,8 @@ export const appZhHans = {
     browseCategories: "浏览全局商品分类层级，查看跨所有站点的全部关联商品。",
     categorySignInTitle: "登录后浏览商品分类",
     categorySignInDescription: "商品分类仅对已登录的 StingyMouse 会员开放。登录后即可按分类查看全站关联商品。",
+    familySignInTitle: "登录后浏览商品系列",
+    familySignInDescription: "全局商品系列仅对已登录的 StingyMouse 会员开放。登录后即可浏览全部品牌的产品系列及关联商品。",
     categorySignInCta: "立即登录",
     allCategories: "全部分类",
     allFamilies: "全部系列",

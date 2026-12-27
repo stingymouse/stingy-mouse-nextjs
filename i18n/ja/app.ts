@@ -1227,6 +1227,8 @@ export const appJa = {
     browseCategories: "グローバルなカテゴリ階層から、全サイトの関連商品をまとめて閲覧できます。",
     categorySignInTitle: "サインインして商品カテゴリを閲覧",
     categorySignInDescription: "商品カテゴリはサインイン済みの StingyMouse 会員限定です。サインインすると全サイト横断でカテゴリ別の商品を閲覧できます。",
+    familySignInTitle: "サインインして商品ファミリーを閲覧",
+    familySignInDescription: "全体の商品ファミリー一覧はサインイン済みの StingyMouse 会員限定です。サインインすると全ブランドのファミリーと関連商品を閲覧できます。",
     categorySignInCta: "サインイン",
     allCategories: "すべてのカテゴリ",
     allFamilies: "すべてのファミリー",

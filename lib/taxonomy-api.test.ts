@@ -21,6 +21,7 @@ import {
   fetchCategoryItems,
   fetchFamilyItems,
   fetchTaxonomyCategories,
+  fetchTaxonomyFamilies,
   updateCategory,
   updateFamily,
 } from "@/lib/taxonomy-api";
@@ -54,6 +55,16 @@ describe("taxonomy authenticated category queries & tree helpers", () => {
       "/category?site=site-1",
       { method: "GET" },
     );
+
+    fetchBackendWithAuthMock.mockResolvedValueOnce({
+      data: [{ pkey: "f1", name: "MacBook", items: ["i1"] }],
+    });
+    await expect(fetchTaxonomyFamilies()).resolves.toEqual([
+      { pkey: "f1", name: "MacBook", items: ["i1"] },
+    ]);
+    expect(fetchBackendWithAuthMock).toHaveBeenLastCalledWith("/family", {
+      method: "GET",
+    });
   });
 
   it("fetches paginated category items across all sites", async () => {

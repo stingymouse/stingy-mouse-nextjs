@@ -32,6 +32,15 @@ export async function fetchTaxonomyCategories(siteId?: string): Promise<EntityRe
   return Array.isArray(unwrapped) ? unwrapped : [];
 }
 
+export async function fetchTaxonomyFamilies(): Promise<EntityRecord[]> {
+  const response = await fetchBackendWithAuth<{ data?: EntityRecord[] } | EntityRecord[] | null>(
+    "/family",
+    { method: "GET" },
+  );
+  const unwrapped = unwrapBackendData<EntityRecord[]>(response);
+  return Array.isArray(unwrapped) ? unwrapped : [];
+}
+
 async function fetchTaxonomyItemsList(body: Record<string, unknown>): Promise<CategoryItemsPageResult> {
   const payload = await fetchBackendWithAuth<{
     data?: EntityRecord[];

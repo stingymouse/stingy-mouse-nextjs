@@ -6,7 +6,7 @@ import { TaxonomyManager } from "./taxonomy-manager";
 
 const {
   useAuthMock,
-  getFamiliesMock,
+  fetchTaxonomyFamiliesMock,
   fetchTaxonomyCategoriesMock,
   fetchCategoryItemsMock,
   fetchFamilyItemsMock,
@@ -19,7 +19,7 @@ const {
   deleteCategoryMock,
 } = vi.hoisted(() => ({
   useAuthMock: vi.fn(),
-  getFamiliesMock: vi.fn(),
+  fetchTaxonomyFamiliesMock: vi.fn(),
   fetchTaxonomyCategoriesMock: vi.fn(),
   fetchCategoryItemsMock: vi.fn(),
   fetchFamilyItemsMock: vi.fn(),
@@ -59,12 +59,13 @@ vi.mock("@/lib/stingy-mouse-api", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/stingy-mouse-api")>();
   return {
     ...actual,
-    getFamilies: (...args: unknown[]) => getFamiliesMock(...args),
     getEntityList: (...args: unknown[]) => getEntityListMock(...args),
   };
 });
 
 vi.mock("@/lib/taxonomy-api", () => ({
+  fetchTaxonomyFamilies: (...args: unknown[]) =>
+    fetchTaxonomyFamiliesMock(...args),
   fetchTaxonomyCategories: (...args: unknown[]) =>
     fetchTaxonomyCategoriesMock(...args),
   fetchCategoryItems: (...args: unknown[]) => fetchCategoryItemsMock(...args),
@@ -106,7 +107,7 @@ describe("TaxonomyManager (families)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     window.history.replaceState(null, "", "/item-families");
-    getFamiliesMock.mockResolvedValue(FAMILY_RECORDS);
+    fetchTaxonomyFamiliesMock.mockResolvedValue(FAMILY_RECORDS);
     getEntityListMock.mockResolvedValue({
       items: [{ pkey: "b1", name: "Sony" }],
       totalCount: 1,
@@ -142,8 +143,19 @@ describe("TaxonomyManager (families)", () => {
     expect(screen.getByRole("heading", { name: "Item Families" })).toBeTruthy();
   });
 
-  it("shows the brand-grouped tree, total item count, and family items to guests without management controls", async () => {
+  it("blocks guests from seeing global item families and does not fetch taxonomy data", () => {
     mockGuestSession();
+    render(<TaxonomyManager kind="family" />);
+
+    expect(
+      screen.getByRole("heading", { name: "Sign in to browse item families" }),
+    ).toBeTruthy();
+    expect(fetchTaxonomyFamiliesMock).not.toHaveBeenCalled();
+    expect(screen.queryByText("Laptops")).toBeNull();
+  });
+
+  it("shows the brand-grouped tree, total item count, and family items to signed-in members read-only", async () => {
+    mockMemberSession();
     render(<TaxonomyManager kind="family" />);
 
     expect(await screen.findByText("2 total items")).toBeTruthy();
@@ -172,8 +184,8 @@ describe("TaxonomyManager (families)", () => {
     expect(screen.queryByRole("button", { name: "Delete" })).toBeNull();
   });
 
-  it("selecting a node shows details but no actions for guests", async () => {
-    mockGuestSession();
+  it("selecting a node shows details but no edit actions for regular members", async () => {
+    mockMemberSession();
     render(<TaxonomyManager kind="family" />);
 
     fireEvent.click(await screen.findByText("Laptops"));
@@ -302,8 +314,8 @@ describe("TaxonomyManager (families)", () => {
   });
 
   it("surfaces a load failure as an alert", async () => {
-    mockGuestSession();
-    getFamiliesMock.mockRejectedValue(new Error("backend down"));
+    mockMemberSession();
+    fetchTaxonomyFamiliesMock.mockRejectedValue(new Error("backend down"));
     render(<TaxonomyManager kind="family" />);
 
     expect(await screen.findByText("backend down")).toBeTruthy();
@@ -366,11 +378,11 @@ describe("TaxonomyManager (families)", () => {
   });
 
   it("narrows the tree by name search, keeping ancestors of matches", async () => {
-    getFamiliesMock.mockResolvedValue([
+    fetchTaxonomyFamiliesMock.mockResolvedValue([
       ...FAMILY_RECORDS,
       { pkey: "f3", name: "Phones", brand: "b1" },
     ]);
-    mockGuestSession();
+    mockMemberSession();
     render(<TaxonomyManager kind="family" />);
 
     fireEvent.change(await screen.findByPlaceholderText("Search families"), {

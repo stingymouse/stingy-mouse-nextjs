@@ -1218,6 +1218,8 @@ export const appZhHant = {
     browseCategories: "瀏覽全域商品分類層級，查看跨所有站點的全部關聯商品。",
     categorySignInTitle: "登入後瀏覽商品分類",
     categorySignInDescription: "商品分類僅對已登入的 StingyMouse 會員開放。登入後即可依分類檢視全站關聯商品。",
+    familySignInTitle: "登入後瀏覽商品系列",
+    familySignInDescription: "全域商品系列僅對已登入的 StingyMouse 會員開放。登入後即可瀏覽全部品牌的產品系列及關聯商品。",
     categorySignInCta: "立即登入",
     allCategories: "全部分類",
     allFamilies: "全部系列",

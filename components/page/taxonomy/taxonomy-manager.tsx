@@ -29,7 +29,6 @@ import { buildLoginHref } from "@/lib/auth-redirect";
 import { canModerateEntities } from "@/lib/entity-management";
 import {
   getEntityList,
-  getFamilies,
   type EntityRecord,
 } from "@/lib/stingy-mouse-api";
 import {
@@ -40,6 +39,7 @@ import {
   fetchCategoryItems,
   fetchFamilyItems,
   fetchTaxonomyCategories,
+  fetchTaxonomyFamilies,
   updateCategory,
   updateFamily,
 } from "@/lib/taxonomy-api";
@@ -154,8 +154,9 @@ export function TaxonomyManager({
   const title = isFamily ? messages.titleFamilies : messages.titleCategories;
 
   const load = React.useCallback(async () => {
-    if (!isFamily && !isAuthenticated) {
+    if (!isAuthenticated) {
       setRecords([]);
+      setBrands([]);
       setLoading(false);
       return;
     }
@@ -166,7 +167,7 @@ export function TaxonomyManager({
     try {
       if (isFamily) {
         const [families, firstBrandPage] = await Promise.all([
-          getFamilies(),
+          fetchTaxonomyFamilies(),
           getEntityList("brand", 1),
         ]);
         const allBrands = [...firstBrandPage.items];
@@ -201,13 +202,13 @@ export function TaxonomyManager({
   }, [isAuthenticated, isFamily, messages.loadFailed]);
 
   React.useEffect(() => {
-    if (!isFamily && auth.loading) {
+    if (auth.loading) {
       return;
     }
     /* eslint-disable react-hooks/set-state-in-effect -- fetch-on-mount pattern */
     void load();
     /* eslint-enable react-hooks/set-state-in-effect */
-  }, [auth.loading, isFamily, load]);
+  }, [auth.loading, load]);
 
   const treeNodes = React.useMemo(() => {
     return isFamily ? buildFamilyTree(records, brands) : buildCategoryTree(records);
@@ -307,9 +308,8 @@ export function TaxonomyManager({
     [showGlobalExplorer, urlParamName],
   );
 
-  const canFetchItems = isFamily || isAuthenticated;
   const activeItemsRequestKey =
-    showGlobalExplorer && canFetchItems && selectedNode
+    showGlobalExplorer && isAuthenticated && selectedNode
       ? `${kind}:${selectedNode.id}:${taxonomyItemsPage}:${taxonomyItemsSort}`
       : null;
 
@@ -552,47 +552,50 @@ export function TaxonomyManager({
     return parent?.name ?? editor.parentId;
   }, [editor, treeNodes]);
 
-  // Guests cannot view app-wide item categories.
-  if (!isFamily) {
-    if (auth.loading) {
-      return (
-        <div
-          className={
-            embedded
-              ? "flex w-full justify-center py-10"
-              : "mx-auto flex w-full max-w-5xl justify-center px-4 py-16"
-          }
-        >
-          <Spin />
-        </div>
-      );
-    }
+  // Guests cannot view app-wide item categories or item families.
+  if (auth.loading) {
+    return (
+      <div
+        className={
+          embedded
+            ? "flex w-full justify-center py-10"
+            : "mx-auto flex w-full max-w-5xl justify-center px-4 py-16"
+        }
+      >
+        <Spin />
+      </div>
+    );
+  }
 
-    if (!isAuthenticated) {
-      const loginHref = buildLoginHref(pathname || "/item-categories");
-      return (
-        <div
-          className={
-            embedded ? "w-full py-6" : "mx-auto w-full max-w-2xl px-4 py-12"
+  if (!isAuthenticated) {
+    const fallbackPath = isFamily ? "/item-families" : "/item-categories";
+    const loginHref = buildLoginHref(pathname || fallbackPath);
+    return (
+      <div
+        className={
+          embedded ? "w-full py-6" : "mx-auto w-full max-w-2xl px-4 py-12"
+        }
+      >
+        <EmptyStateCard
+          action={
+            <AppButtonLink href={loginHref} type="primary" size="large">
+              {messages.categorySignInCta}
+            </AppButtonLink>
           }
         >
-          <EmptyStateCard
-            action={
-              <AppButtonLink href={loginHref} type="primary" size="large">
-                {messages.categorySignInCta}
-              </AppButtonLink>
-            }
-          >
-            <h1 className="text-lg font-semibold text-[var(--sm-text)]">
-              {messages.categorySignInTitle}
-            </h1>
-            <p className="mt-2 text-sm text-[var(--sm-text-secondary)]">
-              {messages.categorySignInDescription}
-            </p>
-          </EmptyStateCard>
-        </div>
-      );
-    }
+          <h1 className="text-lg font-semibold text-[var(--sm-text)]">
+            {isFamily
+              ? messages.familySignInTitle
+              : messages.categorySignInTitle}
+          </h1>
+          <p className="mt-2 text-sm text-[var(--sm-text-secondary)]">
+            {isFamily
+              ? messages.familySignInDescription
+              : messages.categorySignInDescription}
+          </p>
+        </EmptyStateCard>
+      </div>
+    );
   }
 
   const allExpanded =
