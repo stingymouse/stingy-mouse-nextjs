@@ -11,6 +11,7 @@ import type {
   ScatterSymbolType,
 } from "modern-charts/scatter";
 
+import { SleepingMouseIllustration } from "@/components/page/shared/empty-state-card";
 import { useLocaleOrDefault } from "@/components/providers/locale-provider";
 import { getCommonMessages } from "@/i18n/get-common-messages";
 import { useTheme } from "@/components/providers/theme-provider";
@@ -790,16 +791,7 @@ export function ModernChartSurface({
         className="flex flex-col items-center justify-center gap-3 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-6 py-8 text-center"
         style={{ minHeight: Math.min(height, 210) }}
       >
-        <div
-          aria-hidden="true"
-          className="flex items-end gap-1.5 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] px-3.5 py-2.5"
-        >
-          <span className="h-3.5 w-2 rounded-[2px] bg-[var(--sm-brand-200)] dark:bg-[var(--sm-brand-800)]" />
-          <span className="h-6 w-2 rounded-[2px] bg-[var(--sm-brand-400)]" />
-          <span className="h-4.5 w-2 rounded-[2px] bg-[var(--sm-brand-300)] dark:bg-[var(--sm-brand-700)]" />
-          <span className="h-8 w-2 rounded-[2px] bg-[var(--sm-brand-500)]" />
-          <span className="h-5 w-2 rounded-[2px] bg-[var(--sm-brand-300)] dark:bg-[var(--sm-brand-700)]" />
-        </div>
+        <SleepingMouseIllustration size="md" />
         <p className="max-w-xs text-sm leading-6 text-[var(--sm-text-muted)]">
           {emptyMessage}
         </p>

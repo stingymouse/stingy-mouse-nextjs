@@ -17,6 +17,7 @@ import {
 } from "antd";
 import type { ColumnsType } from "antd/es/table";
 
+import { AppEmpty } from "@/components/page/shared/app-empty";
 import { useAuth } from "@/components/providers/auth-provider";
 import { useLocaleOrDefault } from "@/components/providers/locale-provider";
 import { formatMessage } from "@/i18n/format";
@@ -554,7 +555,7 @@ export function ItemScrapingPanel({ entityId }: ItemScrapingPanelProps) {
         pagination={targets.length > 10 ? { pageSize: 10 } : false}
         scroll={{ x: 760 }}
         locale={{
-          emptyText: copy.emptyTable,
+          emptyText: <AppEmpty description={copy.emptyTable} />,
         }}
       />
 

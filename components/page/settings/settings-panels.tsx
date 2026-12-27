@@ -4,7 +4,8 @@ import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { AppButtonLink } from "@/components/page/shared/app-button-link";
-import { Empty, Table, Tag, Tooltip, Avatar, Input, Button, Popconfirm, Select } from "antd";
+import { AppEmpty } from "@/components/page/shared/app-empty";
+import { Table, Tag, Tooltip, Avatar, Input, Button, Popconfirm, Select } from "antd";
 import { CheckOutlined, CloseOutlined, InfoCircleOutlined } from "@ant-design/icons";
 
 import { EntityImage } from "@/components/page/shared/entity-image";
@@ -471,7 +472,7 @@ export function SettingsEntityListPanel({
   if (items.length === 0) {
     return (
       <div className="flex min-h-[260px] items-center justify-center rounded-[var(--sm-radius-lg)] border border-dashed border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-6">
-        <Empty description={settingsMessages.watchList.empty} />
+        <AppEmpty description={settingsMessages.watchList.empty} />
       </div>
     );
   }
@@ -559,7 +560,7 @@ export function SettingsWatchItemsPanel({
   if (items.length === 0) {
     return (
       <div className="flex min-h-[260px] items-center justify-center rounded-[var(--sm-radius-lg)] border border-dashed border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-6">
-        <Empty description={settingsMessages.watchList.empty} />
+        <AppEmpty description={settingsMessages.watchList.empty} />
       </div>
     );
   }
@@ -614,7 +615,7 @@ export function SettingsPostedNewsTable({
       rowKey={(record) => resolveEntityId(record, resolveEntityTitle(record, "posted-news"))}
       pagination={false}
       dataSource={items}
-      locale={{ emptyText: <Empty description={postedCopy.empty} /> }}
+      locale={{ emptyText: <AppEmpty description={postedCopy.empty} /> }}
       columns={[
         {
           title: postedCopy.titleCol,
@@ -734,7 +735,7 @@ export function SettingsStatsPanel({
             loading={loading}
             pagination={{ pageSize: 10, hideOnSinglePage: true }}
             dataSource={activities}
-            locale={{ emptyText: settingsMessages.stats.empty }}
+            locale={{ emptyText: <AppEmpty description={settingsMessages.stats.empty} /> }}
             columns={[
               {
                 title: settingsMessages.activities.time,
@@ -896,7 +897,7 @@ export function SettingsMessagesPanel({
             </div>
           ) : (
             <div className="py-6">
-              <Empty description={settingsMessages.messages.noMessages} />
+              <AppEmpty description={settingsMessages.messages.noMessages} />
             </div>
           )}
         </div>
@@ -918,7 +919,7 @@ export function SettingsMessagesPanel({
 
         <div className="mt-4 max-h-[26rem] min-h-[14rem] space-y-3 overflow-y-auto rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] p-4">
           {!selectedThreadId ? (
-            <Empty description={settingsMessages.messages.selectThread} />
+            <AppEmpty description={settingsMessages.messages.selectThread} />
           ) : detailLoading ? (
             <p className="text-sm text-[var(--sm-text-muted)]">
               {settingsMessages.messages.loadingConversation}
@@ -950,7 +951,7 @@ export function SettingsMessagesPanel({
               );
             })
           ) : (
-            <Empty description={settingsMessages.messages.noMessages} />
+            <AppEmpty description={settingsMessages.messages.noMessages} />
           )}
         </div>
 
@@ -1068,7 +1069,7 @@ export function SettingsUnpublishedEntitiesPanel({
         loading={loading}
         pagination={false}
         dataSource={items}
-        locale={{ emptyText: <Empty description={unpublishedCopy.empty} /> }}
+        locale={{ emptyText: <AppEmpty description={unpublishedCopy.empty} /> }}
         onRow={(record) => ({
           className: "cursor-pointer",
           onClick: (event) => {
@@ -1170,7 +1171,7 @@ export function SettingsRequestsPanel({
       loading={loading}
       pagination={false}
       dataSource={requests}
-      locale={{ emptyText: settingsMessages.requests.empty }}
+      locale={{ emptyText: <AppEmpty description={settingsMessages.requests.empty} /> }}
       onChange={(_pagination, filters) => {
         const nextStatusFilters = Array.isArray(filters.status)
           ? filters.status.filter((value): value is string => typeof value === "string")
@@ -1424,7 +1425,7 @@ export function SettingsUsersPanel({
           onChange: onPageChange,
         }}
         dataSource={users}
-        locale={{ emptyText: <Empty description={settingsMessages.usersPanel.empty} /> }}
+        locale={{ emptyText: <AppEmpty description={settingsMessages.usersPanel.empty} /> }}
         columns={[
           {
             title: settingsMessages.usersPanel.nameCol,
