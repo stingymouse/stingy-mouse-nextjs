@@ -49,14 +49,12 @@ describe("site detail routes", () => {
     vi.mocked(getEntityExperiences).mockResolvedValue({ all: [], self: null });
   });
 
-  it("opens General and fetches categories, popular deals, recent deals, and Google Trends on the base route", async () => {
-    const categories = [{ pkey: "category-1", name: "Electronics" }];
+  it("opens General and fetches popular deals, recent deals, and Google Trends on the base route without leaking categories on SSR", async () => {
     const popularNews = [{ pkey: "pop-1", title: "Hot TV Deal", count: 400 }];
     const recentNews = [{ pkey: "rec-1", title: "New Laptop Deal", price: 899 }];
     const trendData = { default: { timelineData: [{ formattedTime: "Oct 1, 2026", value: [77] }] } };
     const keywordNews = { articles: [{ title: "Store press" }] };
 
-    vi.mocked(getSiteCategories).mockResolvedValue(categories);
     vi.mocked(getSitePopularNews).mockResolvedValue(popularNews);
     vi.mocked(getSiteRecentNews).mockResolvedValue(recentNews);
     vi.mocked(getKeywordTrendByCandidates).mockResolvedValue(trendData);
@@ -64,7 +62,7 @@ describe("site detail routes", () => {
 
     const page = await renderSiteDetailRoute(siteId, undefined, {});
 
-    expect(getSiteCategories).toHaveBeenCalledExactlyOnceWith(siteId);
+    expect(getSiteCategories).not.toHaveBeenCalled();
     expect(getSitePopularNews).toHaveBeenCalledExactlyOnceWith(siteId);
     expect(getSiteRecentNews).toHaveBeenCalledExactlyOnceWith(siteId);
     expect(getKeywordTrendByCandidates).toHaveBeenCalledExactlyOnceWith([entity.name]);
@@ -72,7 +70,7 @@ describe("site detail routes", () => {
     expect(getSiteNewsList).not.toHaveBeenCalled();
     expect(page.props).toMatchObject({
       currentView: "categories",
-      initialCategories: categories,
+      initialCategories: [],
       initialPopularNews: popularNews,
       initialRecentNews: recentNews,
       initialTrendData: trendData,
@@ -80,19 +78,16 @@ describe("site detail routes", () => {
     });
   });
 
-  it.each([undefined, "categories"])("loads linked items for a category on view %s", async (view) => {
-    const category = { pkey: "category-1", name: "Laptops", items: ["item-1"] };
-    const item = { pkey: "item-1", title: "Sample laptop" };
-    vi.mocked(getSiteCategories).mockResolvedValue([category]);
-    vi.mocked(getItemsByIds).mockResolvedValue([item]);
+  it.each([undefined, "categories"])("passes cid to the authenticated client panel on view %s", async (view) => {
+    const page = await renderSiteDetailRoute(siteId, view, { cid: "category-1" });
 
-    const page = await renderSiteDetailRoute(siteId, view, { cid: category.pkey });
-
-    expect(getItemsByIds).toHaveBeenCalledExactlyOnceWith(category.items);
+    expect(getSiteCategories).not.toHaveBeenCalled();
+    expect(getItemsByIds).not.toHaveBeenCalled();
     expect(page.props).toMatchObject({
       currentView: "categories",
-      initialSelectedCategory: category,
-      initialSelectedCategoryItems: [item],
+      initialSelectedCategory: null,
+      initialSelectedCategoryId: "category-1",
+      initialSelectedCategoryItems: [],
     });
   });
 

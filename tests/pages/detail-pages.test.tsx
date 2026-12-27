@@ -66,6 +66,11 @@ vi.mock("@/components/providers/auth-provider", () => ({
     sendPasswordReset: vi.fn(),
     resendVerification: vi.fn(),
   }),
+  useAuthOrGuest: () => ({
+    user: null,
+    profile: null,
+    loading: false,
+  }),
 }));
 
 vi.mock("@/lib/stingy-mouse-api", async (importOriginal) => {

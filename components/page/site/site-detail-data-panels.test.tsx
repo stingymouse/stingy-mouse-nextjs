@@ -2,6 +2,31 @@ import React from "react";
 import { render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+const { useAuthMock, fetchTaxonomyCategoriesMock, getItemsByIdsMock } =
+  vi.hoisted(() => ({
+    useAuthMock: vi.fn(),
+    fetchTaxonomyCategoriesMock: vi.fn(),
+    getItemsByIdsMock: vi.fn(),
+  }));
+
+vi.mock("@/components/providers/auth-provider", () => ({
+  useAuth: () => useAuthMock(),
+  useAuthOrGuest: () => useAuthMock(),
+}));
+
+vi.mock("@/lib/taxonomy-api", () => ({
+  fetchTaxonomyCategories: (...args: unknown[]) =>
+    fetchTaxonomyCategoriesMock(...args),
+}));
+
+vi.mock("@/lib/stingy-mouse-api", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/stingy-mouse-api")>();
+  return {
+    ...actual,
+    getItemsByIds: (...args: unknown[]) => getItemsByIdsMock(...args),
+  };
+});
+
 vi.mock("./site-detail-data", () => ({
   getSiteOverviewData: vi.fn(),
   getSiteAnalyticsData: vi.fn(),
@@ -11,15 +36,18 @@ vi.mock("./site-detail-data", () => ({
 vi.mock("./site-category-section", () => ({
   SiteCategorySection: ({
     categories,
+    selectedItems,
     popularNews,
     overviewStatus,
   }: {
     categories: unknown[];
+    selectedItems?: unknown[];
     popularNews?: unknown[];
     overviewStatus?: string;
   }) => (
     <div>
-      {overviewStatus ?? `cats:${categories.length}:pop:${popularNews?.length ?? 0}`}
+      {overviewStatus ??
+        `cats:${categories.length}:items:${selectedItems?.length ?? 0}:pop:${popularNews?.length ?? 0}`}
     </div>
   ),
 }));
@@ -48,6 +76,12 @@ import {
 describe("site detail lazy panels", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    useAuthMock.mockReturnValue({
+      user: { uid: "u1" },
+      profile: { pkey: "u1", Permission: { type: "default" } },
+      loading: false,
+    });
+    fetchTaxonomyCategoriesMock.mockResolvedValue([{ pkey: "c1" }]);
   });
 
   it("loads overview data on demand when not preloaded", async () => {
@@ -68,7 +102,48 @@ describe("site detail lazy panels", () => {
 
     expect(screen.getByText("loading")).toBeInTheDocument();
     await waitFor(() => {
-      expect(screen.getByText("cats:1:pop:2")).toBeInTheDocument();
+      expect(screen.getByText("cats:1:items:0:pop:2")).toBeInTheDocument();
+    });
+  });
+
+  it("does not fetch site categories for guests and loads subtree items for signed-in users", async () => {
+    useAuthMock.mockReturnValue({ user: null, profile: null, loading: false });
+    render(
+      <SiteGeneralPanel
+        entityId="site-1"
+        selectedCategory={null}
+        selectedCategoryId="c1"
+        selectedCategoryItems={[]}
+        initialOverview={{ categories: [{ pkey: "c1" }], popularNews: [], recentNews: [] }}
+      />,
+    );
+    expect(fetchTaxonomyCategoriesMock).not.toHaveBeenCalled();
+    expect(screen.getByText("cats:0:items:0:pop:0")).toBeInTheDocument();
+
+    useAuthMock.mockReturnValue({
+      user: { uid: "u1" },
+      profile: { pkey: "u1", Permission: { type: "default" } },
+      loading: false,
+    });
+    fetchTaxonomyCategoriesMock.mockResolvedValueOnce([
+      { pkey: "c1", name: "Computers", items: [] },
+      { pkey: "c2", name: "GPUs", parent_pkey: "c1", items: ["item-1"] },
+    ]);
+    getItemsByIdsMock.mockResolvedValueOnce([{ pkey: "item-1", name: "RTX 4090" }]);
+
+    render(
+      <SiteGeneralPanel
+        entityId="site-1"
+        selectedCategory={null}
+        selectedCategoryId="c1"
+        selectedCategoryItems={[]}
+        initialOverview={{ categories: [], popularNews: [], recentNews: [] }}
+      />,
+    );
+
+    await waitFor(() => {
+      expect(getItemsByIdsMock).toHaveBeenCalledWith(["item-1"]);
+      expect(screen.getByText("cats:2:items:1:pop:0")).toBeInTheDocument();
     });
   });
 

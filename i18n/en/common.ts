@@ -34,6 +34,7 @@ export const commonEn = {
     openAdmin: "Admin Panel",
     logOut: "Log out",
     openLogin: "Open login",
+    categories: "Categories",
   },
   notifications: {
     badge: "{count} new notifications",

@@ -336,6 +336,7 @@ export const entityDetailZhHans = {
       collapseAll: "全部收起",
       searchPlaceholder: "搜索分类",
       allSpotlightLink: "← 全部商家精选与分类",
+      viewAllAcrossSites: "查看全站所有相关商品",
       noMatch: "没有匹配你搜索条件的分类。",
       empty: "该商家暂无分类。",
       selectedEyebrow: "已选分类",

@@ -52,6 +52,7 @@ type SiteDetailPageProps = {
   keywordNews: EntityRecord | null;
   categories: EntityRecord[];
   selectedCategory: EntityRecord | null;
+  selectedCategoryId?: string | null;
   selectedCategoryItems: EntityRecord[];
   isPreview?: boolean;
   locale?: SupportedLocale;
@@ -75,6 +76,7 @@ export function SiteDetailPage({
   keywordNews,
   categories,
   selectedCategory,
+  selectedCategoryId = null,
   selectedCategoryItems,
   isPreview = false,
   locale = "en",
@@ -99,9 +101,11 @@ export function SiteDetailPage({
   });
   const recentArticles = readKeywordArticles(keywordNews).slice(0, 8);
   const showInteractivePanels = !isPreview;
-  const selectedCategoryId = selectedCategory ? resolveEntityId(selectedCategory, "") : "";
-  const generalHref = selectedCategoryId
-    ? buildCategoryHref(entityId, selectedCategoryId)
+  const resolvedSelectedCategoryId =
+    selectedCategoryId ??
+    (selectedCategory ? resolveEntityId(selectedCategory, "") : "");
+  const generalHref = resolvedSelectedCategoryId
+    ? buildCategoryHref(entityId, resolvedSelectedCategoryId)
     : buildAllCategoriesHref(entityId);
   const hasInitialOverview =
     isPreview || currentView === "categories" || currentView === "discussion";
@@ -113,6 +117,7 @@ export function SiteDetailPage({
       <SiteGeneralPanel
         entityId={entityId}
         selectedCategory={selectedCategory}
+        selectedCategoryId={resolvedSelectedCategoryId || null}
         selectedCategoryItems={selectedCategoryItems}
         initialOverview={
           hasInitialOverview
@@ -189,9 +194,7 @@ export function SiteDetailPage({
         <ItemCategoryManagementPanel
           siteId={entityId}
           categories={categories}
-          selectedCategoryId={
-            selectedCategory ? resolveEntityId(selectedCategory) : null
-          }
+          selectedCategoryId={resolvedSelectedCategoryId || null}
         />
       }
       trendOption={trendOption}

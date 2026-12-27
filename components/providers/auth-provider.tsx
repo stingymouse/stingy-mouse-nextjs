@@ -319,3 +319,14 @@ export function useAuth() {
 
   return context;
 }
+
+export function useAuthOrGuest() {
+  const context = React.useContext(AuthContext);
+  return (
+    context ?? {
+      user: null,
+      profile: null,
+      loading: false,
+    }
+  );
+}

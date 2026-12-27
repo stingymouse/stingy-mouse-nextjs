@@ -1,15 +1,27 @@
 "use client";
 
-import { useCallback } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 import {
   AnalyticsPanelSkeleton,
   usePanelData,
 } from "@/components/page/shared/detail-panel-primitives";
 import { EmptyStateCard } from "@/components/page/shared/empty-state-card";
+import {
+  buildCategoryTree,
+  collectCategorySubtreeItemIds,
+  findTaxonomyNode,
+} from "@/components/page/taxonomy/taxonomy-tree.helpers";
+import { useAuthOrGuest } from "@/components/providers/auth-provider";
 import { useLocaleOrDefault } from "@/components/providers/locale-provider";
 import { getEntityDetailMessages } from "@/i18n/get-entity-detail-messages";
-import type { EntityRecord, SiteNewsListBundle } from "@/lib/stingy-mouse-api";
+import {
+  getItemsByIds,
+  resolveEntityId,
+  type EntityRecord,
+  type SiteNewsListBundle,
+} from "@/lib/stingy-mouse-api";
+import { fetchTaxonomyCategories } from "@/lib/taxonomy-api";
 
 import { SiteAnalyticsSection } from "./site-analytics-section";
 import { SiteCategorySection } from "./site-category-section";
@@ -31,6 +43,7 @@ const emptyOverview: SiteOverviewData = {
 type SiteGeneralPanelProps = {
   entityId: string;
   selectedCategory: EntityRecord | null;
+  selectedCategoryId?: string | null;
   selectedCategoryItems: EntityRecord[];
   initialOverview: SiteOverviewData | null;
 };
@@ -38,20 +51,119 @@ type SiteGeneralPanelProps = {
 export function SiteGeneralPanel({
   entityId,
   selectedCategory,
+  selectedCategoryId = null,
   selectedCategoryItems,
   initialOverview,
 }: SiteGeneralPanelProps) {
+  const auth = useAuthOrGuest();
+  const isAuthenticated = Boolean(auth.user || auth.profile);
   const load = useCallback(() => getSiteOverviewData(entityId), [entityId]);
   const overview = usePanelData(initialOverview, load);
-  const { categories, popularNews, recentNews } =
+  const { categories: overviewCategories, popularNews, recentNews } =
     overview.status === "loaded" ? overview.data : emptyOverview;
+
+  const [authCategories, setAuthCategories] = useState<EntityRecord[] | null>(
+    null,
+  );
+  const [resolvedItems, setResolvedItems] = useState<EntityRecord[] | null>(
+    null,
+  );
+
+  useEffect(() => {
+    if (!isAuthenticated) {
+      return;
+    }
+
+    let cancelled = false;
+    fetchTaxonomyCategories(entityId)
+      .then((list) => {
+        if (!cancelled) {
+          setAuthCategories(list);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setAuthCategories([]);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [entityId, isAuthenticated]);
+
+  const categories = useMemo(
+    () => (isAuthenticated ? (authCategories ?? overviewCategories) : []),
+    [authCategories, isAuthenticated, overviewCategories],
+  );
+
+  const activeCategory = useMemo(() => {
+    if (!isAuthenticated) {
+      return null;
+    }
+    if (selectedCategoryId) {
+      return (
+        categories.find(
+          (entry) => resolveEntityId(entry) === selectedCategoryId,
+        ) ?? selectedCategory
+      );
+    }
+    return selectedCategory;
+  }, [categories, isAuthenticated, selectedCategory, selectedCategoryId]);
+
+  const activeCategoryId = activeCategory
+    ? resolveEntityId(activeCategory, "")
+    : null;
+
+  useEffect(() => {
+    if (!isAuthenticated || !activeCategoryId) {
+      return;
+    }
+
+    const tree = buildCategoryTree(categories);
+    const node = findTaxonomyNode(tree, activeCategoryId);
+    const itemIds = node ? collectCategorySubtreeItemIds(node) : [];
+
+    let cancelled = false;
+    if (itemIds.length === 0) {
+      Promise.resolve().then(() => {
+        if (!cancelled) {
+          setResolvedItems([]);
+        }
+      });
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    getItemsByIds(itemIds)
+      .then((items) => {
+        if (!cancelled) {
+          setResolvedItems(items);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setResolvedItems([]);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [activeCategoryId, categories, isAuthenticated]);
+
+  const activeItems =
+    isAuthenticated && activeCategoryId
+      ? (resolvedItems ?? selectedCategoryItems)
+      : [];
 
   return (
     <SiteCategorySection
       entityId={entityId}
       categories={categories}
-      selectedCategory={selectedCategory}
-      selectedItems={selectedCategoryItems}
+      selectedCategory={activeCategory}
+      selectedItems={activeItems}
       popularNews={popularNews}
       recentNews={recentNews}
       overviewStatus={overview.status === "loaded" ? undefined : overview.status}

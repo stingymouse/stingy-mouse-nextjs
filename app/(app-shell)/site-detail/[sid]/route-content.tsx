@@ -113,6 +113,7 @@ export async function renderSiteDetailRoute(
       initialKeywordNews={keywordNews}
       initialCategories={categories}
       initialSelectedCategory={selectedCategory}
+      initialSelectedCategoryId={selectedCategoryId}
       initialSelectedCategoryItems={selectedItems}
     />
   );

@@ -34,6 +34,7 @@ export const commonJa = {
     openAdmin: "管理パネル",
     logOut: "ログアウト",
     openLogin: "ログイン画面を開く",
+    categories: "カテゴリー",
   },
   notifications: {
     badge: "新着通知 {count} 件",

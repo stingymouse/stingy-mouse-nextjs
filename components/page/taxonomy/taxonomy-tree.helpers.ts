@@ -8,6 +8,10 @@ export type TaxonomyTreeNode = {
   brand?: string | null;
   /** Number of items attached directly to this node (categories only). */
   itemCount?: number;
+  /** Total unique items attached to this node or any descendant category. */
+  totalItemCount?: number;
+  /** Direct item IDs attached to this node (categories only). */
+  itemIds?: string[];
   children: TaxonomyTreeNode[];
 };
 
@@ -63,7 +67,13 @@ function attachChildren(
         return attachChildren(child, childrenByParent, nextVisiting);
       });
 
-  const itemCount = Array.isArray(record.items) ? record.items.length : undefined;
+  const itemIds = Array.isArray(record.items)
+    ? record.items.filter(
+        (entry): entry is string =>
+          typeof entry === "string" && entry.trim().length > 0,
+      )
+    : undefined;
+  const itemCount = itemIds ? itemIds.length : undefined;
 
   return {
     id,
@@ -72,8 +82,38 @@ function attachChildren(
     parentId: toOptionalString(record.parent_pkey),
     brand: toOptionalString(record.brand),
     itemCount,
+    itemIds,
     children,
   };
+}
+
+function collectSubtreeItemIds(node: TaxonomyTreeNode, acc: Set<string>): boolean {
+  let hasCategoryItems = false;
+  if (Array.isArray(node.itemIds)) {
+    hasCategoryItems = true;
+    for (const id of node.itemIds) {
+      acc.add(id);
+    }
+  }
+  for (const child of node.children) {
+    if (collectSubtreeItemIds(child, acc)) {
+      hasCategoryItems = true;
+    }
+  }
+  return hasCategoryItems;
+}
+
+function attachTotalItemCounts(nodes: TaxonomyTreeNode[]): TaxonomyTreeNode[] {
+  return nodes.map((node) => {
+    const children = attachTotalItemCounts(node.children);
+    const ids = new Set<string>();
+    const hasCategoryItems = collectSubtreeItemIds({ ...node, children }, ids);
+    return {
+      ...node,
+      children,
+      totalItemCount: hasCategoryItems ? ids.size : undefined,
+    };
+  });
 }
 
 function sortNodes(nodes: TaxonomyTreeNode[]): TaxonomyTreeNode[] {
@@ -128,7 +168,9 @@ export function buildCategoryTree(records: EntityRecord[]): TaxonomyTreeNode[] {
     return !parentId || !known.has(parentId);
   });
 
-  return sortNodes(attachForest(valid, childrenByParent, roots));
+  return attachTotalItemCounts(
+    sortNodes(attachForest(valid, childrenByParent, roots)),
+  );
 }
 
 export function buildFamilyTree(
@@ -230,4 +272,28 @@ export function findTaxonomyNode(
   }
 
   return null;
+}
+
+export function findTaxonomyPath(
+  nodes: TaxonomyTreeNode[],
+  id: string,
+): TaxonomyTreeNode[] {
+  for (const node of nodes) {
+    if (node.id === id) {
+      return [node];
+    }
+
+    const childPath = findTaxonomyPath(node.children, id);
+    if (childPath.length > 0) {
+      return [node, ...childPath];
+    }
+  }
+
+  return [];
+}
+
+export function collectCategorySubtreeItemIds(node: TaxonomyTreeNode): string[] {
+  const ids = new Set<string>();
+  collectSubtreeItemIds(node, ids);
+  return [...ids];
 }

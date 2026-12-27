@@ -338,6 +338,7 @@ export const entityDetailZhHant = {
       collapseAll: "全部收合",
       searchPlaceholder: "搜尋分類",
       allSpotlightLink: "← 全部商家焦點與分類",
+      viewAllAcrossSites: "檢視全站所有相關商品",
       noMatch: "找不到符合搜尋條件的分類。",
       empty: "此商家目前尚無分類。",
       selectedEyebrow: "已選分類",

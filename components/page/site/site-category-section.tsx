@@ -20,6 +20,7 @@ import {
   type TaxonomyTreeNode,
 } from "@/components/page/taxonomy/taxonomy-tree.helpers";
 import { useLocaleOrDefault } from "@/components/providers/locale-provider";
+import { useAuthOrGuest } from "@/components/providers/auth-provider";
 import { formatMessage } from "@/i18n/format";
 import { getEntityDetailMessages } from "@/i18n/get-entity-detail-messages";
 import {
@@ -211,6 +212,8 @@ export function SiteCategorySection({
   overviewStatus,
 }: SiteCategorySectionProps) {
   const router = useRouter();
+  const auth = useAuthOrGuest();
+  const canViewCategories = Boolean(auth.user || auth.profile);
   const locale = useLocaleOrDefault();
   const copy = getEntityDetailMessages(locale).siteDetail.categories;
   const [query, setQuery] = useState("");
@@ -245,8 +248,17 @@ export function SiteCategorySection({
         ? []
         : selectedKeys;
 
+  const effectiveSelectedCategory = canViewCategories ? selectedCategory : null;
+
   return (
-    <div className="grid gap-6 md:grid-cols-[16rem_minmax(0,1fr)]">
+    <div
+      className={
+        canViewCategories
+          ? "grid gap-6 md:grid-cols-[16rem_minmax(0,1fr)]"
+          : "space-y-6"
+      }
+    >
+      {canViewCategories ? (
       <section aria-label={copy.heading} className="min-w-0 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
@@ -323,9 +335,16 @@ export function SiteCategorySection({
           </p>
         )}
       </section>
+      ) : null}
 
-      <div className="min-w-0 space-y-6 border-t border-[var(--sm-border-subtle)] pt-5 md:border-t-0 md:border-l md:pt-0 md:pl-6">
-        {selectedCategory ? (
+      <div
+        className={
+          canViewCategories
+            ? "min-w-0 space-y-6 border-t border-[var(--sm-border-subtle)] pt-5 md:border-t-0 md:border-l md:pt-0 md:pl-6"
+            : "min-w-0 space-y-6"
+        }
+      >
+        {effectiveSelectedCategory ? (
           <section className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
@@ -335,7 +354,7 @@ export function SiteCategorySection({
                 <h3 className="mt-0.5 text-lg font-semibold text-[var(--sm-text)]">
                   {formatMessage(copy.itemsInCategory, {
                     name: resolveEntityTitle(
-                      selectedCategory,
+                      effectiveSelectedCategory,
                       copy.categoryFallback,
                     ),
                   })}
@@ -343,6 +362,16 @@ export function SiteCategorySection({
                     ({selectedItems.length})
                   </span>
                 </h3>
+                {selectedId ? (
+                  <Link
+                    href={`/item-categories?cid=${encodeURIComponent(selectedId)}`}
+                    prefetch={false}
+                    className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-[var(--sm-link)] hover:underline"
+                  >
+                    {copy.viewAllAcrossSites}{" "}
+                    <ArrowRightOutlined aria-hidden="true" />
+                  </Link>
+                ) : null}
               </div>
 
               {selectedItems.length > 3 ? (
