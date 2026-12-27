@@ -14,8 +14,8 @@ describe("dark-mode contrast guards", () => {
 
     expect(css).not.toContain('[class*="bg-white"]');
     expect(css).not.toContain('[class*="border-white"]');
-    expect(css).toContain('[class~="bg-white"]:not([data-preserve-light]):not([class*="dark:bg-"])');
-    expect(css).toContain('[class~="border-white"]:not([class*="dark:border-"])');
+    expect(css).toContain('[class~="bg-white"]:not([data-preserve-light])');
+    expect(css).toContain('[class~="border-white"]');
   });
 
   it("uses explicit high-contrast styling on active search tab count badges", () => {

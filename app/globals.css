@@ -545,9 +545,11 @@
 }
 
 /* === Dark-Mode Harmonization Safety Net Across Remaining Legacy Component Surfaces === */
-[data-theme="dark"] main [class~="bg-white"]:not([data-preserve-light]):not([class*="dark:bg-"]),
-[data-theme="dark"] main [class*="bg-\[linear-gradient"]:not([class*="dark:bg-"]),
-[data-theme="dark"] main [class*="bg-\[radial-gradient"]:not([class*="dark:bg-"]) {
+[data-theme="dark"] main :is(
+  [class~="bg-white"]:not([data-preserve-light]),
+  [class*="bg-\[linear-gradient"],
+  [class*="bg-\[radial-gradient"]
+):not([class*="dark:bg-"]) {
   background-image: none !important;
   background-color: var(--sm-surface) !important;
 }
@@ -563,24 +565,15 @@
   background: var(--sm-cta-bg) !important;
 }
 
-[data-theme="dark"] main [class~="bg-slate-50"]:not([class*="dark:bg-"]),
-[data-theme="dark"] main [class~="bg-slate-100"]:not([class*="dark:bg-"]),
-[data-theme="dark"] main [class*="bg-\[#f"]:not([class*="dark:bg-"]),
-[data-theme="dark"] main [class*="bg-\[#e"]:not([class*="dark:bg-"]) {
+[data-theme="dark"] main :is([class~="bg-slate-50"], [class~="bg-slate-100"], [class*="bg-\[#f"], [class*="bg-\[#e"]):not([class*="dark:bg-"]) {
   background-color: var(--sm-surface-subtle) !important;
 }
 
-[data-theme="dark"] main [class*="hover:bg-\[#f"]:not([class*="dark:hover:bg-"]):hover,
-[data-theme="dark"] main [class*="hover:bg-slate-50"]:not([class*="dark:hover:bg-"]):hover {
+[data-theme="dark"] main :is([class*="hover:bg-\[#f"], [class*="hover:bg-slate-50"]):not([class*="dark:hover:bg-"]):hover {
   background-color: var(--sm-surface-elevated) !important;
 }
 
-[data-theme="dark"] main [class*="border-slate-"]:not([class*="dark:border-"]),
-[data-theme="dark"] main [class*="border-\[#d"]:not([class*="dark:border-"]),
-[data-theme="dark"] main [class*="border-\[#c"]:not([class*="dark:border-"]),
-[data-theme="dark"] main [class*="border-\[#b"]:not([class*="dark:border-"]),
-[data-theme="dark"] main [class*="border-\[#e"]:not([class*="dark:border-"]),
-[data-theme="dark"] main [class~="border-white"]:not([class*="dark:border-"]) {
+[data-theme="dark"] main :is([class*="border-slate-"], [class*="border-\[#d"], [class*="border-\[#c"], [class*="border-\[#b"], [class*="border-\[#e"], [class~="border-white"]):not([class*="dark:border-"]) {
   border-color: var(--sm-border) !important;
 }
 
@@ -588,35 +581,19 @@
   border-color: var(--sm-border) !important;
 }
 
-[data-theme="dark"] main [class~="text-slate-900"]:not([class*="dark:text-"]),
-[data-theme="dark"] main [class~="text-slate-800"]:not([class*="dark:text-"]),
-[data-theme="dark"] main [class*="text-\[#06363d\]"]:not([class*="dark:text-"]),
-[data-theme="dark"] main [class*="text-\[#0a3940\]"]:not([class*="dark:text-"]),
-[data-theme="dark"] main [class*="text-\[#0b5660\]"]:not([class*="dark:text-"]),
-[data-theme="dark"] main [class*="text-\[#0f3f47\]"]:not([class*="dark:text-"]) {
+[data-theme="dark"] main :is([class~="text-slate-900"], [class~="text-slate-800"], [class*="text-\[#06363d\]"], [class*="text-\[#0a3940\]"], [class*="text-\[#0b5660\]"], [class*="text-\[#0f3f47\]"]):not([class*="dark:text-"]) {
   color: var(--sm-text) !important;
 }
 
-[data-theme="dark"] main [class~="text-slate-700"]:not([class*="dark:text-"]),
-[data-theme="dark"] main [class~="text-slate-600"]:not([class*="dark:text-"]),
-[data-theme="dark"] main [class*="text-\[#24484e\]"]:not([class*="dark:text-"]),
-[data-theme="dark"] main [class*="text-\[#2a5960\]"]:not([class*="dark:text-"]),
-[data-theme="dark"] main [class*="text-\[#2f6f74\]"]:not([class*="dark:text-"]),
-[data-theme="dark"] main [class*="text-\[#41686f\]"]:not([class*="dark:text-"]),
-[data-theme="dark"] main [class*="text-\[#4a6d73\]"]:not([class*="dark:text-"]) {
+[data-theme="dark"] main :is([class~="text-slate-700"], [class~="text-slate-600"], [class*="text-\[#24484e\]"], [class*="text-\[#2a5960\]"], [class*="text-\[#2f6f74\]"], [class*="text-\[#41686f\]"], [class*="text-\[#4a6d73\]"]):not([class*="dark:text-"]) {
   color: var(--sm-text-secondary) !important;
 }
 
-[data-theme="dark"] main [class~="text-slate-500"]:not([class*="dark:text-"]),
-[data-theme="dark"] main [class~="text-slate-400"]:not([class*="dark:text-"]),
-[data-theme="dark"] main [class*="text-\[#5f99a0\]"]:not([class*="dark:text-"]),
-[data-theme="dark"] main [class*="text-\[#6da7ab\]"]:not([class*="dark:text-"]) {
+[data-theme="dark"] main :is([class~="text-slate-500"], [class~="text-slate-400"], [class*="text-\[#5f99a0\]"], [class*="text-\[#6da7ab\]"]):not([class*="dark:text-"]) {
   color: var(--sm-text-muted) !important;
 }
 
-[data-theme="dark"] main [class*="text-\[#007c83\]"]:not([class*="dark:text-"]),
-[data-theme="dark"] main [class*="text-\[#007f88\]"]:not([class*="dark:text-"]),
-[data-theme="dark"] main [class*="text-\[#00a3a8\]"]:not([class*="dark:text-"]) {
+[data-theme="dark"] main :is([class*="text-\[#007c83\]"], [class*="text-\[#007f88\]"], [class*="text-\[#00a3a8\]"]):not([class*="dark:text-"]) {
   color: var(--sm-link) !important;
 }
 

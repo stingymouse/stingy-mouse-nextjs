@@ -82,6 +82,55 @@ export function WatchlistShell({
   );
 }
 
+export function WatchlistRowButton({
+  selected,
+  onSelect,
+  title,
+  subtitle,
+  enabled,
+  alertsOn,
+  alertsOff,
+  frequency,
+}: {
+  selected: boolean;
+  onSelect: () => void;
+  title: string;
+  subtitle?: string | null;
+  enabled: boolean;
+  alertsOn: string;
+  alertsOff: string;
+  frequency: string;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onSelect}
+      aria-pressed={selected}
+      className={[
+        "block w-full rounded-[var(--sm-radius-md)] border px-4 py-3 text-left transition",
+        selected
+          ? "border-[var(--sm-primary)] bg-[var(--sm-surface-tint)]"
+          : "border-[var(--sm-border)] bg-[var(--sm-surface)] hover:border-[var(--sm-border-strong)]",
+      ].join(" ")}
+    >
+      <span className="block truncate text-sm font-semibold text-[var(--sm-text)]">
+        {title}
+      </span>
+      {subtitle ? (
+        <span className="mt-1 block text-xs text-[var(--sm-text-muted)]">
+          {subtitle}
+        </span>
+      ) : null}
+      <WatchListBadges
+        enabled={enabled}
+        alertsOn={alertsOn}
+        alertsOff={alertsOff}
+        frequency={frequency}
+      />
+    </button>
+  );
+}
+
 export function WatchListBadges({
   enabled,
   alertsOn,
