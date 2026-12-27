@@ -35,6 +35,7 @@ export const commonEs = {
     logOut: "Cerrar sesión",
     openLogin: "Abrir inicio de sesión",
     categories: "Categorías",
+    families: "Familias",
   },
   notifications: {
     badge: "{count} notificaciones nuevas",

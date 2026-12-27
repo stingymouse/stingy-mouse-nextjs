@@ -35,6 +35,7 @@ export const commonJa = {
     logOut: "ログアウト",
     openLogin: "ログイン画面を開く",
     categories: "カテゴリー",
+    families: "ファミリー",
   },
   notifications: {
     badge: "新着通知 {count} 件",

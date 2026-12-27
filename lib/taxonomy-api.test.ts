@@ -19,13 +19,17 @@ import {
   deleteCategory,
   deleteFamily,
   fetchCategoryItems,
+  fetchFamilyItems,
   fetchTaxonomyCategories,
+  fetchTaxonomyFamilies,
   updateCategory,
   updateFamily,
 } from "@/lib/taxonomy-api";
 import {
   buildCategoryTree,
+  buildFamilyTree,
   collectCategorySubtreeItemIds,
+  countUniqueTaxonomyItems,
   findTaxonomyPath,
 } from "@/components/page/taxonomy/taxonomy-tree.helpers";
 
@@ -51,6 +55,16 @@ describe("taxonomy authenticated category queries & tree helpers", () => {
       "/category?site=site-1",
       { method: "GET" },
     );
+
+    fetchBackendWithAuthMock.mockResolvedValueOnce({
+      data: [{ pkey: "f1", name: "MacBook", items: ["i1"] }],
+    });
+    await expect(fetchTaxonomyFamilies()).resolves.toEqual([
+      { pkey: "f1", name: "MacBook", items: ["i1"] },
+    ]);
+    expect(fetchBackendWithAuthMock).toHaveBeenLastCalledWith("/family", {
+      method: "GET",
+    });
   });
 
   it("fetches paginated category items across all sites", async () => {
@@ -94,6 +108,27 @@ describe("taxonomy authenticated category queries & tree helpers", () => {
       items: [],
       totalCount: null,
     });
+
+    fetchBackendWithAuthMock.mockResolvedValueOnce({
+      data: [{ pkey: "i2", name: "MacBook Pro 14" }],
+      totalCount: 15,
+    });
+    await expect(
+      fetchFamilyItems({ familyId: "fam-mbp", page: 1, pageSize: 24 }),
+    ).resolves.toEqual({
+      items: [{ pkey: "i2", name: "MacBook Pro 14" }],
+      totalCount: 15,
+    });
+    expect(fetchBackendWithAuthMock).toHaveBeenLastCalledWith("/item/list", {
+      method: "POST",
+      body: JSON.stringify({
+        family_id: "fam-mbp",
+        offset: 0,
+        num: 24,
+        orderBy: "created_at",
+        desc: true,
+      }),
+    });
   });
 
   it("delegates family and category CRUD mutations through fetchBackendWithAuth", async () => {
@@ -132,5 +167,17 @@ describe("taxonomy authenticated category queries & tree helpers", () => {
       "GPUs",
     ]);
     expect(findTaxonomyPath(tree, "missing")).toEqual([]);
+    expect(countUniqueTaxonomyItems(tree)).toBe(2);
+
+    const familyTree = buildFamilyTree(
+      [
+        { pkey: "f1", name: "MacBook", brand: "b1", items: ["i1"] },
+        { pkey: "f2", name: "MacBook Pro", brand: "b1", parent_pkey: "f1", items: ["i2", "i3"] },
+      ],
+      [{ pkey: "b1", name: "Apple" }],
+    );
+    expect(familyTree[0].totalItemCount).toBe(3);
+    expect(familyTree[0].children[0].totalItemCount).toBe(3);
+    expect(countUniqueTaxonomyItems(familyTree)).toBe(3);
   });
 });

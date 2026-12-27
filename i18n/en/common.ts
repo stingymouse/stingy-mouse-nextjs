@@ -35,6 +35,7 @@ export const commonEn = {
     logOut: "Log out",
     openLogin: "Open login",
     categories: "Categories",
+    families: "Families",
   },
   notifications: {
     badge: "{count} new notifications",

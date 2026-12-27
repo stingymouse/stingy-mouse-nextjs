@@ -35,6 +35,7 @@ export const commonZhHant = {
     logOut: "登出",
     openLogin: "開啟登入頁",
     categories: "分類",
+    families: "系列",
   },
   notifications: {
     badge: "{count} 則新通知",

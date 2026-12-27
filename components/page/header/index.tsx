@@ -70,6 +70,12 @@ export default function GlobalHeader() {
           icon: "/assets/theme-mouse/nav/item.svg",
           matchers: ["/item-categories"],
         },
+        {
+          name: messages.header.families,
+          href: "/item-families",
+          icon: "/assets/theme-mouse/nav/brand.svg",
+          matchers: ["/item-families"],
+        },
       ]
     : baseNav;
   const [query, setQuery] = React.useState("");
