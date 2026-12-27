@@ -191,14 +191,14 @@ export function UserWatchlistPageClient() {
                 className={[
                   "block w-full rounded-[var(--sm-radius-md)] border px-4 py-3 text-left transition",
                   row.pkey === selectedPkey
-                    ? "border-[#007c83] bg-[#f0fafa]"
-                    : "border-slate-200 bg-white hover:border-slate-300",
+                    ? "border-[var(--sm-primary)] bg-[var(--sm-surface-tint)]"
+                    : "border-[var(--sm-border)] bg-[var(--sm-surface)] hover:border-[var(--sm-border-strong)]",
                 ].join(" ")}
               >
-                <span className="block truncate text-sm font-semibold text-slate-900">
+                <span className="block truncate text-sm font-semibold text-[var(--sm-text)]">
                   {row.Item?.name ?? row.item_id ?? "—"}
                 </span>
-                <span className="mt-1 block text-xs text-slate-500">
+                <span className="mt-1 block text-xs text-[var(--sm-text-muted)]">
                   {describeCriteria(row)}
                 </span>
                 <WatchListBadges

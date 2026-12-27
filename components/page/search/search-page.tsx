@@ -271,9 +271,9 @@ function SearchResultsHeader({
               <span>{tab.label}</span>
               <span
                 className={[
-                  "sm-numeral rounded-[var(--sm-radius-xs)] px-1.5 py-0.5 text-xs",
+                  "sm-numeral rounded-[var(--sm-radius-xs)] px-1.5 py-0.5 text-xs font-semibold",
                   isActive
-                    ? "bg-white/20 text-current"
+                    ? "bg-[#0c2f31]/25 text-[var(--sm-primary-contrast)] dark:bg-white/30 dark:text-[var(--sm-primary-contrast)]"
                     : "bg-[var(--sm-surface)] text-[var(--sm-text-muted)]",
                 ].join(" ")}
               >

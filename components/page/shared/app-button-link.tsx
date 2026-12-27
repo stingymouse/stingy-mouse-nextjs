@@ -37,7 +37,7 @@ function getVariantClasses(type: ButtonProps["type"], danger?: boolean) {
   if (danger) {
     return type === "primary"
       ? "border border-[#dc2626] bg-[#dc2626] text-white hover:border-[#b91c1c] hover:bg-[#b91c1c] hover:text-white"
-      : "border border-[#fca5a5] bg-[var(--sm-surface)] text-[#dc2626] hover:border-[#f87171] hover:bg-[#fef2f2] hover:text-[#dc2626]";
+      : "border border-[#fca5a5] bg-[var(--sm-surface)] text-[#dc2626] hover:border-[#f87171] hover:bg-[#fef2f2] hover:text-[#dc2626] dark:border-rose-500/45 dark:text-rose-300 dark:hover:border-rose-400 dark:hover:bg-rose-500/15 dark:hover:text-rose-200";
   }
 
   switch (type) {

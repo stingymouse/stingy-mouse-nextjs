@@ -203,26 +203,26 @@ export function UserDirectMessagePanel({
   }, [copy.sendError, copy.sendSuccess, loadMessages, message, text, userId]);
 
   return (
-    <div className="rounded-[1.5rem] border border-[#d9eeee] bg-white p-6 shadow-[0_20px_50px_rgba(15,23,42,0.07)]">
+    <div className="sm-card p-6">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h2 className="text-xl font-semibold text-slate-900">{copy.title}</h2>
+          <h2 className="text-xl font-semibold text-[var(--sm-text)]">{copy.title}</h2>
         </div>
       </div>
 
       {!auth.profile && !auth.loading ? (
-        <div className="mt-6 rounded-[1.25rem] border border-dashed border-[#b8dddd] bg-[#f6fbfb] px-5 py-10 text-sm leading-7 text-slate-600">
+        <div className="mt-6 rounded-[var(--sm-radius-lg)] border border-dashed border-[var(--sm-border-strong)] bg-[var(--sm-surface-subtle)] px-5 py-10 text-sm leading-7 text-[var(--sm-text-secondary)]">
           {copy.signInPrefix} {userName}.
           {" "}
-          <Link href="/login" className="font-medium text-[#007c83] underline">
+          <Link href="/login" className="font-medium text-[var(--sm-link)] underline">
             {copy.openLogin}
           </Link>
         </div>
       ) : (
         <>
-          <div className="mt-6 max-h-[26rem] space-y-4 overflow-y-auto rounded-[1.25rem] border border-slate-100 bg-[#fbfefe] p-4">
+          <div className="mt-6 max-h-[26rem] space-y-4 overflow-y-auto rounded-[var(--sm-radius-lg)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-4">
             {loading ? (
-              <p className="text-sm text-slate-500">{copy.loadingMessages}</p>
+              <p className="text-sm text-[var(--sm-text-muted)]">{copy.loadingMessages}</p>
             ) : directMessages.length > 0 ? (
               directMessages.map((entry) => {
                 const selfId =
@@ -238,10 +238,10 @@ export function UserDirectMessagePanel({
                   <div
                     key={entry.pkey}
                     className={[
-                      "max-w-[85%] rounded-2xl px-4 py-3 text-sm leading-6",
+                      "max-w-[85%] rounded-[var(--sm-radius-lg)] border px-4 py-3 text-sm leading-6",
                       selfAuthored
-                        ? "ml-auto bg-[#daf6f4] text-slate-700"
-                        : "bg-white text-slate-700 shadow-sm",
+                        ? "ml-auto border-[var(--sm-border-strong)] bg-[var(--sm-surface-tint)] text-[var(--sm-text)]"
+                        : "border-[var(--sm-border)] bg-[var(--sm-surface)] text-[var(--sm-text)] shadow-sm",
                     ].join(" ")}
                   >
                     <MarkdownContent
@@ -249,7 +249,7 @@ export function UserDirectMessagePanel({
                       className="text-sm leading-6 text-inherit [&_p]:leading-6 [&_p+p]:mt-2"
                     />
                     {entry.timestamp ? (
-                      <p className="mt-2 text-xs uppercase tracking-[0.16em] text-slate-400">
+                      <p className="mt-2 text-xs uppercase tracking-[0.16em] text-[var(--sm-text-muted)]">
                         {formatTimestamp(entry.timestamp, locale)}
                       </p>
                     ) : null}
@@ -257,7 +257,7 @@ export function UserDirectMessagePanel({
                 );
               })
             ) : (
-              <p className="text-sm text-slate-500">
+              <p className="text-sm text-[var(--sm-text-muted)]">
                 {copy.empty}
               </p>
             )}
@@ -277,13 +277,13 @@ export function UserDirectMessagePanel({
               quickPickChars={DM_QUICK_EMOJIS}
             />
             {text.trim() ? (
-              <div className="mt-2 rounded-[1.25rem] border border-[#d9eeee] bg-[#fbffff] p-4">
-                <p className="mb-3 text-xs font-semibold uppercase tracking-[0.16em] text-slate-400">
+              <div className="mt-2 rounded-[var(--sm-radius-lg)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-4">
+                <p className="mb-3 text-xs font-semibold uppercase tracking-[0.16em] text-[var(--sm-text-muted)]">
                   {copy.preview}
                 </p>
                 <MarkdownContent
                   content={text}
-                  className="text-sm leading-7 text-slate-600"
+                  className="text-sm leading-7 text-[var(--sm-text-secondary)]"
                 />
               </div>
             ) : null}
