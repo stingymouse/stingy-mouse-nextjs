@@ -1,4 +1,6 @@
 import type { ModernChartOption } from "@/components/charts/modern-chart-surface";
+import { formatMessage } from "@/i18n/format";
+import { getAppMessages } from "@/i18n/get-app-messages";
 import { getIntlLocale, type SupportedLocale } from "@/i18n/locale";
 import {
   resolveEntityDescription,
@@ -569,9 +571,11 @@ export function formatEventDuration(event: EntityRecord, locale: SupportedLocale
     return null;
   }
 
+  const eventsCopy = getAppMessages(locale).eventsPage;
+
   if (bounds.allDay) {
     if (isSameCalendarDay(bounds.start, bounds.end)) {
-      return "All day";
+      return eventsCopy.allDay;
     }
     const daySpan = Math.max(
       Math.round((bounds.end.getTime() - bounds.start.getTime()) / (24 * 60 * 60 * 1000)),
@@ -606,20 +610,21 @@ export function formatEventCountdown(
   referenceTime: number,
   locale: SupportedLocale,
 ) {
+  const eventsCopy = getAppMessages(locale).eventsPage;
   const status = resolveEventStatus(event, referenceTime);
   const bounds = resolveEventDateBounds(event);
 
   if (status === "ended") {
-    return "Ended";
+    return eventsCopy.statusEnded;
   }
 
   if (!bounds) {
-    return status === "live" ? "Happening now" : "Scheduled";
+    return status === "live" ? eventsCopy.happeningNow : eventsCopy.scheduled;
   }
 
   const targetMs = status === "upcoming" ? bounds.start.getTime() : bounds.end.getTime();
   if (!Number.isFinite(targetMs) || targetMs <= referenceTime) {
-    return status === "live" ? "Happening now" : "Scheduled";
+    return status === "live" ? eventsCopy.happeningNow : eventsCopy.scheduled;
   }
 
   const diffMinutes = Math.max(Math.round((targetMs - referenceTime) / 60000), 1);
@@ -634,7 +639,10 @@ export function formatEventCountdown(
         ? formatDurationParts({ hours, ...(minutes > 0 ? { minutes } : {}) }, locale)
         : formatDurationParts({ minutes }, locale);
 
-  return status === "upcoming" ? `Starts in ${span}` : `Ends in ${span}`;
+  return formatMessage(
+    status === "upcoming" ? eventsCopy.startsIn : eventsCopy.endsIn,
+    { span },
+  );
 }
 
 export function formatEventScheduleRange(event: EntityRecord, locale: SupportedLocale) {
@@ -643,6 +651,7 @@ export function formatEventScheduleRange(event: EntityRecord, locale: SupportedL
     return null;
   }
 
+  const eventsCopy = getAppMessages(locale).eventsPage;
   const dateOptions: Intl.DateTimeFormatOptions = bounds.allDay
     ? { month: "short", day: "numeric", year: "numeric" }
     : { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" };
@@ -652,11 +661,13 @@ export function formatEventScheduleRange(event: EntityRecord, locale: SupportedL
   const endLabel = formatter.format(bounds.end);
 
   if (bounds.allDay && isSameCalendarDay(bounds.start, bounds.end)) {
-    return `${startLabel} · All day`;
+    return formatMessage(eventsCopy.allDayRange, { date: startLabel });
   }
 
   if (bounds.end.getTime() <= bounds.start.getTime() || startLabel === endLabel) {
-    return bounds.allDay ? `${startLabel} · All day` : startLabel;
+    return bounds.allDay
+      ? formatMessage(eventsCopy.allDayRange, { date: startLabel })
+      : startLabel;
   }
 
   return `${startLabel} – ${endLabel}`;
@@ -752,13 +763,14 @@ export function buildMonthlyEventActivity(
     count,
   }));
 
+  const eventsCopy = getAppMessages(locale).eventsPage;
   const hasAny = counts.some((count) => count > 0);
   const chartOption: ModernChartOption | null = hasAny
     ? {
         chart: "bar",
         indexBy: "month",
         keys: ["events"],
-        yTitle: "Events",
+        yTitle: eventsCopy.eventsAxis,
         data: months.map((entry) => ({
           month: entry.shortLabel,
           events: entry.count,
@@ -769,10 +781,14 @@ export function buildMonthlyEventActivity(
   return { months, chartOption };
 }
 
-export function buildEventTypeBreakdown(events: EntityRecord[]): {
+export function buildEventTypeBreakdown(
+  events: EntityRecord[],
+  locale: SupportedLocale = "en",
+): {
   counts: Array<{ type: EventCategoryType; label: string; count: number; color: string }>;
   chartOption: ModernChartOption | null;
 } {
+  const typeLabels = getAppMessages(locale).eventsPage.types;
   const tally = new Map<EventCategoryType, number>();
   for (const event of events) {
     const type = readEventType(event);
@@ -782,7 +798,7 @@ export function buildEventTypeBreakdown(events: EntityRecord[]): {
   const counts = (Object.keys(EVENT_TYPE_META) as EventCategoryType[])
     .map((type) => ({
       type,
-      label: EVENT_TYPE_META[type].label,
+      label: typeLabels[type] ?? EVENT_TYPE_META[type].label,
       count: tally.get(type) ?? 0,
       color: EVENT_TYPE_META[type].color,
     }))

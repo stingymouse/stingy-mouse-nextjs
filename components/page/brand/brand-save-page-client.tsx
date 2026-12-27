@@ -11,6 +11,8 @@ import {
   type DraftItemFamily,
   ItemFamilyManagementPanel,
 } from "@/components/page/shared/item-family-management-panel";
+import { useLocaleOrDefault } from "@/components/providers/locale-provider";
+import { getAdminMessages } from "@/i18n/get-admin-messages";
 import type { EntityRecord } from "@/lib/stingy-mouse-api";
 
 type BrandSavePageClientProps = {
@@ -69,6 +71,8 @@ export function BrandSavePageClient({
   submitActionLabel,
   extraContent,
 }: BrandSavePageClientProps) {
+  const locale = useLocaleOrDefault();
+  const brandCopy = getAdminMessages(locale).catalogSave.brand;
   const [draftFamilies, setDraftFamilies] = React.useState<DraftItemFamily[]>([]);
   const isEditing = Boolean(initialId);
   const previewFamilies = React.useMemo(
@@ -160,9 +164,9 @@ export function BrandSavePageClient({
                 mode="draft"
                 families={draftFamilies}
                 onDraftFamiliesChange={setDraftFamilies}
-                title="Family management"
-                description="Add product families now and they will be created right after the brand is created."
-                emptyMessage="No product families are staged for this brand yet."
+                title={brandCopy.familyTitle}
+                description={brandCopy.familyDraftDescription}
+                emptyMessage={brandCopy.familyDraftEmpty}
               />
             ) : null}
           </div>

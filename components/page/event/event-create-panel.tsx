@@ -19,6 +19,10 @@ import {
   SaveEditorTitleWithType,
 } from "@/components/page/shared/save-editor-chrome";
 import { useAuth } from "@/components/providers/auth-provider";
+import { useLocaleOrDefault } from "@/components/providers/locale-provider";
+import { formatMessage } from "@/i18n/format";
+import { getAdminMessages } from "@/i18n/get-admin-messages";
+import { getAppMessages } from "@/i18n/get-app-messages";
 import {
   fetchBackendWithAuth,
   unwrapBackendData,
@@ -38,14 +42,6 @@ import {
   getRequestTypeForEntityChange,
   readString,
 } from "@/lib/entity-management";
-
-const eventTypeOptions = [
-  { label: "Sale", value: "sale" },
-  { label: "Launch", value: "launch" },
-  { label: "Holiday", value: "holiday" },
-  { label: "Promotion", value: "promotion" },
-  { label: "Other", value: "other" },
-];
 
 const DEFAULT_TIMEZONE = "America/Los_Angeles";
 
@@ -327,11 +323,25 @@ export function EventCreatePanel({
   onSelectTypeStep,
 }: EventCreatePanelProps) {
   const auth = useAuth();
+  const locale = useLocaleOrDefault();
+  const copy = getAdminMessages(locale).eventEditor;
+  const imageFieldCopy = getAdminMessages(locale).saveEditor.imageField;
+  const eventTypesCopy = getAppMessages(locale).eventsPage.types;
+  const localizedEventTypeOptions = React.useMemo(
+    () => [
+      { label: eventTypesCopy.sale, value: "sale" },
+      { label: eventTypesCopy.launch, value: "launch" },
+      { label: eventTypesCopy.holiday, value: "holiday" },
+      { label: eventTypesCopy.promotion, value: "promotion" },
+      { label: eventTypesCopy.other, value: "other" },
+    ],
+    [eventTypesCopy],
+  );
   const { message } = AntdApp.useApp();
   const [form] = Form.useForm<EventCreateValues>();
   const [loading, setLoading] = React.useState(Boolean(initialId));
   const { submitting, submitError, clearSubmitError, runSubmit } = useEntityFormSubmit(
-    "We couldn't save that event.",
+    copy.saveError,
   );
   const [currentStep, setCurrentStep] = React.useState(0);
   const [previewValues, setPreviewValues] = React.useState<EventCreateValues | null>(null);
@@ -579,7 +589,7 @@ export function EventCreatePanel({
     }
   }, [allDay, endTime, form, startTime]);
 
-  const onSubmit = React.useCallback(async () => {
+  async function onSubmit() {
     if (!(await isFormFieldsValid(form))) {
       return;
     }
@@ -589,7 +599,7 @@ export function EventCreatePanel({
       const images = await uploadManagedImages({
         endpoint: "/event/image-upload-url",
         files: mediaFiles,
-        uploadUrlError: "We couldn't prepare the event image upload.",
+        uploadUrlError: copy.uploadUrlError,
       });
 
       const payload: Record<string, unknown> = {
@@ -637,7 +647,7 @@ export function EventCreatePanel({
         });
 
         setSubmittedId(requestEntityId ?? "request");
-        message.success("Event request submitted.");
+        message.success(copy.requestSubmittedToast);
       } else {
         if (effectivePkey) {
           payload.pkey = effectivePkey;
@@ -670,11 +680,11 @@ export function EventCreatePanel({
             });
           } catch (linkError) {
             console.error(linkError);
-            message.error("We couldn't link the selected deals to this event.");
+            message.error(copy.linkDealsError);
           }
         }
 
-        message.success(effectivePkey ? "Event updated." : "Event created.");
+        message.success(effectivePkey ? copy.updatedToast : copy.createdToast);
       }
       if (!effectivePkey) {
         form.resetFields();
@@ -688,7 +698,7 @@ export function EventCreatePanel({
       }
       setCurrentStep(2);
     });
-  }, [browserTimezone, form, initialId, isEditing, mediaFiles, message, onSubmitted, requestMode, runSubmit]);
+  }
 
   const handleNext = React.useCallback(async () => {
     const valid = await isFormFieldsValid(form);
@@ -718,23 +728,23 @@ export function EventCreatePanel({
   const formDisabled = !auth.profile || auth.loading || submitting;
   const currentValues = previewValues ?? (form.getFieldsValue(true) as EventCreateValues);
   const selectedEventTypeLabel =
-    eventTypeOptions.find((option) => option.value === currentValues.event_type)?.label ??
+    localizedEventTypeOptions.find((option) => option.value === currentValues.event_type)?.label ??
     currentValues.event_type ??
-    "Sale";
-  const title = requestMode ? "Submit event request" : isEditing ? "Update event" : "Create event";
+    eventTypesCopy.sale;
+  const title = requestMode ? copy.titleRequest : isEditing ? copy.titleUpdate : copy.titleCreate;
   const description = embedded
     ? requestMode
-      ? "Fill out the full event editor here and send the result for moderator review."
-      : "Maintain dated events that can be linked from listings and news posts."
+      ? copy.descEmbeddedRequest
+      : copy.descEmbeddedManage
     : requestMode
-      ? "Standard and prime users can submit event requests here for moderator review."
-      : "Moderator and admin accounts can create and update event records here.";
+      ? copy.descStandaloneRequest
+      : copy.descStandaloneManage;
 
   return (
     <section className="space-y-6">
       {showIntro ? (
         <PageIntro
-          eyebrow="Event Editor"
+          eyebrow={copy.eyebrow}
           title={<SaveEditorTitleWithType title={title} entityType="event" />}
           description={description}
         />
@@ -756,18 +766,18 @@ export function EventCreatePanel({
                 href="/login"
                 className="inline-flex shrink-0 items-center rounded-[var(--sm-radius-md)] border border-[var(--sm-border-strong)] bg-[var(--sm-surface-subtle)] px-3.5 py-1.5 text-xs font-bold text-[var(--sm-link)] transition hover:bg-[var(--sm-surface-tint)]"
               >
-                Sign in
+                {copy.signInButton}
               </Link>
             ) : null}
           </div>
         ) : !auth.profile && !auth.loading ? (
           <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-[var(--sm-radius-lg)] border border-dashed border-[var(--sm-border-strong)] bg-[var(--sm-surface-subtle)] px-5 py-4 text-sm text-[var(--sm-text-secondary)]">
-            <span>Sign in to create or request an event.</span>
+            <span>{copy.signInPrompt}</span>
             <Link
               href="/login"
               className="inline-flex shrink-0 items-center rounded-[var(--sm-radius-md)] border border-[var(--sm-border-strong)] bg-[var(--sm-surface)] px-3.5 py-1.5 text-xs font-bold text-[var(--sm-link)] transition hover:bg-[var(--sm-surface-tint)]"
             >
-              Sign in
+              {copy.signInButton}
             </Link>
           </div>
         ) : null}
@@ -775,9 +785,9 @@ export function EventCreatePanel({
         {auth.profile && !auth.loading && requestMode ? (
           <div className="mb-5 rounded-[var(--sm-radius-lg)] border border-[var(--sm-border)] bg-[var(--sm-surface-tint)]/60 px-5 py-3.5 text-sm leading-6 text-[var(--sm-text-secondary)]">
             <span className="mr-2 inline-flex items-center rounded-[var(--sm-radius-pill)] bg-[var(--sm-surface)] px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--sm-link)] ring-1 ring-inset ring-[var(--sm-border)]">
-              Review Queue
+              {copy.reviewQueueBadge}
             </span>
-            Your account can use this event editor, but the submission will be sent as a request for moderator review.
+            {copy.reviewQueueNotice}
           </div>
         ) : null}
 
@@ -804,32 +814,32 @@ export function EventCreatePanel({
             status="success"
             title={
               requestMode
-                ? "Event request submitted"
+                ? copy.resultRequestTitle
                 : isEditing
-                  ? "Event updated"
-                  : "Event created"
+                  ? copy.resultUpdateTitle
+                  : copy.resultCreateTitle
             }
             subTitle={
               requestMode
-                ? "Your event request has been sent for moderator review."
+                ? copy.resultRequestSubtitle
                 : isEditing
-                  ? "The event record has been updated."
-                  : "The event record has been saved."
+                  ? copy.resultUpdateSubtitle
+                  : copy.resultCreateSubtitle
             }
             extra={[
               <Button key="again" type="primary" onClick={resetForAnother}>
                 {isEditing
-                  ? "Edit again"
+                  ? copy.editAgain
                   : requestMode
-                    ? "Submit another request"
-                    : "Create another"}
+                    ? copy.submitAnotherRequest
+                    : copy.createAnother}
               </Button>,
               !requestMode && submittedId ? (
                 <AppButtonLink
                   key="view"
                   href={`/event-list/view/${encodeURIComponent(submittedId)}`}
                 >
-                  View event
+                  {copy.viewEvent}
                 </AppButtonLink>
               ) : null,
             ].filter(Boolean)}
@@ -841,20 +851,20 @@ export function EventCreatePanel({
             <div className="rounded-[var(--sm-radius-lg)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-5 sm:p-6">
               <div className="flex flex-wrap items-center gap-2.5">
                 <h3 className="m-0 text-xl font-bold text-[var(--sm-text)]">
-                  {currentValues.name?.trim() || "Untitled event"}
+                  {currentValues.name?.trim() || copy.untitledEvent}
                 </h3>
                 <Tag color="cyan" className="!m-0">
                   {selectedEventTypeLabel}
                 </Tag>
                 {currentValues.allday ? (
-                  <Tag className="!m-0">All day</Tag>
+                  <Tag className="!m-0">{copy.allDay}</Tag>
                 ) : null}
               </div>
 
               <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-3">
                 <div className="rounded-[var(--sm-radius-md)] border border-[var(--sm-border-subtle)] bg-[var(--sm-surface)] px-3.5 py-2.5">
                   <dt className="text-[11px] font-bold uppercase tracking-[0.12em] text-[var(--sm-text-muted)]">
-                    Start
+                    {copy.startLabel}
                   </dt>
                   <dd className="sm-numeral m-0 mt-1 font-semibold text-[var(--sm-text)]">
                     {currentValues.start_time || "—"}
@@ -862,7 +872,7 @@ export function EventCreatePanel({
                 </div>
                 <div className="rounded-[var(--sm-radius-md)] border border-[var(--sm-border-subtle)] bg-[var(--sm-surface)] px-3.5 py-2.5">
                   <dt className="text-[11px] font-bold uppercase tracking-[0.12em] text-[var(--sm-text-muted)]">
-                    End
+                    {copy.endLabel}
                   </dt>
                   <dd className="sm-numeral m-0 mt-1 font-semibold text-[var(--sm-text)]">
                     {currentValues.end_time?.trim() || "—"}
@@ -870,11 +880,11 @@ export function EventCreatePanel({
                 </div>
                 <div className="rounded-[var(--sm-radius-md)] border border-[var(--sm-border-subtle)] bg-[var(--sm-surface)] px-3.5 py-2.5">
                   <dt className="text-[11px] font-bold uppercase tracking-[0.12em] text-[var(--sm-text-muted)]">
-                    Timezone
+                    {copy.timezoneLabel}
                   </dt>
                   <dd className="m-0 mt-1 font-semibold text-[var(--sm-text)]">
                     {currentValues.ignore_timezone
-                      ? "Ignored (local calendar date)"
+                      ? copy.timezoneIgnored
                       : currentValues.tz || browserTimezone}
                   </dd>
                 </div>
@@ -882,17 +892,22 @@ export function EventCreatePanel({
 
               <div className="mt-4 rounded-[var(--sm-radius-md)] border border-[var(--sm-border-subtle)] bg-[var(--sm-surface)] p-4">
                 <p className="m-0 text-[11px] font-bold uppercase tracking-[0.12em] text-[var(--sm-text-muted)]">
-                  Description
+                  {copy.descriptionLabel}
                 </p>
                 <MarkdownContent
-                  content={currentValues.description?.trim() || "No description provided."}
+                  content={currentValues.description?.trim() || copy.noDescription}
                   className="mt-2 max-w-none text-sm text-[var(--sm-text-secondary)]"
                 />
               </div>
 
               {mediaFiles.length > 0 ? (
                 <p className="m-0 mt-3 text-xs font-medium text-[var(--sm-text-muted)]">
-                  {mediaFiles.length} event image{mediaFiles.length === 1 ? "" : "s"} attached
+                  {formatMessage(
+                    mediaFiles.length === 1
+                      ? copy.imagesAttachedSingular
+                      : copy.imagesAttachedPlural,
+                    { count: mediaFiles.length },
+                  )}
                 </p>
               ) : null}
             </div>
@@ -908,10 +923,10 @@ export function EventCreatePanel({
               submitLabel={
                 submitActionLabel ??
                 (requestMode
-                  ? "Submit event request"
+                  ? copy.titleRequest
                   : isEditing
-                    ? "Update event"
-                    : "Create event")
+                    ? copy.titleUpdate
+                    : copy.titleCreate)
               }
             />
           </div>
@@ -927,35 +942,37 @@ export function EventCreatePanel({
                 <Input />
               </Form.Item>
 
-              <SaveEditorSection step="01" title="Event details">
+              <SaveEditorSection step="01" title={copy.sectionDetails}>
                 <Form.Item
                   name="name"
-                  label="Event name"
+                  label={copy.eventNameLabel}
                   className="md:col-span-2"
-                  rules={[{ required: true, message: "Event name is required." }]}
+                  rules={[{ required: true, message: copy.eventNameRequired }]}
                 >
                   <Input size="large" />
                 </Form.Item>
 
-                <Form.Item name="event_type" label="Event type">
-                  <Select size="large" options={eventTypeOptions} />
+                <Form.Item name="event_type" label={copy.eventTypeLabel}>
+                  <Select size="large" options={localizedEventTypeOptions} />
                 </Form.Item>
 
                 <Form.Item
                   name="tz"
                   label={
                     <div className="flex items-center justify-between gap-3">
-                      <span>Timezone</span>
+                      <span>{copy.timezoneLabel}</span>
                       <Form.Item name="ignore_timezone" valuePropName="checked" noStyle>
                         <Switch
-                          aria-label="Ignore timezone"
-                          checkedChildren="Ignore"
-                          unCheckedChildren="Use"
+                          aria-label={copy.ignoreTimezoneAria}
+                          checkedChildren={copy.ignoreToggle}
+                          unCheckedChildren={copy.useToggle}
                         />
                       </Form.Item>
                     </div>
                   }
-                  extra={`Event times are shown in the selected timezone. Browser default: ${browserTimezoneLabel}`}
+                  extra={formatMessage(copy.timezoneExtra, {
+                    defaultTz: browserTimezoneLabel,
+                  })}
                 >
                   <Select
                     size="large"
@@ -971,19 +988,19 @@ export function EventCreatePanel({
                 </Form.Item>
               </SaveEditorSection>
 
-              <SaveEditorSection step="02" title="Schedule">
+              <SaveEditorSection step="02" title={copy.sectionSchedule}>
                 <div className="grid gap-4 md:col-span-2 md:grid-cols-3 md:items-end">
                   <Form.Item
                     name="start_time"
-                    label="Start"
-                    rules={[{ required: true, message: "Start time is required." }]}
+                    label={copy.startLabel}
+                    rules={[{ required: true, message: copy.startTimeRequired }]}
                   >
                     <Input size="large" type={allDay ? "date" : "datetime-local"} />
                   </Form.Item>
 
                   <Form.Item
                     name="end_time"
-                    label="End"
+                    label={copy.endLabel}
                     dependencies={["start_time"]}
                     rules={[
                       {
@@ -999,56 +1016,56 @@ export function EventCreatePanel({
                   <Form.Item className="!mb-0">
                     <div className="flex min-h-[40px] items-center justify-between gap-3 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] px-3.5">
                       <span className="text-sm font-medium text-[var(--sm-text-secondary)]">
-                        All day
+                        {copy.allDay}
                       </span>
                       <Form.Item name="allday" valuePropName="checked" noStyle>
-                        <Switch aria-label="All day" />
+                        <Switch aria-label={copy.allDay} />
                       </Form.Item>
                     </div>
                   </Form.Item>
                 </div>
               </SaveEditorSection>
 
-              <SaveEditorSection step="03" title="Description & media" gridClassName="grid gap-5">
+              <SaveEditorSection step="03" title={copy.sectionMedia} gridClassName="grid gap-5">
                 <Form.Item
                   name="description"
-                  label="Description"
-                  rules={[{ required: true, message: "Description is required." }]}
+                  label={copy.descriptionLabel}
+                  rules={[{ required: true, message: copy.descriptionRequired }]}
                   className="!mb-0"
                 >
                   <Input.TextArea
                     rows={6}
-                    placeholder="Write the event details in Markdown."
+                    placeholder={copy.descriptionPlaceholder}
                   />
                 </Form.Item>
 
                 <EntityImageAssociationField
-                  label="Event images"
-                  hint="Use either direct uploads or external image URLs for event banners, flyers, or reference images."
+                  label={copy.eventImagesLabel}
+                  hint={copy.eventImagesHint}
                   fileList={mediaFiles}
                   onChange={setMediaFiles}
-                  uploadButtonLabel="Upload event image"
-                  invalidUrlMessage="Enter a valid event image URL."
-                  uploadTypeError="Only image files are allowed."
-                  uploadSizeError="Images must be 5MB or smaller."
+                  uploadButtonLabel={copy.uploadEventImage}
+                  invalidUrlMessage={copy.invalidEventImageUrl}
+                  uploadTypeError={imageFieldCopy.uploadTypeError}
+                  uploadSizeError={imageFieldCopy.uploadSizeError}
                   externalUrlPlaceholder="https://cdn.example.com/event-banner.jpg"
                 />
               </SaveEditorSection>
 
               {!requestMode ? (
-                <SaveEditorSection step="04" title="Linked deals" gridClassName="grid gap-4">
+                <SaveEditorSection step="04" title={copy.sectionLinkedDeals} gridClassName="grid gap-4">
                   <Form.Item
                     name="related_news"
-                    label="Related deals"
+                    label={copy.relatedDealsLabel}
                     className="!mb-0"
-                    extra="Link existing deal news to this event so shoppers can jump from the event page to each deal and its item."
+                    extra={copy.relatedDealsExtra}
                   >
                     <Select
                       mode="multiple"
                       size="large"
                       options={dealOptions}
                       loading={dealsLoading}
-                      placeholder="Search deals by title"
+                      placeholder={copy.relatedDealsPlaceholder}
                       showSearch={{
                         optionFilterProp: "label",
                         filterOption: (input, option) =>

@@ -725,7 +725,7 @@ export function ItemSavePageClient({
         });
 
         setSubmittedItemId(effectivePkey ?? "request");
-        message.success("Item request submitted.");
+        message.success(getAppMessages(locale).itemSave.requestSubmittedToast);
       } else {
         const effectivePkey = values.pkey?.trim() || (isEditing ? initialId : null) || null;
 
@@ -754,6 +754,7 @@ export function ItemSavePageClient({
   }, [
     buildDescriptionForSubmit,
     form,
+    locale,
     message,
     messages.submitSuccess,
     messages.updateSuccess,
@@ -792,13 +793,15 @@ export function ItemSavePageClient({
   const formDisabled = !auth.profile || submitting || loading;
   const introTitle = isEditing ? messages.updateTitle : messages.title;
   const introDescription = requestMode
-    ? "Standard and prime users can use the full item editor here and submit the result for moderator review."
+    ? messages.requestIntroDescription
     : isEditing
       ? messages.updateDescription
       : messages.createDescription;
-  const completionTitle = requestMode ? "Item request submitted" : messages.completion.title;
+  const completionTitle = requestMode
+    ? messages.requestSubmittedTitle
+    : messages.completion.title;
   const completionDescription = requestMode
-    ? "Your item request is now in the moderation queue. You can submit another request or browse the catalog."
+    ? messages.requestSubmittedDescription
     : messages.completion.description;
   const previewEntity = React.useMemo(
     () =>
@@ -828,7 +831,7 @@ export function ItemSavePageClient({
           showSignInNotice={!auth.profile && !auth.loading}
           signInPrompt={messages.signInPrompt}
           showRequestNotice={Boolean(auth.profile && !auth.loading && requestMode)}
-          requestPrompt="Your account can use this item editor, but the submission will be sent as a request for moderator review."
+          requestPrompt={messages.requestPrompt}
         />
 
         <SaveEditorSteps
@@ -855,7 +858,7 @@ export function ItemSavePageClient({
             subTitle={completionDescription}
             extra={[
               <Button key="again" type="primary" onClick={() => handleAddAnother()}>
-                {requestMode ? "Submit another request" : messages.actions.addAnother}
+                {requestMode ? messages.submitAnotherRequest : messages.actions.addAnother}
               </Button>,
               submittedItemId && !requestMode ? (
                 <AppButtonLink

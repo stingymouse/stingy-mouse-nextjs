@@ -60,7 +60,8 @@ export function EventInsightsPanel({
   onSelectType,
   onInspectEvent,
 }: EventInsightsPanelProps) {
-  const insightsCopy = getAppMessages(locale).eventsPage.insights;
+  const eventsCopy = getAppMessages(locale).eventsPage;
+  const insightsCopy = eventsCopy.insights;
   const year = monthDate.getFullYear();
   const activeMonthIndex = monthDate.getMonth();
 
@@ -98,8 +99,8 @@ export function EventInsightsPanel({
   );
 
   const typeBreakdown = React.useMemo(
-    () => buildEventTypeBreakdown(yearEvents.length ? yearEvents : monthEvents),
-    [yearEvents, monthEvents],
+    () => buildEventTypeBreakdown(yearEvents.length ? yearEvents : monthEvents, locale),
+    [yearEvents, monthEvents, locale],
   );
 
   const spotlightMeta = spotlight ? readEventMetadata(spotlight.event) : null;
@@ -200,7 +201,7 @@ export function EventInsightsPanel({
                 <span
                   className={`inline-flex items-center rounded-[var(--sm-radius-pill)] border px-2.5 py-0.5 text-xs font-semibold ${spotlightTypeMeta.badgeClass}`}
                 >
-                  {spotlightTypeMeta.label}
+                  {eventsCopy.types[spotlightMeta.eventType]}
                 </span>
                 <span className="sm-numeral text-xs font-semibold text-[var(--sm-link)]">
                   {formatEventCountdown(spotlight.event, referenceTime, locale)}

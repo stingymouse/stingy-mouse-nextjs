@@ -458,7 +458,7 @@ export function TaxonomyManager({
                     htmlFor="taxonomy-editor-description"
                     className="mb-1 block text-xs font-medium text-neutral-700"
                   >
-                    Description
+                    {messages.descriptionLabel}
                   </label>
                   <Input.TextArea
                     id="taxonomy-editor-description"
@@ -475,7 +475,7 @@ export function TaxonomyManager({
                 </div>
                 {editor.mode === "create" ? (
                   <select
-                    aria-label="Brand"
+                    aria-label={messages.brandAria}
                     className="w-full rounded border border-neutral-300 px-2 py-1.5 text-sm"
                     value={editor.brand ?? ""}
                     onChange={(event) =>

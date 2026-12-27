@@ -1053,8 +1053,8 @@ describe("AdminPageClient", () => {
       expect(screen.getByText("Tax Pay Card")).toBeInTheDocument();
       expect(screen.getByText("Costco Access")).toBeInTheDocument();
     });
-    expect(screen.getByText("credit card")).toBeInTheDocument();
-    expect(screen.getByText("membership")).toBeInTheDocument();
+    expect(screen.getAllByText(/^credit card$/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/^membership$/i).length).toBeGreaterThan(0);
     expect(screen.getByText("Saves sales tax")).toBeInTheDocument();
     expect(screen.getByText("Info only")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Tax Pay Card" })).toHaveAttribute(

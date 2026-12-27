@@ -30,6 +30,7 @@ import { MouseRatingDisplay } from "@/components/page/shared/mouse-rating-displa
 import { PageIntro } from "@/components/page/shared/page-intro";
 import { useAuth } from "@/components/providers/auth-provider";
 import { useLocale } from "@/components/providers/locale-provider";
+import { formatMessage } from "@/i18n/format";
 import { getAppMessages } from "@/i18n/get-app-messages";
 import { getIntlLocale, type SupportedLocale } from "@/i18n/locale";
 import type { HomeMacroSnapshot } from "@/lib/macro-data";
@@ -227,7 +228,10 @@ function buildPopularPieOption(
   };
 }
 
-function findBestSavingsDeal(news: EntityRecord[]): {
+function findBestSavingsDeal(
+  news: EntityRecord[],
+  fallbackTitle: string,
+): {
   id: string;
   title: string;
   savingsPct: number;
@@ -245,7 +249,7 @@ function findBestSavingsDeal(news: EntityRecord[]): {
     if (pct !== null && (!best || pct > best.savingsPct)) {
       best = {
         id: resolveEntityId(item),
-        title: resolveEntityTitle(item, "Featured Deal"),
+        title: resolveEntityTitle(item, fallbackTitle),
         savingsPct: pct,
         price: typeof item.price === "number" ? item.price : null,
       };
@@ -357,17 +361,17 @@ export function HomeAnalyticsSection({
   const topSite = rankedSites[0] ?? null;
   const topItems = rankedItems.slice(0, 3);
   const featuredEvent = data.events[0] ?? null;
-  const bestSavings = findBestSavingsDeal(rankedNews);
+  const bestSavings = findBestSavingsDeal(rankedNews, messages.featuredDealFallback);
   const headlineCpi =
     macro?.cpiSeries.find((entry) => entry.id === "CUUR0000SA0") ?? null;
 
   const siteOption = useMemo(
-    () => buildPopularPieOption(data.sites, messages.topStore),
-    [data.sites, messages.topStore],
+    () => buildPopularPieOption(data.sites, getAppMessages(locale).home.topStore),
+    [data.sites, locale],
   );
   const brandOption = useMemo(
-    () => buildPopularPieOption(data.brands, messages.topBrand),
-    [data.brands, messages.topBrand],
+    () => buildPopularPieOption(data.brands, getAppMessages(locale).home.topBrand),
+    [data.brands, locale],
   );
   const activeTrafficList = entityTab === "brands" ? rankedBrands : rankedSites;
 
@@ -381,7 +385,7 @@ export function HomeAnalyticsSection({
   if (bestSavings) {
     const formattedPrice = formatPrice(bestSavings.price, locale);
     secondKpi = {
-      label: "Best Deal Savings",
+      label: messages.bestDealSavings,
       value: `-${bestSavings.savingsPct}%`,
       detail: formattedPrice
         ? `${formattedPrice} · ${bestSavings.title}`
@@ -399,16 +403,16 @@ export function HomeAnalyticsSection({
     };
   } else if (headlineCpi?.yoyPercent !== null && headlineCpi?.yoyPercent !== undefined) {
     secondKpi = {
-      label: "U.S. Inflation (YoY)",
+      label: messages.usInflationYoY,
       value: `${headlineCpi.yoyPercent > 0 ? "+" : ""}${headlineCpi.yoyPercent.toFixed(2)}%`,
       detail: headlineCpi.latestLabel
-        ? `BLS CPI · ${headlineCpi.latestLabel}`
-        : "BLS Headline CPI",
+        ? formatMessage(messages.blsCpiLabel, { label: headlineCpi.latestLabel })
+        : messages.blsHeadlineCpi,
       icon: <FireOutlined aria-hidden="true" className="text-xs" />,
     };
   } else {
     secondKpi = {
-      label: "Best Deal Savings",
+      label: messages.bestDealSavings,
       value: "—",
       detail: messages.attentionBoard.noData,
       href: "/news-list",
@@ -500,7 +504,7 @@ export function HomeAnalyticsSection({
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <MetricCard
-          label="New Deals (30d)"
+          label={messages.newDeals30d}
           value={newsUpdates.current.toLocaleString()}
           detail={`${newsPercent >= 0 ? messages.metrics.up : messages.metrics.down} ${formatSignedPercent(Math.abs(newsPercent))} · ${messages.metrics.last30d}`}
           href="/news-list"
@@ -532,7 +536,7 @@ export function HomeAnalyticsSection({
           accent="amber"
         />
         <MetricCard
-          label="Most Popular Store"
+          label={messages.mostPopularStore}
           value={
             topSite
               ? resolveEntityTitle(topSite, messages.topStore)
@@ -577,7 +581,10 @@ export function HomeAnalyticsSection({
             <div className="space-y-2.5">
               {rankedNews.slice(0, 6).map((item, index) => {
                 const id = resolveEntityId(item, `news-${index + 1}`);
-                const title = resolveEntityTitle(item, `News ${index + 1}`);
+                const title = resolveEntityTitle(
+                  item,
+                  formatMessage(messages.newsFallback, { index: index + 1 }),
+                );
                 const date = formatRelativeDate(resolveEntityDate(item), locale);
                 const image = resolveEntityImage(item);
                 const price = formatPrice(item.price, locale);
@@ -730,7 +737,7 @@ export function HomeAnalyticsSection({
             {activeTrafficList.length > 0 ? (
               <div className="border-t border-[var(--sm-border-subtle)] pt-3.5">
                 <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.16em] text-[var(--sm-text-muted)]">
-                  {entityTab === "brands" ? "Top Brands" : "Top Stores"}
+                  {entityTab === "brands" ? messages.topBrands : messages.topStores}
                 </p>
                 <div className="flex flex-wrap gap-1.5">
                   {activeTrafficList.slice(0, 5).map((entry, index) => {

@@ -1011,7 +1011,7 @@ export function NewsSavePageClient({
           showSignInNotice={!auth.profile && !auth.loading}
           signInPrompt={messages.signInPrompt}
           showRequestNotice={Boolean(auth.profile && !auth.loading && !canManageCurrentNews)}
-          requestPrompt="You can edit only your own news posts unless you have moderator or admin access."
+          requestPrompt={messages.ownerEditNotice}
         />
 
         <SaveEditorSteps

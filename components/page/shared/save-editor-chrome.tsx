@@ -16,6 +16,9 @@ import {
 } from "@ant-design/icons";
 import type { ComponentType, ReactNode } from "react";
 
+import { useLocaleOrDefault } from "@/components/providers/locale-provider";
+import { getAdminMessages } from "@/i18n/get-admin-messages";
+
 export type SaveEditorEntityType =
   | "news"
   | "item"
@@ -96,7 +99,9 @@ export function SaveEditorTypeBadge({
   label?: string;
   className?: string;
 }) {
-  const { label: defaultLabel, Icon } = SAVE_EDITOR_TYPE_META[entityType];
+  const locale = useLocaleOrDefault();
+  const localizedLabel = getAdminMessages(locale).saveEditor.types[entityType].label;
+  const { Icon } = SAVE_EDITOR_TYPE_META[entityType];
   return (
     <span
       data-testid={`editor-type-badge-${entityType}`}
@@ -106,7 +111,7 @@ export function SaveEditorTypeBadge({
       ].join(" ")}
     >
       <Icon aria-hidden className="text-[11px]" />
-      <span>{label ?? defaultLabel}</span>
+      <span>{label ?? localizedLabel}</span>
     </span>
   );
 }
@@ -218,6 +223,9 @@ export function SaveEditorNotices({
   showRequestNotice,
   requestPrompt,
 }: SaveEditorNoticesProps) {
+  const locale = useLocaleOrDefault();
+  const copy = getAdminMessages(locale).saveEditor;
+
   return (
     <>
       {showSignInNotice ? (
@@ -230,7 +238,7 @@ export function SaveEditorNotices({
             href="/login"
             className="inline-flex shrink-0 items-center rounded-[var(--sm-radius-md)] border border-[var(--sm-border-strong)] bg-[var(--sm-surface)] px-3.5 py-1.5 text-xs font-bold text-[var(--sm-link)] transition hover:bg-[var(--sm-surface-tint)]"
           >
-            Open login
+            {copy.openLogin}
           </Link>
         </div>
       ) : null}
@@ -241,7 +249,7 @@ export function SaveEditorNotices({
           className="mb-6 rounded-[var(--sm-radius-lg)] border border-[var(--sm-border)] bg-[var(--sm-surface-tint)]/60 px-5 py-3.5 text-sm leading-6 text-[var(--sm-text-secondary)]"
         >
           <span className="mr-2 inline-flex items-center rounded-[var(--sm-radius-pill)] bg-[var(--sm-surface)] px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--sm-link)] ring-1 ring-inset ring-[var(--sm-border)]">
-            Review Queue
+            {copy.reviewQueueBadge}
           </span>
           {requestPrompt}
         </div>
@@ -254,28 +262,36 @@ export function SaveEditorSteps({
   currentStep,
   entityType,
   entityTypeLabel,
-  typeLabel = "Type",
-  detailsLabel = "Details",
-  previewLabel = "Preview",
-  doneLabel = "Done",
+  typeLabel,
+  detailsLabel,
+  previewLabel,
+  doneLabel,
   includeTypeStep = true,
   showPreviewStep = true,
   onSelectTypeStep,
   className = "mb-6",
 }: SaveEditorStepsProps) {
+  const locale = useLocaleOrDefault();
+  const copy = getAdminMessages(locale).saveEditor;
+  const effectiveTypeLabel = typeLabel ?? copy.stepType;
+  const effectiveDetailsLabel = detailsLabel ?? copy.stepDetails;
+  const effectivePreviewLabel = previewLabel ?? copy.stepPreview;
+  const effectiveDoneLabel = doneLabel ?? copy.stepDone;
   const resolvedTypeName =
-    entityTypeLabel ?? (entityType ? SAVE_EDITOR_TYPE_META[entityType].label : null);
-  const typeStepTitle = resolvedTypeName ? `${typeLabel}: ${resolvedTypeName}` : typeLabel;
+    entityTypeLabel ?? (entityType ? copy.types[entityType].label : null);
+  const typeStepTitle = resolvedTypeName
+    ? `${effectiveTypeLabel}: ${resolvedTypeName}`
+    : effectiveTypeLabel;
 
   const items: Array<{ title: string }> = [];
   if (includeTypeStep) {
     items.push({ title: typeStepTitle });
   }
-  items.push({ title: detailsLabel });
+  items.push({ title: effectiveDetailsLabel });
   if (showPreviewStep) {
-    items.push({ title: previewLabel });
+    items.push({ title: effectivePreviewLabel });
   }
-  items.push({ title: doneLabel });
+  items.push({ title: effectiveDoneLabel });
 
   let resolvedCurrent = currentStep;
   if (includeTypeStep) {
@@ -309,7 +325,7 @@ export function SaveEditorSteps({
           className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 self-start rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] px-2.5 py-1 text-xs font-semibold text-[var(--sm-link)] transition hover:border-[var(--sm-brand-500)] hover:bg-[var(--sm-surface-tint)] sm:self-center"
         >
           <SwapOutlined aria-hidden="true" className="text-[11px]" />
-          <span>Change type</span>
+          <span>{copy.changeType}</span>
         </button>
       ) : null}
     </div>
@@ -359,6 +375,9 @@ export function SaveEditorErrorAlert({
   onDismiss,
   className = "mb-5",
 }: SaveEditorErrorAlertProps) {
+  const locale = useLocaleOrDefault();
+  const copy = getAdminMessages(locale).saveEditor;
+
   if (!error) {
     return null;
   }
@@ -372,14 +391,14 @@ export function SaveEditorErrorAlert({
       ].join(" ")}
     >
       <div className="min-w-0 leading-6">
-        <span className="font-semibold">Submission failed: </span>
+        <span className="font-semibold">{copy.submissionFailedPrefix}</span>
         <span>{error}</span>
       </div>
       {onDismiss ? (
         <button
           type="button"
           onClick={onDismiss}
-          aria-label="Dismiss error"
+          aria-label={copy.dismissErrorAria}
           className="shrink-0 cursor-pointer rounded-[var(--sm-radius-sm)] px-2 py-0.5 text-xs font-bold text-[var(--sm-accent-coral)] transition hover:bg-[var(--sm-surface)]"
         >
           ✕
@@ -390,16 +409,21 @@ export function SaveEditorErrorAlert({
 }
 
 export function SaveEditorPreviewBanner({
-  title = "Live preview",
-  description = "Review how your submission will appear before publishing or sending it for moderator review.",
+  title,
+  description,
 }: SaveEditorPreviewBannerProps) {
+  const locale = useLocaleOrDefault();
+  const copy = getAdminMessages(locale).saveEditor;
+
   return (
     <div className="md:col-span-2 flex flex-wrap items-center justify-between gap-2 rounded-[var(--sm-radius-md)] border border-[var(--sm-border-strong)]/60 bg-[var(--sm-surface-tint)]/55 px-4 py-3 text-xs sm:text-sm">
       <div className="flex flex-wrap items-center gap-2">
         <span className="rounded-[var(--sm-radius-pill)] bg-[var(--sm-primary)] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--sm-primary-contrast)]">
-          {title}
+          {title ?? copy.previewTitle}
         </span>
-        <span className="text-[var(--sm-text-secondary)]">{description}</span>
+        <span className="text-[var(--sm-text-secondary)]">
+          {description ?? copy.previewDescription}
+        </span>
       </div>
     </div>
   );
@@ -407,9 +431,9 @@ export function SaveEditorPreviewBanner({
 
 export function SaveEditorActionsRow({
   footerAction,
-  previousLabel = "Previous",
-  nextLabel = "Next",
-  submitLabel = "Submit",
+  previousLabel,
+  nextLabel,
+  submitLabel,
   showPrevious = false,
   showNext = false,
   previousDisabled = false,
@@ -420,18 +444,21 @@ export function SaveEditorActionsRow({
   onNext,
   onSubmit,
 }: SaveEditorActionsRowProps) {
+  const locale = useLocaleOrDefault();
+  const copy = getAdminMessages(locale).saveEditor;
+
   return (
     <div className="md:col-span-2 mt-2 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--sm-border-subtle)] pt-5">
       <div>{footerAction}</div>
       <div className="flex flex-wrap justify-end gap-3">
         {showPrevious ? (
           <Button size="large" onClick={onPrevious} disabled={previousDisabled}>
-            {previousLabel}
+            {previousLabel ?? copy.previous}
           </Button>
         ) : null}
         {showNext ? (
           <Button type="primary" size="large" onClick={onNext} disabled={nextDisabled}>
-            {nextLabel}
+            {nextLabel ?? copy.next}
           </Button>
         ) : null}
         {onSubmit ? (
@@ -442,7 +469,7 @@ export function SaveEditorActionsRow({
             disabled={submitDisabled}
             onClick={onSubmit}
           >
-            {submitLabel}
+            {submitLabel ?? copy.submit}
           </Button>
         ) : null}
       </div>

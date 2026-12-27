@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { formatMessage } from "./format";
+import { getAdminMessages } from "./get-admin-messages";
 import { getAppMessages } from "./get-app-messages";
 import { getCommonMessages } from "./get-common-messages";
 import { getEntityDetailMessages } from "./get-entity-detail-messages";
@@ -70,11 +71,13 @@ describe("i18n dictionary parity across all 5 locales", () => {
   const enEntity = collectShapeKeys(getEntityDetailMessages("en"));
   const enNews = collectShapeKeys(getNewsDetailMessages("en"));
   const enPrograms = collectShapeKeys(getProgramMessages("en"));
+  const enAdmin = collectShapeKeys(getAdminMessages("en"));
 
   const enCommonPlaceholders = collectPlaceholderMap(getCommonMessages("en"));
   const enAppPlaceholders = collectPlaceholderMap(getAppMessages("en"));
   const enEntityPlaceholders = collectPlaceholderMap(getEntityDetailMessages("en"));
   const enProgramsPlaceholders = collectPlaceholderMap(getProgramMessages("en"));
+  const enAdminPlaceholders = collectPlaceholderMap(getAdminMessages("en"));
 
   for (const { value: locale } of SUPPORTED_LOCALES) {
     it(`matches English key structure and placeholders for ${locale}`, () => {
@@ -83,17 +86,20 @@ describe("i18n dictionary parity across all 5 locales", () => {
       const entity = getEntityDetailMessages(locale);
       const news = getNewsDetailMessages(locale);
       const programs = getProgramMessages(locale);
+      const admin = getAdminMessages(locale);
 
       expect(collectShapeKeys(common)).toEqual(enCommon);
       expect(collectShapeKeys(app)).toEqual(enApp);
       expect(collectShapeKeys(entity)).toEqual(enEntity);
       expect(collectShapeKeys(news)).toEqual(enNews);
       expect(collectShapeKeys(programs)).toEqual(enPrograms);
+      expect(collectShapeKeys(admin)).toEqual(enAdmin);
 
       expect(collectPlaceholderMap(common)).toEqual(enCommonPlaceholders);
       expect(collectPlaceholderMap(app)).toEqual(enAppPlaceholders);
       expect(collectPlaceholderMap(entity)).toEqual(enEntityPlaceholders);
       expect(collectPlaceholderMap(programs)).toEqual(enProgramsPlaceholders);
+      expect(collectPlaceholderMap(admin)).toEqual(enAdminPlaceholders);
     });
   }
 });

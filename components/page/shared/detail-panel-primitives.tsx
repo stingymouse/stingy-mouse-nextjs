@@ -2,6 +2,9 @@
 
 import { useEffect, useRef, useState } from "react";
 
+import { useLocaleOrDefault } from "@/components/providers/locale-provider";
+import { getCommonMessages } from "@/i18n/get-common-messages";
+
 export type PanelState<T> =
   | { status: "loading" }
   | { status: "error" }
@@ -57,6 +60,8 @@ type AnalyticsPanelSkeletonProps = {
 export function AnalyticsPanelSkeleton({
   cards = 6,
 }: AnalyticsPanelSkeletonProps) {
+  const locale = useLocaleOrDefault();
+  const analyticsAria = getCommonMessages(locale).ui.analyticsAria;
   const gridClass =
     cards === 3
       ? "grid gap-4 sm:grid-cols-3"
@@ -67,7 +72,7 @@ export function AnalyticsPanelSkeleton({
   return (
     <div
       aria-busy="true"
-      aria-label="Analytics"
+      aria-label={analyticsAria}
       role="status"
       className={`${spacingClass} motion-safe:animate-pulse`}
     >

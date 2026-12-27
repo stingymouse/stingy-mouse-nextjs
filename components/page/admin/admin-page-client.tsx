@@ -33,6 +33,7 @@ import {
 import React from "react";
 
 import { useAuth } from "@/components/providers/auth-provider";
+import { useLocaleOrDefault } from "@/components/providers/locale-provider";
 import { AppButtonLink } from "@/components/page/shared/app-button-link";
 import { EntityImage, EntityImagePlaceholder } from "@/components/page/shared/entity-image";
 import { PageIntro } from "@/components/page/shared/page-intro";
@@ -42,6 +43,10 @@ import {
   type PanelNavItem,
 } from "@/components/page/shared/panel-workspace-shell";
 import { TaxonomyManager } from "@/components/page/taxonomy/taxonomy-manager";
+import { formatMessage } from "@/i18n/format";
+import { getAdminMessages } from "@/i18n/get-admin-messages";
+import { getProgramMessages } from "@/i18n/get-program-messages";
+import { getIntlLocale, type SupportedLocale } from "@/i18n/locale";
 import { fetchBackendWithAuth, unwrapBackendData } from "@/lib/auth-backend-client";
 import { asRecord, canModerateEntities, getPermissionType } from "@/lib/entity-management";
 import {
@@ -77,12 +82,16 @@ function readString(record: Record<string, unknown> | null, key: string) {
   return typeof value === "string" && value.trim() ? value.trim() : null;
 }
 
-function readAuthorName(record: Record<string, unknown>, key: string) {
+function readAuthorName(
+  record: Record<string, unknown>,
+  key: string,
+  unknownLabel: string,
+) {
   const author = asRecord(asRecord(record[key]));
-  return readString(author, "name") ?? readString(author, "email") ?? "Unknown";
+  return readString(author, "name") ?? readString(author, "email") ?? unknownLabel;
 }
 
-function formatDate(value: unknown) {
+function formatDate(value: unknown, locale: SupportedLocale) {
   if (typeof value !== "string") {
     return null;
   }
@@ -92,7 +101,7 @@ function formatDate(value: unknown) {
     return null;
   }
 
-  return new Intl.DateTimeFormat("en-US", {
+  return new Intl.DateTimeFormat(getIntlLocale(locale), {
     month: "short",
     day: "numeric",
     year: "numeric",
@@ -101,19 +110,26 @@ function formatDate(value: unknown) {
   }).format(date);
 }
 
-function renderPublishedTag(record: Record<string, unknown>) {
+function renderPublishedTag(
+  record: Record<string, unknown>,
+  labels: { published: string; unpublished: string },
+) {
   const published = record.published === true;
   return (
     <Tag color={published ? "green" : "orange"}>
-      {published ? "Published" : "Unpublished"}
+      {published ? labels.published : labels.unpublished}
     </Tag>
   );
 }
 
-function renderTimestampCell(value: unknown) {
+function renderTimestampCell(
+  value: unknown,
+  locale: SupportedLocale,
+  notAvailable: string,
+) {
   return (
     <span className="sm-numeral text-xs text-[var(--sm-text-muted)]">
-      {formatDate(value) ?? "N/A"}
+      {formatDate(value, locale) ?? notAvailable}
     </span>
   );
 }
@@ -122,6 +138,9 @@ const ENTITY_PAGE_SIZE = 10;
 
 export function AdminPageClient({ initialTab }: AdminPageClientProps) {
   const auth = useAuth();
+  const locale = useLocaleOrDefault();
+  const copy = getAdminMessages(locale).adminPanel;
+  const programMessages = getProgramMessages(locale);
   const { message } = App.useApp();
   const permissionType = getPermissionType(auth.profile);
   const canModerate = canModerateEntities(auth.profile);
@@ -179,9 +198,9 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
       setPermissions(unwrapBackendData(response) ?? []);
     } catch (error) {
       console.error(error);
-      message.error("We couldn't load permission options.");
+      message.error(getAdminMessages(locale).adminPanel.usersTab.loadPermissionsError);
     }
-  }, [isAdmin, message]);
+  }, [isAdmin, locale, message]);
 
   const loadNews = React.useCallback(async () => {
     setTabLoading("news", true);
@@ -203,11 +222,11 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
       setNews(unwrapBackendData(response) ?? []);
     } catch (error) {
       console.error(error);
-      message.error("We couldn't load unpublished news.");
+      message.error(getAdminMessages(locale).adminPanel.newsQueue.loadError);
     } finally {
       setTabLoading("news", false);
     }
-  }, [includeArchived, message, setTabLoading]);
+  }, [includeArchived, locale, message, setTabLoading]);
 
   const loadItems = React.useCallback(async () => {
     setTabLoading("item", true);
@@ -229,11 +248,11 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
       setItems(unwrapBackendData(response) ?? []);
     } catch (error) {
       console.error(error);
-      message.error("We couldn't load unpublished items.");
+      message.error(getAdminMessages(locale).adminPanel.itemQueue.loadError);
     } finally {
       setTabLoading("item", false);
     }
-  }, [includeArchived, message, setTabLoading]);
+  }, [includeArchived, locale, message, setTabLoading]);
 
   const loadEvents = React.useCallback(async () => {
     setTabLoading("event", true);
@@ -254,11 +273,11 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
       setEvents(unwrapBackendData(response) ?? []);
     } catch (error) {
       console.error(error);
-      message.error("We couldn't load unpublished events.");
+      message.error(getAdminMessages(locale).adminPanel.eventQueue.loadError);
     } finally {
       setTabLoading("event", false);
     }
-  }, [message, setTabLoading]);
+  }, [locale, message, setTabLoading]);
 
   const loadRequests = React.useCallback(async () => {
     setTabLoading("request", true);
@@ -278,11 +297,11 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
       );
     } catch (error) {
       console.error(error);
-      message.error("We couldn't load requests.");
+      message.error(getAdminMessages(locale).adminPanel.requestQueue.loadError);
     } finally {
       setTabLoading("request", false);
     }
-  }, [message, requestFilter, setTabLoading]);
+  }, [locale, message, requestFilter, setTabLoading]);
 
   const loadUsers = React.useCallback(async () => {
     setTabLoading("user", true);
@@ -303,11 +322,11 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
       setUsers(unwrapBackendData(response) ?? []);
     } catch (error) {
       console.error(error);
-      message.error("We couldn't load users.");
+      message.error(getAdminMessages(locale).adminPanel.usersTab.loadUsersError);
     } finally {
       setTabLoading("user", false);
     }
-  }, [message, setTabLoading]);
+  }, [locale, message, setTabLoading]);
 
   const loadBrandsAndSites = React.useCallback(async () => {
     if (!isAdmin) {
@@ -356,11 +375,11 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
       ]);
     } catch (error) {
       console.error(error);
-      message.error("We couldn't load brands and sites.");
+      message.error(getAdminMessages(locale).adminPanel.catalogTab.loadError);
     } finally {
       setTabLoading("catalog", false);
     }
-  }, [isAdmin, message, setTabLoading]);
+  }, [isAdmin, locale, message, setTabLoading]);
 
   const loadEntities = React.useCallback(async () => {
     setTabLoading("entities", true);
@@ -388,7 +407,7 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
       );
     } catch (error) {
       console.error(error);
-      message.error("We couldn't load entities.");
+      message.error(getAdminMessages(locale).adminPanel.entitiesTab.loadError);
     } finally {
       setTabLoading("entities", false);
     }
@@ -397,6 +416,7 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
     entityPage,
     entityTypeFilter,
     entityStatusFilter,
+    locale,
     message,
     setTabLoading,
   ]);
@@ -407,7 +427,12 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
       return;
     }
 
-    setEntityHistoryTitle(`${resolveEntityTitle(record, "Entity")} — history`);
+    const entitiesCopy = getAdminMessages(locale).adminPanel.entitiesTab;
+    setEntityHistoryTitle(
+      formatMessage(entitiesCopy.historyTitle, {
+        title: resolveEntityTitle(record, entitiesCopy.entityFallback),
+      }),
+    );
     setEntityHistory([]);
     setEntityHistoryLoading(true);
     try {
@@ -417,11 +442,11 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
       setEntityHistory(unwrapBackendData(response) ?? []);
     } catch (error) {
       console.error(error);
-      message.error("We couldn't load the history for this entity.");
+      message.error(entitiesCopy.historyLoadError);
     } finally {
       setEntityHistoryLoading(false);
     }
-  }, [message]);
+  }, [locale, message]);
 
   const loadPrograms = React.useCallback(async () => {
     setTabLoading("programs", true);
@@ -455,11 +480,11 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
       setProgramSites(Array.isArray(siteData) ? siteData : []);
     } catch (error) {
       console.error(error);
-      message.error("We couldn't load programs.");
+      message.error(getAdminMessages(locale).adminPanel.programsTab.loadError);
     } finally {
       setTabLoading("programs", false);
     }
-  }, [message, setTabLoading]);
+  }, [locale, message, setTabLoading]);
 
   const runProgramMutation = React.useCallback(
     async (
@@ -477,16 +502,16 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
         void loadPrograms();
       } catch (error) {
         console.error(error);
-        message.error("The action could not be completed.");
+        message.error(getAdminMessages(locale).adminPanel.common.actionFailed);
       }
     },
-    [loadPrograms, message],
+    [loadPrograms, locale, message],
   );
 
-  const createProgram = React.useCallback(async () => {
+  async function createProgram() {
     const name = programName.trim();
     if (!name || !programEntityId) {
-      message.error("Program name and offering are required.");
+      message.error(copy.programsTab.nameAndOfferingRequired);
       return;
     }
 
@@ -494,7 +519,7 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
       programBenefitType === "percent_off" || programBenefitType === "dollar_off";
     const parsedValue = needsValue ? Number(programBenefitValue) : null;
     if (needsValue && (!Number.isFinite(parsedValue) || (parsedValue ?? 0) <= 0)) {
-      message.error("Please enter a positive benefit value.");
+      message.error(copy.programsTab.positiveBenefitRequired);
       return;
     }
 
@@ -521,7 +546,7 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
             : {}),
         }),
       });
-      message.success("Program created.");
+      message.success(copy.programsTab.createdToast);
       setProgramName("");
       setProgramEntityId(undefined);
       setProgramBenefitType("info");
@@ -532,21 +557,9 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
       void loadPrograms();
     } catch (error) {
       console.error(error);
-      message.error("We couldn't create the program.");
+      message.error(copy.programsTab.createError);
     }
-  }, [
-    loadPrograms,
-    message,
-    programBenefitType,
-    programBenefitValue,
-    programDescription,
-    programEntityId,
-    programEntityType,
-    programName,
-    programSignupSteps,
-    programSignupUrl,
-    programType,
-  ]);
+  }
 
   React.useEffect(() => {
     if (!canModerate) {
@@ -601,66 +614,81 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
         reloadCurrentTab();
       } catch (error) {
         console.error(error);
-        message.error("The action could not be completed.");
+        message.error(getAdminMessages(locale).adminPanel.common.actionFailed);
       }
     },
-    [message, reloadCurrentTab],
+    [locale, message, reloadCurrentTab],
   );
 
-  const renderPublishArchiveButtons = React.useCallback(
-    (kind: "news" | "item" | "event", id: string) => {
-      const label = kind === "news" ? "News" : kind === "item" ? "Item" : "Event";
-      const encodedId = encodeURIComponent(id);
-      return (
-        <div className="flex gap-2">
-          <Button
-            size="small"
-            type="primary"
-            onClick={() =>
-              void runAdminAction(`/admin/publish-${kind}/${encodedId}`, `${label} published.`)
-            }
-          >
-            Publish
-          </Button>
-          <Button
-            size="small"
-            danger
-            onClick={() =>
-              void runAdminAction(`/admin/archive-${kind}/${encodedId}`, `${label} archived.`)
-            }
-          >
-            Archive
-          </Button>
-        </div>
+  function renderPublishArchiveButtons(kind: "news" | "item" | "event", id: string) {
+    const publishedToast =
+      kind === "news"
+        ? copy.newsQueue.publishedToast
+        : kind === "item"
+          ? copy.itemQueue.publishedToast
+          : copy.eventQueue.publishedToast;
+    const archivedToast =
+      kind === "news"
+        ? copy.newsQueue.archivedToast
+        : kind === "item"
+          ? copy.itemQueue.archivedToast
+          : copy.eventQueue.archivedToast;
+    const encodedId = encodeURIComponent(id);
+    return (
+      <div className="flex gap-2">
+        <Button
+          size="small"
+          type="primary"
+          onClick={() =>
+            void runAdminAction(`/admin/publish-${kind}/${encodedId}`, publishedToast)
+          }
+        >
+          {copy.common.publish}
+        </Button>
+        <Button
+          size="small"
+          danger
+          onClick={() =>
+            void runAdminAction(`/admin/archive-${kind}/${encodedId}`, archivedToast)
+          }
+        >
+          {copy.common.archive}
+        </Button>
+      </div>
+    );
+  }
+
+  async function toggleCatalogPublished(
+    kind: "brand" | "site",
+    id: string,
+    nextPublished: boolean,
+  ) {
+    if (!id) {
+      return;
+    }
+
+    try {
+      await fetchBackendWithAuth(`/${kind}/published/${encodeURIComponent(id)}`, {
+        method: "PUT",
+        body: JSON.stringify({ published: nextPublished }),
+      });
+      message.success(
+        kind === "brand"
+          ? nextPublished
+            ? copy.catalogTab.brandPublishedToast
+            : copy.catalogTab.brandUnpublishedToast
+          : nextPublished
+            ? copy.catalogTab.sitePublishedToast
+            : copy.catalogTab.siteUnpublishedToast,
       );
-    },
-    [runAdminAction],
-  );
+      void loadBrandsAndSites();
+    } catch (error) {
+      console.error(error);
+      message.error(copy.common.actionFailed);
+    }
+  }
 
-  const toggleCatalogPublished = React.useCallback(
-    async (kind: "brand" | "site", id: string, nextPublished: boolean) => {
-      if (!id) {
-        return;
-      }
-
-      try {
-        await fetchBackendWithAuth(`/${kind}/published/${encodeURIComponent(id)}`, {
-          method: "PUT",
-          body: JSON.stringify({ published: nextPublished }),
-        });
-        message.success(
-          `${kind === "brand" ? "Brand" : "Site"} ${nextPublished ? "published." : "unpublished."}`,
-        );
-        void loadBrandsAndSites();
-      } catch (error) {
-        console.error(error);
-        message.error("The action could not be completed.");
-      }
-    },
-    [loadBrandsAndSites, message],
-  );
-
-  const renderEntitiesSection = React.useCallback(() => {
+  function renderEntitiesSection() {
     const detailPathByType: Record<string, string | undefined> = {
       news: "/news-detail",
       item: "/item-detail",
@@ -688,8 +716,8 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
       <div className="space-y-4">
         <div className="flex flex-wrap items-center gap-3 rounded-[var(--sm-radius-lg)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-3.5">
           <Input
-            aria-label="Filter entities by name"
-            placeholder="Search by name"
+            aria-label={copy.entitiesTab.searchAria}
+            placeholder={copy.entitiesTab.searchPlaceholder}
             allowClear
             value={entityNameFilter}
             onChange={(event) => {
@@ -699,33 +727,33 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
             className="!w-56"
           />
           {renderFilterSelect(
-            "Filter entities by type",
+            copy.entitiesTab.typeFilterAria,
             entityTypeFilter,
             (value) => {
               setEntityPage(1);
               setEntityTypeFilter(value);
             },
             [
-              { value: "all", label: "All types" },
-              { value: "news", label: "News" },
-              { value: "item", label: "Items" },
-              { value: "brand", label: "Brands" },
-              { value: "site", label: "Sites" },
-              { value: "event", label: "Events" },
+              { value: "all", label: copy.entitiesTab.allTypes },
+              { value: "news", label: copy.entitiesTab.typeNews },
+              { value: "item", label: copy.entitiesTab.typeItems },
+              { value: "brand", label: copy.entitiesTab.typeBrands },
+              { value: "site", label: copy.entitiesTab.typeSites },
+              { value: "event", label: copy.entitiesTab.typeEvents },
             ],
             "!w-40",
           )}
           {renderFilterSelect(
-            "Filter entities by status",
+            copy.entitiesTab.statusFilterAria,
             entityStatusFilter,
             (value) => {
               setEntityPage(1);
               setEntityStatusFilter(value);
             },
             [
-              { value: "all", label: "All statuses" },
-              { value: "published", label: "Published" },
-              { value: "unpublished", label: "Unpublished" },
+              { value: "all", label: copy.entitiesTab.allStatuses },
+              { value: "published", label: copy.common.published },
+              { value: "unpublished", label: copy.common.unpublished },
             ],
             "!w-44",
           )}
@@ -736,7 +764,7 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
             rowKey={(record) => readString(record, "pkey") ?? Math.random().toString()}
             loading={loading.entities}
             dataSource={entities}
-            locale={{ emptyText: <Empty description="No entities match the filters." /> }}
+            locale={{ emptyText: <Empty description={copy.entitiesTab.empty} /> }}
             pagination={{
               current: entityPage,
               pageSize: ENTITY_PAGE_SIZE,
@@ -746,16 +774,16 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
             }}
             columns={[
               {
-                title: "Type",
+                title: copy.common.typeCol,
                 render: (_, record) => (
-                  <Tag className="uppercase">{readString(record, "type") ?? "unknown"}</Tag>
+                  <Tag className="uppercase">{readString(record, "type") ?? copy.common.unknown}</Tag>
                 ),
               },
               {
-                title: "Name",
+                title: copy.common.nameCol,
                 render: (_, record) => {
                   const type = readString(record, "type") ?? "";
-                  const title = resolveEntityTitle(record, "Untitled entity");
+                  const title = resolveEntityTitle(record, copy.entitiesTab.untitled);
                   const detailPath = detailPathByType[type];
                   const id = readString(record, "pkey") ?? "";
                   return detailPath ? (
@@ -771,19 +799,19 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
                 },
               },
               {
-                title: "Status",
-                render: (_, record) => renderPublishedTag(record),
+                title: copy.common.statusCol,
+                render: (_, record) => renderPublishedTag(record, copy.common),
               },
               {
-                title: "Created",
+                title: copy.common.createdCol,
                 render: (_, record) => (
                   <span className="sm-numeral text-xs text-[var(--sm-text-muted)]">
-                    {formatDate(record.created_at) ?? "N/A"}
+                    {formatDate(record.created_at, locale) ?? copy.common.notAvailable}
                   </span>
                 ),
               },
               {
-                title: "Actions",
+                title: copy.common.actionsCol,
                 render: (_, record) => {
                   const id = readString(record, "pkey") ?? "";
                   const type = readString(record, "type") ?? "";
@@ -799,26 +827,26 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
                             : type === "site"
                               ? `/admin/delete-site/${encodeURIComponent(id)}`
                               : null;
-                  const destructiveLabel =
-                    type === "brand" || type === "site" ? "Delete" : "Archive";
+                  const isDelete = type === "brand" || type === "site";
+                  const destructiveLabel = isDelete ? copy.common.delete : copy.common.archive;
                   return (
                     <div className="flex flex-wrap gap-2">
                       <Button size="small" onClick={() => void openEntityHistory(record)}>
-                        History
+                        {copy.common.history}
                       </Button>
                       {destructivePath ? (
                         <Popconfirm
                           title={
-                            destructiveLabel === "Delete"
-                              ? "Delete this entity permanently?"
-                              : "Archive this entity?"
+                            isDelete
+                              ? copy.entitiesTab.deleteConfirm
+                              : copy.entitiesTab.archiveConfirm
                           }
                           onConfirm={() =>
                             void runAdminAction(
                               destructivePath,
-                              destructiveLabel === "Delete"
-                                ? "Entity deleted."
-                                : "Entity archived.",
+                              isDelete
+                                ? copy.entitiesTab.deletedToast
+                                : copy.entitiesTab.archivedToast,
                             )
                           }
                         >
@@ -837,14 +865,18 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
 
         <Modal
           open={Boolean(entityHistoryTitle)}
-          title={entityHistoryTitle ?? "History"}
+          title={entityHistoryTitle ?? copy.common.history}
           footer={null}
           onCancel={() => setEntityHistoryTitle(null)}
         >
           {entityHistoryLoading ? (
-            <div className="py-6 text-center text-sm text-[var(--sm-text-muted)]">Loading history…</div>
+            <div className="py-6 text-center text-sm text-[var(--sm-text-muted)]">
+              {copy.entitiesTab.historyLoading}
+            </div>
           ) : entityHistory.length === 0 ? (
-            <div className="py-6 text-center text-sm text-[var(--sm-text-muted)]">No history recorded yet.</div>
+            <div className="py-6 text-center text-sm text-[var(--sm-text-muted)]">
+              {copy.entitiesTab.historyEmpty}
+            </div>
           ) : (
             <ul className="m-0 max-h-96 list-none space-y-2.5 overflow-y-auto p-0">
               {entityHistory.map((entry, index) => (
@@ -854,14 +886,14 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="font-semibold uppercase tracking-[0.08em] text-[var(--sm-link)]">
-                      {readString(entry, "action") ?? "action"}
+                      {readString(entry, "action") ?? copy.entitiesTab.historyActionFallback}
                     </span>
                     <span className="sm-numeral text-xs text-[var(--sm-text-muted)]">
-                      {formatDate(entry.timestamp) ?? "N/A"}
+                      {formatDate(entry.timestamp, locale) ?? copy.common.notAvailable}
                     </span>
                   </div>
                   <div className="mt-1 text-[var(--sm-text-secondary)]">
-                    {readString(entry, "actor") ?? "System"}
+                    {readString(entry, "actor") ?? copy.entitiesTab.historyActorFallback}
                     {readString(entry, "summary")
                       ? ` — ${readString(entry, "summary")}`
                       : ""}
@@ -873,28 +905,15 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
         </Modal>
       </div>
     );
-  }, [
-    entities,
-    entityTotal,
-    entityPage,
-    entityNameFilter,
-    entityTypeFilter,
-    entityStatusFilter,
-    entityHistory,
-    entityHistoryLoading,
-    entityHistoryTitle,
-    loading.entities,
-    openEntityHistory,
-    runAdminAction,
-  ]);
+  }
 
-  const renderProgramsSection = React.useCallback(() => {
+  function renderProgramsSection() {
     const entityOptions = (
       programEntityType === "brand" ? programBrands : programSites
     )
       .map((record) => ({
         value: readString(record, "pkey") ?? "",
-        label: resolveEntityTitle(record, "Entity"),
+        label: resolveEntityTitle(record, copy.entitiesTab.entityFallback),
       }))
       .filter((option) => option.value);
 
@@ -902,23 +921,23 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
       <div className="space-y-5">
         <div className="rounded-[var(--sm-radius-lg)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-4 sm:p-5">
           <p className="m-0 mb-3 text-xs font-bold uppercase tracking-[0.14em] text-[var(--sm-link)]">
-            Add program
+            {copy.programsTab.addProgram}
           </p>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             <div>
               <span className="mb-1 block text-xs font-semibold text-[var(--sm-text-secondary)]">
-                Offering type
+                {copy.programsTab.offeringTypeLabel}
               </span>
               <Select
-                aria-label="Program offering type"
+                aria-label={copy.programsTab.offeringTypeAria}
                 value={programEntityType}
                 onChange={(value: string) => {
                   setProgramEntityType(value === "site" ? "site" : "brand");
                   setProgramEntityId(undefined);
                 }}
                 options={[
-                  { value: "brand", label: "Brand" },
-                  { value: "site", label: "Site" },
+                  { value: "brand", label: copy.programsTab.brandOption },
+                  { value: "site", label: copy.programsTab.siteOption },
                 ]}
                 className="w-full"
               />
@@ -926,10 +945,10 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
 
             <div>
               <span className="mb-1 block text-xs font-semibold text-[var(--sm-text-secondary)]">
-                Offering
+                {copy.programsTab.offeringLabel}
               </span>
               <Select
-                aria-label="Program offering"
+                aria-label={copy.programsTab.offeringAria}
                 value={programEntityId}
                 onChange={(value: string) => setProgramEntityId(value)}
                 options={entityOptions}
@@ -939,11 +958,11 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
 
             <div>
               <span className="mb-1 block text-xs font-semibold text-[var(--sm-text-secondary)]">
-                Program name
+                {copy.programsTab.programNameLabel}
               </span>
               <Input
-                aria-label="Program name"
-                placeholder="Program name"
+                aria-label={copy.programsTab.programNameLabel}
+                placeholder={copy.programsTab.programNameLabel}
                 value={programName}
                 onChange={(event) => setProgramName(event.target.value)}
               />
@@ -951,16 +970,16 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
 
             <div>
               <span className="mb-1 block text-xs font-semibold text-[var(--sm-text-secondary)]">
-                Program type
+                {copy.programsTab.programTypeLabel}
               </span>
               <Select
-                aria-label="Program type"
+                aria-label={copy.programsTab.programTypeLabel}
                 value={programType}
                 onChange={(value: string) => setProgramType(value)}
                 options={[
-                  { value: "credit_card", label: "Credit card" },
-                  { value: "membership", label: "Membership" },
-                  { value: "other", label: "Other" },
+                  { value: "credit_card", label: copy.programsTab.creditCardOption },
+                  { value: "membership", label: copy.programsTab.membershipOption },
+                  { value: "other", label: copy.programsTab.otherOption },
                 ]}
                 className="w-full"
               />
@@ -968,10 +987,10 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
 
             <div>
               <span className="mb-1 block text-xs font-semibold text-[var(--sm-text-secondary)]">
-                Benefit type
+                {copy.programsTab.benefitTypeLabel}
               </span>
               <Select
-                aria-label="Program benefit type"
+                aria-label={copy.programsTab.benefitTypeAria}
                 value={programBenefitType}
                 onChange={(value: string) => {
                   const next =
@@ -986,10 +1005,10 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
                   }
                 }}
                 options={[
-                  { value: "info", label: "Info / Perk only" },
-                  { value: "tax_exempt", label: "Saves sales tax" },
-                  { value: "percent_off", label: "Percent off (%)" },
-                  { value: "dollar_off", label: "Dollar off ($)" },
+                  { value: "info", label: copy.programsTab.benefitInfoOption },
+                  { value: "tax_exempt", label: copy.programsTab.benefitTaxOption },
+                  { value: "percent_off", label: copy.programsTab.benefitPercentOption },
+                  { value: "dollar_off", label: copy.programsTab.benefitDollarOption },
                 ]}
                 className="w-full"
               />
@@ -1000,16 +1019,18 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
               <div>
                 <span className="mb-1 block text-xs font-semibold text-[var(--sm-text-secondary)]">
                   {programBenefitType === "percent_off"
-                    ? "Discount (%)"
-                    : "Discount ($)"}
+                    ? copy.programsTab.discountPercentLabel
+                    : copy.programsTab.discountDollarLabel}
                 </span>
                 <Input
                   type="number"
                   min={0.01}
                   step="any"
-                  aria-label="Program benefit value"
+                  aria-label={copy.programsTab.benefitValueAria}
                   placeholder={
-                    programBenefitType === "percent_off" ? "e.g. 5" : "e.g. 10"
+                    programBenefitType === "percent_off"
+                      ? copy.programsTab.benefitPercentPlaceholder
+                      : copy.programsTab.benefitDollarPlaceholder
                   }
                   value={programBenefitValue}
                   onChange={(event) => setProgramBenefitValue(event.target.value)}
@@ -1019,11 +1040,11 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
 
             <div>
               <span className="mb-1 block text-xs font-semibold text-[var(--sm-text-secondary)]">
-                Sign-up URL
+                {copy.programsTab.signupUrlLabel}
               </span>
               <Input
-                aria-label="Program sign-up URL"
-                placeholder="https://... (optional)"
+                aria-label={copy.programsTab.signupUrlAria}
+                placeholder={copy.programsTab.signupUrlPlaceholder}
                 value={programSignupUrl}
                 onChange={(event) => setProgramSignupUrl(event.target.value)}
               />
@@ -1031,11 +1052,11 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
 
             <div className="sm:col-span-2 lg:col-span-2">
               <span className="mb-1 block text-xs font-semibold text-[var(--sm-text-secondary)]">
-                Description
+                {copy.programsTab.descriptionLabel}
               </span>
               <Input
-                aria-label="Program description"
-                placeholder="What does this program offer? (optional)"
+                aria-label={copy.programsTab.descriptionAria}
+                placeholder={copy.programsTab.descriptionPlaceholder}
                 value={programDescription}
                 onChange={(event) => setProgramDescription(event.target.value)}
               />
@@ -1043,12 +1064,12 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
 
             <div className="sm:col-span-2 lg:col-span-3">
               <span className="mb-1 block text-xs font-semibold text-[var(--sm-text-secondary)]">
-                How to sign up (steps)
+                {copy.programsTab.signupStepsLabel}
               </span>
               <Input.TextArea
                 rows={3}
-                aria-label="Program sign-up steps"
-                placeholder="1. Visit the store's card page...\n2. Apply and link your account... (optional, supports Markdown)"
+                aria-label={copy.programsTab.signupStepsAria}
+                placeholder={copy.programsTab.signupStepsPlaceholder}
                 value={programSignupSteps}
                 onChange={(event) => setProgramSignupSteps(event.target.value)}
               />
@@ -1056,7 +1077,7 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
 
             <div className="flex items-end sm:col-span-2 lg:col-span-3">
               <Button type="primary" onClick={() => void createProgram()} className="w-full sm:w-auto">
-                Create program
+                {copy.programsTab.createProgram}
               </Button>
             </div>
           </div>
@@ -1067,13 +1088,13 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
             rowKey={(record) => readString(record, "pkey") ?? Math.random().toString()}
             loading={loading.programs}
             dataSource={programs}
-            locale={{ emptyText: <Empty description="No programs yet." /> }}
+            locale={{ emptyText: <Empty description={copy.programsTab.empty} /> }}
             columns={[
               {
-                title: "Program",
+                title: copy.programsTab.programCol,
                 render: (_, record) => {
                   const id = readString(record, "pkey");
-                  const title = resolveEntityTitle(record, "Program");
+                  const title = resolveEntityTitle(record, copy.programsTab.programCol);
                   return id ? (
                     <Link
                       href={`/programs/${encodeURIComponent(id)}`}
@@ -1089,39 +1110,47 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
                 },
               },
               {
-                title: "Type",
+                title: copy.common.typeCol,
                 render: (_, record) => {
                   const type = readString(record, "type") ?? "";
-                  return type ? (
+                  const label =
+                    type === "credit_card"
+                      ? programMessages.types.credit_card
+                      : type === "membership"
+                        ? programMessages.types.membership
+                        : type
+                          ? programMessages.types.other
+                          : "";
+                  return label ? (
                     <Tag color={type === "membership" ? "gold" : "blue"}>
-                      {type.replace("_", " ")}
+                      {label}
                     </Tag>
                   ) : null;
                 },
               },
               {
-                title: "Benefit",
+                title: copy.programsTab.benefitCol,
                 render: (_, record) => {
                   const normalized = normalizeProgramRecord(record);
                   const badge = normalized
-                    ? formatProgramBenefitBadge(normalized)
+                    ? formatProgramBenefitBadge(normalized, programMessages.benefits)
                     : null;
                   return badge ? (
                     <Tag color="green">{badge}</Tag>
                   ) : (
                     <span className="text-xs text-[var(--sm-text-muted)]">
-                      Info only
+                      {copy.programsTab.infoOnly}
                     </span>
                   );
                 },
               },
               {
-                title: "Offered by",
+                title: copy.programsTab.offeredByCol,
                 render: (_, record) => {
                   const entityId = readString(record, "entity_id");
                   const offeringName = readString(record, "offering_name");
                   if (!entityId || !offeringName) {
-                    return <span className="text-[var(--sm-text-muted)]">Unknown</span>;
+                    return <span className="text-[var(--sm-text-muted)]">{copy.common.unknown}</span>;
                   }
                   const base =
                     readString(record, "entity_type") === "b"
@@ -1138,19 +1167,23 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
                 },
               },
               {
-                title: "Active",
+                title: copy.programsTab.activeCol,
                 render: (_, record) => {
                   const id = readString(record, "pkey") ?? "";
                   const active = record.active === true;
                   return (
                     <Switch
                       checked={active}
-                      aria-label={`Active status for ${resolveEntityTitle(record, "program")}`}
+                      aria-label={formatMessage(copy.programsTab.activeStatusAria, {
+                        name: resolveEntityTitle(record, "program"),
+                      })}
                       onChange={(next) =>
                         void runProgramMutation(
                           `/program/${encodeURIComponent(id)}`,
                           "PUT",
-                          next ? "Program activated." : "Program deactivated.",
+                          next
+                            ? copy.programsTab.activatedToast
+                            : copy.programsTab.deactivatedToast,
                           { active: next },
                         )
                       }
@@ -1159,22 +1192,22 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
                 },
               },
               {
-                title: "Actions",
+                title: copy.common.actionsCol,
                 render: (_, record) => {
                   const id = readString(record, "pkey") ?? "";
                   return (
                     <Popconfirm
-                      title="Delete this program?"
+                      title={copy.programsTab.deleteConfirm}
                       onConfirm={() =>
                         void runProgramMutation(
                           `/program/${encodeURIComponent(id)}`,
                           "DELETE",
-                          "Program deleted.",
+                          copy.programsTab.deletedToast,
                         )
                       }
                     >
                       <Button size="small" danger>
-                        Delete
+                        {copy.common.delete}
                       </Button>
                     </Popconfirm>
                   );
@@ -1185,37 +1218,22 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
         </div>
       </div>
     );
-  }, [
-    createProgram,
-    loading.programs,
-    programBenefitType,
-    programBenefitValue,
-    programBrands,
-    programDescription,
-    programEntityId,
-    programEntityType,
-    programName,
-    programSignupSteps,
-    programSignupUrl,
-    programSites,
-    programType,
-    programs,
-    runProgramMutation,
-  ]);
+  }
 
-  const renderCatalogSection = React.useCallback(
-    (options: {
-      heading: string;
-      columnTitle: string;
-      emptyText: string;
-      detailPath: string;
-      deletePath: (id: string) => string;
-      deleteConfirmTitle: string;
-      deleteSuccess: string;
-      publishKind: "brand" | "site";
-      fallbackTitle: string;
-      records: Record<string, unknown>[];
-    }) => (
+  function renderCatalogSection(options: {
+    heading: string;
+    columnTitle: string;
+    emptyText: string;
+    detailPath: string;
+    deletePath: (id: string) => string;
+    deleteButtonLabel: string;
+    deleteConfirmTitle: string;
+    deleteSuccess: string;
+    publishKind: "brand" | "site";
+    fallbackTitle: string;
+    records: Record<string, unknown>[];
+  }) {
+    return (
       <div className="rounded-[var(--sm-radius-lg)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-4 sm:p-5">
         <div className="mb-3 flex items-center justify-between gap-2">
           <h3 className="m-0 text-xs font-bold uppercase tracking-[0.14em] text-[var(--sm-text-muted)]">
@@ -1247,19 +1265,19 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
                 },
               },
               {
-                title: "Status",
-                render: (_, record) => renderPublishedTag(record),
+                title: copy.common.statusCol,
+                render: (_, record) => renderPublishedTag(record, copy.common),
               },
               {
-                title: "Created",
+                title: copy.common.createdCol,
                 render: (_, record) => (
                   <span className="sm-numeral text-xs text-[var(--sm-text-muted)]">
-                    {formatDate(record.created_at) ?? "N/A"}
+                    {formatDate(record.created_at, locale) ?? copy.common.notAvailable}
                   </span>
                 ),
               },
               {
-                title: "Actions",
+                title: copy.common.actionsCol,
                 render: (_, record) => {
                   const id = readString(record, "pkey") ?? "";
                   const published = record.published === true;
@@ -1272,7 +1290,7 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
                           void toggleCatalogPublished(options.publishKind, id, !published)
                         }
                       >
-                        {published ? "Unpublish" : "Publish"}
+                        {published ? copy.common.unpublish : copy.common.publish}
                       </Button>
                       <Popconfirm
                         title={options.deleteConfirmTitle}
@@ -1281,7 +1299,7 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
                         }
                       >
                         <Button size="small" danger>
-                          {`Delete ${options.columnTitle.toLowerCase()}`}
+                          {options.deleteButtonLabel}
                         </Button>
                       </Popconfirm>
                     </div>
@@ -1292,65 +1310,55 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
           />
         </div>
       </div>
-    ),
-    [loading.catalog, runAdminAction, toggleCatalogPublished],
-  );
+    );
+  }
 
-  const completeRequest = React.useCallback(
-    async (requestId: string) => {
-      try {
-        await fetchBackendWithAuth("/admin/complete-request", {
-          method: "POST",
-          body: JSON.stringify({
-            pkey: requestId,
-            comment: requestComments[requestId] ?? "",
-          }),
-        });
-        message.success("Request marked complete.");
-        void loadRequests();
-      } catch (error) {
-        console.error(error);
-        message.error("We couldn't update that request.");
-      }
-    },
-    [loadRequests, message, requestComments],
-  );
+  async function completeRequest(requestId: string) {
+    try {
+      await fetchBackendWithAuth("/admin/complete-request", {
+        method: "POST",
+        body: JSON.stringify({
+          pkey: requestId,
+          comment: requestComments[requestId] ?? "",
+        }),
+      });
+      message.success(copy.requestQueue.completedToast);
+      void loadRequests();
+    } catch (error) {
+      console.error(error);
+      message.error(copy.requestQueue.updateError);
+    }
+  }
 
-  const updateUserPermission = React.useCallback(
-    async (userId: string, permissionId: string) => {
-      try {
-        await fetchBackendWithAuth(
-          `/user/permission/${encodeURIComponent(userId)}/${encodeURIComponent(permissionId)}`,
-          { method: "PUT" },
-        );
-        message.success("Permission updated.");
-        void loadUsers();
-      } catch (error) {
-        console.error(error);
-        message.error("We couldn't update that permission.");
-      }
-    },
-    [loadUsers, message],
-  );
+  async function updateUserPermission(userId: string, permissionId: string) {
+    try {
+      await fetchBackendWithAuth(
+        `/user/permission/${encodeURIComponent(userId)}/${encodeURIComponent(permissionId)}`,
+        { method: "PUT" },
+      );
+      message.success(copy.usersTab.permissionUpdatedToast);
+      void loadUsers();
+    } catch (error) {
+      console.error(error);
+      message.error(copy.usersTab.permissionUpdateError);
+    }
+  }
 
-  const updateUserStatus = React.useCallback(
-    async (userId: string, active: boolean) => {
-      try {
-        await fetchBackendWithAuth(
-          active
-            ? `/user/activate/${encodeURIComponent(userId)}`
-            : `/user/deactivate/${encodeURIComponent(userId)}`,
-          { method: "POST" },
-        );
-        message.success("User status updated.");
-        void loadUsers();
-      } catch (error) {
-        console.error(error);
-        message.error("We couldn't update that user.");
-      }
-    },
-    [loadUsers, message],
-  );
+  async function updateUserStatus(userId: string, active: boolean) {
+    try {
+      await fetchBackendWithAuth(
+        active
+          ? `/user/activate/${encodeURIComponent(userId)}`
+          : `/user/deactivate/${encodeURIComponent(userId)}`,
+        { method: "POST" },
+      );
+      message.success(copy.usersTab.userStatusUpdatedToast);
+      void loadUsers();
+    } catch (error) {
+      console.error(error);
+      message.error(copy.usersTab.userStatusUpdateError);
+    }
+  }
 
   type AdminSectionDefinition = PanelNavItem & {
     sectionDescription: string;
@@ -1361,12 +1369,12 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
   const adminSections: AdminSectionDefinition[] = [
     {
       key: "news",
-      group: "Moderation Queue",
-      label: "Reviewing News",
-      accessibleLabel: "Reviewing News",
+      group: copy.groups.moderationQueue,
+      label: copy.tabs.news,
+      accessibleLabel: copy.tabs.news,
       icon: <ReadOutlined />,
       badge: news.length > 0 ? news.length : null,
-      sectionDescription: "Approve or archive unpublished deal posts submitted by users and crawlers.",
+      sectionDescription: copy.sectionDescriptions.news,
       supportsRefresh: true,
       children: (
         <div className="overflow-x-auto">
@@ -1374,10 +1382,10 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
             rowKey={(record) => readString(record, "pkey") ?? Math.random().toString()}
             loading={loading.news}
             dataSource={news}
-            locale={{ emptyText: <Empty description="No unpublished news." /> }}
+            locale={{ emptyText: <Empty description={copy.newsQueue.empty} /> }}
             columns={[
               {
-                title: "News",
+                title: copy.newsQueue.newsCol,
                 render: (_, record) => {
                   const id = readString(record, "pkey") ?? "";
                   return (
@@ -1385,25 +1393,26 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
                       href={`/news-detail/${encodeURIComponent(id)}`}
                       className="font-medium text-[var(--sm-text)] no-underline transition hover:text-[var(--sm-link)]"
                     >
-                      {resolveEntityTitle(record, "Unpublished News")}
+                      {resolveEntityTitle(record, copy.newsQueue.fallbackTitle)}
                     </Link>
                   );
                 },
               },
               {
-                title: "Created",
-                render: (_, record) => renderTimestampCell(record.created_at),
+                title: copy.common.createdCol,
+                render: (_, record) =>
+                  renderTimestampCell(record.created_at, locale, copy.common.notAvailable),
               },
               {
-                title: "Submitted by",
+                title: copy.newsQueue.submittedByCol,
                 render: (_, record) => (
                   <span className="text-sm text-[var(--sm-text-secondary)]">
-                    {readAuthorName(record, "User_News_user_idToUser")}
+                    {readAuthorName(record, "User_News_user_idToUser", copy.common.unknown)}
                   </span>
                 ),
               },
               {
-                title: "Actions",
+                title: copy.common.actionsCol,
                 render: (_, record) =>
                   renderPublishArchiveButtons("news", readString(record, "pkey") ?? ""),
               },
@@ -1414,12 +1423,12 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
     },
     {
       key: "item",
-      group: "Moderation Queue",
-      label: "Reviewing Items",
-      accessibleLabel: "Reviewing Items",
+      group: copy.groups.moderationQueue,
+      label: copy.tabs.item,
+      accessibleLabel: copy.tabs.item,
       icon: <InboxOutlined />,
       badge: items.length > 0 ? items.length : null,
-      sectionDescription: "Inspect newly submitted catalog items before publishing them live.",
+      sectionDescription: copy.sectionDescriptions.item,
       supportsRefresh: true,
       children: (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -1451,13 +1460,22 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
                         href={`/item-detail/${encodeURIComponent(id)}`}
                         className="line-clamp-2 text-sm font-semibold leading-5 text-[var(--sm-text)] no-underline transition hover:text-[var(--sm-link)]"
                       >
-                        {resolveEntityTitle(item, `Item ${index + 1}`)}
+                        {resolveEntityTitle(
+                          item,
+                          formatMessage(copy.itemQueue.itemFallback, { index: index + 1 }),
+                        )}
                       </Link>
                       <p className="sm-numeral mt-1.5 mb-0 text-xs text-[var(--sm-text-muted)]">
-                        {formatDate(item.created_at) ?? "No timestamp"}
+                        {formatDate(item.created_at, locale) ?? copy.itemQueue.noTimestamp}
                       </p>
                       <p className="mt-1 mb-0 truncate text-xs text-[var(--sm-text-secondary)]">
-                        {`Submitted by ${readAuthorName(item, "User_Item_user_idToUser")}`}
+                        {formatMessage(copy.itemQueue.submittedBy, {
+                          author: readAuthorName(
+                            item,
+                            "User_Item_user_idToUser",
+                            copy.common.unknown,
+                          ),
+                        })}
                       </p>
                     </div>
                   </div>
@@ -1469,7 +1487,7 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
             })
           ) : (
             <div className="col-span-full flex min-h-[220px] items-center justify-center rounded-[var(--sm-radius-lg)] border border-dashed border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-6">
-              <Empty description="No unpublished items." />
+              <Empty description={copy.itemQueue.empty} />
             </div>
           )}
         </div>
@@ -1477,12 +1495,12 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
     },
     {
       key: "event",
-      group: "Moderation Queue",
-      label: "Events",
-      accessibleLabel: "Events",
+      group: copy.groups.moderationQueue,
+      label: copy.tabs.event,
+      accessibleLabel: copy.tabs.event,
       icon: <CalendarOutlined />,
       badge: events.length > 0 ? events.length : null,
-      sectionDescription: "Review community-submitted sales events and seasonal campaigns.",
+      sectionDescription: copy.sectionDescriptions.event,
       supportsRefresh: true,
       children: (
         <div className="overflow-x-auto">
@@ -1493,7 +1511,7 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
             pagination={false}
             columns={[
               {
-                title: "Event",
+                title: copy.eventQueue.eventCol,
                 render: (_, record) => {
                   const id = readString(record, "pkey") ?? "";
                   return (
@@ -1501,17 +1519,17 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
                       href={`/event-list/view/${encodeURIComponent(id)}`}
                       className="font-medium text-[var(--sm-text)] no-underline transition hover:text-[var(--sm-link)]"
                     >
-                      {readString(record, "name") ?? "Event"}
+                      {readString(record, "name") ?? copy.eventQueue.fallbackTitle}
                     </Link>
                   );
                 },
               },
               {
-                title: "User",
+                title: copy.common.userCol,
                 render: (_, record) => {
                   const user = asRecord(record.User);
                   const userId = readString(user, "pkey");
-                  const name = readString(user, "name") ?? "Unknown";
+                  const name = readString(user, "name") ?? copy.common.unknown;
                   return userId ? (
                     <Link
                       href={`/user/${encodeURIComponent(userId)}`}
@@ -1525,11 +1543,12 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
                 },
               },
               {
-                title: "Start",
-                render: (_, record) => renderTimestampCell(record.start_time),
+                title: copy.eventQueue.startCol,
+                render: (_, record) =>
+                  renderTimestampCell(record.start_time, locale, copy.common.notAvailable),
               },
               {
-                title: "Actions",
+                title: copy.common.actionsCol,
                 render: (_, record) =>
                   renderPublishArchiveButtons("event", readString(record, "pkey") ?? ""),
               },
@@ -1540,12 +1559,12 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
     },
     {
       key: "request",
-      group: "Moderation Queue",
-      label: "Requests",
-      accessibleLabel: "Requests",
+      group: copy.groups.moderationQueue,
+      label: copy.tabs.request,
+      accessibleLabel: copy.tabs.request,
       icon: <AuditOutlined />,
       badge: requests.length > 0 ? requests.length : null,
-      sectionDescription: "Triage user catalog requests, add reviewer notes, and mark completed items.",
+      sectionDescription: copy.sectionDescriptions.request,
       supportsRefresh: true,
       children: (
         <div className="space-y-4">
@@ -1553,11 +1572,11 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
             <Select
               value={requestFilter}
               onChange={setRequestFilter}
-              aria-label="Filter requests"
+              aria-label={copy.requestQueue.filterAria}
               options={[
-                { value: "all", label: "All" },
-                { value: "incomplete", label: "Incomplete" },
-                { value: "complete", label: "Complete" },
+                { value: "all", label: copy.requestQueue.filterAll },
+                { value: "incomplete", label: copy.requestQueue.filterIncomplete },
+                { value: "complete", label: copy.requestQueue.filterComplete },
               ]}
               style={{ width: 200 }}
             />
@@ -1569,10 +1588,10 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
               dataSource={requests}
               pagination={false}
               columns={[
-                { title: "Type", dataIndex: "type", key: "type" },
-                { title: "Title", dataIndex: "title", key: "title" },
+                { title: copy.common.typeCol, dataIndex: "type", key: "type" },
+                { title: copy.common.titleCol, dataIndex: "title", key: "title" },
                 {
-                  title: "User",
+                  title: copy.common.userCol,
                   render: (_, record) => {
                     const user = asRecord(
                       record.User ??
@@ -1580,7 +1599,10 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
                           .User_User_request_user_idToUser,
                     );
                     const userId = readString(user, "pkey");
-                    const name = readString(user, "name") ?? readString(user, "email") ?? "Unknown";
+                    const name =
+                      readString(user, "name") ??
+                      readString(user, "email") ??
+                      copy.common.unknown;
                     return userId ? (
                       <Link
                         href={`/user/${encodeURIComponent(userId)}`}
@@ -1594,10 +1616,12 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
                   },
                 },
                 {
-                  title: "Status",
+                  title: copy.common.statusCol,
                   render: (_, record) => (
                     <Tag color={record.completed ? "green" : "orange"}>
-                      {record.completed ? "Completed" : "In review"}
+                      {record.completed
+                        ? copy.requestQueue.statusCompleted
+                        : copy.requestQueue.statusInReview}
                     </Tag>
                   ),
                 },
@@ -1606,7 +1630,7 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
                 expandedRowRender: (record) => (
                   <div className="space-y-3 rounded-[var(--sm-radius-md)] bg-[var(--sm-surface-subtle)] p-4">
                     <p className="m-0 text-sm leading-6 text-[var(--sm-text-secondary)]">
-                      {record.description ?? "No request description."}
+                      {record.description ?? copy.requestQueue.noDescription}
                     </p>
                     <Input.TextArea
                       rows={4}
@@ -1618,8 +1642,8 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
                           [record.pkey]: event.target.value,
                         }))
                       }
-                      placeholder="Reviewer comment"
-                      aria-label="Reviewer comment"
+                      placeholder={copy.requestQueue.reviewerCommentPlaceholder}
+                      aria-label={copy.requestQueue.reviewerCommentPlaceholder}
                     />
                     <div className="flex justify-end">
                       <Button
@@ -1627,7 +1651,7 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
                         disabled={record.completed}
                         onClick={() => void completeRequest(record.pkey)}
                       >
-                        Mark as complete
+                        {copy.requestQueue.markComplete}
                       </Button>
                     </div>
                   </div>
@@ -1640,23 +1664,23 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
     },
     {
       key: "entities",
-      group: "Catalog & Operations",
-      label: "Entities",
-      accessibleLabel: "Entities",
+      group: copy.groups.catalogOps,
+      label: copy.tabs.entities,
+      accessibleLabel: copy.tabs.entities,
       icon: <DatabaseOutlined />,
       badge: entityTotal > 0 ? entityTotal : null,
-      sectionDescription: "Search across all catalog records, inspect audit history, and archive or delete entries.",
+      sectionDescription: copy.sectionDescriptions.entities,
       supportsRefresh: true,
       children: renderEntitiesSection(),
     },
     {
       key: "programs",
-      group: "Catalog & Operations",
-      label: "Programs",
-      accessibleLabel: "Programs",
+      group: copy.groups.catalogOps,
+      label: copy.tabs.programs,
+      accessibleLabel: copy.tabs.programs,
       icon: <GiftOutlined />,
       badge: programs.length > 0 ? programs.length : null,
-      sectionDescription: "Manage credit card, membership, and brand/site benefit programs.",
+      sectionDescription: copy.sectionDescriptions.programs,
       supportsRefresh: true,
       children: renderProgramsSection(),
     },
@@ -1664,38 +1688,38 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
       ? [
           {
             key: "catalog",
-            group: "Catalog & Operations",
-            label: "Brands & Sites",
-            accessibleLabel: "Brands & Sites",
+            group: copy.groups.catalogOps,
+            label: copy.tabs.catalog,
+            accessibleLabel: copy.tabs.catalog,
             icon: <ShopOutlined />,
-            sectionDescription: "Publish, unpublish, or remove brand and retailer catalog profiles.",
+            sectionDescription: copy.sectionDescriptions.catalog,
             supportsRefresh: true,
             children: (
               <div className="space-y-6">
                 {renderCatalogSection({
-                  heading: "Brands",
-                  columnTitle: "Brand",
-                  emptyText: "No brands.",
+                  heading: copy.catalogTab.brandsHeading,
+                  columnTitle: copy.catalogTab.brandCol,
+                  emptyText: copy.catalogTab.noBrands,
                   detailPath: "/brand-detail",
                   deletePath: (id) => `/admin/delete-brand/${encodeURIComponent(id)}`,
-                  deleteConfirmTitle:
-                    "Delete this brand with all related items, families, and news?",
-                  deleteSuccess: "Brand deleted.",
+                  deleteButtonLabel: copy.catalogTab.deleteBrandButton,
+                  deleteConfirmTitle: copy.catalogTab.deleteBrandConfirm,
+                  deleteSuccess: copy.catalogTab.brandDeletedToast,
                   publishKind: "brand",
-                  fallbackTitle: "Brand",
+                  fallbackTitle: copy.catalogTab.brandCol,
                   records: brands,
                 })}
                 {renderCatalogSection({
-                  heading: "Sites",
-                  columnTitle: "Site",
-                  emptyText: "No sites.",
+                  heading: copy.catalogTab.sitesHeading,
+                  columnTitle: copy.catalogTab.siteCol,
+                  emptyText: copy.catalogTab.noSites,
                   detailPath: "/site-detail",
                   deletePath: (id) => `/admin/delete-site/${encodeURIComponent(id)}`,
-                  deleteConfirmTitle:
-                    "Delete this site with all its news and categories?",
-                  deleteSuccess: "Site deleted.",
+                  deleteButtonLabel: copy.catalogTab.deleteSiteButton,
+                  deleteConfirmTitle: copy.catalogTab.deleteSiteConfirm,
+                  deleteSuccess: copy.catalogTab.siteDeletedToast,
                   publishKind: "site",
-                  fallbackTitle: "Site",
+                  fallbackTitle: copy.catalogTab.siteCol,
                   records: sites,
                 })}
               </div>
@@ -1705,32 +1729,32 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
       : []),
     {
       key: "family",
-      group: "Catalog & Operations",
-      label: "Item families",
-      accessibleLabel: "Item families",
+      group: copy.groups.catalogOps,
+      label: copy.tabs.family,
+      accessibleLabel: copy.tabs.family,
       icon: <ApartmentOutlined />,
-      sectionDescription: "Organize product lines and brand family hierarchies.",
+      sectionDescription: copy.sectionDescriptions.family,
       children: <TaxonomyManager kind="family" embedded />,
     },
     {
       key: "category",
-      group: "Catalog & Operations",
-      label: "Item categories",
-      accessibleLabel: "Item categories",
+      group: copy.groups.catalogOps,
+      label: copy.tabs.category,
+      accessibleLabel: copy.tabs.category,
       icon: <AppstoreOutlined />,
-      sectionDescription: "Maintain item categories and store taxonomy mappings.",
+      sectionDescription: copy.sectionDescriptions.category,
       children: <TaxonomyManager kind="category" embedded />,
     },
     {
       key: "user",
-      group: "Directory",
-      label: "Users",
-      accessibleLabel: "Users",
+      group: copy.groups.directory,
+      label: copy.tabs.user,
+      accessibleLabel: copy.tabs.user,
       icon: <TeamOutlined />,
       badge: users.length > 0 ? users.length : null,
       sectionDescription: isAdmin
-        ? "Manage user permissions and account activation status."
-        : "View user accounts and roles (read-only for moderators).",
+        ? copy.sectionDescriptions.userAdmin
+        : copy.sectionDescriptions.userReadOnly,
       supportsRefresh: true,
       children: (
         <div className="overflow-x-auto">
@@ -1740,31 +1764,31 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
             dataSource={users}
             columns={[
               {
-                title: "Name",
+                title: copy.common.nameCol,
                 render: (_, record) => (
                   <span className="font-medium text-[var(--sm-text)]">
-                    {readString(record, "name") ?? "Unknown"}
+                    {readString(record, "name") ?? copy.common.unknown}
                   </span>
                 ),
               },
               {
-                title: "Email",
+                title: copy.usersTab.emailCol,
                 render: (_, record) => (
                   <span className="text-sm text-[var(--sm-text-secondary)]">
-                    {readString(record, "email") ?? "Unknown"}
+                    {readString(record, "email") ?? copy.common.unknown}
                   </span>
                 ),
               },
               {
-                title: "Last signed in",
+                title: copy.usersTab.lastSignedInCol,
                 render: (_, record) => (
                   <span className="sm-numeral text-xs text-[var(--sm-text-muted)]">
-                    {formatDate(record.last_signed_in_time) ?? "N/A"}
+                    {formatDate(record.last_signed_in_time, locale) ?? copy.common.notAvailable}
                   </span>
                 ),
               },
               {
-                title: "Permission",
+                title: copy.usersTab.permissionCol,
                 render: (_, record) => {
                   const id = readString(record, "pkey") ?? "";
                   const permission = asRecord(record.Permission);
@@ -1784,17 +1808,22 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
                       }))}
                     />
                   ) : (
-                    currentPermissionName ?? "Unknown"
+                    currentPermissionName ?? copy.common.unknown
                   );
                 },
               },
               {
-                title: "Active",
+                title: copy.usersTab.activeCol,
                 render: (_, record) => (
                   <Switch
                     checked={Boolean(record.active)}
                     disabled={!isAdmin}
-                    aria-label={`Active status for ${readString(record, "name") ?? readString(record, "email") ?? "user"}`}
+                    aria-label={formatMessage(copy.usersTab.activeStatusAria, {
+                      name:
+                        readString(record, "name") ??
+                        readString(record, "email") ??
+                        copy.usersTab.userFallback,
+                    })}
                     onChange={(value) => void updateUserStatus(readString(record, "pkey") ?? "", value)}
                   />
                 ),
@@ -1817,7 +1846,7 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
             checked={includeArchived}
             onChange={(event) => setIncludeArchived(event.target.checked)}
           >
-            Include archived
+            {copy.includeArchived}
           </Checkbox>
         </div>
       ) : null}
@@ -1828,7 +1857,7 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
           loading={Boolean(loading[activeSection.key])}
           onClick={reloadCurrentTab}
         >
-          Refresh
+          {copy.refresh}
         </Button>
       ) : null}
     </>
@@ -1840,21 +1869,21 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
         <LockOutlined aria-hidden="true" />
       </span>
       <p className="m-0 max-w-md text-sm leading-7 text-[var(--sm-text-secondary)]">
-        Sign in with an admin or moderator account to access this page.{" "}
+        {copy.signInPrompt}{" "}
         <Link href="/login" className="font-semibold text-[var(--sm-link)] underline">
-          Open login
+          {copy.openLogin}
         </Link>
       </p>
     </div>
   ) : auth.loading ? (
-    <PanelLoadingSkeleton message="Loading moderation tools…" rows={5} />
+    <PanelLoadingSkeleton message={copy.loadingTools} rows={5} />
   ) : !canModerate ? (
     <div className="sm-card flex flex-col items-center gap-3 px-6 py-12 text-center">
       <span className="flex h-12 w-12 items-center justify-center rounded-full border border-rose-500/30 bg-rose-500/10 text-lg text-[var(--sm-accent-coral)]">
         <LockOutlined aria-hidden="true" />
       </span>
       <p className="m-0 max-w-md text-sm leading-7 text-[var(--sm-text-secondary)]">
-        Your current account does not have moderator access for the admin console.
+        {copy.noAccess}
       </p>
     </div>
   ) : (
@@ -1866,26 +1895,26 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
           </span>
           <div>
             <p className="m-0 text-xs font-bold uppercase tracking-[0.14em] text-[var(--sm-text-muted)]">
-              Quick create
+              {copy.quickCreateTitle}
             </p>
             <p className="m-0 text-xs text-[var(--sm-text-secondary)]">
-              Add new catalog records directly
+              {copy.quickCreateSubtitle}
             </p>
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <AppButtonLink href="/entity-create/item">Create item</AppButtonLink>
-          <AppButtonLink href="/entity-create/brand">Create brand</AppButtonLink>
-          <AppButtonLink href="/entity-create/site">Create site</AppButtonLink>
-          <AppButtonLink href="/entity-create/event">Create event</AppButtonLink>
+          <AppButtonLink href="/entity-create/item">{copy.createItem}</AppButtonLink>
+          <AppButtonLink href="/entity-create/brand">{copy.createBrand}</AppButtonLink>
+          <AppButtonLink href="/entity-create/site">{copy.createSite}</AppButtonLink>
+          <AppButtonLink href="/entity-create/event">{copy.createEvent}</AppButtonLink>
           <AppButtonLink href="/entity-create/news" type="primary">
-            Create news
+            {copy.createNews}
           </AppButtonLink>
         </div>
       </div>
 
       <PanelWorkspaceShell
-        navLabel="Admin sections"
+        navLabel={copy.navLabel}
         items={adminSections}
         activeKey={activeSection.key}
         onSelect={setActiveTab}
@@ -1893,10 +1922,10 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
           <div className="flex items-center justify-between gap-2">
             <span className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.14em] text-[var(--sm-text-muted)]">
               <SafetyCertificateOutlined aria-hidden="true" className="text-[var(--sm-link)]" />
-              Console
+              {copy.consoleHeader}
             </span>
             <Tag color={isAdmin ? "cyan" : "blue"} className="!m-0">
-              {isAdmin ? "Admin" : "Moderator"}
+              {isAdmin ? copy.roleAdmin : copy.roleModerator}
             </Tag>
           </div>
         }
@@ -1913,9 +1942,9 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
   return (
     <section className="space-y-6">
       <PageIntro
-        eyebrow="Admin Panel"
-        title="Moderation and catalog operations"
-        description="Review pending submissions, triage community requests, and manage catalog entities, programs, and user permissions."
+        eyebrow={copy.eyebrow}
+        title={copy.title}
+        description={copy.description}
       />
       {content}
     </section>

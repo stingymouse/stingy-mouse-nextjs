@@ -77,6 +77,7 @@ vi.mock("@/components/providers/locale-provider", () => ({
     locale: "en",
     setLocale: vi.fn(),
   }),
+  useLocaleOrDefault: () => "en",
 }));
 
 vi.mock("@/components/charts/modern-chart-surface", () => ({

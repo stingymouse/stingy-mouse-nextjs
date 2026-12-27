@@ -23,6 +23,7 @@ import {
 import { EmptyStateCard } from "@/components/page/shared/empty-state-card";
 import { EntityImage } from "@/components/page/shared/entity-image";
 import { useLocale } from "@/components/providers/locale-provider";
+import { formatMessage } from "@/i18n/format";
 import { getAppMessages } from "@/i18n/get-app-messages";
 import { getIntlLocale } from "@/i18n/locale";
 import {
@@ -67,20 +68,17 @@ type ListLayoutMode = "cards" | "table";
 
 const STATUS_PILL_STYLES: Record<
   EventLifecycleStatus,
-  { label: string; className: string }
+  { className: string }
 > = {
   live: {
-    label: "Live now",
     className:
       "border-[var(--sm-border-strong)] bg-[var(--sm-surface-tint)] text-[var(--sm-accent-emerald)]",
   },
   upcoming: {
-    label: "Upcoming",
     className:
       "border-sky-300/60 bg-sky-50 text-sky-800 dark:border-sky-500/40 dark:bg-sky-950/60 dark:text-sky-200",
   },
   ended: {
-    label: "Ended",
     className:
       "border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] text-[var(--sm-text-muted)]",
   },
@@ -249,6 +247,12 @@ export function EventListPage({
     setOnlyWithDeals(false);
   };
 
+  const statusLabels = {
+    live: messages.statusLive,
+    upcoming: messages.statusUpcoming,
+    ended: messages.statusEnded,
+  } as const;
+
   return (
     <section className="space-y-6 pt-2 sm:pt-4">
       <header className="sm-card @container p-4 sm:p-6">
@@ -267,7 +271,7 @@ export function EventListPage({
               {messages.title}
             </h1>
             <p className="max-w-2xl text-sm text-[var(--sm-text-secondary)]">
-              Track seasonal sales, product launches, holidays, and linked deals with live countdowns and calendar exports.
+              {messages.subtitle}
             </p>
           </div>
 
@@ -360,8 +364,8 @@ export function EventListPage({
                 />
                 <input
                   type="search"
-                  aria-label="Search events"
-                  placeholder="Search title, organizer, location, deals..."
+                  aria-label={messages.searchAria}
+                  placeholder={messages.searchPlaceholder}
                   value={searchQuery}
                   onChange={(event) => setSearchQuery(event.target.value)}
                   className="h-9 w-56 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] pr-3 pl-8 text-xs text-[var(--sm-text)] placeholder:text-[var(--sm-text-muted)] focus:border-[var(--sm-brand-500)] focus:outline-none sm:w-64"
@@ -371,25 +375,25 @@ export function EventListPage({
               {listMode ? (
                 <>
                   <select
-                    aria-label="Sort events"
+                    aria-label={messages.sortAria}
                     value={sortBy}
                     onChange={(event) => setSortBy(event.target.value as EventSortKey)}
                     className="h-9 min-w-40 cursor-pointer rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-3 text-xs font-semibold text-[var(--sm-text)] focus:border-[var(--sm-brand-500)] focus:outline-none"
                   >
-                    <option value="soonest">Start Date</option>
-                    <option value="deals">Most Linked Deals</option>
-                    <option value="duration">Longest Duration</option>
-                    <option value="name">Name (A–Z)</option>
+                    <option value="soonest">{messages.sortSoonest}</option>
+                    <option value="deals">{messages.sortDeals}</option>
+                    <option value="duration">{messages.sortDuration}</option>
+                    <option value="name">{messages.sortName}</option>
                   </select>
 
                   <div
                     role="group"
-                    aria-label="List presentation"
+                    aria-label={messages.listPresentationAria}
                     className="inline-flex rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-0.5"
                   >
                     <button
                       type="button"
-                      aria-label="Card view"
+                      aria-label={messages.cardViewAria}
                       aria-pressed={listLayout === "cards"}
                       onClick={() => setListLayout("cards")}
                       className={[
@@ -403,7 +407,7 @@ export function EventListPage({
                     </button>
                     <button
                       type="button"
-                      aria-label="Table view"
+                      aria-label={messages.tableViewAria}
                       aria-pressed={listLayout === "table"}
                       onClick={() => setListLayout("table")}
                       className={[
@@ -424,15 +428,15 @@ export function EventListPage({
           <div className="flex flex-wrap items-center gap-2">
             <div
               role="group"
-              aria-label="Filter by status"
+              aria-label={messages.filterStatusAria}
               className="flex flex-wrap items-center gap-1.5"
             >
               {(
                 [
-                  { key: "all", label: "All statuses" },
-                  { key: "live", label: "Live now" },
-                  { key: "upcoming", label: "Upcoming" },
-                  { key: "ended", label: "Ended" },
+                  { key: "all", label: messages.statusAll },
+                  { key: "live", label: messages.statusLive },
+                  { key: "upcoming", label: messages.statusUpcoming },
+                  { key: "ended", label: messages.statusEnded },
                 ] as const
               ).map((option) => {
                 const active = selectedStatus === option.key;
@@ -467,7 +471,7 @@ export function EventListPage({
               ].join(" ")}
             >
               <TagOutlined aria-hidden="true" />
-              With linked deals
+              {messages.withLinkedDeals}
             </button>
 
             {hasActiveFilters ? (
@@ -476,7 +480,7 @@ export function EventListPage({
                 onClick={resetFilters}
                 className="ml-auto cursor-pointer text-xs font-semibold text-[var(--sm-link)] hover:underline"
               >
-                Reset filters
+                {messages.resetFilters}
               </button>
             ) : null}
           </div>
@@ -556,7 +560,7 @@ export function EventListPage({
                             }
                             className="block w-full cursor-pointer px-1 text-left text-[11px] font-semibold text-[var(--sm-link)] hover:underline"
                           >
-                            +{hiddenCount} more
+                            {formatMessage(messages.moreCount, { count: hiddenCount })}
                           </button>
                         ) : null}
                       </div>
@@ -569,7 +573,7 @@ export function EventListPage({
         ) : filteredMonthEvents.length === 0 ? (
           <EmptyStateCard>
             {hasActiveFilters
-              ? "No events match your current filters."
+              ? messages.noFilterMatches
               : messages.table.empty}
           </EmptyStateCard>
         ) : listLayout === "cards" ? (
@@ -617,12 +621,12 @@ export function EventListPage({
                         <span
                           className={`inline-flex items-center rounded-[var(--sm-radius-pill)] border px-2 py-0.5 text-[11px] font-bold ${statusPill.className}`}
                         >
-                          {statusPill.label}
+                          {statusLabels[status]}
                         </span>
                         <span
                           className={`inline-flex items-center rounded-[var(--sm-radius-pill)] border px-2 py-0.5 text-[11px] font-semibold ${typeMeta.badgeClass}`}
                         >
-                          {typeMeta.label}
+                          {messages.types[meta.eventType]}
                         </span>
                         {duration ? (
                           <span className="sm-numeral rounded-[var(--sm-radius-pill)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-2 py-0.5 text-[11px] font-medium text-[var(--sm-text-muted)]">
@@ -685,7 +689,10 @@ export function EventListPage({
                       {deals.length > 0 ? (
                         <span className="sm-numeral inline-flex items-center gap-1 font-semibold text-[var(--sm-link)]">
                           <TagOutlined aria-hidden="true" />
-                          {deals.length} {deals.length === 1 ? "deal" : "deals"}
+                          {formatMessage(
+                            deals.length === 1 ? messages.dealSingular : messages.dealPlural,
+                            { count: deals.length },
+                          )}
                         </span>
                       ) : null}
                     </div>
@@ -698,7 +705,7 @@ export function EventListPage({
                           rel="noreferrer"
                           className="inline-flex items-center gap-1 font-semibold text-[var(--sm-text-secondary)] hover:text-[var(--sm-link)] hover:underline"
                         >
-                          Website
+                          {messages.website}
                           <ExportOutlined aria-hidden="true" className="text-[10px]" />
                         </a>
                       ) : null}
@@ -707,7 +714,7 @@ export function EventListPage({
                         onClick={() => handleOpenEvent(event)}
                         className="cursor-pointer font-semibold text-[var(--sm-link)] hover:underline"
                       >
-                        Details →
+                        {messages.detailsArrow}
                       </button>
                     </div>
                   </footer>
@@ -718,7 +725,7 @@ export function EventListPage({
         ) : (
           <div
             role="region"
-            aria-label="Events schedule table"
+            aria-label={messages.scheduleTableAria}
             className="overflow-x-auto rounded-[var(--sm-radius-lg)] border border-[var(--sm-border)] bg-[var(--sm-surface)]"
           >
             <table className="w-full min-w-[44rem] border-collapse text-left text-sm">
@@ -731,7 +738,7 @@ export function EventListPage({
                     {messages.table.columns.event}
                   </th>
                   <th scope="col" className="px-3 py-2.5 font-semibold sm:px-4">
-                    Type / Status
+                    {messages.typeStatusCol}
                   </th>
                   <th scope="col" className="px-3 py-2.5 font-semibold sm:px-4">
                     {messages.table.columns.start}
@@ -740,7 +747,7 @@ export function EventListPage({
                     {messages.table.columns.end}
                   </th>
                   <th scope="col" className="px-3 py-2.5 text-right font-semibold sm:px-4">
-                    Deals
+                    {messages.dealsCol}
                   </th>
                 </tr>
               </thead>
@@ -794,12 +801,12 @@ export function EventListPage({
                           <span
                             className={`inline-flex rounded-[var(--sm-radius-pill)] border px-2 py-0.5 text-[11px] font-semibold ${typeMeta.badgeClass}`}
                           >
-                            {typeMeta.label}
+                            {messages.types[meta.eventType]}
                           </span>
                           <span
                             className={`inline-flex rounded-[var(--sm-radius-pill)] border px-2 py-0.5 text-[11px] font-bold ${statusPill.className}`}
                           >
-                            {statusPill.label}
+                            {statusLabels[status]}
                           </span>
                         </div>
                       </td>

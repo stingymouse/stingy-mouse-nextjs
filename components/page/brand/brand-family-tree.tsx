@@ -8,6 +8,7 @@ import { useRouter } from "next/navigation";
 
 import { useLocaleOrDefault } from "@/components/providers/locale-provider";
 import { getAppMessages } from "@/i18n/get-app-messages";
+import { getCommonMessages } from "@/i18n/get-common-messages";
 import type { BrandFamilyNode } from "./brand-detail-helpers";
 import {
   buildBrandFamilySelectionHref,
@@ -74,6 +75,7 @@ export function BrandFamilyTree({
   const router = useRouter();
   const locale = useLocaleOrDefault();
   const taxonomyMessages = getAppMessages(locale).taxonomy;
+  const uiMessages = getCommonMessages(locale).ui;
   const [searchValue, setSearchValue] = useState("");
   const [expandMode, setExpandMode] = useState<"default" | "all" | "none">("default");
   const searchTerm = searchValue.trim().toLowerCase();
@@ -117,7 +119,7 @@ export function BrandFamilyTree({
             }
             className="shrink-0 cursor-pointer text-xs font-semibold text-[var(--sm-link)] hover:underline"
           >
-            {expandMode === "all" ? "Collapse" : "Expand"}
+            {expandMode === "all" ? uiMessages.collapse : uiMessages.expand}
           </button>
         ) : null}
       </div>
@@ -126,7 +128,7 @@ export function BrandFamilyTree({
         <div className="md:max-h-[34rem] md:overflow-y-auto md:pr-1">
           <Tree<BrandTreeDataNode>
             key={`${searchTerm}:${expandMode}`}
-            aria-label="Product families"
+            aria-label={uiMessages.productFamiliesAria}
             blockNode
             showLine
             defaultExpandedKeys={defaultExpandedKeys}

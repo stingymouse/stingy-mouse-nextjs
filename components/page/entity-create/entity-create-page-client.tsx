@@ -23,6 +23,7 @@ import {
 } from "@/components/page/shared/save-editor-chrome";
 import { useAuth } from "@/components/providers/auth-provider";
 import { useLocale } from "@/components/providers/locale-provider";
+import { getAdminMessages } from "@/i18n/get-admin-messages";
 import { getAppMessages } from "@/i18n/get-app-messages";
 import { canModerateEntities } from "@/lib/entity-management";
 import { startGlobalLoading } from "@/lib/global-loading-events";
@@ -59,6 +60,7 @@ export function EntityCreatePageClient({
   const auth = useAuth();
   const { locale } = useLocale();
   const messages = getAppMessages(locale).entityCreate;
+  const saveEditorCopy = getAdminMessages(locale).saveEditor;
   const canManageCatalog = canModerateEntities(auth.profile);
   const canOpenCatalogEditors = Boolean(auth.profile);
   const submissionMode = canManageCatalog ? "manage" : "request";
@@ -119,10 +121,10 @@ export function EntityCreatePageClient({
 
           <div className="mb-4">
             <h2 className="m-0 text-base font-bold tracking-[-0.01em] text-[var(--sm-text)]">
-              Choose what you want to create
+              {messages.chooseTitle}
             </h2>
             <p className="mt-1 text-sm text-[var(--sm-text-secondary)]">
-              Select an entity type to continue directly to the details form.
+              {messages.chooseDescription}
             </p>
           </div>
 
@@ -131,8 +133,8 @@ export function EntityCreatePageClient({
             data-testid="entity-create-type-grid"
           >
             {availableTypes.map((typeKey) => {
-              const { label, shortDescription, Icon } =
-                getSaveEditorTypeMeta(typeKey);
+              const { Icon } = getSaveEditorTypeMeta(typeKey);
+              const typeCopy = saveEditorCopy.types[typeKey];
               const tabTitle = messages.tabs[typeKey];
               const isReviewQueue =
                 !canManageCatalog && typeKey !== "news" && typeKey !== "request";
@@ -151,7 +153,7 @@ export function EntityCreatePageClient({
                         <Icon aria-hidden />
                       </span>
                       <span className="rounded-[var(--sm-radius-pill)] border border-[var(--sm-border)] bg-[var(--sm-surface)] px-2.5 py-0.5 text-[11px] font-bold text-[var(--sm-text-secondary)]">
-                        {isReviewQueue ? "Review queue" : label}
+                        {isReviewQueue ? messages.reviewQueueBadge : typeCopy.label}
                       </span>
                     </div>
 
@@ -160,13 +162,13 @@ export function EntityCreatePageClient({
                         {tabTitle}
                       </p>
                       <p className="m-0 mt-1 text-xs leading-5 text-[var(--sm-text-secondary)]">
-                        {shortDescription}
+                        {typeCopy.shortDescription}
                       </p>
                     </div>
                   </div>
 
                   <span className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--sm-link)]">
-                    <span>Continue to details</span>
+                    <span>{messages.continueToDetails}</span>
                     <RightOutlined aria-hidden="true" className="text-[10px]" />
                   </span>
                 </button>
@@ -176,14 +178,12 @@ export function EntityCreatePageClient({
 
           {!auth.profile && !auth.loading ? (
             <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-[var(--sm-radius-md)] border border-dashed border-[var(--sm-border-strong)] bg-[var(--sm-surface-subtle)] px-4 py-3 text-xs text-[var(--sm-text-secondary)]">
-              <span>
-                Sign in to unlock item, brand, site, and event creation editors.
-              </span>
+              <span>{messages.signInUnlockNotice}</span>
               <Link
                 href="/login?redirect=%2Fentity-create"
                 className="font-semibold text-[var(--sm-link)] hover:underline"
               >
-                Sign in →
+                {messages.signInCta}
               </Link>
             </div>
           ) : null}
@@ -192,7 +192,7 @@ export function EntityCreatePageClient({
     );
   }
 
-  const activeMeta = getSaveEditorTypeMeta(resolvedType);
+  const activeTypeCopy = saveEditorCopy.types[resolvedType];
   const activeTitle = messages.tabs[resolvedType];
 
   return (
@@ -203,9 +203,10 @@ export function EntityCreatePageClient({
           <SaveEditorTitleWithType
             title={activeTitle}
             entityType={resolvedType}
+            typeLabel={activeTypeCopy.label}
           />
         }
-        description={activeMeta.shortDescription}
+        description={activeTypeCopy.shortDescription}
         aside={
           <button
             type="button"
@@ -213,7 +214,7 @@ export function EntityCreatePageClient({
             className="inline-flex cursor-pointer items-center gap-1.5 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--sm-link)] transition hover:border-[var(--sm-brand-500)] hover:bg-[var(--sm-surface-tint)]"
           >
             <SwapOutlined aria-hidden="true" className="text-[11px]" />
-            <span>Change type</span>
+            <span>{messages.changeType}</span>
           </button>
         }
         compact

@@ -1395,14 +1395,14 @@ export function SettingsPageClient({
                       type="primary"
                       size="small"
                       icon={<CheckOutlined />}
-                      aria-label="Save name"
+                      aria-label={settingsMessages.saveNameAria}
                       loading={nameSaveLoading}
                       onClick={() => void handleNameSave()}
                     />
                     <Button
                       size="small"
                       icon={<CloseOutlined />}
-                      aria-label="Discard name changes"
+                      aria-label={settingsMessages.discardNameAria}
                       disabled={nameSaveLoading}
                       onClick={handleNameDiscard}
                     />
@@ -1538,14 +1538,14 @@ export function SettingsPageClient({
                       type="primary"
                       size="small"
                       icon={<CheckOutlined />}
-                      aria-label="Save ZIP code"
+                      aria-label={settingsMessages.saveZipcodeAria}
                       loading={zipcodeSaveLoading}
                       onClick={() => void handleZipcodeSave()}
                     />
                     <Button
                       size="small"
                       icon={<CloseOutlined />}
-                      aria-label="Discard ZIP code changes"
+                      aria-label={settingsMessages.discardZipcodeAria}
                       disabled={zipcodeSaveLoading}
                       onClick={handleZipcodeDiscard}
                     />
@@ -1761,8 +1761,8 @@ export function SettingsPageClient({
           key: "request",
           group: settingsMessages.messages.threads,
           icon: <AuditOutlined />,
-          title: "Requests",
-          label: formatTabLabel("Requests", tabCounts.request),
+          title: settingsMessages.fullTabs.request,
+          label: formatTabLabel(settingsMessages.fullTabs.request, tabCounts.request),
           children: (
             <SettingsRequestsPanel
               loading={tabLoading.request}

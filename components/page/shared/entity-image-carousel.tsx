@@ -2,6 +2,9 @@
 
 import { useState } from "react";
 
+import { useLocaleOrDefault } from "@/components/providers/locale-provider";
+import { formatMessage } from "@/i18n/format";
+import { getEntityDetailMessages } from "@/i18n/get-entity-detail-messages";
 import { EntityImage, EntityImagePlaceholder } from "./entity-image";
 
 type EntityImageCarouselProps = {
@@ -31,6 +34,8 @@ export function EntityImageCarousel({
   emptyLabel,
   priority = false,
 }: EntityImageCarouselProps) {
+  const locale = useLocaleOrDefault();
+  const carouselCopy = getEntityDetailMessages(locale).carousel;
   const normalizedImages = [...new Set(
     images.map((image) => image.trim()).filter((image) => image.length > 0),
   )];
@@ -120,7 +125,7 @@ export function EntityImageCarousel({
       <button
         type="button"
         onClick={goPrevious}
-        aria-label="Previous image"
+        aria-label={carouselCopy.previousImageAria}
         className="absolute left-4 top-1/2 z-10 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-slate-900/55 text-lg text-white transition hover:bg-slate-900/75"
       >
         ‹
@@ -129,7 +134,7 @@ export function EntityImageCarousel({
       <button
         type="button"
         onClick={goNext}
-        aria-label="Next image"
+        aria-label={carouselCopy.nextImageAria}
         className="absolute right-4 top-1/2 z-10 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-slate-900/55 text-lg text-white transition hover:bg-slate-900/75"
       >
         ›
@@ -144,7 +149,7 @@ export function EntityImageCarousel({
           <button
             key={`${image}-dot-${index}`}
             type="button"
-            aria-label={`Go to image ${index + 1}`}
+            aria-label={formatMessage(carouselCopy.goToImageAria, { index: index + 1 })}
             aria-current={index === safeIndex ? "true" : undefined}
             onClick={() => setCurrentIndex(index)}
             className="flex h-6 w-8 cursor-pointer items-center justify-center"
