@@ -22,10 +22,10 @@ export function WatchlistSignIn({
       data-component={dataComponent}
       className="mx-auto w-full max-w-3xl px-4 py-10"
     >
-      <p className="text-sm text-slate-600">{prompt}</p>
+      <p className="text-sm text-[var(--sm-text-secondary)]">{prompt}</p>
       <Link
         href="/login"
-        className="mt-3 inline-block text-sm font-medium text-[#007c83] hover:underline"
+        className="mt-3 inline-block text-sm font-medium text-[var(--sm-link)] hover:underline"
       >
         {openLogin}
       </Link>
@@ -57,19 +57,19 @@ export function WatchlistShell({
       data-component={dataComponent}
       className="mx-auto w-full max-w-6xl px-4 py-8"
     >
-      <h1 className="text-2xl font-semibold text-slate-900">{title}</h1>
+      <h1 className="text-2xl font-semibold text-[var(--sm-text)]">{title}</h1>
 
       {loadError ? (
-        <p className="mt-4 text-sm text-rose-600" role="alert">
+        <p className="mt-4 text-sm text-[var(--sm-accent-coral)]" role="alert">
           {loadErrorText}
         </p>
       ) : rows === null ? (
         <div
-          className="mt-6 h-40 animate-pulse rounded-[var(--sm-radius-lg)] bg-slate-100"
+          className="mt-6 h-40 animate-pulse rounded-[var(--sm-radius-lg)] bg-[var(--sm-surface-subtle)]"
           aria-busy="true"
         />
       ) : rows.length === 0 ? (
-        <p className="mt-4 text-sm text-slate-600">{emptyText}</p>
+        <p className="mt-4 text-sm text-[var(--sm-text-secondary)]">{emptyText}</p>
       ) : (
         <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
           <aside className="space-y-2" aria-label={title}>
@@ -79,6 +79,55 @@ export function WatchlistShell({
         </div>
       )}
     </div>
+  );
+}
+
+export function WatchlistRowButton({
+  selected,
+  onSelect,
+  title,
+  subtitle,
+  enabled,
+  alertsOn,
+  alertsOff,
+  frequency,
+}: {
+  selected: boolean;
+  onSelect: () => void;
+  title: string;
+  subtitle?: string | null;
+  enabled: boolean;
+  alertsOn: string;
+  alertsOff: string;
+  frequency: string;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onSelect}
+      aria-pressed={selected}
+      className={[
+        "block w-full rounded-[var(--sm-radius-md)] border px-4 py-3 text-left transition",
+        selected
+          ? "border-[var(--sm-primary)] bg-[var(--sm-surface-tint)]"
+          : "border-[var(--sm-border)] bg-[var(--sm-surface)] hover:border-[var(--sm-border-strong)]",
+      ].join(" ")}
+    >
+      <span className="block truncate text-sm font-semibold text-[var(--sm-text)]">
+        {title}
+      </span>
+      {subtitle ? (
+        <span className="mt-1 block text-xs text-[var(--sm-text-muted)]">
+          {subtitle}
+        </span>
+      ) : null}
+      <WatchListBadges
+        enabled={enabled}
+        alertsOn={alertsOn}
+        alertsOff={alertsOff}
+        frequency={frequency}
+      />
+    </button>
   );
 }
 
@@ -98,13 +147,13 @@ export function WatchListBadges({
       <span
         className={
           enabled
-            ? "rounded-full bg-emerald-50 px-2 py-0.5 text-emerald-700"
-            : "rounded-full bg-slate-100 px-2 py-0.5 text-slate-500"
+            ? "rounded-full border border-emerald-500/25 bg-emerald-500/12 px-2 py-0.5 font-medium text-[var(--sm-accent-emerald)]"
+            : "rounded-full border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-2 py-0.5 text-[var(--sm-text-muted)]"
         }
       >
         {enabled ? alertsOn : alertsOff}
       </span>
-      <span className="rounded-full bg-slate-100 px-2 py-0.5 text-slate-600">
+      <span className="rounded-full border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-2 py-0.5 text-[var(--sm-text-secondary)]">
         {frequency}
       </span>
     </span>
@@ -153,13 +202,13 @@ export function WatchNewsSection({
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <Heading className="text-base font-semibold text-slate-900">
+        <Heading className="text-base font-semibold text-[var(--sm-text)]">
           {heading}
         </Heading>
         {latestNews ? (
           <Link
             href={`/news-detail/${encodeURIComponent(latestNews.pkey)}`}
-            className="max-w-[60%] truncate text-sm text-[#007c83] hover:underline"
+            className="max-w-[60%] truncate text-sm text-[var(--sm-link)] hover:underline"
           >
             {latestUpdateText}: {latestNews.title}
           </Link>
@@ -168,16 +217,16 @@ export function WatchNewsSection({
 
       {news === null ? (
         <div
-          className="mt-4 h-24 animate-pulse rounded-[var(--sm-radius-md)] bg-slate-100"
+          className="mt-4 h-24 animate-pulse rounded-[var(--sm-radius-md)] bg-[var(--sm-surface-subtle)]"
           aria-busy="true"
         />
       ) : news.length === 0 ? (
-        <p className="mt-4 text-sm text-slate-600">{noNewsText}</p>
+        <p className="mt-4 text-sm text-[var(--sm-text-secondary)]">{noNewsText}</p>
       ) : (
         <>
           <table className="mt-4 w-full text-left text-sm">
             <thead>
-              <tr className="border-b border-slate-200 text-xs uppercase tracking-wide text-slate-500">
+              <tr className="border-b border-[var(--sm-border)] text-xs uppercase tracking-wide text-[var(--sm-text-muted)]">
                 <th className="py-2 pr-3 font-medium">{dealLabel}</th>
                 <th className="py-2 pr-3 font-medium">{priceLabel}</th>
                 <th className="py-2 font-medium">{postedLabel}</th>
@@ -185,26 +234,26 @@ export function WatchNewsSection({
             </thead>
             <tbody>
               {news.map((entry) => (
-                <tr key={entry.pkey} className="border-b border-slate-100">
+                <tr key={entry.pkey} className="border-b border-[var(--sm-border-subtle)]">
                   <td className="max-w-[24rem] truncate py-2 pr-3">
                     <Link
                       href={`/news-detail/${encodeURIComponent(entry.pkey)}`}
-                      className="text-[#007c83] hover:underline"
+                      className="text-[var(--sm-link)] hover:underline"
                     >
                       {entry.title}
                     </Link>
                   </td>
-                  <td className="py-2 pr-3 text-slate-700">
+                  <td className="py-2 pr-3 text-[var(--sm-text)]">
                     ${effectivePrice(entry).toFixed(2)}
                     {entry.bulk_deal &&
                     typeof entry.bulk_quantity === "number" &&
                     buyQuantityHint ? (
-                      <span className="ml-1 text-xs text-slate-500">
+                      <span className="ml-1 text-xs text-[var(--sm-text-muted)]">
                         {buyQuantityHint(entry.bulk_quantity)}
                       </span>
                     ) : null}
                   </td>
-                  <td className="py-2 text-slate-500">
+                  <td className="py-2 text-[var(--sm-text-muted)]">
                     {formatDate(entry.created_at, locale)}
                   </td>
                 </tr>

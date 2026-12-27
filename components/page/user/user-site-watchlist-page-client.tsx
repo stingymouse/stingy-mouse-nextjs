@@ -9,7 +9,7 @@ import { getCommonMessages } from "@/i18n/get-common-messages";
 import { getNewsDetailMessages } from "@/i18n/get-news-detail-messages";
 import { getSiteRecentNews, type EntityRecord } from "@/lib/stingy-mouse-api";
 import {
-  WatchListBadges,
+  WatchlistRowButton,
   WatchlistShell,
   WatchlistSignIn,
   WatchNewsSection,
@@ -135,28 +135,16 @@ export function UserSiteWatchlistPageClient() {
         rows ? (
           <>
             {rows.map((row) => (
-              <button
+              <WatchlistRowButton
                 key={row.pkey}
-                type="button"
-                onClick={() => setSelectedPkey(row.pkey)}
-                aria-pressed={row.pkey === selectedPkey}
-                className={[
-                  "block w-full rounded-[var(--sm-radius-md)] border px-4 py-3 text-left transition",
-                  row.pkey === selectedPkey
-                    ? "border-[#007c83] bg-[#f0fafa]"
-                    : "border-slate-200 bg-white hover:border-slate-300",
-                ].join(" ")}
-              >
-                <span className="block truncate text-sm font-semibold text-slate-900">
-                  {row.Site?.name ?? row.site_id ?? "—"}
-                </span>
-                <WatchListBadges
-                  enabled={row.enabled}
-                  alertsOn={messages.alertsOn}
-                  alertsOff={messages.alertsOff}
-                  frequency={frequencyLabel(row)}
-                />
-              </button>
+                selected={row.pkey === selectedPkey}
+                onSelect={() => setSelectedPkey(row.pkey)}
+                title={row.Site?.name ?? row.site_id ?? "—"}
+                enabled={row.enabled}
+                alertsOn={messages.alertsOn}
+                alertsOff={messages.alertsOff}
+                frequency={frequencyLabel(row)}
+              />
             ))}
           </>
         ) : null
@@ -164,11 +152,11 @@ export function UserSiteWatchlistPageClient() {
       detail={
         selectedRow && selectedSiteId ? (
           <>
-            <h2 className="text-base font-semibold text-slate-900">
+            <h2 className="text-base font-semibold text-[var(--sm-text)]">
               {selectedRow.Site?.name ?? selectedSiteId}
             </h2>
 
-            <div className="mt-4 rounded-[var(--sm-radius-md)] border border-slate-200 bg-white p-4">
+            <div className="mt-4 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] p-4">
               <SiteNotificationPanel
                 siteId={selectedSiteId}
                 messages={messages}

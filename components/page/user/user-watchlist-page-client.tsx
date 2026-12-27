@@ -19,7 +19,7 @@ import {
   formatDate,
 } from "@/components/page/shared/watchlist-format";
 import {
-  WatchListBadges,
+  WatchlistRowButton,
   WatchlistShell,
   WatchlistSignIn,
   WatchNewsSection,
@@ -183,31 +183,17 @@ export function UserWatchlistPageClient() {
         rows ? (
           <>
             {rows.map((row) => (
-              <button
+              <WatchlistRowButton
                 key={row.pkey}
-                type="button"
-                onClick={() => setSelectedPkey(row.pkey)}
-                aria-pressed={row.pkey === selectedPkey}
-                className={[
-                  "block w-full rounded-[var(--sm-radius-md)] border px-4 py-3 text-left transition",
-                  row.pkey === selectedPkey
-                    ? "border-[#007c83] bg-[#f0fafa]"
-                    : "border-slate-200 bg-white hover:border-slate-300",
-                ].join(" ")}
-              >
-                <span className="block truncate text-sm font-semibold text-slate-900">
-                  {row.Item?.name ?? row.item_id ?? "—"}
-                </span>
-                <span className="mt-1 block text-xs text-slate-500">
-                  {describeCriteria(row)}
-                </span>
-                <WatchListBadges
-                  enabled={row.enabled}
-                  alertsOn={messages.alertsOn}
-                  alertsOff={messages.alertsOff}
-                  frequency={frequencyLabel(row)}
-                />
-              </button>
+                selected={row.pkey === selectedPkey}
+                onSelect={() => setSelectedPkey(row.pkey)}
+                title={row.Item?.name ?? row.item_id ?? "—"}
+                subtitle={describeCriteria(row)}
+                enabled={row.enabled}
+                alertsOn={messages.alertsOn}
+                alertsOff={messages.alertsOff}
+                frequency={frequencyLabel(row)}
+              />
             ))}
           </>
         ) : null

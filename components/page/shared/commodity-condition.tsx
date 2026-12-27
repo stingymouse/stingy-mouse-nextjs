@@ -60,19 +60,19 @@ export function getCommodityConditionClassName(condition: string | null) {
   const normalized = condition?.trim().toLowerCase() ?? "";
 
   if (normalized.includes("new") || normalized.includes("like new")) {
-    return "border-[#bfe8d4] bg-[#f1fbf5] text-[#1f7a4d]";
+    return "border-[#bfe8d4] bg-[#f1fbf5] text-[#1f7a4d] dark:border-emerald-500/35 dark:bg-emerald-500/15 dark:text-emerald-300";
   }
   if (normalized.includes("refurb") || normalized.includes("renewed")) {
-    return "border-[#cfe3fb] bg-[#f4f9ff] text-[#245f9d]";
+    return "border-[#cfe3fb] bg-[#f4f9ff] text-[#245f9d] dark:border-sky-500/35 dark:bg-sky-500/15 dark:text-sky-300";
   }
   if (normalized.includes("open")) {
-    return "border-[#f4dfb3] bg-[#fff9ed] text-[#996515]";
+    return "border-[#f4dfb3] bg-[#fff9ed] text-[#996515] dark:border-amber-500/35 dark:bg-amber-500/15 dark:text-amber-300";
   }
   if (normalized.includes("used") || normalized.includes("pre-owned")) {
-    return "border-[#d8dbe6] bg-[#f7f8fb] text-[#4b5563]";
+    return "border-[#d8dbe6] bg-[#f7f8fb] text-[#4b5563] dark:border-slate-500/40 dark:bg-slate-500/15 dark:text-slate-200";
   }
 
-  return "border-[#cfeaea] bg-white text-slate-700";
+  return "border-[#cfeaea] bg-white text-slate-700 dark:border-[var(--sm-border)] dark:bg-[var(--sm-surface-subtle)] dark:text-[var(--sm-text-secondary)]";
 }
 
 export function getCommodityConditionEmoji(condition: string | null) {

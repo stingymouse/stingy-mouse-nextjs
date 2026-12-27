@@ -109,9 +109,9 @@ export function UserProfilePage({ userId, user }: UserProfilePageProps) {
       />
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
-        <div className="rounded-[1.5rem] border border-[#d9eeee] bg-white p-6 shadow-[0_20px_50px_rgba(15,23,42,0.07)]">
+        <div className="sm-card p-6">
           <div className="flex items-center gap-5">
-            <div className="flex h-32 w-32 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#edf9f8] text-4xl font-semibold text-[#007c83]">
+            <div className="flex h-32 w-32 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[var(--sm-surface-tint)] text-4xl font-semibold text-[var(--sm-link)]">
               <EntityImage
                 src={icon}
                 alt={name}
@@ -123,14 +123,14 @@ export function UserProfilePage({ userId, user }: UserProfilePageProps) {
               />
             </div>
             <div>
-              <h2 className="text-2xl font-semibold text-slate-900">{name}</h2>
+              <h2 className="text-2xl font-semibold text-[var(--sm-text)]">{name}</h2>
             </div>
           </div>
 
           <div className="mt-6 grid gap-4 sm:grid-cols-2">
             {statConfig.map((entry) => (
               <Tooltip key={entry.key} title={canSeeStats ? undefined : statsTooltip}>
-                <div className="rounded-[1.25rem] border border-slate-100 bg-[linear-gradient(180deg,#ffffff,#fbffff)] p-5">
+                <div className="rounded-[var(--sm-radius-lg)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-5">
                   <Statistic
                     title={statLabels[entry.key as keyof typeof statLabels] ?? entry.label}
                     value={statsReady ? readNumber(stats, entry.key) : "-"}

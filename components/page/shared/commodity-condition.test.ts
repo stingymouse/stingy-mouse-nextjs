@@ -78,37 +78,37 @@ describe("commodity-condition", () => {
   describe("getCommodityConditionClassName", () => {
     it("returns new class for new conditions", () => {
       expect(getCommodityConditionClassName("New")).toBe(
-        "border-[#bfe8d4] bg-[#f1fbf5] text-[#1f7a4d]",
+        "border-[#bfe8d4] bg-[#f1fbf5] text-[#1f7a4d] dark:border-emerald-500/35 dark:bg-emerald-500/15 dark:text-emerald-300",
       );
     });
 
     it("returns refurb class for refurbished", () => {
       expect(getCommodityConditionClassName("Refurbished")).toBe(
-        "border-[#cfe3fb] bg-[#f4f9ff] text-[#245f9d]",
+        "border-[#cfe3fb] bg-[#f4f9ff] text-[#245f9d] dark:border-sky-500/35 dark:bg-sky-500/15 dark:text-sky-300",
       );
     });
 
     it("returns open class for open box", () => {
       expect(getCommodityConditionClassName("Open Box")).toBe(
-        "border-[#f4dfb3] bg-[#fff9ed] text-[#996515]",
+        "border-[#f4dfb3] bg-[#fff9ed] text-[#996515] dark:border-amber-500/35 dark:bg-amber-500/15 dark:text-amber-300",
       );
     });
 
     it("returns used class for used", () => {
       expect(getCommodityConditionClassName("Used")).toBe(
-        "border-[#d8dbe6] bg-[#f7f8fb] text-[#4b5563]",
+        "border-[#d8dbe6] bg-[#f7f8fb] text-[#4b5563] dark:border-slate-500/40 dark:bg-slate-500/15 dark:text-slate-200",
       );
     });
 
     it("returns default class for unknown", () => {
       expect(getCommodityConditionClassName("Unknown")).toBe(
-        "border-[#cfeaea] bg-white text-slate-700",
+        "border-[#cfeaea] bg-white text-slate-700 dark:border-[var(--sm-border)] dark:bg-[var(--sm-surface-subtle)] dark:text-[var(--sm-text-secondary)]",
       );
     });
 
     it("returns default class for null", () => {
       expect(getCommodityConditionClassName(null)).toBe(
-        "border-[#cfeaea] bg-white text-slate-700",
+        "border-[#cfeaea] bg-white text-slate-700 dark:border-[var(--sm-border)] dark:bg-[var(--sm-surface-subtle)] dark:text-[var(--sm-text-secondary)]",
       );
     });
   });

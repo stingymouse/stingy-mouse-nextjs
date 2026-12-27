@@ -155,6 +155,7 @@ export function EntityImageCarousel({
             className="flex h-6 w-8 cursor-pointer items-center justify-center"
           >
             <span
+              data-preserve-light="true"
               className={joinClasses(
                 "block h-[3px] w-full transition",
                 index === safeIndex ? "bg-white" : "bg-white/45 hover:bg-white/70",

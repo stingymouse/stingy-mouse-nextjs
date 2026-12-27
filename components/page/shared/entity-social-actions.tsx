@@ -36,7 +36,7 @@ function HeartIcon({ active = false }: { active?: boolean }) {
       aria-hidden="true"
       className={[
         "h-[18px] w-[18px] shrink-0",
-        active ? "text-[#c2415c]" : "text-[#74a4aa]",
+        active ? "text-[#c2415c] dark:text-[#fb7185]" : "text-[#74a4aa]",
       ].join(" ")}
       fill="currentColor"
     >

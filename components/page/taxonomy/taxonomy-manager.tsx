@@ -166,7 +166,7 @@ export function TaxonomyManager({
         <span>
           {node.name}
           {typeof node.itemCount === "number" ? (
-            <span className="ml-2 text-xs text-neutral-400">({node.itemCount})</span>
+            <span className="ml-2 text-xs text-[var(--sm-text-muted)]">({node.itemCount})</span>
           ) : null}
         </span>
       ),
@@ -304,8 +304,8 @@ export function TaxonomyManager({
       <header className="mb-4 flex flex-wrap items-center justify-between gap-3">
         {embedded ? null : (
           <div>
-            <h1 className="text-2xl font-bold">{title}</h1>
-            <p className="text-sm text-neutral-500">
+            <h1 className="text-2xl font-bold text-[var(--sm-text)]">{title}</h1>
+            <p className="text-sm text-[var(--sm-text-muted)]">
               {canManage
                 ? isFamily
                   ? messages.manageFamilies
@@ -333,7 +333,7 @@ export function TaxonomyManager({
       <div className="grid gap-4 md:grid-cols-[1fr_280px]">
         <section
           aria-label={title}
-          className="border border-[#d4f1f1] bg-[linear-gradient(180deg,#fdffff,#f2fbfb)] p-4"
+          className="sm-card p-4"
         >
           <Input.Search
             placeholder={isFamily ? messages.searchFamilies : messages.searchCategories}
@@ -346,7 +346,7 @@ export function TaxonomyManager({
           {loading ? (
             <Spin />
           ) : visibleNodes.length === 0 ? (
-            <p className="text-sm text-neutral-500">
+            <p className="text-sm text-[var(--sm-text-muted)]">
               {searchValue.trim() ? messages.noMatches : messages.emptyState}
             </p>
           ) : (
@@ -367,16 +367,16 @@ export function TaxonomyManager({
             />
           )}
         </section>
-        <aside className="border border-[#d4f1f1] bg-[linear-gradient(180deg,#fdffff,#f2fbfb)] p-4">
+        <aside className="sm-card p-4">
           {selectedNode ? (
             <div className="space-y-3">
               <div>
-                <h2 className="text-base font-semibold">{selectedNode.name}</h2>
+                <h2 className="text-base font-semibold text-[var(--sm-text)]">{selectedNode.name}</h2>
                 {selectedNode.description ? (
-                  <p className="mt-1 text-sm text-neutral-600">{selectedNode.description}</p>
+                  <p className="mt-1 text-sm text-[var(--sm-text-secondary)]">{selectedNode.description}</p>
                 ) : null}
                 {typeof selectedNode.itemCount === "number" ? (
-                  <p className="mt-1 text-xs text-neutral-500">
+                  <p className="mt-1 text-xs text-[var(--sm-text-muted)]">
                     {selectedNode.itemCount} {selectedNode.itemCount === 1 ? messages.item : messages.items}
                   </p>
                 ) : null}
@@ -403,7 +403,7 @@ export function TaxonomyManager({
               ) : null}
             </div>
           ) : (
-            <p className="text-sm text-neutral-500">{messages.selectNode}</p>
+            <p className="text-sm text-[var(--sm-text-muted)]">{messages.selectNode}</p>
           )}
         </aside>
       </div>
@@ -428,14 +428,14 @@ export function TaxonomyManager({
         {editor ? (
           <div className="space-y-3 pt-2">
             {parentLabel ? (
-              <p className="text-xs text-neutral-500">
-                {messages.under} <span className="font-medium">{parentLabel}</span>
+              <p className="text-xs text-[var(--sm-text-muted)]">
+                {messages.under} <span className="font-medium text-[var(--sm-text)]">{parentLabel}</span>
               </p>
             ) : null}
             <div>
               <label
                 htmlFor="taxonomy-editor-name"
-                className="mb-1 block text-xs font-medium text-neutral-700"
+                className="mb-1 block text-xs font-medium text-[var(--sm-text-secondary)]"
               >
                 {messages.namePlaceholder}
               </label>
@@ -456,7 +456,7 @@ export function TaxonomyManager({
                 <div>
                   <label
                     htmlFor="taxonomy-editor-description"
-                    className="mb-1 block text-xs font-medium text-neutral-700"
+                    className="mb-1 block text-xs font-medium text-[var(--sm-text-secondary)]"
                   >
                     {messages.descriptionLabel}
                   </label>
@@ -476,7 +476,7 @@ export function TaxonomyManager({
                 {editor.mode === "create" ? (
                   <select
                     aria-label={messages.brandAria}
-                    className="w-full rounded border border-neutral-300 px-2 py-1.5 text-sm"
+                    className="w-full rounded border border-[var(--sm-border)] bg-[var(--sm-surface)] px-2 py-1.5 text-sm text-[var(--sm-text)]"
                     value={editor.brand ?? ""}
                     onChange={(event) =>
                       setEditor((current) =>
