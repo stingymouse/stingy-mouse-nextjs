@@ -533,6 +533,13 @@ function renderScenarioTotalCell(
   );
 }
 
+function formatTaxRegionLabel(salesTax: SalesTaxSummary): string | null {
+  if (salesTax.taxRegionName && salesTax.stateCode) {
+    return `${salesTax.taxRegionName}, ${salesTax.stateCode}`;
+  }
+  return salesTax.taxRegionName ?? salesTax.stateCode ?? salesTax.name ?? null;
+}
+
 function formatTaxHeaderLabel(
   salesTax: SalesTaxSummary | null,
   estTaxRow: string,
@@ -540,7 +547,7 @@ function formatTaxHeaderLabel(
   if (!salesTax) {
     return estTaxRow;
   }
-  const regionLabel = salesTax.stateCode ?? salesTax.name;
+  const regionLabel = formatTaxRegionLabel(salesTax);
   if (regionLabel) {
     return `${estTaxRow} (${regionLabel} ${salesTax.totalRate}%)`;
   }
@@ -990,10 +997,16 @@ export function NewsProgramPriceSummary({
         <p className="m-0 font-sans text-[11px] text-[var(--sm-text-muted)]">
           {pricing.taxExemptApplied
             ? formatMessage(bannerCopy.estTaxZero, {
-                region: salesTax.name ?? bannerCopy.zipFallback,
+                region:
+                  (salesTax.taxRegionName && salesTax.stateCode
+                    ? `${salesTax.taxRegionName}, ${salesTax.stateCode}`
+                    : salesTax.name) ?? bannerCopy.zipFallback,
               })
             : formatMessage(bannerCopy.estTaxAmount, {
-                region: salesTax.name ?? bannerCopy.zipFallback,
+                region:
+                  (salesTax.taxRegionName && salesTax.stateCode
+                    ? `${salesTax.taxRegionName}, ${salesTax.stateCode}`
+                    : salesTax.name) ?? bannerCopy.zipFallback,
                 rate: salesTax.totalRate,
                 amount: formatMoney(pricing.effectiveTaxAmount ?? 0),
               })}

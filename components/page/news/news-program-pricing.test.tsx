@@ -677,4 +677,71 @@ describe("News program pricing and tags", () => {
     expect(tooltip).not.toHaveTextContent("+ tax");
     expect(refreshProfile).toHaveBeenCalledTimes(1);
   });
+
+  it("displays ZIP-level city and state tax labels for both taxable and tax-exempt summaries", async () => {
+    const zipTax = extractUserSalesTax({
+      zipcode: "95110",
+      State_sales_tax: {
+        pkey: "ca-1",
+        name: "California",
+        state_code: "CA",
+        tax_region_name: "San Jose",
+        county_name: "Santa Clara",
+        state_rate: 7.25,
+        local_rate: 2.75,
+        average_local_rate: 2.75,
+        total_rate: 10,
+        granularity: "zipcode",
+        year: 2026,
+      },
+    });
+    const payboo = normalizeProgramRecord({
+      pkey: "prog-payboo",
+      entity_id: "site-bh",
+      entity_type: "s",
+      name: "B&H Payboo",
+      type: "credit_card",
+      benefit_type: "tax_exempt",
+      active: true,
+    })!;
+
+    const taxablePricing = computeProgramAdjustedPricing({
+      basePrice: 100,
+      shipping: 0,
+      taxRatePercent: zipTax?.totalRate ?? null,
+      matchingPrograms: [],
+      joinedProgramIds: new Set(),
+    });
+    const exemptPricing = computeProgramAdjustedPricing({
+      basePrice: 100,
+      shipping: 0,
+      taxRatePercent: zipTax?.totalRate ?? null,
+      matchingPrograms: [payboo],
+      joinedProgramIds: new Set(["prog-payboo"]),
+    });
+
+    const { rerender } = render(
+      <NewsProgramPriceSummary
+        numericPrice={100}
+        pricing={taxablePricing}
+        salesTax={zipTax}
+      />,
+    );
+    expect(screen.getByText(/San Jose, CA 10%/)).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("your-price-trigger"));
+    expect(
+      await screen.findByTestId("your-price-comparison-tooltip"),
+    ).toHaveTextContent("Est. tax (San Jose, CA 10%)");
+
+    rerender(
+      <NewsProgramPriceSummary
+        numericPrice={100}
+        pricing={exemptPricing}
+        salesTax={zipTax}
+      />,
+    );
+    expect(
+      screen.getByText("Est. tax (San Jose, CA): $0.00"),
+    ).toBeInTheDocument();
+  });
 });

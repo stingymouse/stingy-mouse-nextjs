@@ -119,9 +119,13 @@ export type SalesTaxSummary = {
   pkey: string | null;
   name: string | null;
   stateCode?: string | null;
+  taxRegionName?: string | null;
+  countyName?: string | null;
   stateRate: number;
   avgLocalRate: number;
+  localRate?: number;
   totalRate: number;
+  granularity?: "zipcode" | "state_average";
   year?: number | null;
   zipcode?: string | null;
 };
@@ -273,15 +277,38 @@ export function parseSalesTaxRecord(
   const pkey = readOptionalString(record, "pkey");
   const name = readOptionalString(record, "name");
   const stateRate = readOptionalNumber(record, "state_rate");
+  const localRate = readOptionalNumber(record, "local_rate");
   const avgLocalRate = readOptionalNumber(record, "average_local_rate");
-  if (!pkey && !name && stateRate === null && avgLocalRate === null) {
+  const explicitTotal = readOptionalNumber(record, "total_rate");
+  if (
+    !pkey &&
+    !name &&
+    stateRate === null &&
+    avgLocalRate === null &&
+    explicitTotal === null
+  ) {
     return null;
   }
 
   const safeStateRate = stateRate ?? 0;
-  const safeAvgLocalRate = avgLocalRate ?? 0;
-  const totalRate = Number((safeStateRate + safeAvgLocalRate).toFixed(4));
+  const safeAvgLocalRate =
+    avgLocalRate ??
+    localRate ??
+    (explicitTotal !== null
+      ? Number(Math.max(0, explicitTotal - safeStateRate).toFixed(4))
+      : 0);
+  const totalRate =
+    explicitTotal !== null
+      ? Number(explicitTotal.toFixed(4))
+      : Number((safeStateRate + safeAvgLocalRate).toFixed(4));
   const stateCode = readOptionalString(record, "state_code");
+  const taxRegionName = readOptionalString(record, "tax_region_name");
+  const countyName = readOptionalString(record, "county_name");
+  const rawGranularity = readOptionalString(record, "granularity");
+  const granularity =
+    rawGranularity === "zipcode" || rawGranularity === "state_average"
+      ? rawGranularity
+      : undefined;
   const year = readOptionalNumber(record, "year");
   const zipcode = readOptionalString(record, "zipcode");
 
@@ -289,9 +316,13 @@ export function parseSalesTaxRecord(
     pkey,
     name,
     ...(stateCode ? { stateCode } : {}),
+    ...(taxRegionName ? { taxRegionName } : {}),
+    ...(countyName ? { countyName } : {}),
     stateRate: safeStateRate,
     avgLocalRate: safeAvgLocalRate,
+    ...(localRate !== null ? { localRate } : {}),
     totalRate,
+    ...(granularity ? { granularity } : {}),
     ...(year !== null ? { year } : {}),
     ...(zipcode ? { zipcode } : {}),
   };
