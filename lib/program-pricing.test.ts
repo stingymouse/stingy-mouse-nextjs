@@ -398,4 +398,36 @@ describe("program-pricing", () => {
     ]);
     expect(pricing.bestProgram?.pkey).toBe("p-costco-visa");
   });
+
+  it("parses ZIP-level tax metadata (tax_region_name, county_name, total_rate, granularity)", () => {
+    const parsed = parseSalesTaxRecord({
+      pkey: "ca-1",
+      name: "California",
+      state_code: "CA",
+      zipcode: "95110",
+      tax_region_name: "San Jose",
+      county_name: "Santa Clara",
+      state_rate: 7.25,
+      local_rate: 2.75,
+      average_local_rate: 2.75,
+      total_rate: 10,
+      granularity: "zipcode",
+      year: 2026,
+    });
+
+    expect(parsed).toEqual({
+      pkey: "ca-1",
+      name: "California",
+      stateCode: "CA",
+      taxRegionName: "San Jose",
+      countyName: "Santa Clara",
+      stateRate: 7.25,
+      avgLocalRate: 2.75,
+      localRate: 2.75,
+      totalRate: 10,
+      granularity: "zipcode",
+      year: 2026,
+      zipcode: "95110",
+    });
+  });
 });
