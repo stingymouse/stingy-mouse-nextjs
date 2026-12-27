@@ -32,28 +32,14 @@ export async function fetchTaxonomyCategories(siteId?: string): Promise<EntityRe
   return Array.isArray(unwrapped) ? unwrapped : [];
 }
 
-export async function fetchCategoryItems(input: {
-  categoryId: string;
-  page?: number;
-  pageSize?: number;
-  orderBy?: string;
-  desc?: boolean;
-}): Promise<CategoryItemsPageResult> {
-  const page = Math.max(1, input.page ?? 1);
-  const pageSize = Math.max(1, input.pageSize ?? 24);
+async function fetchTaxonomyItemsList(body: Record<string, unknown>): Promise<CategoryItemsPageResult> {
   const payload = await fetchBackendWithAuth<{
     data?: EntityRecord[];
     totalCount?: number;
     count?: number;
   } | null>("/item/list", {
     method: "POST",
-    body: JSON.stringify({
-      category_id: input.categoryId,
-      offset: (page - 1) * pageSize,
-      num: pageSize,
-      orderBy: input.orderBy ?? "created_at",
-      desc: input.desc ?? true,
-    }),
+    body: JSON.stringify(body),
   });
 
   const items = Array.isArray(payload?.data) ? payload.data : [];
@@ -68,6 +54,42 @@ export async function fetchCategoryItems(input: {
     items,
     totalCount: rawTotal,
   };
+}
+
+export async function fetchCategoryItems(input: {
+  categoryId: string;
+  page?: number;
+  pageSize?: number;
+  orderBy?: string;
+  desc?: boolean;
+}): Promise<CategoryItemsPageResult> {
+  const page = Math.max(1, input.page ?? 1);
+  const pageSize = Math.max(1, input.pageSize ?? 24);
+  return fetchTaxonomyItemsList({
+    category_id: input.categoryId,
+    offset: (page - 1) * pageSize,
+    num: pageSize,
+    orderBy: input.orderBy ?? "created_at",
+    desc: input.desc ?? true,
+  });
+}
+
+export async function fetchFamilyItems(input: {
+  familyId: string;
+  page?: number;
+  pageSize?: number;
+  orderBy?: string;
+  desc?: boolean;
+}): Promise<CategoryItemsPageResult> {
+  const page = Math.max(1, input.page ?? 1);
+  const pageSize = Math.max(1, input.pageSize ?? 24);
+  return fetchTaxonomyItemsList({
+    family_id: input.familyId,
+    offset: (page - 1) * pageSize,
+    num: pageSize,
+    orderBy: input.orderBy ?? "created_at",
+    desc: input.desc ?? true,
+  });
 }
 
 export async function createFamily(input: {

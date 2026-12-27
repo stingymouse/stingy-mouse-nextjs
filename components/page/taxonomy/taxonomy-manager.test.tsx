@@ -9,6 +9,7 @@ const {
   getFamiliesMock,
   fetchTaxonomyCategoriesMock,
   fetchCategoryItemsMock,
+  fetchFamilyItemsMock,
   getEntityListMock,
   createFamilyMock,
   updateFamilyMock,
@@ -21,6 +22,7 @@ const {
   getFamiliesMock: vi.fn(),
   fetchTaxonomyCategoriesMock: vi.fn(),
   fetchCategoryItemsMock: vi.fn(),
+  fetchFamilyItemsMock: vi.fn(),
   getEntityListMock: vi.fn(),
   createFamilyMock: vi.fn(),
   updateFamilyMock: vi.fn(),
@@ -66,6 +68,7 @@ vi.mock("@/lib/taxonomy-api", () => ({
   fetchTaxonomyCategories: (...args: unknown[]) =>
     fetchTaxonomyCategoriesMock(...args),
   fetchCategoryItems: (...args: unknown[]) => fetchCategoryItemsMock(...args),
+  fetchFamilyItems: (...args: unknown[]) => fetchFamilyItemsMock(...args),
   createFamily: (...args: unknown[]) => createFamilyMock(...args),
   updateFamily: (...args: unknown[]) => updateFamilyMock(...args),
   deleteFamily: (...args: unknown[]) => deleteFamilyMock(...args),
@@ -75,8 +78,8 @@ vi.mock("@/lib/taxonomy-api", () => ({
 }));
 
 const FAMILY_RECORDS = [
-  { pkey: "f1", name: "Laptops", brand: "b1" },
-  { pkey: "f2", name: "Ultrabooks", brand: "b1", parent_pkey: "f1" },
+  { pkey: "f1", name: "Laptops", brand: "b1", items: ["i1"] },
+  { pkey: "f2", name: "Ultrabooks", brand: "b1", parent_pkey: "f1", items: ["i2"] },
 ];
 
 function mockGuestSession() {
@@ -102,10 +105,18 @@ function mockModeratorSession() {
 describe("TaxonomyManager (families)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    window.history.replaceState(null, "", "/item-families");
     getFamiliesMock.mockResolvedValue(FAMILY_RECORDS);
     getEntityListMock.mockResolvedValue({
       items: [{ pkey: "b1", name: "Sony" }],
       totalCount: 1,
+    });
+    fetchFamilyItemsMock.mockResolvedValue({
+      items: [
+        { pkey: "i1", name: "VAIO Pro" },
+        { pkey: "i2", name: "VAIO Z" },
+      ],
+      totalCount: 2,
     });
   });
 
@@ -131,15 +142,34 @@ describe("TaxonomyManager (families)", () => {
     expect(screen.getByRole("heading", { name: "Item Families" })).toBeTruthy();
   });
 
-  it("shows the brand-grouped tree to guests without any management controls", async () => {
+  it("shows the brand-grouped tree, total item count, and family items to guests without management controls", async () => {
     mockGuestSession();
     render(<TaxonomyManager kind="family" />);
 
-    expect(await screen.findByText("Sony")).toBeTruthy();
+    expect(await screen.findByText("2 total items")).toBeTruthy();
+    expect(screen.getAllByText("Sony").length).toBeGreaterThan(0);
     expect(screen.getByText("Laptops")).toBeTruthy();
     expect(screen.getByText("Ultrabooks")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "New family" })).toBeNull();
-    expect(screen.getByText("Select a node to see details.")).toBeTruthy();
+
+    // Drill into Sony brand card, then select Laptops family to view all items
+    fireEvent.click(screen.getByRole("button", { name: /Sony/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Laptops/ }));
+
+    await waitFor(() => {
+      expect(fetchFamilyItemsMock).toHaveBeenCalledWith({
+        familyId: "f1",
+        page: 1,
+        pageSize: 24,
+        orderBy: "created_at",
+        desc: true,
+      });
+    });
+
+    expect(await screen.findByText("VAIO Pro")).toBeTruthy();
+    expect(screen.getByText("VAIO Z")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Edit" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Delete" })).toBeNull();
   });
 
   it("selecting a node shows details but no actions for guests", async () => {

@@ -215,11 +215,15 @@ export function buildFamilyTree(
     groups.set(groupKey, list);
   }
 
-  return sortNodes([...groups.entries()].map(([key, families]) => ({
-    id: nodeKey("brand-group", key),
-    name: brandNames.get(key) ?? key,
-    children: sortNodes(families),
-  })));
+  return attachTotalItemCounts(
+    sortNodes(
+      [...groups.entries()].map(([key, families]) => ({
+        id: nodeKey("brand-group", key),
+        name: brandNames.get(key) ?? key,
+        children: sortNodes(families),
+      })),
+    ),
+  );
 }
 
 export function filterTree(nodes: TaxonomyTreeNode[], searchTerm: string): TaxonomyTreeNode[] {
@@ -296,4 +300,15 @@ export function collectCategorySubtreeItemIds(node: TaxonomyTreeNode): string[] 
   const ids = new Set<string>();
   collectSubtreeItemIds(node, ids);
   return [...ids];
+}
+
+export function countUniqueTaxonomyItems(nodes: TaxonomyTreeNode[]): number | null {
+  const ids = new Set<string>();
+  let hasItems = false;
+  for (const node of nodes) {
+    if (collectSubtreeItemIds(node, ids)) {
+      hasItems = true;
+    }
+  }
+  return hasItems ? ids.size : null;
 }
