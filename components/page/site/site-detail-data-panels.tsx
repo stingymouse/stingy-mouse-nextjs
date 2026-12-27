@@ -65,9 +65,10 @@ export function SiteGeneralPanel({
   const [authCategories, setAuthCategories] = useState<EntityRecord[] | null>(
     null,
   );
-  const [resolvedItems, setResolvedItems] = useState<EntityRecord[] | null>(
-    null,
-  );
+  const [resolvedItemsState, setResolvedItemsState] = useState<{
+    categoryId: string;
+    items: EntityRecord[];
+  } | null>(null);
 
   useEffect(() => {
     if (!isAuthenticated) {
@@ -115,47 +116,45 @@ export function SiteGeneralPanel({
     ? resolveEntityId(activeCategory, "")
     : null;
 
-  useEffect(() => {
+  const activeCategoryItemIds = useMemo(() => {
     if (!isAuthenticated || !activeCategoryId) {
+      return [];
+    }
+    const tree = buildCategoryTree(categories);
+    const node = findTaxonomyNode(tree, activeCategoryId);
+    return node ? collectCategorySubtreeItemIds(node) : [];
+  }, [activeCategoryId, categories, isAuthenticated]);
+
+  useEffect(() => {
+    if (!isAuthenticated || !activeCategoryId || activeCategoryItemIds.length === 0) {
       return;
     }
 
-    const tree = buildCategoryTree(categories);
-    const node = findTaxonomyNode(tree, activeCategoryId);
-    const itemIds = node ? collectCategorySubtreeItemIds(node) : [];
-
     let cancelled = false;
-    if (itemIds.length === 0) {
-      Promise.resolve().then(() => {
-        if (!cancelled) {
-          setResolvedItems([]);
-        }
-      });
-      return () => {
-        cancelled = true;
-      };
-    }
-
-    getItemsByIds(itemIds)
+    getItemsByIds(activeCategoryItemIds)
       .then((items) => {
         if (!cancelled) {
-          setResolvedItems(items);
+          setResolvedItemsState({ categoryId: activeCategoryId, items });
         }
       })
       .catch(() => {
         if (!cancelled) {
-          setResolvedItems([]);
+          setResolvedItemsState({ categoryId: activeCategoryId, items: [] });
         }
       });
 
     return () => {
       cancelled = true;
     };
-  }, [activeCategoryId, categories, isAuthenticated]);
+  }, [activeCategoryId, activeCategoryItemIds, isAuthenticated]);
 
   const activeItems =
     isAuthenticated && activeCategoryId
-      ? (resolvedItems ?? selectedCategoryItems)
+      ? activeCategoryItemIds.length === 0
+        ? []
+        : resolvedItemsState?.categoryId === activeCategoryId
+          ? resolvedItemsState.items
+          : selectedCategoryItems
       : [];
 
   return (
