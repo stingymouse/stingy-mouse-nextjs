@@ -60,6 +60,51 @@ export type ItemScrapeTargetsPayload = {
   targets: ItemScrapeTargetRecord[];
 };
 
+export type ScrapeOverviewSort =
+  | "recent_added"
+  | "most_targets"
+  | "recent_scraped"
+  | "most_errors"
+  | "name_asc";
+
+export type ScrapeOverviewStatusFilter =
+  | "all"
+  | "enabled"
+  | "disabled"
+  | "failing"
+  | "never_scraped"
+  | "success";
+
+export type ScrapeTargetOverviewItem = {
+  item_id: string;
+  item: {
+    pkey: string;
+    name: string;
+    image: string | null;
+    disable_scraping: boolean;
+    brand_name: string | null;
+  };
+  target_count: number;
+  enabled_count: number;
+  disabled_count: number;
+  error_count: number;
+  latest_added_at: string | null;
+  last_scraped_at: string | null;
+  targets: ItemScrapeTargetRecord[];
+};
+
+export type ScrapeTargetOverviewPayload = {
+  supported_sites: SupportedScrapeSite[];
+  summary: {
+    total_items: number;
+    total_targets: number;
+    enabled_targets: number;
+    disabled_targets: number;
+    failing_targets: number;
+  };
+  items: ScrapeTargetOverviewItem[];
+};
+
 export function matchSupportedScrapeSite(
   rawUrl: string | null | undefined,
   supportedSites: readonly SupportedScrapeSite[] = DEFAULT_SUPPORTED_SCRAPE_SITES,

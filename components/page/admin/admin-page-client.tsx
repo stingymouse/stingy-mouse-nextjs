@@ -22,6 +22,7 @@ import {
   DatabaseOutlined,
   GiftOutlined,
   InboxOutlined,
+  LinkOutlined,
   LockOutlined,
   PlusOutlined,
   ReadOutlined,
@@ -43,6 +44,7 @@ import {
   type PanelNavItem,
 } from "@/components/page/shared/panel-workspace-shell";
 import { TaxonomyManager } from "@/components/page/taxonomy/taxonomy-manager";
+import { AdminScrapingTargetsPanel } from "@/components/page/admin/admin-scraping-targets-panel";
 import { formatMessage } from "@/i18n/format";
 import { getAdminMessages } from "@/i18n/get-admin-messages";
 import { getAppMessages } from "@/i18n/get-app-messages";
@@ -196,6 +198,10 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
   const [programSignupUrl, setProgramSignupUrl] = React.useState("");
   const [programSignupSteps, setProgramSignupSteps] = React.useState("");
   const [programDescription, setProgramDescription] = React.useState("");
+  const [scrapingRefreshNonce, setScrapingRefreshNonce] = React.useState(0);
+  const [scrapingItemCount, setScrapingItemCount] = React.useState<number | null>(
+    null,
+  );
 
   const setTabLoading = React.useCallback((key: string, next: boolean) => {
     setLoading((current) => ({ ...current, [key]: next }));
@@ -622,6 +628,9 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
     if (activeTab === "user") void loadUsers();
     if (activeTab === "entities") void loadEntities();
     if (activeTab === "programs") void loadPrograms();
+    if (activeTab === "scraping") {
+      setScrapingRefreshNonce((current) => current + 1);
+    }
     if (activeTab === "catalog") void loadBrandsAndSites();
   }, [activeTab, loadBrandsAndSites, loadEntities, loadPrograms, loadEvents, loadItems, loadNews, loadRequests, loadUsers]);
 
@@ -1840,6 +1849,23 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
       sectionDescription: copy.sectionDescriptions.programs,
       supportsRefresh: true,
       children: renderProgramsSection(),
+    },
+    {
+      key: "scraping",
+      group: copy.groups.catalogOps,
+      label: copy.tabs.scraping,
+      accessibleLabel: copy.tabs.scraping,
+      icon: <LinkOutlined />,
+      badge:
+        scrapingItemCount && scrapingItemCount > 0 ? scrapingItemCount : null,
+      sectionDescription: copy.sectionDescriptions.scraping,
+      supportsRefresh: true,
+      children: (
+        <AdminScrapingTargetsPanel
+          refreshNonce={scrapingRefreshNonce}
+          onCountChange={setScrapingItemCount}
+        />
+      ),
     },
     ...(isAdmin
       ? [
