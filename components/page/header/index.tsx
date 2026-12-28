@@ -1,9 +1,11 @@
 "use client";
 
 import * as React from "react";
-import { Drawer, Tooltip } from "antd";
+import { Drawer, Dropdown, Tooltip, type MenuProps } from "antd";
 import {
+  CheckOutlined,
   CloseOutlined,
+  DownOutlined,
   MenuOutlined,
   PlusOutlined,
   SearchOutlined,
@@ -22,9 +24,21 @@ import { useTheme } from "@/components/providers/theme-provider";
 import { getCommonMessages } from "@/i18n/get-common-messages";
 import { SUPPORTED_LOCALES, type SupportedLocale } from "@/i18n/locale";
 import { buildLoginHref } from "@/lib/auth-redirect";
-import { getPrimaryNav } from "@/lib/navigation";
+import { getPrimaryNav, type PrimaryNavItem } from "@/lib/navigation";
 import type { ThemePreference } from "@/lib/theme-tokens";
 import { cn } from "@/lib/utils";
+
+const DIRECT_NAV_HREFS = new Set([
+  "/news-list",
+  "/item-list",
+  "/site-list",
+  "/brand-list",
+  "/event-list",
+]);
+
+function isNavItemActive(item: PrimaryNavItem, pathname: string) {
+  return item.matchers.some((matcher) => pathname.startsWith(matcher));
+}
 
 function readProfileString(
   profile: Record<string, unknown> | null,
@@ -61,23 +75,56 @@ export default function GlobalHeader() {
   const { preference: themePreference, isDark, setTheme } = useTheme();
   const messages = getCommonMessages(locale);
   const baseNav = getPrimaryNav(locale);
-  const primaryNav = auth.user || auth.profile
-    ? [
-        ...baseNav,
-        {
-          name: messages.header.categories,
-          href: "/item-categories",
-          icon: "/assets/theme-mouse/nav/item.svg",
-          matchers: ["/item-categories"],
-        },
-        {
-          name: messages.header.families,
-          href: "/item-families",
-          icon: "/assets/theme-mouse/nav/brand.svg",
-          matchers: ["/item-families"],
-        },
-      ]
-    : baseNav;
+  const directNav = baseNav.filter((item) => DIRECT_NAV_HREFS.has(item.href));
+  const publicMoreNav = baseNav.filter((item) => !DIRECT_NAV_HREFS.has(item.href));
+  const memberMoreNav: PrimaryNavItem[] =
+    auth.user || auth.profile
+      ? [
+          {
+            name: messages.header.categories,
+            href: "/item-categories",
+            icon: "/assets/theme-mouse/nav/item.svg",
+            matchers: ["/item-categories"],
+          },
+          {
+            name: messages.header.families,
+            href: "/item-families",
+            icon: "/assets/theme-mouse/nav/brand.svg",
+            matchers: ["/item-families"],
+          },
+        ]
+      : [];
+  const moreNav = [...publicMoreNav, ...memberMoreNav];
+  const isMoreActive = moreNav.some((item) => isNavItemActive(item, pathname));
+
+  const renderMoreMenuItem = (item: PrimaryNavItem) => {
+    const active = isNavItemActive(item, pathname);
+    return {
+      key: item.href,
+      label: (
+        <span
+          className={cn(
+            "flex w-full items-center justify-between gap-4 text-sm",
+            active ? "font-semibold text-[var(--sm-link)]" : undefined,
+          )}
+        >
+          <span>{item.name}</span>
+          {active ? <CheckOutlined aria-hidden="true" className="text-[10px]" /> : null}
+        </span>
+      ),
+    };
+  };
+
+  const moreMenuItems: MenuProps["items"] = [
+    ...publicMoreNav.map(renderMoreMenuItem),
+    ...(memberMoreNav.length > 0
+      ? [{ type: "divider" as const }, ...memberMoreNav.map(renderMoreMenuItem)]
+      : []),
+  ];
+
+  const handleMoreMenuClick: MenuProps["onClick"] = ({ key }) => {
+    router.push(key);
+  };
   const [query, setQuery] = React.useState("");
   const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false);
   const [mobileSearchOpen, setMobileSearchOpen] = React.useState(false);
@@ -231,8 +278,8 @@ export default function GlobalHeader() {
             aria-label={messages.header.primaryNav}
             className="hidden min-w-0 items-center gap-1 lg:flex"
           >
-            {primaryNav.map((item) => {
-              const active = item.matchers.some((matcher) => pathname.startsWith(matcher));
+            {directNav.map((item) => {
+              const active = isNavItemActive(item, pathname);
 
               return (
                 <Link
@@ -251,6 +298,28 @@ export default function GlobalHeader() {
                 </Link>
               );
             })}
+
+            {moreNav.length > 0 ? (
+              <Dropdown
+                menu={{ items: moreMenuItems, onClick: handleMoreMenuClick }}
+                trigger={["hover", "click"]}
+                placement="bottomLeft"
+              >
+                <button
+                  type="button"
+                  data-active={isMoreActive ? "true" : undefined}
+                  className={cn(
+                    "relative inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-[var(--sm-radius-md)] px-3 py-1.5 text-sm font-semibold transition-colors",
+                    isMoreActive
+                      ? "bg-[var(--sm-surface-tint)] text-[var(--sm-link)]"
+                      : "text-[var(--sm-text-secondary)] hover:bg-[var(--sm-surface-subtle)] hover:text-[var(--sm-text)]",
+                  )}
+                >
+                  <span>{messages.header.more}</span>
+                  <DownOutlined aria-hidden="true" className="text-[10px]" />
+                </button>
+              </Dropdown>
+            ) : null}
           </nav>
         </div>
 
@@ -373,8 +442,8 @@ export default function GlobalHeader() {
           >
             {messages.header.home}
           </Link>
-          {primaryNav.map((item) => {
-            const active = item.matchers.some((matcher) => pathname.startsWith(matcher));
+          {directNav.map((item) => {
+            const active = isNavItemActive(item, pathname);
 
             return (
               <Link
@@ -407,6 +476,37 @@ export default function GlobalHeader() {
           >
             {messages.header.search}
           </Link>
+
+          {moreNav.length > 0 ? (
+            <div className="mt-2 border-t border-[var(--sm-border)] pt-2">
+              <p className="px-3 pb-1 text-xs font-semibold uppercase tracking-[0.16em] text-[var(--sm-text-muted)]">
+                {messages.header.more}
+              </p>
+              <div className="flex flex-col gap-1">
+                {moreNav.map((item) => {
+                  const active = isNavItemActive(item, pathname);
+
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      data-nav-link="true"
+                      aria-current={active ? "page" : undefined}
+                      onClick={() => setMobileMenuOpen(false)}
+                      className={cn(
+                        "rounded-[var(--sm-radius-md)] px-3 py-2.5 text-sm font-semibold transition",
+                        active
+                          ? "bg-[var(--sm-surface-tint)] text-[var(--sm-link)]"
+                          : "text-[var(--sm-text-secondary)] hover:bg-[var(--sm-surface-subtle)] hover:text-[var(--sm-text)]",
+                      )}
+                    >
+                      {item.name}
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
+          ) : null}
         </nav>
 
         <div className="mt-6 space-y-4 border-t border-[var(--sm-border)] pt-5">

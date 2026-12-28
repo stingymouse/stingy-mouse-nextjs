@@ -34,6 +34,7 @@ export const commonJa = {
     openAdmin: "管理パネル",
     logOut: "ログアウト",
     openLogin: "ログイン画面を開く",
+    more: "その他",
     categories: "カテゴリー",
     families: "ファミリー",
   },

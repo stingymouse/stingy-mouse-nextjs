@@ -8,6 +8,7 @@ const {
   refreshMock,
   signoutMock,
   signinWithProviderMock,
+  pathnameValue,
   searchParamsValue,
   authState,
   lastChartOptions,
@@ -18,6 +19,7 @@ const {
   refreshMock: vi.fn(),
   signoutMock: vi.fn(async () => {}),
   signinWithProviderMock: vi.fn(async () => {}),
+  pathnameValue: { current: "/search/keyword/camera" },
   searchParamsValue: { current: new URLSearchParams() },
   authState: {
     current: {
@@ -68,7 +70,7 @@ vi.mock("next/navigation", () => ({
     refresh: refreshMock,
     prefetch: vi.fn(),
   }),
-  usePathname: () => "/search/keyword/camera",
+  usePathname: () => pathnameValue.current,
   useSearchParams: () => searchParamsValue.current,
 }));
 
@@ -158,6 +160,7 @@ describe("Shell, home, search, controls, events, and login interactive workflows
     document.documentElement.lang = "";
     document.cookie = "stingymouse.locale=; path=/; max-age=0";
     document.cookie = "stingymouse.theme=; path=/; max-age=0";
+    pathnameValue.current = "/search/keyword/camera";
     searchParamsValue.current = new URLSearchParams();
     authState.current = {
       user: null,
@@ -201,6 +204,72 @@ describe("Shell, home, search, controls, events, and login interactive workflows
       screen.queryByRole("link", { name: "Create" }),
     ).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Login" })).toBeInTheDocument();
+  });
+
+  it("groups secondary nav links into the More dropdown and restricts Categories and Families to signed-in users", async () => {
+    const { rerender } = renderWithShell(<GlobalHeader />);
+
+    const primaryNav = screen.getByRole("navigation", { name: "Primary navigation" });
+    expect(primaryNav).toHaveTextContent("News");
+    expect(primaryNav).toHaveTextContent("Items");
+    expect(primaryNav).toHaveTextContent("Sites");
+    expect(primaryNav).toHaveTextContent("Brands");
+    expect(primaryNav).toHaveTextContent("Events");
+    expect(primaryNav).not.toHaveTextContent("Programs");
+    expect(primaryNav).not.toHaveTextContent("Categories");
+    expect(primaryNav).not.toHaveTextContent("Families");
+
+    const moreButton = screen.getByRole("button", { name: "More" });
+    expect(moreButton).not.toHaveAttribute("data-active");
+
+    fireEvent.click(moreButton);
+    expect(await screen.findByRole("menuitem", { name: "Programs" })).toBeInTheDocument();
+    expect(screen.queryByRole("menuitem", { name: "Events" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("menuitem", { name: "Categories" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("menuitem", { name: "Families" })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("menuitem", { name: "Programs" }));
+    expect(pushMock).toHaveBeenCalledWith("/programs");
+
+    // Signed-in user visiting /item-families sees Categories & Families and active More state
+    pathnameValue.current = "/item-families";
+    authState.current = {
+      user: { uid: "u-1" },
+      profile: { name: "Alex" },
+      profileError: false,
+      loading: false,
+      configured: true,
+    };
+
+    rerender(
+      <ThemeProvider initialPreference="light" initialResolved="light">
+        <LocaleProvider initialLocale="en">
+          <AntdProvider>
+            <GlobalHeader />
+          </AntdProvider>
+        </LocaleProvider>
+      </ThemeProvider>,
+    );
+
+    const activeMoreButton = screen.getByRole("button", { name: "More" });
+    expect(activeMoreButton).toHaveAttribute("data-active", "true");
+
+    fireEvent.click(activeMoreButton);
+    expect(await screen.findByRole("menuitem", { name: "Programs" })).toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: "Categories" })).toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: "Families" })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("menuitem", { name: "Categories" }));
+    expect(pushMock).toHaveBeenCalledWith("/item-categories");
+
+    // Mobile drawer shows the More section with Families marked active
+    fireEvent.click(screen.getByRole("button", { name: /open navigation menu/i }));
+    const mobileNav = screen.getByRole("navigation", { name: /mobile navigation/i });
+    const familiesLink = mobileNav.querySelector('a[href="/item-families"]');
+    expect(familiesLink).toHaveAttribute("aria-current", "page");
+    if (familiesLink) {
+      fireEvent.click(familiesLink);
+    }
   });
 
   it("handles GlobalHeader mobile drawer, search submit, autocomplete, logged-in avatar, and GlobalFooter switchers", async () => {
