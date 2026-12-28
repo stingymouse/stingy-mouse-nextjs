@@ -33,6 +33,7 @@ const DIRECT_NAV_HREFS = new Set([
   "/item-list",
   "/site-list",
   "/brand-list",
+  "/event-list",
 ]);
 
 function isNavItemActive(item: PrimaryNavItem, pathname: string) {

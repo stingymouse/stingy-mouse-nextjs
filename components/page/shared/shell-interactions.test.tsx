@@ -214,7 +214,7 @@ describe("Shell, home, search, controls, events, and login interactive workflows
     expect(primaryNav).toHaveTextContent("Items");
     expect(primaryNav).toHaveTextContent("Sites");
     expect(primaryNav).toHaveTextContent("Brands");
-    expect(primaryNav).not.toHaveTextContent("Events");
+    expect(primaryNav).toHaveTextContent("Events");
     expect(primaryNav).not.toHaveTextContent("Programs");
     expect(primaryNav).not.toHaveTextContent("Categories");
     expect(primaryNav).not.toHaveTextContent("Families");
@@ -223,13 +223,13 @@ describe("Shell, home, search, controls, events, and login interactive workflows
     expect(moreButton).not.toHaveAttribute("data-active");
 
     fireEvent.click(moreButton);
-    expect(await screen.findByRole("menuitem", { name: "Events" })).toBeInTheDocument();
-    expect(screen.getByRole("menuitem", { name: "Programs" })).toBeInTheDocument();
+    expect(await screen.findByRole("menuitem", { name: "Programs" })).toBeInTheDocument();
+    expect(screen.queryByRole("menuitem", { name: "Events" })).not.toBeInTheDocument();
     expect(screen.queryByRole("menuitem", { name: "Categories" })).not.toBeInTheDocument();
     expect(screen.queryByRole("menuitem", { name: "Families" })).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("menuitem", { name: "Events" }));
-    expect(pushMock).toHaveBeenCalledWith("/event-list");
+    fireEvent.click(screen.getByRole("menuitem", { name: "Programs" }));
+    expect(pushMock).toHaveBeenCalledWith("/programs");
 
     // Signed-in user visiting /item-families sees Categories & Families and active More state
     pathnameValue.current = "/item-families";
@@ -255,8 +255,7 @@ describe("Shell, home, search, controls, events, and login interactive workflows
     expect(activeMoreButton).toHaveAttribute("data-active", "true");
 
     fireEvent.click(activeMoreButton);
-    expect(await screen.findByRole("menuitem", { name: "Events" })).toBeInTheDocument();
-    expect(screen.getByRole("menuitem", { name: "Programs" })).toBeInTheDocument();
+    expect(await screen.findByRole("menuitem", { name: "Programs" })).toBeInTheDocument();
     expect(screen.getByRole("menuitem", { name: "Categories" })).toBeInTheDocument();
     expect(screen.getByRole("menuitem", { name: "Families" })).toBeInTheDocument();
 
