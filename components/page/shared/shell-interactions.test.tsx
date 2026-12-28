@@ -676,6 +676,8 @@ describe("Shell, home, search, controls, events, and login interactive workflows
       User: { pkey: "u-9", name: "Curator" },
     };
 
+    const onViewModeChange = vi.fn();
+
     renderWithShell(
       <div>
         <NewsListControls
@@ -689,6 +691,11 @@ describe("Shell, home, search, controls, events, and login interactive workflows
           offLabel="Off"
           toggleHref="/news-list?includeCrawled=1"
           includeCrawled={false}
+          viewMode="grid"
+          onViewModeChange={onViewModeChange}
+          viewLabel="View"
+          gridLabel="Grid"
+          listLabel="List view"
         />
         <BrandListControls
           sortOptions={[
@@ -722,6 +729,11 @@ describe("Shell, home, search, controls, events, and login interactive workflows
     const crawledSwitch = screen.getByRole("switch", { name: "Crawled updates" });
     fireEvent.click(crawledSwitch);
     expect(pushMock).toHaveBeenCalledWith("/news-list?includeCrawled=1", { scroll: false });
+
+    fireEvent.click(screen.getByRole("button", { name: "List view" }));
+    expect(onViewModeChange).toHaveBeenCalledWith("list");
+    fireEvent.click(screen.getByRole("button", { name: "Grid" }));
+    expect(onViewModeChange).toHaveBeenCalledWith("grid");
 
     // EventListPage opens in list mode by default; flip to calendar and back
     expect(screen.getAllByText("Holiday Deal Drop").length).toBeGreaterThanOrEqual(1);

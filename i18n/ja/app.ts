@@ -2,6 +2,9 @@ export const appJa = {
   filterSort: {
     button: "絞り込み / 並び替え",
     sort: "並び替え",
+    view: "表示",
+    grid: "グリッド",
+    list: "リスト",
   },
   notFound: {
     title: "このページはまだ移行されていません。",

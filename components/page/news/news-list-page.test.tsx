@@ -1,9 +1,39 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { NewsListPage } from "./news-list-page";
 
-vi.mock("./news-list-controls", () => ({ NewsListControls: () => null }));
+vi.mock("./news-list-controls", () => ({
+  NewsListControls: ({
+    viewMode,
+    onViewModeChange,
+    gridLabel = "Grid",
+    listLabel = "List",
+  }: {
+    viewMode?: "grid" | "list";
+    onViewModeChange?: (mode: "grid" | "list") => void;
+    gridLabel?: string;
+    listLabel?: string;
+  }) =>
+    viewMode && onViewModeChange ? (
+      <div>
+        <button
+          type="button"
+          aria-pressed={viewMode === "grid"}
+          onClick={() => onViewModeChange("grid")}
+        >
+          {gridLabel}
+        </button>
+        <button
+          type="button"
+          aria-pressed={viewMode === "list"}
+          onClick={() => onViewModeChange("list")}
+        >
+          {listLabel}
+        </button>
+      </div>
+    ) : null,
+}));
 
 const useAuthMock = vi.hoisted(() => vi.fn());
 vi.mock("@/components/providers/auth-provider", () => ({
@@ -20,6 +50,7 @@ vi.mock("@/lib/auth-backend-client", () => ({
 
 describe("NewsListPage", () => {
   beforeEach(() => {
+    window.localStorage.clear();
     useAuthMock.mockReturnValue({ profile: null });
     fetchBackendWithAuthMock.mockResolvedValue({ data: [] });
   });
@@ -124,5 +155,55 @@ describe("NewsListPage", () => {
     expect(within(recent).getByText("90-day low")).toBeVisible();
     expect(within(recent).queryByText("All-time low")).not.toBeInTheDocument();
     expect(within(regular).queryByText(/(?:90-day|all-time) low/i)).not.toBeInTheDocument();
+  });
+
+  it("defaults to grid view, switches between grid and list with localStorage persistence, and renders pagination without a card wrapper", async () => {
+    const { container } = render(
+      <NewsListPage
+        items={[{ id: "n-1", title: "Camera Deal", price: 199 }]}
+        page={1}
+        sort="created_at"
+        totalCount={25}
+        includeCrawled={false}
+        locale="en"
+      />,
+    );
+
+    const gridContainer = container.querySelector("[data-news-layout]");
+    expect(gridContainer).toHaveAttribute("data-news-layout", "grid");
+    expect(screen.getByRole("button", { name: "Grid" })).toHaveAttribute("aria-pressed", "true");
+
+    const pagination = screen.getByRole("navigation", { name: "Pagination" });
+    expect(pagination.closest(".sm-card")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "List" }));
+    expect(gridContainer).toHaveAttribute("data-news-layout", "list");
+    expect(window.localStorage.getItem("StingyMouse-News-View-Mode")).toBe("list");
+
+    fireEvent.click(screen.getByRole("button", { name: "Grid" }));
+    expect(gridContainer).toHaveAttribute("data-news-layout", "grid");
+    expect(window.localStorage.getItem("StingyMouse-News-View-Mode")).toBe("grid");
+  });
+
+  it("restores saved list view preference from localStorage on mount", async () => {
+    window.localStorage.setItem("StingyMouse-News-View-Mode", "list");
+
+    const { container } = render(
+      <NewsListPage
+        items={[{ id: "n-2", title: "Restored List Deal", price: 99 }]}
+        page={1}
+        sort="created_at"
+        totalCount={1}
+        includeCrawled={false}
+        locale="en"
+      />,
+    );
+
+    await waitFor(() => {
+      expect(container.querySelector("[data-news-layout]")).toHaveAttribute(
+        "data-news-layout",
+        "list",
+      );
+    });
   });
 });

@@ -2,6 +2,9 @@ export const appZhHant = {
   filterSort: {
     button: "篩選／排序",
     sort: "排序",
+    view: "檢視",
+    grid: "網格",
+    list: "清單",
   },
   notFound: {
     title: "這個頁面還沒有完全搬過來。",

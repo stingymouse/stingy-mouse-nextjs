@@ -300,8 +300,8 @@ describe("stingy-mouse-api", () => {
         expect.objectContaining({
           method: "POST",
           body: JSON.stringify({
-            offset: 30,
-            num: 30,
+            offset: 50,
+            num: 50,
             orderField: "name",
             orderBy: "asc",
             getTotalCount: true,
@@ -363,8 +363,8 @@ describe("stingy-mouse-api", () => {
         "http://localhost:8080/item/list",
         expect.objectContaining({
           body: JSON.stringify({
-            offset: 30,
-            num: 30,
+            offset: 50,
+            num: 50,
             orderField: "name",
             orderBy: "asc",
             getTotalCount: true,

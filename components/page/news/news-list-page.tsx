@@ -1,10 +1,15 @@
 "use client";
 
+import { useEffect, useState } from "react";
+
 import {
   NewsFeedItem,
   mapNewsRecordToFeedProps,
 } from "@/components/page/news/news-feed-item";
-import { NewsListControls } from "@/components/page/news/news-list-controls";
+import {
+  NewsListControls,
+  type NewsListViewMode,
+} from "@/components/page/news/news-list-controls";
 import { NewsPriceLowBadges } from "@/components/page/news/news-price-low-badges";
 import { EmptyStateCard } from "@/components/page/shared/empty-state-card";
 import { OccupationTags, useUserTypeNames } from "@/components/page/shared/occupation-tags";
@@ -20,6 +25,8 @@ import {
   hasBackendOrigin,
   EntityRecord,
 } from "@/lib/stingy-mouse-api";
+
+const NEWS_VIEW_MODE_STORAGE_KEY = "StingyMouse-News-View-Mode";
 
 type NewsListPageProps = {
   items: EntityRecord[];
@@ -74,6 +81,7 @@ export function NewsListPage({
   includeCrawled,
   locale,
 }: NewsListPageProps) {
+  const [viewMode, setViewMode] = useState<NewsListViewMode>("grid");
   const config = entityListConfig.news;
   const appMessages = getAppMessages(locale);
   const listingMessages = appMessages.listing;
@@ -89,6 +97,30 @@ export function NewsListPage({
         item.buying_condition.length > 0,
     ),
   );
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      try {
+        const stored = window.localStorage.getItem(NEWS_VIEW_MODE_STORAGE_KEY);
+        if (stored === "list" || stored === "grid") {
+          setViewMode(stored);
+        }
+      } catch {
+        // ignore storage errors
+      }
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  function handleViewModeChange(nextMode: NewsListViewMode) {
+    setViewMode(nextMode);
+    try {
+      window.localStorage.setItem(NEWS_VIEW_MODE_STORAGE_KEY, nextMode);
+    } catch {
+      // ignore storage errors
+    }
+  }
+
   const activeSort =
     config.sortOptions.find((option) => option.value === sort) ?? config.sortOptions[0];
   const totalPages =
@@ -140,6 +172,11 @@ export function NewsListPage({
               buildLegacyListPath(config.basePath, 1, sort),
               !includeCrawled,
             )}
+            viewMode={viewMode}
+            onViewModeChange={handleViewModeChange}
+            viewLabel={appMessages.filterSort.view}
+            gridLabel={appMessages.filterSort.grid}
+            listLabel={appMessages.filterSort.list}
           />
         }
         compact
@@ -151,7 +188,14 @@ export function NewsListPage({
             <EmptyStateCard>{searchMessages.noMatchingNews}</EmptyStateCard>
           </div>
         ) : (
-          <div className="space-y-3">
+          <div
+            data-news-layout={viewMode}
+            className={
+              viewMode === "grid"
+                ? "grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+                : "space-y-3"
+            }
+          >
             {items.map((item) => {
               const feedProps = mapNewsRecordToFeedProps(item, {
                 noImageLabel: searchMessages.noImage,
@@ -168,6 +212,7 @@ export function NewsListPage({
                 <NewsFeedItem
                   key={feedProps.id}
                   {...feedProps}
+                  layout={viewMode}
                   priceLowBadges={
                     <NewsPriceLowBadges
                       tags={item.price_low_tags}
@@ -189,21 +234,19 @@ export function NewsListPage({
         )}
 
         {showPagination ? (
-          <div className="sm-card px-5 py-4">
-            <PaginationBar
-              pageLabel={`${listingMessages.page} ${page}${totalPages !== null ? ` ${listingMessages.of} ${totalPages}` : ""}`}
-              previousLabel={listingMessages.previous}
-              nextLabel={listingMessages.next}
-              previousHref={previousPath ? buildHref(previousPath, includeCrawled) : null}
-              nextHref={nextPath ? buildHref(nextPath, includeCrawled) : null}
-              currentPage={page}
-              totalPages={totalPages}
-              totalCount={totalCount}
-              buildPageHref={(targetPage) =>
-                buildHref(buildLegacyListPath(config.basePath, targetPage, sort), includeCrawled)
-              }
-            />
-          </div>
+          <PaginationBar
+            pageLabel={`${listingMessages.page} ${page}${totalPages !== null ? ` ${listingMessages.of} ${totalPages}` : ""}`}
+            previousLabel={listingMessages.previous}
+            nextLabel={listingMessages.next}
+            previousHref={previousPath ? buildHref(previousPath, includeCrawled) : null}
+            nextHref={nextPath ? buildHref(nextPath, includeCrawled) : null}
+            currentPage={page}
+            totalPages={totalPages}
+            totalCount={totalCount}
+            buildPageHref={(targetPage) =>
+              buildHref(buildLegacyListPath(config.basePath, targetPage, sort), includeCrawled)
+            }
+          />
         ) : null}
       </div>
     </section>

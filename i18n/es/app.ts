@@ -2,6 +2,9 @@ export const appEs = {
   filterSort: {
     button: "Filtrar / Ordenar",
     sort: "Ordenar",
+    view: "Vista",
+    grid: "Cuadrícula",
+    list: "Lista",
   },
   notFound: {
     title: "Esa página aún no ha llegado aquí.",

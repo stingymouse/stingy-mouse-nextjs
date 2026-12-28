@@ -36,6 +36,7 @@ export type NewsFeedItemProps = {
   expiredLabel?: string;
   ymmv?: boolean;
   ymmvLabel?: string;
+  layout?: "list" | "grid";
   children?: ReactNode;
 };
 
@@ -62,10 +63,163 @@ export function NewsFeedItem({
   expiredLabel = "Expired",
   ymmv = false,
   ymmvLabel = "YMMV",
+  layout = "list",
   children,
 }: NewsFeedItemProps) {
   const hasBadges =
     expired || ymmv || (typeof savingsPercent === "number" && savingsPercent > 0);
+  const hasPricing = Boolean(
+    price || formalPrice || shippingLabel || bulkQuantityLabel,
+  );
+  const isGrid = layout === "grid";
+
+  const badgesContent = hasBadges ? (
+    <div className="flex flex-wrap items-center gap-1.5">
+      {typeof savingsPercent === "number" && savingsPercent > 0 ? (
+        <span className="inline-flex items-center rounded-[var(--sm-radius-pill)] bg-[var(--sm-surface-tint)] px-2 py-0.5 text-[11px] font-bold tracking-[0.04em] text-[var(--sm-accent-emerald)]">
+          -{savingsPercent}%
+        </span>
+      ) : null}
+      {ymmv ? (
+        <span className="inline-flex items-center rounded-[var(--sm-radius-pill)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-2 py-0.5 text-[11px] font-semibold text-[var(--sm-accent-amber)]">
+          {ymmvLabel}
+        </span>
+      ) : null}
+      {expired ? (
+        <span className="inline-flex items-center rounded-[var(--sm-radius-pill)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-2 py-0.5 text-[11px] font-semibold text-[var(--sm-accent-coral)]">
+          {expiredLabel}
+        </span>
+      ) : null}
+    </div>
+  ) : null;
+
+  const metadataContent = (
+    <div
+      className={
+        isGrid
+          ? "mt-auto flex flex-wrap items-center gap-x-2 gap-y-1 pt-1 text-xs text-[var(--sm-text-muted)]"
+          : "flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-[var(--sm-text-muted)]"
+      }
+    >
+      {createdLabel ? <span>{createdLabel}</span> : null}
+
+      {siteName ? (
+        siteId ? (
+          <Link
+            href={`/site-detail/${encodeURIComponent(siteId)}`}
+            className="relative z-20 inline-flex items-center rounded-[var(--sm-radius-sm)] bg-[var(--sm-surface-subtle)] px-2 py-0.5 font-semibold text-[var(--sm-link)] ring-1 ring-inset ring-[var(--sm-border-subtle)] transition hover:bg-[var(--sm-surface-tint)] hover:underline"
+          >
+            {siteName}
+          </Link>
+        ) : (
+          <span className="inline-flex items-center rounded-[var(--sm-radius-sm)] bg-[var(--sm-surface-subtle)] px-2 py-0.5 font-medium text-[var(--sm-text-secondary)]">
+            {siteName}
+          </span>
+        )
+      ) : null}
+
+      {itemName ? (
+        itemId ? (
+          <Link
+            href={`/item-detail/${encodeURIComponent(itemId)}`}
+            className="relative z-20 font-medium text-[var(--sm-link)] transition hover:underline"
+          >
+            {itemName}
+          </Link>
+        ) : (
+          <span className="font-medium text-[var(--sm-text-secondary)]">
+            {itemName}
+          </span>
+        )
+      ) : null}
+
+      {price ? priceLowBadges : null}
+
+      {ratingCount !== null ? (
+        <MouseRatingDisplay
+          value={averageRating}
+          count={ratingCount}
+          simple
+          className="text-xs"
+        />
+      ) : popularityLabel ? (
+        <span className="sm-numeral font-medium text-[var(--sm-text-muted)]">
+          {popularityLabel}
+        </span>
+      ) : null}
+    </div>
+  );
+
+  if (isGrid) {
+    return (
+      <article
+        className={[
+          "group relative flex h-full flex-col overflow-hidden rounded-[var(--sm-radius-lg)] border border-[var(--sm-border)] bg-[var(--sm-surface)] shadow-[var(--sm-shadow-card)] transition duration-200 hover:-translate-y-0.5 hover:border-[var(--sm-border-strong)] hover:shadow-[var(--sm-shadow-hover)]",
+          expired ? "opacity-80" : "",
+        ].join(" ")}
+      >
+        <Link
+          href={`/news-detail/${encodeURIComponent(id)}`}
+          aria-label={`Open ${title}`}
+          title={title}
+          className="absolute inset-0 z-10 rounded-[var(--sm-radius-lg)]"
+        />
+
+        <RelatedNewsThumbnail
+          src={image}
+          alt={title}
+          noImageLabel={noImageLabel}
+          variant="grid"
+        />
+
+        <div className="relative flex flex-1 flex-col gap-2 p-3.5">
+          {badgesContent}
+
+          {hasPricing ? (
+            <div className="sm-numeral flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+              {price ? (
+                <span className="text-base font-bold tracking-[-0.02em] text-[var(--sm-text)]">
+                  {price}
+                </span>
+              ) : null}
+              {formalPrice ? (
+                <span className="text-xs text-[var(--sm-text-muted)] line-through">
+                  {formalPrice}
+                </span>
+              ) : null}
+              {shippingLabel ? (
+                <span className="text-[11px] text-[var(--sm-text-muted)]">
+                  {shippingLabel}
+                </span>
+              ) : null}
+              {bulkQuantityLabel ? (
+                <span className="rounded-[var(--sm-radius-sm)] bg-[var(--sm-surface-subtle)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--sm-text-secondary)]">
+                  {bulkQuantityLabel}
+                </span>
+              ) : null}
+            </div>
+          ) : null}
+
+          <h2 className="text-sm font-semibold leading-snug text-[var(--sm-text)] transition group-hover:text-[var(--sm-link)]">
+            <span
+              className="block overflow-hidden break-words"
+              style={{
+                display: "-webkit-box",
+                WebkitBoxOrient: "vertical",
+                WebkitLineClamp: 2,
+              }}
+            >
+              {title}
+            </span>
+          </h2>
+
+          {metadataContent}
+
+          {children}
+        </div>
+      </article>
+    );
+  }
 
   return (
     <article
@@ -84,25 +238,7 @@ export function NewsFeedItem({
       <RelatedNewsThumbnail src={image} alt={title} noImageLabel={noImageLabel} />
 
       <div className="relative min-w-0 space-y-1.5">
-        {hasBadges ? (
-          <div className="flex flex-wrap items-center gap-1.5">
-            {typeof savingsPercent === "number" && savingsPercent > 0 ? (
-              <span className="inline-flex items-center rounded-[var(--sm-radius-pill)] bg-[var(--sm-surface-tint)] px-2 py-0.5 text-[11px] font-bold tracking-[0.04em] text-[var(--sm-accent-emerald)]">
-                -{savingsPercent}%
-              </span>
-            ) : null}
-            {ymmv ? (
-              <span className="inline-flex items-center rounded-[var(--sm-radius-pill)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-2 py-0.5 text-[11px] font-semibold text-[var(--sm-accent-amber)]">
-                {ymmvLabel}
-              </span>
-            ) : null}
-            {expired ? (
-              <span className="inline-flex items-center rounded-[var(--sm-radius-pill)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-2 py-0.5 text-[11px] font-semibold text-[var(--sm-accent-coral)]">
-                {expiredLabel}
-              </span>
-            ) : null}
-          </div>
-        ) : null}
+        {badgesContent}
 
         <h2 className="text-[0.98rem] font-semibold leading-snug text-[var(--sm-text)] transition group-hover:text-[var(--sm-link)]">
           <span
@@ -117,59 +253,12 @@ export function NewsFeedItem({
           </span>
         </h2>
 
-        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-[var(--sm-text-muted)]">
-          {createdLabel ? <span>{createdLabel}</span> : null}
-
-          {siteName ? (
-            siteId ? (
-              <Link
-                href={`/site-detail/${encodeURIComponent(siteId)}`}
-                className="relative z-20 inline-flex items-center rounded-[var(--sm-radius-sm)] bg-[var(--sm-surface-subtle)] px-2 py-0.5 font-semibold text-[var(--sm-link)] ring-1 ring-inset ring-[var(--sm-border-subtle)] transition hover:bg-[var(--sm-surface-tint)] hover:underline"
-              >
-                {siteName}
-              </Link>
-            ) : (
-              <span className="inline-flex items-center rounded-[var(--sm-radius-sm)] bg-[var(--sm-surface-subtle)] px-2 py-0.5 font-medium text-[var(--sm-text-secondary)]">
-                {siteName}
-              </span>
-            )
-          ) : null}
-
-          {itemName ? (
-            itemId ? (
-              <Link
-                href={`/item-detail/${encodeURIComponent(itemId)}`}
-                className="relative z-20 font-medium text-[var(--sm-link)] transition hover:underline"
-              >
-                {itemName}
-              </Link>
-            ) : (
-              <span className="font-medium text-[var(--sm-text-secondary)]">
-                {itemName}
-              </span>
-            )
-          ) : null}
-
-          {price ? priceLowBadges : null}
-
-          {ratingCount !== null ? (
-            <MouseRatingDisplay
-              value={averageRating}
-              count={ratingCount}
-              simple
-              className="text-xs"
-            />
-          ) : popularityLabel ? (
-            <span className="sm-numeral font-medium text-[var(--sm-text-muted)]">
-              {popularityLabel}
-            </span>
-          ) : null}
-        </div>
+        {metadataContent}
 
         {children}
       </div>
 
-      {price || formalPrice || shippingLabel || bulkQuantityLabel ? (
+      {hasPricing ? (
         <div className="sm-numeral relative flex flex-row flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-t border-[var(--sm-border-subtle)] pt-3 sm:col-span-2 lg:col-span-1 lg:min-w-[8.5rem] lg:flex-col lg:items-end lg:justify-center lg:border-t-0 lg:border-l lg:border-[var(--sm-border-subtle)] lg:pl-4 lg:pt-0">
           <div className="flex min-w-0 flex-wrap items-baseline gap-2 lg:flex-col lg:items-end lg:gap-0.5">
             {price ? (
