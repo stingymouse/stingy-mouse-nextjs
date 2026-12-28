@@ -333,6 +333,19 @@ vi.mock("@/components/page/taxonomy/taxonomy-manager", () => ({
   ),
 }));
 
+vi.mock("@/components/page/admin/admin-scraping-targets-panel", () => ({
+  AdminScrapingTargetsPanel: ({
+    refreshNonce,
+  }: {
+    refreshNonce?: number;
+  }) => (
+    <div
+      data-testid="admin-scraping-targets-panel"
+      data-refresh={String(refreshNonce ?? 0)}
+    />
+  ),
+}));
+
 import { AdminPageClient } from "./admin-page-client";
 
 describe("AdminPageClient", () => {
@@ -1313,5 +1326,15 @@ describe("AdminPageClient", () => {
       expect(fetchBackendWithAuthMock).toHaveBeenCalled();
     });
     expect(screen.queryByRole("button", { name: "Brands & Sites" })).toBeNull();
+
+    // Moderators can open and refresh the Scraping Targets overview tab
+    fireEvent.click(screen.getByRole("button", { name: "Scraping Targets" }));
+    expect(
+      screen.getByTestId("admin-scraping-targets-panel"),
+    ).toHaveAttribute("data-refresh", "0");
+    fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
+    expect(
+      screen.getByTestId("admin-scraping-targets-panel"),
+    ).toHaveAttribute("data-refresh", "1");
   });
 });
