@@ -175,7 +175,7 @@ export const entityListConfig: Record<EntityKind, EntityListConfig> = {
     plural: "items",
     basePath: "/item-list",
     detailBasePath: "/item-detail",
-    pageSize: 30,
+    pageSize: 50,
     defaultSort: "",
     sortOptions: [
       { label: "Default", value: "" },
@@ -188,7 +188,7 @@ export const entityListConfig: Record<EntityKind, EntityListConfig> = {
     plural: "sites",
     basePath: "/site-list",
     detailBasePath: "/site-detail",
-    pageSize: 30,
+    pageSize: 50,
     defaultSort: "",
     sortOptions: [
       { label: "Default", value: "" },
@@ -201,7 +201,7 @@ export const entityListConfig: Record<EntityKind, EntityListConfig> = {
     plural: "brands",
     basePath: "/brand-list",
     detailBasePath: "/brand-detail",
-    pageSize: 30,
+    pageSize: 50,
     defaultSort: "",
     sortOptions: [
       { label: "Default", value: "" },

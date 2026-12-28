@@ -37,9 +37,11 @@ export function ListPageShell({
   const showPagination = !empty || Boolean(previousHref || nextHref);
 
   return (
-    <div className="sm-card p-5 sm:p-6">
+    <div className="space-y-4">
       {empty ? (
-        <EmptyStateCard>{emptyMessage}</EmptyStateCard>
+        <div className="sm-card p-6">
+          <EmptyStateCard>{emptyMessage}</EmptyStateCard>
+        </div>
       ) : (
         children
       )}

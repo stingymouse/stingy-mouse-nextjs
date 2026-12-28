@@ -2,6 +2,9 @@ export const appEn = {
   filterSort: {
     button: "Filter / Sort",
     sort: "Sort",
+    view: "View",
+    grid: "Grid",
+    list: "List",
   },
   notFound: {
     title: "That page hasn't made it over yet.",

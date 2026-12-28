@@ -112,6 +112,58 @@ describe("NewsFeedItem", () => {
     expect(screen.getByText("Widget")).toBeInTheDocument();
     expect(screen.getByText("54 views")).toBeInTheDocument();
   });
+
+  it("renders compact vertical cards in grid layout with and without pricing", () => {
+    const { rerender } = render(
+      <NewsFeedItem
+        id="grid-1"
+        title="Grid Deal Card"
+        image="https://cdn.example.com/grid.png"
+        createdLabel="Today"
+        siteName="Target"
+        siteId="site-t"
+        itemName="Headphones"
+        itemId="item-h"
+        averageRating={4.2}
+        ratingCount={8}
+        price="$129"
+        formalPrice="$199"
+        savingsPercent={35}
+        shippingLabel="Shipping $5"
+        bulkQuantityLabel="Min 2"
+        expired
+        ymmv
+        layout="grid"
+      >
+        <span>Grid badge</span>
+      </NewsFeedItem>,
+    );
+
+    expect(screen.getByRole("article")).toHaveClass("flex-col", "opacity-80");
+    expect(screen.getByRole("link", { name: "Open Grid Deal Card" })).toHaveAttribute(
+      "href",
+      "/news-detail/grid-1",
+    );
+    expect(screen.getByText("-35%")).toBeInTheDocument();
+    expect(screen.getByText("$129")).toBeInTheDocument();
+    expect(screen.getByText("$199")).toBeInTheDocument();
+    expect(screen.getByText("Shipping $5")).toBeInTheDocument();
+    expect(screen.getByText("Min 2")).toBeInTheDocument();
+    expect(screen.getByText("Grid badge")).toBeInTheDocument();
+
+    rerender(
+      <NewsFeedItem
+        id="grid-2"
+        title="Minimal Grid Deal"
+        image={null}
+        layout="grid"
+      />,
+    );
+
+    expect(screen.getByRole("article")).toHaveClass("flex-col");
+    expect(screen.getByRole("article")).not.toHaveClass("opacity-80");
+    expect(screen.getByRole("heading", { name: "Minimal Grid Deal" })).toBeInTheDocument();
+  });
 });
 
 describe("NewsFeedPagination", () => {

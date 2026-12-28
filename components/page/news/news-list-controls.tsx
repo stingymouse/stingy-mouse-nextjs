@@ -1,9 +1,12 @@
 "use client";
 
+import { AppstoreOutlined, UnorderedListOutlined } from "@ant-design/icons";
 import { useRouter } from "next/navigation";
 import { Select, Switch } from "antd";
 
 import { startGlobalLoading } from "@/lib/global-loading-events";
+
+export type NewsListViewMode = "grid" | "list";
 
 type NewsListControlsProps = {
   sortOptions: Array<{
@@ -17,6 +20,11 @@ type NewsListControlsProps = {
   offLabel: string;
   toggleHref: string;
   includeCrawled: boolean;
+  viewMode?: NewsListViewMode;
+  onViewModeChange?: (mode: NewsListViewMode) => void;
+  viewLabel?: string;
+  gridLabel?: string;
+  listLabel?: string;
 };
 
 export function NewsListControls({
@@ -27,6 +35,11 @@ export function NewsListControls({
   offLabel,
   toggleHref,
   includeCrawled,
+  viewMode,
+  onViewModeChange,
+  viewLabel = "View",
+  gridLabel = "Grid",
+  listLabel = "List",
 }: NewsListControlsProps) {
   const router = useRouter();
   const activeOption =
@@ -92,6 +105,54 @@ export function NewsListControls({
           </span>
         </div>
       </div>
+
+      {viewMode && onViewModeChange ? (
+        <>
+          <div
+            aria-hidden="true"
+            className="hidden h-9 w-px self-end bg-[var(--sm-border-subtle)] sm:block"
+          />
+          <div className="shrink-0">
+            <p className="mb-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--sm-text-muted)]">
+              {viewLabel}
+            </p>
+            <div
+              role="group"
+              aria-label={viewLabel}
+              className="flex h-9 items-center gap-1 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-1"
+            >
+              <button
+                type="button"
+                aria-pressed={viewMode === "grid"}
+                onClick={() => onViewModeChange("grid")}
+                className={[
+                  "inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-[var(--sm-radius-sm)] px-2.5 text-xs font-semibold transition",
+                  viewMode === "grid"
+                    ? "bg-[var(--sm-primary)] text-[var(--sm-primary-contrast)] shadow-xs"
+                    : "text-[var(--sm-text-secondary)] hover:bg-[var(--sm-surface)] hover:text-[var(--sm-text)]",
+                ].join(" ")}
+              >
+                <AppstoreOutlined aria-hidden="true" />
+                <span>{gridLabel}</span>
+              </button>
+              <button
+                type="button"
+                aria-pressed={viewMode === "list"}
+                onClick={() => onViewModeChange("list")}
+                className={[
+                  "inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-[var(--sm-radius-sm)] px-2.5 text-xs font-semibold transition",
+                  viewMode === "list"
+                    ? "bg-[var(--sm-primary)] text-[var(--sm-primary-contrast)] shadow-xs"
+                    : "text-[var(--sm-text-secondary)] hover:bg-[var(--sm-surface)] hover:text-[var(--sm-text)]",
+                ].join(" ")}
+              >
+                <UnorderedListOutlined aria-hidden="true" />
+                <span>{listLabel}</span>
+              </button>
+            </div>
+          </div>
+        </>
+      ) : null}
     </div>
   );
 }

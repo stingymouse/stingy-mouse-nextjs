@@ -2,6 +2,9 @@ export const appZhHans = {
   filterSort: {
     button: "筛选 / 排序",
     sort: "排序",
+    view: "视图",
+    grid: "网格",
+    list: "列表",
   },
   notFound: {
     title: "该页面尚未完全迁移过来。",

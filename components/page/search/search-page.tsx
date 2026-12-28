@@ -343,26 +343,24 @@ function Pagination({
   }
 
   return (
-    <div className="sm-card px-5 py-4">
-      <PaginationBar
-        pageLabel={`${messages.page} ${bundle.page}${totalPages !== null ? ` ${messages.of} ${totalPages}` : ""}`}
-        previousLabel={messages.previous}
-        nextLabel={messages.next}
-        previousHref={previousHref}
-        nextHref={nextHref}
-        currentPage={bundle.page}
-        totalPages={totalPages}
-        totalCount={bundle.totalCount}
-        buildPageHref={(targetPage) =>
-          buildLegacySearchResultsPath(keyword, tab, {
-            page: targetPage,
-            sort,
-            includeCrawled,
-          })
-        }
-        totalCountLabel={messages.results}
-      />
-    </div>
+    <PaginationBar
+      pageLabel={`${messages.page} ${bundle.page}${totalPages !== null ? ` ${messages.of} ${totalPages}` : ""}`}
+      previousLabel={messages.previous}
+      nextLabel={messages.next}
+      previousHref={previousHref}
+      nextHref={nextHref}
+      currentPage={bundle.page}
+      totalPages={totalPages}
+      totalCount={bundle.totalCount}
+      buildPageHref={(targetPage) =>
+        buildLegacySearchResultsPath(keyword, tab, {
+          page: targetPage,
+          sort,
+          includeCrawled,
+        })
+      }
+      totalCountLabel={messages.results}
+    />
   );
 }
 
