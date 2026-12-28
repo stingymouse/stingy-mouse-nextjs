@@ -1411,6 +1411,21 @@ describe("AdminPageClient", () => {
       expect(messageSuccessMock).toHaveBeenCalledWith("Request denied.");
     });
 
+    // Filter requests by Fulfilled (accepted) and Denied statuses
+    fireEvent.click(screen.getByTestId("select-opt-Filter requests-accepted"));
+    await waitFor(() => {
+      expect(fetchBackendWithAuthMock).toHaveBeenCalledWith(
+        "/admin/requests/accepted?requestType=category",
+      );
+    });
+
+    fireEvent.click(screen.getByTestId("select-opt-Filter requests-denied"));
+    await waitFor(() => {
+      expect(fetchBackendWithAuthMock).toHaveBeenCalledWith(
+        "/admin/requests/denied?requestType=category",
+      );
+    });
+
     // Quick-jump to Item categories tab
     fireEvent.click(
       screen.getByRole("button", { name: "Manage in Item categories" }),

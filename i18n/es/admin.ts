@@ -421,8 +421,10 @@ export const adminEs = {
     requestQueue: {
       filterAria: "Filtrar solicitudes",
       filterAll: "Todas",
-      filterIncomplete: "Incompletas",
+      filterIncomplete: "Nuevas (pendientes)",
       filterComplete: "Completadas",
+      filterAccepted: "Completadas (aceptadas)",
+      filterDenied: "Rechazadas",
       typeFilterAria: "Filtrar solicitudes por tipo",
       allTypes: "Todos los tipos",
       statusCompleted: "Completada",

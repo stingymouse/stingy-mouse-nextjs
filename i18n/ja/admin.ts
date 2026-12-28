@@ -416,8 +416,10 @@ export const adminJa = {
     requestQueue: {
       filterAria: "リクエストを絞り込み",
       filterAll: "すべて",
-      filterIncomplete: "未完了",
+      filterIncomplete: "新規（審査待ち）",
       filterComplete: "完了済み",
+      filterAccepted: "対応済み（承認）",
+      filterDenied: "却下",
       typeFilterAria: "種類でリクエストを絞り込み",
       allTypes: "すべての種類",
       statusCompleted: "完了",

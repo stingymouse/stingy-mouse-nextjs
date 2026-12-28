@@ -400,8 +400,10 @@ export const adminZhHans = {
     requestQueue: {
       filterAria: "筛选请求",
       filterAll: "全部",
-      filterIncomplete: "未完成",
+      filterIncomplete: "新提交（待处理）",
       filterComplete: "已完成",
+      filterAccepted: "已通过",
+      filterDenied: "已拒绝",
       typeFilterAria: "按类型筛选请求",
       allTypes: "全部类型",
       statusCompleted: "已完成",

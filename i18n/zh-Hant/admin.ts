@@ -414,8 +414,10 @@ export const adminZhHant = {
     requestQueue: {
       filterAria: "篩選請求",
       filterAll: "全部",
-      filterIncomplete: "未完成",
+      filterIncomplete: "新提交（待處理）",
       filterComplete: "已完成",
+      filterAccepted: "已接受",
+      filterDenied: "已拒絕",
       typeFilterAria: "依類型篩選請求",
       allTypes: "所有類型",
       statusCompleted: "已完成",

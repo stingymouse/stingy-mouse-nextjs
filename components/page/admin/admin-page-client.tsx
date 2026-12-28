@@ -1645,7 +1645,8 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
               options={[
                 { value: "all", label: copy.requestQueue.filterAll },
                 { value: "incomplete", label: copy.requestQueue.filterIncomplete },
-                { value: "complete", label: copy.requestQueue.filterComplete },
+                { value: "accepted", label: copy.requestQueue.filterAccepted },
+                { value: "denied", label: copy.requestQueue.filterDenied },
               ]}
               style={{ width: 200 }}
             />

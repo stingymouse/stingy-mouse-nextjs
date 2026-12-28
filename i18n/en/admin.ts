@@ -414,8 +414,10 @@ export const adminEn = {
     requestQueue: {
       filterAria: "Filter requests",
       filterAll: "All",
-      filterIncomplete: "Incomplete",
+      filterIncomplete: "New (Pending)",
       filterComplete: "Complete",
+      filterAccepted: "Fulfilled",
+      filterDenied: "Denied",
       typeFilterAria: "Filter requests by type",
       allTypes: "All types",
       statusCompleted: "Completed",
