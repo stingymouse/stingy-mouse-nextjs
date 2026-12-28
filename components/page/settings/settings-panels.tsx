@@ -10,9 +10,12 @@ import { CheckOutlined, CloseOutlined, InfoCircleOutlined } from "@ant-design/ic
 
 import { EntityImage } from "@/components/page/shared/entity-image";
 import { MarkdownContent } from "@/components/page/shared/markdown-content";
+import { useLocaleOrDefault } from "@/components/providers/locale-provider";
+import { getAppMessages } from "@/i18n/get-app-messages";
 import { getCommonMessages } from "@/i18n/get-common-messages";
 import type { SupportedLocale } from "@/i18n/locale";
 import { asRecord } from "@/lib/entity-management";
+import { getRequestTypeLabel, getRequestTypeTagColor } from "@/lib/request-types";
 import {
   EntityKind,
   EntityRecord,
@@ -1165,6 +1168,9 @@ export function SettingsRequestsPanel({
   ) => void | Promise<void>;
   onSaveReviewerComment: (record: RequestRecord) => void | Promise<void>;
 }) {
+  const locale = useLocaleOrDefault();
+  const requestTypeLabels = getAppMessages(locale).request.typeLabels;
+
   return (
     <Table<RequestRecord>
       rowKey="pkey"
@@ -1179,6 +1185,20 @@ export function SettingsRequestsPanel({
         setRequestStatusFilters(nextStatusFilters);
       }}
       columns={[
+        {
+          title: settingsMessages.requests.type,
+          dataIndex: "type",
+          key: "type",
+          render: (value: string | undefined) => (
+            <Tag color={getRequestTypeTagColor(value)}>
+              {getRequestTypeLabel(
+                value,
+                requestTypeLabels,
+                settingsMessages.requests.unknown,
+              )}
+            </Tag>
+          ),
+        },
         {
           title: settingsMessages.requests.title,
           dataIndex: "title",

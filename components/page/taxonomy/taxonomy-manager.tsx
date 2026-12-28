@@ -18,6 +18,7 @@ import {
 import type { DataNode } from "antd/es/tree";
 
 import { AppButtonLink } from "@/components/page/shared/app-button-link";
+import { CatalogRequestModal } from "@/components/page/request/catalog-request-modal";
 import { EmptyStateCard } from "@/components/page/shared/empty-state-card";
 import { EntityRatingListGrid } from "@/components/page/shared/entity-rating-list-grid";
 import { useAuth } from "@/components/providers/auth-provider";
@@ -134,6 +135,11 @@ export function TaxonomyManager({
     null,
   );
   const [editor, setEditor] = React.useState<EditorState | null>(null);
+  const [requestModal, setRequestModal] = React.useState<{
+    mode: "add" | "change";
+    targetName?: string;
+    targetContext?: string;
+  } | null>(null);
   const [saving, setSaving] = React.useState(false);
   const [actionError, setActionError] = React.useState<string | null>(null);
 
@@ -643,6 +649,18 @@ export function TaxonomyManager({
           <Button type="primary" onClick={() => openCreate(null)}>
             {isFamily ? messages.newFamily : messages.newCategory}
           </Button>
+        ) : !embedded ? (
+          <Button
+            onClick={() =>
+              setRequestModal({
+                mode: "add",
+              })
+            }
+          >
+            {isFamily
+              ? appMessages.request.requestFamily
+              : appMessages.request.requestCategory}
+          </Button>
         ) : null}
       </header>
 
@@ -835,7 +853,21 @@ export function TaxonomyManager({
                           <Button danger>{messages.delete}</Button>
                         </Popconfirm>
                       </>
-                    ) : null}
+                    ) : (
+                      <Button
+                        onClick={() =>
+                          setRequestModal({
+                            mode: "change",
+                            targetName: selectedNode.name,
+                            targetContext: selectedPath
+                              .map((crumb) => crumb.name)
+                              .join(" / "),
+                          })
+                        }
+                      >
+                        {appMessages.request.requestChange}
+                      </Button>
+                    )}
                   </div>
                 </div>
 
@@ -1170,6 +1202,16 @@ export function TaxonomyManager({
           </div>
         ) : null}
       </Modal>
+      {requestModal ? (
+        <CatalogRequestModal
+          open
+          onClose={() => setRequestModal(null)}
+          initialType={isFamily ? "family" : "category"}
+          mode={requestModal.mode}
+          targetName={requestModal.targetName}
+          targetContext={requestModal.targetContext}
+        />
+      ) : null}
     </div>
   );
 }

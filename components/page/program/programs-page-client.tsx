@@ -12,16 +12,19 @@ import {
 
 import { AppButtonLink } from "@/components/page/shared/app-button-link";
 import { AppEmpty } from "@/components/page/shared/app-empty";
+import { CatalogRequestModal } from "@/components/page/request/catalog-request-modal";
 import { PageIntro } from "@/components/page/shared/page-intro";
 import { useAuth } from "@/components/providers/auth-provider";
 import { useLocaleOrDefault } from "@/components/providers/locale-provider";
 import { formatMessage } from "@/i18n/format";
+import { getAppMessages } from "@/i18n/get-app-messages";
 import { getProgramMessages } from "@/i18n/get-program-messages";
 import { buildLoginHref } from "@/lib/auth-redirect";
 import {
   fetchBackendWithAuth,
   unwrapBackendData,
 } from "@/lib/auth-backend-client";
+import { canModerateEntities } from "@/lib/entity-management";
 import {
   formatCardNetworkLabel,
   formatProgramBenefitBadge,
@@ -37,6 +40,8 @@ export function ProgramsPageClient() {
   const auth = useAuth();
   const locale = useLocaleOrDefault();
   const programCopy = getProgramMessages(locale);
+  const requestCopy = getAppMessages(locale).request;
+  const canModerate = canModerateEntities(auth.profile);
   const { message } = App.useApp();
   const pathname = usePathname();
   const [programs, setPrograms] = React.useState<ProgramSummary[]>([]);
@@ -46,6 +51,7 @@ export function ProgramsPageClient() {
   const [typeFilter, setTypeFilter] = React.useState<ProgramTypeFilter>("all");
   const [searchQuery, setSearchQuery] = React.useState("");
   const [savingId, setSavingId] = React.useState<string | null>(null);
+  const [requestOpen, setRequestOpen] = React.useState(false);
 
   React.useEffect(() => {
     let cancelled = false;
@@ -176,9 +182,16 @@ export function ProgramsPageClient() {
         description={programCopy.browse.description}
         aside={
           auth.user ? (
-            <AppButtonLink href="/user-panel#programs" type="default">
-              {programCopy.browse.manageInSettings}
-            </AppButtonLink>
+            <div className="flex flex-wrap items-center gap-2">
+              {!canModerate ? (
+                <Button onClick={() => setRequestOpen(true)}>
+                  {requestCopy.requestProgram}
+                </Button>
+              ) : null}
+              <AppButtonLink href="/user-panel#programs" type="default">
+                {programCopy.browse.manageInSettings}
+              </AppButtonLink>
+            </div>
           ) : null
         }
         compact
@@ -406,6 +419,14 @@ export function ProgramsPageClient() {
           })}
         </div>
       )}
+      {requestOpen ? (
+        <CatalogRequestModal
+          open={requestOpen}
+          onClose={() => setRequestOpen(false)}
+          initialType="program"
+          mode="add"
+        />
+      ) : null}
     </section>
   );
 }

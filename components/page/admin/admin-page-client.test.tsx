@@ -1314,4 +1314,122 @@ describe("AdminPageClient", () => {
     });
     expect(screen.queryByRole("button", { name: "Brands & Sites" })).toBeNull();
   });
+
+  it("filters requests by type, saves comments, denies requests, and jumps to target management tabs", async () => {
+    useAuthMock.mockReturnValue({
+      profile: { pkey: "admin-1", Permission: { type: "admin" } },
+      loading: false,
+    });
+
+    fetchBackendWithAuthMock.mockImplementation(async (path: string) => {
+      if (path.startsWith("/admin/requests")) {
+        return {
+          data: [
+            {
+              pkey: "req-cat",
+              type: "category",
+              title: "Add Smart Home category",
+              description: "Please add Smart Home > Doorbells",
+              status: "pending",
+              completed: false,
+              created_at: "2026-12-20T10:00:00Z",
+              User: { pkey: "u-1", name: "Alice" },
+            },
+            {
+              pkey: "req-prog",
+              type: "program",
+              title: "Update Payboo perks",
+              description: "Clarify online tax savings",
+              status: "denied",
+              completed: true,
+              created_at: "2026-12-19T10:00:00Z",
+              User: { pkey: "u-2", name: "Bob" },
+            },
+          ],
+        };
+      }
+      return { data: {} };
+    });
+
+    render(<AdminPageClient initialTab="request" />);
+
+    await waitFor(() => {
+      expect(screen.getByText("Add Smart Home category")).toBeInTheDocument();
+      expect(screen.getByText("Update Payboo perks")).toBeInTheDocument();
+    });
+
+    expect(screen.getByText("Item Category")).toBeInTheDocument();
+    expect(screen.getByText("Program")).toBeInTheDocument();
+    expect(screen.getByText("Denied")).toBeInTheDocument();
+
+    // Filter requests by category type
+    fireEvent.click(
+      screen.getByTestId("select-opt-Filter requests by type-category"),
+    );
+    await waitFor(() => {
+      expect(fetchBackendWithAuthMock).toHaveBeenCalledWith(
+        "/admin/requests/incomplete?requestType=category",
+      );
+      expect(screen.queryByText("Update Payboo perks")).not.toBeInTheDocument();
+    });
+
+    // Save reviewer comment
+    const commentBox = screen.getByPlaceholderText("Reviewer comment");
+    fireEvent.change(commentBox, { target: { value: "Reviewing category tree" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save comment" }));
+    await waitFor(() => {
+      expect(fetchBackendWithAuthMock).toHaveBeenCalledWith(
+        "/admin/save-request-comment",
+        expect.objectContaining({
+          method: "POST",
+          body: JSON.stringify({
+            pkey: "req-cat",
+            comment: "Reviewing category tree",
+          }),
+        }),
+      );
+      expect(messageSuccessMock).toHaveBeenCalledWith("Reviewer comment saved.");
+    });
+
+    // Deny request via Popconfirm confirm button
+    fireEvent.change(screen.getByPlaceholderText("Reviewer comment"), {
+      target: { value: "Out of scope" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "confirm" }));
+    await waitFor(() => {
+      expect(fetchBackendWithAuthMock).toHaveBeenCalledWith(
+        "/admin/complete-request",
+        expect.objectContaining({
+          method: "POST",
+          body: JSON.stringify({
+            pkey: "req-cat",
+            comment: "Out of scope",
+            status: "denied",
+          }),
+        }),
+      );
+      expect(messageSuccessMock).toHaveBeenCalledWith("Request denied.");
+    });
+
+    // Filter requests by Fulfilled (accepted) and Denied statuses
+    fireEvent.click(screen.getByTestId("select-opt-Filter requests-accepted"));
+    await waitFor(() => {
+      expect(fetchBackendWithAuthMock).toHaveBeenCalledWith(
+        "/admin/requests/accepted?requestType=category",
+      );
+    });
+
+    fireEvent.click(screen.getByTestId("select-opt-Filter requests-denied"));
+    await waitFor(() => {
+      expect(fetchBackendWithAuthMock).toHaveBeenCalledWith(
+        "/admin/requests/denied?requestType=category",
+      );
+    });
+
+    // Quick-jump to Item categories tab
+    fireEvent.click(
+      screen.getByRole("button", { name: "Manage in Item categories" }),
+    );
+    expect(screen.getByTestId("taxonomy-manager-category")).toBeInTheDocument();
+  });
 });
