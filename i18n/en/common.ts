@@ -34,6 +34,7 @@ export const commonEn = {
     openAdmin: "Admin Panel",
     logOut: "Log out",
     openLogin: "Open login",
+    more: "More",
     categories: "Categories",
     families: "Families",
   },

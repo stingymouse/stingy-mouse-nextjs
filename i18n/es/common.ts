@@ -34,6 +34,7 @@ export const commonEs = {
     openAdmin: "Panel de administración",
     logOut: "Cerrar sesión",
     openLogin: "Abrir inicio de sesión",
+    more: "Más",
     categories: "Categorías",
     families: "Familias",
   },

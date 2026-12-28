@@ -34,6 +34,7 @@ export const commonZhHans = {
     openAdmin: "管理面板",
     logOut: "退出登录",
     openLogin: "打开登录页",
+    more: "更多",
     categories: "分类",
     families: "系列",
   },
