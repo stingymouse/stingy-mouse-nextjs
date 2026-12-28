@@ -1,6 +1,6 @@
 "use client";
 
-import { App as AntdApp, Button, Form, Input, Modal, Popconfirm, Switch } from "antd";
+import { App as AntdApp, Button, Form, Input, Modal, Popconfirm, Select, Switch } from "antd";
 import { usePathname, useRouter } from "next/navigation";
 import { buildLoginHref } from "@/lib/auth-redirect";
 import React from "react";
@@ -15,6 +15,7 @@ import { useAuth } from "@/components/providers/auth-provider";
 import { useLocaleOrDefault } from "@/components/providers/locale-provider";
 import { formatMessage } from "@/i18n/format";
 import { getAdminMessages } from "@/i18n/get-admin-messages";
+import { getAppMessages } from "@/i18n/get-app-messages";
 import { fetchAppApiWithAuth, fetchBackendWithAuth } from "@/lib/auth-backend-client";
 import {
   asRecord,
@@ -43,6 +44,7 @@ type EntityManagementPanelProps = {
 };
 
 type RequestFormValues = {
+  type?: string;
   details: string;
   expired: boolean;
 };
@@ -156,6 +158,22 @@ export function EntityManagementPanel({
   const locale = useLocaleOrDefault();
   const copy = getAdminMessages(locale).entityManagement;
   const kindLabel = copy.kindLabels[kind];
+  const requestCopy = getAppMessages(locale).request;
+  const defaultRequestType = getRequestTypeForEntityChange(kind);
+  const baseRequestOptions = requestCopy.typeOptions.map((option) => ({ ...option }));
+  const requestTypeOptions = baseRequestOptions.some(
+    (option) => option.value === defaultRequestType,
+  )
+    ? baseRequestOptions
+    : [
+        {
+          value: defaultRequestType,
+          label:
+            (requestCopy.typeLabels as Record<string, string>)[defaultRequestType] ??
+            kindLabel,
+        },
+        ...baseRequestOptions,
+      ];
   const resolvedRequestActionLabel = requestActionLabel ?? copy.requestChange;
   const pathname = usePathname();
   const router = useRouter();
@@ -189,6 +207,7 @@ export function EntityManagementPanel({
       : null;
   const [requestForm] = Form.useForm<RequestFormValues>();
   const [requestDraft, setRequestDraft] = React.useState<RequestFormValues>({
+    type: defaultRequestType,
     details: "",
     expired: false,
   });
@@ -253,7 +272,7 @@ export function EntityManagementPanel({
           size={actionSize}
           className="!border-[var(--sm-border)] !bg-[var(--sm-surface-subtle)] !text-[var(--sm-text)] hover:!border-[var(--sm-brand-500)] hover:!text-[var(--sm-link)]"
           onClick={() => {
-            setRequestDraft({ details: "", expired: false });
+            setRequestDraft({ type: defaultRequestType, details: "", expired: false });
             setRequestOpen(true);
           }}
         >
@@ -349,18 +368,23 @@ export function EntityManagementPanel({
           ? ["Expired: yes", trimmedDetails].filter(Boolean).join("\n")
           : trimmedDetails;
 
+      const resolvedType =
+        typeof values.type === "string" && values.type.trim()
+          ? values.type.trim()
+          : defaultRequestType;
+
       await fetchBackendWithAuth("/request/create", {
         method: "POST",
         body: JSON.stringify({
           entity_id: entityId,
-          type: getRequestTypeForEntityChange(kind),
+          type: resolvedType,
           title: `Request to change: ${entityTitle}`,
           description,
         }),
       });
 
       message.success(copy.requestSubmittedToast);
-      setRequestDraft({ details: "", expired: false });
+      setRequestDraft({ type: defaultRequestType, details: "", expired: false });
       setRequestOpen(false);
     } catch (error) {
       console.error(error);
@@ -370,18 +394,22 @@ export function EntityManagementPanel({
     }
   }
 
-  const closeRequestModal = React.useCallback(() => {
+  const closeRequestModal = () => {
     setRequestOpen(false);
-    setRequestDraft({ details: "", expired: false });
-  }, []);
+    setRequestDraft({ type: defaultRequestType, details: "", expired: false });
+  };
 
   React.useEffect(() => {
     if (!requestOpen || !auth.profile || auth.loading) {
       return;
     }
 
-    requestForm.setFieldsValue({ details: "", expired: false });
-  }, [auth.loading, auth.profile, requestForm, requestOpen]);
+    requestForm.setFieldsValue({
+      type: defaultRequestType,
+      details: "",
+      expired: false,
+    });
+  }, [auth.loading, auth.profile, defaultRequestType, requestForm, requestOpen]);
 
   const editorContentClassName =
     editorClassName ??
@@ -510,9 +538,13 @@ export function EntityManagementPanel({
           <Form
             form={requestForm}
             layout="vertical"
-            initialValues={{ details: "", expired: false }}
+            initialValues={{ type: defaultRequestType, details: "", expired: false }}
             onValuesChange={(_changedValues, allValues) => {
               setRequestDraft({
+                type:
+                  typeof allValues.type === "string"
+                    ? allValues.type
+                    : defaultRequestType,
                 details: typeof allValues.details === "string" ? allValues.details : "",
                 expired: Boolean(allValues.expired),
               });
@@ -521,6 +553,12 @@ export function EntityManagementPanel({
             <div className="mb-4 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-4 text-sm leading-7 text-[var(--sm-text-secondary)]">
               {copy.requestInstructions}
             </div>
+            <Form.Item name="type" label={requestCopy.typeLabel}>
+              <Select
+                options={requestTypeOptions}
+                aria-label={requestCopy.typeLabel}
+              />
+            </Form.Item>
             <Form.Item
               name="details"
               label={(

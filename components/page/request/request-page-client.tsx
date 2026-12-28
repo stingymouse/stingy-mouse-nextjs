@@ -21,6 +21,11 @@ import {
   useEntityFormSubmit,
 } from "@/lib/entity-form-submit";
 import {
+  getRequestTypeLabel,
+  resolveCatalogRequestType,
+  resolveRequestStatus,
+} from "@/lib/request-types";
+import {
   buildRequestSubmissionPayload,
   mergeSelectedLookupOption,
   resolveLookupOption,
@@ -41,6 +46,7 @@ type RequestRecord = {
   title?: string;
   description?: string;
   type?: string;
+  status?: string;
   completed?: boolean;
   reviewer_comment?: string | null;
 };
@@ -67,8 +73,9 @@ export function RequestPageClient({
   const brandSearchTimerRef = React.useRef<number | null>(null);
 
   const selectedType = React.useMemo(() => {
-    return messages.typeOptions.some((option) => option.value === initialType)
-      ? initialType
+    const resolved = resolveCatalogRequestType(initialType);
+    return messages.typeOptions.some((option) => option.value === resolved)
+      ? resolved
       : "others";
   }, [initialType, messages.typeOptions]);
 
@@ -96,6 +103,7 @@ export function RequestPageClient({
   React.useEffect(() => {
     form.setFieldsValue({
       type: selectedType,
+      title: "",
       description: "",
       brand: undefined,
     });
@@ -196,6 +204,7 @@ export function RequestPageClient({
       message.success(messages.submitSuccess);
       form.setFieldsValue({
         type: values.type,
+        title: "",
         description: "",
         brand: undefined,
       });
@@ -310,6 +319,10 @@ export function RequestPageClient({
               </Form.Item>
             ) : null}
 
+            <Form.Item name="title" label={messages.titleLabel}>
+              <Input size="large" placeholder={messages.titlePlaceholder} />
+            </Form.Item>
+
             <Form.Item
               name="description"
               label={messages.descriptionLabel}
@@ -371,7 +384,7 @@ export function RequestPageClient({
                   key: "type",
                   render: (value: string | undefined) => (
                     <span className="inline-flex rounded-[var(--sm-radius-sm)] bg-[var(--sm-surface-subtle)] px-2 py-0.5 text-xs font-semibold text-[var(--sm-text-secondary)]">
-                      {value ?? messages.unknown}
+                      {getRequestTypeLabel(value, messages.typeLabels, messages.unknown)}
                     </span>
                   ),
                 },
@@ -379,18 +392,34 @@ export function RequestPageClient({
                   title: messages.columns.status,
                   dataIndex: "completed",
                   key: "completed",
-                  render: (value: boolean | undefined) => (
-                    <span
-                      className={[
-                        "inline-flex rounded-[var(--sm-radius-pill)] px-2.5 py-0.5 text-xs font-bold",
-                        value
+                  render: (_value: boolean | undefined, record: RequestRecord) => {
+                    const status = resolveRequestStatus(record);
+                    const label =
+                      status === "denied"
+                        ? messages.denied
+                        : record.status?.trim().toLowerCase() === "accepted"
+                          ? messages.accepted
+                          : status === "accepted"
+                            ? messages.completed
+                            : messages.inReview;
+                    const colorClass =
+                      status === "denied"
+                        ? "bg-[var(--sm-surface-subtle)] text-red-600 dark:text-red-400"
+                        : status === "accepted"
                           ? "bg-[var(--sm-surface-tint)] text-[var(--sm-accent-emerald)]"
-                          : "bg-[var(--sm-surface-subtle)] text-[var(--sm-accent-amber)]",
-                      ].join(" ")}
-                    >
-                      {value ? messages.completed : messages.inReview}
-                    </span>
-                  ),
+                          : "bg-[var(--sm-surface-subtle)] text-[var(--sm-accent-amber)]";
+
+                    return (
+                      <span
+                        className={[
+                          "inline-flex rounded-[var(--sm-radius-pill)] px-2.5 py-0.5 text-xs font-bold",
+                          colorClass,
+                        ].join(" ")}
+                      >
+                        {label}
+                      </span>
+                    );
+                  },
                 },
                 {
                   title: messages.columns.description,

@@ -1,5 +1,6 @@
 export type RequestFormValues = {
   type: string;
+  title?: string;
   description: string;
   brand?: string;
 };
@@ -86,12 +87,15 @@ export function buildRequestSubmissionPayload(params: {
           values.description,
         ].join("\n");
 
+  const customTitle = typeof values.title === "string" ? values.title.trim() : "";
+
   return {
     type: values.type,
     title:
-      values.type === "family" && selectedBrand
+      customTitle ||
+      (values.type === "family" && selectedBrand
         ? `Request to change: ${selectedBrand.label}`
-        : `Request: ${values.type}`,
+        : `Request: ${values.type}`),
     description,
   };
 }

@@ -45,6 +45,7 @@ import {
 import { TaxonomyManager } from "@/components/page/taxonomy/taxonomy-manager";
 import { formatMessage } from "@/i18n/format";
 import { getAdminMessages } from "@/i18n/get-admin-messages";
+import { getAppMessages } from "@/i18n/get-app-messages";
 import { getProgramMessages } from "@/i18n/get-program-messages";
 import { getIntlLocale, type SupportedLocale } from "@/i18n/locale";
 import { fetchBackendWithAuth, unwrapBackendData } from "@/lib/auth-backend-client";
@@ -54,6 +55,14 @@ import {
   normalizeProgramRecord,
   type ProgramBenefitType,
 } from "@/lib/program-pricing";
+import {
+  getRequestTypeLabel,
+  getRequestTypeTagColor,
+  normalizeRequestType,
+  resolveRequestAdminTab,
+  resolveRequestEntityLink,
+  resolveRequestStatus,
+} from "@/lib/request-types";
 import { resolveEntityId, resolveEntityImage, resolveEntityTitle } from "@/lib/stingy-mouse-api";
 
 type AdminPageClientProps = {
@@ -71,7 +80,11 @@ type AdminRequestRecord = {
   type?: string;
   title?: string;
   description?: string;
+  status?: string;
   completed?: boolean;
+  created_at?: string;
+  entity_id?: string | null;
+  Entity?: Record<string, unknown> | null;
   reviewer_comment?: string | null;
   User?: Record<string, unknown> | null;
   Reviewer?: Record<string, unknown> | null;
@@ -140,6 +153,7 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
   const auth = useAuth();
   const locale = useLocaleOrDefault();
   const copy = getAdminMessages(locale).adminPanel;
+  const requestCopy = getAppMessages(locale).request;
   const programMessages = getProgramMessages(locale);
   const { message } = App.useApp();
   const permissionType = getPermissionType(auth.profile);
@@ -149,6 +163,7 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
   const [activeTab, setActiveTab] = React.useState(initialTab || "news");
   const [includeArchived, setIncludeArchived] = React.useState(false);
   const [requestFilter, setRequestFilter] = React.useState("incomplete");
+  const [requestTypeFilter, setRequestTypeFilter] = React.useState("all");
   const [news, setNews] = React.useState<Record<string, unknown>[]>([]);
   const [items, setItems] = React.useState<Record<string, unknown>[]>([]);
   const [events, setEvents] = React.useState<Record<string, unknown>[]>([]);
@@ -282,10 +297,14 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
   const loadRequests = React.useCallback(async () => {
     setTabLoading("request", true);
     try {
-      const path =
+      const basePath =
         requestFilter && requestFilter !== "all"
           ? `/admin/requests/${requestFilter}`
           : "/admin/requests";
+      const path =
+        requestTypeFilter && requestTypeFilter !== "all"
+          ? `${basePath}?requestType=${encodeURIComponent(requestTypeFilter)}`
+          : basePath;
       const response = await fetchBackendWithAuth<{ data?: AdminRequestRecord[] }>(path);
       const nextRequests = unwrapBackendData(response) ?? [];
       setRequests(nextRequests);
@@ -301,7 +320,7 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
     } finally {
       setTabLoading("request", false);
     }
-  }, [locale, message, requestFilter, setTabLoading]);
+  }, [locale, message, requestFilter, requestTypeFilter, setTabLoading]);
 
   const loadUsers = React.useCallback(async () => {
     setTabLoading("user", true);
@@ -1330,6 +1349,56 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
     }
   }
 
+  async function denyRequest(requestId: string) {
+    try {
+      await fetchBackendWithAuth("/admin/complete-request", {
+        method: "POST",
+        body: JSON.stringify({
+          pkey: requestId,
+          comment: requestComments[requestId] ?? "",
+          status: "denied",
+        }),
+      });
+      message.success(copy.requestQueue.deniedToast);
+      void loadRequests();
+    } catch (error) {
+      console.error(error);
+      message.error(copy.requestQueue.updateError);
+    }
+  }
+
+  async function saveRequestComment(requestId: string) {
+    try {
+      await fetchBackendWithAuth("/admin/save-request-comment", {
+        method: "POST",
+        body: JSON.stringify({
+          pkey: requestId,
+          comment: requestComments[requestId] ?? "",
+        }),
+      });
+      message.success(copy.requestQueue.commentSavedToast);
+      void loadRequests();
+    } catch (error) {
+      console.error(error);
+      message.error(copy.requestQueue.updateError);
+    }
+  }
+
+  const visibleRequests = React.useMemo(() => {
+    if (requestTypeFilter === "all") {
+      return requests;
+    }
+    return requests.filter(
+      (record) => normalizeRequestType(record.type) === requestTypeFilter,
+    );
+  }, [requestTypeFilter, requests]);
+
+  const requestTypeFilterOptions = [
+    { value: "all", label: copy.requestQueue.allTypes },
+    ...requestCopy.typeOptions.map((option) => ({ ...option })),
+    { value: "news", label: requestCopy.typeLabels.news },
+  ];
+
   async function updateUserPermission(userId: string, permissionId: string) {
     try {
       await fetchBackendWithAuth(
@@ -1568,7 +1637,7 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
       supportsRefresh: true,
       children: (
         <div className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--sm-radius-lg)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-3.5">
+          <div className="flex flex-wrap items-center gap-3 rounded-[var(--sm-radius-lg)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-3.5">
             <Select
               value={requestFilter}
               onChange={setRequestFilter}
@@ -1580,15 +1649,36 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
               ]}
               style={{ width: 200 }}
             />
+            <Select
+              value={requestTypeFilter}
+              onChange={setRequestTypeFilter}
+              aria-label={copy.requestQueue.typeFilterAria}
+              options={requestTypeFilterOptions}
+              style={{ width: 220 }}
+            />
           </div>
           <div className="overflow-x-auto">
             <Table<AdminRequestRecord>
               rowKey="pkey"
               loading={loading.request}
-              dataSource={requests}
+              dataSource={visibleRequests}
               pagination={false}
+              locale={{ emptyText: <AppEmpty description={copy.requestQueue.empty} /> }}
               columns={[
-                { title: copy.common.typeCol, dataIndex: "type", key: "type" },
+                {
+                  title: copy.common.typeCol,
+                  dataIndex: "type",
+                  key: "type",
+                  render: (value: string | undefined) => (
+                    <Tag color={getRequestTypeTagColor(value)}>
+                      {getRequestTypeLabel(
+                        value,
+                        requestCopy.typeLabels,
+                        copy.common.unknown,
+                      )}
+                    </Tag>
+                  ),
+                },
                 { title: copy.common.titleCol, dataIndex: "title", key: "title" },
                 {
                   title: copy.common.userCol,
@@ -1616,46 +1706,112 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
                   },
                 },
                 {
+                  title: copy.common.createdCol,
+                  dataIndex: "created_at",
+                  key: "created_at",
+                  render: (value: unknown) =>
+                    renderTimestampCell(value, locale, copy.common.notAvailable),
+                },
+                {
                   title: copy.common.statusCol,
-                  render: (_, record) => (
-                    <Tag color={record.completed ? "green" : "orange"}>
-                      {record.completed
-                        ? copy.requestQueue.statusCompleted
-                        : copy.requestQueue.statusInReview}
-                    </Tag>
-                  ),
+                  render: (_, record) => {
+                    const status = resolveRequestStatus(record);
+                    const color =
+                      status === "denied"
+                        ? "red"
+                        : status === "accepted"
+                          ? "green"
+                          : "orange";
+                    const label =
+                      status === "denied"
+                        ? copy.requestQueue.statusDenied
+                        : record.status?.trim().toLowerCase() === "accepted"
+                          ? copy.requestQueue.statusAccepted
+                          : status === "accepted"
+                            ? copy.requestQueue.statusCompleted
+                            : copy.requestQueue.statusInReview;
+                    return <Tag color={color}>{label}</Tag>;
+                  },
                 },
               ]}
               expandable={{
-                expandedRowRender: (record) => (
-                  <div className="space-y-3 rounded-[var(--sm-radius-md)] bg-[var(--sm-surface-subtle)] p-4">
-                    <p className="m-0 text-sm leading-6 text-[var(--sm-text-secondary)]">
-                      {record.description ?? copy.requestQueue.noDescription}
-                    </p>
-                    <Input.TextArea
-                      rows={4}
-                      value={requestComments[record.pkey] ?? ""}
-                      disabled={record.completed}
-                      onChange={(event) =>
-                        setRequestComments((current) => ({
-                          ...current,
-                          [record.pkey]: event.target.value,
-                        }))
-                      }
-                      placeholder={copy.requestQueue.reviewerCommentPlaceholder}
-                      aria-label={copy.requestQueue.reviewerCommentPlaceholder}
-                    />
-                    <div className="flex justify-end">
-                      <Button
-                        type="primary"
-                        disabled={record.completed}
-                        onClick={() => void completeRequest(record.pkey)}
-                      >
-                        {copy.requestQueue.markComplete}
-                      </Button>
+                expandedRowRender: (record) => {
+                  const status = resolveRequestStatus(record);
+                  const isResolved = status !== "pending";
+                  const targetTab = resolveRequestAdminTab(record.type, isAdmin);
+                  const targetTabLabel = targetTab ? copy.tabs[targetTab] : null;
+                  const entityLink = resolveRequestEntityLink(record);
+
+                  return (
+                    <div className="space-y-3 rounded-[var(--sm-radius-md)] bg-[var(--sm-surface-subtle)] p-4">
+                      {targetTab || entityLink ? (
+                        <div className="flex flex-wrap items-center gap-2">
+                          {targetTab && targetTabLabel ? (
+                            <Button
+                              size="small"
+                              onClick={() => setActiveTab(targetTab)}
+                            >
+                              {formatMessage(copy.requestQueue.openTab, {
+                                tab: targetTabLabel,
+                              })}
+                            </Button>
+                          ) : null}
+                          {entityLink ? (
+                            <AppButtonLink
+                              href={entityLink.href}
+                              size="small"
+                              type="default"
+                            >
+                              {entityLink.label ?? copy.requestQueue.openTarget}
+                            </AppButtonLink>
+                          ) : null}
+                        </div>
+                      ) : null}
+                      <p className="m-0 whitespace-pre-line text-sm leading-6 text-[var(--sm-text-secondary)]">
+                        {record.description ?? copy.requestQueue.noDescription}
+                      </p>
+                      <Input.TextArea
+                        rows={4}
+                        value={requestComments[record.pkey] ?? ""}
+                        disabled={isResolved}
+                        onChange={(event) =>
+                          setRequestComments((current) => ({
+                            ...current,
+                            [record.pkey]: event.target.value,
+                          }))
+                        }
+                        placeholder={copy.requestQueue.reviewerCommentPlaceholder}
+                        aria-label={copy.requestQueue.reviewerCommentPlaceholder}
+                      />
+                      <div className="flex flex-wrap justify-end gap-2">
+                        <Button
+                          disabled={isResolved}
+                          onClick={() => void saveRequestComment(record.pkey)}
+                        >
+                          {copy.requestQueue.saveComment}
+                        </Button>
+                        <Popconfirm
+                          title={copy.requestQueue.denyConfirm}
+                          okText={copy.requestQueue.denyButton}
+                          cancelText={copy.requestQueue.cancelButton}
+                          disabled={isResolved}
+                          onConfirm={() => void denyRequest(record.pkey)}
+                        >
+                          <Button danger disabled={isResolved}>
+                            {copy.requestQueue.deny}
+                          </Button>
+                        </Popconfirm>
+                        <Button
+                          type="primary"
+                          disabled={isResolved}
+                          onClick={() => void completeRequest(record.pkey)}
+                        >
+                          {copy.requestQueue.markComplete}
+                        </Button>
+                      </div>
                     </div>
-                  </div>
-                ),
+                  );
+                },
               }}
             />
           </div>

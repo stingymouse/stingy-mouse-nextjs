@@ -536,4 +536,28 @@ describe("TaxonomyManager (categories)", () => {
     expect(brandSelect).toHaveTextContent("Sony");
     expect(brandSelect).toHaveTextContent("Apple");
   });
+
+  it("lets signed-in regular users open the request modal to request a new category or change a selected one", async () => {
+    mockMemberSession();
+    render(<TaxonomyManager kind="category" />);
+
+    const requestNewBtn = await screen.findByRole("button", {
+      name: "Request category",
+    });
+    fireEvent.click(requestNewBtn);
+    expect(await screen.findByText("Request new Item Category")).toBeTruthy();
+
+    // Close modal via cancel button
+    const cancelBtn = screen.getByRole("button", { name: "Cancel" });
+    fireEvent.click(cancelBtn);
+
+    // Select a node and open Request change modal
+    fireEvent.click(await screen.findByRole("button", { name: "Expand all" }));
+    fireEvent.click(await screen.findByText("Headphones"));
+    const requestChangeBtn = await screen.findByRole("button", {
+      name: "Request change",
+    });
+    fireEvent.click(requestChangeBtn);
+    expect(await screen.findByText("Request change: Headphones")).toBeTruthy();
+  });
 });

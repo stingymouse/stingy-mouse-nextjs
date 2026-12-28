@@ -13,17 +13,20 @@ import {
 
 import { AppButtonLink } from "@/components/page/shared/app-button-link";
 import { AppEmpty } from "@/components/page/shared/app-empty";
+import { CatalogRequestModal } from "@/components/page/request/catalog-request-modal";
 import { MarkdownContent } from "@/components/page/shared/markdown-content";
 import { PageIntro } from "@/components/page/shared/page-intro";
 import { useAuth } from "@/components/providers/auth-provider";
 import { useLocaleOrDefault } from "@/components/providers/locale-provider";
 import { formatMessage } from "@/i18n/format";
+import { getAppMessages } from "@/i18n/get-app-messages";
 import { getProgramMessages } from "@/i18n/get-program-messages";
 import { buildLoginHref } from "@/lib/auth-redirect";
 import {
   fetchBackendWithAuth,
   unwrapBackendData,
 } from "@/lib/auth-backend-client";
+import { canModerateEntities } from "@/lib/entity-management";
 import {
   formatCardNetworkLabel,
   formatProgramBenefitBadge,
@@ -68,6 +71,8 @@ export function ProgramDetailPage({ programId }: ProgramDetailPageProps) {
   const auth = useAuth();
   const locale = useLocaleOrDefault();
   const programCopy = getProgramMessages(locale);
+  const requestCopy = getAppMessages(locale).request;
+  const canModerate = canModerateEntities(auth.profile);
   const detailCopy = programCopy.detail;
   const { message } = App.useApp();
   const pathname = usePathname();
@@ -75,6 +80,7 @@ export function ProgramDetailPage({ programId }: ProgramDetailPageProps) {
   const [joined, setJoined] = React.useState(false);
   const [loading, setLoading] = React.useState(true);
   const [saving, setSaving] = React.useState(false);
+  const [requestOpen, setRequestOpen] = React.useState(false);
 
   React.useEffect(() => {
     let cancelled = false;
@@ -300,6 +306,11 @@ export function ProgramDetailPage({ programId }: ProgramDetailPageProps) {
                 {detailCopy.signInToAssociate}
               </AppButtonLink>
             )}
+            {auth.user && !canModerate ? (
+              <Button onClick={() => setRequestOpen(true)}>
+                {requestCopy.requestChange}
+              </Button>
+            ) : null}
           </div>
         }
         compact
@@ -396,6 +407,20 @@ export function ProgramDetailPage({ programId }: ProgramDetailPageProps) {
           ) : null}
         </div>
       </div>
+      {requestOpen ? (
+        <CatalogRequestModal
+          open={requestOpen}
+          onClose={() => setRequestOpen(false)}
+          initialType="program"
+          mode="change"
+          targetName={program.name}
+          targetContext={
+            program.offering_name
+              ? `${program.name} (${program.offering_name})`
+              : program.name
+          }
+        />
+      ) : null}
     </section>
   );
 }
