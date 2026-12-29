@@ -15,6 +15,11 @@ import {
   SettingsWatchItemsPanel,
 } from "./settings-panels";
 
+vi.mock("@/components/providers/locale-provider", () => ({
+  useLocale: () => ({ locale: "en", setLocale: vi.fn() }),
+  useLocaleOrDefault: () => "en",
+}));
+
 vi.mock("antd", () => {
   const Table = <T extends Record<string, unknown>>({
     dataSource = [],
@@ -158,20 +163,26 @@ vi.mock("antd", () => {
   const TextArea = ({
     value,
     onChange,
+    onKeyDown,
     placeholder,
     disabled,
     rows,
+    "aria-label": ariaLabel,
   }: {
     value?: string;
     onChange?: (event: { target: { value: string } }) => void;
+    onKeyDown?: React.KeyboardEventHandler<HTMLTextAreaElement>;
     placeholder?: string;
     disabled?: boolean;
     rows?: number;
+    "aria-label"?: string;
   }) => (
     <textarea
       value={value}
       onChange={(event) => onChange?.({ target: { value: event.target.value } })}
+      onKeyDown={onKeyDown}
       placeholder={placeholder}
+      aria-label={ariaLabel}
       disabled={disabled}
       rows={rows}
     />
@@ -357,6 +368,31 @@ describe("SettingsMessagesPanel", () => {
     expect(link).toHaveAttribute("href", "https://example.com");
     expect(link).toHaveAttribute("target", "_blank");
     expect(screen.getByText("May 21")).toBeInTheDocument();
+  });
+
+  it("renders the unified rich-text composer with formatting toolbar and live markdown preview", () => {
+    const setThreadText = vi.fn();
+    render(
+      <SettingsMessagesPanel
+        loading={false}
+        detailLoading={false}
+        threads={[{ pkey: "thread-1", name: "Alex", preview: "Latest reply" }]}
+        selectedThreadId="thread-1"
+        setSelectedThreadId={() => {}}
+        threadMessages={[]}
+        profileId="self-1"
+        threadText="**Previewed reply**"
+        setThreadText={setThreadText}
+        onSendMessage={() => {}}
+        locale="en"
+        settingsMessages={settingsMessages}
+        formatDate={() => "May 21"}
+      />,
+    );
+
+    expect(screen.getByRole("group", { name: /Formatting/i })).toBeInTheDocument();
+    expect(screen.getByText("Preview")).toBeInTheDocument();
+    expect(screen.getByText("Previewed reply").tagName).toBe("STRONG");
   });
 
   it("renders request descriptions and reviewer comments through markdown in non-admin view", () => {

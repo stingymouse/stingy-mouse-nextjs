@@ -10,6 +10,7 @@ import { CheckOutlined, CloseOutlined, InfoCircleOutlined } from "@ant-design/ic
 
 import { EntityImage } from "@/components/page/shared/entity-image";
 import { MarkdownContent } from "@/components/page/shared/markdown-content";
+import { MessageConversationPanel } from "@/components/page/shared/message-conversation-panel";
 import { useLocaleOrDefault } from "@/components/providers/locale-provider";
 import { getAppMessages } from "@/i18n/get-app-messages";
 import { getCommonMessages } from "@/i18n/get-common-messages";
@@ -1056,6 +1057,7 @@ export function SettingsMessagesPanel({
   threadText,
   setThreadText,
   onSendMessage,
+  sending = false,
   locale,
   settingsMessages,
   formatDate,
@@ -1070,11 +1072,13 @@ export function SettingsMessagesPanel({
   threadText: string;
   setThreadText: (value: string) => void;
   onSendMessage: () => void;
+  sending?: boolean;
   locale: SupportedLocale;
   settingsMessages: ReturnType<typeof getCommonMessages>["settings"];
   formatDate: (value: unknown, locale: SupportedLocale, options?: Intl.DateTimeFormatOptions) => string | null;
 }) {
   const activeThread = threads.find((thread) => thread.pkey === selectedThreadId) ?? null;
+  const directMessageCopy = getAppMessages(locale).userProfile.directMessage;
 
   return (
     <div className="grid gap-4 lg:grid-cols-[17.5rem_minmax(0,1fr)]">
@@ -1155,76 +1159,36 @@ export function SettingsMessagesPanel({
           </div>
         </div>
 
-        <div className="mt-4 flex max-h-[26rem] min-h-[14rem] flex-col overflow-y-auto rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] p-4">
-          {!selectedThreadId ? (
-            <div className="flex flex-1 items-center justify-center">
-              <AppEmpty description={settingsMessages.messages.selectThread} />
-            </div>
-          ) : detailLoading ? (
-            <p className="text-sm text-[var(--sm-text-muted)]">
-              {settingsMessages.messages.loadingConversation}
-            </p>
-          ) : threadMessages.length > 0 ? (
-            <div className="space-y-3">
-              {threadMessages.map((entry) => {
-                const selfAuthored = entry.sender_id === profileId;
-
-                return (
-                  <div
-                    key={entry.pkey}
-                    className={[
-                      "max-w-[85%] rounded-[var(--sm-radius-lg)] border px-4 py-3 text-sm leading-6 text-[var(--sm-text)]",
-                      selfAuthored
-                        ? "ml-auto border-[var(--sm-border-strong)] bg-[var(--sm-surface-tint)]"
-                        : "border-[var(--sm-border)] bg-[var(--sm-surface-subtle)]",
-                    ].join(" ")}
-                  >
-                    <MarkdownContent
-                      content={entry.content ?? ""}
-                      className="text-sm leading-6 text-inherit [&_p]:leading-6 [&_p+p]:mt-2"
-                    />
-                    {entry.timestamp ? (
-                      <p className="sm-numeral mt-2 mb-0 text-[11px] uppercase tracking-[0.12em] text-[var(--sm-text-muted)]">
-                        {formatDate(entry.timestamp, locale)}
-                      </p>
-                    ) : null}
-                  </div>
-                );
-              })}
-            </div>
-          ) : (
-            <div className="flex flex-1 items-center justify-center">
-              <AppEmpty description={settingsMessages.messages.noMessages} />
-            </div>
-          )}
-        </div>
-
-        <div className="mt-4 space-y-3">
-          <Input.TextArea
-            rows={3}
+        <div className="mt-4">
+          <MessageConversationPanel
+            messages={selectedThreadId ? threadMessages : []}
+            selfId={profileId}
+            loading={Boolean(selectedThreadId && detailLoading)}
+            loadingText={settingsMessages.messages.loadingConversation}
+            emptyContent={
+              <div className="flex flex-1 items-center justify-center">
+                <AppEmpty
+                  description={
+                    selectedThreadId
+                      ? settingsMessages.messages.noMessages
+                      : settingsMessages.messages.selectThread
+                  }
+                />
+              </div>
+            }
             value={threadText}
-            onChange={(event) => setThreadText(event.target.value)}
-            onKeyDown={(event) => {
-              if (
-                (event.metaKey || event.ctrlKey) &&
-                event.key === "Enter" &&
-                !event.nativeEvent.isComposing &&
-                event.keyCode !== 229 &&
-                selectedThreadId
-              ) {
-                event.preventDefault();
-                onSendMessage();
-              }
-            }}
-            placeholder={settingsMessages.messages.replyPlaceholder}
-            aria-label={settingsMessages.messages.replyPlaceholder}
+            onValueChange={setThreadText}
+            onSend={onSendMessage}
+            sending={sending}
             disabled={!selectedThreadId}
+            placeholder={settingsMessages.messages.replyPlaceholder}
+            sendLabel={settingsMessages.messages.send}
+            previewLabel={directMessageCopy.preview}
+            composerRows={3}
+            formatTimestamp={(value) => formatDate(value, locale)}
+            messagesContainerClassName="rounded-[var(--sm-radius-md)] bg-[var(--sm-surface)]"
+            otherBubbleClassName="bg-[var(--sm-surface-subtle)] shadow-none"
           />
-          <div className="flex justify-end">
-            <Button type="primary" onClick={onSendMessage} disabled={!selectedThreadId}>
-              {settingsMessages.messages.send}
-            </Button>
-          </div>
         </div>
       </div>
     </div>

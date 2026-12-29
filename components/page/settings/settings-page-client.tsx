@@ -51,6 +51,7 @@ import {
   SettingsSignInPrompt,
   SettingsWatchItemsPanel,
 } from "@/components/page/settings/settings-panels";
+import { sortMessagesChronologically } from "@/components/page/shared/message-conversation-panel";
 import { WatchItemManagementDrawer } from "@/components/page/settings/watch-item-management-drawer";
 import { NotificationPreferenceSwitches } from "@/components/page/user/notification-preference-switches";
 import { UserNotificationsCenter } from "@/components/page/user/user-notifications-center";
@@ -62,7 +63,11 @@ import {
 import { fetchBackendWithAuth, unwrapBackendData } from "@/lib/auth-backend-client";
 import { buildPublicUploadUrl } from "@/lib/entity-image-files";
 import { asRecord } from "@/lib/entity-management";
-import { refreshNotifications, useNotifications } from "@/lib/notifications";
+import {
+  dismissNotificationsByEntity,
+  refreshNotifications,
+  useNotifications,
+} from "@/lib/notifications";
 import {
   buildItemRequestDraft,
   buildNewsRequestDraft,
@@ -309,7 +314,7 @@ async function fetchThreadDetail({
           offset: 0,
           num: 50,
           orderField: "timestamp",
-          orderBy: "asc",
+          orderBy: "desc",
           getTotalCount: true,
         }),
       },
@@ -319,7 +324,9 @@ async function fetchThreadDetail({
       return;
     }
 
-    setThreadMessages(unwrapBackendData(response) ?? []);
+    setThreadMessages(
+      sortMessagesChronologically(unwrapBackendData(response) ?? []),
+    );
 
     void fetchBackendWithAuth("/user-message/read", {
       method: "POST",
@@ -400,6 +407,7 @@ export function SettingsPageClient({
     request: null,
   });
   const [threadText, setThreadText] = React.useState("");
+  const [sendingMessage, setSendingMessage] = React.useState(false);
   const [tabLoading, setTabLoading] = React.useState<Record<string, boolean>>({});
   const [userTypes, setUserTypes] = React.useState<UserType[]>(FALLBACK_USER_TYPES);
   const [availablePrograms, setAvailablePrograms] = React.useState<ProgramSummary[]>([]);
@@ -933,6 +941,7 @@ export function SettingsPageClient({
       return;
     }
 
+    setSendingMessage(true);
     try {
       await fetchBackendWithAuth("/user-message/post", {
         method: "POST",
@@ -942,6 +951,22 @@ export function SettingsPageClient({
         }),
       });
       setThreadText("");
+      setThreads((current) =>
+        current.map((thread) =>
+          thread.pkey === selectedThreadId
+            ? { ...thread, unreadCount: 0 }
+            : thread,
+        ),
+      );
+      if (
+        typeof auth.profile?.pkey === "string" &&
+        auth.profile.pkey === selectedThreadId
+      ) {
+        void refreshNotifications();
+      } else {
+        dismissNotificationsByEntity("user", selectedThreadId);
+        void refreshNotifications();
+      }
       void fetchThreadDetail({
         threadId: selectedThreadId,
         setLoading,
@@ -949,16 +974,12 @@ export function SettingsPageClient({
         antdMessage,
         loadConversationErrorMessage,
       });
-      if (
-        typeof auth.profile?.pkey === "string" &&
-        auth.profile.pkey === selectedThreadId
-      ) {
-        void refreshNotifications();
-      }
       antdMessage.success(sendSuccessMessage);
     } catch (error) {
       console.error(error);
       antdMessage.error(sendErrorMessage);
+    } finally {
+      setSendingMessage(false);
     }
   }
 
@@ -1200,6 +1221,7 @@ export function SettingsPageClient({
       threadText={threadText}
       setThreadText={setThreadText}
       onSendMessage={() => void sendMessage()}
+      sending={sendingMessage}
       locale={locale}
       settingsMessages={settingsMessages}
       formatDate={formatDate}

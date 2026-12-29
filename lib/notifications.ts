@@ -291,6 +291,19 @@ export function dismissNotification(id: string) {
   });
 }
 
+export function dismissNotificationsByEntity(kind: string, entityId: string) {
+  if (!kind || !entityId) {
+    return;
+  }
+
+  const visible = selectVisibleNotifications(snapshot);
+  for (const notification of visible) {
+    if (notification.kind === kind && notification.entityId === entityId) {
+      dismissNotification(notification.id);
+    }
+  }
+}
+
 /**
  * Marks every unread notification read server-side and clears the local
  * list. Optimistic: the snapshot empties immediately; a failed request is

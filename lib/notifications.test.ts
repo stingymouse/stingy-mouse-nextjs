@@ -349,4 +349,29 @@ describe("notifications store", () => {
     expect(snapshot.loaded).toBe(false);
     expect(snapshot.notifications).toEqual([]);
   });
+
+  it("dismisses unread notifications matching a specific kind and entityId", async () => {
+    fetchMock.mockResolvedValue(
+      jsonResponse(200, {
+        data: [
+          { pkey: "n-msg-1", kind: "user", entity_id: "peer-1", title: "New message from Peer 1" },
+          { pkey: "n-msg-2", kind: "user", entity_id: "peer-2", title: "New message from Peer 2" },
+          { pkey: "n-item-1", kind: "item", entity_id: "peer-1", title: "Item published" },
+        ],
+      }),
+    );
+    const store = await loadStore();
+    await store.ensureNotificationsLoaded();
+
+    store.dismissNotificationsByEntity("user", "peer-1");
+
+    const remaining = store.selectVisibleNotifications(store.getNotificationSnapshot());
+    expect(remaining.map((entry) => entry.id)).toEqual(["n-msg-2", "n-item-1"]);
+    await vi.waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith(
+        "https://test-backend/notification/read/n-msg-1",
+        expect.objectContaining({ method: "PUT" }),
+      );
+    });
+  });
 });
