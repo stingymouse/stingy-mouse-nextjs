@@ -1187,6 +1187,7 @@ export const appZhHant = {
     backendNotConfigured: "後端尚未設定",
     noMatchingAny: "未在新聞、商品、商家、品牌或活動中找到符合紀錄。",
     noMatchingNews: "找不到符合的新聞紀錄。",
+    noMatchingDiscussions: "找不到符合的討論紀錄。",
     noMatchingItems: "找不到符合的商品。",
     noMatchingSites: "找不到符合的商家。",
     noMatchingBrands: "找不到符合的品牌。",

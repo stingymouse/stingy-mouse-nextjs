@@ -1188,6 +1188,7 @@ export const appZhHans = {
     backendNotConfigured: "后端尚未配置",
     noMatchingAny: "未在新闻、商品、商家、品牌或活动中找到匹配记录。",
     noMatchingNews: "未找到匹配的新闻记录。",
+    noMatchingDiscussions: "未找到匹配的讨论记录。",
     noMatchingItems: "未找到匹配的商品。",
     noMatchingSites: "未找到匹配的商家。",
     noMatchingBrands: "未找到匹配的品牌。",

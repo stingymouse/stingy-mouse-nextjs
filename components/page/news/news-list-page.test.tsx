@@ -258,4 +258,20 @@ describe("NewsListPage", () => {
       "/news-list/page/2/sort/created_at?includeCrawled=1&type=discussion",
     );
   });
+
+  it("shows discussion-specific empty copy when filtering by discussions with no results", () => {
+    render(
+      <NewsListPage
+        items={[]}
+        page={1}
+        sort="created_at"
+        totalCount={0}
+        includeCrawled={false}
+        postType="discussion"
+        locale="en"
+      />,
+    );
+
+    expect(screen.getByText("No matching discussions were found.")).toBeVisible();
+  });
 });

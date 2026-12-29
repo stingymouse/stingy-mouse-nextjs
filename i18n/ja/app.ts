@@ -1196,6 +1196,7 @@ export const appJa = {
     backendNotConfigured: "バックエンド未設定",
     noMatchingAny: "ニュース・商品・サイト・ブランド・イベントで一致する結果は見つかりませんでした。",
     noMatchingNews: "該当するニュースは見つかりませんでした。",
+    noMatchingDiscussions: "該当するディスカッションは見つかりませんでした。",
     noMatchingItems: "該当する商品は見つかりませんでした。",
     noMatchingSites: "該当するサイトは見つかりませんでした。",
     noMatchingBrands: "該当するブランドは見つかりませんでした。",

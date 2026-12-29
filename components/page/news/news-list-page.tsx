@@ -236,7 +236,11 @@ export function NewsListPage({
       <div className="space-y-4">
         {items.length === 0 ? (
           <div className="sm-card p-6">
-            <EmptyStateCard>{searchMessages.noMatchingNews}</EmptyStateCard>
+            <EmptyStateCard>
+              {postType === "discussion"
+                ? searchMessages.noMatchingDiscussions
+                : searchMessages.noMatchingNews}
+            </EmptyStateCard>
           </div>
         ) : (
           <div

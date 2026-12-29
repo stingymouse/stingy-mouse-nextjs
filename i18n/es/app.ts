@@ -1196,6 +1196,7 @@ export const appEs = {
     backendNotConfigured: "backend no configurado",
     noMatchingAny: "No se encontraron registros que coincidan en ofertas, artículos, sitios, marcas o eventos.",
     noMatchingNews: "No se encontraron noticias que coincidan.",
+    noMatchingDiscussions: "No se encontraron debates que coincidan.",
     noMatchingItems: "No se encontraron artículos que coincidan.",
     noMatchingSites: "No se encontraron sitios que coincidan.",
     noMatchingBrands: "No se encontraron marcas que coincidan.",
