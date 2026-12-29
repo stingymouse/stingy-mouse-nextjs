@@ -158,7 +158,7 @@ export function NewsFeedItem({
     return (
       <article
         className={[
-          "group relative flex h-full flex-col overflow-hidden rounded-[var(--sm-radius-lg)] border border-[var(--sm-border)] bg-[var(--sm-surface)] shadow-[var(--sm-shadow-card)] transition duration-200 hover:-translate-y-0.5 hover:border-[var(--sm-border-strong)] hover:shadow-[var(--sm-shadow-hover)]",
+          "group relative flex h-full flex-col overflow-hidden rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] shadow-[var(--sm-shadow-card)] transition duration-200 hover:-translate-y-0.5 hover:border-[var(--sm-border-strong)] hover:shadow-[var(--sm-shadow-hover)]",
           expired ? "opacity-80" : "",
         ].join(" ")}
       >
@@ -166,10 +166,10 @@ export function NewsFeedItem({
           href={`/news-detail/${encodeURIComponent(id)}`}
           aria-label={`Open ${title}`}
           title={title}
-          className="absolute inset-0 z-10 rounded-[var(--sm-radius-lg)]"
+          className="absolute inset-0 z-10 rounded-[var(--sm-radius-md)]"
         />
 
-        <div className="px-3 pt-3">
+        <div className="px-2.5 pt-2.5">
           <RelatedNewsThumbnail
             src={image}
             alt={title}
@@ -178,14 +178,14 @@ export function NewsFeedItem({
           />
         </div>
 
-        <div className="relative flex flex-1 flex-col gap-2 p-3">
-          <h2 className="text-[13px] font-semibold leading-[1.35] text-[var(--sm-text)] transition group-hover:text-[var(--sm-link)]">
+        <div className="relative flex flex-1 flex-col gap-1.5 p-2.5">
+          <h2 className="text-[12.5px] font-semibold leading-[1.35] text-[var(--sm-text)] transition group-hover:text-[var(--sm-link)]">
             <span
               className="block overflow-hidden break-words"
               style={{
                 display: "-webkit-box",
                 WebkitBoxOrient: "vertical",
-                WebkitLineClamp: 2,
+                WebkitLineClamp: 3,
               }}
             >
               {title}
@@ -198,7 +198,7 @@ export function NewsFeedItem({
               className="sm-numeral flex flex-wrap items-center justify-end gap-x-1.5 gap-y-1"
             >
               {price ? (
-                <span className="text-base font-bold tracking-[-0.02em] text-[var(--sm-text)]">
+                <span className="text-[15px] font-bold tracking-[-0.02em] text-[var(--sm-text)]">
                   {price}
                 </span>
               ) : null}
