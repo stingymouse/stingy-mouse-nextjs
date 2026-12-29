@@ -161,6 +161,7 @@ export const commonZhHant = {
     setPermissionPlaceholder: "設定權限",
     introEyebrow: "設定",
     introTitle: "使用者設定",
+    openPersonalHome: "我的首頁與追蹤",
     watchEyebrow: "已儲存的內容",
     watchTitle: "已儲存的內容",
     watchDescription: "在這裡查看你喜歡的新聞、追蹤的商品，以及加書籤的品牌和商家。",

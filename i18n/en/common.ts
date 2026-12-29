@@ -161,6 +161,7 @@ export const commonEn = {
     setPermissionPlaceholder: "Set permission",
     introEyebrow: "Settings",
     introTitle: "User Settings",
+    openPersonalHome: "My Home & Watchlists",
     watchEyebrow: "Saved entities",
     watchTitle: "Saved entities",
     watchDescription: "Find your liked news, watched items, and bookmarked brands and sites here.",

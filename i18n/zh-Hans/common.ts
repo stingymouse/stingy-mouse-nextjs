@@ -161,6 +161,7 @@ export const commonZhHans = {
     setPermissionPlaceholder: "设置权限",
     introEyebrow: "设置",
     introTitle: "用户设置",
+    openPersonalHome: "我的首页与关注",
     watchEyebrow: "已保存的内容",
     watchTitle: "已保存的内容",
     watchDescription: "在这里查看你喜欢的新闻、关注的商品，以及加书签的品牌和商家。",

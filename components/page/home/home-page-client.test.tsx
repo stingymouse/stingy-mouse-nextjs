@@ -1,0 +1,265 @@
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import React from "react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const {
+  authState,
+  routerReplaceMock,
+  fetchBackendWithAuthMock,
+} = vi.hoisted(() => ({
+  authState: {
+    current: {
+      user: null as { uid: string } | null,
+      profile: null as Record<string, unknown> | null,
+      profileError: false,
+      loading: false,
+      configured: true,
+      refreshProfile: vi.fn().mockResolvedValue(undefined),
+    },
+  },
+  routerReplaceMock: vi.fn(),
+  fetchBackendWithAuthMock: vi.fn(),
+}));
+
+vi.mock("@/components/providers/auth-provider", () => ({
+  useAuth: () => authState.current,
+}));
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({
+    push: vi.fn(),
+    replace: routerReplaceMock,
+  }),
+}));
+
+vi.mock("next/link", () => ({
+  default: ({
+    href,
+    children,
+    ...rest
+  }: React.AnchorHTMLAttributes<HTMLAnchorElement> & { href: string }) => (
+    <a href={href} {...rest}>
+      {children}
+    </a>
+  ),
+}));
+
+vi.mock("@/components/providers/locale-provider", () => ({
+  useLocale: () => ({ locale: "en", setLocale: vi.fn() }),
+  useLocaleOrDefault: () => ({ locale: "en", setLocale: vi.fn() }),
+}));
+
+vi.mock("@/lib/auth-backend-client", () => ({
+  fetchBackendWithAuth: (...args: unknown[]) => fetchBackendWithAuthMock(...args),
+  unwrapBackendData: (payload: unknown) =>
+    payload && typeof payload === "object" && "data" in payload
+      ? ((payload as { data?: unknown }).data ?? null)
+      : payload,
+}));
+
+vi.mock("@/components/page/home/home-analytics-section", () => ({
+  HomeAnalyticsSection: () => (
+    <div data-testid="public-home-overview">Public Home &amp; Gov Stats</div>
+  ),
+}));
+
+vi.mock("@/components/page/settings/watch-item-management-drawer", () => ({
+  WatchItemManagementDrawer: ({
+    open,
+    item,
+    onClose,
+  }: {
+    open: boolean;
+    item: { pkey?: string; name?: string } | null;
+    onClose: () => void;
+  }) =>
+    open ? (
+      <div data-testid="watch-item-drawer">
+        <span>Drawer: {item?.name ?? item?.pkey}</span>
+        <button type="button" onClick={onClose}>
+          Close Drawer
+        </button>
+      </div>
+    ) : null,
+}));
+
+import type { HomeDashboardData } from "@/lib/stingy-mouse-api";
+import { HomePageClient } from "./home-page-client";
+
+const EMPTY_DASHBOARD: HomeDashboardData = {
+  news: [],
+  items: [],
+  sites: [],
+  brands: [],
+  events: [],
+  newsUpdatedCount: [],
+  itemUpdatedCount: [],
+  ratingUpdatedCount: [],
+  inflationSeries: [],
+};
+
+describe("HomePageClient", () => {
+  beforeEach(() => {
+    routerReplaceMock.mockReset();
+    fetchBackendWithAuthMock.mockReset();
+    authState.current = {
+      user: null,
+      profile: null,
+      profileError: false,
+      loading: false,
+      configured: true,
+      refreshProfile: vi.fn().mockResolvedValue(undefined),
+    };
+  });
+
+  it("renders the public overview directly for signed-out guests without a view switcher", () => {
+    render(<HomePageClient data={EMPTY_DASHBOARD} />);
+
+    expect(screen.getByTestId("public-home-overview")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "My Home" })).not.toBeInTheDocument();
+    expect(fetchBackendWithAuthMock).not.toHaveBeenCalled();
+  });
+
+  it("renders the personalized member home for signed-in users and lets them switch to Public Overview", async () => {
+    authState.current = {
+      ...authState.current,
+      user: { uid: "firebase-1" },
+      profile: { pkey: "user-1", name: "Alice" },
+    };
+
+    fetchBackendWithAuthMock.mockImplementation((path: string) => {
+      if (path === "/user/activities") {
+        return Promise.resolve({
+          data: [
+            {
+              pkey: "act-1",
+              entity_type: "c",
+              timestamp: "2026-05-03T12:00:00.000Z",
+              User_comment: {
+                pkey: "act-1",
+                content: "<p>Is this valid online?</p>",
+                updated_at: "2026-05-03T12:00:00.000Z",
+                Entity: {
+                  News: { pkey: "news-1", title: "Costco iPad Deal" },
+                },
+              },
+            },
+          ],
+        });
+      }
+      if (path === "/user/pricing-notification/get") {
+        return Promise.resolve({
+          data: [
+            {
+              pkey: "pn-1",
+              item_id: "item-1",
+              enabled: true,
+              criteria_type: "price",
+              criteria_value: 299,
+              comparison: "lte",
+              frequency: "now",
+              Item: { pkey: "item-1", name: "Apple iPad 9th Gen" },
+            },
+          ],
+        });
+      }
+      if (path === "/user/site-notification/get") {
+        return Promise.resolve({
+          data: [
+            {
+              pkey: "sn-1",
+              site_id: "site-1",
+              enabled: true,
+              frequency: "day",
+              Site: { pkey: "site-1", name: "Costco Wholesale" },
+            },
+          ],
+        });
+      }
+      if (path === "/user-watch/watch-item") {
+        return Promise.resolve({
+          data: [{ pkey: "item-1", name: "Apple iPad 9th Gen" }],
+          totalCount: 1,
+        });
+      }
+      if (path === "/user-watch/watch-brand") {
+        return Promise.resolve({
+          data: [{ pkey: "brand-1", name: "Apple" }],
+          totalCount: 1,
+        });
+      }
+      if (path === "/user-watch/watch-site") {
+        return Promise.resolve({
+          data: [{ pkey: "site-1", name: "Costco Wholesale" }],
+          totalCount: 1,
+        });
+      }
+      if (path === "/user-watch/liked-news") {
+        return Promise.resolve({
+          data: [{ pkey: "news-2", title: "Saved MacBook Deal", price: 1049 }],
+          totalCount: 1,
+        });
+      }
+      return Promise.resolve({ data: [] });
+    });
+
+    render(<HomePageClient data={EMPTY_DASHBOARD} />);
+
+    expect(screen.getByRole("heading", { name: "Welcome back, Alice" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "My Home" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+
+    await waitFor(() => {
+      expect(screen.getAllByText("Apple iPad 9th Gen").length).toBeGreaterThan(0);
+    });
+    expect(screen.getByText("Costco iPad Deal")).toBeInTheDocument();
+    expect(screen.getByText(/Is this valid online\?/)).toBeInTheDocument();
+    expect(screen.getByText("Costco Wholesale")).toBeInTheDocument();
+
+    // Open the inline price alert management drawer
+    fireEvent.click(screen.getByRole("button", { name: "Manage" }));
+    expect(screen.getByTestId("watch-item-drawer")).toHaveTextContent(
+      "Drawer: Apple iPad 9th Gen",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Close Drawer" }));
+    expect(screen.queryByTestId("watch-item-drawer")).not.toBeInTheDocument();
+
+    // Switch to Liked Deals tab
+    fireEvent.click(screen.getByRole("button", { name: /Liked Deals/ }));
+    expect(screen.getByText("Saved MacBook Deal")).toBeInTheDocument();
+
+    // Switch to Brands watchlist tab
+    fireEvent.click(screen.getByRole("button", { name: /Brands/ }));
+    expect(screen.getByText("Apple")).toBeInTheDocument();
+
+    // Switch to Public Overview (with gov/macro stats)
+    fireEvent.click(screen.getByRole("button", { name: "Public Overview" }));
+    expect(routerReplaceMock).toHaveBeenCalledWith("/home?view=public", {
+      scroll: false,
+    });
+    expect(screen.getByTestId("public-home-overview")).toBeInTheDocument();
+
+    // Switch back to My Home
+    fireEvent.click(screen.getByRole("button", { name: "My Home" }));
+    expect(routerReplaceMock).toHaveBeenCalledWith("/home", { scroll: false });
+    expect(screen.getByRole("heading", { name: "Welcome back, Alice" })).toBeInTheDocument();
+  });
+
+  it("opens directly in Public Overview when initialView is public", () => {
+    authState.current = {
+      ...authState.current,
+      user: { uid: "firebase-1" },
+      profile: { pkey: "user-1", name: "Alice" },
+    };
+
+    render(<HomePageClient data={EMPTY_DASHBOARD} initialView="public" />);
+
+    expect(screen.getByTestId("public-home-overview")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Public Overview" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+  });
+});

@@ -316,6 +316,8 @@ describe("WatchItemManagementPanel", () => {
     });
 
     expect(messageSuccessMock).toHaveBeenCalledWith(settingsMessages.watchList.unwatchSuccess);
-    expect(routerReplaceMock).toHaveBeenCalledWith("/user-panel/item");
+    expect(routerReplaceMock).toHaveBeenCalledWith(
+      "/home?section=watchlists&tab=item#watchlists",
+    );
   });
 });

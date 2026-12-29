@@ -86,6 +86,7 @@ function readBooleanLike(record: Record<string, unknown> | null, key: string) {
 function resolveActivityEntity(record: Record<string, unknown> | null) {
   const entity = asRecord(record?.Entity);
   return (
+    asRecord(entity?.Discussion) ??
     asRecord(entity?.News) ??
     asRecord(entity?.Item) ??
     asRecord(entity?.Brand) ??
@@ -98,6 +99,11 @@ function resolveActivityEntityTarget(record: Record<string, unknown> | null): {
   entity: EntityRecord;
 } | null {
   const entity = asRecord(record?.Entity);
+  const discussion = asRecord(entity?.Discussion);
+  if (discussion) {
+    return { kind: "news", entity: discussion };
+  }
+
   const news = asRecord(entity?.News);
   if (news) {
     return { kind: "news", entity: news };
@@ -152,7 +158,7 @@ function resolveActivityHref(activity: ActivityRecord) {
     const notification = asRecord(activity.User_price_notification);
     const item = asRecord(notification?.Item);
     const itemId = item ? resolveEntityId(item, "") : "";
-    return itemId ? `/user-panel/item/${encodeURIComponent(itemId)}/notification` : null;
+    return itemId ? `/home?item=${encodeURIComponent(itemId)}` : null;
   }
 
   if (entityType === "l") {
@@ -496,8 +502,8 @@ export function SettingsEntityListPanel({
         const image = resolveEntityImage(item);
         const title = resolveEntityTitle(item, `${kind} ${index + 1}`);
         const date = formatDate(resolveEntityDate(item), locale);
-        const overviewHref = kind === "item" ? `/user-panel/item/${encodeURIComponent(id)}/overview` : undefined;
-        const notificationHref = kind === "item" ? `/user-panel/item/${encodeURIComponent(id)}/notification` : undefined;
+        const overviewHref = kind === "item" ? `/home?item=${encodeURIComponent(id)}` : undefined;
+        const notificationHref = kind === "item" ? `/home?item=${encodeURIComponent(id)}` : undefined;
 
         return (
           <div
@@ -554,11 +560,13 @@ export function SettingsWatchItemsPanel({
   locale,
   settingsMessages,
   formatDate,
+  onSelectItem,
 }: {
   items: EntityRecord[];
   locale: SupportedLocale;
   settingsMessages: ReturnType<typeof getCommonMessages>["settings"];
   formatDate: (value: unknown, locale: SupportedLocale, options?: Intl.DateTimeFormatOptions) => string | null;
+  onSelectItem?: (item: EntityRecord) => void;
 }) {
   if (items.length === 0) {
     return (
@@ -575,16 +583,26 @@ export function SettingsWatchItemsPanel({
         const image = resolveEntityImage(item);
         const title = resolveEntityTitle(item, `item ${index + 1}`);
         const date = formatDate(resolveEntityDate(item), locale);
-        const overviewHref = `/user-panel/item/${encodeURIComponent(id)}/overview`;
+        const overviewHref = `/home?item=${encodeURIComponent(id)}`;
 
         return (
           <div
             key={id}
             className="group rounded-[var(--sm-radius-lg)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-4 transition duration-200 hover:-translate-y-0.5 hover:border-[var(--sm-border-strong)] hover:bg-[var(--sm-surface)] hover:shadow-[var(--sm-shadow-hover)]"
           >
-            <Link href={overviewHref} className="block no-underline">
-              <SettingsEntitySummary image={image} title={title} date={date} emptyImageLabel={settingsMessages.watchList.noImage} />
-            </Link>
+            {onSelectItem ? (
+              <button
+                type="button"
+                onClick={() => onSelectItem(item)}
+                className="block w-full cursor-pointer border-0 bg-transparent p-0 text-left"
+              >
+                <SettingsEntitySummary image={image} title={title} date={date} emptyImageLabel={settingsMessages.watchList.noImage} />
+              </button>
+            ) : (
+              <Link href={overviewHref} className="block no-underline">
+                <SettingsEntitySummary image={image} title={title} date={date} emptyImageLabel={settingsMessages.watchList.noImage} />
+              </Link>
+            )}
           </div>
         );
       })}

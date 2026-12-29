@@ -161,6 +161,7 @@ export const commonEs = {
     setPermissionPlaceholder: "Establecer permiso",
     introEyebrow: "Configuración",
     introTitle: "Configuración de usuario",
+    openPersonalHome: "Mi Inicio y seguimientos",
     watchEyebrow: "Elementos guardados",
     watchTitle: "Elementos guardados",
     watchDescription: "Encuentra tus noticias favoritas, artículos vigilados y marcas y sitios guardados.",

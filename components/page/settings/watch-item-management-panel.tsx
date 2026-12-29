@@ -148,7 +148,7 @@ export function WatchItemManagementPanel({
       await auth.refreshProfile().catch(() => undefined);
       message.success(watchListMessages.unwatchSuccess);
       if (onUnwatched) onUnwatched();
-      else router.replace("/user-panel/item");
+      else router.replace("/home?section=watchlists&tab=item#watchlists");
     } catch (error) {
       console.error(error);
       message.error(getBackendErrorMessage(error, watchListMessages.unwatchError));

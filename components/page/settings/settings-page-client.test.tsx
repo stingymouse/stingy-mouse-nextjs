@@ -806,13 +806,13 @@ describe("SettingsPageClient", () => {
     });
 
     fetchBackendWithAuthMock.mockImplementation(createDefaultBackendMock());
-    const { container } = render(<SettingsPageClient initialTab="stats" />);
+    const { container } = render(<SettingsPageClient initialTab="message" />);
 
     await waitFor(() => {
       expect(fetchBackendWithAuthMock).toHaveBeenCalledWith("/user-type/");
       expect(fetchBackendWithAuthMock).toHaveBeenCalledWith("/program/list", expect.anything());
       expect(fetchBackendWithAuthMock).toHaveBeenCalledWith("/program/mine", expect.anything());
-      expect(screen.getByTestId("stats-panel")).toHaveTextContent("count:1");
+      expect(screen.getByTestId("messages-panel")).toHaveTextContent("threads:1|msgs:1");
     });
 
     // Tax tooltip shows California rates resolved from ZIP code
