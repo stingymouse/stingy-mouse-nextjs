@@ -15,6 +15,8 @@ export type NotificationKind =
   | "price_alert"
   | "request";
 
+export type NotificationStatusFilter = "unread" | "read" | "all";
+
 export type NotificationRecord = {
   id: string;
   kind: string;
@@ -23,6 +25,7 @@ export type NotificationRecord = {
   message?: string | null;
   payload?: Record<string, unknown> | null;
   createdAt?: string | null;
+  readAt?: string | null;
 };
 
 export type NotificationSnapshot = {
@@ -127,6 +130,12 @@ function normalizeRecord(raw: unknown): NotificationRecord | null {
         ? record.created_at
         : typeof record.createdAt === "string"
           ? record.createdAt
+          : null,
+    readAt:
+      typeof record.read_at === "string"
+        ? record.read_at
+        : typeof record.readAt === "string"
+          ? record.readAt
           : null,
   };
 }
@@ -245,6 +254,25 @@ export async function refreshNotifications(): Promise<void> {
   }
 
   return fetchNotificationsFromBackend();
+}
+
+export async function fetchNotificationHistory(
+  status: Exclude<NotificationStatusFilter, "unread">,
+): Promise<NotificationRecord[]> {
+  try {
+    const response = await fetchBackendWithAuth<
+      unknown[] | { data?: unknown[] } | null
+    >(`/notification/list?status=${encodeURIComponent(status)}`);
+    const data = unwrapBackendData<Array<unknown>>(response);
+    if (!Array.isArray(data)) {
+      return [];
+    }
+    return data
+      .map(normalizeRecord)
+      .filter((record): record is NotificationRecord => Boolean(record));
+  } catch {
+    return [];
+  }
 }
 
 export function dismissNotification(id: string) {

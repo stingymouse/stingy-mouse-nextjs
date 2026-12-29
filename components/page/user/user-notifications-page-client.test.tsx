@@ -8,6 +8,7 @@ const {
   dismissNotificationMock,
   markAllNotificationsReadMock,
   refreshNotificationsMock,
+  fetchNotificationHistoryMock,
   pushMock,
 } = vi.hoisted(() => ({
   useAuthMock: vi.fn(),
@@ -15,6 +16,7 @@ const {
   dismissNotificationMock: vi.fn(),
   markAllNotificationsReadMock: vi.fn(),
   refreshNotificationsMock: vi.fn(),
+  fetchNotificationHistoryMock: vi.fn(),
   pushMock: vi.fn(),
 }));
 
@@ -35,6 +37,8 @@ vi.mock("@/lib/notifications", async (importOriginal) => {
     dismissNotification: (id: string) => dismissNotificationMock(id),
     markAllNotificationsRead: () => markAllNotificationsReadMock(),
     refreshNotifications: () => refreshNotificationsMock(),
+    fetchNotificationHistory: (status: "read" | "all") =>
+      fetchNotificationHistoryMock(status),
   };
 });
 
@@ -74,6 +78,7 @@ describe("UserNotificationsPageClient", () => {
     vi.clearAllMocks();
     refreshNotificationsMock.mockResolvedValue(undefined);
     markAllNotificationsReadMock.mockResolvedValue(undefined);
+    fetchNotificationHistoryMock.mockResolvedValue([]);
   });
 
   it("prompts guests to sign in", () => {
@@ -155,6 +160,43 @@ describe("UserNotificationsPageClient", () => {
     // Mark all read
     fireEvent.click(screen.getByRole("button", { name: "Mark all read" }));
     expect(markAllNotificationsReadMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("switches between Unread, Read, and All views via fetchNotificationHistory", async () => {
+    useAuthMock.mockReturnValue({
+      user: { uid: "u-1" },
+      profile: { pkey: "u-1", notification: 1 },
+      loading: false,
+    });
+    useNotificationsMock.mockReturnValue({
+      notifications: [SAMPLE_NOTIFICATIONS[0]],
+      unreadCount: 1,
+      loaded: true,
+    });
+    fetchNotificationHistoryMock.mockResolvedValueOnce([
+      {
+        id: "n-old",
+        kind: "brand",
+        entityId: "b-1",
+        title: "Brand published: Sony",
+        message: "Your brand has been published.",
+        createdAt: "2026-04-09T10:00:00Z",
+        readAt: "2026-04-09T12:00:00Z",
+      },
+    ]);
+
+    render(<UserNotificationsPageClient />);
+
+    expect(screen.getByText("New message from Ada")).toBeTruthy();
+
+    fireEvent.click(screen.getByText("Read"));
+    await waitFor(() => {
+      expect(fetchNotificationHistoryMock).toHaveBeenCalledWith("read");
+    });
+    expect(await screen.findByText("Brand published: Sony")).toBeTruthy();
+    expect(
+      screen.queryByRole("button", { name: /Mark read: Brand published: Sony/ }),
+    ).toBeNull();
   });
 
   it("highlights the out-of-app notification switch when linked with ?highlight=out-app", () => {
