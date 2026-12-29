@@ -130,7 +130,6 @@ export function BrandFamilyTree({
             key={`${searchTerm}:${expandMode}`}
             aria-label={uiMessages.productFamiliesAria}
             blockNode
-            showLine
             defaultExpandedKeys={defaultExpandedKeys}
             selectedKeys={selectedFamilyId ? [familyKey(selectedFamilyId)] : []}
             treeData={treeData}

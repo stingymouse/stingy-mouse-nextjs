@@ -376,10 +376,6 @@
     height: var(--ant-tree-title-height, 30px);
   }
 
-  body .ant-tree.ant-tree-show-line .ant-tree-switcher-line-icon {
-    vertical-align: 0;
-  }
-
   .sm-hero {
     border-radius: var(--sm-radius-lg);
     border: 1px solid var(--sm-border);

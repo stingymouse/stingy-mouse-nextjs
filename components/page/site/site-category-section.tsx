@@ -299,7 +299,6 @@ export function SiteCategorySection({
                   key={treeKey}
                   aria-label={copy.heading}
                   blockNode
-                  showLine
                   defaultExpandAll={expandMode === "all" || Boolean(searchTerm)}
                   defaultExpandParent
                   defaultExpandedKeys={defaultExpandedKeys}
