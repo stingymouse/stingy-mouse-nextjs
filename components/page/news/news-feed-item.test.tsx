@@ -174,6 +174,30 @@ describe("NewsFeedItem", () => {
     expect(screen.getByRole("heading", { name: "Minimal Grid Deal" })).toBeInTheDocument();
     expect(screen.getByText("Local Market")).toBeInTheDocument();
     expect(screen.getByText("Yesterday")).toBeInTheDocument();
+
+    rerender(
+      <NewsFeedItem
+        id="disc-1"
+        title="General Shopping Discussion"
+        image={null}
+        isDiscussion
+        discussionLabel="Discussion"
+        layout="grid"
+      />,
+    );
+    expect(screen.getByText("Discussion")).toBeInTheDocument();
+
+    rerender(
+      <NewsFeedItem
+        id="disc-2"
+        title="List Discussion"
+        image={null}
+        isDiscussion
+        discussionLabel="Discussion"
+        layout="list"
+      />,
+    );
+    expect(screen.getByText("Discussion")).toBeInTheDocument();
   });
 });
 

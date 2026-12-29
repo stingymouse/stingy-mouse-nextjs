@@ -168,6 +168,9 @@ export function NewsDetailPage({
   const userTypeNames = useUserTypeNames(buyingConditions.length > 0);
   const expired = entity && "expired" in entity ? Boolean(entity.expired) : false;
   const ymmv = entity && "YMMV" in entity ? Boolean(entity.YMMV) : false;
+  const isDiscussion =
+    entity && "is_discussion" in entity ? Boolean(entity.is_discussion) : false;
+  const showPriceAside = !isDiscussion || numericPrice !== null || formalPrice !== null;
   const authorId =
     entity && typeof entity.User === "object" && entity.User
       ? resolveEntityId(entity.User as EntityRecord, "")
@@ -252,11 +255,12 @@ export function NewsDetailPage({
       ) : null}
 
       <PageIntro
-        eyebrow={messages.page.eyebrow}
+        eyebrow={isDiscussion ? messages.page.discussionEyebrow : messages.page.eyebrow}
         title={<ClampedTextTooltip text={title} />}
         subtitle={<DetailHeroStats stats={heroStats} entityId={entityId} entityType="news" />}
         aside={
-          <div className="sm-numeral w-full rounded-[var(--sm-radius-lg)] border border-[var(--sm-border)] bg-[var(--sm-surface)] px-5 py-4 shadow-xs lg:min-w-[16rem] lg:text-right">
+          showPriceAside ? (
+            <div className="sm-numeral w-full rounded-[var(--sm-radius-lg)] border border-[var(--sm-border)] bg-[var(--sm-surface)] px-5 py-4 shadow-xs lg:min-w-[16rem] lg:text-right">
             <div className="flex flex-wrap items-center gap-2 lg:justify-end">
               {formalPrice ? (
                 <span className="text-sm font-medium text-[var(--sm-text-muted)] line-through">
@@ -320,6 +324,7 @@ export function NewsDetailPage({
               zipError={zipError}
             />
           </div>
+          ) : undefined
         }
         compact
       />
@@ -341,74 +346,89 @@ export function NewsDetailPage({
           <div className="min-w-0">
             <div className={`flex h-full flex-col gap-6${isPreview ? " sm-card p-5 sm:p-6" : ""}`}>
               <div className="grid gap-3 md:grid-cols-4">
-                <SpecTile label={messages.page.meta.brand} className="md:col-span-1">
-                  {brandName && brandId ? (
-                    <Link
-                      href={`/brand-detail/${brandId}`}
-                      className="inline-block font-semibold text-[var(--sm-link)] transition hover:underline"
-                    >
-                      {brandName}
-                    </Link>
-                  ) : (
-                    <span className="font-medium text-[var(--sm-text-muted)]">
-                      {messages.page.meta.unknown}
-                    </span>
-                  )}
-                </SpecTile>
+                {!isDiscussion || (brandName && brandId) ? (
+                  <SpecTile label={messages.page.meta.brand} className="md:col-span-1">
+                    {brandName && brandId ? (
+                      <Link
+                        href={`/brand-detail/${brandId}`}
+                        className="inline-block font-semibold text-[var(--sm-link)] transition hover:underline"
+                      >
+                        {brandName}
+                      </Link>
+                    ) : (
+                      <span className="font-medium text-[var(--sm-text-muted)]">
+                        {messages.page.meta.unknown}
+                      </span>
+                    )}
+                  </SpecTile>
+                ) : null}
 
-                <SpecTile label={messages.page.meta.item} className="md:col-span-3">
-                  {itemName && itemId ? (
-                    <Link
-                      href={`/item-detail/${itemId}`}
-                      className="inline-block font-semibold text-[var(--sm-link)] transition hover:underline"
-                    >
-                      {itemName}
-                    </Link>
-                  ) : (
-                    <span className="font-medium text-[var(--sm-text-muted)]">
-                      {messages.page.meta.unknown}
-                    </span>
-                  )}
-                </SpecTile>
+                {!isDiscussion || (itemName && itemId) ? (
+                  <SpecTile label={messages.page.meta.item} className="md:col-span-3">
+                    {itemName && itemId ? (
+                      <Link
+                        href={`/item-detail/${itemId}`}
+                        className="inline-block font-semibold text-[var(--sm-link)] transition hover:underline"
+                      >
+                        {itemName}
+                      </Link>
+                    ) : (
+                      <span className="font-medium text-[var(--sm-text-muted)]">
+                        {messages.page.meta.unknown}
+                      </span>
+                    )}
+                  </SpecTile>
+                ) : null}
 
-                <SpecTile label={messages.page.meta.soldBy} className="md:col-span-1">
-                  {siteName && siteId ? (
-                    <Link
-                      href={`/site-detail/${siteId}`}
-                      className="inline-block font-semibold text-[var(--sm-link)] transition hover:underline"
-                    >
-                      {siteName}
-                    </Link>
-                  ) : (
-                    <span className="font-medium text-[var(--sm-text-muted)]">
-                      {messages.page.meta.unknown}
-                    </span>
-                  )}
-                </SpecTile>
+                {!isDiscussion || (siteName && siteId) ? (
+                  <SpecTile label={messages.page.meta.soldBy} className="md:col-span-1">
+                    {siteName && siteId ? (
+                      <Link
+                        href={`/site-detail/${siteId}`}
+                        className="inline-block font-semibold text-[var(--sm-link)] transition hover:underline"
+                      >
+                        {siteName}
+                      </Link>
+                    ) : (
+                      <span className="font-medium text-[var(--sm-text-muted)]">
+                        {messages.page.meta.unknown}
+                      </span>
+                    )}
+                  </SpecTile>
+                ) : null}
 
-                <SpecTile label={messages.page.meta.condition} className="md:col-span-1">
-                  <div className="mt-1 flex flex-wrap gap-1.5">
-                    <CommodityCondition condition={conditionName} />
-                    {ymmv ? (
-                      <StatusChip
-                        label={messages.conditions.ymmv.label}
-                        emoji="⚠️"
-                        description={messages.conditions.ymmv.description}
-                        className="border-[var(--sm-border)] bg-[var(--sm-surface)] text-[var(--sm-accent-amber)]"
-                      />
-                    ) : null}
-                    {expired ? (
-                      <StatusChip
-                        label={messages.conditions.expired.label}
-                        emoji="⏰"
-                        description={messages.conditions.expired.description}
-                        className="border-[var(--sm-accent-coral)]/35 bg-[var(--sm-surface)] text-[var(--sm-accent-coral)]"
-                      />
-                    ) : null}
-                  </div>
-                </SpecTile>
+                {!isDiscussion || conditionName || ymmv || expired ? (
+                  <SpecTile label={messages.page.meta.condition} className="md:col-span-1">
+                    <div className="mt-1 flex flex-wrap gap-1.5">
+                      <CommodityCondition condition={conditionName} />
+                      {ymmv ? (
+                        <StatusChip
+                          label={messages.conditions.ymmv.label}
+                          emoji="⚠️"
+                          description={messages.conditions.ymmv.description}
+                          className="border-[var(--sm-border)] bg-[var(--sm-surface)] text-[var(--sm-accent-amber)]"
+                        />
+                      ) : null}
+                      {expired ? (
+                        <StatusChip
+                          label={messages.conditions.expired.label}
+                          emoji="⏰"
+                          description={messages.conditions.expired.description}
+                          className="border-[var(--sm-accent-coral)]/35 bg-[var(--sm-surface)] text-[var(--sm-accent-coral)]"
+                        />
+                      ) : null}
+                    </div>
+                  </SpecTile>
+                ) : null}
 
-                <SpecTile label={messages.page.meta.lastUpdated} className="md:col-span-2">
+                <SpecTile
+                  label={messages.page.meta.lastUpdated}
+                  className={
+                    isDiscussion && !siteName && !conditionName && !ymmv && !expired
+                      ? "md:col-span-4"
+                      : "md:col-span-2"
+                  }
+                >
                   <p className="text-[var(--sm-text-secondary)]">
                     {updated ?? messages.page.meta.unknown}
                     {updatedRelative ? ` (${updatedRelative})` : ""}
@@ -486,7 +506,7 @@ export function NewsDetailPage({
 
               <div className="flex flex-1 flex-col gap-4 p-5">
                 {isPreview ? visitSource : null}
-                {!link ? (
+                {!link && !isDiscussion ? (
                   <EmptyStateCard className="px-4 py-4">
                     {messages.page.cta.noOutboundLink}
                   </EmptyStateCard>

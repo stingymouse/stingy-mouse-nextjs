@@ -220,6 +220,51 @@ describe("Entity & user detail pages", () => {
     expect(screen.getByTestId("your-price-trigger")).toHaveTextContent("$49.99");
   });
 
+  it("renders discussion news cleanly without price card, unknown entity tiles, or outbound-link warning", async () => {
+    vi.mocked(getNewsDetail).mockResolvedValueOnce({
+      pkey: "disc-1",
+      title: "Warehouse Club Membership Discussion",
+      description: "Which club membership is worth it?",
+      is_discussion: true,
+      price: null,
+      link: null,
+      Item: null,
+      Site: null,
+      Condition: null,
+      published: true,
+    });
+
+    renderWithShell(await NewsDetailRoute({ params: Promise.resolve({ nid: "disc-1" }) }));
+
+    expect(screen.getByText("Warehouse Club Membership Discussion")).toBeInTheDocument();
+    expect(screen.getAllByText("Discussion").length).toBeGreaterThanOrEqual(1);
+    expect(screen.queryByText("Free shipping")).not.toBeInTheDocument();
+    expect(screen.queryByText("No outbound merchant link is attached to this post.")).not.toBeInTheDocument();
+    expect(screen.queryByText("Sold By")).not.toBeInTheDocument();
+    expect(screen.queryByText("Item")).not.toBeInTheDocument();
+
+    vi.mocked(getNewsDetail).mockResolvedValueOnce({
+      pkey: "disc-2",
+      title: "Costco Laptop Discussion",
+      description: "Attached site, item, brand, condition, and price.",
+      is_discussion: true,
+      price: 799,
+      link: "https://example.com/topic",
+      Item: { pkey: "item-1", name: "Laptop", Brand: { pkey: "brand-1", name: "Acme" } },
+      Site: { pkey: "site-1", name: "Costco" },
+      Condition: { pkey: "cond-1", name: "New" },
+      published: true,
+    });
+
+    renderWithShell(await NewsDetailRoute({ params: Promise.resolve({ nid: "disc-2" }) }));
+
+    expect(screen.getByText("Costco Laptop Discussion")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Acme" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Laptop" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Costco" })).toBeInTheDocument();
+    expect(screen.getByText("$799", { selector: "p" })).toBeInTheDocument();
+  });
+
   it("renders /item-detail/[iid]", async () => {
     renderWithShell(
       await ItemDetailRoute({

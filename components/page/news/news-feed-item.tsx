@@ -36,6 +36,8 @@ export type NewsFeedItemProps = {
   expiredLabel?: string;
   ymmv?: boolean;
   ymmvLabel?: string;
+  isDiscussion?: boolean;
+  discussionLabel?: string;
   layout?: "list" | "grid";
   children?: ReactNode;
 };
@@ -63,11 +65,16 @@ export function NewsFeedItem({
   expiredLabel = "Expired",
   ymmv = false,
   ymmvLabel = "YMMV",
+  isDiscussion = false,
+  discussionLabel = "Discussion",
   layout = "list",
   children,
 }: NewsFeedItemProps) {
   const hasBadges =
-    expired || ymmv || (typeof savingsPercent === "number" && savingsPercent > 0);
+    isDiscussion ||
+    expired ||
+    ymmv ||
+    (typeof savingsPercent === "number" && savingsPercent > 0);
   const hasPricing = Boolean(
     price || formalPrice || shippingLabel || bulkQuantityLabel,
   );
@@ -75,6 +82,11 @@ export function NewsFeedItem({
 
   const badgesContent = hasBadges ? (
     <div className="flex flex-wrap items-center gap-1.5">
+      {isDiscussion ? (
+        <span className="inline-flex items-center rounded-[var(--sm-radius-pill)] bg-[var(--sm-surface-tint)] px-2 py-0.5 text-[11px] font-semibold text-[var(--sm-link)] ring-1 ring-inset ring-[var(--sm-border-strong)]">
+          {discussionLabel}
+        </span>
+      ) : null}
       {typeof savingsPercent === "number" && savingsPercent > 0 ? (
         <span className="inline-flex items-center rounded-[var(--sm-radius-pill)] bg-[var(--sm-surface-tint)] px-2 py-0.5 text-[11px] font-bold tracking-[0.04em] text-[var(--sm-accent-emerald)]">
           -{savingsPercent}%
@@ -152,7 +164,10 @@ export function NewsFeedItem({
 
   if (isGrid) {
     const showStatusPills =
-      expired || ymmv || (typeof savingsPercent === "number" && savingsPercent > 0);
+      isDiscussion ||
+      expired ||
+      ymmv ||
+      (typeof savingsPercent === "number" && savingsPercent > 0);
     const hasGridPriceRow = Boolean(price || formalPrice || showStatusPills);
 
     return (
@@ -202,6 +217,11 @@ export function NewsFeedItem({
               {formalPrice ? (
                 <span className="text-xs text-[var(--sm-text-muted)] line-through">
                   {formalPrice}
+                </span>
+              ) : null}
+              {isDiscussion ? (
+                <span className="inline-flex items-center rounded-[var(--sm-radius-pill)] bg-[var(--sm-surface-tint)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--sm-link)] ring-1 ring-inset ring-[var(--sm-border-strong)]">
+                  {discussionLabel}
                 </span>
               ) : null}
               {typeof savingsPercent === "number" && savingsPercent > 0 ? (
@@ -423,6 +443,7 @@ export type MapNewsRecordOptions = {
   shippingPrefix?: string;
   expiredLabel?: string;
   ymmvLabel?: string;
+  discussionLabel?: string;
   formatPriceFn?: (value: unknown) => string | null;
   formatDateFn?: (value: string | null) => string | null;
   bulkQuantityFormatter?: (qty: number) => string;
@@ -440,6 +461,7 @@ export function mapNewsRecordToFeedProps(
     shippingPrefix = "Shipping",
     expiredLabel,
     ymmvLabel,
+    discussionLabel,
     formatPriceFn = formatDefaultPrice,
     formatDateFn = formatDefaultRelativeDate,
     bulkQuantityFormatter,
@@ -487,5 +509,7 @@ export function mapNewsRecordToFeedProps(
     expiredLabel,
     ymmv: Boolean(item.YMMV),
     ymmvLabel,
+    isDiscussion: Boolean(item.is_discussion),
+    discussionLabel,
   };
 }

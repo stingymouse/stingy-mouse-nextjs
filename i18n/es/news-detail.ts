@@ -1,6 +1,8 @@
 export const newsDetailEs = {
   page: {
     eyebrow: "Detalle de noticia",
+    discussionEyebrow: "Discusión",
+    discussionBadge: "Discusión",
     titleFallback: "Detalle de noticia",
     unpublishedBanner: "Esta noticia no está publicada",
     reportIssue: "Reportar problema",

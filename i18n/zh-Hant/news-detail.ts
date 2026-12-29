@@ -1,6 +1,8 @@
 export const newsDetailZhHant = {
   page: {
     eyebrow: "新聞詳情",
+    discussionEyebrow: "討論",
+    discussionBadge: "討論",
     titleFallback: "新聞詳情",
     unpublishedBanner: "此優惠尚未發佈",
     reportIssue: "回報問題",

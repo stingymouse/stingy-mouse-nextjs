@@ -508,6 +508,26 @@ describe("news-save-sections", () => {
 
     rerender(<NewsBasicsSection {...baseProps} isEditing currentRating={3} />);
     expect(screen.queryByTestId("mouse-rating-input")).not.toBeInTheDocument();
+
+    const onDiscussionChange = vi.fn();
+    rerender(
+      <NewsBasicsSection
+        {...baseProps}
+        isEditing={false}
+        isDiscussion
+        discussionLabel="Post as a discussion"
+        discussionHint="Optional associations"
+        onDiscussionChange={onDiscussionChange}
+      />,
+    );
+    expect(screen.getByText("Post as a discussion")).toBeInTheDocument();
+    expect(screen.getByText("Optional associations")).toBeInTheDocument();
+    expect(screen.queryByTestId("mouse-rating-input")).not.toBeInTheDocument();
+    expect(capturedFormRules.get("link")?.some((rule) => rule.required)).toBe(false);
+    expect(capturedFormRules.get("price")?.some((rule) => rule.required)).toBe(false);
+    expect(capturedFormRules.get("shipping")?.some((rule) => rule.required)).toBe(false);
+    fireEvent.click(screen.getByRole("checkbox", { name: "Post as a discussion" }));
+    expect(onDiscussionChange).toHaveBeenCalled();
   });
 
   it("shows the bulk quantity field only when the bulk deal checkbox is on", () => {
@@ -617,6 +637,19 @@ describe("news-save-sections", () => {
     expect(onSiteSearch).toHaveBeenCalledWith("ama");
     expect(onItemSearch).toHaveBeenCalledWith("kin");
     expect(onEventSearch).toHaveBeenCalledWith("pri");
+
+    rerender(
+      <NewsAssociationsSection
+        {...baseProps}
+        isDiscussion
+        siteSearchLoading={false}
+        itemSearchLoading={false}
+        eventSearchLoading={false}
+      />,
+    );
+    expect(capturedFormRules.get("condition")).toEqual([]);
+    expect(capturedFormRules.get("site")).toEqual([]);
+    expect(capturedFormRules.get("item")).toEqual([]);
 
     rerender(
       <NewsAssociationsSection

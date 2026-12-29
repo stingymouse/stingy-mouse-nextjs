@@ -955,6 +955,9 @@ export const appEn = {
       extras: "Extra Context",
     },
     fields: {
+      discussionLabel: "Post as a discussion (not tied to a specific item or store)",
+      discussionHint:
+        "Item, site, link, price, shipping, and condition become optional. You can still attach them if relevant.",
       titleLabel: "Title",
       titlePlaceholder: "Deal title",
       linkLabel: "Link",

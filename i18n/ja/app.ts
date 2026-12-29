@@ -957,6 +957,9 @@ export const appJa = {
       extras: "補足情報",
     },
     fields: {
+      discussionLabel: "ディスカッションとして投稿（商品やサイトの指定は任意）",
+      discussionHint:
+        "商品・サイト・リンク・価格・送料・状態はすべて任意になります。必要に応じて紐づけることもできます。",
       titleLabel: "タイトル",
       titlePlaceholder: "お得情報のタイトル",
       linkLabel: "リンク",
