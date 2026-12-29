@@ -267,7 +267,7 @@ describe("EntityRatingListGrid", () => {
     expect(screen.queryByText("18")).not.toBeInTheDocument();
     expect(screen.queryByText("9")).not.toBeInTheDocument();
     expect(screen.getByText("Item 5")).toBeInTheDocument();
-    expect(screen.getAllByText("N/A")).toHaveLength(3);
+    expect(screen.queryByText("N/A")).not.toBeInTheDocument();
     expect(screen.getAllByText("No photo")).toHaveLength(4);
 
     rerender(

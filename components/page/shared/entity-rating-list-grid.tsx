@@ -40,11 +40,7 @@ function readRatingCount(entity: EntityRecord) {
   return null;
 }
 
-function formatCompactRating(rating: number | null, ratingCount: number | null) {
-  if (rating === null) {
-    return "N/A";
-  }
-
+function formatCompactRating(rating: number, ratingCount: number | null) {
   if (typeof ratingCount === "number" && Number.isFinite(ratingCount)) {
     return `${rating.toFixed(1)} (${ratingCount})`;
   }
@@ -70,7 +66,6 @@ export function EntityRatingListGrid({
         const image = resolveEntityImage(entity);
         const rating = readAverageRating(entity);
         const ratingCount = readRatingCount(entity);
-        const showRatingBadge = rating !== null || kind === "item";
 
         return (
           <Link
@@ -112,7 +107,7 @@ export function EntityRatingListGrid({
                 </h2>
               </div>
 
-              {showRatingBadge ? (
+              {rating !== null ? (
                 <div className="mt-auto rounded-[var(--sm-radius-sm)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-2 py-1">
                   <div className="flex min-w-0 items-center justify-between gap-1.5 text-[11px] leading-4 text-[var(--sm-text-muted)]">
                     <div className="flex min-w-0 items-center gap-1.5">
