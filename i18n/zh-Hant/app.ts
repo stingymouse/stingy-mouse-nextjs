@@ -648,12 +648,13 @@ export const appZhHant = {
         recentActivityDetail: "你在 StingyMouse 的最新紀錄",
       },
       priceWatch: {
-        eyebrow: "價格監控",
-        title: "已設定的價格與站點提醒",
+        eyebrow: "追蹤與提醒",
+        title: "追蹤清單與已設定提醒",
         description:
-          "管理提醒條件、查看最新價格，或直接前往完整的歷史價格走勢圖。",
+          "在一處管理追蹤的商品、價格與站點提醒以及追蹤的品牌。",
         itemAlertsTitle: "商品價格提醒",
         siteAlertsTitle: "站點提醒",
+        brandWatchesTitle: "追蹤的品牌",
         chartsLink: "價格走勢圖",
         siteAlertsLink: "管理站點提醒",
         manageAlert: "管理",
@@ -662,8 +663,10 @@ export const appZhHant = {
         noAlertSet: "已追蹤 · 尚未設定提醒規則",
         emptyItemAlerts: "尚未設定任何商品價格提醒。",
         emptySiteAlerts: "尚未設定任何站點提醒。",
+        emptyBrandWatches: "尚未追蹤任何品牌。",
         browseItemsCta: "瀏覽商品",
         browseSitesCta: "瀏覽站點",
+        browseBrandsCta: "瀏覽品牌",
       },
       conversations: {
         eyebrow: "我的互動",

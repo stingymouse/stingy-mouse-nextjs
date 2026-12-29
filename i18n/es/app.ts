@@ -653,12 +653,13 @@ export const appEs = {
         recentActivityDetail: "Últimas acciones en StingyMouse",
       },
       priceWatch: {
-        eyebrow: "Seguimiento de precios",
-        title: "Alertas activas de precios y sitios",
+        eyebrow: "Listas y alertas",
+        title: "Listas de seguimiento y alertas activas",
         description:
-          "Administra tus reglas de alerta, revisa los últimos precios o abre los gráficos completos de historial.",
+          "Administra artículos seguidos, alertas de precios y sitios, y marcas seguidas en un solo lugar.",
         itemAlertsTitle: "Alertas de artículos",
         siteAlertsTitle: "Alertas de sitios",
+        brandWatchesTitle: "Marcas seguidas",
         chartsLink: "Gráficos de precios",
         siteAlertsLink: "Administrar alertas de sitios",
         manageAlert: "Administrar",
@@ -667,8 +668,10 @@ export const appEs = {
         noAlertSet: "Seguido · sin regla de alerta configurada",
         emptyItemAlerts: "Aún no tienes alertas de precio configuradas.",
         emptySiteAlerts: "Aún no tienes alertas de sitio configuradas.",
+        emptyBrandWatches: "Todavía no sigues ninguna marca.",
         browseItemsCta: "Explorar artículos",
         browseSitesCta: "Explorar sitios",
+        browseBrandsCta: "Explorar marcas",
       },
       conversations: {
         eyebrow: "Tus hilos",

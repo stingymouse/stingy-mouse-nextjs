@@ -234,19 +234,14 @@ describe("HomePageClient", () => {
     expect(screen.queryByTestId("watch-item-drawer")).not.toBeInTheDocument();
 
     // Toggle Commented & Liked Deals between List and Grid views, and switch to Liked Deals
-    const gridButtons = screen.getAllByRole("button", { name: "Grid" });
-    const listButtons = screen.getAllByRole("button", { name: "List" });
-    fireEvent.click(gridButtons[0]);
+    fireEvent.click(screen.getByRole("button", { name: "Grid" }));
     expect(screen.getByText("Costco iPad Deal")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /Liked Deals/ }));
     expect(screen.getByText("Saved MacBook Deal")).toBeInTheDocument();
-    fireEvent.click(listButtons[0]);
+    fireEvent.click(screen.getByRole("button", { name: "List" }));
     expect(screen.getByText("Saved MacBook Deal")).toBeInTheDocument();
 
-    // Toggle Watchlists between Grid and List views, and switch to Brands watchlist tab
-    fireEvent.click(listButtons[1]);
-    expect(screen.getAllByText("Apple iPad 9th Gen").length).toBeGreaterThan(0);
-    fireEvent.click(screen.getByRole("button", { name: /Brands/ }));
+    // Watched Brands appear directly in the unified Watchlists & Active Alerts section
     expect(screen.getByText("Apple")).toBeInTheDocument();
 
     // Switch to Public Overview via the hero Public Overview & Gov Stats card
@@ -327,13 +322,14 @@ describe("HomePageClient", () => {
       ).toBeInTheDocument();
     });
 
-    // Empty alert states
+    // Empty alert and watch states
     expect(
       screen.getByText("No item price alerts configured yet."),
     ).toBeInTheDocument();
     expect(
       screen.getByText("No site alerts configured yet."),
     ).toBeInTheDocument();
+    expect(screen.getByText("No brands watched yet.")).toBeInTheDocument();
 
     // Liked deals tab opened via initialSection/initialTab & unlike removes item
     expect(screen.getByText("Camera Lens Deal")).toBeInTheDocument();
@@ -346,8 +342,7 @@ describe("HomePageClient", () => {
       });
     });
 
-    // Switch to Stores watchlist tab and Commented empty state
-    fireEvent.click(screen.getByRole("button", { name: /Stores/ }));
+    // Switch to Commented empty state
     fireEvent.click(screen.getByRole("button", { name: /Commented/ }));
     expect(
       screen.getByText("You haven't commented on any news or entities yet."),
@@ -472,7 +467,7 @@ describe("HomePageClient", () => {
     expect(screen.getByText("Liked Deal 12")).toBeInTheDocument();
   });
 
-  it("paginates both Item Price Alerts and Site Alerts grid at 5 per page with site images only", async () => {
+  it("paginates Item Price Alerts (5/page), Site Alerts (4/page), and Watched Brands (4/page) in the unified section", async () => {
     authState.current = {
       ...authState.current,
       user: { uid: "firebase-1" },
@@ -489,6 +484,11 @@ describe("HomePageClient", () => {
       name: `Alert Site ${idx + 1}`,
       image: `https://example.com/site-${idx + 1}.png`,
     }));
+    const fiveBrands = Array.from({ length: 5 }, (_, idx) => ({
+      pkey: `brand-${idx + 1}`,
+      name: `Watched Brand ${idx + 1}`,
+      image: `https://example.com/brand-${idx + 1}.png`,
+    }));
 
     fetchBackendWithAuthMock.mockImplementation((path: string) => {
       if (path === "/user-watch/watch-item") {
@@ -496,6 +496,9 @@ describe("HomePageClient", () => {
       }
       if (path === "/user-watch/watch-site") {
         return Promise.resolve({ data: sixSites, totalCount: 6 });
+      }
+      if (path === "/user-watch/watch-brand") {
+        return Promise.resolve({ data: fiveBrands, totalCount: 5 });
       }
       return Promise.resolve({ data: [], totalCount: 0 });
     });
@@ -510,22 +513,34 @@ describe("HomePageClient", () => {
     await waitFor(() => {
       expect(within(priceWatch).getByText("Alert Item 1")).toBeInTheDocument();
     });
-    expect(within(priceWatch).getByText("Active Price & Site Alerts")).toBeInTheDocument();
+    expect(within(priceWatch).getByText("Watchlists & Active Alerts")).toBeInTheDocument();
     expect(within(priceWatch).getByText("Site Alerts (6)")).toBeInTheDocument();
+    expect(within(priceWatch).getByText("Watched Brands (5)")).toBeInTheDocument();
+
+    // Items paginate at 5 per page without images
     expect(within(priceWatch).getByText("Alert Item 5")).toBeInTheDocument();
     expect(within(priceWatch).queryByText("Alert Item 6")).not.toBeInTheDocument();
-
-    expect(within(priceWatch).getByText("Alert Site 1")).toBeInTheDocument();
-    expect(within(priceWatch).getByText("Alert Site 5")).toBeInTheDocument();
-    expect(within(priceWatch).queryByText("Alert Site 6")).not.toBeInTheDocument();
-    expect(within(priceWatch).getByRole("img", { name: "Alert Site 1" })).toBeInTheDocument();
     expect(within(priceWatch).queryByRole("img", { name: "Alert Item 1" })).not.toBeInTheDocument();
 
+    // Sites paginate at 4 per page with site images
+    expect(within(priceWatch).getByText("Alert Site 1")).toBeInTheDocument();
+    expect(within(priceWatch).getByText("Alert Site 4")).toBeInTheDocument();
+    expect(within(priceWatch).queryByText("Alert Site 5")).not.toBeInTheDocument();
+    expect(within(priceWatch).getByRole("img", { name: "Alert Site 1" })).toBeInTheDocument();
+
+    // Brands paginate at 4 per page with brand images
+    expect(within(priceWatch).getByText("Watched Brand 1")).toBeInTheDocument();
+    expect(within(priceWatch).getByText("Watched Brand 4")).toBeInTheDocument();
+    expect(within(priceWatch).queryByText("Watched Brand 5")).not.toBeInTheDocument();
+    expect(within(priceWatch).getByRole("img", { name: "Watched Brand 1" })).toBeInTheDocument();
+
     const pageTwoButtons = within(priceWatch).getAllByText("2");
-    expect(pageTwoButtons.length).toBe(2);
+    expect(pageTwoButtons.length).toBe(3);
     fireEvent.click(pageTwoButtons[0]);
     expect(within(priceWatch).getByText("Alert Item 6")).toBeInTheDocument();
     fireEvent.click(pageTwoButtons[1]);
-    expect(within(priceWatch).getByText("Alert Site 6")).toBeInTheDocument();
+    expect(within(priceWatch).getByText("Alert Site 5")).toBeInTheDocument();
+    fireEvent.click(pageTwoButtons[2]);
+    expect(within(priceWatch).getByText("Watched Brand 5")).toBeInTheDocument();
   });
 });

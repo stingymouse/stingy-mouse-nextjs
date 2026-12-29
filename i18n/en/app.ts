@@ -653,12 +653,13 @@ export const appEn = {
         recentActivityDetail: "Latest actions across StingyMouse",
       },
       priceWatch: {
-        eyebrow: "Price Watch",
-        title: "Active Price & Site Alerts",
+        eyebrow: "Watchlists & Alerts",
+        title: "Watchlists & Active Alerts",
         description:
-          "Manage alert rules, check latest prices, or jump straight into full price-history charts.",
+          "Manage watched items, price & site alerts, and followed brands in one place.",
         itemAlertsTitle: "Item Price Alerts",
         siteAlertsTitle: "Site Alerts",
+        brandWatchesTitle: "Watched Brands",
         chartsLink: "Price charts",
         siteAlertsLink: "Manage site alerts",
         manageAlert: "Manage",
@@ -667,8 +668,10 @@ export const appEn = {
         noAlertSet: "Watched · no alert rule configured yet",
         emptyItemAlerts: "No item price alerts configured yet.",
         emptySiteAlerts: "No site alerts configured yet.",
+        emptyBrandWatches: "No brands watched yet.",
         browseItemsCta: "Browse items",
         browseSitesCta: "Browse sites",
+        browseBrandsCta: "Browse brands",
       },
       conversations: {
         eyebrow: "Your Threads",

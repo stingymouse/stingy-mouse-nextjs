@@ -654,12 +654,13 @@ export const appJa = {
         recentActivityDetail: "StingyMouse での最新履歴",
       },
       priceWatch: {
-        eyebrow: "価格ウォッチ",
-        title: "設定中の価格・サイトアラート",
+        eyebrow: "ウォッチリスト・アラート",
+        title: "ウォッチリスト・設定中のアラート",
         description:
-          "通知条件の管理や最新価格の確認、詳細な価格推移チャートへすぐに移動できます。",
+          "ウォッチ中の商品、価格・サイトアラート、フォロー中のブランドをまとめて管理できます。",
         itemAlertsTitle: "商品価格アラート",
         siteAlertsTitle: "サイトアラート",
+        brandWatchesTitle: "ウォッチ中のブランド",
         chartsLink: "価格チャート",
         siteAlertsLink: "サイトアラート管理",
         manageAlert: "管理",
@@ -668,8 +669,10 @@ export const appJa = {
         noAlertSet: "ウォッチ中 · アラート条件はまだ設定されていません",
         emptyItemAlerts: "商品価格アラートはまだ設定されていません。",
         emptySiteAlerts: "サイトアラートはまだ設定されていません。",
+        emptyBrandWatches: "ウォッチ中のブランドはまだありません。",
         browseItemsCta: "商品を見る",
         browseSitesCta: "サイトを見る",
+        browseBrandsCta: "ブランドを見る",
       },
       conversations: {
         eyebrow: "参加スレッド",
