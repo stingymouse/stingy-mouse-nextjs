@@ -107,7 +107,7 @@ export function BrandItemCardGrid({
     <div
       className={
         compact
-          ? "grid gap-3 sm:grid-cols-2 xl:grid-cols-3"
+          ? "grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4"
           : "grid gap-4 sm:grid-cols-2 xl:grid-cols-3"
       }
     >
@@ -135,57 +135,80 @@ export function BrandItemCardGrid({
             className="group block h-full"
           >
             <article className="flex h-full flex-col overflow-hidden rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] transition group-hover:-translate-y-0.5 group-hover:border-[var(--sm-brand-500)] group-hover:shadow-sm">
-              <div
-                className={[
-                  "overflow-hidden bg-[var(--sm-surface-subtle)]",
-                  compact ? "aspect-[1.2/0.85]" : "aspect-[1.15/1]",
-                ].join(" ")}
-              >
-                <EntityImage
-                  src={image}
-                  alt={title}
-                  width={420}
-                  height={365}
-                  unoptimized
-                  className={[
-                    "h-full w-full transition duration-300 group-hover:scale-105",
-                    compact ? "object-contain p-3.5" : "object-cover",
-                  ].join(" ")}
-                  fallback={
-                    <EntityImagePlaceholder
-                      className={`flex h-full items-center justify-center font-medium uppercase tracking-[0.2em] text-[var(--sm-text-muted)] ${compact ? "text-xs" : "text-sm"}`}
+              {compact ? (
+                <div className="px-2 pt-2">
+                  <div className="flex h-24 w-full items-center justify-center overflow-hidden rounded-[var(--sm-radius-sm)] border border-[var(--sm-border-subtle)] bg-[var(--sm-surface-subtle)] p-2">
+                    <EntityImage
+                      src={image}
+                      alt={title}
+                      width={240}
+                      height={96}
+                      unoptimized
+                      className="max-h-full max-w-full object-contain transition duration-300 group-hover:scale-105"
+                      fallback={
+                        <EntityImagePlaceholder className="flex h-full items-center justify-center text-[10px] font-medium uppercase tracking-[0.18em] text-[var(--sm-text-muted)]" />
+                      }
                     />
-                  }
-                />
-              </div>
-              <div className={compact ? "flex flex-1 flex-col justify-between gap-2 p-3.5" : "flex flex-1 flex-col justify-between gap-3 p-4"}>
+                  </div>
+                </div>
+              ) : (
+                <div className="aspect-[1.15/1] overflow-hidden bg-[var(--sm-surface-subtle)]">
+                  <EntityImage
+                    src={image}
+                    alt={title}
+                    width={420}
+                    height={365}
+                    unoptimized
+                    className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                    fallback={
+                      <EntityImagePlaceholder className="flex h-full items-center justify-center text-sm font-medium uppercase tracking-[0.2em] text-[var(--sm-text-muted)]" />
+                    }
+                  />
+                </div>
+              )}
+              <div
+                className={
+                  compact
+                    ? "flex flex-1 flex-col gap-1.5 p-2.5"
+                    : "flex flex-1 flex-col justify-between gap-3 p-4"
+                }
+              >
                 <div>
                   <h3
                     className={[
-                      "line-clamp-2 font-semibold text-[var(--sm-text)] transition group-hover:text-[var(--sm-link)]",
-                      compact ? "text-sm leading-5" : "text-base leading-6",
+                      "font-semibold text-[var(--sm-text)] transition group-hover:text-[var(--sm-link)]",
+                      compact
+                        ? "line-clamp-3 text-[13px] leading-snug"
+                        : "line-clamp-2 text-base leading-6",
                     ].join(" ")}
                   >
                     {title}
                   </h3>
                   {familyName ? (
-                    <p className="mt-1 truncate text-xs text-[var(--sm-text-muted)]">
+                    <p className="mt-0.5 truncate text-[11px] text-[var(--sm-text-muted)]">
                       {familyName}
                     </p>
                   ) : null}
                 </div>
 
                 {year || rating !== null ? (
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--sm-border-subtle)] pt-2 text-xs">
+                  <div
+                    className={[
+                      "mt-auto flex flex-wrap items-center justify-between gap-1.5 text-xs",
+                      compact
+                        ? "pt-1"
+                        : "border-t border-[var(--sm-border-subtle)] pt-2",
+                    ].join(" ")}
+                  >
                     {year ? (
-                      <span className="sm-numeral text-[var(--sm-text-secondary)]">
+                      <span className="sm-numeral text-[11px] text-[var(--sm-text-secondary)]">
                         {formatMessage(yearLabelTemplate, { year })}
                       </span>
                     ) : (
                       <span />
                     )}
                     {rating !== null ? (
-                      <span className="sm-numeral rounded-[var(--sm-radius-pill)] bg-[var(--sm-surface-tint)] px-2 py-0.5 font-semibold text-[var(--sm-link)]">
+                      <span className="sm-numeral rounded-[var(--sm-radius-pill)] bg-[var(--sm-surface-tint)] px-1.5 py-0.5 text-[11px] font-semibold text-[var(--sm-link)]">
                         ★ {rating.toFixed(1)}
                       </span>
                     ) : null}

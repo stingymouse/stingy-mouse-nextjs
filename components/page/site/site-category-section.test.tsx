@@ -79,6 +79,9 @@ describe("SiteCategorySection", () => {
       "href",
       "/news-detail/pop-1",
     );
+    expect(screen.queryByText(/520 views/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Most viewed/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Browse all deals/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Recent Store Deals" })).not.toBeInTheDocument();
 
     // Switch View to List

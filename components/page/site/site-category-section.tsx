@@ -108,14 +108,12 @@ const SITE_DEALS_VIEW_MODE_STORAGE_KEY = "StingyMouse-News-View-Mode";
 function DealSpotlightGrid({
   deals,
   emptyMessage,
-  variant,
   viewMode,
   discussionLabel,
   copy,
 }: {
   deals: EntityRecord[];
   emptyMessage: string;
-  variant: SiteDealSortMode;
   viewMode: SiteDealViewMode;
   discussionLabel: string;
   copy: SiteCategoriesCopy;
@@ -131,7 +129,7 @@ function DealSpotlightGrid({
   if (viewMode === "list") {
     return (
       <div className="space-y-2">
-        {deals.slice(0, 6).map((deal, index) => {
+        {deals.slice(0, 12).map((deal, index) => {
           const id = resolveEntityId(deal, "");
           const title = resolveEntityTitle(
             deal,
@@ -147,7 +145,6 @@ function DealSpotlightGrid({
               : deal.formal_price,
           );
           const savingsPercent = computeSavingsPercent(price, formalPrice);
-          const views = readNumber(deal.count ?? deal.page_view);
           const rating = readAverageRating(deal, "rating");
           const isDiscussion = Boolean(deal.is_discussion);
           const item = resolveNestedEntity(deal, "Item");
@@ -181,31 +178,25 @@ function DealSpotlightGrid({
                   </p>
                 ) : null}
               </div>
-              <div className="flex shrink-0 flex-col items-end gap-1 text-xs">
-                {price !== null ? (
-                  <span className="sm-numeral font-bold text-[var(--sm-text)]">
-                    {formatPrice(price)}
-                    {savingsPercent ? (
-                      <span className="ml-1.5 rounded-[var(--sm-radius-pill)] bg-[var(--sm-surface-tint)] px-1.5 py-0.5 text-[10px] font-bold text-[var(--sm-accent-emerald)]">
-                        -{savingsPercent}%
-                      </span>
-                    ) : null}
-                  </span>
-                ) : variant === "popular" && views !== null ? (
-                  <span className="sm-numeral font-semibold text-[var(--sm-text-secondary)]">
-                    {formatMessage(copy.viewsCount, {
-                      count: views.toLocaleString(),
-                    })}
-                  </span>
-                ) : (
-                  <span className="text-[var(--sm-text-muted)]">{copy.viewDeal}</span>
-                )}
-                {rating !== null ? (
-                  <span className="sm-numeral rounded-[var(--sm-radius-pill)] bg-[var(--sm-surface-subtle)] px-2 py-0.5 font-semibold text-[var(--sm-link)]">
-                    ★ {rating.toFixed(1)}
-                  </span>
-                ) : null}
-              </div>
+              {price !== null || rating !== null ? (
+                <div className="flex shrink-0 flex-col items-end gap-1 text-xs">
+                  {price !== null ? (
+                    <span className="sm-numeral font-bold text-[var(--sm-text)]">
+                      {formatPrice(price)}
+                      {savingsPercent ? (
+                        <span className="ml-1.5 rounded-[var(--sm-radius-pill)] bg-[var(--sm-surface-tint)] px-1.5 py-0.5 text-[10px] font-bold text-[var(--sm-accent-emerald)]">
+                          -{savingsPercent}%
+                        </span>
+                      ) : null}
+                    </span>
+                  ) : null}
+                  {rating !== null ? (
+                    <span className="sm-numeral rounded-[var(--sm-radius-pill)] bg-[var(--sm-surface-subtle)] px-2 py-0.5 font-semibold text-[var(--sm-link)]">
+                      ★ {rating.toFixed(1)}
+                    </span>
+                  ) : null}
+                </div>
+              ) : null}
             </article>
           );
 
@@ -222,8 +213,8 @@ function DealSpotlightGrid({
   }
 
   return (
-    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-      {deals.slice(0, 6).map((deal, index) => {
+    <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4">
+      {deals.slice(0, 12).map((deal, index) => {
         const id = resolveEntityId(deal, "");
         const title = resolveEntityTitle(
           deal,
@@ -239,68 +230,54 @@ function DealSpotlightGrid({
             : deal.formal_price,
         );
         const savingsPercent = computeSavingsPercent(price, formalPrice);
-        const views = readNumber(deal.count ?? deal.page_view);
         const rating = readAverageRating(deal, "rating");
         const isDiscussion = Boolean(deal.is_discussion);
-        const item = resolveNestedEntity(deal, "Item");
-        const itemName = item ? resolveEntityTitle(item, "") : "";
         const href = id ? `/news-detail/${encodeURIComponent(id)}` : null;
 
         const cardContent = (
           <article className="flex h-full flex-col overflow-hidden rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] transition group-hover:-translate-y-0.5 group-hover:border-[var(--sm-brand-500)] group-hover:shadow-sm">
-            <div className="flex aspect-[16/10] items-center justify-center bg-[var(--sm-surface-subtle)] p-3">
-              <EntityImage
-                src={image}
-                alt={title}
-                className="max-h-full max-w-full object-contain transition duration-300 group-hover:scale-105"
-                fallback={
-                  <EntityImagePlaceholder className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[var(--sm-text-muted)]" />
-                }
-              />
+            <div className="px-2 pt-2">
+              <div className="flex h-24 w-full items-center justify-center overflow-hidden rounded-[var(--sm-radius-sm)] border border-[var(--sm-border-subtle)] bg-[var(--sm-surface-subtle)] p-2">
+                <EntityImage
+                  src={image}
+                  alt={title}
+                  className="max-h-full max-w-full object-contain transition duration-300 group-hover:scale-105"
+                  fallback={
+                    <EntityImagePlaceholder className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[var(--sm-text-muted)]" />
+                  }
+                />
+              </div>
             </div>
-            <div className="flex flex-1 flex-col justify-between gap-2 p-3.5">
-              <div>
-                {isDiscussion ? (
-                  <span className="mb-1 inline-flex rounded-[var(--sm-radius-pill)] border border-[var(--sm-border-strong)] bg-[var(--sm-surface-tint)] px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.06em] text-[var(--sm-link)]">
-                    {discussionLabel}
-                  </span>
-                ) : null}
-                <h4 className="line-clamp-2 text-sm leading-5 font-semibold text-[var(--sm-text)] group-hover:text-[var(--sm-link)]">
-                  {title}
-                </h4>
-                {itemName ? (
-                  <p className="mt-1 truncate text-xs text-[var(--sm-text-muted)]">
-                    {itemName}
-                  </p>
-                ) : null}
-              </div>
+            <div className="flex flex-1 flex-col gap-1.5 p-2.5">
+              {isDiscussion ? (
+                <span className="w-fit rounded-[var(--sm-radius-pill)] border border-[var(--sm-border-strong)] bg-[var(--sm-surface-tint)] px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.06em] text-[var(--sm-link)]">
+                  {discussionLabel}
+                </span>
+              ) : null}
+              <h4 className="line-clamp-3 text-[13px] leading-snug font-semibold text-[var(--sm-text)] group-hover:text-[var(--sm-link)]">
+                {title}
+              </h4>
 
-              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--sm-border-subtle)] pt-2 text-xs">
-                {price !== null ? (
-                  <span className="sm-numeral font-bold text-[var(--sm-text)]">
-                    {formatPrice(price)}
-                    {savingsPercent ? (
-                      <span className="ml-1.5 rounded-[var(--sm-radius-pill)] bg-[var(--sm-surface-tint)] px-1.5 py-0.5 text-[10px] font-bold text-[var(--sm-accent-emerald)]">
-                        -{savingsPercent}%
-                      </span>
-                    ) : null}
-                  </span>
-                ) : variant === "popular" && views !== null ? (
-                  <span className="sm-numeral font-semibold text-[var(--sm-text-secondary)]">
-                    {formatMessage(copy.viewsCount, {
-                      count: views.toLocaleString(),
-                    })}
-                  </span>
-                ) : (
-                  <span className="text-[var(--sm-text-muted)]">{copy.viewDeal}</span>
-                )}
+              {price !== null || rating !== null ? (
+                <div className="mt-auto flex flex-wrap items-center justify-end gap-1.5 pt-1 text-xs">
+                  {price !== null ? (
+                    <span className="sm-numeral font-bold text-[var(--sm-text)]">
+                      {formatPrice(price)}
+                      {savingsPercent ? (
+                        <span className="ml-1 rounded-[var(--sm-radius-pill)] bg-[var(--sm-surface-tint)] px-1.5 py-0.5 text-[10px] font-bold text-[var(--sm-accent-emerald)]">
+                          -{savingsPercent}%
+                        </span>
+                      ) : null}
+                    </span>
+                  ) : null}
 
-                {rating !== null ? (
-                  <span className="sm-numeral rounded-[var(--sm-radius-pill)] bg-[var(--sm-surface-subtle)] px-2 py-0.5 font-semibold text-[var(--sm-link)]">
-                    ★ {rating.toFixed(1)}
-                  </span>
-                ) : null}
-              </div>
+                  {rating !== null ? (
+                    <span className="sm-numeral rounded-[var(--sm-radius-pill)] bg-[var(--sm-surface-subtle)] px-1.5 py-0.5 text-[11px] font-semibold text-[var(--sm-link)]">
+                      ★ {rating.toFixed(1)}
+                    </span>
+                  ) : null}
+                </div>
+              ) : null}
             </div>
           </article>
         );
@@ -589,29 +566,15 @@ export function SiteCategorySection({
         ) : (
           <section className="space-y-4">
             <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
-              <div className="space-y-1">
+              <div>
                 <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--sm-link)]">
                   {dealSort === "popular"
                     ? copy.trendingEyebrow
                     : copy.freshlyPostedEyebrow}
                 </p>
-                <div className="flex flex-wrap items-center gap-3">
-                  <h3 className="text-lg font-semibold text-[var(--sm-text)]">
-                    {dealSort === "popular" ? copy.popularDeals : copy.recentDeals}
-                  </h3>
-                  <Link
-                    href={
-                      dealSort === "popular"
-                        ? `/site-detail/${encodeURIComponent(entityId)}/news?sort=popular`
-                        : `/site-detail/${encodeURIComponent(entityId)}/news`
-                    }
-                    prefetch={false}
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--sm-link)] hover:underline"
-                  >
-                    {dealSort === "popular" ? copy.mostViewed : copy.browseAllDeals}{" "}
-                    <ArrowRightOutlined aria-hidden="true" />
-                  </Link>
-                </div>
+                <h3 className="mt-0.5 text-lg font-semibold text-[var(--sm-text)]">
+                  {dealSort === "popular" ? copy.popularDeals : copy.recentDeals}
+                </h3>
               </div>
 
               <div className="flex flex-wrap items-end gap-3 rounded-[var(--sm-radius-lg)] border border-[var(--sm-border)] bg-[var(--sm-surface)] px-3.5 py-2.5 shadow-xs">
@@ -707,7 +670,6 @@ export function SiteCategorySection({
 
             <DealSpotlightGrid
               deals={activeDeals}
-              variant={dealSort}
               viewMode={dealViewMode}
               discussionLabel={discussionLabel}
               emptyMessage={
