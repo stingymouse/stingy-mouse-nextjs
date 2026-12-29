@@ -60,6 +60,7 @@ import {
   type SupportedLocale,
 } from "@/i18n/locale";
 import { fetchBackendWithAuth, unwrapBackendData } from "@/lib/auth-backend-client";
+import { buildPublicUploadUrl } from "@/lib/entity-image-files";
 import { asRecord } from "@/lib/entity-management";
 import {
   buildItemRequestDraft,
@@ -163,6 +164,7 @@ type ProfileFormState = {
 
 type UploadUrlResponse = {
   data?: string;
+  publicUrl?: string;
 };
 
 type RequestEditorState =
@@ -1171,8 +1173,8 @@ export function SettingsPageClient({
         throw new Error(`${uploadResponse.status} ${uploadResponse.statusText}`);
       }
 
-      const publicUrl = new URL(uploadUrl);
-      const profileImageUrl = `${publicUrl.protocol}//${publicUrl.host}${publicUrl.pathname}`;
+      const profileImageUrl =
+        uploadUrlResponse?.publicUrl?.trim() || buildPublicUploadUrl(uploadUrl);
 
       await fetchBackendWithAuth("/user/profile", {
         method: "PUT",

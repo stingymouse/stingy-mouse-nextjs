@@ -226,4 +226,37 @@ describe("entity-image-files", () => {
       }),
     );
   });
+
+  it("prefers backend publicUrls and remaps private R2 presign endpoints when NEXT_PUBLIC_MEDIA_BASE_URL is set", async () => {
+    const imageFiles = await loadModule();
+    const localFile = createOriginFile("image/webp", "local-r2");
+
+    fetchBackendWithAuthMock.mockResolvedValue({
+      data: [
+        "https://acc123.r2.cloudflarestorage.com/mouse-media/news-images/r2.webp?X-Amz-Signature=sig",
+      ],
+      publicUrls: ["https://media.stingymouse.com/news-images/r2.webp"],
+    });
+    unwrapBackendDataMock.mockImplementation((value: unknown) => (value as { data: string[] }).data);
+    fetchMock.mockResolvedValue({
+      ok: true,
+      status: 200,
+      statusText: "OK",
+    });
+
+    await expect(
+      imageFiles.uploadManagedImages({
+        endpoint: "/news/image-upload-url",
+        files: [{ uid: "r2", name: "deal.webp", type: "image/webp", originFileObj: localFile }],
+        uploadUrlError: "UPLOAD URL ERROR",
+      }),
+    ).resolves.toEqual(["https://media.stingymouse.com/news-images/r2.webp"]);
+
+    expect(
+      imageFiles.buildPublicUploadUrl(
+        "https://acc123.r2.cloudflarestorage.com/mouse-media/brand-images/logo.png?X-Amz-Signature=sig",
+        "https://media.stingymouse.com/",
+      ),
+    ).toBe("https://media.stingymouse.com/brand-images/logo.png");
+  });
 });
