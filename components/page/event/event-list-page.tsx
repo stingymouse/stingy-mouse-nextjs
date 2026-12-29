@@ -60,6 +60,7 @@ type EventListPageProps = {
   monthDateIso: string;
   events: EntityRecord[];
   yearEvents?: EntityRecord[];
+  upcomingEvents?: EntityRecord[];
   selectedEvent: EntityRecord | null;
 };
 
@@ -102,6 +103,7 @@ export function EventListPage({
   monthDateIso,
   events,
   yearEvents,
+  upcomingEvents,
   selectedEvent,
 }: EventListPageProps) {
   const { locale } = useLocale();
@@ -278,6 +280,7 @@ export function EventListPage({
       <EventInsightsPanel
         monthEvents={currentMonthEvents}
         yearEvents={yearEvents ?? events}
+        upcomingEvents={upcomingEvents}
         monthDate={monthDate}
         locale={locale}
         referenceTime={referenceTime}

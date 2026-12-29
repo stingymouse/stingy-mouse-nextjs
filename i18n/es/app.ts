@@ -866,6 +866,8 @@ export const appEs = {
       yearlyOverviewTitle: "Resumen anual {year}",
       yearlyOverviewSubtitle:
         "Ritmo mensual de eventos y distribución por categoría en {year}.",
+      previousYearAria: "Año anterior ({year})",
+      nextYearAria: "Año siguiente ({year})",
     },
   },
   userProfile: {

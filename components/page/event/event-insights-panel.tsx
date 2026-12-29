@@ -3,6 +3,8 @@
 import React from "react";
 import {
   EnvironmentOutlined,
+  LeftOutlined,
+  RightOutlined,
   TagOutlined,
   TeamOutlined,
 } from "@ant-design/icons";
@@ -13,6 +15,10 @@ import { AnalyticsChartCard } from "@/components/page/shared/analytics-primitive
 import { formatMessage } from "@/i18n/format";
 import { getAppMessages } from "@/i18n/get-app-messages";
 import type { SupportedLocale } from "@/i18n/locale";
+import {
+  fetchBackendWithAuth,
+  unwrapBackendData,
+} from "@/lib/auth-backend-client";
 import {
   resolveEntityDescription,
   resolveEntityId,
@@ -35,6 +41,7 @@ import {
 type EventInsightsPanelProps = {
   monthEvents: EntityRecord[];
   yearEvents: EntityRecord[];
+  upcomingEvents?: EntityRecord[];
   monthDate: Date;
   locale: SupportedLocale;
   referenceTime: number;
@@ -47,6 +54,7 @@ type EventInsightsPanelProps = {
 export function EventInsightsPanel({
   monthEvents,
   yearEvents,
+  upcomingEvents,
   monthDate,
   locale,
   referenceTime,
@@ -57,25 +65,91 @@ export function EventInsightsPanel({
 }: EventInsightsPanelProps) {
   const eventsCopy = getAppMessages(locale).eventsPage;
   const insightsCopy = eventsCopy.insights;
-  const year = monthDate.getFullYear();
+  const baseYear = monthDate.getFullYear();
   const activeMonthIndex = monthDate.getMonth();
+  const [selectedOverviewYear, setSelectedOverviewYear] = React.useState<{
+    baseYear: number;
+    year: number;
+  }>({ baseYear, year: baseYear });
+  const overviewYear =
+    selectedOverviewYear.baseYear === baseYear
+      ? selectedOverviewYear.year
+      : baseYear;
+  const [fetchedYearEvents, setFetchedYearEvents] = React.useState<
+    Record<number, EntityRecord[]>
+  >({});
+  const isLoadingYear =
+    section !== "upcoming" &&
+    overviewYear !== baseYear &&
+    !Object.prototype.hasOwnProperty.call(fetchedYearEvents, overviewYear);
 
-  const nextEvents = React.useMemo(
-    () => findNextEvents([...monthEvents, ...yearEvents], referenceTime, 3),
-    [monthEvents, yearEvents, referenceTime],
+  React.useEffect(() => {
+    if (!isLoadingYear) {
+      return;
+    }
+
+    let cancelled = false;
+
+    void fetchBackendWithAuth<{ data?: EntityRecord[] } | EntityRecord[]>(
+      `/event/list/year/${encodeURIComponent(String(overviewYear))}`,
+    )
+      .then((response) => {
+        if (cancelled) return;
+        const unwrapped = unwrapBackendData(response);
+        const list = Array.isArray(unwrapped)
+          ? unwrapped
+          : Array.isArray(response)
+            ? response
+            : [];
+        setFetchedYearEvents((prev) => ({ ...prev, [overviewYear]: list }));
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setFetchedYearEvents((prev) => ({ ...prev, [overviewYear]: [] }));
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isLoadingYear, overviewYear]);
+
+  const upcomingSource = React.useMemo(
+    () =>
+      upcomingEvents && upcomingEvents.length > 0
+        ? upcomingEvents
+        : [...monthEvents, ...yearEvents],
+    [monthEvents, upcomingEvents, yearEvents],
   );
 
-  const annualSource = yearEvents.length ? yearEvents : monthEvents;
+  const nextEvents = React.useMemo(
+    () => findNextEvents(upcomingSource, referenceTime, 3),
+    [upcomingSource, referenceTime],
+  );
+
+  const annualSource = React.useMemo(
+    () =>
+      overviewYear === baseYear
+        ? yearEvents.length
+          ? yearEvents
+          : monthEvents
+        : (fetchedYearEvents[overviewYear] ?? []),
+    [baseYear, fetchedYearEvents, monthEvents, overviewYear, yearEvents],
+  );
 
   const annualActivity = React.useMemo(
-    () => buildMonthlyEventActivity(annualSource, year, locale),
-    [annualSource, year, locale],
+    () => buildMonthlyEventActivity(annualSource, overviewYear, locale),
+    [annualSource, overviewYear, locale],
   );
 
   const typeBreakdown = React.useMemo(
     () => buildEventTypeBreakdown(annualSource, locale),
     [annualSource, locale],
   );
+
+  const handleShiftYear = (delta: number) => {
+    setSelectedOverviewYear({ baseYear, year: overviewYear + delta });
+  };
 
   const showUpcoming = section === "all" || section === "upcoming";
   const showYearly = section === "all" || section === "yearly";
@@ -203,7 +277,9 @@ export function EventInsightsPanel({
 
       {showYearly ? (
         <section
-          aria-label={formatMessage(insightsCopy.yearlyOverviewTitle, { year })}
+          aria-label={formatMessage(insightsCopy.yearlyOverviewTitle, {
+            year: overviewYear,
+          })}
           className="sm-card space-y-5 p-4 sm:p-6"
         >
           <div className="flex flex-wrap items-end justify-between gap-3 border-b border-[var(--sm-border-subtle)] pb-4">
@@ -212,25 +288,70 @@ export function EventInsightsPanel({
                 {insightsCopy.yearlyOverviewEyebrow}
               </span>
               <h2 className="text-xl leading-tight font-bold tracking-tight text-[var(--sm-text)] sm:text-2xl">
-                {formatMessage(insightsCopy.yearlyOverviewTitle, { year })}
+                {formatMessage(insightsCopy.yearlyOverviewTitle, {
+                  year: overviewYear,
+                })}
               </h2>
               <p className="text-sm text-[var(--sm-text-secondary)]">
-                {formatMessage(insightsCopy.yearlyOverviewSubtitle, { year })}
+                {formatMessage(insightsCopy.yearlyOverviewSubtitle, {
+                  year: overviewYear,
+                })}
               </p>
             </div>
-            {annualSource.length > 0 ? (
-              <span className="sm-numeral inline-flex items-center rounded-[var(--sm-radius-pill)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-3 py-1 text-xs font-semibold text-[var(--sm-text-secondary)]">
-                {formatMessage(insightsCopy.scheduledInYear, {
-                  count: annualSource.length.toLocaleString(),
-                  year,
+            <div className="flex flex-wrap items-center gap-2.5">
+              {annualSource.length > 0 ? (
+                <span className="sm-numeral inline-flex items-center rounded-[var(--sm-radius-pill)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-3 py-1 text-xs font-semibold text-[var(--sm-text-secondary)]">
+                  {formatMessage(insightsCopy.scheduledInYear, {
+                    count: annualSource.length.toLocaleString(),
+                    year: overviewYear,
+                  })}
+                </span>
+              ) : null}
+              <div
+                role="group"
+                aria-label={formatMessage(insightsCopy.yearlyOverviewTitle, {
+                  year: overviewYear,
                 })}
-              </span>
-            ) : null}
+                className="inline-flex items-center gap-1 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-0.5"
+              >
+                <button
+                  type="button"
+                  aria-label={formatMessage(insightsCopy.previousYearAria, {
+                    year: overviewYear - 1,
+                  })}
+                  onClick={() => handleShiftYear(-1)}
+                  className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-[var(--sm-radius-sm)] text-[var(--sm-text-secondary)] transition hover:bg-[var(--sm-surface)] hover:text-[var(--sm-link)]"
+                >
+                  <LeftOutlined aria-hidden="true" className="text-xs" />
+                </button>
+                <span className="sm-numeral min-w-[3.25rem] text-center text-xs font-bold text-[var(--sm-text)]">
+                  {overviewYear}
+                </span>
+                <button
+                  type="button"
+                  aria-label={formatMessage(insightsCopy.nextYearAria, {
+                    year: overviewYear + 1,
+                  })}
+                  onClick={() => handleShiftYear(1)}
+                  className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-[var(--sm-radius-sm)] text-[var(--sm-text-secondary)] transition hover:bg-[var(--sm-surface)] hover:text-[var(--sm-link)]"
+                >
+                  <RightOutlined aria-hidden="true" className="text-xs" />
+                </button>
+              </div>
+            </div>
           </div>
 
-          <div className="grid gap-5 xl:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]">
+          <div
+            aria-busy={isLoadingYear}
+            className={[
+              "grid gap-5 transition-opacity xl:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]",
+              isLoadingYear ? "opacity-60" : "",
+            ].join(" ")}
+          >
             <AnalyticsChartCard
-              eyebrow={formatMessage(insightsCopy.eventCadenceEyebrow, { year })}
+              eyebrow={formatMessage(insightsCopy.eventCadenceEyebrow, {
+                year: overviewYear,
+              })}
               title={insightsCopy.monthlyActivityTitle}
               description={insightsCopy.monthlyActivityDescription}
               className="h-full"
@@ -241,19 +362,21 @@ export function EventInsightsPanel({
                     option={annualActivity.chartOption}
                     height={240}
                     emptyMessage={formatMessage(insightsCopy.emptyYearEvents, {
-                      year,
+                      year: overviewYear,
                     })}
                   />
                 </div>
 
                 <nav
                   aria-label={formatMessage(insightsCopy.monthQuickNavAria, {
-                    year,
+                    year: overviewYear,
                   })}
                   className="grid grid-cols-4 gap-1.5 sm:grid-cols-6"
                 >
                   {annualActivity.months.map((entry) => {
-                    const isActive = entry.monthIndex === activeMonthIndex;
+                    const isActive =
+                      overviewYear === baseYear &&
+                      entry.monthIndex === activeMonthIndex;
                     return (
                       <Link
                         key={entry.href}
@@ -279,7 +402,9 @@ export function EventInsightsPanel({
             </AnalyticsChartCard>
 
             <AnalyticsChartCard
-              eyebrow={formatMessage(insightsCopy.categoryMixEyebrow, { year })}
+              eyebrow={formatMessage(insightsCopy.categoryMixEyebrow, {
+                year: overviewYear,
+              })}
               title={insightsCopy.eventTypesTitle}
               description={insightsCopy.eventTypesDescription}
               className="h-full"

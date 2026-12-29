@@ -863,6 +863,8 @@ export const appZhHans = {
       yearlyOverviewTitle: "{year} 年度概览",
       yearlyOverviewSubtitle:
         "{year} 年各月活动分布与活动类型汇总。",
+      previousYearAria: "上一年 ({year})",
+      nextYearAria: "下一年 ({year})",
     },
   },
   userProfile: {

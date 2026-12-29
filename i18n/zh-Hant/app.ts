@@ -860,6 +860,8 @@ export const appZhHant = {
       yearlyOverviewTitle: "{year} 年度總覽",
       yearlyOverviewSubtitle:
         "{year} 年各月活動分布與活動類型統計。",
+      previousYearAria: "上一年 ({year})",
+      nextYearAria: "下一年 ({year})",
     },
   },
   userProfile: {

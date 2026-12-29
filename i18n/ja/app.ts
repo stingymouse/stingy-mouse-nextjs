@@ -868,6 +868,8 @@ export const appJa = {
       yearlyOverviewTitle: "{year}年 年間サマリー",
       yearlyOverviewSubtitle:
         "{year}年の月別イベント数とカテゴリ別の内訳です。",
+      previousYearAria: "前年 ({year})",
+      nextYearAria: "翌年 ({year})",
     },
   },
   userProfile: {

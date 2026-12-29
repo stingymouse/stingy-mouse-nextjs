@@ -3,7 +3,16 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const routerReplaceMock = vi.fn();
+const fetchBackendWithAuthMock = vi.fn();
 let pathnameMock = "/event-list/2026-05";
+
+vi.mock("@/lib/auth-backend-client", () => ({
+  fetchBackendWithAuth: (...args: unknown[]) => fetchBackendWithAuthMock(...args),
+  unwrapBackendData: (payload: unknown) =>
+    payload && typeof payload === "object" && "data" in payload
+      ? ((payload as { data?: unknown }).data ?? null)
+      : payload,
+}));
 
 vi.mock("next/link", () => ({
   default: ({
@@ -175,6 +184,7 @@ describe("EventListPage", () => {
   beforeEach(() => {
     vi.spyOn(Date, "now").mockReturnValue(REFERENCE_NOW);
     routerReplaceMock.mockReset();
+    fetchBackendWithAuthMock.mockReset();
     pathnameMock = "/event-list/2026-05";
   });
 
@@ -371,5 +381,76 @@ describe("EventListPage", () => {
 
     fireEvent.click(within(dialog).getByRole("button", { name: /close/i }));
     expect(routerReplaceMock).toHaveBeenCalledWith("/event-list/2026-05", { scroll: false });
+  });
+
+  it("shows unbounded cross-year next 3 events and toggles Yearly Overview between years", async () => {
+    const decNow = new Date(2026, 11, 29, 12, 0, 0).getTime();
+    vi.spyOn(Date, "now").mockReturnValue(decNow);
+    const decEvents: EntityRecord[] = [
+      {
+        pkey: "ev-nye",
+        name: "New Year's Eve",
+        event_type: "holiday",
+        start_time: new Date(2026, 11, 31, 0, 0, 0).toISOString(),
+      },
+    ];
+    const upcomingEvents: EntityRecord[] = [
+      ...decEvents,
+      {
+        pkey: "ev-nyd",
+        name: "New Year's Day Sale",
+        event_type: "sale",
+        start_time: new Date(2027, 0, 1, 0, 0, 0).toISOString(),
+      },
+      {
+        pkey: "ev-ces",
+        name: "CES 2027 Keynote",
+        event_type: "launch",
+        start_time: new Date(2027, 0, 6, 9, 0, 0).toISOString(),
+      },
+      {
+        pkey: "ev-fourth",
+        name: "Lunar New Year",
+        event_type: "holiday",
+        start_time: new Date(2027, 1, 6, 0, 0, 0).toISOString(),
+      },
+    ];
+    fetchBackendWithAuthMock.mockResolvedValueOnce({
+      data: upcomingEvents.slice(1),
+    });
+
+    renderWithLocale(
+      <EventListPage
+        monthDateIso="2026-12-01T00:00:00.000Z"
+        events={decEvents}
+        yearEvents={decEvents}
+        upcomingEvents={upcomingEvents}
+        selectedEvent={null}
+      />,
+    );
+
+    const upNextRegion = screen.getByRole("region", { name: /next upcoming events/i });
+    expect(within(upNextRegion).getByRole("button", { name: "New Year's Eve" })).toBeInTheDocument();
+    expect(within(upNextRegion).getByRole("button", { name: "New Year's Day Sale" })).toBeInTheDocument();
+    expect(within(upNextRegion).getByRole("button", { name: "CES 2027 Keynote" })).toBeInTheDocument();
+    expect(within(upNextRegion).queryByRole("button", { name: "Lunar New Year" })).not.toBeInTheDocument();
+
+    const yearly2026 = screen.getByRole("region", { name: /2026 yearly overview/i });
+    fireEvent.click(within(yearly2026).getByRole("button", { name: "Next year (2027)" }));
+
+    await waitFor(() => {
+      expect(fetchBackendWithAuthMock).toHaveBeenCalledWith("/event/list/year/2027");
+      expect(screen.getByRole("region", { name: /2027 yearly overview/i })).toBeInTheDocument();
+      expect(screen.getByText("3 scheduled in 2027")).toBeInTheDocument();
+    });
+
+    const yearly2027 = screen.getByRole("region", { name: /2027 yearly overview/i });
+    const monthNav2027 = within(yearly2027).getByRole("navigation", {
+      name: /2027 month quick navigation/i,
+    });
+    expect(within(monthNav2027).getByRole("link", { name: /jan/i })).toHaveAttribute(
+      "href",
+      "/event-list/2027-01",
+    );
   });
 });
