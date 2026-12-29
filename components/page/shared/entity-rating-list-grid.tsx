@@ -60,7 +60,7 @@ export function EntityRatingListGrid({
   const detailBasePath = `/${kind}-detail`;
 
   return (
-    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7">
+    <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
       {items.map((entity, index) => {
         const id = resolveEntityId(entity, `${kind}-${index + 1}`);
         const title = resolveEntityTitle(
@@ -79,8 +79,8 @@ export function EntityRatingListGrid({
             title={title}
             className="group flex h-full flex-col overflow-hidden rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] no-underline shadow-[var(--sm-shadow-card)] transition duration-200 hover:-translate-y-0.5 hover:border-[var(--sm-border-strong)] hover:shadow-[var(--sm-shadow-hover)]"
           >
-            <div className="px-2 pt-2">
-              <div className="flex h-20 w-full items-center justify-center overflow-hidden rounded-[var(--sm-radius-sm)] border border-[var(--sm-border-subtle)] bg-[var(--sm-surface-tint)] p-1.5">
+            <div className="px-2.5 pt-2.5">
+              <div className="flex h-28 w-full items-center justify-center overflow-hidden rounded-[var(--sm-radius-sm)] border border-[var(--sm-border-subtle)] bg-[var(--sm-surface-tint)] p-2">
                 <EntityImage
                   src={image}
                   alt={title}
@@ -88,16 +88,16 @@ export function EntityRatingListGrid({
                   fallback={
                     <EntityImagePlaceholder
                       label={emptyImageLabel}
-                      className="flex h-full items-center justify-center px-1.5 text-center text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--sm-link)]"
+                      className="flex h-full items-center justify-center px-2 text-center text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--sm-link)]"
                     />
                   }
                 />
               </div>
             </div>
 
-            <div className="flex flex-1 flex-col gap-1.5 p-2">
+            <div className="flex flex-1 flex-col gap-2 p-2.5">
               <div>
-                <h2 className="m-0 text-[11.5px] font-semibold leading-[1.3] text-[var(--sm-text)] transition group-hover:text-[var(--sm-link)]">
+                <h2 className="m-0 text-[12.5px] font-semibold leading-[1.35] text-[var(--sm-text)] transition group-hover:text-[var(--sm-link)]">
                   <span
                     className="block overflow-hidden break-words"
                     style={{
@@ -111,14 +111,14 @@ export function EntityRatingListGrid({
                 </h2>
               </div>
 
-              <div className="mt-auto rounded-[var(--sm-radius-sm)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-1.5 py-0.5">
-                <div className="flex min-w-0 items-center justify-between gap-1 text-[10.5px] leading-4 text-[var(--sm-text-muted)]">
-                  <div className="flex min-w-0 items-center gap-1">
+              <div className="mt-auto rounded-[var(--sm-radius-sm)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-2 py-1">
+                <div className="flex min-w-0 items-center justify-between gap-1.5 text-[11px] leading-4 text-[var(--sm-text-muted)]">
+                  <div className="flex min-w-0 items-center gap-1.5">
                     <img
                       src="/assets/theme-mouse/score/c3.svg"
                       alt=""
                       aria-hidden="true"
-                      className="h-[12px] w-auto shrink-0"
+                      className="h-[13px] w-auto shrink-0"
                     />
                     <span className="truncate font-semibold text-[var(--sm-text)]">
                       {formatCompactRating(rating, ratingCount)}
