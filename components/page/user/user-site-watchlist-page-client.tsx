@@ -9,6 +9,7 @@ import {
   WatchSiteManagementDrawer,
   type WatchSiteDrawerTarget,
 } from "@/components/page/settings/watch-site-management-drawer";
+import { AppEmpty } from "@/components/page/shared/app-empty";
 import { EmptyStateCard } from "@/components/page/shared/empty-state-card";
 import {
   effectivePrice,
@@ -429,8 +430,8 @@ export function UserSiteWatchlistPageClient() {
                         </div>
                       </div>
                     ) : (
-                      <div className="px-5 py-8 text-center text-sm text-[var(--sm-text-secondary)]">
-                        {messages.noNews}
+                      <div className="px-5 py-8">
+                        <AppEmpty description={messages.noNews} />
                       </div>
                     )}
                   </div>

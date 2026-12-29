@@ -3,6 +3,7 @@
 import Link from "next/link";
 import * as React from "react";
 
+import { AppEmpty } from "@/components/page/shared/app-empty";
 import { EmptyStateCard } from "@/components/page/shared/empty-state-card";
 import {
   effectivePrice,
@@ -233,7 +234,9 @@ export function WatchNewsSection({
           aria-busy="true"
         />
       ) : news.length === 0 ? (
-        <p className="mt-4 text-sm text-[var(--sm-text-secondary)]">{noNewsText}</p>
+        <div className="mt-4 py-4">
+          <AppEmpty description={noNewsText} />
+        </div>
       ) : (
         <>
           <table className="mt-4 w-full text-left text-sm">

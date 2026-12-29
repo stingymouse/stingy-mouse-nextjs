@@ -20,6 +20,7 @@ import {
 } from "@/components/charts/modern-chart-surface";
 import { computeTightYBounds } from "@/components/page/home/home-macro-dashboard";
 import { WatchItemManagementDrawer } from "@/components/page/settings/watch-item-management-drawer";
+import { AppEmpty } from "@/components/page/shared/app-empty";
 import { EmptyStateCard } from "@/components/page/shared/empty-state-card";
 import {
   effectivePrice,
@@ -625,8 +626,8 @@ export function UserWatchlistPageClient() {
                         </div>
                       </>
                     ) : (
-                      <div className="px-5 py-8 text-center text-sm text-[var(--sm-text-secondary)]">
-                        {messages.noNews}
+                      <div className="px-5 py-8">
+                        <AppEmpty description={messages.noNews} />
                       </div>
                     )}
                   </div>
