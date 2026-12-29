@@ -55,7 +55,8 @@ describe("SiteCategorySection", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("filters the tree by category name, highlights matches, and shows store spotlight deals", () => {
+  it("filters the tree by category name, highlights matches, and lets users switch sort, type, and view for store deals", () => {
+    window.localStorage.clear();
     render(
       <SiteCategorySection
         entityId="site-1"
@@ -64,6 +65,7 @@ describe("SiteCategorySection", () => {
         selectedItems={[]}
         popularNews={[
           { pkey: "pop-1", title: "OLED TV Steal", count: 520, rating: { _avg: { rating: 9.2 } } },
+          { pkey: "pop-disc", title: "Return Policy Chat", is_discussion: true },
         ]}
         recentNews={[
           { pkey: "rec-1", title: "Coffee Grinder Sale", price: 129, formal_price: 199 },
@@ -77,11 +79,29 @@ describe("SiteCategorySection", () => {
       "href",
       "/news-detail/pop-1",
     );
+    expect(screen.queryByRole("heading", { name: "Recent Store Deals" })).not.toBeInTheDocument();
+
+    // Switch View to List
+    fireEvent.click(screen.getByRole("button", { name: "List" }));
+    expect(screen.getByRole("button", { name: "List" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("link", { name: /OLED TV Steal/ })).toBeInTheDocument();
+
+    // Switch Sort to Newest First (Recent Store Deals)
+    fireEvent.mouseDown(screen.getByRole("combobox", { name: "Sort" }));
+    fireEvent.click(screen.getByText("Newest First"));
     expect(screen.getByRole("heading", { name: "Recent Store Deals" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Coffee Grinder Sale/ })).toHaveAttribute(
       "href",
       "/news-detail/rec-1",
     );
+
+    // Switch back to Popular and filter Type to Discussion only
+    fireEvent.mouseDown(screen.getByRole("combobox", { name: "Sort" }));
+    fireEvent.click(screen.getByText("Most Popular"));
+    fireEvent.mouseDown(screen.getByRole("combobox", { name: "Type" }));
+    fireEvent.click(screen.getByText("Discussion only"));
+    expect(screen.getByRole("link", { name: /Return Policy Chat/ })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /OLED TV Steal/ })).not.toBeInTheDocument();
 
     const search = screen.getByRole("textbox", { name: "Search categories" });
     fireEvent.change(search, { target: { value: " LAPTOP " } });
