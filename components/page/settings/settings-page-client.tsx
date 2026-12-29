@@ -1234,6 +1234,9 @@ export function SettingsPageClient({
       antdMessage.info(deleteAccountModalMessages.success, 5);
       setDeleteAccountModalVisible(false);
       setDeleteReason("");
+      if (resolvedActiveTab === "request") {
+        void loadRequests();
+      }
     }).catch(() => {
       antdMessage.info(deleteAccountModalMessages.failure, 3);
     });
@@ -1596,50 +1599,40 @@ export function SettingsPageClient({
 
           <div
             id="notification-preferences"
-            className="flex scroll-mt-24 flex-col gap-3 border-t border-[var(--sm-border-subtle)] pt-4 lg:flex-row lg:items-center lg:justify-between"
+            className="flex scroll-mt-24 flex-wrap items-center gap-3 border-t border-[var(--sm-border-subtle)] pt-4"
           >
-            <div className="flex flex-wrap items-center gap-3">
-              <div className="flex min-h-[42px] items-center gap-3 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-3.5 py-2">
-                <Switch
-                  checked={notificationEnabled}
-                  checkedChildren={settingsMessages.on}
-                  aria-label={settingsMessages.inAppNotifications}
-                  onChange={(checked) => void saveNotification(checked)}
-                  className="settings-switch"
-                  unCheckedChildren={settingsMessages.off}
-                />
-                <span className="inline-flex items-center text-sm font-medium text-[var(--sm-text)]">
-                  {settingsMessages.inAppNotifications}
-                  <Tooltip title={settingsMessages.inAppNotificationsTooltip}>
-                    <InfoCircleOutlined className="ml-1.5 cursor-help text-[var(--sm-text-muted)]" />
-                  </Tooltip>
-                </span>
-              </div>
-
-              <div className="flex min-h-[42px] items-center gap-3 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-3.5 py-2">
-                <Switch
-                  checked={externalNotificationEnabled}
-                  checkedChildren={settingsMessages.on}
-                  aria-label={settingsMessages.externalNotifications}
-                  onChange={(checked) => void saveExternalNotification(checked)}
-                  className="settings-switch"
-                  unCheckedChildren={settingsMessages.off}
-                />
-                <span className="inline-flex items-center text-sm font-medium text-[var(--sm-text)]">
-                  {settingsMessages.externalNotifications}
-                  <Tooltip title={settingsMessages.externalNotificationsTooltip}>
-                    <InfoCircleOutlined className="ml-1.5 cursor-help text-[var(--sm-text-muted)]" />
-                  </Tooltip>
-                </span>
-              </div>
+            <div className="flex min-h-[42px] items-center gap-3 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-3.5 py-2">
+              <Switch
+                checked={notificationEnabled}
+                checkedChildren={settingsMessages.on}
+                aria-label={settingsMessages.inAppNotifications}
+                onChange={(checked) => void saveNotification(checked)}
+                className="settings-switch"
+                unCheckedChildren={settingsMessages.off}
+              />
+              <span className="inline-flex items-center text-sm font-medium text-[var(--sm-text)]">
+                {settingsMessages.inAppNotifications}
+                <Tooltip title={settingsMessages.inAppNotificationsTooltip}>
+                  <InfoCircleOutlined className="ml-1.5 cursor-help text-[var(--sm-text-muted)]" />
+                </Tooltip>
+              </span>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2.5">
-              <div className="inline-flex items-center rounded-[var(--sm-radius-md)] border border-rose-500/25 bg-rose-500/5 p-1">
-                <Button danger onClick={() => setDeleteAccountModalVisible(true)}>
-                  {settingsMessages.actions.deleteAccount}
-                </Button>
-              </div>
+            <div className="flex min-h-[42px] items-center gap-3 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-3.5 py-2">
+              <Switch
+                checked={externalNotificationEnabled}
+                checkedChildren={settingsMessages.on}
+                aria-label={settingsMessages.externalNotifications}
+                onChange={(checked) => void saveExternalNotification(checked)}
+                className="settings-switch"
+                unCheckedChildren={settingsMessages.off}
+              />
+              <span className="inline-flex items-center text-sm font-medium text-[var(--sm-text)]">
+                {settingsMessages.externalNotifications}
+                <Tooltip title={settingsMessages.externalNotificationsTooltip}>
+                  <InfoCircleOutlined className="ml-1.5 cursor-help text-[var(--sm-text-muted)]" />
+                </Tooltip>
+              </span>
             </div>
           </div>
         </div>
@@ -1765,27 +1758,36 @@ export function SettingsPageClient({
           title: settingsMessages.fullTabs.request,
           label: formatTabLabel(settingsMessages.fullTabs.request, tabCounts.request),
           children: (
-            <SettingsRequestsPanel
-              loading={tabLoading.request}
-              requests={filteredRequests}
-              settingsMessages={settingsMessages}
-              isAdminRequestView={false}
-              requestStatusFilters={requestStatusFilters}
-              setRequestStatusFilters={setRequestStatusFilters}
-              formatRequestTitle={(record) => record.display_title ?? formatRequestDisplayTitle(record, settingsMessages)}
-              buildRequestHref={buildRequestEntityHref}
-              canOpenRequestDraftEditor={canOpenRequestDraftEditor}
-              onOpenRequestEditor={openRequestEditor}
-              renderRequestOwner={(record) =>
-                renderRequestReviewer(record, NO_REVIEWER_LABEL)
-              }
-              formatRequestStatus={(record) => formatRequestStatusLabel(record, settingsMessages)}
-              requestActionId={null}
-              requestCommentDrafts={{}}
-              onRequestCommentDraftChange={() => undefined}
-              onReviewRequestAction={() => undefined}
-              onSaveReviewerComment={() => undefined}
-            />
+            <div className="space-y-4">
+              <div className="flex justify-end">
+                <div className="inline-flex items-center rounded-[var(--sm-radius-md)] border border-rose-500/25 bg-rose-500/5 p-1">
+                  <Button danger onClick={() => setDeleteAccountModalVisible(true)}>
+                    {settingsMessages.actions.deleteAccount}
+                  </Button>
+                </div>
+              </div>
+              <SettingsRequestsPanel
+                loading={tabLoading.request}
+                requests={filteredRequests}
+                settingsMessages={settingsMessages}
+                isAdminRequestView={false}
+                requestStatusFilters={requestStatusFilters}
+                setRequestStatusFilters={setRequestStatusFilters}
+                formatRequestTitle={(record) => record.display_title ?? formatRequestDisplayTitle(record, settingsMessages)}
+                buildRequestHref={buildRequestEntityHref}
+                canOpenRequestDraftEditor={canOpenRequestDraftEditor}
+                onOpenRequestEditor={openRequestEditor}
+                renderRequestOwner={(record) =>
+                  renderRequestReviewer(record, NO_REVIEWER_LABEL)
+                }
+                formatRequestStatus={(record) => formatRequestStatusLabel(record, settingsMessages)}
+                requestActionId={null}
+                requestCommentDrafts={{}}
+                onRequestCommentDraftChange={() => undefined}
+                onReviewRequestAction={() => undefined}
+                onSaveReviewerComment={() => undefined}
+              />
+            </div>
           ),
         },
       ];

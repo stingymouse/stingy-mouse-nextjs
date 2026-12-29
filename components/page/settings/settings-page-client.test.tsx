@@ -1032,7 +1032,9 @@ describe("SettingsPageClient", () => {
       );
     });
 
-    // Close account modal: cancel, failure, success
+    // Close account modal lives inside the Requests tab: cancel, failure, success
+    expect(screen.queryByRole("button", { name: /Close account/i })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Requests/i }));
     fireEvent.click(screen.getByRole("button", { name: /Close account/i }));
     expect(screen.getByTestId("antd-modal")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "modal-cancel" }));
