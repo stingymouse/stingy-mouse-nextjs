@@ -271,12 +271,20 @@ export function UserNotificationsCenter({
         <Alert type="info" showIcon title={messages.mutedBanner} />
       ) : null}
 
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--sm-border-subtle)] pb-3">
+      <div
+        className={[
+          "flex flex-wrap items-center justify-between gap-3 border-b border-[var(--sm-border-subtle)]",
+          embedded ? "pb-3" : "pb-4",
+        ].join(" ")}
+      >
         <div className="flex flex-wrap items-center gap-3">
           <div
             role="tablist"
             aria-label={messages.title}
-            className="inline-flex items-center rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-0.5"
+            className={[
+              "inline-flex items-center rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)]",
+              embedded ? "p-0.5" : "p-1",
+            ].join(" ")}
           >
             {(
               [
@@ -297,7 +305,10 @@ export function UserNotificationsCenter({
                     setActiveFilter("all");
                   }}
                   className={[
-                    "cursor-pointer rounded-[calc(var(--sm-radius-md)-2px)] px-2.5 py-1 text-xs font-semibold transition",
+                    "cursor-pointer rounded-[calc(var(--sm-radius-md)-2px)] font-semibold transition",
+                    embedded
+                      ? "px-2.5 py-1 text-xs"
+                      : "px-3.5 py-1.5 text-sm",
                     selected
                       ? "bg-[var(--sm-surface)] text-[var(--sm-link)] shadow-xs"
                       : "text-[var(--sm-text-secondary)] hover:text-[var(--sm-text)]",
@@ -312,7 +323,10 @@ export function UserNotificationsCenter({
           <div
             role="group"
             aria-label={messages.title}
-            className="flex flex-wrap items-center gap-1.5"
+            className={[
+              "flex flex-wrap items-center",
+              embedded ? "gap-1.5" : "gap-2",
+            ].join(" ")}
           >
             {filterOptions.map((option) => {
               const count = counts[option.key];
@@ -327,7 +341,10 @@ export function UserNotificationsCenter({
                   aria-pressed={isActive}
                   onClick={() => setActiveFilter(option.key)}
                   className={[
-                    "cursor-pointer rounded-[var(--sm-radius-pill)] border px-3 py-1 text-xs font-semibold transition",
+                    "cursor-pointer rounded-[var(--sm-radius-pill)] border font-semibold transition",
+                    embedded
+                      ? "px-3 py-1 text-xs"
+                      : "px-3.5 py-1.5 text-sm",
                     isActive
                       ? "border-[var(--sm-brand-500)] bg-[var(--sm-surface-tint)] text-[var(--sm-link)]"
                       : "border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] text-[var(--sm-text-secondary)] hover:border-[var(--sm-border-strong)] hover:text-[var(--sm-text)]",
@@ -353,7 +370,7 @@ export function UserNotificationsCenter({
             </Link>
           ) : null}
           <Button
-            size="small"
+            size={embedded ? "small" : undefined}
             icon={<ReloadOutlined aria-hidden="true" />}
             loading={refreshing}
             onClick={() => void handleRefresh()}
@@ -362,7 +379,7 @@ export function UserNotificationsCenter({
           </Button>
           {unreadCount > 0 ? (
             <Button
-              size="small"
+              size={embedded ? "small" : undefined}
               type="primary"
               ghost
               icon={<CheckOutlined aria-hidden="true" />}
