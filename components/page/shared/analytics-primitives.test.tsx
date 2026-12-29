@@ -43,6 +43,25 @@ describe("extractChartPointEntity", () => {
         data: { raw: { entity } },
       }),
     ).toEqual(entity);
+    expect(
+      extractChartPointEntity({
+        type: "click",
+        target: "lineSlice",
+        category: "item",
+        data: {
+          x: "Jun 2, 2026",
+          index: 1,
+          points: [
+            {
+              seriesId: "effective-price",
+              x: "Jun 2, 2026",
+              y: 85,
+              datum: { x: "Jun 2, 2026", y: 85, entity },
+            },
+          ],
+        },
+      }),
+    ).toEqual(entity);
   });
 
   it("returns null for malformed or missing payloads", () => {

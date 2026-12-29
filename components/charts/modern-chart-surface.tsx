@@ -32,7 +32,9 @@ export type ModernChartBarOption = {
 export type ModernChartLineSeries = {
   id: string;
   color?: string;
-  data: Array<{ x: string | number | Date; y: number }>;
+  data: Array<
+    { x: string | number | Date; y: number } & Record<string, unknown>
+  >;
 };
 
 export type ModernChartLineOption = {

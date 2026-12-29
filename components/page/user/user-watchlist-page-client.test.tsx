@@ -3,11 +3,13 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 
 const {
+  routerPushMock,
   useAuthMock,
   useLocaleMock,
   fetchBackendWithAuthMock,
   unwrapBackendDataMock,
 } = vi.hoisted(() => ({
+  routerPushMock: vi.fn(),
   useAuthMock: vi.fn(),
   useLocaleMock: vi.fn(),
   fetchBackendWithAuthMock: vi.fn(),
@@ -18,6 +20,11 @@ const {
   ),
 }));
 
+let latestChartOnPointClick: ((params: unknown) => void) | undefined;
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: routerPushMock }),
+}));
 vi.mock("@/components/providers/auth-provider", () => ({
   useAuth: () => useAuthMock(),
 }));
@@ -34,16 +41,21 @@ vi.mock("@/components/charts/modern-chart-surface", () => ({
   ModernChartSurface: ({
     option,
     emptyMessage,
+    onPointClick,
   }: {
     option?: unknown;
     emptyMessage?: string;
-  }) => (
-    <div
-      data-testid="chart-surface"
-      data-empty-message={emptyMessage ?? ""}
-      data-option={option ? JSON.stringify(option) : ""}
-    />
-  ),
+    onPointClick?: (params: unknown) => void;
+  }) => {
+    latestChartOnPointClick = onPointClick;
+    return (
+      <div
+        data-testid="chart-surface"
+        data-empty-message={emptyMessage ?? ""}
+        data-option={option ? JSON.stringify(option) : ""}
+      />
+    );
+  },
 }));
 vi.mock("@/components/page/settings/watch-item-management-drawer", () => ({
   WatchItemManagementDrawer: ({
@@ -121,6 +133,8 @@ const NEWS = [
   let consoleErrorSpy: ReturnType<typeof vi.spyOn>;
 
   beforeEach(() => {
+    routerPushMock.mockReset();
+    latestChartOnPointClick = undefined;
     useAuthMock.mockReset();
     useLocaleMock.mockReset();
     fetchBackendWithAuthMock.mockReset();
@@ -629,5 +643,45 @@ const NEWS = [
     });
     expect((await screen.findAllByText("Price ≤ $30")).length).toBeGreaterThanOrEqual(1);
     expect(listLoads).toBe(2);
+  });
+
+  it("navigates to the news detail page when clicking a chart point or slice", async () => {
+    useAuthMock.mockReturnValue({
+      profile: { pkey: "self-1" },
+      loading: false,
+    });
+    fetchBackendWithAuthMock.mockImplementation(async (path: string) => {
+      if (path === "/user/pricing-notification/get") {
+        return { data: [ROW_COST] };
+      }
+      if (path === "/news/analysis/item-1") {
+        return { data: { News: NEWS } };
+      }
+      return { data: { News: [] } };
+    });
+
+    render(<UserWatchlistPageClient />);
+
+    await screen.findByTestId("chart-surface");
+    expect(latestChartOnPointClick).toBeDefined();
+
+    // Clicking a linePoint with datum.entity
+    latestChartOnPointClick?.({
+      type: "click",
+      target: "linePoint",
+      data: { datum: { x: "Jun 2, 2026", y: 85, entity: NEWS[0] } },
+    });
+    expect(routerPushMock).toHaveBeenCalledWith("/news-detail/news-2");
+
+    // Clicking a lineSlice with points[0].datum.entity
+    latestChartOnPointClick?.({
+      type: "click",
+      target: "lineSlice",
+      data: {
+        index: 0,
+        points: [{ datum: { x: "May 1, 2026", y: 90, entity: NEWS[1] } }],
+      },
+    });
+    expect(routerPushMock).toHaveBeenLastCalledWith("/news-detail/news-1");
   });
 });

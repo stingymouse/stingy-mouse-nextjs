@@ -3,6 +3,7 @@
 import { SettingOutlined } from "@ant-design/icons";
 import { Button, Pagination, Select } from "antd";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import * as React from "react";
 
 import { useAuth } from "@/components/providers/auth-provider";
@@ -20,13 +21,14 @@ import {
 } from "@/components/charts/modern-chart-surface";
 import { computeTightYBounds } from "@/components/page/home/home-macro-dashboard";
 import { WatchItemManagementDrawer } from "@/components/page/settings/watch-item-management-drawer";
+import { extractChartPointEntity } from "@/components/page/shared/analytics-primitives";
 import { AppEmpty } from "@/components/page/shared/app-empty";
 import { EmptyStateCard } from "@/components/page/shared/empty-state-card";
 import {
   effectivePrice,
   formatDate,
 } from "@/components/page/shared/watchlist-format";
-import type { EntityRecord } from "@/lib/stingy-mouse-api";
+import { resolveEntityId, type EntityRecord } from "@/lib/stingy-mouse-api";
 import { WatchlistSignIn } from "@/components/page/user/watchlist-page-parts";
 import {
   useRecentNewsRows,
@@ -167,6 +169,7 @@ function buildPriceMinMaxMarkers(
 }
 
 export function UserWatchlistPageClient() {
+  const router = useRouter();
   const auth = useAuth();
   const { locale } = useLocale();
   const common = getCommonMessages(locale);
@@ -270,11 +273,13 @@ export function UserWatchlistPageClient() {
   // Plain computation (no manual memo) — React Compiler memoizes as needed.
   let chartOption: ModernChartLineOption | null = null;
   let priceRange: { min: number; max: number } | null = null;
+  let ascendingNews: NewsRow[] = [];
   if (filteredNews && filteredNews.length > 0) {
-    const ascending = filteredNews.slice().reverse();
-    const points = ascending.map((entry) => ({
+    ascendingNews = filteredNews.slice().reverse();
+    const points = ascendingNews.map((entry) => ({
       x: formatDate(entry.created_at, locale),
       y: Number(effectivePrice(entry).toFixed(2)),
+      entity: entry,
     }));
 
     let minVal = Infinity;
@@ -372,6 +377,28 @@ export function UserWatchlistPageClient() {
   function handleCloseDrawer() {
     setDrawerItem(null);
     reload();
+  }
+
+  function handleChartPointClick(params: unknown) {
+    const entity = extractChartPointEntity(params);
+    let newsId = entity ? resolveEntityId(entity) : null;
+    if (!newsId && params && typeof params === "object" && "data" in params) {
+      const data = (params as { data?: unknown }).data;
+      if (data && typeof data === "object") {
+        const idx =
+          typeof (data as { pointIndex?: unknown }).pointIndex === "number"
+            ? (data as { pointIndex: number }).pointIndex
+            : typeof (data as { index?: unknown }).index === "number"
+              ? (data as { index: number }).index
+              : -1;
+        if (idx >= 0 && idx < ascendingNews.length) {
+          newsId = ascendingNews[idx]?.pkey ?? null;
+        }
+      }
+    }
+    if (newsId) {
+      router.push(`/news-detail/${encodeURIComponent(newsId)}`);
+    }
   }
 
   return (
@@ -622,6 +649,7 @@ export function UserWatchlistPageClient() {
                             option={chartOption}
                             height={300}
                             emptyMessage={messages.noNews}
+                            onPointClick={handleChartPointClick}
                           />
                         </div>
                       </>

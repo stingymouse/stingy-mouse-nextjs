@@ -88,13 +88,34 @@ export function extractChartPointEntity(params: unknown): EntityRecord | null {
     return null;
   }
 
-  // Direct shape ({ data: { entity } }) and modern-charts mc-click shape
-  // ({ data: { datum: { entity } } } for pie slices, arc-link labels, bars, and line points).
-  return (
+  // Direct shape ({ data: { entity } }) and modern-charts mc-click shapes:
+  // - pie slices, arc-link labels, bars, scatter/line points ({ data: { datum: { entity } } })
+  // - line slices ({ data: { points: [{ datum: { entity } }] } })
+  const direct =
     readEntityRecord(payloadData) ??
     readEntityRecord((payloadData as { datum?: unknown }).datum) ??
-    readEntityRecord((payloadData as { raw?: unknown }).raw)
-  );
+    readEntityRecord((payloadData as { raw?: unknown }).raw);
+  if (direct) {
+    return direct;
+  }
+
+  const slicePoints = (payloadData as { points?: unknown }).points;
+  if (Array.isArray(slicePoints)) {
+    for (const point of slicePoints) {
+      if (typeof point !== "object" || !point) {
+        continue;
+      }
+      const entity =
+        readEntityRecord(point) ??
+        readEntityRecord((point as { datum?: unknown }).datum) ??
+        readEntityRecord((point as { raw?: unknown }).raw);
+      if (entity) {
+        return entity;
+      }
+    }
+  }
+
+  return null;
 }
 
 type AnalyticsSectionHeaderProps = {
