@@ -115,8 +115,8 @@ export function OccupationTags({
             key={id}
             className={
               eligible
-                ? "inline-flex items-center rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:ring-emerald-500/35"
-                : "inline-flex items-center rounded-full bg-[var(--sm-surface-tint)] px-2.5 py-0.5 text-xs font-medium text-[var(--sm-text-secondary)] ring-1 ring-inset ring-[var(--sm-border-strong)]"
+                ? "inline-flex items-center whitespace-nowrap rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:ring-emerald-500/35"
+                : "inline-flex items-center whitespace-nowrap rounded-full bg-[var(--sm-surface-tint)] px-2.5 py-0.5 text-xs font-medium text-[var(--sm-text-secondary)] ring-1 ring-inset ring-[var(--sm-border-strong)]"
             }
           >
             {eligible ? messages.page.occupationEligible(name) : name}

@@ -22,6 +22,18 @@
   pointer-events: none;
 }
 
+.singleLine {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  flex-shrink: 0;
+}
+
+.singleLine .badge {
+  flex-shrink: 0;
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+
 .badge {
   --badge-fill: color-mix(in oklab, var(--sm-accent-coral) 9%, var(--sm-surface));
   --badge-edge: color-mix(in oklab, var(--sm-accent-coral) 26%, var(--sm-surface));

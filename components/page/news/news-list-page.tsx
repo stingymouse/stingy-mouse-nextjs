@@ -192,8 +192,8 @@ export function NewsListPage({
             data-news-layout={viewMode}
             className={
               viewMode === "grid"
-                ? "grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
-                : "space-y-3"
+                ? "grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5"
+                : "space-y-2"
             }
           >
             {items.map((item) => {
@@ -218,6 +218,7 @@ export function NewsListPage({
                     <NewsPriceLowBadges
                       tags={item.price_low_tags}
                       labels={newsDetailMessages.page.priceLowTags}
+                      singleLine={viewMode === "grid"}
                     />
                   }
                 >
@@ -226,7 +227,11 @@ export function NewsListPage({
                     viewerType={viewerType}
                     names={userTypeNames}
                     locale={locale}
-                    className="flex flex-wrap gap-1.5 pt-0.5"
+                    className={
+                      viewMode === "grid"
+                        ? "inline-flex shrink-0 flex-nowrap items-center gap-1"
+                        : "flex flex-wrap gap-1.5 pt-0.5"
+                    }
                   />
                 </NewsFeedItem>
               );
