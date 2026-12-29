@@ -156,7 +156,7 @@ describe("SiteAnalyticsSection", () => {
     expect(screen.getByText("Amazon Rating Detail")).toBeInTheDocument();
     expect(screen.getByText("Views: 0")).toBeInTheDocument();
     expect(screen.getByText("Comparison data is not available right now.")).toBeInTheDocument();
-    expect(screen.getByText("Rating distribution is not available right now.")).toBeInTheDocument();
+    expect(screen.queryByText("Rating Share")).not.toBeInTheDocument();
     expect(
       screen.getByText("News rating activity over time is not available right now."),
     ).toBeInTheDocument();
@@ -248,7 +248,7 @@ describe("SiteAnalyticsSection", () => {
     );
 
     expect(screen.getByText("Views: 1,500")).toBeInTheDocument();
-    expect(capturedCharts).toHaveLength(6);
+    expect(capturedCharts).toHaveLength(5);
 
     // 1. Comparison signal radial-bar option
     const radialOption = capturedCharts[0]?.option as {
@@ -260,20 +260,20 @@ describe("SiteAnalyticsSection", () => {
     expect(radialOption.data[0].data[0].y).toBe(4.2);
     expect(radialOption.data[1].data[0].y).toBe(3.5);
 
-    // 2. Rating distribution pie option
-    const distOption = capturedCharts[1]?.option as {
+    // 2. Top Experience Themes radar option (moved into the top 3-column grid)
+    const radarOption = capturedCharts[1]?.option as {
       chart: string;
-      data: Array<{ label: string; value: number; color?: string }>;
+      indexBy: string;
+      data: Array<Record<string, unknown>>;
     };
-    expect(distOption.chart).toBe("pie");
-    const colorByScore = Object.fromEntries(
-      distOption.data.map((entry) => [entry.label, entry.color]),
-    );
-    expect(colorByScore["1"]).toBe("#ebf9f9");
-    expect(colorByScore["2"]).toBe("#a7e5e5");
-    expect(colorByScore["3"]).toBe("#3dc5c5");
-    expect(colorByScore["4"]).toBe("#00989b");
-    expect(colorByScore["5"]).toBe("#00606b");
+    expect(radarOption.chart).toBe("radar");
+    expect(radarOption.data.map((row) => row.metric)).toEqual([
+      "Fast Shipping",
+      "Easy Return",
+      "Good Price",
+      "Experience",
+    ]);
+    expect(radarOption.data.map((row) => row.count)).toEqual([14, 9, 7, 0]);
 
     // 3. Time scatter option + click handler
     const timeOption = capturedCharts[2]?.option as {
@@ -305,23 +305,8 @@ describe("SiteAnalyticsSection", () => {
     capturedCharts[2]?.onPointClick?.({ data: { entity: null } });
     expect(pushMock).toHaveBeenCalledTimes(1);
 
-    // 4. Radar option
-    const radarOption = capturedCharts[3]?.option as {
-      chart: string;
-      indexBy: string;
-      data: Array<Record<string, unknown>>;
-    };
-    expect(radarOption.chart).toBe("radar");
-    expect(radarOption.data.map((row) => row.metric)).toEqual([
-      "Fast Shipping",
-      "Easy Return",
-      "Good Price",
-      "Experience",
-    ]);
-    expect(radarOption.data.map((row) => row.count)).toEqual([14, 9, 7, 0]);
-
-    // 5. Store vs. Deal experience comparison grouped bar chart
-    const expComparisonOption = capturedCharts[4]?.option as {
+    // 4. Store vs. Deal experience comparison grouped bar chart
+    const expComparisonOption = capturedCharts[3]?.option as {
       chart: string;
       keys: string[];
       data: Array<Record<string, unknown>>;
@@ -333,8 +318,8 @@ describe("SiteAnalyticsSection", () => {
       { label: "Hot Deal", Store: 0, Deals: 8 },
     ]);
 
-    // 6. Interest vs Feedback option
-    const interestOption = capturedCharts[5]?.option as {
+    // 5. Interest vs Feedback option
+    const interestOption = capturedCharts[4]?.option as {
       chart: string;
       data: Array<{ data: Array<{ x: number; y: number }> }>;
     };
@@ -378,7 +363,7 @@ describe("SiteAnalyticsSection", () => {
     expect(radialOption.data[0].data[0].y).toBe(3);
     expect(radialOption.data[1].data[0].y).toBe(0);
 
-    // Zero-count rating tiers produce no pie slices
+    // Empty experience tags produce no radar chart
     expect(capturedCharts[1]?.option).toBeNull();
 
     // Time scatter has no valid dated+rated points so it is null

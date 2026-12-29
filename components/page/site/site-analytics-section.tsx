@@ -139,48 +139,6 @@ function getScoreIcon(value: number) {
 
 type SiteAnalyticsCopy = ReturnType<typeof getEntityDetailMessages>["siteAnalytics"];
 
-const RATING_DISTRIBUTION_COLORS: Record<string, string> = {
-  "1": "#ebf9f9",
-  "2": "#a7e5e5",
-  "3": "#3dc5c5",
-  "4": "#00989b",
-  "5": "#00606b",
-};
-
-function buildRatingDistributionOption(
-  scoreGroup: StatsRecord | null,
-  title: string,
-  copy: SiteAnalyticsCopy,
-): ModernChartOption | null {
-  const groups = Array.isArray(scoreGroup?.group) ? scoreGroup.group : [];
-  if (!groups.length) {
-    return null;
-  }
-
-  const data = groups
-    .map((entry) => {
-      const score = String((readNumber(entry.rating) ?? 0) / 2);
-      return {
-        id: `score-${score}`,
-        label: score,
-        value: readNumber(entry._count) ?? 0,
-        color: RATING_DISTRIBUTION_COLORS[score] ?? "#94a3b8",
-      };
-    })
-    .filter((entry) => entry.value > 0);
-
-  if (!data.length) {
-    return null;
-  }
-
-  return {
-    chart: "pie",
-    innerRadius: 0.36,
-    title: formatMessage(copy.distributionChartTitle, { title }),
-    data,
-  };
-}
-
 const DAY_MS = 86_400_000;
 
 function startOfDay(timestamp: number) {
@@ -426,7 +384,6 @@ export function SiteAnalyticsSection({
       color: "var(--sm-accent-amber)",
     },
   ];
-  const distributionOption = buildRatingDistributionOption(scoreGroup, title, copy);
   const timeOption = buildTimeScatterOption(ratingRecords, copy, formatTimelineDate);
   const radarOption = buildExperienceRadarOption(analyticsExperiences, copy);
   const experienceComparisonOption = buildSiteVsNewsExperienceOption(stats, copy);
@@ -593,34 +550,6 @@ export function SiteAnalyticsSection({
         </AnalyticsChartCard>
 
         <AnalyticsChartCard
-          eyebrow={copy.distributionEyebrow}
-          title={copy.distributionTitle}
-          className="h-full"
-        >
-          <ModernChartSurface
-            option={distributionOption}
-            height={270}
-            emptyMessage={copy.distributionEmpty}
-          />
-        </AnalyticsChartCard>
-      </div>
-
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_24rem] xl:items-stretch">
-        <AnalyticsChartCard
-          eyebrow={copy.timelineEyebrow}
-          title={copy.timelineTitle}
-          description={copy.timelineDescription}
-          className="h-full"
-        >
-          <ModernChartSurface
-            option={timeOption}
-            height={340}
-            emptyMessage={copy.timelineEmpty}
-            onPointClick={handleNewsPointClick}
-          />
-        </AnalyticsChartCard>
-
-        <AnalyticsChartCard
           eyebrow={copy.communityTagsEyebrow}
           title={copy.communityTagsTitle}
           description={copy.communityTagsDescription}
@@ -628,11 +557,24 @@ export function SiteAnalyticsSection({
         >
           <ModernChartSurface
             option={radarOption}
-            height={340}
+            height={270}
             emptyMessage={copy.communityTagsEmpty}
           />
         </AnalyticsChartCard>
       </div>
+
+      <AnalyticsChartCard
+        eyebrow={copy.timelineEyebrow}
+        title={copy.timelineTitle}
+        description={copy.timelineDescription}
+      >
+        <ModernChartSurface
+          option={timeOption}
+          height={340}
+          emptyMessage={copy.timelineEmpty}
+          onPointClick={handleNewsPointClick}
+        />
+      </AnalyticsChartCard>
 
       <div className="grid gap-6 xl:grid-cols-2 xl:items-stretch">
         <AnalyticsChartCard
