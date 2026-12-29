@@ -659,7 +659,7 @@ export const appJa = {
         description:
           "ウォッチ中の商品、価格・サイトアラート、ブックマークしたブランドをまとめて管理できます。",
         itemAlertsTitle: "商品価格アラート",
-        siteAlertsTitle: "サイトアラート",
+        siteAlertsTitle: "ブックマークしたサイト",
         brandWatchesTitle: "ブックマークしたブランド",
         chartsLink: "価格チャート",
         siteAlertsLink: "サイトアラート管理",

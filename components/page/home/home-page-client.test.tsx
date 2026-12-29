@@ -553,7 +553,7 @@ describe("HomePageClient", () => {
       expect(within(priceWatch).getByText("Alert Item 1")).toBeInTheDocument();
     });
     expect(within(priceWatch).getByText("Bookmarks & Active Alerts")).toBeInTheDocument();
-    expect(within(priceWatch).getByText("Site Alerts (6)")).toBeInTheDocument();
+    expect(within(priceWatch).getByText("Bookmarked Sites (6)")).toBeInTheDocument();
     expect(within(priceWatch).getByText("Bookmarked Brands (5)")).toBeInTheDocument();
 
     // Items paginate at 5 per page with item thumbnails

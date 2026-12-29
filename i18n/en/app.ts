@@ -658,7 +658,7 @@ export const appEn = {
         description:
           "Manage watched items, price & site alerts, and bookmarked brands in one place.",
         itemAlertsTitle: "Item Price Alerts",
-        siteAlertsTitle: "Site Alerts",
+        siteAlertsTitle: "Bookmarked Sites",
         brandWatchesTitle: "Bookmarked Brands",
         chartsLink: "Price charts",
         siteAlertsLink: "Manage site alerts",

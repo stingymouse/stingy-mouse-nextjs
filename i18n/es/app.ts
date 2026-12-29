@@ -658,7 +658,7 @@ export const appEs = {
         description:
           "Administra artículos seguidos, alertas de precios y sitios, y marcas guardadas en un solo lugar.",
         itemAlertsTitle: "Alertas de artículos",
-        siteAlertsTitle: "Alertas de sitios",
+        siteAlertsTitle: "Sitios guardados",
         brandWatchesTitle: "Marcas guardadas",
         chartsLink: "Gráficos de precios",
         siteAlertsLink: "Administrar alertas de sitios",

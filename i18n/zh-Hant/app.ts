@@ -653,7 +653,7 @@ export const appZhHant = {
         description:
           "在一處管理追蹤的商品、價格與站點提醒以及已加書籤的品牌。",
         itemAlertsTitle: "商品價格提醒",
-        siteAlertsTitle: "站點提醒",
+        siteAlertsTitle: "已加書籤的站點",
         brandWatchesTitle: "已加書籤的品牌",
         chartsLink: "價格走勢圖",
         siteAlertsLink: "管理站點提醒",

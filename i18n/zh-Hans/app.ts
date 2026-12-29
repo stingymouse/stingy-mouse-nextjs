@@ -656,7 +656,7 @@ export const appZhHans = {
         description:
           "在一处管理关注的商品、价格与站点提醒以及已加书签的品牌。",
         itemAlertsTitle: "商品价格提醒",
-        siteAlertsTitle: "站点提醒",
+        siteAlertsTitle: "已加书签的站点",
         brandWatchesTitle: "已加书签的品牌",
         chartsLink: "价格走势图",
         siteAlertsLink: "管理站点提醒",
