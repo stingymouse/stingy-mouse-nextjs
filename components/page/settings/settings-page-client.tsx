@@ -1605,12 +1605,6 @@ export function SettingsPageClient({
             </div>
 
             <div className="flex flex-wrap items-center gap-2.5">
-              <Button
-                icon={<CommentOutlined aria-hidden="true" />}
-                onClick={() => setFeedbackModalVisible(true)}
-              >
-                {feedbackModalMessages.title}
-              </Button>
               <div className="inline-flex items-center rounded-[var(--sm-radius-md)] border border-rose-500/25 bg-rose-500/5 p-1">
                 <Button danger onClick={() => setDeleteAccountModalVisible(true)}>
                   {settingsMessages.actions.deleteAccount}
