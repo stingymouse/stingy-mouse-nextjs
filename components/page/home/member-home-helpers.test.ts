@@ -168,4 +168,59 @@ describe("member-home-helpers", () => {
     expect(resolveInitialConversationTab("conversations", "liked")).toBe("liked");
     expect(resolveInitialConversationTab("watchlists", "liked")).toBe("commented");
   });
+
+  it("extracts brand and site comments and handles dollar discounts and invalid entity targets", () => {
+    const threads = extractCommentedThreads([
+      {
+        entity_type: "c",
+        timestamp: "2026-05-02T10:00:00.000Z",
+        User_comment: {
+          content: "Great brand",
+          Entity: { Brand: { pkey: "brand-1", name: "Sony" } },
+        },
+      },
+      {
+        entity_type: "c",
+        timestamp: "2026-05-03T10:00:00.000Z",
+        User_comment: {
+          content: "Fast shipping",
+          Entity: { Site: { pkey: "site-1", name: "B&H Photo" } },
+        },
+      },
+      {
+        entity_type: "c",
+        timestamp: "2026-05-01T10:00:00.000Z",
+        User_comment: {
+          content: "Missing entity",
+          Entity: {},
+        },
+      },
+    ]);
+
+    expect(threads.map((t) => [t.kind, t.href])).toEqual([
+      ["site", "/site-detail/site-1"],
+      ["brand", "/brand-detail/brand-1"],
+    ]);
+
+    expect(
+      formatPriceAlertRule(
+        {
+          pkey: "a-4",
+          item_id: "i-4",
+          enabled: false,
+          criteria_type: "dollar_last",
+          criteria_value: 20,
+          comparison: null,
+          frequency: null,
+        },
+        {
+          anyPriceChange: "Any price change",
+          discountLabel: "Discount",
+          priceLabel: "Price",
+          vsLowest: "vs lowest",
+          vsLast: "vs last",
+        },
+      ),
+    ).toBe("Discount > $20 (vs last)");
+  });
 });

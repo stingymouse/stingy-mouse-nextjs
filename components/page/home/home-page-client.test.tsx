@@ -1,3 +1,4 @@
+import { App as AntdApp } from "antd";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -68,10 +69,12 @@ vi.mock("@/components/page/settings/watch-item-management-drawer", () => ({
     open,
     item,
     onClose,
+    onUnwatched,
   }: {
     open: boolean;
     item: { pkey?: string; name?: string } | null;
     onClose: () => void;
+    onUnwatched?: () => void;
   }) =>
     open ? (
       <div data-testid="watch-item-drawer">
@@ -79,10 +82,16 @@ vi.mock("@/components/page/settings/watch-item-management-drawer", () => ({
         <button type="button" onClick={onClose}>
           Close Drawer
         </button>
+        {onUnwatched ? (
+          <button type="button" onClick={onUnwatched}>
+            Trigger Unwatch
+          </button>
+        ) : null}
       </div>
     ) : null,
 }));
 
+import { getCommonMessages } from "@/i18n/get-common-messages";
 import type { HomeDashboardData } from "@/lib/stingy-mouse-api";
 import { HomePageClient } from "./home-page-client";
 
@@ -261,5 +270,88 @@ describe("HomePageClient", () => {
       "aria-pressed",
       "true",
     );
+  });
+
+  it("handles partial fetch failures, empty states, deep-linked drawer unwatch, and unlike actions", async () => {
+    authState.current = {
+      ...authState.current,
+      user: { uid: "firebase-1" },
+      profile: { pkey: "user-1" },
+    };
+
+    fetchBackendWithAuthMock.mockImplementation((path: string) => {
+      if (path === "/user/activities") {
+        return Promise.reject(new Error("activities down"));
+      }
+      if (path === "/user-watch/liked-news") {
+        return Promise.resolve({
+          data: [{ pkey: "news-9", title: "Camera Lens Deal", price: 499 }],
+          totalCount: 1,
+        });
+      }
+      if (path === "/news/like/news-9") {
+        return Promise.resolve({ data: {} });
+      }
+      return Promise.resolve({ data: [], totalCount: 0 });
+    });
+
+    render(
+      <AntdApp>
+        <HomePageClient
+          data={EMPTY_DASHBOARD}
+          initialSection="conversations"
+          initialTab="liked"
+          initialWatchItemId="item-deep-1"
+        />
+      </AntdApp>,
+    );
+
+    // Fallback greeting when user has no display name
+    expect(
+      screen.getByRole("heading", { name: "Your StingyMouse Home" }),
+    ).toBeInTheDocument();
+
+    // Deep-linked drawer opens immediately and clears URL on unwatch/close
+    expect(screen.getByTestId("watch-item-drawer")).toHaveTextContent(
+      "Drawer: item-deep-1",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Trigger Unwatch" }));
+    expect(routerReplaceMock).toHaveBeenCalledWith("/home", { scroll: false });
+
+    await waitFor(() => {
+      expect(
+        screen.getByText("Some personal sections could not be loaded right now."),
+      ).toBeInTheDocument();
+    });
+
+    // Empty alert states
+    expect(
+      screen.getByText("No item price alerts configured yet."),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("No store alerts configured yet."),
+    ).toBeInTheDocument();
+
+    // Liked deals tab opened via initialSection/initialTab & unlike removes item
+    expect(screen.getByText("Camera Lens Deal")).toBeInTheDocument();
+    const uninterestLabel = getCommonMessages("en").settings.watchList.uninterest;
+    fireEvent.click(screen.getByRole("button", { name: uninterestLabel }));
+    await waitFor(() => {
+      expect(fetchBackendWithAuthMock).toHaveBeenCalledWith("/news/like/news-9", {
+        method: "PUT",
+        body: JSON.stringify({ enabled: false }),
+      });
+    });
+
+    // Switch to Stores watchlist tab and Commented empty state
+    fireEvent.click(screen.getByRole("button", { name: /Stores/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Commented/ }));
+    expect(
+      screen.getByText("You haven't commented on any news or entities yet."),
+    ).toBeInTheDocument();
+
+    // Aside card CTA switches to Public Overview
+    fireEvent.click(screen.getByRole("button", { name: /View Public Home/ }));
+    expect(screen.getByTestId("public-home-overview")).toBeInTheDocument();
   });
 });
