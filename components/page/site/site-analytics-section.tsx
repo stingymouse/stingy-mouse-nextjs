@@ -22,6 +22,7 @@ import { RatingSignalChart } from "@/components/page/shared/rating-signal-chart"
 import { useLocaleOrDefault } from "@/components/providers/locale-provider";
 import { formatMessage } from "@/i18n/format";
 import { getEntityDetailMessages } from "@/i18n/get-entity-detail-messages";
+import { getIntlLocale } from "@/i18n/locale";
 import {
   EntityExperienceBundle,
   EntityRecord,
@@ -180,9 +181,16 @@ function buildRatingDistributionOption(
   };
 }
 
+const DAY_MS = 86_400_000;
+
+function startOfDay(timestamp: number) {
+  return Math.floor(timestamp / DAY_MS) * DAY_MS;
+}
+
 function buildTimeScatterOption(
   records: EntityRecord[],
   copy: SiteAnalyticsCopy,
+  formatDate: (timestamp: number) => string,
 ): ModernChartOption | null {
   const points = records
     .map((record) => {
@@ -192,7 +200,12 @@ function buildTimeScatterOption(
         return null;
       }
 
-      const timestamp = Date.parse(date);
+      const parsed = Date.parse(date);
+      if (!Number.isFinite(parsed)) {
+        return null;
+      }
+
+      const timestamp = startOfDay(parsed);
 
       return {
         x: timestamp,
@@ -204,15 +217,37 @@ function buildTimeScatterOption(
     .filter(
       (point): point is { x: number; y: number; label: string; entity: EntityRecord } =>
         Boolean(point),
-    );
+    )
+    .sort((left, right) => left.x - right.x);
 
   if (!points.length) {
     return null;
   }
 
+  const minX = points[0].x;
+  const maxX = points[points.length - 1].x;
+  const isSingleDay = minX === maxX;
+  const scaleMin = isSingleDay ? minX - DAY_MS : minX;
+  const scaleMax = isSingleDay ? maxX + DAY_MS : maxX;
+  const tickCount = isSingleDay
+    ? 3
+    : Math.min(5, Math.max(2, Math.ceil((scaleMax - scaleMin) / DAY_MS) + 1));
+
   return {
     chart: "scatter",
     title: copy.timelineChartTitle,
+    xScale: {
+      min: scaleMin,
+      max: scaleMax,
+      nice: false,
+      tickCount,
+    },
+    formatXTick: formatDate,
+    formatYTick: (value) => `${Number(value.toFixed(1))}`,
+    xCrosshair: {
+      formatX: formatDate,
+      formatY: (value) => `${value.toFixed(2)} / 5`,
+    },
     data: [{ id: copy.timelineSeries, color: "#00b3b3", data: points }],
   };
 }
@@ -355,7 +390,12 @@ export function SiteAnalyticsSection({
 }: SiteAnalyticsSectionProps) {
   const router = useRouter();
   const locale = useLocaleOrDefault();
+  const intlLocale = getIntlLocale(locale);
   const copy = getEntityDetailMessages(locale).siteAnalytics;
+  const { format: formatTimelineDate } = new Intl.DateTimeFormat(intlLocale, {
+    dateStyle: "medium",
+    timeZone: "UTC",
+  });
   const [leaderboardMode, setLeaderboardMode] = useState<"rated" | "viewed">("rated");
   const siteRating = readScoreGroupAverage(scoreGroup);
   const directSiteAvg = readAverageRating(stats, "site_avg_rating");
@@ -387,7 +427,7 @@ export function SiteAnalyticsSection({
     },
   ];
   const distributionOption = buildRatingDistributionOption(scoreGroup, title, copy);
-  const timeOption = buildTimeScatterOption(ratingRecords, copy);
+  const timeOption = buildTimeScatterOption(ratingRecords, copy, formatTimelineDate);
   const radarOption = buildExperienceRadarOption(analyticsExperiences, copy);
   const experienceComparisonOption = buildSiteVsNewsExperienceOption(stats, copy);
   const interestOption = buildInterestVsFeedbackOption(ratingRecords, copy);

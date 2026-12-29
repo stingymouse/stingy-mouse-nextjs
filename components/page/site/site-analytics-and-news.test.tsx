@@ -278,10 +278,22 @@ describe("SiteAnalyticsSection", () => {
     // 3. Time scatter option + click handler
     const timeOption = capturedCharts[2]?.option as {
       chart: string;
+      xScale?: { min?: number; max?: number; nice?: boolean; tickCount?: number };
+      formatXTick?: (value: number) => string;
+      formatYTick?: (value: number) => string;
+      xCrosshair?: {
+        formatX: (value: number) => string;
+        formatY: (value: number) => string;
+      };
       data: Array<{ data: Array<{ x: number; y: number; entity?: unknown }> }>;
     };
     expect(timeOption.chart).toBe("scatter");
     expect(timeOption.data[0].data).toHaveLength(5);
+    expect(timeOption.xScale).toMatchObject({ nice: false });
+    expect(timeOption.formatXTick?.(timeOption.data[0].data[0].x)).toBe("Jan 5, 2026");
+    expect(timeOption.formatYTick?.(4.5)).toBe("4.5");
+    expect(timeOption.xCrosshair?.formatX(timeOption.data[0].data[0].x)).toBe("Jan 5, 2026");
+    expect(timeOption.xCrosshair?.formatY(4.5)).toBe("4.50 / 5");
 
     // Invoke point click with valid and invalid payloads
     capturedCharts[2]?.onPointClick?.({
