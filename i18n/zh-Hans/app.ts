@@ -870,6 +870,7 @@ export const appZhHans = {
   userProfile: {
     title: "用户主页",
     defaultName: "用户",
+    lastSignedIn: "上次登录：{time}",
     loginRequiredStats: "需要登录后才能查看这些用户统计数据。",
     checkingSignin: "正在检查登录状态…",
     directMessage: {

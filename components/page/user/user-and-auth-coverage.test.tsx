@@ -215,11 +215,16 @@ describe("UserProfilePage", () => {
     rerender(
       <UserProfilePage
         userId="u-1"
-        user={{ name: "Jordan", icon: "https://cdn.example.com/j.png" }}
+        user={{
+          name: "Jordan",
+          icon: "https://cdn.example.com/j.png",
+          last_signed_in_time: "2026-12-28T15:30:00.000Z",
+        }}
       />,
     );
 
     expect(screen.getByAltText("Jordan")).toHaveAttribute("src", "https://cdn.example.com/j.png");
+    expect(screen.getByText(/Last signed in/i)).toBeInTheDocument();
     expect(screen.getByTestId("direct-message-panel")).toHaveTextContent("u-1:Jordan");
     expect(
       container.querySelector(`[data-tooltip="${userProfileMessages.loginRequiredStats}"]`),

@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { ClockCircleOutlined } from "@ant-design/icons";
 import { Statistic, Tooltip } from "antd";
 
 import { UserDirectMessagePanel } from "@/components/page/user/user-direct-message-panel";
@@ -9,8 +10,10 @@ import { useAuth } from "@/components/providers/auth-provider";
 import { useLocale } from "@/components/providers/locale-provider";
 import { EntityImage } from "@/components/page/shared/entity-image";
 import { PageIntro } from "@/components/page/shared/page-intro";
+import { formatMessage } from "@/i18n/format";
 import { getAppMessages } from "@/i18n/get-app-messages";
 import { getCommonMessages } from "@/i18n/get-common-messages";
+import { getIntlLocale, type SupportedLocale } from "@/i18n/locale";
 import { fetchBackendWithAuth, unwrapBackendData } from "@/lib/auth-backend-client";
 import { StatsRecord } from "@/lib/stingy-mouse-api";
 
@@ -42,6 +45,26 @@ function readNumber(obj: Record<string, unknown> | null, key: string) {
   return 0;
 }
 
+function formatSignedInTime(
+  value: unknown,
+  locale: SupportedLocale,
+): string | null {
+  if (typeof value !== "string" && !(value instanceof Date)) {
+    return null;
+  }
+  const date = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(date.getTime())) {
+    return null;
+  }
+  return new Intl.DateTimeFormat(getIntlLocale(locale), {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  }).format(date);
+}
+
 const statConfig = [
   { key: "watch", label: "Bookmarked" },
   { key: "message", label: "Message Sent" },
@@ -58,6 +81,7 @@ export function UserProfilePage({ userId, user }: UserProfilePageProps) {
   const commonMessages = getCommonMessages(locale);
   const name = readString(user, "name") ?? appMessages.defaultName;
   const icon = readString(user, "icon");
+  const lastSignedInTime = formatSignedInTime(user?.last_signed_in_time, locale);
   const [stats, setStats] = React.useState<StatsRecord | null>(null);
   const [loadedStatsUserId, setLoadedStatsUserId] = React.useState<string | null>(null);
   const canSeeStats = Boolean(auth.profile);
@@ -122,18 +146,32 @@ export function UserProfilePage({ userId, user }: UserProfilePageProps) {
                 fallback={<span>{name.charAt(0).toUpperCase()}</span>}
               />
             </div>
-            <div>
-              <h2 className="text-2xl font-semibold text-[var(--sm-text)]">{name}</h2>
+            <div className="min-w-0">
+              <h2 className="m-0 text-2xl font-semibold text-[var(--sm-text)]">{name}</h2>
+              {lastSignedInTime ? (
+                <p className="mt-1 mb-0 inline-flex items-center gap-1.5 text-xs text-[var(--sm-text-muted)]">
+                  <ClockCircleOutlined aria-hidden="true" />
+                  <span>
+                    {formatMessage(appMessages.lastSignedIn, {
+                      time: lastSignedInTime,
+                    })}
+                  </span>
+                </p>
+              ) : null}
             </div>
           </div>
 
-          <div className="mt-6 grid gap-4 sm:grid-cols-2">
+          <div className="mt-5 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
             {statConfig.map((entry) => (
               <Tooltip key={entry.key} title={canSeeStats ? undefined : statsTooltip}>
-                <div className="rounded-[var(--sm-radius-lg)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-5">
+                <div className="rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-3.5 py-2.5">
                   <Statistic
                     title={statLabels[entry.key as keyof typeof statLabels] ?? entry.label}
                     value={statsReady ? readNumber(stats, entry.key) : "-"}
+                    styles={{
+                      title: { fontSize: 12, marginBottom: 2 },
+                      content: { fontSize: 18, lineHeight: 1.25 },
+                    }}
                   />
                 </div>
               </Tooltip>

@@ -873,6 +873,7 @@ export const appEs = {
   userProfile: {
     title: "Perfil de usuario",
     defaultName: "Usuario",
+    lastSignedIn: "Último inicio de sesión: {time}",
     loginRequiredStats: "Se requiere iniciar sesión para ver las estadísticas de este usuario.",
     checkingSignin: "Verificando estado de inicio de sesión...",
     directMessage: {

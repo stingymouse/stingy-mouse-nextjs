@@ -875,6 +875,7 @@ export const appJa = {
   userProfile: {
     title: "ユーザープロフィール",
     defaultName: "ユーザー",
+    lastSignedIn: "最終ログイン: {time}",
     loginRequiredStats: "このユーザーの統計情報を表示するにはログインが必要です。",
     checkingSignin: "ログイン状態を確認中…",
     directMessage: {

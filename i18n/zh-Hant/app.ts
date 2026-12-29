@@ -867,6 +867,7 @@ export const appZhHant = {
   userProfile: {
     title: "使用者檔案",
     defaultName: "使用者",
+    lastSignedIn: "上次登入：{time}",
     loginRequiredStats: "需要登入後才能查看這些使用者統計。",
     checkingSignin: "正在確認登入狀態…",
     directMessage: {

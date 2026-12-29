@@ -873,6 +873,7 @@ export const appEn = {
   userProfile: {
     title: "User Profile",
     defaultName: "User",
+    lastSignedIn: "Last signed in {time}",
     loginRequiredStats: "Login required to view these user statistics.",
     checkingSignin: "Checking sign-in status...",
     directMessage: {
