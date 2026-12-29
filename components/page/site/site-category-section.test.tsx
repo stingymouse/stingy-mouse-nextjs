@@ -159,8 +159,8 @@ describe("SiteCategorySection", () => {
     expect(within(screen.getByRole("tree")).getByText("Laptops")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /Items in Laptops/ })).toBeInTheDocument();
     expect(
-      screen.getByRole("link", { name: /View all items across all sites/ }),
-    ).toHaveAttribute("href", "/item-categories?cid=cat-2");
+      screen.queryByRole("link", { name: /View all items across all sites/ }),
+    ).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "MacBook Pro" })).toHaveAttribute(
       "href",
       "/item-detail/item-1",

@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   AppstoreOutlined,
-  ArrowRightOutlined,
   SearchOutlined,
   UnorderedListOutlined,
 } from "@ant-design/icons";
@@ -20,7 +19,6 @@ import {
   type TaxonomyTreeNode,
 } from "@/components/page/taxonomy/taxonomy-tree.helpers";
 import { useLocaleOrDefault } from "@/components/providers/locale-provider";
-import { useAuthOrGuest } from "@/components/providers/auth-provider";
 import { formatMessage } from "@/i18n/format";
 import { getAppMessages } from "@/i18n/get-app-messages";
 import { getEntityDetailMessages } from "@/i18n/get-entity-detail-messages";
@@ -103,8 +101,6 @@ export function SiteCategorySection({
   overviewStatus,
 }: SiteCategorySectionProps) {
   const router = useRouter();
-  const auth = useAuthOrGuest();
-  const canViewGlobalCategories = Boolean(auth.user || auth.profile);
   const locale = useLocaleOrDefault();
   const appMessages = getAppMessages(locale);
   const copy = getEntityDetailMessages(locale).siteDetail.categories;
@@ -278,16 +274,6 @@ export function SiteCategorySection({
                     ({selectedItems.length})
                   </span>
                 </h3>
-                {canViewGlobalCategories && selectedId ? (
-                  <Link
-                    href={`/item-categories?cid=${encodeURIComponent(selectedId)}`}
-                    prefetch={false}
-                    className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-[var(--sm-link)] hover:underline"
-                  >
-                    {copy.viewAllAcrossSites}{" "}
-                    <ArrowRightOutlined aria-hidden="true" />
-                  </Link>
-                ) : null}
               </div>
 
               {selectedItems.length > 3 ? (
