@@ -188,19 +188,14 @@ describe("UserMenuDropdown", () => {
     }
   });
 
-  it("shows Notifications, User Panel, and Log out on hover or click but not Admin for regular members", () => {
+  it("shows User Panel and Log out on hover or click but not Admin or Notifications for regular members", () => {
     capturedTriggerMock.mockClear();
     renderMenu({
       profile: { pkey: "u-1", Permission: { type: "user" } },
-      unreadNotificationsCount: 3,
     });
 
     expect(capturedTriggerMock).toHaveBeenLastCalledWith(["hover", "click"]);
-    const notificationsItem = screen.getByTestId("menu-item-notifications");
-    expect(notificationsItem.textContent).toContain("Notifications");
-    expect(notificationsItem.textContent).toContain("3");
-    fireEvent.click(notificationsItem);
-    expect(pushMock).toHaveBeenCalledWith("/notifications");
+    expect(screen.queryByTestId("menu-item-notifications")).toBeNull();
     expect(screen.getByTestId("menu-item-settings")).toBeTruthy();
     expect(screen.getByTestId("menu-item-logout")).toBeTruthy();
     expect(screen.getAllByTestId("menu-divider").length).toBeGreaterThanOrEqual(2);

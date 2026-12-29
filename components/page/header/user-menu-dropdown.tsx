@@ -13,7 +13,6 @@ import { canModerateEntities } from "@/lib/entity-management";
 import { cn } from "@/lib/utils";
 
 type UserMenuDropdownMessages = {
-  openNotifications?: string;
   openUserSettings: string;
   openAdmin: string;
   logOut: string;
@@ -36,7 +35,6 @@ type UserMenuDropdownProps = {
   profile: Record<string, unknown> | null;
   profileIcon: string | null;
   profileName: string | null;
-  unreadNotificationsCount?: number;
   loading: boolean;
   loginHref: string;
   messages: UserMenuDropdownMessages;
@@ -60,7 +58,6 @@ export function UserMenuDropdown({
   profile,
   profileIcon,
   profileName,
-  unreadNotificationsCount = 0,
   loginHref,
   messages,
   themePreference,
@@ -72,27 +69,8 @@ export function UserMenuDropdown({
 }: UserMenuDropdownProps) {
   const router = useRouter();
 
-  const notificationsLabel =
-    messages.openNotifications ??
-    getCommonMessages(locale as SupportedLocale).notifications.title;
-
   const menuItems: MenuProps["items"] = profile
     ? [
-        {
-          key: "notifications",
-          label: (
-            <span className="flex w-full items-center justify-between gap-4">
-              <span>{notificationsLabel}</span>
-              {unreadNotificationsCount > 0 ? (
-                <span className="sm-numeral inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[var(--sm-brand-600)] px-1.5 text-[10px] font-bold leading-none text-white">
-                  {unreadNotificationsCount > 99
-                    ? "99+"
-                    : unreadNotificationsCount}
-                </span>
-              ) : null}
-            </span>
-          ),
-        },
         { key: "settings", label: messages.openUserSettings },
         ...(canModerateEntities(profile)
           ? [{ key: "admin", label: messages.openAdmin }]
@@ -145,9 +123,7 @@ export function UserMenuDropdown({
   }
 
   const handleMenuClick: MenuProps["onClick"] = ({ key }) => {
-    if (key === "notifications") {
-      router.push("/notifications");
-    } else if (key === "settings") {
+    if (key === "settings") {
       router.push("/user-panel");
     } else if (key === "admin") {
       router.push("/admin-panel");
