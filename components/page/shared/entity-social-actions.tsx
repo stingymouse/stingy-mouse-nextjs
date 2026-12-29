@@ -19,6 +19,7 @@ import type { EntityKind } from "@/lib/stingy-mouse-api";
 type EntitySocialActionsProps = {
   entityId: string;
   entityType: EntityKind;
+  inline?: boolean;
   className?: string;
 };
 
@@ -73,6 +74,7 @@ function dispatchSocialCountChange(detail: SocialCountChangeDetail) {
 export function EntitySocialActions({
   entityId,
   entityType,
+  inline = false,
   className,
 }: EntitySocialActionsProps) {
   const { message } = AntdApp.useApp();
@@ -184,7 +186,9 @@ export function EntitySocialActions({
     <div
       data-component="EntitySocialActions"
       className={[
-        "border-b border-[#d8f2f2] bg-[linear-gradient(180deg,#fcffff,#f1fbfb)] p-4",
+        inline
+          ? "inline-flex shrink-0 items-center"
+          : "border-b border-[#d8f2f2] bg-[linear-gradient(180deg,#fcffff,#f1fbfb)] p-4",
         className,
       ]
         .filter(Boolean)
@@ -193,7 +197,7 @@ export function EntitySocialActions({
       <Tooltip title={tooltip}>
         {auth.user ? (
           <Button
-            block
+            block={!inline}
             size="large"
             icon={icon}
             loading={saving}
@@ -210,7 +214,7 @@ export function EntitySocialActions({
         ) : (
           <AppButtonLink
             href={buildLoginHref(pathname)}
-            block
+            block={!inline}
             size="large"
             className="h-11"
           >

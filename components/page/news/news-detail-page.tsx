@@ -237,7 +237,7 @@ export function NewsDetailPage({
           : "sm-btn-primary",
         isPreview
           ? "w-full px-4 py-3 text-sm shadow-xs"
-          : "mb-2 min-h-11 px-2.5 py-1.5 text-xs shadow-sm hover:shadow-md min-[360px]:text-sm sm:min-w-40 sm:gap-2.5 sm:px-5 sm:text-base",
+          : "min-h-11 px-2.5 py-1.5 text-xs shadow-sm hover:shadow-md min-[360px]:text-sm sm:min-w-40 sm:gap-2.5 sm:px-5 sm:text-base",
       )}
     >
       <span className="min-w-0 wrap-anywhere">{messages.page.cta.goToDeal(siteName?.trim())}</span>
@@ -247,6 +247,15 @@ export function NewsDetailPage({
       />
     </a>
   ) : null;
+  const tabHeaderAction =
+    showInteractivePanels || visitSource ? (
+      <div className="mb-2 flex flex-wrap items-center justify-end gap-2">
+        {showInteractivePanels ? (
+          <EntitySocialActions entityId={entityId} entityType="news" inline />
+        ) : null}
+        {visitSource}
+      </div>
+    ) : null;
 
   return (
     <section className="relative space-y-6">
@@ -373,7 +382,7 @@ export function NewsDetailPage({
       <NewsDetailTabs
         entityId={entityId}
         activeTab={activeTab}
-        headerAction={visitSource}
+        headerAction={tabHeaderAction}
         analyticsPanel={
           <NewsDetailAnalyticsPanel
             key={`${entityId}:${itemId}:${siteId}`}
@@ -525,12 +534,6 @@ export function NewsDetailPage({
 
           <div className="min-w-0">
             <div className="sm-card flex h-full flex-col overflow-hidden">
-              {showInteractivePanels ? (
-                <div className="border-b border-[var(--sm-border-subtle)]">
-                  <EntitySocialActions entityId={entityId} entityType="news" />
-                </div>
-              ) : null}
-
               <div className="border-b border-[var(--sm-border-subtle)]">
                 <EntityImageCarousel
                   images={images}
