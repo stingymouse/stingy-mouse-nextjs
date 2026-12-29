@@ -8,7 +8,6 @@ import {
   Button,
   Input,
   Select,
-  Switch,
   Modal,
   Tag,
 } from "antd";
@@ -53,6 +52,7 @@ import {
   SettingsWatchItemsPanel,
 } from "@/components/page/settings/settings-panels";
 import { WatchItemManagementDrawer } from "@/components/page/settings/watch-item-management-drawer";
+import { NotificationPreferenceSwitches } from "@/components/page/user/notification-preference-switches";
 import { UserNotificationsCenter } from "@/components/page/user/user-notifications-center";
 import { getCommonMessages } from "@/i18n/get-common-messages";
 import {
@@ -364,8 +364,6 @@ export function SettingsPageClient({
   const sendErrorMessage = settingsMessages.messages.sendError;
   const postedNewsLoadErrorMessage = settingsMessages.postedNewsLoadError;
   const requestsLoadErrorMessage = settingsMessages.requests.loadError;
-  const notificationsUpdatedMessage = settingsMessages.notificationsUpdated;
-  const notificationsUpdateErrorMessage = settingsMessages.notificationsUpdateError;
   const profileFormMessages = settingsMessages.profileForm;
   const feedbackModalMessages = settingsMessages.feedbackModal;
   const deleteAccountModalMessages = settingsMessages.deleteAccountModal;
@@ -402,26 +400,13 @@ export function SettingsPageClient({
     request: null,
   });
   const [threadText, setThreadText] = React.useState("");
-  const [notificationOverride, setNotificationOverride] = React.useState<boolean | null>(null);
-  const [externalNotificationOverride, setExternalNotificationOverride] = React.useState<boolean | null>(null);
   const [tabLoading, setTabLoading] = React.useState<Record<string, boolean>>({});
   const [userTypes, setUserTypes] = React.useState<UserType[]>(FALLBACK_USER_TYPES);
   const [availablePrograms, setAvailablePrograms] = React.useState<ProgramSummary[]>([]);
   const [joinedProgramIds, setJoinedProgramIds] = React.useState<string[]>([]);
   const [programsLoading, setProgramsLoading] = React.useState(false);
   const [programsSaving, setProgramsSaving] = React.useState(false);
-  const profileNotificationEnabled =
-    profile?.notification === 1 || profile?.notification === "1" || profile?.notification === true;
-  const profileExternalNotificationEnabled =
-    profile?.external_notification === undefined || profile?.external_notification === null
-      ? true
-      : profile.external_notification === 1 ||
-        profile.external_notification === "1" ||
-        profile.external_notification === true;
   const emailVerified = readBooleanLike(profile, "email_verified");
-  const notificationEnabled = notificationOverride ?? profileNotificationEnabled;
-  const externalNotificationEnabled =
-    externalNotificationOverride ?? profileExternalNotificationEnabled;
   const filteredRequests = React.useMemo(
     () =>
       requests.filter((request) => {
@@ -943,46 +928,6 @@ export function SettingsPageClient({
       window.clearTimeout(timeoutId);
     };
   }, [loadConversationErrorMessage, antdMessage, selectedThreadId]);
-
-  async function saveNotification(checked: boolean) {
-    setNotificationOverride(checked);
-
-    try {
-      await fetchBackendWithAuth("/user/notification", {
-        method: "PUT",
-        body: JSON.stringify({
-          notification: checked ? 1 : 0,
-        }),
-      });
-      await auth.refreshProfile().catch(() => undefined);
-      void refreshNotifications();
-      antdMessage.success(notificationsUpdatedMessage);
-    } catch (error) {
-      console.error(error);
-      setNotificationOverride(null);
-      antdMessage.error(notificationsUpdateErrorMessage);
-    }
-  }
-
-  async function saveExternalNotification(checked: boolean) {
-    setExternalNotificationOverride(checked);
-
-    try {
-      await fetchBackendWithAuth("/user/notification", {
-        method: "PUT",
-        body: JSON.stringify({
-          external_notification: checked ? 1 : 0,
-        }),
-      });
-      await auth.refreshProfile().catch(() => undefined);
-      void refreshNotifications();
-      antdMessage.success(notificationsUpdatedMessage);
-    } catch (error) {
-      console.error(error);
-      setExternalNotificationOverride(null);
-      antdMessage.error(notificationsUpdateErrorMessage);
-    }
-  }
 
   async function sendMessage() {
     if (!selectedThreadId || !threadText.trim()) {
@@ -1868,46 +1813,7 @@ export function SettingsPageClient({
           sectionIcon={activeTabItem?.icon}
           headerActions={
             !watchOnly && resolvedActiveTab === "notifications" ? (
-              <div
-                id="notification-preferences"
-                className="flex scroll-mt-24 flex-wrap items-center gap-2.5"
-              >
-                <div className="flex items-center gap-2 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-2.5 py-1">
-                  <Switch
-                    size="small"
-                    checked={notificationEnabled}
-                    checkedChildren={settingsMessages.on}
-                    aria-label={settingsMessages.inAppNotifications}
-                    onChange={(checked) => void saveNotification(checked)}
-                    className="settings-switch"
-                    unCheckedChildren={settingsMessages.off}
-                  />
-                  <span className="inline-flex items-center text-xs font-medium text-[var(--sm-text)]">
-                    {settingsMessages.inAppNotifications}
-                    <Tooltip title={settingsMessages.inAppNotificationsTooltip}>
-                      <InfoCircleOutlined className="ml-1 cursor-help text-[var(--sm-text-muted)]" />
-                    </Tooltip>
-                  </span>
-                </div>
-
-                <div className="flex items-center gap-2 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-2.5 py-1">
-                  <Switch
-                    size="small"
-                    checked={externalNotificationEnabled}
-                    checkedChildren={settingsMessages.on}
-                    aria-label={settingsMessages.externalNotifications}
-                    onChange={(checked) => void saveExternalNotification(checked)}
-                    className="settings-switch"
-                    unCheckedChildren={settingsMessages.off}
-                  />
-                  <span className="inline-flex items-center text-xs font-medium text-[var(--sm-text)]">
-                    {settingsMessages.externalNotifications}
-                    <Tooltip title={settingsMessages.externalNotificationsTooltip}>
-                      <InfoCircleOutlined className="ml-1 cursor-help text-[var(--sm-text-muted)]" />
-                    </Tooltip>
-                  </span>
-                </div>
-              </div>
+              <NotificationPreferenceSwitches />
             ) : !watchOnly && resolvedActiveTab === "request" ? (
               <div className="flex flex-wrap items-center gap-2">
                 <Button

@@ -2,12 +2,12 @@
 
 import React from "react";
 import { usePathname } from "next/navigation";
-import { SettingOutlined } from "@ant-design/icons";
 import { Spin } from "antd";
 
 import { AppButtonLink } from "@/components/page/shared/app-button-link";
 import { EmptyStateCard } from "@/components/page/shared/empty-state-card";
 import { PageIntro } from "@/components/page/shared/page-intro";
+import { NotificationPreferenceSwitches } from "@/components/page/user/notification-preference-switches";
 import { UserNotificationsCenter } from "@/components/page/user/user-notifications-center";
 import { useAuth } from "@/components/providers/auth-provider";
 import { useLocaleOrDefault } from "@/components/providers/locale-provider";
@@ -69,14 +69,7 @@ export function UserNotificationsPageClient() {
           ) : undefined
         }
         description={messages.pageDescription}
-        aside={
-          <AppButtonLink
-            href="/user-panel/notifications"
-            icon={<SettingOutlined aria-hidden="true" />}
-          >
-            {messages.manageSettings}
-          </AppButtonLink>
-        }
+        aside={<NotificationPreferenceSwitches />}
         compact
       />
 

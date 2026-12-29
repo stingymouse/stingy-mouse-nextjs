@@ -104,6 +104,12 @@ describe("UserNotificationsPageClient", () => {
 
     expect(screen.getByRole("heading", { name: "Notifications" })).toBeTruthy();
     expect(screen.getByText("2 unread")).toBeTruthy();
+    expect(
+      screen.getByRole("switch", { name: "In-app notifications" }),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole("switch", { name: "Out-of-app notifications" }),
+    ).toBeTruthy();
     expect(screen.getByText("New message from Ada")).toBeTruthy();
     expect(screen.getByText("Price drop on Sony Headphones")).toBeTruthy();
     expect(screen.getByText("-15.0%")).toBeTruthy();

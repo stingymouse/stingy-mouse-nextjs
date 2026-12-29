@@ -150,21 +150,7 @@ export function UserNotificationsCenter({
   return (
     <div className={embedded ? "space-y-4" : "sm-card space-y-5 p-5 sm:p-6"}>
       {inAppMuted ? (
-        <Alert
-          type="info"
-          showIcon
-          title={messages.mutedBanner}
-          action={
-            embedded ? undefined : (
-              <Link
-                href="/user-panel/notifications"
-                className="whitespace-nowrap text-xs font-semibold text-[var(--sm-link)] hover:underline"
-              >
-                {messages.manageSettings}
-              </Link>
-            )
-          }
-        />
+        <Alert type="info" showIcon title={messages.mutedBanner} />
       ) : null}
 
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--sm-border-subtle)] pb-3">
