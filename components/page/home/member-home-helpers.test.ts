@@ -4,6 +4,8 @@ import {
   extractCommentedThreads,
   formatAlertFrequency,
   formatPriceAlertRule,
+  mergeWatchedItemsWithAlerts,
+  mergeWatchedSitesWithAlerts,
   resolveInitialConversationTab,
   resolveInitialWatchlistTab,
   stripHtmlToPlainPreview,
@@ -222,5 +224,64 @@ describe("member-home-helpers", () => {
         },
       ),
     ).toBe("Discount > $20 (vs last)");
+  });
+
+  it("merges watched items and stores without alerts alongside configured alerts sorted by active status", () => {
+    const mergedItems = mergeWatchedItemsWithAlerts(
+      [
+        { pkey: "item-1", name: "iPad 9th Gen" },
+        { pkey: "item-2", name: "Sony WH-1000XM5" },
+        { pkey: "item-3", name: "AirPods Pro" },
+      ],
+      [
+        {
+          pkey: "pn-2",
+          item_id: "item-2",
+          enabled: false,
+          criteria_type: "any",
+          criteria_value: null,
+          comparison: null,
+          frequency: "day",
+          Item: { pkey: "item-2", name: "Sony WH-1000XM5" },
+        },
+        {
+          pkey: "pn-3",
+          item_id: "item-3",
+          enabled: true,
+          criteria_type: "price",
+          criteria_value: 179,
+          comparison: "lte",
+          frequency: "now",
+          Item: { pkey: "item-3", name: "AirPods Pro" },
+        },
+      ],
+    );
+
+    expect(mergedItems.map((entry) => [entry.itemId, entry.alert?.enabled ?? null])).toEqual([
+      ["item-3", true],
+      ["item-2", false],
+      ["item-1", null],
+    ]);
+
+    const mergedSites = mergeWatchedSitesWithAlerts(
+      [
+        { pkey: "site-1", name: "Costco" },
+        { pkey: "site-2", name: "Target" },
+      ],
+      [
+        {
+          pkey: "sn-2",
+          site_id: "site-2",
+          enabled: true,
+          frequency: "day",
+          Site: { pkey: "site-2", name: "Target" },
+        },
+      ],
+    );
+
+    expect(mergedSites.map((entry) => [entry.siteId, entry.alert?.enabled ?? null])).toEqual([
+      ["site-2", true],
+      ["site-1", null],
+    ]);
   });
 });

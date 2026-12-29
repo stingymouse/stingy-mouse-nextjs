@@ -1,5 +1,5 @@
 import { App as AntdApp } from "antd";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -356,5 +356,119 @@ describe("HomePageClient", () => {
     // Aside card CTA switches to Public Overview
     fireEvent.click(screen.getByRole("button", { name: /View Public Home/ }));
     expect(screen.getByTestId("public-home-overview")).toBeInTheDocument();
+  });
+
+  it("paginates Commented & Liked Deals at max 10 per page and shows watched items without price alerts", async () => {
+    authState.current = {
+      ...authState.current,
+      user: { uid: "firebase-1" },
+      profile: { pkey: "user-1", name: "Alice" },
+    };
+
+    const twelveCommentActivities = Array.from({ length: 12 }, (_, idx) => ({
+      pkey: `act-${idx + 1}`,
+      entity_type: "c",
+      timestamp: `2026-05-${String(20 - idx).padStart(2, "0")}T12:00:00.000Z`,
+      User_comment: {
+        pkey: `act-${idx + 1}`,
+        content: `<p>Comment ${idx + 1}</p>`,
+        updated_at: `2026-05-${String(20 - idx).padStart(2, "0")}T12:00:00.000Z`,
+        Entity: {
+          News: { pkey: `news-${idx + 1}`, title: `Thread ${idx + 1}` },
+        },
+      },
+    }));
+
+    fetchBackendWithAuthMock.mockImplementation(
+      (path: string, init?: { body?: string }) => {
+        if (path === "/user/activities") {
+          return Promise.resolve({ data: twelveCommentActivities });
+        }
+        if (path === "/user/pricing-notification/get") {
+          return Promise.resolve({
+            data: [
+              {
+                pkey: "pn-1",
+                item_id: "item-1",
+                enabled: true,
+                criteria_type: "price",
+                criteria_value: 299,
+                comparison: "lte",
+                frequency: "now",
+                Item: { pkey: "item-1", name: "Watched With Alert" },
+              },
+            ],
+          });
+        }
+        if (path === "/user-watch/watch-item") {
+          return Promise.resolve({
+            data: [
+              { pkey: "item-1", name: "Watched With Alert" },
+              { pkey: "item-2", name: "Watched Without Alert" },
+            ],
+            totalCount: 2,
+          });
+        }
+        if (path === "/user-watch/liked-news") {
+          const parsed = init?.body
+            ? (JSON.parse(init.body) as { offset?: number })
+            : {};
+          const offset = parsed.offset ?? 0;
+          if (offset === 0) {
+            return Promise.resolve({
+              data: Array.from({ length: 10 }, (_, idx) => ({
+                pkey: `liked-${idx + 1}`,
+                title: `Liked Deal ${idx + 1}`,
+                price: 50 + idx,
+              })),
+              totalCount: 12,
+            });
+          }
+          return Promise.resolve({
+            data: [
+              { pkey: "liked-11", title: "Liked Deal 11", price: 61 },
+              { pkey: "liked-12", title: "Liked Deal 12", price: 62 },
+            ],
+            totalCount: 12,
+          });
+        }
+        return Promise.resolve({ data: [], totalCount: 0 });
+      },
+    );
+
+    render(
+      <AntdApp>
+        <HomePageClient data={EMPTY_DASHBOARD} />
+      </AntdApp>,
+    );
+
+    // Both watched items appear in Price Watch (the one with alert + the one without)
+    await waitFor(() => {
+      expect(screen.getAllByText("Watched Without Alert").length).toBeGreaterThan(0);
+    });
+    expect(screen.getByRole("button", { name: "Set alert" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Manage" })).toBeInTheDocument();
+
+    // Commented tab caps at 10 per page and paginates to page 2
+    expect(screen.getByText("Thread 1")).toBeInTheDocument();
+    expect(screen.getByText("Thread 10")).toBeInTheDocument();
+    expect(screen.queryByText("Thread 11")).not.toBeInTheDocument();
+
+    const conversationsSection = document.getElementById("conversations")!;
+    fireEvent.click(within(conversationsSection).getByText("2"));
+    expect(screen.getByText("Thread 11")).toBeInTheDocument();
+    expect(screen.getByText("Thread 12")).toBeInTheDocument();
+    expect(screen.queryByText("Thread 1")).not.toBeInTheDocument();
+
+    // Liked Deals tab caps at 10 per page and fetches page 2 on click
+    fireEvent.click(screen.getByRole("button", { name: /Liked Deals/ }));
+    expect(screen.getByText("Liked Deal 1")).toBeInTheDocument();
+    expect(screen.queryByText("Liked Deal 11")).not.toBeInTheDocument();
+
+    fireEvent.click(within(conversationsSection).getByText("2"));
+    await waitFor(() => {
+      expect(screen.getByText("Liked Deal 11")).toBeInTheDocument();
+    });
+    expect(screen.getByText("Liked Deal 12")).toBeInTheDocument();
   });
 });

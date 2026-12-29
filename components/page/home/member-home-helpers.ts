@@ -1,5 +1,5 @@
 import { asRecord } from "@/lib/entity-management";
-import { resolveEntityId, resolveEntityTitle } from "@/lib/stingy-mouse-api";
+import { type EntityRecord, resolveEntityId, resolveEntityTitle } from "@/lib/stingy-mouse-api";
 
 export type ActivityRecord = Record<string, unknown>;
 
@@ -275,4 +275,91 @@ export function resolveInitialConversationTab(
     return tab;
   }
   return "commented";
+}
+
+export type MergedItemAlertEntry = {
+  key: string;
+  itemId: string;
+  itemName: string;
+  alert: PriceAlertRow | null;
+};
+
+export type MergedSiteAlertEntry = {
+  key: string;
+  siteId: string;
+  siteName: string;
+  alert: SiteAlertRow | null;
+};
+
+function alertSortRank(alert: { enabled: boolean } | null): number {
+  if (!alert) return 2;
+  return alert.enabled ? 0 : 1;
+}
+
+function mergeEntitiesWithAlerts<TAlert extends { pkey: string; enabled: boolean }>(
+  watched: EntityRecord[],
+  alerts: TAlert[],
+  readAlertEntity: (row: TAlert) => { id: string; name: string },
+): Array<{ key: string; id: string; name: string; alert: TAlert | null }> {
+  const byId = new Map<
+    string,
+    { key: string; id: string; name: string; alert: TAlert | null }
+  >();
+
+  for (const row of alerts) {
+    const { id, name } = readAlertEntity(row);
+    byId.set(id || row.pkey, { key: row.pkey, id, name: name || id, alert: row });
+  }
+
+  for (const entity of watched) {
+    const id = resolveEntityId(entity, "");
+    if (!id) continue;
+    const existing = byId.get(id);
+    if (existing) {
+      if (!existing.name || existing.name === id) {
+        existing.name = resolveEntityTitle(entity, id);
+      }
+      continue;
+    }
+    byId.set(id, {
+      key: `watch-${id}`,
+      id,
+      name: resolveEntityTitle(entity, id),
+      alert: null,
+    });
+  }
+
+  return Array.from(byId.values()).sort(
+    (a, b) => alertSortRank(a.alert) - alertSortRank(b.alert),
+  );
+}
+
+export function mergeWatchedItemsWithAlerts(
+  watchItems: EntityRecord[],
+  priceAlerts: PriceAlertRow[],
+): MergedItemAlertEntry[] {
+  return mergeEntitiesWithAlerts(watchItems, priceAlerts, (row) => ({
+    id: row.item_id ?? row.Item?.pkey ?? "",
+    name: row.Item?.name ?? row.item_id ?? "",
+  })).map(({ key, id, name, alert }) => ({
+    key,
+    itemId: id,
+    itemName: name,
+    alert,
+  }));
+}
+
+export function mergeWatchedSitesWithAlerts(
+  watchSites: EntityRecord[],
+  siteAlerts: SiteAlertRow[],
+): MergedSiteAlertEntry[] {
+  return mergeEntitiesWithAlerts(watchSites, siteAlerts, (row) => ({
+    id: row.site_id ?? row.Site?.pkey ?? "",
+    name: row.Site?.name ?? row.site_id ?? "",
+  })).map(({ key, id, name, alert }) => ({
+    key,
+    siteId: id,
+    siteName: name,
+    alert,
+  }));
 }

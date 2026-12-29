@@ -15,13 +15,15 @@ import {
   ShopOutlined,
   StarOutlined,
 } from "@ant-design/icons";
-import { App as AntdApp, Button, Skeleton, Tag } from "antd";
+import { App as AntdApp, Button, Pagination, Skeleton, Tag } from "antd";
 import React from "react";
 
 import {
   extractCommentedThreads,
   formatAlertFrequency,
   formatPriceAlertRule,
+  mergeWatchedItemsWithAlerts,
+  mergeWatchedSitesWithAlerts,
   resolveInitialConversationTab,
   resolveInitialWatchlistTab,
   type ActivityRecord,
@@ -268,6 +270,45 @@ function ViewModeToggle({
   );
 }
 
+const CONVERSATIONS_PAGE_SIZE = 10;
+const ALERTS_PAGE_SIZE = 10;
+
+function resolveAlertStatusTag(
+  alert: { enabled: boolean } | null,
+  labels: { alertsOn: string; alertsOff: string; noAlertBadge: string },
+): { color: string; label: string } {
+  if (!alert) {
+    return { color: "default", label: labels.noAlertBadge };
+  }
+  return alert.enabled
+    ? { color: "green", label: labels.alertsOn }
+    : { color: "default", label: labels.alertsOff };
+}
+
+function renderInlinePagination(
+  current: number,
+  total: number,
+  pageSize: number,
+  onChange: (page: number) => void,
+) {
+  if (total <= pageSize) {
+    return null;
+  }
+
+  return (
+    <div className="mt-4 flex justify-end">
+      <Pagination
+        size="small"
+        current={current}
+        pageSize={pageSize}
+        total={total}
+        showSizeChanger={false}
+        onChange={onChange}
+      />
+    </div>
+  );
+}
+
 export function MemberHomeDashboard({
   initialSection = null,
   initialTab = null,
@@ -292,6 +333,7 @@ export function MemberHomeDashboard({
   const profileName = readString(profile, "name");
 
   const [loading, setLoading] = React.useState(true);
+  const [likedLoading, setLikedLoading] = React.useState(false);
   const [partialError, setPartialError] = React.useState(false);
   const [activities, setActivities] = React.useState<ActivityRecord[]>([]);
   const [priceAlerts, setPriceAlerts] = React.useState<PriceAlertRow[]>([]);
@@ -300,6 +342,10 @@ export function MemberHomeDashboard({
   const [watchBrands, setWatchBrands] = React.useState<EntityRecord[]>([]);
   const [watchSites, setWatchSites] = React.useState<EntityRecord[]>([]);
   const [likedNews, setLikedNews] = React.useState<EntityRecord[]>([]);
+  const [commentedPage, setCommentedPage] = React.useState(1);
+  const [likedPage, setLikedPage] = React.useState(1);
+  const [itemAlertsPage, setItemAlertsPage] = React.useState(1);
+  const [siteAlertsPage, setSiteAlertsPage] = React.useState(1);
   const [counts, setCounts] = React.useState({
     items: 0,
     brands: 0,
@@ -371,7 +417,7 @@ export function MemberHomeDashboard({
         method: "POST",
         body: JSON.stringify({
           offset: 0,
-          num: 50,
+          num: 100,
           orderField: "timestamp",
           orderBy: "desc",
           getTotalCount: true,
@@ -390,7 +436,7 @@ export function MemberHomeDashboard({
         method: "POST",
         body: JSON.stringify({
           offset: 0,
-          num: 24,
+          num: 50,
           orderField: "updated_at",
           orderBy: "desc",
           getTotalCount: true,
@@ -400,7 +446,7 @@ export function MemberHomeDashboard({
         method: "POST",
         body: JSON.stringify({
           offset: 0,
-          num: 24,
+          num: 50,
           orderField: "updated_at",
           orderBy: "desc",
           getTotalCount: true,
@@ -410,7 +456,7 @@ export function MemberHomeDashboard({
         method: "POST",
         body: JSON.stringify({
           offset: 0,
-          num: 24,
+          num: 50,
           orderField: "updated_at",
           orderBy: "desc",
           getTotalCount: true,
@@ -420,7 +466,7 @@ export function MemberHomeDashboard({
         method: "POST",
         body: JSON.stringify({
           offset: 0,
-          num: 12,
+          num: CONVERSATIONS_PAGE_SIZE,
           orderField: "created_at",
           orderBy: "desc",
           getTotalCount: true,
@@ -534,12 +580,89 @@ export function MemberHomeDashboard({
     () => extractCommentedThreads(activities),
     [activities],
   );
+  const mergedItemAlerts = React.useMemo(
+    () => mergeWatchedItemsWithAlerts(watchItems, priceAlerts),
+    [watchItems, priceAlerts],
+  );
+  const mergedSiteAlerts = React.useMemo(
+    () => mergeWatchedSitesWithAlerts(watchSites, siteAlerts),
+    [watchSites, siteAlerts],
+  );
+
+  const safeCommentedPage = Math.min(
+    commentedPage,
+    Math.max(1, Math.ceil(commentedThreads.length / CONVERSATIONS_PAGE_SIZE)),
+  );
+  const visibleCommentedThreads = commentedThreads.slice(
+    (safeCommentedPage - 1) * CONVERSATIONS_PAGE_SIZE,
+    safeCommentedPage * CONVERSATIONS_PAGE_SIZE,
+  );
+  const safeItemAlertsPage = Math.min(
+    itemAlertsPage,
+    Math.max(1, Math.ceil(mergedItemAlerts.length / ALERTS_PAGE_SIZE)),
+  );
+  const visibleItemAlerts = mergedItemAlerts.slice(
+    (safeItemAlertsPage - 1) * ALERTS_PAGE_SIZE,
+    safeItemAlertsPage * ALERTS_PAGE_SIZE,
+  );
+  const safeSiteAlertsPage = Math.min(
+    siteAlertsPage,
+    Math.max(1, Math.ceil(mergedSiteAlerts.length / ALERTS_PAGE_SIZE)),
+  );
+  const visibleSiteAlerts = mergedSiteAlerts.slice(
+    (safeSiteAlertsPage - 1) * ALERTS_PAGE_SIZE,
+    safeSiteAlertsPage * ALERTS_PAGE_SIZE,
+  );
 
   const enabledAlertsCount =
     priceAlerts.filter((row) => row.enabled).length +
     siteAlerts.filter((row) => row.enabled).length;
   const totalAlertsCount = priceAlerts.length + siteAlerts.length;
   const totalWatchedEntities = counts.items + counts.brands + counts.sites;
+
+  const loadLikedNewsPage = React.useCallback(async (page: number) => {
+    setLikedPage(page);
+    setLikedLoading(true);
+    try {
+      const response = await fetchBackendWithAuth<CountResponse<EntityRecord[]>>(
+        "/user-watch/liked-news",
+        {
+          method: "POST",
+          body: JSON.stringify({
+            offset: (page - 1) * CONVERSATIONS_PAGE_SIZE,
+            num: CONVERSATIONS_PAGE_SIZE,
+            orderField: "created_at",
+            orderBy: "desc",
+            getTotalCount: true,
+          }),
+        },
+      );
+      const nextLiked = unwrapBackendData(response) ?? [];
+      setLikedNews(nextLiked);
+      setCounts((current) => ({
+        ...current,
+        liked: readTotalCount(response) ?? current.liked,
+      }));
+    } catch (error) {
+      console.error(error);
+    } finally {
+      setLikedLoading(false);
+    }
+  }, []);
+
+  const refreshAlertsOnly = React.useCallback(async () => {
+    try {
+      const response = await fetchBackendWithAuth<{
+        data?: PriceAlertRow[] | PriceAlertRow | null;
+      }>("/user/pricing-notification/get", {
+        method: "POST",
+        body: JSON.stringify({}),
+      });
+      setPriceAlerts(toArray(unwrapBackendData(response)));
+    } catch {
+      // Keep existing alert state on background refresh failure.
+    }
+  }, []);
 
   const openWatchItemDrawer = React.useCallback(
     (item: EntityRecord) => {
@@ -548,12 +671,15 @@ export function MemberHomeDashboard({
     [initialWatchItemId],
   );
 
-  const handleCloseWatchDrawer = React.useCallback(() => {
+  function handleCloseWatchDrawer() {
     setDrawerOverride({ base: initialWatchItemId, item: null });
     if (initialWatchItemId) {
       router.replace("/home", { scroll: false });
     }
-  }, [initialWatchItemId, router]);
+    if (profileId) {
+      void refreshAlertsOnly();
+    }
+  }
 
   async function handleUnlikeNews(id: string) {
     if (!id) return;
@@ -564,13 +690,18 @@ export function MemberHomeDashboard({
       });
       await auth.refreshProfile().catch(() => undefined);
       antdMessage.success(settingsMessages.watchList.uninterestSuccess);
+      const nextTotal = Math.max(0, counts.liked - 1);
+      const nextPage = Math.min(
+        likedPage,
+        Math.max(1, Math.ceil(nextTotal / CONVERSATIONS_PAGE_SIZE)),
+      );
       setLikedNews((current) =>
         current.filter((item) => resolveEntityId(item, "") !== id),
       );
-      setCounts((current) => ({
-        ...current,
-        liked: Math.max(0, current.liked - 1),
-      }));
+      setCounts((current) => ({ ...current, liked: nextTotal }));
+      if (nextTotal > 0 && (likedPage > 1 || nextTotal >= CONVERSATIONS_PAGE_SIZE)) {
+        void loadLikedNewsPage(nextPage);
+      }
     } catch (error) {
       console.error(error);
       antdMessage.error(settingsMessages.watchList.uninterestError);
@@ -746,9 +877,9 @@ export function MemberHomeDashboard({
           <div className="mt-5 grid gap-5 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,0.65fr)]">
             <div>
               <h3 className="mb-3 text-xs font-bold uppercase tracking-[0.14em] text-[var(--sm-text-muted)]">
-                {memberMessages.priceWatch.itemAlertsTitle} ({priceAlerts.length})
+                {memberMessages.priceWatch.itemAlertsTitle} ({mergedItemAlerts.length})
               </h3>
-              {priceAlerts.length === 0 ? (
+              {mergedItemAlerts.length === 0 ? (
                 <div className="flex min-h-[180px] flex-col items-center justify-center rounded-[var(--sm-radius-md)] border border-dashed border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-5">
                   <AppEmpty description={memberMessages.priceWatch.emptyItemAlerts}>
                     <AppButtonLink href="/item-list" size="small">
@@ -757,67 +888,80 @@ export function MemberHomeDashboard({
                   </AppEmpty>
                 </div>
               ) : (
-                <ul className="m-0 list-none space-y-2.5 p-0">
-                  {priceAlerts.map((row) => {
-                    const itemId = row.item_id ?? row.Item?.pkey ?? "";
-                    const itemName = row.Item?.name ?? itemId;
-                    const ruleText = formatPriceAlertRule(row, ruleLabels);
-                    const freqText = formatAlertFrequency(row.frequency, freqLabels);
+                <>
+                  <ul className="m-0 list-none space-y-2.5 p-0">
+                    {visibleItemAlerts.map((entry) => {
+                      const { itemId, itemName, alert } = entry;
+                      const detailText = alert
+                        ? `${formatPriceAlertRule(alert, ruleLabels)} · ${formatAlertFrequency(alert.frequency, freqLabels)}`
+                        : memberMessages.priceWatch.noAlertSet;
+                      const tag = resolveAlertStatusTag(alert, {
+                        alertsOn: watchlistMessages.alertsOn,
+                        alertsOff: watchlistMessages.alertsOff,
+                        noAlertBadge: memberMessages.priceWatch.noAlertBadge,
+                      });
 
-                    return (
-                      <li
-                        key={row.pkey}
-                        className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-4 py-3 transition hover:border-[var(--sm-border-strong)]"
-                      >
-                        <div className="min-w-0 flex-1">
-                          <div className="flex flex-wrap items-center gap-2">
-                            {itemId ? (
-                              <Link
-                                href={`/item-detail/${encodeURIComponent(itemId)}`}
-                                className="truncate text-sm font-semibold text-[var(--sm-text)] no-underline transition hover:text-[var(--sm-link)]"
-                              >
-                                {itemName}
-                              </Link>
-                            ) : (
-                              <span className="truncate text-sm font-semibold text-[var(--sm-text)]">
-                                {itemName}
-                              </span>
-                            )}
-                            <Tag color={row.enabled ? "green" : "default"} className="!m-0">
-                              {row.enabled
-                                ? watchlistMessages.alertsOn
-                                : watchlistMessages.alertsOff}
-                            </Tag>
+                      return (
+                        <li
+                          key={entry.key}
+                          className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-4 py-3 transition hover:border-[var(--sm-border-strong)]"
+                        >
+                          <div className="min-w-0 flex-1">
+                            <div className="flex flex-wrap items-center gap-2">
+                              {itemId ? (
+                                <Link
+                                  href={`/item-detail/${encodeURIComponent(itemId)}`}
+                                  className="truncate text-sm font-semibold text-[var(--sm-text)] no-underline transition hover:text-[var(--sm-link)]"
+                                >
+                                  {itemName}
+                                </Link>
+                              ) : (
+                                <span className="truncate text-sm font-semibold text-[var(--sm-text)]">
+                                  {itemName}
+                                </span>
+                              )}
+                              <Tag color={tag.color} className="!m-0">
+                                {tag.label}
+                              </Tag>
+                            </div>
+                            <p className="sm-numeral mt-1 mb-0 text-xs text-[var(--sm-text-secondary)]">
+                              {detailText}
+                            </p>
                           </div>
-                          <p className="sm-numeral mt-1 mb-0 text-xs text-[var(--sm-text-secondary)]">
-                            {ruleText} · {freqText}
-                          </p>
-                        </div>
-                        {itemId ? (
-                          <Button
-                            size="small"
-                            onClick={() =>
-                              openWatchItemDrawer({
-                                pkey: itemId,
-                                name: itemName,
-                              })
-                            }
-                          >
-                            {memberMessages.priceWatch.manageAlert}
-                          </Button>
-                        ) : null}
-                      </li>
-                    );
-                  })}
-                </ul>
+                          {itemId ? (
+                            <Button
+                              size="small"
+                              onClick={() =>
+                                openWatchItemDrawer({
+                                  pkey: itemId,
+                                  name: itemName,
+                                })
+                              }
+                            >
+                              {alert
+                                ? memberMessages.priceWatch.manageAlert
+                                : memberMessages.priceWatch.setAlert}
+                            </Button>
+                          ) : null}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                  {renderInlinePagination(
+                    safeItemAlertsPage,
+                    mergedItemAlerts.length,
+                    ALERTS_PAGE_SIZE,
+                    setItemAlertsPage,
+                  )}
+                </>
               )}
             </div>
 
             <div>
               <h3 className="mb-3 text-xs font-bold uppercase tracking-[0.14em] text-[var(--sm-text-muted)]">
-                {memberMessages.priceWatch.siteAlertsTitle} ({siteAlerts.length})
+                {memberMessages.priceWatch.siteAlertsTitle} ({mergedSiteAlerts.length})
               </h3>
-              {siteAlerts.length === 0 ? (
+              {mergedSiteAlerts.length === 0 ? (
                 <div className="flex min-h-[180px] flex-col items-center justify-center rounded-[var(--sm-radius-md)] border border-dashed border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-5">
                   <AppEmpty description={memberMessages.priceWatch.emptySiteAlerts}>
                     <AppButtonLink href="/site-list" size="small">
@@ -826,49 +970,61 @@ export function MemberHomeDashboard({
                   </AppEmpty>
                 </div>
               ) : (
-                <ul className="m-0 list-none space-y-2.5 p-0">
-                  {siteAlerts.map((row) => {
-                    const siteId = row.site_id ?? row.Site?.pkey ?? "";
-                    const siteName = row.Site?.name ?? siteId;
-                    const freqText = formatAlertFrequency(row.frequency, freqLabels);
+                <>
+                  <ul className="m-0 list-none space-y-2.5 p-0">
+                    {visibleSiteAlerts.map((entry) => {
+                      const { siteId, siteName, alert } = entry;
+                      const detailText = alert
+                        ? formatAlertFrequency(alert.frequency, freqLabels)
+                        : memberMessages.priceWatch.noAlertSet;
+                      const tag = resolveAlertStatusTag(alert, {
+                        alertsOn: watchlistMessages.alertsOn,
+                        alertsOff: watchlistMessages.alertsOff,
+                        noAlertBadge: memberMessages.priceWatch.noAlertBadge,
+                      });
 
-                    return (
-                      <li
-                        key={row.pkey}
-                        className="flex items-center justify-between gap-3 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-4 py-3 transition hover:border-[var(--sm-border-strong)]"
-                      >
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-center gap-2">
-                            <ShopOutlined
-                              aria-hidden="true"
-                              className="shrink-0 text-xs text-[var(--sm-link)]"
-                            />
-                            {siteId ? (
-                              <Link
-                                href={`/site-detail/${encodeURIComponent(siteId)}`}
-                                className="truncate text-sm font-semibold text-[var(--sm-text)] no-underline transition hover:text-[var(--sm-link)]"
-                              >
-                                {siteName}
-                              </Link>
-                            ) : (
-                              <span className="truncate text-sm font-semibold text-[var(--sm-text)]">
-                                {siteName}
-                              </span>
-                            )}
+                      return (
+                        <li
+                          key={entry.key}
+                          className="flex items-center justify-between gap-3 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-4 py-3 transition hover:border-[var(--sm-border-strong)]"
+                        >
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-2">
+                              <ShopOutlined
+                                aria-hidden="true"
+                                className="shrink-0 text-xs text-[var(--sm-link)]"
+                              />
+                              {siteId ? (
+                                <Link
+                                  href={`/site-detail/${encodeURIComponent(siteId)}`}
+                                  className="truncate text-sm font-semibold text-[var(--sm-text)] no-underline transition hover:text-[var(--sm-link)]"
+                                >
+                                  {siteName}
+                                </Link>
+                              ) : (
+                                <span className="truncate text-sm font-semibold text-[var(--sm-text)]">
+                                  {siteName}
+                                </span>
+                              )}
+                            </div>
+                            <p className="mt-1 mb-0 text-xs text-[var(--sm-text-secondary)]">
+                              {detailText}
+                            </p>
                           </div>
-                          <p className="mt-1 mb-0 text-xs text-[var(--sm-text-secondary)]">
-                            {freqText}
-                          </p>
-                        </div>
-                        <Tag color={row.enabled ? "green" : "default"} className="!m-0 shrink-0">
-                          {row.enabled
-                            ? watchlistMessages.alertsOn
-                            : watchlistMessages.alertsOff}
-                        </Tag>
-                      </li>
-                    );
-                  })}
-                </ul>
+                          <Tag color={tag.color} className="!m-0 shrink-0">
+                            {tag.label}
+                          </Tag>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                  {renderInlinePagination(
+                    safeSiteAlertsPage,
+                    mergedSiteAlerts.length,
+                    ALERTS_PAGE_SIZE,
+                    setSiteAlertsPage,
+                  )}
+                </>
               )}
             </div>
           </div>
@@ -933,106 +1089,132 @@ export function MemberHomeDashboard({
                 </AppEmpty>
               </div>
             ) : conversationsView === "list" ? (
-              <ul className="m-0 list-none divide-y divide-[var(--sm-border-subtle)] overflow-hidden rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-0">
-                {commentedThreads.map((thread) => {
-                  const formattedTime = formatDateTime(thread.timestamp, locale);
-                  return (
-                    <li key={thread.key}>
-                      <Link
-                        href={thread.href}
-                        className="group flex flex-wrap items-center justify-between gap-3 px-4 py-3 no-underline transition hover:bg-[var(--sm-surface)]"
-                      >
-                        <div className="min-w-0 flex-1">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <Tag
-                              color={getCommentKindTagColor(thread.kind)}
-                              className="!m-0 shrink-0"
-                            >
-                              {memberMessages.conversations.entityTypes[thread.kind]}
-                            </Tag>
-                            <span className="truncate text-sm font-semibold text-[var(--sm-text)] transition group-hover:text-[var(--sm-link)]">
-                              {thread.title}
+              <>
+                <ul className="m-0 list-none divide-y divide-[var(--sm-border-subtle)] overflow-hidden rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-0">
+                  {visibleCommentedThreads.map((thread) => {
+                    const formattedTime = formatDateTime(thread.timestamp, locale);
+                    return (
+                      <li key={thread.key}>
+                        <Link
+                          href={thread.href}
+                          className="group flex flex-wrap items-center justify-between gap-3 px-4 py-3 no-underline transition hover:bg-[var(--sm-surface)]"
+                        >
+                          <div className="min-w-0 flex-1">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <Tag
+                                color={getCommentKindTagColor(thread.kind)}
+                                className="!m-0 shrink-0"
+                              >
+                                {memberMessages.conversations.entityTypes[thread.kind]}
+                              </Tag>
+                              <span className="truncate text-sm font-semibold text-[var(--sm-text)] transition group-hover:text-[var(--sm-link)]">
+                                {thread.title}
+                              </span>
+                              {thread.commentCount > 1 ? (
+                                <span className="sm-numeral shrink-0 text-[11px] font-semibold text-[var(--sm-text-muted)]">
+                                  {formatMessage(memberMessages.conversations.commentCount, {
+                                    count: thread.commentCount,
+                                  })}
+                                </span>
+                              ) : null}
+                            </div>
+                            {thread.latestComment ? (
+                              <p className="mt-1 mb-0 truncate text-xs text-[var(--sm-text-secondary)]">
+                                “{thread.latestComment}”
+                              </p>
+                            ) : null}
+                          </div>
+                          {formattedTime ? (
+                            <span className="sm-numeral shrink-0 text-[11px] text-[var(--sm-text-muted)]">
+                              {formattedTime}
                             </span>
-                            {thread.commentCount > 1 ? (
-                              <span className="sm-numeral shrink-0 text-[11px] font-semibold text-[var(--sm-text-muted)]">
-                                {formatMessage(memberMessages.conversations.commentCount, {
-                                  count: thread.commentCount,
-                                })}
-                              </span>
-                            ) : null}
-                          </div>
-                          {thread.latestComment ? (
-                            <p className="mt-1 mb-0 truncate text-xs text-[var(--sm-text-secondary)]">
-                              “{thread.latestComment}”
-                            </p>
                           ) : null}
-                        </div>
-                        {formattedTime ? (
-                          <span className="sm-numeral shrink-0 text-[11px] text-[var(--sm-text-muted)]">
-                            {formattedTime}
-                          </span>
-                        ) : null}
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ul>
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+                {renderInlinePagination(
+                  safeCommentedPage,
+                  commentedThreads.length,
+                  CONVERSATIONS_PAGE_SIZE,
+                  setCommentedPage,
+                )}
+              </>
             ) : (
-              <ul className="m-0 grid list-none gap-3 p-0 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                {commentedThreads.map((thread) => {
-                  const formattedTime = formatDateTime(thread.timestamp, locale);
-                  return (
-                    <li key={thread.key}>
-                      <Link
-                        href={thread.href}
-                        className="group flex h-full flex-col justify-between rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-3.5 no-underline transition hover:-translate-y-0.5 hover:border-[var(--sm-border-strong)] hover:bg-[var(--sm-surface)] hover:shadow-[var(--sm-shadow-hover)]"
-                      >
-                        <div>
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            <Tag
-                              color={getCommentKindTagColor(thread.kind)}
-                              className="!m-0"
-                            >
-                              {memberMessages.conversations.entityTypes[thread.kind]}
-                            </Tag>
-                            {thread.commentCount > 1 ? (
-                              <span className="sm-numeral text-[11px] font-semibold text-[var(--sm-text-muted)]">
-                                {formatMessage(memberMessages.conversations.commentCount, {
-                                  count: thread.commentCount,
-                                })}
-                              </span>
+              <>
+                <ul className="m-0 grid list-none gap-3 p-0 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                  {visibleCommentedThreads.map((thread) => {
+                    const formattedTime = formatDateTime(thread.timestamp, locale);
+                    return (
+                      <li key={thread.key}>
+                        <Link
+                          href={thread.href}
+                          className="group flex h-full flex-col justify-between rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-3.5 no-underline transition hover:-translate-y-0.5 hover:border-[var(--sm-border-strong)] hover:bg-[var(--sm-surface)] hover:shadow-[var(--sm-shadow-hover)]"
+                        >
+                          <div>
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <Tag
+                                color={getCommentKindTagColor(thread.kind)}
+                                className="!m-0"
+                              >
+                                {memberMessages.conversations.entityTypes[thread.kind]}
+                              </Tag>
+                              {thread.commentCount > 1 ? (
+                                <span className="sm-numeral text-[11px] font-semibold text-[var(--sm-text-muted)]">
+                                  {formatMessage(memberMessages.conversations.commentCount, {
+                                    count: thread.commentCount,
+                                  })}
+                                </span>
+                              ) : null}
+                            </div>
+                            <h3 className="mt-2 mb-0 line-clamp-2 text-xs font-semibold leading-4 text-[var(--sm-text)] transition group-hover:text-[var(--sm-link)]">
+                              {thread.title}
+                            </h3>
+                            {thread.latestComment ? (
+                              <p className="mt-1.5 mb-0 line-clamp-2 text-xs leading-4 text-[var(--sm-text-secondary)]">
+                                “{thread.latestComment}”
+                              </p>
                             ) : null}
                           </div>
-                          <h3 className="mt-2 mb-0 line-clamp-2 text-xs font-semibold leading-4 text-[var(--sm-text)] transition group-hover:text-[var(--sm-link)]">
-                            {thread.title}
-                          </h3>
-                          {thread.latestComment ? (
-                            <p className="mt-1.5 mb-0 line-clamp-2 text-xs leading-4 text-[var(--sm-text-secondary)]">
-                              “{thread.latestComment}”
+                          {formattedTime ? (
+                            <p className="sm-numeral mt-2.5 mb-0 text-[10px] text-[var(--sm-text-muted)]">
+                              {formattedTime}
                             </p>
                           ) : null}
-                        </div>
-                        {formattedTime ? (
-                          <p className="sm-numeral mt-2.5 mb-0 text-[10px] text-[var(--sm-text-muted)]">
-                            {formattedTime}
-                          </p>
-                        ) : null}
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ul>
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+                {renderInlinePagination(
+                  safeCommentedPage,
+                  commentedThreads.length,
+                  CONVERSATIONS_PAGE_SIZE,
+                  setCommentedPage,
+                )}
+              </>
             )
+          ) : likedLoading ? (
+            <Skeleton active paragraph={{ rows: 4 }} />
           ) : (
-            <SettingsEntityListPanel
-              kind="news"
-              items={likedNews}
-              locale={locale}
-              settingsMessages={settingsMessages}
-              formatDate={formatDateTime}
-              layout={conversationsView}
-              onUnlike={(id) => void handleUnlikeNews(id)}
-            />
+            <>
+              <SettingsEntityListPanel
+                kind="news"
+                items={likedNews}
+                locale={locale}
+                settingsMessages={settingsMessages}
+                formatDate={formatDateTime}
+                layout={conversationsView}
+                onUnlike={(id) => void handleUnlikeNews(id)}
+              />
+              {renderInlinePagination(
+                likedPage,
+                counts.liked,
+                CONVERSATIONS_PAGE_SIZE,
+                (page) => void loadLikedNewsPage(page),
+              )}
+            </>
           )}
         </div>
       </section>
