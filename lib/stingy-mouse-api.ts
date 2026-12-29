@@ -176,9 +176,9 @@ export const entityListConfig: Record<EntityKind, EntityListConfig> = {
     basePath: "/item-list",
     detailBasePath: "/item-detail",
     pageSize: 50,
-    defaultSort: "",
+    defaultSort: "popular",
     sortOptions: [
-      { label: "Default", value: "" },
+      { label: "Most Popular", value: "popular" },
       { label: "Name Ascending", value: "asc" },
     ],
   },
@@ -189,9 +189,9 @@ export const entityListConfig: Record<EntityKind, EntityListConfig> = {
     basePath: "/site-list",
     detailBasePath: "/site-detail",
     pageSize: 50,
-    defaultSort: "",
+    defaultSort: "popular",
     sortOptions: [
-      { label: "Default", value: "" },
+      { label: "Most Popular", value: "popular" },
       { label: "Site Name", value: "asc" },
     ],
   },
@@ -202,10 +202,10 @@ export const entityListConfig: Record<EntityKind, EntityListConfig> = {
     basePath: "/brand-list",
     detailBasePath: "/brand-detail",
     pageSize: 50,
-    defaultSort: "",
+    defaultSort: "popular",
     sortOptions: [
-      { label: "Default", value: "" },
-      { label: "Ascending", value: "asc" },
+      { label: "Most Popular", value: "popular" },
+      { label: "Name Ascending", value: "asc" },
     ],
   },
 };
@@ -451,12 +451,29 @@ export function formatDateLabel(value: string | null) {
   }).format(date);
 }
 
+function resolveCatalogSort(
+  sortValue: string | undefined,
+  defaultSort: string,
+): { sort: string; orderField: string; orderBy: string } {
+  const sort = sortValue?.trim() || defaultSort;
+  if (sort === "popular") {
+    return { sort, orderField: "popular", orderBy: "desc" };
+  }
+  if (sort === "asc" || sort === "desc") {
+    return { sort, orderField: "name", orderBy: sort };
+  }
+  if (sort) {
+    return { sort, orderField: sort, orderBy: "desc" };
+  }
+  return { sort: "", orderField: "name", orderBy: "" };
+}
+
 export async function getEntityList(kind: EntityKind, page = 1, sortValue?: string) {
   const config = entityListConfig[kind];
   const pageIndex = Math.max(page - 1, 0);
-  const sort = sortValue ?? config.defaultSort;
 
   if (kind === "news") {
+    const sort = sortValue ?? config.defaultSort;
     const response = await fetchFromBackend<ListResponse<EntityRecord[]>>(
       "/news/list",
       {
@@ -479,6 +496,10 @@ export async function getEntityList(kind: EntityKind, page = 1, sortValue?: stri
     };
   }
 
+  const { sort, orderField, orderBy } = resolveCatalogSort(
+    sortValue,
+    config.defaultSort,
+  );
   const response = await fetchFromBackend<ListResponse<EntityRecord[]>>(
     `/${kind}/list`,
     {
@@ -486,8 +507,8 @@ export async function getEntityList(kind: EntityKind, page = 1, sortValue?: stri
       body: JSON.stringify({
         offset: pageIndex * config.pageSize,
         num: config.pageSize,
-        orderField: "name",
-        orderBy: sort,
+        orderField,
+        orderBy,
         getTotalCount: true,
       }),
     },
@@ -542,6 +563,10 @@ export async function getItemList(
 ) {
   const config = entityListConfig.item;
   const pageIndex = Math.max(page - 1, 0);
+  const { sort, orderField, orderBy } = resolveCatalogSort(
+    sortValue,
+    config.defaultSort,
+  );
   const response = await fetchFromBackend<ListResponse<EntityRecord[]>>(
     "/item/list",
     {
@@ -549,8 +574,8 @@ export async function getItemList(
       body: JSON.stringify({
         offset: pageIndex * config.pageSize,
         num: config.pageSize,
-        orderField: "name",
-        orderBy: sortValue || config.defaultSort,
+        orderField,
+        orderBy,
         getTotalCount: true,
         ...(brandId ? { brand_id: brandId } : {}),
       }),
@@ -560,7 +585,7 @@ export async function getItemList(
   return {
     items: response?.data ?? [],
     totalCount: response?.totalCount ?? null,
-    sort: sortValue,
+    sort,
   };
 }
 
@@ -1091,8 +1116,11 @@ export async function getSearchSiteResults(
   pageSize = entityListConfig.site.pageSize,
   sort = "",
 ) {
+  const sortParams = sort ? resolveCatalogSort(sort, "") : null;
   return fetchSearchResults("/search/site", keyword, page, pageSize, {
-    ...(sort ? { orderField: sort, orderBy: "desc" } : {}),
+    ...(sortParams
+      ? { orderField: sortParams.orderField, orderBy: sortParams.orderBy }
+      : {}),
   });
 }
 
@@ -1102,8 +1130,11 @@ export async function getSearchBrandResults(
   pageSize = entityListConfig.brand.pageSize,
   sort = "",
 ) {
+  const sortParams = sort ? resolveCatalogSort(sort, "") : null;
   return fetchSearchResults("/search/brand", keyword, page, pageSize, {
-    ...(sort ? { orderField: sort, orderBy: "desc" } : {}),
+    ...(sortParams
+      ? { orderField: sortParams.orderField, orderBy: sortParams.orderBy }
+      : {}),
   });
 }
 
