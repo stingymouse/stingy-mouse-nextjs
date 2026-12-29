@@ -2,7 +2,6 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import type { ReactNode } from "react";
 import { AppButtonLink } from "@/components/page/shared/app-button-link";
 import { AppEmpty } from "@/components/page/shared/app-empty";
 import { Table, Tag, Tooltip, Avatar, Input, Button, Popconfirm, Select } from "antd";
@@ -418,51 +417,6 @@ function getActivityRowKey(record: ActivityRecord) {
   return `${type}-${target}-${timestamp}`;
 }
 
-function SettingsEntitySummary({
-  image,
-  title,
-  date,
-  emptyImageLabel,
-  children,
-}: {
-  image: string | null;
-  title: string;
-  date: string | null;
-  emptyImageLabel: string;
-  children?: ReactNode;
-}) {
-  return (
-    <div className="flex gap-3.5">
-      <div className="flex h-[4.5rem] w-[4.5rem] shrink-0 items-center justify-center overflow-hidden rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)]">
-        <EntityImage
-          src={image}
-          alt={title}
-          width={72}
-          height={72}
-          className="h-full w-full object-cover"
-          unoptimized
-          fallback={
-            <span className="px-1 text-center text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--sm-text-muted)]">
-              {emptyImageLabel}
-            </span>
-          }
-        />
-      </div>
-      <div className="min-w-0 flex-1">
-        <h3 className="m-0 line-clamp-2 text-sm font-semibold leading-5 text-[var(--sm-text)] transition group-hover:text-[var(--sm-link)]">
-          {title}
-        </h3>
-        {date ? (
-          <p className="sm-numeral mt-1.5 mb-0 text-xs text-[var(--sm-text-muted)]">
-            {date}
-          </p>
-        ) : null}
-        {children}
-      </div>
-    </div>
-  );
-}
-
 export function SettingsEntityListPanel({
   kind,
   items,
@@ -470,6 +424,7 @@ export function SettingsEntityListPanel({
   settingsMessages,
   formatDate,
   onUnlike,
+  layout = "grid",
 }: {
   kind: "news" | "item" | "brand" | "site";
   items: EntityRecord[];
@@ -477,10 +432,11 @@ export function SettingsEntityListPanel({
   settingsMessages: ReturnType<typeof getCommonMessages>["settings"];
   formatDate: (value: unknown, locale: SupportedLocale, options?: Intl.DateTimeFormatOptions) => string | null;
   onUnlike?: (id: string) => void;
+  layout?: "grid" | "list";
 }) {
   if (items.length === 0) {
     return (
-      <div className="flex min-h-[260px] items-center justify-center rounded-[var(--sm-radius-lg)] border border-dashed border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-6">
+      <div className="flex min-h-[200px] items-center justify-center rounded-[var(--sm-radius-lg)] border border-dashed border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-6">
         <AppEmpty description={settingsMessages.watchList.empty} />
       </div>
     );
@@ -495,8 +451,94 @@ export function SettingsEntityListPanel({
           ? "/brand-detail"
           : "/site-detail";
 
+  if (layout === "list") {
+    return (
+      <ul className="m-0 list-none divide-y divide-[var(--sm-border-subtle)] overflow-hidden rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-0">
+        {items.map((item, index) => {
+          const id = resolveEntityId(item, `${kind}-${index + 1}`);
+          const image = resolveEntityImage(item);
+          const title = resolveEntityTitle(item, `${kind} ${index + 1}`);
+          const date = formatDate(resolveEntityDate(item), locale);
+          const overviewHref = kind === "item" ? `/home?item=${encodeURIComponent(id)}` : undefined;
+          const notificationHref = kind === "item" ? `/home?item=${encodeURIComponent(id)}` : undefined;
+
+          return (
+            <li
+              key={id}
+              className="group flex flex-wrap items-center justify-between gap-3 px-3.5 py-2.5 transition hover:bg-[var(--sm-surface)]"
+            >
+              <Link
+                href={`${detailBase}/${encodeURIComponent(id)}`}
+                className="flex min-w-0 flex-1 items-center gap-3 no-underline"
+              >
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-[var(--sm-radius-sm)] border border-[var(--sm-border)] bg-[var(--sm-surface)]">
+                  <EntityImage
+                    src={image}
+                    alt={title}
+                    width={40}
+                    height={40}
+                    className="h-full w-full object-cover"
+                    unoptimized
+                    fallback={
+                      <span className="px-0.5 text-center text-[9px] font-semibold uppercase text-[var(--sm-text-muted)]">
+                        {settingsMessages.watchList.noImage}
+                      </span>
+                    }
+                  />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="m-0 truncate text-sm font-semibold text-[var(--sm-text)] transition group-hover:text-[var(--sm-link)]">
+                    {title}
+                  </p>
+                  {date ? (
+                    <p className="sm-numeral mt-0.5 mb-0 text-[11px] text-[var(--sm-text-muted)]">
+                      {date}
+                    </p>
+                  ) : null}
+                </div>
+              </Link>
+
+              <div className="flex shrink-0 items-center gap-2">
+                {kind === "news" && typeof item.price === "number" ? (
+                  <span className="sm-numeral inline-flex rounded-[var(--sm-radius-xs)] bg-[var(--sm-surface-tint)] px-2 py-0.5 text-xs font-bold text-[var(--sm-link)]">
+                    ${item.price}
+                  </span>
+                ) : null}
+                {kind === "news" && onUnlike ? (
+                  <button
+                    type="button"
+                    onClick={() => onUnlike(id)}
+                    className="inline-flex cursor-pointer items-center justify-center rounded-[var(--sm-radius-sm)] border border-[var(--sm-border)] bg-[var(--sm-surface)] px-2.5 py-1 text-xs font-semibold text-[var(--sm-text-secondary)] transition hover:border-[var(--sm-brand-500)] hover:text-[var(--sm-link)]"
+                  >
+                    {settingsMessages.watchList.uninterest}
+                  </button>
+                ) : null}
+                {kind === "item" && overviewHref && notificationHref ? (
+                  <>
+                    <Link
+                      href={overviewHref}
+                      className="inline-flex items-center justify-center rounded-[var(--sm-radius-sm)] border border-[var(--sm-border)] bg-[var(--sm-surface)] px-2.5 py-1 text-xs font-semibold text-[var(--sm-text-secondary)] no-underline transition hover:border-[var(--sm-brand-500)] hover:text-[var(--sm-link)]"
+                    >
+                      {settingsMessages.watchList.manage}
+                    </Link>
+                    <Link
+                      href={notificationHref}
+                      className="inline-flex items-center justify-center rounded-[var(--sm-radius-sm)] border border-[var(--sm-border)] bg-[var(--sm-surface)] px-2.5 py-1 text-xs font-semibold text-[var(--sm-text-secondary)] no-underline transition hover:border-[var(--sm-brand-500)] hover:text-[var(--sm-link)]"
+                    >
+                      {settingsMessages.watchList.notification}
+                    </Link>
+                  </>
+                ) : null}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    );
+  }
+
   return (
-    <div className="grid gap-3.5 md:grid-cols-2">
+    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
       {items.map((item, index) => {
         const id = resolveEntityId(item, `${kind}-${index + 1}`);
         const image = resolveEntityImage(item);
@@ -508,24 +550,51 @@ export function SettingsEntityListPanel({
         return (
           <div
             key={id}
-            className="group flex flex-col justify-between rounded-[var(--sm-radius-lg)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-4 transition duration-200 hover:-translate-y-0.5 hover:border-[var(--sm-border-strong)] hover:bg-[var(--sm-surface)] hover:shadow-[var(--sm-shadow-hover)]"
+            className="group flex flex-col justify-between rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-3 transition duration-200 hover:-translate-y-0.5 hover:border-[var(--sm-border-strong)] hover:bg-[var(--sm-surface)] hover:shadow-[var(--sm-shadow-hover)]"
           >
             <Link href={`${detailBase}/${encodeURIComponent(id)}`} className="block no-underline">
-              <SettingsEntitySummary image={image} title={title} date={date} emptyImageLabel={settingsMessages.watchList.noImage}>
-                {kind === "news" && typeof item.price === "number" ? (
-                  <p className="sm-numeral mt-2 mb-0 inline-flex rounded-[var(--sm-radius-xs)] bg-[var(--sm-surface-tint)] px-2 py-0.5 text-xs font-bold text-[var(--sm-link)]">
-                    ${item.price}
-                  </p>
-                ) : null}
-              </SettingsEntitySummary>
+              <div className="flex flex-col gap-2.5">
+                <div className="flex h-24 w-full items-center justify-center overflow-hidden rounded-[var(--sm-radius-sm)] border border-[var(--sm-border)] bg-[var(--sm-surface)] p-2">
+                  <EntityImage
+                    src={image}
+                    alt={title}
+                    width={96}
+                    height={96}
+                    className="h-full w-full object-contain"
+                    unoptimized
+                    fallback={
+                      <span className="px-1 text-center text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--sm-text-muted)]">
+                        {settingsMessages.watchList.noImage}
+                      </span>
+                    }
+                  />
+                </div>
+                <div className="min-w-0">
+                  <h3 className="m-0 line-clamp-2 text-xs font-semibold leading-4 text-[var(--sm-text)] transition group-hover:text-[var(--sm-link)]">
+                    {title}
+                  </h3>
+                  <div className="mt-1.5 flex flex-wrap items-center justify-between gap-1">
+                    {kind === "news" && typeof item.price === "number" ? (
+                      <span className="sm-numeral inline-flex rounded-[var(--sm-radius-xs)] bg-[var(--sm-surface-tint)] px-1.5 py-0.5 text-[11px] font-bold text-[var(--sm-link)]">
+                        ${item.price}
+                      </span>
+                    ) : null}
+                    {date ? (
+                      <span className="sm-numeral truncate text-[10px] text-[var(--sm-text-muted)]">
+                        {date}
+                      </span>
+                    ) : null}
+                  </div>
+                </div>
+              </div>
             </Link>
 
             {kind === "news" && onUnlike ? (
-              <div className="mt-3.5 border-t border-[var(--sm-border-subtle)] pt-3">
+              <div className="mt-2.5 border-t border-[var(--sm-border-subtle)] pt-2">
                 <button
                   type="button"
                   onClick={() => onUnlike(id)}
-                  className="inline-flex cursor-pointer items-center justify-center rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--sm-text-secondary)] transition hover:border-[var(--sm-brand-500)] hover:text-[var(--sm-link)]"
+                  className="inline-flex w-full cursor-pointer items-center justify-center rounded-[var(--sm-radius-sm)] border border-[var(--sm-border)] bg-[var(--sm-surface)] px-2.5 py-1 text-[11px] font-semibold text-[var(--sm-text-secondary)] transition hover:border-[var(--sm-brand-500)] hover:text-[var(--sm-link)]"
                 >
                   {settingsMessages.watchList.uninterest}
                 </button>
@@ -533,16 +602,16 @@ export function SettingsEntityListPanel({
             ) : null}
 
             {kind === "item" && overviewHref && notificationHref ? (
-              <div className="mt-3.5 flex flex-wrap gap-2 border-t border-[var(--sm-border-subtle)] pt-3">
+              <div className="mt-2.5 flex flex-wrap gap-1.5 border-t border-[var(--sm-border-subtle)] pt-2">
                 <Link
                   href={overviewHref}
-                  className="inline-flex items-center justify-center rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--sm-text-secondary)] no-underline transition hover:border-[var(--sm-brand-500)] hover:text-[var(--sm-link)]"
+                  className="inline-flex flex-1 items-center justify-center rounded-[var(--sm-radius-sm)] border border-[var(--sm-border)] bg-[var(--sm-surface)] px-2 py-1 text-[11px] font-semibold text-[var(--sm-text-secondary)] no-underline transition hover:border-[var(--sm-brand-500)] hover:text-[var(--sm-link)]"
                 >
                   {settingsMessages.watchList.manage}
                 </Link>
                 <Link
                   href={notificationHref}
-                  className="inline-flex items-center justify-center rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--sm-text-secondary)] no-underline transition hover:border-[var(--sm-brand-500)] hover:text-[var(--sm-link)]"
+                  className="inline-flex flex-1 items-center justify-center rounded-[var(--sm-radius-sm)] border border-[var(--sm-border)] bg-[var(--sm-surface)] px-2 py-1 text-[11px] font-semibold text-[var(--sm-text-secondary)] no-underline transition hover:border-[var(--sm-brand-500)] hover:text-[var(--sm-link)]"
                 >
                   {settingsMessages.watchList.notification}
                 </Link>
@@ -561,34 +630,132 @@ export function SettingsWatchItemsPanel({
   settingsMessages,
   formatDate,
   onSelectItem,
+  layout = "grid",
 }: {
   items: EntityRecord[];
   locale: SupportedLocale;
   settingsMessages: ReturnType<typeof getCommonMessages>["settings"];
   formatDate: (value: unknown, locale: SupportedLocale, options?: Intl.DateTimeFormatOptions) => string | null;
   onSelectItem?: (item: EntityRecord) => void;
+  layout?: "grid" | "list";
 }) {
   if (items.length === 0) {
     return (
-      <div className="flex min-h-[260px] items-center justify-center rounded-[var(--sm-radius-lg)] border border-dashed border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-6">
+      <div className="flex min-h-[200px] items-center justify-center rounded-[var(--sm-radius-lg)] border border-dashed border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-6">
         <AppEmpty description={settingsMessages.watchList.empty} />
       </div>
     );
   }
 
+  if (layout === "list") {
+    return (
+      <ul className="m-0 list-none divide-y divide-[var(--sm-border-subtle)] overflow-hidden rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-0">
+        {items.map((item, index) => {
+          const id = resolveEntityId(item, `item-${index + 1}`);
+          const image = resolveEntityImage(item);
+          const title = resolveEntityTitle(item, `item ${index + 1}`);
+          const date = formatDate(resolveEntityDate(item), locale);
+          const overviewHref = `/home?item=${encodeURIComponent(id)}`;
+          const rowContent = (
+            <div className="flex min-w-0 flex-1 items-center gap-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-[var(--sm-radius-sm)] border border-[var(--sm-border)] bg-[var(--sm-surface)]">
+                <EntityImage
+                  src={image}
+                  alt={title}
+                  width={40}
+                  height={40}
+                  className="h-full w-full object-cover"
+                  unoptimized
+                  fallback={
+                    <span className="px-0.5 text-center text-[9px] font-semibold uppercase text-[var(--sm-text-muted)]">
+                      {settingsMessages.watchList.noImage}
+                    </span>
+                  }
+                />
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="m-0 truncate text-sm font-semibold text-[var(--sm-text)] transition group-hover:text-[var(--sm-link)]">
+                  {title}
+                </p>
+                {date ? (
+                  <p className="sm-numeral mt-0.5 mb-0 text-[11px] text-[var(--sm-text-muted)]">
+                    {date}
+                  </p>
+                ) : null}
+              </div>
+              <span className="shrink-0 text-xs font-semibold text-[var(--sm-link)]">
+                {settingsMessages.watchList.manage} →
+              </span>
+            </div>
+          );
+
+          return (
+            <li
+              key={id}
+              className="group px-3.5 py-2.5 transition hover:bg-[var(--sm-surface)]"
+            >
+              {onSelectItem ? (
+                <button
+                  type="button"
+                  onClick={() => onSelectItem(item)}
+                  className="flex w-full cursor-pointer items-center border-0 bg-transparent p-0 text-left"
+                >
+                  {rowContent}
+                </button>
+              ) : (
+                <Link href={overviewHref} className="flex items-center no-underline">
+                  {rowContent}
+                </Link>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    );
+  }
+
   return (
-    <div className="grid gap-3.5 md:grid-cols-2">
+    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
       {items.map((item, index) => {
         const id = resolveEntityId(item, `item-${index + 1}`);
         const image = resolveEntityImage(item);
         const title = resolveEntityTitle(item, `item ${index + 1}`);
         const date = formatDate(resolveEntityDate(item), locale);
         const overviewHref = `/home?item=${encodeURIComponent(id)}`;
+        const cardContent = (
+          <div className="flex flex-col gap-2.5">
+            <div className="flex h-24 w-full items-center justify-center overflow-hidden rounded-[var(--sm-radius-sm)] border border-[var(--sm-border)] bg-[var(--sm-surface)] p-2">
+              <EntityImage
+                src={image}
+                alt={title}
+                width={96}
+                height={96}
+                className="h-full w-full object-contain"
+                unoptimized
+                fallback={
+                  <span className="px-1 text-center text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--sm-text-muted)]">
+                    {settingsMessages.watchList.noImage}
+                  </span>
+                }
+              />
+            </div>
+            <div className="min-w-0">
+              <h3 className="m-0 line-clamp-2 text-xs font-semibold leading-4 text-[var(--sm-text)] transition group-hover:text-[var(--sm-link)]">
+                {title}
+              </h3>
+              {date ? (
+                <p className="sm-numeral mt-1 mb-0 truncate text-[10px] text-[var(--sm-text-muted)]">
+                  {date}
+                </p>
+              ) : null}
+            </div>
+          </div>
+        );
 
         return (
           <div
             key={id}
-            className="group rounded-[var(--sm-radius-lg)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-4 transition duration-200 hover:-translate-y-0.5 hover:border-[var(--sm-border-strong)] hover:bg-[var(--sm-surface)] hover:shadow-[var(--sm-shadow-hover)]"
+            className="group rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-3 transition duration-200 hover:-translate-y-0.5 hover:border-[var(--sm-border-strong)] hover:bg-[var(--sm-surface)] hover:shadow-[var(--sm-shadow-hover)]"
           >
             {onSelectItem ? (
               <button
@@ -596,11 +763,11 @@ export function SettingsWatchItemsPanel({
                 onClick={() => onSelectItem(item)}
                 className="block w-full cursor-pointer border-0 bg-transparent p-0 text-left"
               >
-                <SettingsEntitySummary image={image} title={title} date={date} emptyImageLabel={settingsMessages.watchList.noImage} />
+                {cardContent}
               </button>
             ) : (
               <Link href={overviewHref} className="block no-underline">
-                <SettingsEntitySummary image={image} title={title} date={date} emptyImageLabel={settingsMessages.watchList.noImage} />
+                {cardContent}
               </Link>
             )}
           </div>

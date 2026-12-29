@@ -42,6 +42,9 @@ describe("request-types helpers", () => {
     expect(getRequestTypeTagColor("item")).toBe("green");
     expect(getRequestTypeTagColor("event")).toBe("gold");
     expect(getRequestTypeTagColor("news")).toBe("lime");
+    expect(getRequestTypeTagColor("suggestion")).toBe("processing");
+    expect(getRequestTypeTagColor("bug")).toBe("magenta");
+    expect(getRequestTypeTagColor("enhancement")).toBe("orange");
     expect(getRequestTypeTagColor("delete-account")).toBe("red");
     expect(getRequestTypeTagColor("others")).toBe("default");
 

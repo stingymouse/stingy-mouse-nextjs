@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
+  AppstoreOutlined,
+  BarsOutlined,
   BellOutlined,
   CompassOutlined,
   HistoryOutlined,
@@ -215,6 +217,57 @@ function SingleRowToggle<T extends string>({
   );
 }
 
+function ViewModeToggle({
+  label,
+  value,
+  onChange,
+  gridLabel,
+  listLabel,
+}: {
+  label: string;
+  value: "grid" | "list";
+  onChange: (next: "grid" | "list") => void;
+  gridLabel: string;
+  listLabel: string;
+}) {
+  return (
+    <div
+      role="group"
+      aria-label={label}
+      className="inline-flex shrink-0 items-center gap-0.5 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-1"
+    >
+      <button
+        type="button"
+        aria-pressed={value === "grid"}
+        onClick={() => onChange("grid")}
+        className={cn(
+          "inline-flex min-h-[32px] cursor-pointer items-center gap-1.5 rounded-[var(--sm-radius-sm)] border px-2.5 py-1 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sm-brand-500)]",
+          value === "grid"
+            ? "border-[var(--sm-primary)] bg-[var(--sm-primary)] text-[var(--sm-primary-contrast)]"
+            : "border-transparent text-[var(--sm-text-secondary)] hover:bg-[var(--sm-surface)] hover:text-[var(--sm-text)]",
+        )}
+      >
+        <AppstoreOutlined aria-hidden="true" className="text-xs" />
+        <span>{gridLabel}</span>
+      </button>
+      <button
+        type="button"
+        aria-pressed={value === "list"}
+        onClick={() => onChange("list")}
+        className={cn(
+          "inline-flex min-h-[32px] cursor-pointer items-center gap-1.5 rounded-[var(--sm-radius-sm)] border px-2.5 py-1 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sm-brand-500)]",
+          value === "list"
+            ? "border-[var(--sm-primary)] bg-[var(--sm-primary)] text-[var(--sm-primary-contrast)]"
+            : "border-transparent text-[var(--sm-text-secondary)] hover:bg-[var(--sm-surface)] hover:text-[var(--sm-text)]",
+        )}
+      >
+        <BarsOutlined aria-hidden="true" className="text-xs" />
+        <span>{listLabel}</span>
+      </button>
+    </div>
+  );
+}
+
 export function MemberHomeDashboard({
   initialSection = null,
   initialTab = null,
@@ -226,7 +279,9 @@ export function MemberHomeDashboard({
   const { locale } = useLocale();
   const { message: antdMessage } = AntdApp.useApp();
 
-  const homeMessages = getAppMessages(locale).home;
+  const appMessages = getAppMessages(locale);
+  const homeMessages = appMessages.home;
+  const filterSortMessages = appMessages.filterSort;
   const memberMessages = homeMessages.member;
   const commonMessages = getCommonMessages(locale);
   const settingsMessages = commonMessages.settings;
@@ -262,6 +317,8 @@ export function MemberHomeDashboard({
     base: WatchlistSubTab;
     value: WatchlistSubTab;
   } | null>(null);
+  const [conversationsView, setConversationsView] = React.useState<"grid" | "list">("list");
+  const [watchlistsView, setWatchlistsView] = React.useState<"grid" | "list">("grid");
   const [drawerOverride, setDrawerOverride] = React.useState<{
     base: string | null;
     item: EntityRecord | null;
@@ -835,23 +892,32 @@ export function MemberHomeDashboard({
               {memberMessages.conversations.description}
             </p>
           </div>
-          <SingleRowToggle<ConversationSubTab>
-            label={memberMessages.conversations.title}
-            value={conversationTab}
-            onChange={setConversationTab}
-            options={[
-              {
-                key: "commented",
-                label: memberMessages.conversations.tabCommented,
-                count: commentedThreads.length,
-              },
-              {
-                key: "liked",
-                label: memberMessages.conversations.tabLiked,
-                count: counts.liked,
-              },
-            ]}
-          />
+          <div className="flex flex-wrap items-center gap-2">
+            <SingleRowToggle<ConversationSubTab>
+              label={memberMessages.conversations.title}
+              value={conversationTab}
+              onChange={setConversationTab}
+              options={[
+                {
+                  key: "commented",
+                  label: memberMessages.conversations.tabCommented,
+                  count: commentedThreads.length,
+                },
+                {
+                  key: "liked",
+                  label: memberMessages.conversations.tabLiked,
+                  count: counts.liked,
+                },
+              ]}
+            />
+            <ViewModeToggle
+              label={`${memberMessages.conversations.title} ${filterSortMessages.view}`}
+              value={conversationsView}
+              onChange={setConversationsView}
+              gridLabel={filterSortMessages.grid}
+              listLabel={filterSortMessages.list}
+            />
+          </div>
         </div>
 
         <div className="mt-5">
@@ -866,18 +932,63 @@ export function MemberHomeDashboard({
                   </AppButtonLink>
                 </AppEmpty>
               </div>
-            ) : (
-              <ul className="m-0 grid list-none gap-3 p-0 md:grid-cols-2">
+            ) : conversationsView === "list" ? (
+              <ul className="m-0 list-none divide-y divide-[var(--sm-border-subtle)] overflow-hidden rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-0">
                 {commentedThreads.map((thread) => {
                   const formattedTime = formatDateTime(thread.timestamp, locale);
                   return (
                     <li key={thread.key}>
                       <Link
                         href={thread.href}
-                        className="group flex h-full flex-col justify-between rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-4 no-underline transition hover:-translate-y-0.5 hover:border-[var(--sm-border-strong)] hover:bg-[var(--sm-surface)] hover:shadow-[var(--sm-shadow-hover)]"
+                        className="group flex flex-wrap items-center justify-between gap-3 px-4 py-3 no-underline transition hover:bg-[var(--sm-surface)]"
+                      >
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <Tag
+                              color={getCommentKindTagColor(thread.kind)}
+                              className="!m-0 shrink-0"
+                            >
+                              {memberMessages.conversations.entityTypes[thread.kind]}
+                            </Tag>
+                            <span className="truncate text-sm font-semibold text-[var(--sm-text)] transition group-hover:text-[var(--sm-link)]">
+                              {thread.title}
+                            </span>
+                            {thread.commentCount > 1 ? (
+                              <span className="sm-numeral shrink-0 text-[11px] font-semibold text-[var(--sm-text-muted)]">
+                                {formatMessage(memberMessages.conversations.commentCount, {
+                                  count: thread.commentCount,
+                                })}
+                              </span>
+                            ) : null}
+                          </div>
+                          {thread.latestComment ? (
+                            <p className="mt-1 mb-0 truncate text-xs text-[var(--sm-text-secondary)]">
+                              “{thread.latestComment}”
+                            </p>
+                          ) : null}
+                        </div>
+                        {formattedTime ? (
+                          <span className="sm-numeral shrink-0 text-[11px] text-[var(--sm-text-muted)]">
+                            {formattedTime}
+                          </span>
+                        ) : null}
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : (
+              <ul className="m-0 grid list-none gap-3 p-0 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                {commentedThreads.map((thread) => {
+                  const formattedTime = formatDateTime(thread.timestamp, locale);
+                  return (
+                    <li key={thread.key}>
+                      <Link
+                        href={thread.href}
+                        className="group flex h-full flex-col justify-between rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-3.5 no-underline transition hover:-translate-y-0.5 hover:border-[var(--sm-border-strong)] hover:bg-[var(--sm-surface)] hover:shadow-[var(--sm-shadow-hover)]"
                       >
                         <div>
-                          <div className="flex flex-wrap items-center gap-2">
+                          <div className="flex flex-wrap items-center gap-1.5">
                             <Tag
                               color={getCommentKindTagColor(thread.kind)}
                               className="!m-0"
@@ -892,17 +1003,17 @@ export function MemberHomeDashboard({
                               </span>
                             ) : null}
                           </div>
-                          <h3 className="mt-2 mb-0 line-clamp-2 text-sm font-semibold leading-5 text-[var(--sm-text)] transition group-hover:text-[var(--sm-link)]">
+                          <h3 className="mt-2 mb-0 line-clamp-2 text-xs font-semibold leading-4 text-[var(--sm-text)] transition group-hover:text-[var(--sm-link)]">
                             {thread.title}
                           </h3>
                           {thread.latestComment ? (
-                            <p className="mt-1.5 mb-0 line-clamp-2 text-xs leading-5 text-[var(--sm-text-secondary)]">
+                            <p className="mt-1.5 mb-0 line-clamp-2 text-xs leading-4 text-[var(--sm-text-secondary)]">
                               “{thread.latestComment}”
                             </p>
                           ) : null}
                         </div>
                         {formattedTime ? (
-                          <p className="sm-numeral mt-3 mb-0 text-[11px] text-[var(--sm-text-muted)]">
+                          <p className="sm-numeral mt-2.5 mb-0 text-[10px] text-[var(--sm-text-muted)]">
                             {formattedTime}
                           </p>
                         ) : null}
@@ -919,6 +1030,7 @@ export function MemberHomeDashboard({
               locale={locale}
               settingsMessages={settingsMessages}
               formatDate={formatDateTime}
+              layout={conversationsView}
               onUnlike={(id) => void handleUnlikeNews(id)}
             />
           )}
@@ -942,28 +1054,37 @@ export function MemberHomeDashboard({
               {memberMessages.watchlists.description}
             </p>
           </div>
-          <SingleRowToggle<WatchlistSubTab>
-            label={memberMessages.watchlists.title}
-            value={watchlistTab}
-            onChange={setWatchlistTab}
-            options={[
-              {
-                key: "item",
-                label: memberMessages.watchlists.tabItems,
-                count: counts.items,
-              },
-              {
-                key: "brand",
-                label: memberMessages.watchlists.tabBrands,
-                count: counts.brands,
-              },
-              {
-                key: "site",
-                label: memberMessages.watchlists.tabSites,
-                count: counts.sites,
-              },
-            ]}
-          />
+          <div className="flex flex-wrap items-center gap-2">
+            <SingleRowToggle<WatchlistSubTab>
+              label={memberMessages.watchlists.title}
+              value={watchlistTab}
+              onChange={setWatchlistTab}
+              options={[
+                {
+                  key: "item",
+                  label: memberMessages.watchlists.tabItems,
+                  count: counts.items,
+                },
+                {
+                  key: "brand",
+                  label: memberMessages.watchlists.tabBrands,
+                  count: counts.brands,
+                },
+                {
+                  key: "site",
+                  label: memberMessages.watchlists.tabSites,
+                  count: counts.sites,
+                },
+              ]}
+            />
+            <ViewModeToggle
+              label={`${memberMessages.watchlists.title} ${filterSortMessages.view}`}
+              value={watchlistsView}
+              onChange={setWatchlistsView}
+              gridLabel={filterSortMessages.grid}
+              listLabel={filterSortMessages.list}
+            />
+          </div>
         </div>
 
         <div className="mt-5">
@@ -975,6 +1096,7 @@ export function MemberHomeDashboard({
               locale={locale}
               settingsMessages={settingsMessages}
               formatDate={formatDateTime}
+              layout={watchlistsView}
               onSelectItem={openWatchItemDrawer}
             />
           ) : watchlistTab === "brand" ? (
@@ -984,6 +1106,7 @@ export function MemberHomeDashboard({
               locale={locale}
               settingsMessages={settingsMessages}
               formatDate={formatDateTime}
+              layout={watchlistsView}
             />
           ) : (
             <SettingsEntityListPanel
@@ -992,6 +1115,7 @@ export function MemberHomeDashboard({
               locale={locale}
               settingsMessages={settingsMessages}
               formatDate={formatDateTime}
+              layout={watchlistsView}
             />
           )}
         </div>

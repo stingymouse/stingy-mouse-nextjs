@@ -215,10 +215,8 @@ describe("HomePageClient", () => {
     render(<HomePageClient data={EMPTY_DASHBOARD} />);
 
     expect(screen.getByRole("heading", { name: "Welcome back, Alice" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "My Home" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
+    // No redundant top switcher bar on My Home — Public Overview is accessed via the hero card
+    expect(screen.queryByRole("navigation", { name: "Home view mode" })).not.toBeInTheDocument();
 
     await waitFor(() => {
       expect(screen.getAllByText("Apple iPad 9th Gen").length).toBeGreaterThan(0);
@@ -235,23 +233,31 @@ describe("HomePageClient", () => {
     fireEvent.click(screen.getByRole("button", { name: "Close Drawer" }));
     expect(screen.queryByTestId("watch-item-drawer")).not.toBeInTheDocument();
 
-    // Switch to Liked Deals tab
+    // Toggle Commented & Liked Deals between List and Grid views, and switch to Liked Deals
+    const gridButtons = screen.getAllByRole("button", { name: "Grid" });
+    const listButtons = screen.getAllByRole("button", { name: "List" });
+    fireEvent.click(gridButtons[0]);
+    expect(screen.getByText("Costco iPad Deal")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /Liked Deals/ }));
     expect(screen.getByText("Saved MacBook Deal")).toBeInTheDocument();
+    fireEvent.click(listButtons[0]);
+    expect(screen.getByText("Saved MacBook Deal")).toBeInTheDocument();
 
-    // Switch to Brands watchlist tab
+    // Toggle Watchlists between Grid and List views, and switch to Brands watchlist tab
+    fireEvent.click(listButtons[1]);
+    expect(screen.getAllByText("Apple iPad 9th Gen").length).toBeGreaterThan(0);
     fireEvent.click(screen.getByRole("button", { name: /Brands/ }));
     expect(screen.getByText("Apple")).toBeInTheDocument();
 
-    // Switch to Public Overview (with gov/macro stats)
-    fireEvent.click(screen.getByRole("button", { name: "Public Overview" }));
+    // Switch to Public Overview via the hero Public Overview & Gov Stats card
+    fireEvent.click(screen.getByRole("button", { name: /View Public Home/ }));
     expect(routerReplaceMock).toHaveBeenCalledWith("/home?view=public", {
       scroll: false,
     });
     expect(screen.getByTestId("public-home-overview")).toBeInTheDocument();
 
-    // Switch back to My Home
-    fireEvent.click(screen.getByRole("button", { name: "My Home" }));
+    // Switch back to My Home from Public Overview
+    fireEvent.click(screen.getByRole("button", { name: /My Home/ }));
     expect(routerReplaceMock).toHaveBeenCalledWith("/home", { scroll: false });
     expect(screen.getByRole("heading", { name: "Welcome back, Alice" })).toBeInTheDocument();
   });
@@ -266,10 +272,7 @@ describe("HomePageClient", () => {
     render(<HomePageClient data={EMPTY_DASHBOARD} initialView="public" />);
 
     expect(screen.getByTestId("public-home-overview")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Public Overview" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
+    expect(screen.getByRole("button", { name: /My Home/ })).toBeInTheDocument();
   });
 
   it("handles partial fetch failures, empty states, deep-linked drawer unwatch, and unlike actions", async () => {

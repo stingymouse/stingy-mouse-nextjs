@@ -1,6 +1,7 @@
 "use client";
 
-import { CompassOutlined, HomeOutlined } from "@ant-design/icons";
+import { ArrowLeftOutlined } from "@ant-design/icons";
+import { Button } from "antd";
 import { useRouter } from "next/navigation";
 import React from "react";
 
@@ -11,7 +12,6 @@ import { useLocale } from "@/components/providers/locale-provider";
 import { getAppMessages } from "@/i18n/get-app-messages";
 import type { HomeMacroSnapshot } from "@/lib/macro-data";
 import type { HomeDashboardData } from "@/lib/stingy-mouse-api";
-import { cn } from "@/lib/utils";
 
 export type HomeViewMode = "personal" | "public";
 
@@ -62,58 +62,33 @@ export function HomePageClient({
     return <HomeAnalyticsSection data={data} macro={macro} />;
   }
 
-  return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <nav
-          aria-label={switcherMessages.navAria}
-          className="inline-flex items-center gap-1 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] p-1 shadow-xs"
-        >
-          <button
-            type="button"
-            aria-pressed={viewMode === "personal"}
+  if (viewMode === "public") {
+    return (
+      <div className="space-y-4">
+        <div className="flex items-center justify-between gap-3">
+          <Button
+            type="default"
+            icon={<ArrowLeftOutlined aria-hidden="true" />}
             onClick={() => handleSelectView("personal")}
-            className={cn(
-              "relative inline-flex min-h-[34px] cursor-pointer items-center gap-2 whitespace-nowrap rounded-[var(--sm-radius-sm)] border px-3.5 py-1.5 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sm-brand-500)]",
-              viewMode === "personal"
-                ? "border-[var(--sm-primary)] bg-[var(--sm-primary)] text-[var(--sm-primary-contrast)]"
-                : "border-transparent text-[var(--sm-text-secondary)] hover:bg-[var(--sm-surface-subtle)] hover:text-[var(--sm-text)]",
-            )}
+            className="!rounded-[var(--sm-radius-md)] !font-semibold"
           >
-            <HomeOutlined aria-hidden="true" className="text-xs" />
-            <span>{switcherMessages.personal}</span>
-          </button>
-          <button
-            type="button"
-            aria-pressed={viewMode === "public"}
-            onClick={() => handleSelectView("public")}
-            className={cn(
-              "relative inline-flex min-h-[34px] cursor-pointer items-center gap-2 whitespace-nowrap rounded-[var(--sm-radius-sm)] border px-3.5 py-1.5 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sm-brand-500)]",
-              viewMode === "public"
-                ? "border-[var(--sm-primary)] bg-[var(--sm-primary)] text-[var(--sm-primary-contrast)]"
-                : "border-transparent text-[var(--sm-text-secondary)] hover:bg-[var(--sm-surface-subtle)] hover:text-[var(--sm-text)]",
-            )}
-          >
-            <CompassOutlined aria-hidden="true" className="text-xs" />
-            <span>{switcherMessages.publicOverview}</span>
-          </button>
-        </nav>
-
-        <p className="m-0 text-xs text-[var(--sm-text-muted)]">
-          {switcherMessages.publicHint}
-        </p>
-      </div>
-
-      {viewMode === "public" ? (
+            {switcherMessages.personal}
+          </Button>
+          <span className="text-xs font-medium text-[var(--sm-text-muted)]">
+            {switcherMessages.publicOverview} · {switcherMessages.publicHint}
+          </span>
+        </div>
         <HomeAnalyticsSection data={data} macro={macro} />
-      ) : (
-        <MemberHomeDashboard
-          initialSection={initialSection}
-          initialTab={initialTab}
-          initialWatchItemId={initialWatchItemId}
-          onOpenPublicOverview={() => handleSelectView("public")}
-        />
-      )}
-    </div>
+      </div>
+    );
+  }
+
+  return (
+    <MemberHomeDashboard
+      initialSection={initialSection}
+      initialTab={initialTab}
+      initialWatchItemId={initialWatchItemId}
+      onOpenPublicOverview={() => handleSelectView("public")}
+    />
   );
 }

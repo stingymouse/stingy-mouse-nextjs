@@ -1406,6 +1406,9 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
     { value: "all", label: copy.requestQueue.allTypes },
     ...requestCopy.typeOptions.map((option) => ({ ...option })),
     { value: "news", label: requestCopy.typeLabels.news },
+    { value: "suggestion", label: requestCopy.typeLabels.suggestion },
+    { value: "bug", label: requestCopy.typeLabels.bug },
+    { value: "enhancement", label: requestCopy.typeLabels.enhancement },
   ];
 
   async function updateUserPermission(userId: string, permissionId: string) {

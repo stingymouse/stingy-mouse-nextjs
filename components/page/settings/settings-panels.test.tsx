@@ -684,6 +684,23 @@ describe("SettingsMessagesPanel", () => {
       "https://cdn.example.com/camera.png",
     );
     expect(screen.getByText(settingsMessages.watchList.noImage)).toBeInTheDocument();
+
+    // Compact list layout with both Link and button callback modes
+    const onSelectItem = vi.fn();
+    rerender(
+      <SettingsWatchItemsPanel
+        items={[{ pkey: "item-1", name: "Camera", updated_at: "2026-05-21T10:00:00.000Z" }]}
+        locale="en"
+        settingsMessages={settingsMessages}
+        formatDate={(val) => (val ? "May 21" : null)}
+        layout="list"
+        onSelectItem={onSelectItem}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /Camera/ }));
+    expect(onSelectItem).toHaveBeenCalledWith(
+      expect.objectContaining({ pkey: "item-1", name: "Camera" }),
+    );
   });
 
   it("renders SettingsPostedNewsTable including sorting, published badges, and missing ids/dates", () => {
