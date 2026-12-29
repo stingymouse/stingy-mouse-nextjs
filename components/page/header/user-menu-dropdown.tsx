@@ -7,6 +7,8 @@ import { Dropdown, type MenuProps } from "antd";
 import { CheckOutlined, UserOutlined } from "@ant-design/icons";
 
 import { EntityImage } from "@/components/page/shared/entity-image";
+import { getCommonMessages } from "@/i18n/get-common-messages";
+import type { SupportedLocale } from "@/i18n/locale";
 import { canModerateEntities } from "@/lib/entity-management";
 import { cn } from "@/lib/utils";
 
@@ -144,7 +146,7 @@ export function UserMenuDropdown({
       <span className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-[var(--sm-radius-sm)]">
         <EntityImage
           src={profileIcon}
-          alt={profileName ?? "Profile image"}
+          alt={profileName ?? getCommonMessages(locale as SupportedLocale).ui.profileImageAlt}
           width={32}
           height={32}
           unoptimized

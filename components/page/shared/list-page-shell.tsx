@@ -6,6 +6,7 @@ import { PaginationBar } from "@/components/page/shared/pagination-bar";
 type ListPageShellProps = {
   empty: boolean;
   emptyMessage: string;
+  paginationAriaLabel?: string;
   pageLabel: string;
   previousLabel: string;
   nextLabel: string;
@@ -22,6 +23,7 @@ type ListPageShellProps = {
 export function ListPageShell({
   empty,
   emptyMessage,
+  paginationAriaLabel,
   pageLabel,
   previousLabel,
   nextLabel,
@@ -48,6 +50,7 @@ export function ListPageShell({
 
       {showPagination ? (
         <PaginationBar
+          navAriaLabel={paginationAriaLabel}
           pageLabel={pageLabel}
           previousLabel={previousLabel}
           nextLabel={nextLabel}

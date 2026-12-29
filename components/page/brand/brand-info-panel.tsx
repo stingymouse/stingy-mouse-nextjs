@@ -134,6 +134,7 @@ export function BrandInfoPanel({
               <BrandItemCardGrid
                 items={popularItems}
                 emptyMessage={brandCopy.noPopularItems}
+                yearLabelTemplate={brandCopy.yearLabel}
                 compact
               />
             </section>
@@ -149,6 +150,7 @@ export function BrandInfoPanel({
               <BrandItemCardGrid
                 items={latestItems}
                 emptyMessage={brandCopy.noLatestItems}
+                yearLabelTemplate={brandCopy.yearLabel}
                 compact
               />
             </section>

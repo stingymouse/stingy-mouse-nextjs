@@ -118,25 +118,37 @@ type NewsExtrasSectionProps = {
   onMediaChange: (files: import("antd").UploadFile[]) => void;
 };
 
-export function validateNonNegativeNumber(_: unknown, value: unknown) {
-  if (value === undefined || value === null || String(value).trim() === "") {
-    return Promise.resolve();
-  }
-  const parsed = Number(value);
-  return Number.isFinite(parsed) && parsed >= 0
-    ? Promise.resolve()
-    : Promise.reject(new Error("Enter a valid non-negative number."));
+function createNonNegativeNumberValidator(errorMessage: string) {
+  return (_: unknown, value: unknown) => {
+    if (value === undefined || value === null || String(value).trim() === "") {
+      return Promise.resolve();
+    }
+    const parsed = Number(value);
+    return Number.isFinite(parsed) && parsed >= 0
+      ? Promise.resolve()
+      : Promise.reject(new Error(errorMessage));
+  };
 }
 
-export function validatePositiveInteger(_: unknown, value: unknown) {
-  if (value === undefined || value === null || String(value).trim() === "") {
-    return Promise.resolve();
-  }
-  const parsed = Number(value);
-  return Number.isInteger(parsed) && parsed >= 1
-    ? Promise.resolve()
-    : Promise.reject(new Error("Enter a whole number of at least 1."));
+function createPositiveIntegerValidator(errorMessage: string) {
+  return (_: unknown, value: unknown) => {
+    if (value === undefined || value === null || String(value).trim() === "") {
+      return Promise.resolve();
+    }
+    const parsed = Number(value);
+    return Number.isInteger(parsed) && parsed >= 1
+      ? Promise.resolve()
+      : Promise.reject(new Error(errorMessage));
+  };
 }
+
+export const validateNonNegativeNumber = createNonNegativeNumberValidator(
+  "Enter a valid non-negative number.",
+);
+
+export const validatePositiveInteger = createPositiveIntegerValidator(
+  "Enter a whole number of at least 1.",
+);
 
 export function NewsBasicsSection({
   isEditing,
@@ -167,6 +179,16 @@ export function NewsBasicsSection({
   supportedScrapeSites = DEFAULT_SUPPORTED_SCRAPE_SITES,
   sectionTitle,
 }: NewsBasicsSectionProps) {
+  const locale = useLocaleOrDefault();
+  const { fields: newsSaveFields, validation: newsSaveValidation } =
+    getAppMessages(locale).newsSave;
+  const nonNegativeValidator = createNonNegativeNumberValidator(
+    newsSaveValidation.nonNegativeNumber,
+  );
+  const positiveIntegerValidator = createPositiveIntegerValidator(
+    newsSaveValidation.positiveInteger,
+  );
+
   return (
     <SaveEditorSection step="01" title={sectionTitle}>
       {discussionLabel ? (
@@ -250,7 +272,7 @@ export function NewsBasicsSection({
                 className="!mb-0"
               >
                 <Checkbox disabled={!supported}>
-                  Add this URL to the item&apos;s price scraping list
+                  {newsSaveFields.enableScrapingLabel}
                 </Checkbox>
               </Form.Item>
             );
@@ -261,7 +283,7 @@ export function NewsBasicsSection({
                   title={
                     supported
                       ? undefined
-                      : "Scraping is not available for this site"
+                      : newsSaveFields.scrapingUnavailableTooltip
                   }
                 >
                   <span className="inline-block">{checkbox}</span>
@@ -277,7 +299,7 @@ export function NewsBasicsSection({
         label={priceLabel}
         rules={[
           ...(!isDiscussion ? [{ required: true, message: priceRequired }] : []),
-          { validator: validateNonNegativeNumber },
+          { validator: nonNegativeValidator },
         ]}
       >
         <Input size="large" prefix="$" inputMode="decimal" />
@@ -288,7 +310,7 @@ export function NewsBasicsSection({
         label={shippingLabel}
         rules={[
           ...(!isDiscussion ? [{ required: true, message: shippingRequired }] : []),
-          { validator: validateNonNegativeNumber },
+          { validator: nonNegativeValidator },
         ]}
       >
         <Input size="large" prefix="$" inputMode="decimal" />
@@ -297,7 +319,7 @@ export function NewsBasicsSection({
       <Form.Item
         name="formal_price"
         label={formalPriceLabel}
-        rules={[{ validator: validateNonNegativeNumber }]}
+        rules={[{ validator: nonNegativeValidator }]}
       >
         <Input size="large" prefix="$" inputMode="decimal" />
       </Form.Item>
@@ -305,7 +327,7 @@ export function NewsBasicsSection({
       <Form.Item
         name="formal_shipping"
         label={formalShippingLabel}
-        rules={[{ validator: validateNonNegativeNumber }]}
+        rules={[{ validator: nonNegativeValidator }]}
       >
         <Input size="large" prefix="$" inputMode="decimal" />
       </Form.Item>
@@ -326,7 +348,7 @@ export function NewsBasicsSection({
                 className="!mb-0 min-w-[12rem]"
                 rules={[
                   { required: true, message: bulkQuantityRequired },
-                  { validator: validatePositiveInteger },
+                  { validator: positiveIntegerValidator },
                 ]}
               >
                 <Input size="large" inputMode="numeric" />

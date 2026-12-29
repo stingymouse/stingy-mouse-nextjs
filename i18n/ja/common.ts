@@ -513,6 +513,23 @@ export const commonJa = {
     pageOfLabel: "{page} / {total} ページ",
     previous: "前へ",
     next: "次へ",
+    profileImageAlt: "プロフィール画像",
+    profileUnavailableWarning:
+      "現在 StingyMouse プロフィールを取得できません。セッションは有効ですので、しばらくしてから再読み込みしてください。",
+    ratingOutOfFive: "5点中 {value}点",
+    ratingInputAria: "評価: 5点中 {value}点",
+    setRatingTo: "評価を {value} に設定",
+    reactWithEmoji: "{emoji} でリアクション（{count}）",
+    openEntityAria: "{title} を開く",
+    requestDraftTitle: "リクエスト下書き",
+    missingEntityIdBrand:
+      "このブランドリクエストには既存のブランドIDが含まれていません。ブランドエディターから再送信してください。",
+    missingEntityIdItem:
+      "この商品リクエストには既存の商品IDが含まれていません。商品エディターから再送信してください。",
+    missingEntityIdSite:
+      "このサイトリクエストには既存のサイトIDが含まれていません。サイトエディターから再送信してください。",
+    missingEntityIdNews:
+      "このニュースリクエストには既存のニュースIDが含まれていません。ニュースエディターから再送信してください。",
   },
   watchlistPage: {
     title: "ウォッチ中の商品",

@@ -2,7 +2,8 @@ import { EntityCatalogListControls } from "@/components/page/shared/entity-catal
 import { EntityRatingListGrid } from "@/components/page/shared/entity-rating-list-grid";
 import { ListPageShell } from "@/components/page/shared/list-page-shell";
 import { PageIntro } from "@/components/page/shared/page-intro";
-import { getAppMessages } from "@/i18n/get-app-messages";
+import { getAppMessages, resolveEntitySortLabel } from "@/i18n/get-app-messages";
+import { getCommonMessages } from "@/i18n/get-common-messages";
 import type { SupportedLocale } from "@/i18n/locale";
 import { buildLegacyListPath } from "@/lib/legacy-route";
 import {
@@ -60,7 +61,12 @@ export function EntityCatalogListPage({
     ? appendSearchQuery(buildLegacyListPath(config.basePath, page + 1, sort))
     : null;
   const sortOptions = config.sortOptions.map((option) => ({
-    label: option.label,
+    label: resolveEntitySortLabel(
+      kind,
+      option.value,
+      appMessages.filterSort,
+      option.label,
+    ),
     href: appendSearchQuery(buildLegacyListPath(config.basePath, 1, option.value)),
     active: option.value === sort,
   }));
@@ -98,6 +104,7 @@ export function EntityCatalogListPage({
               : messages.noData
             : messages.backendMissing
         }
+        paginationAriaLabel={getCommonMessages(locale).ui.paginationAria}
         pageLabel={`${listingMessages.page} ${page}${totalPages !== null ? ` ${listingMessages.of} ${totalPages}` : ""}`}
         previousLabel={listingMessages.previous}
         nextLabel={listingMessages.next}

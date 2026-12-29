@@ -515,6 +515,23 @@ export const commonEs = {
     pageOfLabel: "Página {page} de {total}",
     previous: "Anterior",
     next: "Siguiente",
+    profileImageAlt: "Imagen de perfil",
+    profileUnavailableWarning:
+      "No pudimos cargar tu perfil de StingyMouse en este momento. Tu sesión sigue activa; intenta recargar en unos instantes.",
+    ratingOutOfFive: "{value} de 5",
+    ratingInputAria: "Calificación: {value} de 5",
+    setRatingTo: "Establecer calificación en {value}",
+    reactWithEmoji: "Reaccionar con {emoji} ({count})",
+    openEntityAria: "Abrir {title}",
+    requestDraftTitle: "Borrador de solicitud",
+    missingEntityIdBrand:
+      "A esta solicitud de marca le falta el ID de la marca existente. Vuelve a enviarla desde el editor de marcas.",
+    missingEntityIdItem:
+      "A esta solicitud de artículo le falta el ID del artículo existente. Vuelve a enviarla desde el editor de artículos.",
+    missingEntityIdSite:
+      "A esta solicitud de sitio le falta el ID del sitio existente. Vuelve a enviarla desde el editor de sitios.",
+    missingEntityIdNews:
+      "A esta solicitud de noticia le falta el ID de la noticia existente. Vuelve a enviarla desde el editor de noticias.",
   },
   watchlistPage: {
     title: "Artículos vigilados",

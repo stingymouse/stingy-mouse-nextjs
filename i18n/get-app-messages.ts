@@ -19,3 +19,21 @@ export function getAppMessages(locale: SupportedLocale) {
       return appEn;
   }
 }
+
+export function resolveEntitySortLabel(
+  kind: "news" | "item" | "site" | "brand",
+  sortValue: string,
+  filterSort: ReturnType<typeof getAppMessages>["filterSort"],
+  fallback: string,
+): string {
+  if (sortValue === "popular") {
+    return filterSort.mostPopular;
+  }
+  if (sortValue === "created_at") {
+    return filterSort.newestFirst;
+  }
+  if (sortValue === "asc") {
+    return kind === "site" ? filterSort.siteName : filterSort.nameAsc;
+  }
+  return fallback;
+}

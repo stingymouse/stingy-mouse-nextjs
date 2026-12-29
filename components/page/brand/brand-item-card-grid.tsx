@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { formatMessage } from "@/i18n/format";
 import { readAverageRating } from "@/components/page/shared/entity-detail-format";
 import { EntityImage, EntityImagePlaceholder } from "@/components/page/shared/entity-image";
 import {
@@ -13,12 +14,14 @@ type BrandItemCardGridProps = {
   items: EntityRecord[];
   emptyMessage: string;
   compact?: boolean;
+  yearLabelTemplate?: string;
 };
 
 export function BrandItemCardGrid({
   items,
   emptyMessage,
   compact = false,
+  yearLabelTemplate = "Year {year}",
 }: BrandItemCardGridProps) {
   if (!items.length) {
     return (
@@ -104,7 +107,7 @@ export function BrandItemCardGrid({
                   <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--sm-border-subtle)] pt-2 text-xs">
                     {year ? (
                       <span className="sm-numeral text-[var(--sm-text-secondary)]">
-                        Year {year}
+                        {formatMessage(yearLabelTemplate, { year })}
                       </span>
                     ) : (
                       <span />

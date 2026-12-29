@@ -513,6 +513,23 @@ export const commonEn = {
     pageOfLabel: "Page {page} of {total}",
     previous: "Previous",
     next: "Next",
+    profileImageAlt: "Profile image",
+    profileUnavailableWarning:
+      "We couldn't reach your StingyMouse profile right now. Your session is still active — try refreshing in a moment.",
+    ratingOutOfFive: "{value} out of 5",
+    ratingInputAria: "Rating: {value} out of 5",
+    setRatingTo: "Set rating to {value}",
+    reactWithEmoji: "React with {emoji} ({count})",
+    openEntityAria: "Open {title}",
+    requestDraftTitle: "Request draft",
+    missingEntityIdBrand:
+      "This brand request is missing the existing brand id. Please resubmit it from the brand editor.",
+    missingEntityIdItem:
+      "This item request is missing the existing item id. Please resubmit it from the item editor.",
+    missingEntityIdSite:
+      "This site request is missing the existing site id. Please resubmit it from the site editor.",
+    missingEntityIdNews:
+      "This news request is missing the existing news id. Please resubmit it from the news editor.",
   },
   watchlistPage: {
     title: "Watched items",

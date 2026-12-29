@@ -17,6 +17,8 @@ import {
 } from "@firebase/auth";
 import React from "react";
 
+import { useLocaleOrDefault } from "@/components/providers/locale-provider";
+import { getCommonMessages } from "@/i18n/get-common-messages";
 import { fetchBackendWithAuth } from "@/lib/auth-backend-client";
 import { getFirebaseAuth, isFirebaseConfigured } from "@/lib/firebase-client";
 import { resetNotifications } from "@/lib/notifications";
@@ -91,6 +93,13 @@ function createEmailNotVerifiedError() {
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const { message } = App.useApp();
+  const locale = useLocaleOrDefault();
+  const profileUnavailableWarning =
+    getCommonMessages(locale).ui.profileUnavailableWarning;
+  const profileUnavailableWarningRef = React.useRef(profileUnavailableWarning);
+  React.useEffect(() => {
+    profileUnavailableWarningRef.current = profileUnavailableWarning;
+  }, [profileUnavailableWarning]);
   const messageRef = React.useRef(message);
   React.useEffect(() => {
     messageRef.current = message;
@@ -160,9 +169,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (epoch !== authStateEpochRef.current) {
           return;
         }
-        messageRef.current.warning(
-          "We couldn't reach your StingyMouse profile right now. Your session is still active — try refreshing in a moment.",
-        );
+        messageRef.current.warning(profileUnavailableWarningRef.current);
         setProfile(null);
         setProfileError(true);
       } finally {

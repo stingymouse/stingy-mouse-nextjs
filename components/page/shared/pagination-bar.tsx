@@ -3,6 +3,7 @@ import Link from "next/link";
 import { AppButtonLink } from "@/components/page/shared/app-button-link";
 
 type PaginationBarProps = {
+  navAriaLabel?: string;
   pageLabel: string;
   previousLabel?: string;
   nextLabel?: string;
@@ -59,6 +60,7 @@ export function buildPaginationTokens(
 }
 
 export function PaginationBar({
+  navAriaLabel = "Pagination",
   pageLabel,
   previousLabel = "Previous",
   nextLabel = "Next",
@@ -82,7 +84,7 @@ export function PaginationBar({
 
   return (
     <nav
-      aria-label="Pagination"
+      aria-label={navAriaLabel}
       className="mt-7 flex flex-col gap-4 border-t border-[var(--sm-border)] pt-5 sm:flex-row sm:items-center sm:justify-between"
     >
       <p className="text-sm text-[var(--sm-text-muted)]">

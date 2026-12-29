@@ -218,6 +218,7 @@ export function BrandCatalogPanel({
         <BrandItemCardGrid
           items={filteredItems}
           emptyMessage={catalogCopy.empty}
+          yearLabelTemplate={brandCopy.yearLabel}
           compact
         />
       ) : (

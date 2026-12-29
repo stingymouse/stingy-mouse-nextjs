@@ -145,6 +145,7 @@ export function BrandFamilyPanel({
                 <BrandItemCardGrid
                   items={yearItems}
                   emptyMessage={brandCopy.noFamilyItems}
+                  yearLabelTemplate={brandCopy.yearLabel}
                   compact
                 />
               ),

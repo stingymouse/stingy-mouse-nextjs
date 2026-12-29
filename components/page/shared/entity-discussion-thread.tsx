@@ -30,6 +30,8 @@ import { getMouseIconPath } from "@/components/page/shared/mouse-rating-display"
 import { MouseRatingInput } from "@/components/page/shared/mouse-rating-input";
 import { ReactionPickerPopover } from "@/components/page/shared/reaction-picker-popover";
 import { useLocale } from "@/components/providers/locale-provider";
+import { formatMessage } from "@/i18n/format";
+import { getCommonMessages } from "@/i18n/get-common-messages";
 import { getEntityDetailMessages } from "@/i18n/get-entity-detail-messages";
 import { cn } from "@/lib/utils";
 
@@ -254,13 +256,18 @@ function ReactionBar({
   onSelect: (emoji: string) => void | Promise<void>;
   compact?: boolean;
 }) {
+  const { locale } = useLocale();
+  const reactWithEmoji = getCommonMessages(locale).ui.reactWithEmoji;
   return (
     <div className="flex flex-wrap items-center gap-1.5">
       {reactions.map((reaction) => (
         <button
           key={reaction.emoji}
           type="button"
-          aria-label={`React with ${reaction.emoji} (${reaction.count})`}
+          aria-label={formatMessage(reactWithEmoji, {
+            emoji: reaction.emoji,
+            count: reaction.count,
+          })}
           aria-pressed={Boolean(reaction.mine)}
           disabled={disabled}
           onClick={() => void onSelect(reaction.emoji)}

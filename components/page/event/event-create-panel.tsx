@@ -529,7 +529,7 @@ export function EventCreatePanel({
       } catch (error) {
         console.error(error);
         if (!cancelled) {
-          message.error("We couldn't load that event.");
+          message.error(copy.loadError);
         }
       } finally {
         if (!cancelled) {
@@ -543,7 +543,7 @@ export function EventCreatePanel({
     return () => {
       cancelled = true;
     };
-  }, [form, initialId, loadRecentDeals, message, requestMode]);
+  }, [copy.loadError, form, initialId, loadRecentDeals, message, requestMode]);
 
   React.useEffect(() => {
     const startTime = form.getFieldValue("start_time");

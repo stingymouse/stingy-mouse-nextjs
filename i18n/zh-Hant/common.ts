@@ -509,6 +509,23 @@ export const commonZhHant = {
     pageOfLabel: "第 {page} 頁，共 {total} 頁",
     previous: "上一頁",
     next: "下一頁",
+    profileImageAlt: "個人頭像圖片",
+    profileUnavailableWarning:
+      "目前無法連線取得你的 StingyMouse 個人資料。你的登入狀態仍有效，請稍後重新整理再試。",
+    ratingOutOfFive: "{value} / 5 分",
+    ratingInputAria: "評分：{value} / 5 分",
+    setRatingTo: "將評分設為 {value}",
+    reactWithEmoji: "以 {emoji} 回應（{count}）",
+    openEntityAria: "開啟 {title}",
+    requestDraftTitle: "請求草稿",
+    missingEntityIdBrand:
+      "此品牌請求缺少現有品牌 ID，請從品牌編輯器重新提交。",
+    missingEntityIdItem:
+      "此商品請求缺少現有商品 ID，請從商品編輯器重新提交。",
+    missingEntityIdSite:
+      "此站點請求缺少現有站點 ID，請從站點編輯器重新提交。",
+    missingEntityIdNews:
+      "此新聞請求缺少現有新聞 ID，請從新聞編輯器重新提交。",
   },
   watchlistPage: {
     title: "追蹤的商品",

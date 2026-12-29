@@ -512,6 +512,23 @@ export const commonZhHans = {
     pageOfLabel: "第 {page} / {total} 页",
     previous: "上一页",
     next: "下一页",
+    profileImageAlt: "头像图片",
+    profileUnavailableWarning:
+      "暂时无法连接你的 StingyMouse 账号资料。你的登录状态仍有效，请稍后刷新重试。",
+    ratingOutOfFive: "{value} / 5 分",
+    ratingInputAria: "评分：{value} / 5 分",
+    setRatingTo: "将评分设为 {value}",
+    reactWithEmoji: "使用 {emoji} 表达（{count}）",
+    openEntityAria: "打开 {title}",
+    requestDraftTitle: "请求草稿",
+    missingEntityIdBrand:
+      "此品牌请求缺少现有品牌 ID，请从品牌编辑器重新提交。",
+    missingEntityIdItem:
+      "此商品请求缺少现有商品 ID，请从商品编辑器重新提交。",
+    missingEntityIdSite:
+      "此站点请求缺少现有站点 ID，请从站点编辑器重新提交。",
+    missingEntityIdNews:
+      "此新闻请求缺少现有新闻 ID，请从新闻编辑器重新提交。",
   },
   watchlistPage: {
     title: "关注的商品",

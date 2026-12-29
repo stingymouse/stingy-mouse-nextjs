@@ -157,6 +157,7 @@ function readStringArray(record: Record<string, unknown> | null, key: string) {
 function toLookupOption(
   record: OptionRecord,
   kind: "site" | "item" | "event" = "item",
+  unpublishedSuffix = "Unpublished",
 ): LookupOption {
   const value = resolveEntityId(record, "");
   const primaryLabel =
@@ -174,7 +175,7 @@ function toLookupOption(
 
   const published = record.published;
   if (published === false) {
-    return { value, label: `${label} (Unpublished)` };
+    return { value, label: `${label} (${unpublishedSuffix})` };
   }
 
   return { value, label };
@@ -422,7 +423,7 @@ export function NewsSavePageClient({
         return;
       }
 
-      const option = toLookupOption(record, kind);
+      const option = toLookupOption(record, kind, messages.fields.unpublishedSuffix);
       if (kind === "site") {
         setSiteOptions((current) => mergeLookupOptions(current, [option]));
         form.setFieldValue("site", option.value);
@@ -438,7 +439,7 @@ export function NewsSavePageClient({
       setEventOptions((current) => mergeLookupOptions(current, [option]));
       form.setFieldValue("event", option.value);
     },
-    [form],
+    [form, messages.fields.unpublishedSuffix],
   );
 
   React.useEffect(() => {
@@ -557,15 +558,15 @@ export function NewsSavePageClient({
             : [];
 
           if (site) {
-            setSiteOptions((current) => mergeLookupOptions(current, [toLookupOption(site, "site")]));
+            setSiteOptions((current) => mergeLookupOptions(current, [toLookupOption(site, "site", messages.fields.unpublishedSuffix)]));
           }
 
           if (item) {
-            setItemOptions((current) => mergeLookupOptions(current, [toLookupOption(item, "item")]));
+            setItemOptions((current) => mergeLookupOptions(current, [toLookupOption(item, "item", messages.fields.unpublishedSuffix)]));
           }
 
           if (event) {
-            setEventOptions((current) => mergeLookupOptions(current, [toLookupOption(event, "event")]));
+            setEventOptions((current) => mergeLookupOptions(current, [toLookupOption(event, "event", messages.fields.unpublishedSuffix)]));
           }
 
           setMediaFiles(images.map((url, index) => toRemoteUploadFile(url, index)));
@@ -681,6 +682,7 @@ export function NewsSavePageClient({
     initialType,
     isEditing,
     message,
+    messages.fields.unpublishedSuffix,
     messages.loadError,
     seedEntitySelection,
   ]);
@@ -756,7 +758,7 @@ export function NewsSavePageClient({
             .flatMap((result) =>
               result.status === "fulfilled"
                 ? (unwrapBackendData(result.value) ?? []).map((record) =>
-                    toLookupOption(record, kind),
+                    toLookupOption(record, kind, messages.fields.unpublishedSuffix),
                   )
                 : [],
             );
@@ -788,7 +790,7 @@ export function NewsSavePageClient({
         );
 
         const records = unwrapBackendData(response) ?? [];
-        const nextOptions = records.map((record) => toLookupOption(record, kind));
+        const nextOptions = records.map((record) => toLookupOption(record, kind, messages.fields.unpublishedSuffix));
 
         if (kind === "item") {
           setItemOptions((current) =>
@@ -811,7 +813,7 @@ export function NewsSavePageClient({
         }
       }
     },
-    [form],
+    [form, messages.fields.unpublishedSuffix],
   );
 
   const scheduleSearch = React.useCallback(

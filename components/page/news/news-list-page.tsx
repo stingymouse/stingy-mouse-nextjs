@@ -16,7 +16,8 @@ import { OccupationTags, useUserTypeNames } from "@/components/page/shared/occup
 import { PageIntro } from "@/components/page/shared/page-intro";
 import { PaginationBar } from "@/components/page/shared/pagination-bar";
 import { useAuth } from "@/components/providers/auth-provider";
-import { getAppMessages } from "@/i18n/get-app-messages";
+import { getAppMessages, resolveEntitySortLabel } from "@/i18n/get-app-messages";
+import { getCommonMessages } from "@/i18n/get-common-messages";
 import { getNewsDetailMessages } from "@/i18n/get-news-detail-messages";
 import { getIntlLocale, type SupportedLocale } from "@/i18n/locale";
 import { buildLegacyListPath } from "@/lib/legacy-route";
@@ -153,7 +154,12 @@ export function NewsListPage({
         ? buildLegacyListPath(config.basePath, page + 1, sort)
         : null;
   const sortOptions = config.sortOptions.map((option) => ({
-    label: option.label,
+    label: resolveEntitySortLabel(
+      "news",
+      option.value,
+      appMessages.filterSort,
+      option.label,
+    ),
     href: buildHref(
       buildLegacyListPath(config.basePath, 1, option.value),
       includeCrawled,
@@ -296,6 +302,7 @@ export function NewsListPage({
 
         {showPagination ? (
           <PaginationBar
+            navAriaLabel={getCommonMessages(locale).ui.paginationAria}
             pageLabel={`${listingMessages.page} ${page}${totalPages !== null ? ` ${listingMessages.of} ${totalPages}` : ""}`}
             previousLabel={listingMessages.previous}
             nextLabel={listingMessages.next}

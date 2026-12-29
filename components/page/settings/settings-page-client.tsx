@@ -482,7 +482,11 @@ export function SettingsPageClient({
   const requestEditorModal = requestEditor ? (
     <Modal
       open
-      title={requestEditor.request.display_title ?? requestEditor.request.title ?? "Request draft"}
+      title={
+        requestEditor.request.display_title ??
+        requestEditor.request.title ??
+        commonMessages.ui.requestDraftTitle
+      }
       footer={null}
       width={1200}
       destroyOnHidden
@@ -684,9 +688,7 @@ export function SettingsPageClient({
     if (record.display_type === "brand") {
       const initialId = resolveRequestEditorInitialId(record, "brand");
       if (record.display_action !== "create" && !initialId) {
-        antdMessage.error(
-          "This brand request is missing the existing brand id. Please resubmit it from the brand editor.",
-        );
+        antdMessage.error(commonMessages.ui.missingEntityIdBrand);
         return;
       }
       setRequestEditor({
@@ -700,9 +702,7 @@ export function SettingsPageClient({
     if (record.display_type === "item") {
       const initialId = resolveRequestEditorInitialId(record, "item");
       if (record.display_action !== "create" && !initialId) {
-        antdMessage.error(
-          "This item request is missing the existing item id. Please resubmit it from the item editor.",
-        );
+        antdMessage.error(commonMessages.ui.missingEntityIdItem);
         return;
       }
       setRequestEditor({
@@ -717,9 +717,7 @@ export function SettingsPageClient({
     if (record.display_type === "site") {
       const initialId = resolveRequestEditorInitialId(record, "site");
       if (record.display_action !== "create" && !initialId) {
-        antdMessage.error(
-          "This site request is missing the existing site id. Please resubmit it from the site editor.",
-        );
+        antdMessage.error(commonMessages.ui.missingEntityIdSite);
         return;
       }
       setRequestEditor({
@@ -734,9 +732,7 @@ export function SettingsPageClient({
     if (record.display_type === "news") {
       const initialId = resolveRequestEditorInitialId(record, "news");
       if (record.display_action !== "create" && !initialId) {
-        antdMessage.error(
-          "This news request is missing the existing news id. Please resubmit it from the news editor.",
-        );
+        antdMessage.error(commonMessages.ui.missingEntityIdNews);
         return;
       }
       setRequestEditor({
@@ -1270,7 +1266,7 @@ export function SettingsPageClient({
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={readString(profile, "icon") ?? ""}
-                    alt={readString(profile, "name") ?? "Profile image"}
+                    alt={readString(profile, "name") ?? commonMessages.ui.profileImageAlt}
                     className="h-full w-full object-cover transition-opacity duration-200 group-hover:opacity-20"
                   />
                 </>
