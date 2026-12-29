@@ -1036,15 +1036,23 @@ describe("SettingsPageClient", () => {
       );
     });
 
-    // Close account modal lives inside the Requests tab: cancel, failure, success
+    // Combined feedback / close account modal lives inside the Requests tab
     expect(screen.queryByRole("button", { name: /Close account/i })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /Requests/i }));
-    fireEvent.click(screen.getByRole("button", { name: /Close account/i }));
+    expect(screen.queryByRole("button", { name: /Close account/i })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /Feedback/i }));
     expect(screen.getByTestId("antd-modal")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "modal-cancel" }));
     expect(screen.queryByTestId("antd-modal")).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: /Close account/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Feedback/i }));
+    fireEvent.change(screen.getByLabelText("Please select a category"), {
+      target: { value: "delete-account" },
+    });
+    fireEvent.change(screen.getByLabelText("Please select a reason"), {
+      target: { value: "concern of privacy" },
+    });
     fetchBackendWithAuthMock.mockRejectedValueOnce(new Error("delete failed"));
     fireEvent.click(screen.getByRole("button", { name: "modal-ok" }));
     await waitFor(() => {
@@ -1056,7 +1064,10 @@ describe("SettingsPageClient", () => {
     await waitFor(() => {
       expect(fetchBackendWithAuthMock).toHaveBeenCalledWith(
         "/request/delete-account",
-        expect.objectContaining({ method: "POST" }),
+        expect.objectContaining({
+          method: "POST",
+          body: JSON.stringify({ reason: "concern of privacy" }),
+        }),
       );
       expect(screen.queryByTestId("antd-modal")).not.toBeInTheDocument();
     });

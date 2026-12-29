@@ -452,7 +452,6 @@ export function SettingsPageClient({
   const nameChanged = name !== profileName;
   const zipcodeChanged = zipcode.trim() !== profileZipcode;
   const [feedbackModalVisible, setFeedbackModalVisible] = React.useState(false);
-  const [deleteAccountModalVisible, setDeleteAccountModalVisible] = React.useState(false);
   const [feedbackCategory, setFeedbackCategory] = React.useState("");
   const [feedbackContent, setFeedbackContent] = React.useState("");
   const [deleteReason, setDeleteReason] = React.useState("");
@@ -1150,6 +1149,26 @@ export function SettingsPageClient({
   }
 
   function handleFeedbackSubmit() {
+    if (feedbackCategory === "delete-account") {
+      fetchBackendWithAuth("/request/delete-account", {
+        method: "POST",
+        body: JSON.stringify({
+          reason: deleteReason,
+        }),
+      }).then(() => {
+        antdMessage.info(deleteAccountModalMessages.success, 5);
+        setFeedbackModalVisible(false);
+        setFeedbackCategory("");
+        setDeleteReason("");
+        if (resolvedActiveTab === "request") {
+          void loadRequests();
+        }
+      }).catch(() => {
+        antdMessage.info(deleteAccountModalMessages.failure, 3);
+      });
+      return;
+    }
+
     fetchBackendWithAuth("/request/feedback", {
       method: "POST",
       body: JSON.stringify({
@@ -1166,24 +1185,6 @@ export function SettingsPageClient({
       }
     }).catch(() => {
       antdMessage.info(feedbackModalMessages.failure, 3);
-    });
-  }
-
-  function handleDeleteAccountSubmit() {
-    fetchBackendWithAuth("/request/delete-account", {
-      method: "POST",
-      body: JSON.stringify({
-        reason: deleteReason,
-      }),
-    }).then(() => {
-      antdMessage.info(deleteAccountModalMessages.success, 5);
-      setDeleteAccountModalVisible(false);
-      setDeleteReason("");
-      if (resolvedActiveTab === "request") {
-        void loadRequests();
-      }
-    }).catch(() => {
-      antdMessage.info(deleteAccountModalMessages.failure, 3);
     });
   }
 
@@ -1727,12 +1728,15 @@ export function SettingsPageClient({
     return () => window.clearTimeout(timeoutId);
   }, [profileId, resolvedActiveTab]);
 
+  const isCloseAccountCategory = feedbackCategory === "delete-account";
+
   const feedbackModal = (
     <Modal
       open={feedbackModalVisible}
       onCancel={() => setFeedbackModalVisible(false)}
       onOk={handleFeedbackSubmit}
-      title={feedbackModalMessages.title}
+      okButtonProps={isCloseAccountCategory ? { danger: true } : undefined}
+      title={isCloseAccountCategory ? deleteAccountModalMessages.title : feedbackModalMessages.title}
     >
       <div className="space-y-4 pt-2">
         <div>
@@ -1741,48 +1745,45 @@ export function SettingsPageClient({
             value={feedbackCategory}
             onChange={setFeedbackCategory}
             placeholder={feedbackModalMessages.categoryPlaceholder}
+            aria-label={feedbackModalMessages.categoryPlaceholder}
             style={{ width: '100%' }}
             options={[
               { value: "suggestion", label: feedbackModalMessages.suggestion },
               { value: "bug", label: feedbackModalMessages.bug },
               { value: "enhancement", label: feedbackModalMessages.enhancement },
+              { value: "delete-account", label: settingsMessages.actions.deleteAccount },
             ]}
           />
         </div>
-        <div>
-          <label className="block text-sm font-medium mb-1">{feedbackModalMessages.feedback}</label>
-          <Input.TextArea 
-            value={feedbackContent}
-            onChange={(e) => setFeedbackContent(e.target.value)}
-            placeholder={feedbackModalMessages.feedbackPlaceholder}
-            rows={10}
-          />
-        </div>
-      </div>
-    </Modal>
-  );
-
-  const deleteAccountModal = (
-    <Modal
-      open={deleteAccountModalVisible}
-      onCancel={() => setDeleteAccountModalVisible(false)}
-      onOk={handleDeleteAccountSubmit}
-      title={deleteAccountModalMessages.title}
-    >
-      <div className="space-y-4 pt-2">
-        <h3 className="text-center text-base">{deleteAccountModalMessages.prompt}</h3>
-        <Select
-          value={deleteReason}
-          onChange={setDeleteReason}
-          placeholder={deleteAccountModalMessages.placeholder}
-          aria-label={deleteAccountModalMessages.placeholder}
-          style={{ width: '100%' }}
-          options={[
-            { value: "no longer using stingymouse", label: deleteAccountModalMessages.noLongerUsing },
-            { value: "concern of privacy", label: deleteAccountModalMessages.privacyConcern },
-            { value: "others", label: deleteAccountModalMessages.others },
-          ]}
-        />
+        {isCloseAccountCategory ? (
+          <div className="space-y-3">
+            <p className="m-0 text-sm text-[var(--sm-text-secondary)]">
+              {deleteAccountModalMessages.prompt}
+            </p>
+            <Select
+              value={deleteReason}
+              onChange={setDeleteReason}
+              placeholder={deleteAccountModalMessages.placeholder}
+              aria-label={deleteAccountModalMessages.placeholder}
+              style={{ width: '100%' }}
+              options={[
+                { value: "no longer using stingymouse", label: deleteAccountModalMessages.noLongerUsing },
+                { value: "concern of privacy", label: deleteAccountModalMessages.privacyConcern },
+                { value: "others", label: deleteAccountModalMessages.others },
+              ]}
+            />
+          </div>
+        ) : (
+          <div>
+            <label className="block text-sm font-medium mb-1">{feedbackModalMessages.feedback}</label>
+            <Input.TextArea
+              value={feedbackContent}
+              onChange={(e) => setFeedbackContent(e.target.value)}
+              placeholder={feedbackModalMessages.feedbackPlaceholder}
+              rows={10}
+            />
+          </div>
+        )}
       </div>
     </Modal>
   );
@@ -1832,20 +1833,12 @@ export function SettingsPageClient({
             !watchOnly && resolvedActiveTab === "notifications" ? (
               <NotificationPreferenceSwitches size="default" />
             ) : !watchOnly && resolvedActiveTab === "request" ? (
-              <div className="flex flex-wrap items-center gap-2">
-                <Button
-                  icon={<CommentOutlined aria-hidden="true" />}
-                  onClick={() => setFeedbackModalVisible(true)}
-                >
-                  {feedbackModalMessages.title}
-                </Button>
-                <Button
-                  danger
-                  onClick={() => setDeleteAccountModalVisible(true)}
-                >
-                  {settingsMessages.actions.deleteAccount}
-                </Button>
-              </div>
+              <Button
+                icon={<CommentOutlined aria-hidden="true" />}
+                onClick={() => setFeedbackModalVisible(true)}
+              >
+                {feedbackModalMessages.title}
+              </Button>
             ) : undefined
           }
         >
@@ -1866,7 +1859,6 @@ export function SettingsPageClient({
 
       {requestEditorModal}
       {feedbackModal}
-      {deleteAccountModal}
     </section>
   );
 }
