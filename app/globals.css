@@ -367,6 +367,19 @@
     border-radius: var(--sm-radius-pill) !important;
   }
 
+  body .ant-tree .ant-tree-switcher_open,
+  body .ant-tree .ant-tree-switcher_close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    align-self: flex-start;
+    height: var(--ant-tree-title-height, 30px);
+  }
+
+  body .ant-tree.ant-tree-show-line .ant-tree-switcher-line-icon {
+    vertical-align: 0;
+  }
+
   .sm-hero {
     border-radius: var(--sm-radius-lg);
     border: 1px solid var(--sm-border);

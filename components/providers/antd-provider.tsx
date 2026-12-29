@@ -144,6 +144,9 @@ export default function AntdProvider({ children }: PropsWithChildren) {
             ? STINGYMOUSE_PALETTE.brand500
             : STINGYMOUSE_PALETTE.brand700,
         },
+        Tree: {
+          titleHeight: 30,
+        },
       },
     }),
     [isDark],
