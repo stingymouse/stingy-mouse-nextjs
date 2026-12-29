@@ -1296,7 +1296,7 @@ export function SettingsPageClient({
           </div>
         </div>
 
-        <div className="flex min-w-0 flex-col justify-between gap-5">
+        <div className="min-w-0">
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             <div>
               <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.08em] text-[var(--sm-text-secondary)]">
@@ -1399,98 +1399,109 @@ export function SettingsPageClient({
               />
             </div>
 
-            <div>
-              <label className="mb-1.5 flex items-center justify-between gap-2 text-xs font-semibold uppercase tracking-[0.08em] text-[var(--sm-text-secondary)]">
-                <span className="inline-flex items-center">
-                  {profileFormMessages.zipcode}
-                  <Tooltip
-                    title={
-                      <div>
-                        <p className="m-0">{profileFormMessages.zipcodeTooltip}</p>
-                        {resolvedSalesTax ? (
-                          <div className="mt-2">
-                            <strong>{resolvedSalesTax.name}:</strong>
-                            <table className="mt-1 text-xs">
-                              <tbody>
-                                <tr>
-                                  <th scope="row" className="pr-2 text-left font-normal">
-                                    {profileFormMessages.stateTax}:
-                                  </th>
-                                  <td>{resolvedSalesTax.stateRate}%</td>
-                                </tr>
-                                <tr>
-                                  <th scope="row" className="pr-2 text-left font-normal">
-                                    {profileFormMessages.avgLocal}:
-                                  </th>
-                                  <td>{resolvedSalesTax.avgLocalRate}%</td>
-                                </tr>
-                                <tr>
-                                  <th scope="row" className="pr-2 text-left font-normal">
-                                    {profileFormMessages.total}:
-                                  </th>
-                                  <td>{resolvedSalesTax.totalRate}%</td>
-                                </tr>
-                              </tbody>
-                            </table>
-                          </div>
-                        ) : null}
-                      </div>
-                    }
-                  >
-                    <InfoCircleOutlined className="ml-1.5 cursor-help text-[var(--sm-text-muted)]" />
-                  </Tooltip>
-                </span>
-                {resolvedSalesTax ? (
-                  <span className="sm-numeral text-[11px] font-medium normal-case tracking-normal text-[var(--sm-text-muted)]">
-                    {resolvedSalesTax.name} · {resolvedSalesTax.totalRate}%
+            <div className="flex flex-col gap-4">
+              <div>
+                <label className="mb-1.5 flex items-center justify-between gap-2 text-xs font-semibold uppercase tracking-[0.08em] text-[var(--sm-text-secondary)]">
+                  <span className="inline-flex items-center">
+                    {profileFormMessages.zipcode}
+                    <Tooltip
+                      title={
+                        <div>
+                          <p className="m-0">{profileFormMessages.zipcodeTooltip}</p>
+                          {resolvedSalesTax ? (
+                            <div className="mt-2">
+                              <strong>{resolvedSalesTax.name}:</strong>
+                              <table className="mt-1 text-xs">
+                                <tbody>
+                                  <tr>
+                                    <th scope="row" className="pr-2 text-left font-normal">
+                                      {profileFormMessages.stateTax}:
+                                    </th>
+                                    <td>{resolvedSalesTax.stateRate}%</td>
+                                  </tr>
+                                  <tr>
+                                    <th scope="row" className="pr-2 text-left font-normal">
+                                      {profileFormMessages.avgLocal}:
+                                    </th>
+                                    <td>{resolvedSalesTax.avgLocalRate}%</td>
+                                  </tr>
+                                  <tr>
+                                    <th scope="row" className="pr-2 text-left font-normal">
+                                      {profileFormMessages.total}:
+                                    </th>
+                                    <td>{resolvedSalesTax.totalRate}%</td>
+                                  </tr>
+                                </tbody>
+                              </table>
+                            </div>
+                          ) : null}
+                        </div>
+                      }
+                    >
+                      <InfoCircleOutlined className="ml-1.5 cursor-help text-[var(--sm-text-muted)]" />
+                    </Tooltip>
                   </span>
-                ) : null}
-              </label>
-              <div className="flex items-center gap-2">
-                <Input
-                  value={zipcode}
-                  maxLength={5}
-                  inputMode="numeric"
-                  onChange={(e) => {
-                    const digitsOnly = e.target.value.replace(/\D/g, "").slice(0, 5);
-                    updateProfileForm((current) => ({
-                      ...current,
-                      zipcode: digitsOnly,
-                    }));
-                  }}
-                  onKeyDown={(event) => {
-                    if (
-                      event.key === "Enter" &&
-                      zipcodeChanged &&
-                      !event.nativeEvent.isComposing &&
-                      event.keyCode !== 229
-                    ) {
-                      event.preventDefault();
-                      void handleZipcodeSave();
-                    }
-                  }}
-                  placeholder={profileFormMessages.zipcodePlaceholder}
-                  aria-label={profileFormMessages.zipcodePlaceholder}
-                />
-                {zipcodeChanged ? (
-                  <>
-                    <Button
-                      type="primary"
-                      size="small"
-                      icon={<CheckOutlined />}
-                      aria-label={settingsMessages.saveZipcodeAria}
-                      loading={zipcodeSaveLoading}
-                      onClick={() => void handleZipcodeSave()}
-                    />
-                    <Button
-                      size="small"
-                      icon={<CloseOutlined />}
-                      aria-label={settingsMessages.discardZipcodeAria}
-                      disabled={zipcodeSaveLoading}
-                      onClick={handleZipcodeDiscard}
-                    />
-                  </>
-                ) : null}
+                  {resolvedSalesTax ? (
+                    <span className="sm-numeral text-[11px] font-medium normal-case tracking-normal text-[var(--sm-text-muted)]">
+                      {resolvedSalesTax.name} · {resolvedSalesTax.totalRate}%
+                    </span>
+                  ) : null}
+                </label>
+                <div className="flex items-center gap-2">
+                  <Input
+                    value={zipcode}
+                    maxLength={5}
+                    inputMode="numeric"
+                    onChange={(e) => {
+                      const digitsOnly = e.target.value.replace(/\D/g, "").slice(0, 5);
+                      updateProfileForm((current) => ({
+                        ...current,
+                        zipcode: digitsOnly,
+                      }));
+                    }}
+                    onKeyDown={(event) => {
+                      if (
+                        event.key === "Enter" &&
+                        zipcodeChanged &&
+                        !event.nativeEvent.isComposing &&
+                        event.keyCode !== 229
+                      ) {
+                        event.preventDefault();
+                        void handleZipcodeSave();
+                      }
+                    }}
+                    placeholder={profileFormMessages.zipcodePlaceholder}
+                    aria-label={profileFormMessages.zipcodePlaceholder}
+                  />
+                  {zipcodeChanged ? (
+                    <>
+                      <Button
+                        type="primary"
+                        size="small"
+                        icon={<CheckOutlined />}
+                        aria-label={settingsMessages.saveZipcodeAria}
+                        loading={zipcodeSaveLoading}
+                        onClick={() => void handleZipcodeSave()}
+                      />
+                      <Button
+                        size="small"
+                        icon={<CloseOutlined />}
+                        aria-label={settingsMessages.discardZipcodeAria}
+                        disabled={zipcodeSaveLoading}
+                        onClick={handleZipcodeDiscard}
+                      />
+                    </>
+                  ) : null}
+                </div>
+              </div>
+
+              <div>
+                <AppButtonLink
+                  href="/home"
+                  icon={<HomeOutlined aria-hidden="true" className="text-xs" />}
+                >
+                  {settingsMessages.openPersonalHome}
+                </AppButtonLink>
               </div>
             </div>
 
@@ -1540,15 +1551,6 @@ export function SettingsPageClient({
                 style={{ minHeight: "42px" }}
               />
             </div>
-          </div>
-
-          <div className="flex flex-wrap items-center justify-end border-t border-[var(--sm-border-subtle)] pt-4">
-            <AppButtonLink
-              href="/home"
-              icon={<HomeOutlined aria-hidden="true" className="text-xs" />}
-            >
-              {settingsMessages.openPersonalHome}
-            </AppButtonLink>
           </div>
         </div>
       </div>
