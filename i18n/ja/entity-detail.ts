@@ -570,7 +570,7 @@ export const entityDetailJa = {
     kpiStoreVisits: "ストアページの訪問数",
     benchmarkEyebrow: "ベンチマーク",
     benchmarkTitle: "{title} vs 全関連ニュースの評価",
-    benchmarkRelatedNews: "関連ニュース",
+    benchmarkRelatedNews: "全関連ニュース",
     benchmarkEmpty: "現在、比較データは利用できません。",
     scoreBreakdownEyebrow: "スコア内訳",
     scoreBreakdownTitle: "{title} 評価の詳細",

@@ -570,7 +570,7 @@ export const entityDetailEn = {
     kpiStoreVisits: "Store page visits",
     benchmarkEyebrow: "Benchmark",
     benchmarkTitle: "{title} vs. all related news rating",
-    benchmarkRelatedNews: "Related News",
+    benchmarkRelatedNews: "All Related News",
     benchmarkEmpty: "Comparison data is not available right now.",
     scoreBreakdownEyebrow: "Score Breakdown",
     scoreBreakdownTitle: "{title} Rating Detail",

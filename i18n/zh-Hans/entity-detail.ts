@@ -559,7 +559,7 @@ export const entityDetailZhHans = {
     kpiStoreVisits: "商家页访问量",
     benchmarkEyebrow: "基准对比",
     benchmarkTitle: "{title} vs. 全部相关新闻评分",
-    benchmarkRelatedNews: "相关新闻",
+    benchmarkRelatedNews: "全部相关新闻",
     benchmarkEmpty: "暂时无法获取对比数据。",
     scoreBreakdownEyebrow: "评分细分",
     scoreBreakdownTitle: "{title} 评分详情",

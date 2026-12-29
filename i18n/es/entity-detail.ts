@@ -580,7 +580,7 @@ export const entityDetailEs = {
     kpiStoreVisits: "Visitas a la página de la tienda",
     benchmarkEyebrow: "Referencia",
     benchmarkTitle: "{title} vs. calificación de todas las noticias relacionadas",
-    benchmarkRelatedNews: "Noticias relacionadas",
+    benchmarkRelatedNews: "Todas las noticias relacionadas",
     benchmarkEmpty: "Los datos de comparación no están disponibles en este momento.",
     scoreBreakdownEyebrow: "Desglose de puntuaciones",
     scoreBreakdownTitle: "Detalle de calificación de {title}",

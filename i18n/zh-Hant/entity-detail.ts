@@ -570,7 +570,7 @@ export const entityDetailZhHant = {
     kpiStoreVisits: "商家頁面造訪次數",
     benchmarkEyebrow: "基準對比",
     benchmarkTitle: "{title} vs. 所有相關新聞評分",
-    benchmarkRelatedNews: "相關新聞",
+    benchmarkRelatedNews: "所有相關新聞",
     benchmarkEmpty: "目前暫無比較資料。",
     scoreBreakdownEyebrow: "分數拆解",
     scoreBreakdownTitle: "{title} 評分明細",
