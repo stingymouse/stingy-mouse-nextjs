@@ -972,7 +972,7 @@ export function MemberHomeDashboard({
                 </div>
               ) : (
                 <>
-                  <ul className="m-0 grid list-none grid-cols-2 gap-2.5 p-0 sm:grid-cols-3">
+                  <ul className="m-0 grid list-none grid-cols-2 gap-2 p-0 sm:grid-cols-4">
                     {visibleSiteAlerts.map((entry) => {
                       const { siteId, siteName, siteImage, alert } = entry;
                       const detailText = alert
@@ -987,20 +987,20 @@ export function MemberHomeDashboard({
                       return (
                         <li
                           key={entry.key}
-                          className="group flex min-w-0 flex-col gap-1.5 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-2.5 transition hover:-translate-y-0.5 hover:border-[var(--sm-border-strong)] hover:bg-[var(--sm-surface)] hover:shadow-[var(--sm-shadow-hover)]"
+                          className="group flex min-w-0 flex-col gap-1 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-2 transition hover:-translate-y-0.5 hover:border-[var(--sm-border-strong)] hover:bg-[var(--sm-surface)] hover:shadow-[var(--sm-shadow-hover)]"
                         >
-                          <div className="flex h-12 w-full items-center justify-center overflow-hidden rounded-[var(--sm-radius-sm)] border border-[var(--sm-border)] bg-[var(--sm-surface)] p-1.5">
+                          <div className="flex h-10 w-full items-center justify-center overflow-hidden rounded-[var(--sm-radius-sm)] border border-[var(--sm-border)] bg-[var(--sm-surface)] p-1">
                             <EntityImage
                               src={siteImage}
                               alt={siteName}
-                              width={80}
-                              height={48}
+                              width={64}
+                              height={40}
                               className="h-full w-full object-contain"
                               unoptimized
                               fallback={
                                 <ShopOutlined
                                   aria-hidden="true"
-                                  className="text-base text-[var(--sm-text-muted)]"
+                                  className="text-sm text-[var(--sm-text-muted)]"
                                 />
                               }
                             />
@@ -1022,13 +1022,13 @@ export function MemberHomeDashboard({
                             </span>
                           )}
                           <div className="flex items-center">
-                            <Tag color={tag.color} className="!m-0 !text-[11px] !leading-4">
+                            <Tag color={tag.color} className="!m-0 !px-1.5 !text-[10px] !leading-4">
                               {tag.label}
                             </Tag>
                           </div>
                           <p
                             title={detailText}
-                            className="m-0 truncate text-[11px] leading-4 text-[var(--sm-text-muted)]"
+                            className="m-0 truncate text-[10px] leading-4 text-[var(--sm-text-muted)]"
                           >
                             {detailText}
                           </p>
