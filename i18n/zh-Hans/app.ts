@@ -732,7 +732,7 @@ export const appZhHans = {
   },
   eventsPage: {
     eyebrow: "活动",
-    title: "活动日历与列表",
+    title: "日历与活动",
     subtitle:
       "追踪季节性大促、新品发布、节假日及关联优惠，支持实时倒计时和日历导出。",
     searchAria: "搜索活动",

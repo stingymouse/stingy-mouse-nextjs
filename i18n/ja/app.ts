@@ -735,7 +735,7 @@ export const appJa = {
   },
   eventsPage: {
     eyebrow: "イベント",
-    title: "カレンダーとイベント一覧",
+    title: "カレンダーとイベント",
     subtitle:
       "季節セール、新製品発表、祝日、関連お得情報をライブカウントダウンやカレンダー出力とともに追跡できます。",
     searchAria: "イベントを検索",

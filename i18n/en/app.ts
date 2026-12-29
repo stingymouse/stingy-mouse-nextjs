@@ -734,7 +734,7 @@ export const appEn = {
   },
   eventsPage: {
     eyebrow: "Events",
-    title: "Calendar and event listings",
+    title: "Calendar and Events",
     subtitle:
       "Track seasonal sales, product launches, holidays, and linked deals with live countdowns and calendar exports.",
     searchAria: "Search events",

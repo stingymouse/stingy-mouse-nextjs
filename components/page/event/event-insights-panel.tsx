@@ -48,6 +48,7 @@ type EventInsightsPanelProps = {
   selectedType: EventCategoryType | "all";
   onSelectType: (nextType: EventCategoryType | "all") => void;
   onInspectEvent: (event: EntityRecord) => void;
+  section?: "all" | "kpis" | "details";
 };
 
 export function EventInsightsPanel({
@@ -59,6 +60,7 @@ export function EventInsightsPanel({
   selectedType,
   onSelectType,
   onInspectEvent,
+  section = "all",
 }: EventInsightsPanelProps) {
   const eventsCopy = getAppMessages(locale).eventsPage;
   const insightsCopy = eventsCopy.insights;
@@ -110,67 +112,72 @@ export function EventInsightsPanel({
     ? stripMarkdownToPlainText(resolveEntityDescription(spotlight.event))
     : "";
 
+  const showKpis = section === "all" || section === "kpis";
+  const showDetails = section === "all" || section === "details";
+
   return (
     <div className="space-y-5">
-      <div className="grid gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
-        <AnalyticsKpiCard
-          label={insightsCopy.eventsThisMonth}
-          value={monthEvents.length.toLocaleString()}
-          detail={
-            yearEvents.length > 0
-              ? formatMessage(insightsCopy.scheduledInYear, {
-                  count: yearEvents.length.toLocaleString(),
-                  year,
-                })
-              : formatMessage(insightsCopy.inMonth, {
-                  month: monthDate.toLocaleString(locale, {
-                    month: "long",
-                    year: "numeric",
-                  }),
-                })
-          }
-          accent="brand"
-        />
-        <AnalyticsKpiCard
-          label={insightsCopy.happeningNow}
-          value={metrics.liveCount.toLocaleString()}
-          detail={
-            metrics.liveCount > 0
-              ? insightsCopy.activeShoppingWindows
-              : insightsCopy.noLiveEvents
-          }
-          accent="emerald"
-        />
-        <AnalyticsKpiCard
-          label={insightsCopy.upcoming}
-          value={metrics.upcomingCount.toLocaleString()}
-          detail={
-            spotlight && spotlight.status === "upcoming"
-              ? formatEventCountdown(spotlight.event, referenceTime, locale)
-              : metrics.upcomingCount > 0
-                ? insightsCopy.scheduledLaterThisMonth
-                : insightsCopy.noUpcomingEvents
-          }
-          accent="ocean"
-        />
-        <AnalyticsKpiCard
-          label={insightsCopy.linkedDeals}
-          value={metrics.totalDeals.toLocaleString()}
-          detail={
-            metrics.dealEventsCount > 0
-              ? formatMessage(
-                  metrics.dealEventsCount === 1
-                    ? insightsCopy.acrossOneEvent
-                    : insightsCopy.acrossManyEvents,
-                  { count: metrics.dealEventsCount },
-                )
-              : insightsCopy.noDealsLinkedThisMonth
-          }
-          accent="amber"
-        />
-      </div>
+      {showKpis ? (
+        <div className="grid gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
+          <AnalyticsKpiCard
+            label={insightsCopy.eventsThisMonth}
+            value={monthEvents.length.toLocaleString()}
+            detail={
+              yearEvents.length > 0
+                ? formatMessage(insightsCopy.scheduledInYear, {
+                    count: yearEvents.length.toLocaleString(),
+                    year,
+                  })
+                : formatMessage(insightsCopy.inMonth, {
+                    month: monthDate.toLocaleString(locale, {
+                      month: "long",
+                      year: "numeric",
+                    }),
+                  })
+            }
+            accent="brand"
+          />
+          <AnalyticsKpiCard
+            label={insightsCopy.happeningNow}
+            value={metrics.liveCount.toLocaleString()}
+            detail={
+              metrics.liveCount > 0
+                ? insightsCopy.activeShoppingWindows
+                : insightsCopy.noLiveEvents
+            }
+            accent="emerald"
+          />
+          <AnalyticsKpiCard
+            label={insightsCopy.upcoming}
+            value={metrics.upcomingCount.toLocaleString()}
+            detail={
+              spotlight && spotlight.status === "upcoming"
+                ? formatEventCountdown(spotlight.event, referenceTime, locale)
+                : metrics.upcomingCount > 0
+                  ? insightsCopy.scheduledLaterThisMonth
+                  : insightsCopy.noUpcomingEvents
+            }
+            accent="ocean"
+          />
+          <AnalyticsKpiCard
+            label={insightsCopy.linkedDeals}
+            value={metrics.totalDeals.toLocaleString()}
+            detail={
+              metrics.dealEventsCount > 0
+                ? formatMessage(
+                    metrics.dealEventsCount === 1
+                      ? insightsCopy.acrossOneEvent
+                      : insightsCopy.acrossManyEvents,
+                    { count: metrics.dealEventsCount },
+                  )
+                : insightsCopy.noDealsLinkedThisMonth
+            }
+            accent="amber"
+          />
+        </div>
+      ) : null}
 
-      {spotlight && spotlightMeta && spotlightTypeMeta ? (
+      {showDetails && spotlight && spotlightMeta && spotlightTypeMeta ? (
         <article
           aria-label={insightsCopy.spotlightAria}
           className="sm-card relative overflow-hidden border-[var(--sm-border-strong)] p-4 sm:p-5"
@@ -276,7 +283,8 @@ export function EventInsightsPanel({
         </article>
       ) : null}
 
-      <div className="grid gap-5 xl:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]">
+      {showDetails ? (
+        <div className="grid gap-5 xl:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]">
         <AnalyticsChartCard
           eyebrow={formatMessage(insightsCopy.eventCadenceEyebrow, { year })}
           title={insightsCopy.monthlyActivityTitle}
@@ -388,6 +396,7 @@ export function EventInsightsPanel({
           </div>
         </AnalyticsChartCard>
       </div>
+      ) : null}
     </div>
   );
 }

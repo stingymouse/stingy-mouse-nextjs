@@ -203,8 +203,9 @@ describe("EventListPage", () => {
     );
 
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
-      /calendar and event listings/i,
+      /calendar and events/i,
     );
+    expect(screen.getByRole("heading", { level: 2, name: /may 2026/i })).toBeInTheDocument();
     expect(screen.getAllByText("Events This Month").length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText("4 scheduled in 2026")).toBeInTheDocument();
     expect(screen.getByText("Happening Now")).toBeInTheDocument();

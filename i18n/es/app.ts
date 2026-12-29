@@ -734,7 +734,7 @@ export const appEs = {
   },
   eventsPage: {
     eyebrow: "Eventos",
-    title: "Calendario y listado de eventos",
+    title: "Calendario y eventos",
     subtitle:
       "Sigue rebajas de temporada, lanzamientos de productos, días festivos y ofertas vinculadas con cuentas regresivas en vivo y exportación a calendario.",
     searchAria: "Buscar eventos",

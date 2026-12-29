@@ -729,7 +729,7 @@ export const appZhHant = {
   },
   eventsPage: {
     eyebrow: "活動",
-    title: "活動日曆與列表",
+    title: "行事曆與活動",
     subtitle:
       "透過即時倒數與行事曆匯出功能，掌握季節性特賣、新品發表、節日檔期與關聯優惠。",
     searchAria: "搜尋活動",
