@@ -201,8 +201,14 @@ function buildTimeScatterOption(
       nice: false,
       tickCount,
     },
+    yScale: {
+      min: 0,
+      max: 5,
+      nice: false,
+      tickCount: 6,
+    },
     formatXTick: formatDate,
-    formatYTick: (value) => `${Number(value.toFixed(1))}`,
+    formatYTick: (value) => (Number.isInteger(value) ? String(value) : ""),
     xCrosshair: {
       formatX: formatDate,
       formatY: (value) => `${value.toFixed(2)} / 5`,

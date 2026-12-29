@@ -116,6 +116,7 @@ export type ModernChartScatterOption = {
   enableLabels?: boolean;
   markers?: Array<Record<string, unknown>>;
   xScale?: Partial<ScaleAxisConfig>;
+  yScale?: Partial<ScaleAxisConfig>;
   formatXTick?: (value: number) => string;
   formatYTick?: (value: number) => string;
   xCrosshair?: ScatterXCrosshairOptions;
@@ -522,7 +523,7 @@ function buildChartConfigs(option: ModernChartOption): Array<Record<string, unkn
           ...(option.title ? { title: option.title } : {}),
           ...(option.xCrosshair ? { tooltip: false } : {}),
           xScale: { type: "linear", tickCount: 5, ...option.xScale },
-          yScale: { type: "linear", tickCount: 5 },
+          yScale: { type: "linear", tickCount: 5, ...option.yScale },
           labels: [
             {
               target: "axis-tick",

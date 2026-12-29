@@ -280,6 +280,7 @@ describe("SiteAnalyticsSection", () => {
       chart: string;
       enableLabels?: boolean;
       xScale?: { min?: number; max?: number; nice?: boolean; tickCount?: number };
+      yScale?: { min?: number; max?: number; nice?: boolean; tickCount?: number };
       formatXTick?: (value: number) => string;
       formatYTick?: (value: number) => string;
       xCrosshair?: {
@@ -292,8 +293,10 @@ describe("SiteAnalyticsSection", () => {
     expect(timeOption.enableLabels).toBe(false);
     expect(timeOption.data[0].data).toHaveLength(5);
     expect(timeOption.xScale).toMatchObject({ nice: false });
+    expect(timeOption.yScale).toEqual({ min: 0, max: 5, nice: false, tickCount: 6 });
     expect(timeOption.formatXTick?.(timeOption.data[0].data[0].x)).toBe("Jan 5, 2026");
-    expect(timeOption.formatYTick?.(4.5)).toBe("4.5");
+    expect(timeOption.formatYTick?.(5)).toBe("5");
+    expect(timeOption.formatYTick?.(2.5)).toBe("");
     expect(timeOption.xCrosshair?.formatX(timeOption.data[0].data[0].x)).toBe("Jan 5, 2026");
     expect(timeOption.xCrosshair?.formatY(4.5)).toBe("4.50 / 5");
 
