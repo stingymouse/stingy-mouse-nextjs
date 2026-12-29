@@ -1010,13 +1010,7 @@ export function FamilyTaxonomyManager({
                   {brandSearchQuery ? messages.noMatches : messages.emptyState}
                 </p>
               ) : (
-                <div
-                  className={
-                    showGlobalExplorer
-                      ? "space-y-1 lg:max-h-[42rem] lg:overflow-y-auto lg:pr-1"
-                      : "max-h-[34rem] space-y-1 overflow-y-auto pr-1"
-                  }
-                >
+                <div className="space-y-1">
                   <ul className="m-0 list-none space-y-1 p-0">
                     {brands.map((brand) => (
                       <li key={brand.pkey}>
