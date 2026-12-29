@@ -25,6 +25,7 @@ import { getCommonMessages } from "@/i18n/get-common-messages";
 import { SUPPORTED_LOCALES, type SupportedLocale } from "@/i18n/locale";
 import { buildLoginHref } from "@/lib/auth-redirect";
 import { getPrimaryNav, type PrimaryNavItem } from "@/lib/navigation";
+import { useNotifications } from "@/lib/notifications";
 import type { ThemePreference } from "@/lib/theme-tokens";
 import { cn } from "@/lib/utils";
 
@@ -73,6 +74,9 @@ export default function GlobalHeader() {
   const auth = useAuth();
   const { locale, setLocale } = useLocale();
   const { preference: themePreference, isDark, setTheme } = useTheme();
+  const { unreadCount: unreadNotificationsCount } = useNotifications(
+    Boolean(auth.profile),
+  );
   const messages = getCommonMessages(locale);
   const baseNav = getPrimaryNav(locale);
   const directNav = baseNav.filter((item) => DIRECT_NAV_HREFS.has(item.href));
@@ -368,6 +372,7 @@ export default function GlobalHeader() {
               profile={auth.profile}
               profileIcon={profileIcon}
               profileName={profileName}
+              unreadNotificationsCount={unreadNotificationsCount}
               loading={auth.loading}
               loginHref={loginHref}
               messages={{

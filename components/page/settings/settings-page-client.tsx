@@ -16,6 +16,7 @@ import React from "react";
 import { Tooltip } from "antd";
 import {
   AuditOutlined,
+  BellOutlined,
   CheckOutlined,
   CloseOutlined,
   CommentOutlined,
@@ -52,6 +53,7 @@ import {
   SettingsWatchItemsPanel,
 } from "@/components/page/settings/settings-panels";
 import { WatchItemManagementDrawer } from "@/components/page/settings/watch-item-management-drawer";
+import { UserNotificationsCenter } from "@/components/page/user/user-notifications-center";
 import { getCommonMessages } from "@/i18n/get-common-messages";
 import {
   getIntlLocale,
@@ -60,7 +62,7 @@ import {
 import { fetchBackendWithAuth, unwrapBackendData } from "@/lib/auth-backend-client";
 import { buildPublicUploadUrl } from "@/lib/entity-image-files";
 import { asRecord } from "@/lib/entity-management";
-import { refreshNotifications } from "@/lib/notifications";
+import { refreshNotifications, useNotifications } from "@/lib/notifications";
 import {
   buildItemRequestDraft,
   buildNewsRequestDraft,
@@ -369,6 +371,8 @@ export function SettingsPageClient({
   const deleteAccountModalMessages = settingsMessages.deleteAccountModal;
   const profile = asRecord(auth.profile);
   const profileId = getProfileId(profile);
+  const { unreadCount: unreadNotificationsCount, loaded: notificationsLoaded } =
+    useNotifications(Boolean(profileId) && !watchOnly);
   const [activeTab, setActiveTab] = React.useState(initialTab);
   const selectedWatchItemId = initialSelectedWatchItemId ?? null;
   const watchItemUrlMatch = pathname.match(
@@ -1721,6 +1725,17 @@ export function SettingsPageClient({
   const tabItems: UserPanelTabDefinition[] = watchOnly
     ? watchTabItems
     : [
+        {
+          key: "notifications",
+          group: settingsMessages.messages.threads,
+          icon: <BellOutlined />,
+          title: settingsMessages.fullTabs.notifications,
+          label: formatTabLabel(
+            settingsMessages.fullTabs.notifications,
+            notificationsLoaded ? unreadNotificationsCount : null,
+          ),
+          children: <UserNotificationsCenter embedded />,
+        },
         {
           key: "message",
           group: settingsMessages.messages.threads,

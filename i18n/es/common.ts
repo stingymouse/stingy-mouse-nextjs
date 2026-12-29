@@ -30,6 +30,7 @@ export const commonEs = {
     createItem: "Crear artículo",
     createEvent: "Crear evento",
     login: "Iniciar sesión",
+    openNotifications: "Notificaciones",
     openUserSettings: "Panel de usuario",
     openAdmin: "Panel de administración",
     logOut: "Cerrar sesión",
@@ -41,8 +42,35 @@ export const commonEs = {
   notifications: {
     badge: "{count} notificaciones nuevas",
     title: "Notificaciones",
-    hoverHint: "Pasa el cursor sobre una notificación para descartarla, o haz clic para abrir la entidad.",
+    eyebrow: "Bandeja",
+    pageDescription:
+      "Revisa alertas, mensajes directos y novedades, o márcalas como leídas.",
+    hoverHint:
+      "Haz clic en una notificación para abrirla o márcala como leída para descartarla.",
     markAllRead: "Marcar todo como leído",
+    markRead: "Marcar leído",
+    refresh: "Actualizar",
+    openFullPage: "Abrir página completa",
+    manageSettings: "Ajustes de notificaciones",
+    unreadCount: "{count} sin leer",
+    signInTitle: "Inicia sesión para ver tus notificaciones",
+    signInDescription:
+      "Las notificaciones solo están disponibles para miembros registrados de StingyMouse.",
+    signInCta: "Iniciar sesión",
+    mutedBanner:
+      "Las notificaciones dentro de la app están desactivadas. Actívalas en la configuración para recibir nuevas alertas.",
+    emptyTitle: "Todo al día",
+    emptyDescription: "No tienes notificaciones sin leer en este momento.",
+    emptyFiltered: "No hay notificaciones sin leer en esta categoría.",
+    filterAll: "Todas",
+    filterMessages: "Mensajes",
+    filterPriceAlerts: "Alertas de precio",
+    filterSiteNews: "Novedades de tiendas",
+    filterOther: "Otras",
+    kindMessage: "Mensaje",
+    kindPriceAlert: "Alerta de precio",
+    kindSiteNews: "Novedad de tienda",
+    kindOther: "Actualización",
   },
   emoji: {
     open: "Insertar emoji",
@@ -284,6 +312,7 @@ export const commonEs = {
     },
     fullTabs: {
       stats: "Estadísticas",
+      notifications: "Notificaciones",
       news: "Noticias que te gustan",
       item: "Noticias vigiladas",
       brand: "Marcas guardadas",

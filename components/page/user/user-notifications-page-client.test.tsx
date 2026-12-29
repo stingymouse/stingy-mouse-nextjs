@@ -1,0 +1,154 @@
+import React from "react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const {
+  useAuthMock,
+  useNotificationsMock,
+  dismissNotificationMock,
+  markAllNotificationsReadMock,
+  refreshNotificationsMock,
+  pushMock,
+} = vi.hoisted(() => ({
+  useAuthMock: vi.fn(),
+  useNotificationsMock: vi.fn(),
+  dismissNotificationMock: vi.fn(),
+  markAllNotificationsReadMock: vi.fn(),
+  refreshNotificationsMock: vi.fn(),
+  pushMock: vi.fn(),
+}));
+
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/notifications",
+  useRouter: () => ({ push: pushMock }),
+}));
+
+vi.mock("@/components/providers/auth-provider", () => ({
+  useAuth: () => useAuthMock(),
+}));
+
+vi.mock("@/lib/notifications", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/notifications")>();
+  return {
+    ...actual,
+    useNotifications: (enabled: boolean) => useNotificationsMock(enabled),
+    dismissNotification: (id: string) => dismissNotificationMock(id),
+    markAllNotificationsRead: () => markAllNotificationsReadMock(),
+    refreshNotifications: () => refreshNotificationsMock(),
+  };
+});
+
+import { UserNotificationsPageClient } from "./user-notifications-page-client";
+
+const SAMPLE_NOTIFICATIONS = [
+  {
+    id: "n-msg",
+    kind: "user",
+    entityId: "u-1",
+    title: "New message from Ada",
+    message: "Check out this deal!",
+    createdAt: "2026-04-10T10:00:00Z",
+  },
+  {
+    id: "n-price",
+    kind: "price_alert",
+    entityId: "item-1",
+    title: "Price drop on Sony Headphones",
+    message: "$249.99 at Best Buy",
+    payload: { itemPkey: "item-1", discount: 15, criteriaType: "percentlast" },
+    createdAt: "2026-04-10T11:00:00Z",
+  },
+];
+
+describe("UserNotificationsPageClient", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    refreshNotificationsMock.mockResolvedValue(undefined);
+    markAllNotificationsReadMock.mockResolvedValue(undefined);
+  });
+
+  it("prompts guests to sign in", () => {
+    useAuthMock.mockReturnValue({ user: null, profile: null, loading: false });
+    useNotificationsMock.mockReturnValue({
+      notifications: [],
+      unreadCount: 0,
+      loaded: false,
+    });
+
+    render(<UserNotificationsPageClient />);
+
+    expect(
+      screen.getByRole("heading", {
+        name: "Sign in to view your notifications",
+      }),
+    ).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Sign in" })).toHaveAttribute(
+      "href",
+      "/login?redirect=%2Fnotifications",
+    );
+  });
+
+  it("lists notifications, filters by category, dismisses individually, refreshes, and marks all read", async () => {
+    useAuthMock.mockReturnValue({
+      user: { uid: "u-1" },
+      profile: { pkey: "u-1", notification: 1 },
+      loading: false,
+    });
+    useNotificationsMock.mockReturnValue({
+      notifications: SAMPLE_NOTIFICATIONS,
+      unreadCount: 2,
+      loaded: true,
+    });
+
+    render(<UserNotificationsPageClient />);
+
+    expect(screen.getByRole("heading", { name: "Notifications" })).toBeTruthy();
+    expect(screen.getByText("2 unread")).toBeTruthy();
+    expect(screen.getByText("New message from Ada")).toBeTruthy();
+    expect(screen.getByText("Price drop on Sony Headphones")).toBeTruthy();
+    expect(screen.getByText("-15.0%")).toBeTruthy();
+
+    // Filter to Messages only
+    fireEvent.click(screen.getByRole("button", { name: /Messages/i }));
+    expect(screen.getByText("New message from Ada")).toBeTruthy();
+    expect(screen.queryByText("Price drop on Sony Headphones")).toBeNull();
+
+    // Dismiss individual notification via its Mark read button
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "Mark read: New message from Ada",
+      }),
+    );
+    expect(dismissNotificationMock).toHaveBeenCalledWith("n-msg");
+
+    // Refresh
+    fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
+    await waitFor(() => {
+      expect(refreshNotificationsMock).toHaveBeenCalledTimes(1);
+    });
+
+    // Mark all read
+    fireEvent.click(screen.getByRole("button", { name: "Mark all read" }));
+    expect(markAllNotificationsReadMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows a muted banner and empty state when in-app notifications are turned off", () => {
+    useAuthMock.mockReturnValue({
+      user: { uid: "u-1" },
+      profile: { pkey: "u-1", notification: 0 },
+      loading: false,
+    });
+    useNotificationsMock.mockReturnValue({
+      notifications: [],
+      unreadCount: 0,
+      loaded: true,
+    });
+
+    render(<UserNotificationsPageClient />);
+
+    expect(
+      screen.getByText(/In-app notifications are currently turned off/i),
+    ).toBeTruthy();
+    expect(screen.getByText("All caught up")).toBeTruthy();
+  });
+});
