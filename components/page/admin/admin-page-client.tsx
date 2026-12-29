@@ -1409,6 +1409,10 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
     { value: "suggestion", label: requestCopy.typeLabels.suggestion },
     { value: "bug", label: requestCopy.typeLabels.bug },
     { value: "enhancement", label: requestCopy.typeLabels.enhancement },
+    {
+      value: "delete-account",
+      label: requestCopy.typeLabels["delete-account"],
+    },
   ];
 
   async function updateUserPermission(userId: string, permissionId: string) {

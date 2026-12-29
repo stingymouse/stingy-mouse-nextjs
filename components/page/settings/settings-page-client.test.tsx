@@ -923,20 +923,8 @@ describe("SettingsPageClient", () => {
       );
     });
 
-    // Newsletter toggle success & error rollback
-    const newsletterCheckbox = screen.getByRole("checkbox");
-    fireEvent.click(newsletterCheckbox);
-    await waitFor(() => {
-      expect(fetchBackendWithAuthMock).toHaveBeenCalledWith(
-        "/user/newsletter",
-        expect.objectContaining({ body: JSON.stringify({ newsletter: true }) }),
-      );
-    });
-    fetchBackendWithAuthMock.mockRejectedValueOnce(new Error("newsletter failed"));
-    fireEvent.click(newsletterCheckbox);
-    await waitFor(() => {
-      expect(newsletterCheckbox).not.toBeChecked();
-    });
+    // Newsletter opt-in is hidden for now
+    expect(screen.queryByRole("checkbox")).toBeNull();
 
     // Notification switch success & error rollback
     const notifSwitch = screen.getByRole("switch");

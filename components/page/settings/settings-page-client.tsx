@@ -10,9 +10,7 @@ import {
   Select,
   Switch,
   Modal,
-  Checkbox,
   Tag,
-  type CheckboxChangeEvent,
 } from "antd";
 import React from "react";
 import { Tooltip } from "antd";
@@ -400,7 +398,6 @@ export function SettingsPageClient({
   });
   const [threadText, setThreadText] = React.useState("");
   const [notificationOverride, setNotificationOverride] = React.useState<boolean | null>(null);
-  const [newsletterOverride, setNewsletterOverride] = React.useState<boolean | null>(null);
   const [tabLoading, setTabLoading] = React.useState<Record<string, boolean>>({});
   const [userTypes, setUserTypes] = React.useState<UserType[]>(FALLBACK_USER_TYPES);
   const [availablePrograms, setAvailablePrograms] = React.useState<ProgramSummary[]>([]);
@@ -409,10 +406,8 @@ export function SettingsPageClient({
   const [programsSaving, setProgramsSaving] = React.useState(false);
   const profileNotificationEnabled =
     profile?.notification === 1 || profile?.notification === "1" || profile?.notification === true;
-  const profileNewsletterEnabled = readBooleanLike(profile, "newsletter");
   const emailVerified = readBooleanLike(profile, "email_verified");
   const notificationEnabled = notificationOverride ?? profileNotificationEnabled;
-  const newsletterEnabled = newsletterOverride ?? profileNewsletterEnabled;
   const filteredRequests = React.useMemo(
     () =>
       requests.filter((request) => {
@@ -1206,20 +1201,6 @@ export function SettingsPageClient({
     });
   }
 
-  function handleNewsletterToggle(e: CheckboxChangeEvent) {
-    const nextChecked = e.target.checked;
-    setNewsletterOverride(nextChecked);
-    fetchBackendWithAuth("/user/newsletter", {
-      method: "PUT",
-      body: JSON.stringify({ newsletter: nextChecked }),
-    })
-      .then(() => auth.refreshProfile().catch(() => undefined))
-      .catch((error) => {
-        console.error(error);
-        setNewsletterOverride(null);
-      });
-  }
-
   const messageTab = (
     <SettingsMessagesPanel
       loading={Boolean(tabLoading.message)}
@@ -1589,18 +1570,6 @@ export function SettingsPageClient({
                 <span className="text-sm font-medium text-[var(--sm-text)]">
                   {settingsMessages.notifications}
                 </span>
-              </div>
-
-              <div className="flex min-h-[42px] items-center rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-3.5 py-2">
-                <Checkbox
-                  checked={newsletterEnabled}
-                  onChange={handleNewsletterToggle}
-                  className="whitespace-nowrap"
-                >
-                  <span className="whitespace-nowrap text-[var(--sm-text)]">
-                    {settingsMessages.newsletter}
-                  </span>
-                </Checkbox>
               </div>
             </div>
 

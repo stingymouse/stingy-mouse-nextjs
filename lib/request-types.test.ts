@@ -69,6 +69,8 @@ describe("request-types helpers", () => {
     expect(resolveRequestAdminTab("item", true)).toBe("entities");
     expect(resolveRequestAdminTab("event", false)).toBe("event");
     expect(resolveRequestAdminTab("news", false)).toBe("news");
+    expect(resolveRequestAdminTab("delete-account", true)).toBe("user");
+    expect(resolveRequestAdminTab("delete-account", false)).toBeNull();
     expect(resolveRequestAdminTab("others", true)).toBeNull();
   });
 
