@@ -1035,6 +1035,21 @@ describe("SettingsMessagesPanel", () => {
     expect(screen.getAllByText(settingsMessages.activities.activityRecorded).length).toBeGreaterThan(0);
     expect(screen.getAllByText(settingsMessages.unknownDate).length).toBeGreaterThan(0);
 
+    // Filter chips show counts and filter the activity table
+    const watchFilterBtn = screen.getByRole("button", {
+      name: new RegExp(settingsMessages.activities.types.watch),
+    });
+    expect(watchFilterBtn).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(watchFilterBtn);
+    expect(watchFilterBtn).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("link", { name: /TV Deal/ })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Sam/ })).not.toBeInTheDocument();
+
+    // Clicking the active filter toggles back to All
+    fireEvent.click(watchFilterBtn);
+    expect(watchFilterBtn).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByRole("link", { name: /Sam/ })).toBeInTheDocument();
+
     fireEvent.click(screen.getByTestId("table-column-filter-trigger"));
   });
 

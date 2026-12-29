@@ -819,7 +819,7 @@ export const appEn = {
       featuredEventFallback: "Featured Event",
       linkedDealSingular: "{count} linked deal",
       linkedDealPlural: "{count} linked deals",
-      inspectEvent: "Inspect event",
+      inspectEvent: "View Event",
       website: "Website",
       eventCadenceEyebrow: "{year} Event Cadence",
       monthlyActivityTitle: "Monthly Event Activity",

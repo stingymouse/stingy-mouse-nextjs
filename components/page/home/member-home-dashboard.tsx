@@ -271,7 +271,7 @@ function ViewModeToggle({
 }
 
 const CONVERSATIONS_PAGE_SIZE = 10;
-const ALERTS_PAGE_SIZE = 10;
+const ALERTS_PAGE_SIZE = 5;
 
 function resolveAlertStatusTag(
   alert: { enabled: boolean } | null,
@@ -874,13 +874,13 @@ export function MemberHomeDashboard({
             <Skeleton active paragraph={{ rows: 4 }} />
           </div>
         ) : (
-          <div className="mt-5 grid gap-5 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,0.65fr)]">
+          <div className="mt-5 space-y-6">
             <div>
               <h3 className="mb-3 text-xs font-bold uppercase tracking-[0.14em] text-[var(--sm-text-muted)]">
                 {memberMessages.priceWatch.itemAlertsTitle} ({mergedItemAlerts.length})
               </h3>
               {mergedItemAlerts.length === 0 ? (
-                <div className="flex min-h-[180px] flex-col items-center justify-center rounded-[var(--sm-radius-md)] border border-dashed border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-5">
+                <div className="flex min-h-[160px] flex-col items-center justify-center rounded-[var(--sm-radius-md)] border border-dashed border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-5">
                   <AppEmpty description={memberMessages.priceWatch.emptyItemAlerts}>
                     <AppButtonLink href="/item-list" size="small">
                       {memberMessages.priceWatch.browseItemsCta}
@@ -957,12 +957,12 @@ export function MemberHomeDashboard({
               )}
             </div>
 
-            <div>
+            <div className="border-t border-[var(--sm-border-subtle)] pt-5">
               <h3 className="mb-3 text-xs font-bold uppercase tracking-[0.14em] text-[var(--sm-text-muted)]">
                 {memberMessages.priceWatch.siteAlertsTitle} ({mergedSiteAlerts.length})
               </h3>
               {mergedSiteAlerts.length === 0 ? (
-                <div className="flex min-h-[180px] flex-col items-center justify-center rounded-[var(--sm-radius-md)] border border-dashed border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-5">
+                <div className="flex min-h-[160px] flex-col items-center justify-center rounded-[var(--sm-radius-md)] border border-dashed border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-5">
                   <AppEmpty description={memberMessages.priceWatch.emptySiteAlerts}>
                     <AppButtonLink href="/site-list" size="small">
                       {memberMessages.priceWatch.browseSitesCta}
@@ -971,7 +971,7 @@ export function MemberHomeDashboard({
                 </div>
               ) : (
                 <>
-                  <ul className="m-0 list-none space-y-2.5 p-0">
+                  <ul className="m-0 grid list-none grid-cols-2 gap-3 p-0 sm:grid-cols-3 lg:grid-cols-5">
                     {visibleSiteAlerts.map((entry) => {
                       const { siteId, siteName, alert } = entry;
                       const detailText = alert
@@ -986,34 +986,35 @@ export function MemberHomeDashboard({
                       return (
                         <li
                           key={entry.key}
-                          className="flex items-center justify-between gap-3 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-4 py-3 transition hover:border-[var(--sm-border-strong)]"
+                          className="group flex flex-col justify-between gap-2.5 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-3.5 transition hover:-translate-y-0.5 hover:border-[var(--sm-border-strong)] hover:bg-[var(--sm-surface)] hover:shadow-[var(--sm-shadow-hover)]"
                         >
-                          <div className="min-w-0 flex-1">
-                            <div className="flex items-center gap-2">
-                              <ShopOutlined
-                                aria-hidden="true"
-                                className="shrink-0 text-xs text-[var(--sm-link)]"
-                              />
+                          <div className="min-w-0">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[var(--sm-radius-sm)] bg-[var(--sm-surface-tint)] text-[var(--sm-link)]">
+                                <ShopOutlined aria-hidden="true" className="text-xs" />
+                              </span>
+                              <Tag color={tag.color} className="!m-0 shrink-0">
+                                {tag.label}
+                              </Tag>
+                            </div>
+                            <div className="mt-2.5">
                               {siteId ? (
                                 <Link
                                   href={`/site-detail/${encodeURIComponent(siteId)}`}
-                                  className="truncate text-sm font-semibold text-[var(--sm-text)] no-underline transition hover:text-[var(--sm-link)]"
+                                  className="line-clamp-2 text-xs font-semibold leading-4 text-[var(--sm-text)] no-underline transition group-hover:text-[var(--sm-link)]"
                                 >
                                   {siteName}
                                 </Link>
                               ) : (
-                                <span className="truncate text-sm font-semibold text-[var(--sm-text)]">
+                                <span className="line-clamp-2 text-xs font-semibold leading-4 text-[var(--sm-text)]">
                                   {siteName}
                                 </span>
                               )}
                             </div>
-                            <p className="mt-1 mb-0 text-xs text-[var(--sm-text-secondary)]">
-                              {detailText}
-                            </p>
                           </div>
-                          <Tag color={tag.color} className="!m-0 shrink-0">
-                            {tag.label}
-                          </Tag>
+                          <p className="m-0 line-clamp-2 text-[11px] leading-4 text-[var(--sm-text-muted)]">
+                            {detailText}
+                          </p>
                         </li>
                       );
                     })}

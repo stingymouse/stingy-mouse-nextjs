@@ -471,4 +471,55 @@ describe("HomePageClient", () => {
     });
     expect(screen.getByText("Liked Deal 12")).toBeInTheDocument();
   });
+
+  it("paginates both Item Price Alerts and Store Alerts grid at 5 per page", async () => {
+    authState.current = {
+      ...authState.current,
+      user: { uid: "firebase-1" },
+      profile: { pkey: "user-1", name: "Alice" },
+    };
+
+    const sixItems = Array.from({ length: 6 }, (_, idx) => ({
+      pkey: `item-${idx + 1}`,
+      name: `Alert Item ${idx + 1}`,
+    }));
+    const sixSites = Array.from({ length: 6 }, (_, idx) => ({
+      pkey: `site-${idx + 1}`,
+      name: `Alert Store ${idx + 1}`,
+    }));
+
+    fetchBackendWithAuthMock.mockImplementation((path: string) => {
+      if (path === "/user-watch/watch-item") {
+        return Promise.resolve({ data: sixItems, totalCount: 6 });
+      }
+      if (path === "/user-watch/watch-site") {
+        return Promise.resolve({ data: sixSites, totalCount: 6 });
+      }
+      return Promise.resolve({ data: [], totalCount: 0 });
+    });
+
+    render(
+      <AntdApp>
+        <HomePageClient data={EMPTY_DASHBOARD} />
+      </AntdApp>,
+    );
+
+    const priceWatch = document.getElementById("price-watch")!;
+    await waitFor(() => {
+      expect(within(priceWatch).getByText("Alert Item 1")).toBeInTheDocument();
+    });
+    expect(within(priceWatch).getByText("Alert Item 5")).toBeInTheDocument();
+    expect(within(priceWatch).queryByText("Alert Item 6")).not.toBeInTheDocument();
+
+    expect(within(priceWatch).getByText("Alert Store 1")).toBeInTheDocument();
+    expect(within(priceWatch).getByText("Alert Store 5")).toBeInTheDocument();
+    expect(within(priceWatch).queryByText("Alert Store 6")).not.toBeInTheDocument();
+
+    const pageTwoButtons = within(priceWatch).getAllByText("2");
+    expect(pageTwoButtons.length).toBe(2);
+    fireEvent.click(pageTwoButtons[0]);
+    expect(within(priceWatch).getByText("Alert Item 6")).toBeInTheDocument();
+    fireEvent.click(pageTwoButtons[1]);
+    expect(within(priceWatch).getByText("Alert Store 6")).toBeInTheDocument();
+  });
 });

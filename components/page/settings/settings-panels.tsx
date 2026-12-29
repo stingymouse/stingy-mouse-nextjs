@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import React from "react";
 import { AppButtonLink } from "@/components/page/shared/app-button-link";
 import { AppEmpty } from "@/components/page/shared/app-empty";
 import { Table, Tag, Tooltip, Avatar, Input, Button, Popconfirm, Select } from "antd";
@@ -870,51 +871,89 @@ export function SettingsStatsPanel({
   settingsMessages: ReturnType<typeof getCommonMessages>["settings"];
   formatDate: (value: unknown, locale: SupportedLocale, options?: Intl.DateTimeFormatOptions) => string | null;
 }) {
+  const [selectedType, setSelectedType] = React.useState<string>("all");
+  const allLabel = getAppMessages(locale).filterSort.allPosts;
+
   const countsByType = activities.reduce<Record<string, number>>((acc, item) => {
     const key = getActivityTypeKey(item);
     acc[key] = (acc[key] ?? 0) + 1;
     return acc;
   }, {});
 
-  const statTiles = [
-    {
-      key: "total",
-      label: settingsMessages.activities.activity,
-      value: activities.length,
-    },
-    {
-      key: "watch",
-      label: settingsMessages.activities.types.watch,
-      value: countsByType.watch ?? 0,
-    },
-    {
-      key: "priceAlert",
-      label: settingsMessages.activities.types.priceAlert,
-      value: countsByType.priceAlert ?? 0,
-    },
-    {
-      key: "engagement",
-      label: settingsMessages.activities.types.rating,
-      value: (countsByType.rating ?? 0) + (countsByType.comment ?? 0),
-    },
+  const orderedTypeKeys: Array<keyof typeof settingsMessages.activities.types> = [
+    "watch",
+    "priceAlert",
+    "comment",
+    "rating",
+    "reaction",
+    "message",
+    "vote",
+    "request",
+    "experience",
+    "other",
   ];
 
+  const filterOptions = [
+    { key: "all", label: allLabel, count: activities.length },
+    ...orderedTypeKeys
+      .filter((key) => (countsByType[key] ?? 0) > 0)
+      .map((key) => ({
+        key,
+        label: settingsMessages.activities.types[key],
+        count: countsByType[key] ?? 0,
+      })),
+  ];
+
+  const activeFilter =
+    selectedType === "all" || (countsByType[selectedType] ?? 0) > 0
+      ? selectedType
+      : "all";
+
+  const filteredActivities =
+    activeFilter === "all"
+      ? activities
+      : activities.filter((item) => getActivityTypeKey(item) === activeFilter);
+
   return (
-    <div className="space-y-5">
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {statTiles.map((tile) => (
-          <div
-            key={tile.key}
-            className="rounded-[var(--sm-radius-lg)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-4 py-3.5"
-          >
-            <p className="m-0 truncate text-[11px] font-bold uppercase tracking-[0.12em] text-[var(--sm-text-muted)]">
-              {tile.label}
-            </p>
-            <p className="sm-numeral mt-1.5 mb-0 text-2xl font-bold tracking-tight text-[var(--sm-text)]">
-              {tile.value.toLocaleString()}
-            </p>
-          </div>
-        ))}
+    <div className="space-y-4">
+      <div
+        role="group"
+        aria-label={settingsMessages.activities.type}
+        className="flex flex-wrap items-center gap-2"
+      >
+        {filterOptions.map((option) => {
+          const active = option.key === activeFilter;
+          return (
+            <button
+              key={option.key}
+              type="button"
+              aria-pressed={active}
+              onClick={() =>
+                setSelectedType((current) =>
+                  current === option.key && option.key !== "all" ? "all" : option.key,
+                )
+              }
+              className={[
+                "inline-flex min-h-[34px] cursor-pointer items-center gap-2 rounded-[var(--sm-radius-md)] border px-3 py-1.5 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sm-brand-500)]",
+                active
+                  ? "border-[var(--sm-primary)] bg-[var(--sm-primary)] text-[var(--sm-primary-contrast)]"
+                  : "border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] text-[var(--sm-text-secondary)] hover:border-[var(--sm-border-strong)] hover:bg-[var(--sm-surface)] hover:text-[var(--sm-text)]",
+              ].join(" ")}
+            >
+              <span>{option.label}</span>
+              <span
+                className={[
+                  "sm-numeral rounded-full px-1.5 py-0.5 text-[11px] font-bold leading-none",
+                  active
+                    ? "bg-white/20 text-[var(--sm-primary-contrast)]"
+                    : "bg-[var(--sm-surface)] text-[var(--sm-text-muted)]",
+                ].join(" ")}
+              >
+                {option.count.toLocaleString()}
+              </span>
+            </button>
+          );
+        })}
       </div>
 
       <div className="rounded-[var(--sm-radius-lg)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-4 sm:p-5">
@@ -926,7 +965,7 @@ export function SettingsStatsPanel({
             rowKey={getActivityRowKey}
             loading={loading}
             pagination={{ pageSize: 10, hideOnSinglePage: true }}
-            dataSource={activities}
+            dataSource={filteredActivities}
             locale={{ emptyText: <AppEmpty description={settingsMessages.stats.empty} /> }}
             columns={[
               {
