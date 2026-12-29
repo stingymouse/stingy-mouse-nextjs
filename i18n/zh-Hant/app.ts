@@ -889,6 +889,7 @@ export const appZhHant = {
     changeType: "更換類型",
     tabs: {
       news: "建立新聞",
+      discussion: "發起討論",
       item: "建立商品",
       brand: "建立品牌",
       site: "建立商家",

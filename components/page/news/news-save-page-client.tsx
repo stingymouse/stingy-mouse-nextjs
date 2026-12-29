@@ -379,6 +379,7 @@ export function NewsSavePageClient({
   const [submittedNewsId, setSubmittedNewsId] = React.useState<string | null>(null);
   const [loadedEntity, setLoadedEntity] = React.useState<OptionRecord | null>(null);
   const isEditing = initialType === "news" && Boolean(initialId);
+  const startsAsDiscussion = initialType === "discussion";
   const isDiscussion = Boolean(Form.useWatch("is_discussion", form));
   const timed = Form.useWatch("timed", form);
   const incentiveAmount = Form.useWatch("incentive_amount", form);
@@ -443,7 +444,7 @@ export function NewsSavePageClient({
 
   React.useEffect(() => {
     form.setFieldsValue({
-      is_discussion: false,
+      is_discussion: startsAsDiscussion,
       rating: 4,
       incentive_amount: "0",
       YMMV: false,
@@ -453,7 +454,7 @@ export function NewsSavePageClient({
       timed: false,
       buying_condition: [],
     });
-  }, [form]);
+  }, [form, startsAsDiscussion]);
 
   const [supportedScrapeSites, setSupportedScrapeSites] = React.useState<
     SupportedScrapeSite[]
@@ -648,7 +649,7 @@ export function NewsSavePageClient({
             await seedEntitySelection(initialType, initialId);
           }
 
-          if (!cancelled && defaultCondition?.pkey) {
+          if (!cancelled && !startsAsDiscussion && defaultCondition?.pkey) {
             form.setFieldValue("condition", defaultCondition.pkey);
           }
         }
@@ -683,6 +684,7 @@ export function NewsSavePageClient({
     message,
     messages.loadError,
     seedEntitySelection,
+    startsAsDiscussion,
   ]);
 
   React.useEffect(() => {
@@ -987,16 +989,16 @@ export function NewsSavePageClient({
     setEventOptions([]);
     form.resetFields();
     form.setFieldsValue({
-      is_discussion: false,
+      is_discussion: startsAsDiscussion,
       rating: 4,
-      condition: defaultCondition?.value,
+      condition: startsAsDiscussion ? undefined : defaultCondition?.value,
       incentive_amount: "0",
       YMMV: false,
       enable_scraping: false,
       timed: false,
       buying_condition: [],
     });
-  }, [conditionOptions, form]);
+  }, [conditionOptions, form, startsAsDiscussion]);
 
   const currentValues = previewValues ?? form.getFieldsValue(true);
   const selectedConditionLabel =
@@ -1046,7 +1048,10 @@ export function NewsSavePageClient({
         <PageIntro
           eyebrow={messages.eyebrow}
           title={
-            <SaveEditorTitleWithType title={introTitle} entityType="news" />
+            <SaveEditorTitleWithType
+              title={introTitle}
+              entityType={isDiscussion ? "discussion" : "news"}
+            />
           }
           description={introDescription}
         />
@@ -1062,7 +1067,7 @@ export function NewsSavePageClient({
 
         <SaveEditorSteps
           currentStep={currentStep}
-          entityType="news"
+          entityType={isDiscussion ? "discussion" : "news"}
           detailsLabel={messages.steps.details}
           previewLabel={messages.steps.preview}
           doneLabel={messages.steps.done}

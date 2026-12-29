@@ -35,11 +35,13 @@ vi.mock("@/components/providers/locale-provider", () => ({
 
 vi.mock("@/components/page/news/news-save-page-client", () => ({
   NewsSavePageClient: ({
+    initialType,
     onSelectTypeStep,
   }: {
+    initialType?: string;
     onSelectTypeStep?: () => void;
   }) => (
-    <div data-testid="news-save-editor">
+    <div data-testid="news-save-editor" data-initial-type={initialType}>
       <button type="button" onClick={onSelectTypeStep}>
         news-change-type
       </button>
@@ -131,6 +133,7 @@ describe("EntityCreatePageClient", () => {
     expect(screen.getByTestId("save-steps")).toHaveAttribute("data-current", "0");
     expect(screen.getByTestId("entity-create-type-grid")).toBeInTheDocument();
     expect(screen.getByTestId("create-type-card-news")).toBeInTheDocument();
+    expect(screen.getByTestId("create-type-card-discussion")).toBeInTheDocument();
     expect(screen.getByTestId("create-type-card-item")).toBeInTheDocument();
     expect(screen.getByTestId("create-type-card-brand")).toBeInTheDocument();
     expect(screen.getByTestId("create-type-card-site")).toBeInTheDocument();
@@ -150,7 +153,14 @@ describe("EntityCreatePageClient", () => {
     const { rerender } = render(<EntityCreatePageClient initialType="news" />);
     expect(screen.queryByTestId("entity-create-type-grid")).not.toBeInTheDocument();
     expect(screen.getByTestId("editor-type-badge-news")).toHaveTextContent("News");
-    expect(screen.getByTestId("news-save-editor")).toBeInTheDocument();
+    expect(screen.getByTestId("news-save-editor")).toHaveAttribute("data-initial-type", "news");
+
+    rerender(<EntityCreatePageClient initialType="discussion" />);
+    expect(screen.getByTestId("editor-type-badge-discussion")).toHaveTextContent("Discussion");
+    expect(screen.getByTestId("news-save-editor")).toHaveAttribute(
+      "data-initial-type",
+      "discussion",
+    );
 
     fireEvent.click(screen.getByRole("button", { name: /Change type/i }));
     expect(pushMock).toHaveBeenCalledWith("/entity-create");

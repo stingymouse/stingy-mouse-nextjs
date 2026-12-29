@@ -992,4 +992,31 @@ describe("NewsSavePageClient", () => {
     expect(sentPayload).not.toHaveProperty("rating");
     expect(sentPayload).not.toHaveProperty("enable_scraping");
   });
+
+  it("initializes in discussion mode without default condition when initialType is discussion", async () => {
+    useAuthMock.mockReturnValue({
+      profile: { pkey: "user-1", name: "Alex", Permission: { type: "user" } },
+      loading: false,
+    });
+
+    fetchBackendWithAuthMock.mockImplementation(async (path: string) => {
+      if (path === "/condition") {
+        return { data: [{ pkey: "cond-new", name: "New" }] };
+      }
+      if (path === "/user-type/") {
+        return { data: [] };
+      }
+      return { data: [] };
+    });
+
+    render(<NewsSavePageClient initialType="discussion" />);
+    await waitFor(() => {
+      expect(screen.getByTestId("news-basics")).toBeInTheDocument();
+    });
+
+    expect(latestFormRef.current?.getFieldValue("is_discussion")).toBe(true);
+    expect(latestFormRef.current?.getFieldValue("condition")).toBeUndefined();
+    expect(latestSectionPropsRef.current.basics?.isDiscussion).toBe(true);
+    expect(latestSectionPropsRef.current.associations?.isDiscussion).toBe(true);
+  });
 });

@@ -35,6 +35,7 @@ type EntityCreatePageClientProps = {
 
 const SUPPORTED_TYPES = new Set<SaveEditorEntityType>([
   "news",
+  "discussion",
   "item",
   "brand",
   "site",
@@ -42,7 +43,6 @@ const SUPPORTED_TYPES = new Set<SaveEditorEntityType>([
   "program",
   "item-family",
   "item-category",
-  "event",
   "request",
 ]);
 
@@ -66,7 +66,7 @@ export function EntityCreatePageClient({
   const submissionMode = canManageCatalog ? "manage" : "request";
 
   const availableTypes = React.useMemo<SaveEditorEntityType[]>(() => {
-    const next: SaveEditorEntityType[] = ["news"];
+    const next: SaveEditorEntityType[] = ["news", "discussion"];
     if (canOpenCatalogEditors) {
       next.push("item", "brand", "site", "event");
     }
@@ -137,7 +137,10 @@ export function EntityCreatePageClient({
               const typeCopy = saveEditorCopy.types[typeKey];
               const tabTitle = messages.tabs[typeKey];
               const isReviewQueue =
-                !canManageCatalog && typeKey !== "news" && typeKey !== "request";
+                !canManageCatalog &&
+                typeKey !== "news" &&
+                typeKey !== "discussion" &&
+                typeKey !== "request";
 
               return (
                 <button
@@ -220,9 +223,9 @@ export function EntityCreatePageClient({
         compact
       />
 
-      {resolvedType === "news" ? (
+      {resolvedType === "news" || resolvedType === "discussion" ? (
         <NewsSavePageClient
-          initialType="news"
+          initialType={resolvedType}
           showIntro={false}
           onSelectTypeStep={navigateToTypeStep}
         />

@@ -5,6 +5,11 @@ export const adminJa = {
         label: "ニュース",
         shortDescription: "お得情報、割引、値下げ情報を共有します。",
       },
+      discussion: {
+        label: "ディスカッション",
+        shortDescription:
+          "商品・サイト・価格の入力を必須にせず、自由にディスカッションを投稿します。",
+      },
       item: {
         label: "商品",
         shortDescription: "カタログに製品やモデルを追加します。",

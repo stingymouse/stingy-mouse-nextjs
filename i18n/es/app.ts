@@ -896,6 +896,7 @@ export const appEs = {
     changeType: "Cambiar tipo",
     tabs: {
       news: "Publicar noticia",
+      discussion: "Iniciar discusión",
       item: "Agregar artículo",
       brand: "Configurar marca",
       site: "Crear sitio",

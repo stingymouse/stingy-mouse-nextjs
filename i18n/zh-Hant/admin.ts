@@ -5,6 +5,10 @@ export const adminZhHant = {
         label: "新聞",
         shortDescription: "分享優惠、折扣或降價資訊。",
       },
+      discussion: {
+        label: "討論",
+        shortDescription: "發起購物討論，不強制填寫商品、商家或價格。",
+      },
       item: {
         label: "商品",
         shortDescription: "將產品或型號加入目錄。",

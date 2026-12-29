@@ -6,6 +6,7 @@ import {
   ApartmentOutlined,
   AuditOutlined,
   CalendarOutlined,
+  CommentOutlined,
   GiftOutlined,
   InboxOutlined,
   ReadOutlined,
@@ -21,6 +22,7 @@ import { getAdminMessages } from "@/i18n/get-admin-messages";
 
 export type SaveEditorEntityType =
   | "news"
+  | "discussion"
   | "item"
   | "brand"
   | "site"
@@ -41,6 +43,12 @@ const SAVE_EDITOR_TYPE_META: Record<SaveEditorEntityType, SaveEditorTypeMeta> = 
     label: "News",
     shortDescription: "Share a deal, discount, or price drop.",
     Icon: ReadOutlined,
+  },
+  discussion: {
+    label: "Discussion",
+    shortDescription:
+      "Start a discussion without required item, store, or price fields.",
+    Icon: CommentOutlined,
   },
   item: {
     label: "Item",

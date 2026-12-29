@@ -890,6 +890,7 @@ export const appZhHans = {
     changeType: "更改类型",
     tabs: {
       news: "发布新闻",
+      discussion: "发起讨论",
       item: "创建商品",
       brand: "创建品牌",
       site: "创建商家",

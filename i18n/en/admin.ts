@@ -5,6 +5,11 @@ export const adminEn = {
         label: "News",
         shortDescription: "Share a deal, discount, or price drop.",
       },
+      discussion: {
+        label: "Discussion",
+        shortDescription:
+          "Start a discussion without required item, store, or price fields.",
+      },
       item: {
         label: "Item",
         shortDescription: "Add a product or model to the catalog.",

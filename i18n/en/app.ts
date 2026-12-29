@@ -895,6 +895,7 @@ export const appEn = {
     changeType: "Change type",
     tabs: {
       news: "Post News",
+      discussion: "Start Discussion",
       item: "Add Item",
       brand: "Setup Brand",
       site: "Create Site",

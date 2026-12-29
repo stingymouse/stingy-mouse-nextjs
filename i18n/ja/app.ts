@@ -897,14 +897,15 @@ export const appJa = {
     changeType: "種類を変更",
     tabs: {
       news: "ニュースを投稿",
+      discussion: "ディスカッションを投稿",
       item: "商品を追加",
       brand: "ブランドを設定",
       site: "サイトを作成",
       event: "イベントを共有",
       request: "その他のリクエストを送信",
-      program: "プ㻗㸰ム管理",
-      "item-family": "商品㵐㷡㨫㺣管理",
-      "item-category": "商品㪱㱦㺣管理",
+      program: "プログラム管理",
+      "item-family": "商品シリーズ管理",
+      "item-category": "商品カテゴリ管理",
     },
     requestModeNotice:
       "スタンダードおよびプライムユーザーも、同じ商品・ブランド・サイト・イベントの編集画面を利用できます。送信内容は直接公開されるのではなく、モデレーター審査用のリクエストとして受け付けられます。",

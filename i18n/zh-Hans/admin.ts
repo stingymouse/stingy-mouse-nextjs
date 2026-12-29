@@ -5,6 +5,10 @@ export const adminZhHans = {
         label: "新闻",
         shortDescription: "分享优惠、折扣或降价动态。",
       },
+      discussion: {
+        label: "讨论",
+        shortDescription: "发起购物讨论，无需强制填写商品、商家或价格。",
+      },
       item: {
         label: "商品",
         shortDescription: "向目录中添加新商品或型号。",

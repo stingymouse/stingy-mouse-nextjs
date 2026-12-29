@@ -5,6 +5,11 @@ export const adminEs = {
         label: "Noticia",
         shortDescription: "Comparte una oferta, un descuento o una bajada de precio.",
       },
+      discussion: {
+        label: "Discusión",
+        shortDescription:
+          "Inicia una discusión sin campos obligatorios de artículo, tienda ni precio.",
+      },
       item: {
         label: "Artículo",
         shortDescription: "Agrega un producto o modelo al catálogo.",
