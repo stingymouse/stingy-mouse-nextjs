@@ -13,6 +13,7 @@ import {
   ReadOutlined,
   SettingOutlined,
   ShopOutlined,
+  ShoppingOutlined,
   StarOutlined,
 } from "@ant-design/icons";
 import { App as AntdApp, Button, Pagination, Skeleton, Tag } from "antd";
@@ -887,7 +888,7 @@ export function MemberHomeDashboard({
                 <>
                   <ul className="m-0 list-none space-y-2.5 p-0">
                     {visibleItemAlerts.map((entry) => {
-                      const { itemId, itemName, alert } = entry;
+                      const { itemId, itemName, itemImage, alert } = entry;
                       const detailText = alert
                         ? `${formatPriceAlertRule(alert, ruleLabels)} · ${formatAlertFrequency(alert.frequency, freqLabels)}`
                         : memberMessages.priceWatch.noAlertSet;
@@ -900,29 +901,47 @@ export function MemberHomeDashboard({
                       return (
                         <li
                           key={entry.key}
-                          className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-4 py-3 transition hover:border-[var(--sm-border-strong)]"
+                          className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-3.5 py-2.5 transition hover:border-[var(--sm-border-strong)]"
                         >
-                          <div className="min-w-0 flex-1">
-                            <div className="flex flex-wrap items-center gap-2">
-                              {itemId ? (
-                                <Link
-                                  href={`/item-detail/${encodeURIComponent(itemId)}`}
-                                  className="truncate text-sm font-semibold text-[var(--sm-text)] no-underline transition hover:text-[var(--sm-link)]"
-                                >
-                                  {itemName}
-                                </Link>
-                              ) : (
-                                <span className="truncate text-sm font-semibold text-[var(--sm-text)]">
-                                  {itemName}
-                                </span>
-                              )}
-                              <Tag color={tag.color} className="!m-0">
-                                {tag.label}
-                              </Tag>
+                          <div className="flex min-w-0 flex-1 items-center gap-3">
+                            <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-[var(--sm-radius-sm)] border border-[var(--sm-border)] bg-[var(--sm-surface)] p-1">
+                              <EntityImage
+                                src={itemImage}
+                                alt={itemName}
+                                width={44}
+                                height={44}
+                                className="h-full w-full object-contain"
+                                unoptimized
+                                fallback={
+                                  <ShoppingOutlined
+                                    aria-hidden="true"
+                                    className="text-base text-[var(--sm-text-muted)]"
+                                  />
+                                }
+                              />
                             </div>
-                            <p className="sm-numeral mt-1 mb-0 text-xs text-[var(--sm-text-secondary)]">
-                              {detailText}
-                            </p>
+                            <div className="min-w-0 flex-1">
+                              <div className="flex flex-wrap items-center gap-2">
+                                {itemId ? (
+                                  <Link
+                                    href={`/item-detail/${encodeURIComponent(itemId)}`}
+                                    className="truncate text-sm font-semibold text-[var(--sm-text)] no-underline transition hover:text-[var(--sm-link)]"
+                                  >
+                                    {itemName}
+                                  </Link>
+                                ) : (
+                                  <span className="truncate text-sm font-semibold text-[var(--sm-text)]">
+                                    {itemName}
+                                  </span>
+                                )}
+                                <Tag color={tag.color} className="!m-0">
+                                  {tag.label}
+                                </Tag>
+                              </div>
+                              <p className="sm-numeral mt-1 mb-0 truncate text-xs text-[var(--sm-text-secondary)]">
+                                {detailText}
+                              </p>
+                            </div>
                           </div>
                           {itemId ? (
                             <Button

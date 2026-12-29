@@ -517,10 +517,10 @@ describe("HomePageClient", () => {
     expect(within(priceWatch).getByText("Site Alerts (6)")).toBeInTheDocument();
     expect(within(priceWatch).getByText("Bookmarked Brands (5)")).toBeInTheDocument();
 
-    // Items paginate at 5 per page without images
+    // Items paginate at 5 per page with item thumbnails
     expect(within(priceWatch).getByText("Alert Item 5")).toBeInTheDocument();
     expect(within(priceWatch).queryByText("Alert Item 6")).not.toBeInTheDocument();
-    expect(within(priceWatch).queryByRole("img", { name: "Alert Item 1" })).not.toBeInTheDocument();
+    expect(within(priceWatch).getByRole("img", { name: "Alert Item 1" })).toBeInTheDocument();
 
     // Sites paginate at 4 per page with site images
     expect(within(priceWatch).getByText("Alert Site 1")).toBeInTheDocument();

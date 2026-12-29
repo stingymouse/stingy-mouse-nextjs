@@ -17,7 +17,15 @@ export type PriceAlertRow = {
   comparison: string | null;
   frequency: string | null;
   method?: string[];
-  Item?: { pkey: string; name: string } | null;
+  Item?: {
+    pkey: string;
+    name: string;
+    image?: string | null;
+    logo?: string | null;
+    icon?: string | null;
+    thumbnail?: string | null;
+    media?: unknown;
+  } | null;
 };
 
 export type SiteAlertRow = {
@@ -294,6 +302,7 @@ export type MergedItemAlertEntry = {
   key: string;
   itemId: string;
   itemName: string;
+  itemImage: string | null;
   alert: PriceAlertRow | null;
 };
 
@@ -372,10 +381,12 @@ export function mergeWatchedItemsWithAlerts(
   return mergeEntitiesWithAlerts(watchItems, priceAlerts, (row) => ({
     id: row.item_id ?? row.Item?.pkey ?? "",
     name: row.Item?.name ?? row.item_id ?? "",
-  })).map(({ key, id, name, alert }) => ({
+    image: row.Item ? resolveEntityImage(row.Item) : null,
+  })).map(({ key, id, name, image, alert }) => ({
     key,
     itemId: id,
     itemName: name,
+    itemImage: image,
     alert,
   }));
 }

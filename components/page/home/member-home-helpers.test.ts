@@ -229,9 +229,9 @@ describe("member-home-helpers", () => {
   it("merges watched items and stores without alerts alongside configured alerts sorted by active status", () => {
     const mergedItems = mergeWatchedItemsWithAlerts(
       [
-        { pkey: "item-1", name: "iPad 9th Gen" },
-        { pkey: "item-2", name: "Sony WH-1000XM5" },
-        { pkey: "item-3", name: "AirPods Pro" },
+        { pkey: "item-1", name: "iPad 9th Gen", image: "https://example.com/ipad.png" },
+        { pkey: "item-2", name: "Sony WH-1000XM5", image: "https://example.com/sony.png" },
+        { pkey: "item-3", name: "AirPods Pro", image: "https://example.com/airpods.png" },
       ],
       [
         {
@@ -257,10 +257,16 @@ describe("member-home-helpers", () => {
       ],
     );
 
-    expect(mergedItems.map((entry) => [entry.itemId, entry.alert?.enabled ?? null])).toEqual([
-      ["item-3", true],
-      ["item-2", false],
-      ["item-1", null],
+    expect(
+      mergedItems.map((entry) => [
+        entry.itemId,
+        entry.itemImage,
+        entry.alert?.enabled ?? null,
+      ]),
+    ).toEqual([
+      ["item-3", "https://example.com/airpods.png", true],
+      ["item-2", "https://example.com/sony.png", false],
+      ["item-1", "https://example.com/ipad.png", null],
     ]);
 
     const mergedSites = mergeWatchedSitesWithAlerts(
