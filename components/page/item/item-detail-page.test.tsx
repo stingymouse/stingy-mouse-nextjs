@@ -93,9 +93,9 @@ describe("ItemDetailPage", () => {
     const { rerender } = render(renderPage("overview"));
     expect(screen.getAllByRole("tablist")).toHaveLength(1);
     fireEvent.click(screen.getByRole("tab", { name: "Resources" }));
-    expect(pushMock).toHaveBeenCalledExactlyOnceWith(`${itemPath}/resources${search}`, { scroll: false });
+    expect(pushMock).not.toHaveBeenCalled();
+    expect(window.location.pathname + window.location.search).toBe(`${itemPath}/resources${search}`);
 
-    window.history.replaceState(null, "", `${itemPath}/resources${search}`);
     rerender(renderPage("resources"));
     const panel = screen.getByRole("tabpanel", { name: "Resources" });
     expect(panel).toHaveTextContent("item-resources-panel");
@@ -112,7 +112,7 @@ describe("ItemDetailPage", () => {
     rerender(renderPage("resources"));
     expect(window.location.pathname + window.location.search).toBe(`${itemPath}/resources${search}`);
     expect(screen.getByRole("tabpanel", { name: "Resources" })).toHaveTextContent("item-resources-panel");
-    expect(pushMock).toHaveBeenCalledTimes(1);
+    expect(pushMock).not.toHaveBeenCalled();
   });
 
   it("switches between the description and analytics while keeping discussion available", () => {
@@ -172,9 +172,9 @@ describe("ItemDetailPage", () => {
 
     const { rerender } = render(renderPage("overview"));
     fireEvent.click(screen.getByRole("tab", { name: "Related News" }));
-    expect(pushMock).toHaveBeenCalledExactlyOnceWith(`${itemPath}/news${search}`, { scroll: false });
+    expect(pushMock).not.toHaveBeenCalled();
+    expect(window.location.pathname + window.location.search).toBe(`${itemPath}/news${search}`);
 
-    window.history.replaceState(null, "", `${itemPath}/news${search}`);
     rerender(renderPage("news"));
     const panel = screen.getByRole("tabpanel", { name: "Related News" });
     expect(panel).toHaveTextContent("item-news-panel");
@@ -188,7 +188,7 @@ describe("ItemDetailPage", () => {
     rerender(renderPage("news"));
     expect(window.location.pathname + window.location.search).toBe(`${itemPath}/news${search}`);
     expect(screen.getByRole("tabpanel", { name: "Related News" })).toHaveTextContent("item-news-panel");
-    expect(pushMock).toHaveBeenCalledTimes(1);
+    expect(pushMock).not.toHaveBeenCalled();
   });
 
   it.each([

@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Tabs, type TabsProps } from "antd";
 
 import { cn } from "@/lib/utils";
@@ -22,16 +22,33 @@ export function EntityDetailSlideTabs({
   renderTabBar,
   className,
 }: EntityDetailSlideTabsProps) {
+  const [directionState, setDirectionState] = useState<{
+    key: string;
+    fromLeft: boolean;
+  }>({ key: activeKey, fromLeft: slideFromLeft });
+
+  const resolvedSlideFromLeft =
+    directionState.key === activeKey ? directionState.fromLeft : slideFromLeft;
+
+  const handleChange = (nextKey: string) => {
+    const currentIndex = items.findIndex((item) => item.key === activeKey);
+    const nextIndex = items.findIndex((item) => item.key === nextKey);
+    if (currentIndex >= 0 && nextIndex >= 0 && currentIndex !== nextIndex) {
+      setDirectionState({ key: nextKey, fromLeft: nextIndex < currentIndex });
+    }
+    onChange(nextKey);
+  };
+
   return (
     <Tabs
       activeKey={activeKey}
       animated={{ inkBar: true, tabPane: true }}
       renderTabBar={renderTabBar}
-      onChange={onChange}
+      onChange={handleChange}
       items={items}
       className={cn(
         "sm-slide-tabs min-w-0 [&_.ant-tabs-nav]:mb-6",
-        slideFromLeft && "sm-slide-tabs-from-left",
+        resolvedSlideFromLeft && "sm-slide-tabs-from-left",
         "[&_.ant-tabs-nav::before]:border-[var(--sm-border)]",
         "[&_.ant-tabs-tab]:px-0.5 sm:[&_.ant-tabs-tab]:px-1 [&_.ant-tabs-tab]:pb-3.5 [&_.ant-tabs-tab]:pt-0",
         "[&_.ant-tabs-tab]:text-[11px] min-[360px]:[&_.ant-tabs-tab]:text-xs sm:[&_.ant-tabs-tab]:text-sm [&_.ant-tabs-tab]:font-semibold [&_.ant-tabs-tab]:text-[var(--sm-text-secondary)]",

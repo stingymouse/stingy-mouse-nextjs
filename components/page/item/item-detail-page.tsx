@@ -2,6 +2,10 @@ import Link from "next/link";
 
 import { ItemDetailAnalyticsPanel } from "@/components/page/item/item-detail-analytics-panel";
 import { ItemDetailBodyTabs } from "@/components/page/item/item-detail-body-tabs";
+import {
+  ItemDetailNewsPanel,
+  ItemDetailResourcesPanel,
+} from "@/components/page/item/item-detail-data-panels";
 import { ItemDiscussionHeading } from "@/components/page/item/item-discussion-heading";
 import { ItemDiscussionPanel } from "@/components/page/item/item-discussion-panel";
 import {
@@ -41,7 +45,7 @@ type ItemDetailPageProps = {
   entityId: string;
   entity: EntityRecord | null;
   analytics: ItemAnalyticsBundle | null;
-  recommendations: EntityRecord[];
+  recommendations: EntityRecord[] | null;
   experiences: EntityExperienceBundle | null;
   newsList: import("@/lib/stingy-mouse-api").ItemNewsListBundle | null;
   currentView:
@@ -100,7 +104,8 @@ export function ItemDetailPage({
   const dimTargetId = `item-detail-content-${entityId}`;
   const { latestNews, latestNewsId, latestNewsPrice, latestNewsUpdated } =
     buildLatestItemNewsSummary(entity);
-  const ebayCards = recommendations.slice(0, 6);
+  const ebayCards = (recommendations ?? []).slice(0, 6);
+  const itemName = entity && typeof entity.name === "string" ? entity.name : null;
   const detailLinkClassName = "font-semibold text-[var(--sm-link)] hover:underline";
   const descriptionBlockClasses = [
     "policy-prose min-w-0 max-w-none overflow-x-auto text-[15px] leading-7 text-[var(--sm-text-secondary)]",
@@ -172,24 +177,49 @@ export function ItemDetailPage({
                 />
               }
               newsPanel={
-                <ItemNewsPanel
-                  entityId={entityId}
-                  newsList={newsList}
-                  currentNewsPage={currentNewsPage}
-                  locale={locale}
-                />
+                isPreview ? (
+                  <ItemNewsPanel
+                    entityId={entityId}
+                    newsList={newsList}
+                    currentNewsPage={currentNewsPage}
+                    locale={locale}
+                  />
+                ) : (
+                  <ItemDetailNewsPanel
+                    key={`${entityId}-${currentNewsPage}`}
+                    entityId={entityId}
+                    currentNewsPage={currentNewsPage}
+                    initialNewsList={newsList}
+                    locale={locale}
+                  />
+                )
               }
               resourcesPanel={
-                <ItemResourcesPanel
-                  entityId={entityId}
-                  latestNews={latestNews}
-                  latestNewsId={latestNewsId}
-                  latestNewsPrice={latestNewsPrice}
-                  latestNewsUpdated={latestNewsUpdated}
-                  resources={resources}
-                  ebayCards={ebayCards}
-                  locale={locale}
-                />
+                isPreview ? (
+                  <ItemResourcesPanel
+                    entityId={entityId}
+                    latestNews={latestNews}
+                    latestNewsId={latestNewsId}
+                    latestNewsPrice={latestNewsPrice}
+                    latestNewsUpdated={latestNewsUpdated}
+                    resources={resources}
+                    ebayCards={ebayCards}
+                    locale={locale}
+                  />
+                ) : (
+                  <ItemDetailResourcesPanel
+                    key={entityId}
+                    entityId={entityId}
+                    itemName={itemName}
+                    latestNews={latestNews}
+                    latestNewsId={latestNewsId}
+                    latestNewsPrice={latestNewsPrice}
+                    latestNewsUpdated={latestNewsUpdated}
+                    resources={resources}
+                    initialRecommendations={recommendations}
+                    locale={locale}
+                  />
+                )
               }
               scrapingPanel={<ItemScrapingPanel entityId={entityId} />}
               showScrapingTab={showScrapingTab}
