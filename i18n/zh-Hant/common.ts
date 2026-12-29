@@ -527,6 +527,8 @@ export const commonZhHant = {
     filterBySite: "依網站篩選",
     minPrice: "最低",
     maxPrice: "最高",
+    latestPrice: "最新",
+    trackedDeals: "紀錄數",
     manageAlert: "管理提醒",
   },
   siteWatch: {

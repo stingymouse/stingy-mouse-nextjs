@@ -530,6 +530,8 @@ export const commonZhHans = {
     filterBySite: "按网站筛选",
     minPrice: "最低",
     maxPrice: "最高",
+    latestPrice: "最新",
+    trackedDeals: "记录数",
     manageAlert: "管理提醒",
   },
   siteWatch: {

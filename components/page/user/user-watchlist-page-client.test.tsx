@@ -174,11 +174,11 @@ const NEWS = [
       "/item-detail/item-1",
     );
     expect(screen.getByRole("button", { name: /Manage alert/ })).toBeTruthy();
-    expect(screen.getByText("Price ≤ $45")).toBeTruthy();
+    expect(screen.getAllByText("Price ≤ $45").length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText("Discount ≥ 10% (vs last)")).toBeTruthy();
-    expect(screen.getByText("Alerts on")).toBeTruthy();
+    expect(screen.getAllByText("Alerts on").length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText("Alerts off")).toBeTruthy();
-    expect(screen.getByText("Immediately")).toBeTruthy();
+    expect(screen.getAllByText("Immediately").length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText("By end of the day")).toBeTruthy();
 
     // first row with an item is auto-selected and its news loads
@@ -323,8 +323,8 @@ const NEWS = [
 
     render(<UserWatchlistPageClient />);
 
-    expect(await screen.findByText("Any price change")).toBeTruthy();
-    expect(screen.getByText("By end of the week")).toBeTruthy();
+    expect((await screen.findAllByText("Any price change")).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText("By end of the week").length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText(/Discount >.*\(vs lowest\)/)).toBeTruthy();
     // row-4 has no frequency → falls back to "Immediately"
     expect(screen.getAllByText("Immediately").length).toBeGreaterThan(0);
@@ -452,7 +452,7 @@ const NEWS = [
     render(<UserWatchlistPageClient />);
 
     expect(await screen.findByRole("button", { name: /Sneakers/ })).toBeTruthy();
-    expect(screen.getByText("Discount ≥ $15 (vs last)")).toBeTruthy();
+    expect(screen.getAllByText("Discount ≥ $15 (vs last)").length).toBeGreaterThanOrEqual(1);
     expect(await screen.findByText("Newer deal")).toBeTruthy();
     expect(screen.getByText("Older deal")).toBeTruthy();
   });
@@ -627,7 +627,7 @@ const NEWS = [
     await waitFor(() => {
       expect(screen.queryByTestId("watch-item-drawer")).toBeNull();
     });
-    expect(await screen.findByText("Price ≤ $30")).toBeTruthy();
+    expect((await screen.findAllByText("Price ≤ $30")).length).toBeGreaterThanOrEqual(1);
     expect(listLoads).toBe(2);
   });
 });

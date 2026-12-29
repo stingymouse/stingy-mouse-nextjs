@@ -18,21 +18,15 @@ import {
   type ModernChartLineOption,
   type ModernChartLineSeries,
 } from "@/components/charts/modern-chart-surface";
-import {
-  computeTightYBounds,
-} from "@/components/page/home/home-macro-dashboard";
+import { computeTightYBounds } from "@/components/page/home/home-macro-dashboard";
 import { WatchItemManagementDrawer } from "@/components/page/settings/watch-item-management-drawer";
+import { EmptyStateCard } from "@/components/page/shared/empty-state-card";
 import {
   effectivePrice,
   formatDate,
 } from "@/components/page/shared/watchlist-format";
 import type { EntityRecord } from "@/lib/stingy-mouse-api";
-import {
-  WatchlistRowButton,
-  WatchlistShell,
-  WatchlistSignIn,
-  WatchNewsSection,
-} from "@/components/page/user/watchlist-page-parts";
+import { WatchlistSignIn } from "@/components/page/user/watchlist-page-parts";
 import {
   useRecentNewsRows,
   useWatchlistRows,
@@ -93,7 +87,9 @@ async function loadItemNews(itemId: string): Promise<NewsRow[]> {
   const response = await fetchBackendWithAuth<{
     data?: NewsRow[] | { News?: NewsRow[] } | null;
   }>(`/news/analysis/${encodeURIComponent(itemId)}`);
-  const data = unwrapBackendData<NewsRow[] | { News?: NewsRow[] } | null>(response);
+  const data = unwrapBackendData<NewsRow[] | { News?: NewsRow[] } | null>(
+    response,
+  );
   const rows = Array.isArray(data) ? data : (data?.News ?? []);
   return rows
     .slice()
@@ -176,6 +172,7 @@ export function UserWatchlistPageClient() {
   const newsDetailMessages = getNewsDetailMessages(locale);
   const messages = common.watchlistPage;
   const watchListMessages = common.settings.watchList;
+  const buyQuantityHint = newsDetailMessages.page.buyQuantityHint;
 
   const { rows, loadError, selectedPkey, setSelectedPkey, reload } =
     useWatchlistRows(PRICING_NOTIFICATION_ENDPOINT, selectFirstWatchedItem);
@@ -364,6 +361,12 @@ export function UserWatchlistPageClient() {
 
   const latestNews =
     filteredNews && filteredNews.length > 0 ? filteredNews[0] : null;
+  const activeAlertsCount = rows ? rows.filter((row) => row.enabled).length : 0;
+  const activeSiteName =
+    activeSiteFilter === ALL_SITES_KEY
+      ? messages.allSites
+      : (siteOptions.find((option) => option.value === activeSiteFilter)
+          ?.label ?? messages.allSites);
 
   function handleCloseDrawer() {
     setDrawerItem(null);
@@ -372,31 +375,104 @@ export function UserWatchlistPageClient() {
 
   return (
     <>
-      <WatchlistShell
-        dataComponent="UserWatchlistPage"
-        title={messages.title}
-        loadError={loadError}
-        rows={rows}
-        loadErrorText={messages.loadError}
-        emptyText={messages.empty}
-        list={
-          paginatedRows && rows ? (
-            <>
-              {paginatedRows.map((row) => (
-                <WatchlistRowButton
-                  key={row.pkey}
-                  selected={row.pkey === selectedPkey}
-                  onSelect={() => setSelectedPkey(row.pkey)}
-                  title={row.Item?.name ?? row.item_id ?? "—"}
-                  subtitle={describeCriteria(row)}
-                  enabled={row.enabled}
-                  alertsOn={messages.alertsOn}
-                  alertsOff={messages.alertsOff}
-                  frequency={frequencyLabel(row)}
-                />
-              ))}
+      <div
+        data-component="UserWatchlistPage"
+        className="mx-auto w-full max-w-7xl px-4 py-7 sm:px-6"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-3">
+            <h1 className="m-0 text-2xl font-semibold tracking-tight text-[var(--sm-text)]">
+              {messages.title}
+            </h1>
+            {rows && rows.length > 0 ? (
+              <div className="flex items-center gap-2 text-xs">
+                <span className="sm-numeral rounded-full border border-[var(--sm-border)] bg-[var(--sm-surface)] px-2.5 py-0.5 font-medium text-[var(--sm-text-secondary)]">
+                  {rows.length}
+                </span>
+                <span className="sm-numeral rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2.5 py-0.5 font-medium text-[var(--sm-accent-emerald)]">
+                  {activeAlertsCount} {messages.alertsOn}
+                </span>
+              </div>
+            ) : null}
+          </div>
+        </div>
+
+        {loadError ? (
+          <p
+            className="mt-4 text-sm text-[var(--sm-accent-coral)]"
+            role="alert"
+          >
+            {messages.loadError}
+          </p>
+        ) : rows === null ? (
+          <div
+            className="mt-6 grid gap-6 lg:grid-cols-[19rem_minmax(0,1fr)]"
+            aria-busy="true"
+          >
+            <div className="h-80 animate-pulse rounded-[var(--sm-radius-lg)] bg-[var(--sm-surface-subtle)]" />
+            <div className="h-80 animate-pulse rounded-[var(--sm-radius-lg)] bg-[var(--sm-surface-subtle)]" />
+          </div>
+        ) : rows.length === 0 ? (
+          <EmptyStateCard className="mt-6">{messages.empty}</EmptyStateCard>
+        ) : (
+          <div className="mt-6 grid items-start gap-6 lg:grid-cols-[19rem_minmax(0,1fr)]">
+            <aside
+              aria-label={messages.title}
+              className="sm-card overflow-hidden lg:sticky lg:top-20"
+            >
+              <div className="divide-y divide-[var(--sm-border-subtle)]">
+                {paginatedRows?.map((row) => {
+                  const selected = row.pkey === selectedPkey;
+                  return (
+                    <button
+                      key={row.pkey}
+                      type="button"
+                      onClick={() => setSelectedPkey(row.pkey)}
+                      aria-pressed={selected}
+                      className={[
+                        "group block w-full cursor-pointer border-l-[3px] px-3.5 py-3 text-left transition-colors",
+                        selected
+                          ? "border-l-[var(--sm-primary)] bg-[var(--sm-surface-tint)]/75"
+                          : "border-l-transparent bg-transparent hover:bg-[var(--sm-surface-subtle)]/75",
+                      ].join(" ")}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <span
+                          className={[
+                            "min-w-0 flex-1 truncate text-sm font-semibold",
+                            selected
+                              ? "text-[var(--sm-link)]"
+                              : "text-[var(--sm-text)] group-hover:text-[var(--sm-link)]",
+                          ].join(" ")}
+                        >
+                          {row.Item?.name ?? row.item_id ?? "—"}
+                        </span>
+                        <span
+                          className={[
+                            "shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-medium leading-tight",
+                            row.enabled
+                              ? "bg-emerald-500/12 text-[var(--sm-accent-emerald)]"
+                              : "bg-[var(--sm-surface-subtle)] text-[var(--sm-text-muted)]",
+                          ].join(" ")}
+                        >
+                          {row.enabled ? messages.alertsOn : messages.alertsOff}
+                        </span>
+                      </div>
+                      <div className="mt-1 flex items-center justify-between gap-2 text-xs text-[var(--sm-text-muted)]">
+                        <span className="min-w-0 truncate">
+                          {describeCriteria(row)}
+                        </span>
+                        <span className="shrink-0 text-[11px] opacity-85">
+                          {frequencyLabel(row)}
+                        </span>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+
               {rows.length > ITEMS_PER_PAGE ? (
-                <div className="flex justify-center pt-2">
+                <div className="flex justify-center border-t border-[var(--sm-border-subtle)] bg-[var(--sm-surface-subtle)]/40 px-3 py-2.5">
                   <Pagination
                     size="small"
                     current={safeListPage}
@@ -407,125 +483,249 @@ export function UserWatchlistPageClient() {
                   />
                 </div>
               ) : null}
-            </>
-          ) : null
-        }
-        detail={
-          selectedRow && selectedItemId ? (
-            <>
-              <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] px-4 py-3">
-                <div className="min-w-0">
-                  <Link
-                    href={`/item-detail/${encodeURIComponent(selectedItemId)}`}
-                    className="block truncate text-base font-semibold text-[var(--sm-text)] hover:text-[var(--sm-link)] hover:underline"
-                  >
-                    {selectedRow.Item?.name ?? selectedItemId}
-                  </Link>
-                  <p className="mt-0.5 mb-0 text-xs text-[var(--sm-text-muted)]">
-                    {describeCriteria(selectedRow)} ·{" "}
-                    {selectedRow.enabled ? messages.alertsOn : messages.alertsOff} ·{" "}
-                    {frequencyLabel(selectedRow)}
-                  </p>
-                </div>
-                <Button
-                  size="small"
-                  icon={<SettingOutlined />}
-                  onClick={() =>
-                    setDrawerItem({
-                      pkey: selectedItemId,
-                      name: selectedRow.Item?.name ?? selectedItemId,
-                    })
-                  }
-                >
-                  {messages.manageAlert}
-                </Button>
-              </div>
+            </aside>
 
-              <WatchNewsSection
-                headingTag="h2"
-                heading={messages.newsHeading}
-                latestNews={latestNews}
-                latestUpdateText={messages.latestUpdate}
-                news={paginatedNews}
-                noNewsText={messages.noNews}
-                dealLabel={messages.colDeal}
-                siteLabel={messages.colSite}
-                priceLabel={messages.colPrice}
-                postedLabel={messages.colPosted}
-                locale={locale}
-                buyQuantityHint={newsDetailMessages.page.buyQuantityHint}
-                controls={
-                  siteOptions.length > 0 ? (
-                    <Select
-                      size="small"
-                      aria-label={messages.filterBySite}
-                      value={activeSiteFilter}
-                      onChange={(value) =>
-                        setSiteFilterState({
-                          itemId: selectedItemId,
-                          siteKey: value,
-                        })
-                      }
-                      className="min-w-[10.5rem]"
-                      options={[
-                        {
-                          value: ALL_SITES_KEY,
-                          label: `${messages.allSites} (${news?.length ?? 0})`,
-                        },
-                        ...siteOptions.map((option) => ({
-                          value: option.value,
-                          label: `${option.label} (${option.count})`,
-                        })),
-                      ]}
-                    />
-                  ) : null
-                }
-                tableFooter={
-                  filteredNews && filteredNews.length > ITEMS_PER_PAGE ? (
-                    <div className="mt-3 flex justify-end">
-                      <Pagination
-                        size="small"
-                        current={safeNewsPage}
-                        pageSize={ITEMS_PER_PAGE}
-                        total={filteredNews.length}
-                        showSizeChanger={false}
-                        onChange={(page) =>
-                          setNewsPageState({ scopeKey: newsScopeKey, page })
-                        }
-                      />
+            <section className="min-w-0 space-y-5">
+              {selectedRow && selectedItemId ? (
+                <>
+                  {/* Card 1: Selected Item Header, KPI Strip & Price History Chart */}
+                  <div className="sm-card overflow-hidden">
+                    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--sm-border-subtle)] px-5 py-4">
+                      <div className="min-w-0 flex-1">
+                        <Link
+                          href={`/item-detail/${encodeURIComponent(selectedItemId)}`}
+                          className="block truncate text-lg font-semibold text-[var(--sm-text)] hover:text-[var(--sm-link)] hover:underline"
+                        >
+                          {selectedRow.Item?.name ?? selectedItemId}
+                        </Link>
+                        <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-[var(--sm-text-muted)]">
+                          <span
+                            className={
+                              selectedRow.enabled
+                                ? "rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2 py-0.5 text-[11px] font-medium text-[var(--sm-accent-emerald)]"
+                                : "rounded-full border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-2 py-0.5 text-[11px] text-[var(--sm-text-muted)]"
+                            }
+                          >
+                            {selectedRow.enabled
+                              ? messages.alertsOn
+                              : messages.alertsOff}
+                          </span>
+                          <span>{describeCriteria(selectedRow)}</span>
+                          <span aria-hidden="true">·</span>
+                          <span>{frequencyLabel(selectedRow)}</span>
+                        </div>
+                      </div>
+
+                      <div className="flex shrink-0 flex-wrap items-center gap-2">
+                        {siteOptions.length > 0 ? (
+                          <Select
+                            size="small"
+                            aria-label={messages.filterBySite}
+                            value={activeSiteFilter}
+                            onChange={(value) =>
+                              setSiteFilterState({
+                                itemId: selectedItemId,
+                                siteKey: value,
+                              })
+                            }
+                            className="min-w-[10.5rem]"
+                            options={[
+                              {
+                                value: ALL_SITES_KEY,
+                                label: `${messages.allSites} (${news?.length ?? 0})`,
+                              },
+                              ...siteOptions.map((option) => ({
+                                value: option.value,
+                                label: `${option.label} (${option.count})`,
+                              })),
+                            ]}
+                          />
+                        ) : null}
+                        <Button
+                          size="small"
+                          icon={<SettingOutlined />}
+                          onClick={() =>
+                            setDrawerItem({
+                              pkey: selectedItemId,
+                              name: selectedRow.Item?.name ?? selectedItemId,
+                            })
+                          }
+                        >
+                          {messages.manageAlert}
+                        </Button>
+                      </div>
                     </div>
-                  ) : null
-                }
-                afterTable={
-                  <div className="mt-6">
-                    {priceRange ? (
-                      <div className="mb-2 flex flex-wrap items-center justify-end gap-2 text-xs">
-                        <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2.5 py-0.5 font-medium text-emerald-700 dark:text-emerald-300">
-                          <span>{messages.minPrice}</span>
-                          <span className="font-semibold tabular-nums">
-                            ${priceRange.min.toFixed(2)}
-                          </span>
-                        </span>
-                        <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/25 bg-amber-500/10 px-2.5 py-0.5 font-medium text-amber-700 dark:text-amber-300">
-                          <span>{messages.maxPrice}</span>
-                          <span className="font-semibold tabular-nums">
-                            ${priceRange.max.toFixed(2)}
-                          </span>
+
+                    {news === null ? (
+                      <div className="p-5" aria-busy="true">
+                        <div className="h-16 animate-pulse rounded-[var(--sm-radius-md)] bg-[var(--sm-surface-subtle)]" />
+                        <div className="mt-4 h-[280px] animate-pulse rounded-[var(--sm-radius-md)] bg-[var(--sm-surface-subtle)]" />
+                      </div>
+                    ) : filteredNews && filteredNews.length > 0 ? (
+                      <>
+                        {priceRange ? (
+                          <div className="grid grid-cols-2 divide-y divide-[var(--sm-border-subtle)] border-b border-[var(--sm-border-subtle)] bg-[var(--sm-surface-subtle)]/35 sm:grid-cols-4 sm:divide-x sm:divide-y-0">
+                            <div className="min-w-0 px-4 py-3">
+                              <div className="text-[11px] font-medium uppercase tracking-wide text-[var(--sm-text-muted)]">
+                                {messages.latestPrice}
+                              </div>
+                              <div className="sm-numeral mt-0.5 text-lg font-semibold text-[var(--sm-text)]">
+                                {latestNews
+                                  ? `$${effectivePrice(latestNews).toFixed(2)}`
+                                  : "—"}
+                              </div>
+                              {latestNews ? (
+                                <Link
+                                  href={`/news-detail/${encodeURIComponent(latestNews.pkey)}`}
+                                  className="mt-0.5 block truncate text-[11px] text-[var(--sm-link)] hover:underline"
+                                >
+                                  {messages.latestUpdate}: {latestNews.title}
+                                </Link>
+                              ) : null}
+                            </div>
+
+                            <div className="px-4 py-3">
+                              <div className="text-[11px] font-medium uppercase tracking-wide text-[var(--sm-text-muted)]">
+                                {messages.minPrice}
+                              </div>
+                              <div className="sm-numeral mt-0.5 text-lg font-semibold text-emerald-700 dark:text-emerald-300">
+                                ${priceRange.min.toFixed(2)}
+                              </div>
+                            </div>
+
+                            <div className="px-4 py-3">
+                              <div className="text-[11px] font-medium uppercase tracking-wide text-[var(--sm-text-muted)]">
+                                {messages.maxPrice}
+                              </div>
+                              <div className="sm-numeral mt-0.5 text-lg font-semibold text-amber-700 dark:text-amber-300">
+                                ${priceRange.max.toFixed(2)}
+                              </div>
+                            </div>
+
+                            <div className="min-w-0 px-4 py-3">
+                              <div className="text-[11px] font-medium uppercase tracking-wide text-[var(--sm-text-muted)]">
+                                {messages.trackedDeals}
+                              </div>
+                              <div className="sm-numeral mt-0.5 text-lg font-semibold text-[var(--sm-text)]">
+                                {filteredNews.length}
+                              </div>
+                              <div className="mt-0.5 truncate text-[11px] text-[var(--sm-text-muted)]">
+                                {activeSiteName}
+                              </div>
+                            </div>
+                          </div>
+                        ) : null}
+
+                        <div className="p-5">
+                          <ModernChartSurface
+                            option={chartOption}
+                            height={300}
+                            emptyMessage={messages.noNews}
+                          />
+                        </div>
+                      </>
+                    ) : (
+                      <div className="px-5 py-8 text-center text-sm text-[var(--sm-text-secondary)]">
+                        {messages.noNews}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Card 2: Price History Table */}
+                  {paginatedNews && paginatedNews.length > 0 ? (
+                    <div className="sm-card overflow-hidden">
+                      <div className="flex items-center justify-between gap-2 border-b border-[var(--sm-border-subtle)] px-5 py-3.5">
+                        <h2 className="m-0 text-sm font-semibold text-[var(--sm-text)]">
+                          {messages.newsHeading}
+                        </h2>
+                        <span className="sm-numeral rounded-full border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-2 py-0.5 text-[11px] font-medium text-[var(--sm-text-secondary)]">
+                          {filteredNews?.length ?? 0}
                         </span>
                       </div>
-                    ) : null}
-                    <ModernChartSurface
-                      option={chartOption}
-                      height={320}
-                      emptyMessage={messages.noNews}
-                    />
-                  </div>
-                }
-              />
-            </>
-          ) : null
-        }
-      />
+
+                      <div className="overflow-x-auto">
+                        <table className="w-full text-left text-sm">
+                          <thead>
+                            <tr className="border-b border-[var(--sm-border-subtle)] bg-[var(--sm-surface-subtle)]/50 text-[11px] uppercase tracking-wide text-[var(--sm-text-muted)]">
+                              <th className="py-2.5 pl-5 pr-3 font-medium">
+                                {messages.colDeal}
+                              </th>
+                              <th className="py-2.5 pr-3 font-medium">
+                                {messages.colSite}
+                              </th>
+                              <th className="py-2.5 pr-3 text-right font-medium">
+                                {messages.colPrice}
+                              </th>
+                              <th className="py-2.5 pl-3 pr-5 text-right font-medium">
+                                {messages.colPosted}
+                              </th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-[var(--sm-border-subtle)]">
+                            {paginatedNews.map((entry) => (
+                              <tr
+                                key={entry.pkey}
+                                className="transition-colors hover:bg-[var(--sm-surface-subtle)]/45"
+                              >
+                                <td className="max-w-[22rem] truncate py-2.5 pl-5 pr-3">
+                                  <Link
+                                    href={`/news-detail/${encodeURIComponent(entry.pkey)}`}
+                                    className="font-medium text-[var(--sm-link)] hover:underline"
+                                  >
+                                    {entry.title}
+                                  </Link>
+                                </td>
+                                <td className="max-w-[10rem] truncate py-2.5 pr-3">
+                                  {entry.Site?.name ? (
+                                    <span className="inline-block max-w-full truncate rounded bg-[var(--sm-surface-subtle)] px-2 py-0.5 text-xs text-[var(--sm-text-secondary)]">
+                                      {entry.Site.name}
+                                    </span>
+                                  ) : (
+                                    <span className="text-[var(--sm-text-muted)]">
+                                      —
+                                    </span>
+                                  )}
+                                </td>
+                                <td className="sm-numeral whitespace-nowrap py-2.5 pr-3 text-right font-semibold text-[var(--sm-text)]">
+                                  ${effectivePrice(entry).toFixed(2)}
+                                  {entry.bulk_deal &&
+                                  typeof entry.bulk_quantity === "number" ? (
+                                    <span className="ml-1 text-xs font-normal text-[var(--sm-text-muted)]">
+                                      {buyQuantityHint(entry.bulk_quantity)}
+                                    </span>
+                                  ) : null}
+                                </td>
+                                <td className="whitespace-nowrap py-2.5 pl-3 pr-5 text-right text-xs text-[var(--sm-text-muted)]">
+                                  {formatDate(entry.created_at, locale)}
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+
+                      {filteredNews && filteredNews.length > ITEMS_PER_PAGE ? (
+                        <div className="flex justify-end border-t border-[var(--sm-border-subtle)] bg-[var(--sm-surface-subtle)]/30 px-5 py-3">
+                          <Pagination
+                            size="small"
+                            current={safeNewsPage}
+                            pageSize={ITEMS_PER_PAGE}
+                            total={filteredNews.length}
+                            showSizeChanger={false}
+                            onChange={(page) =>
+                              setNewsPageState({ scopeKey: newsScopeKey, page })
+                            }
+                          />
+                        </div>
+                      ) : null}
+                    </div>
+                  ) : null}
+                </>
+              ) : null}
+            </section>
+          </div>
+        )}
+      </div>
 
       <WatchItemManagementDrawer
         open={Boolean(drawerItem)}

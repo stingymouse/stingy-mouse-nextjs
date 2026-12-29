@@ -531,6 +531,8 @@ export const commonJa = {
     filterBySite: "サイトで絞り込む",
     minPrice: "最安",
     maxPrice: "最高",
+    latestPrice: "最新",
+    trackedDeals: "件数",
     manageAlert: "通知を管理",
   },
   siteWatch: {
