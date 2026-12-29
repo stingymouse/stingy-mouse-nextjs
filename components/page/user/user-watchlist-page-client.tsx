@@ -86,6 +86,14 @@ function resolveNewsSiteName(entry: NewsRow): string | null {
   return typeof name === "string" && name.trim() ? name.trim() : null;
 }
 
+function toChartIsoDate(value: string | null): string | null {
+  if (!value) {
+    return null;
+  }
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date.toISOString();
+}
+
 async function loadItemNews(itemId: string): Promise<NewsRow[]> {
   const response = await fetchBackendWithAuth<{
     data?: NewsRow[] | { News?: NewsRow[] } | null;
@@ -275,22 +283,43 @@ export function UserWatchlistPageClient() {
   let priceRange: { min: number; max: number } | null = null;
   let ascendingNews: NewsRow[] = [];
   if (filteredNews && filteredNews.length > 0) {
-    ascendingNews = filteredNews.slice().reverse();
-    const points = ascendingNews.map((entry) => ({
-      x: formatDate(entry.created_at, locale),
-      y: Number(effectivePrice(entry).toFixed(2)),
-      entity: entry,
-    }));
-
     let minVal = Infinity;
     let maxVal = -Infinity;
-    for (const pt of points) {
-      if (pt.y < minVal) minVal = pt.y;
-      if (pt.y > maxVal) maxVal = pt.y;
+    for (const entry of filteredNews) {
+      const price = Number(effectivePrice(entry).toFixed(2));
+      if (price < minVal) minVal = price;
+      if (price > maxVal) maxVal = price;
     }
     if (Number.isFinite(minVal) && Number.isFinite(maxVal)) {
       priceRange = { min: minVal, max: maxVal };
     }
+
+    const chronological = filteredNews.slice().reverse();
+    const datedEntries = chronological
+      .map((entry) => {
+        const isoDate = toChartIsoDate(entry.created_at);
+        return isoDate ? { entry, isoDate } : null;
+      })
+      .filter(
+        (item): item is { entry: NewsRow; isoDate: string } => item !== null,
+      );
+
+    const points =
+      datedEntries.length > 0
+        ? datedEntries.map(({ entry, isoDate }) => ({
+            x: isoDate,
+            y: Number(effectivePrice(entry).toFixed(2)),
+            entity: entry,
+          }))
+        : chronological.map((entry, idx) => ({
+            x: `${idx + 1}`,
+            y: Number(effectivePrice(entry).toFixed(2)),
+            entity: entry,
+          }));
+    ascendingNews =
+      datedEntries.length > 0
+        ? datedEntries.map(({ entry }) => entry)
+        : chronological;
 
     const series: ModernChartLineSeries[] = [
       {
@@ -309,6 +338,7 @@ export function UserWatchlistPageClient() {
       chart: "line",
       enableArea: true,
       title: messages.chartTitle,
+      xTickCount: 5,
       yMin,
       yMax: bounds.yMax,
       markers: buildPriceMinMaxMarkers(

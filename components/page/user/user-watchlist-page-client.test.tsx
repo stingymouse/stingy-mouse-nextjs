@@ -220,15 +220,22 @@ const NEWS = [
     });
     expect(latestLink.getAttribute("href")).toBe("/news-detail/news-2");
 
-    // chart renders with min/max markers and tight y-bounds
+    // chart renders with ISO time-scale x values, 5 ticks, min/max markers, and tight y-bounds
     const chartEl = screen.getByTestId("chart-surface");
     const parsedOption = JSON.parse(
       chartEl.getAttribute("data-option") ?? "{}",
     ) as {
+      xTickCount?: number;
       yMin?: number;
       yMax?: number;
+      data?: Array<{ data: Array<{ x: string; y: number }> }>;
       markers?: Array<{ id?: string; label?: string }>;
     };
+    expect(parsedOption.xTickCount).toBe(5);
+    expect(parsedOption.data?.[0]?.data.map((pt) => pt.x)).toEqual([
+      "2026-05-01T00:00:00.000Z",
+      "2026-06-02T00:00:00.000Z",
+    ]);
     expect(parsedOption.yMin).toBeLessThan(85);
     expect(parsedOption.yMax).toBeGreaterThan(90);
     expect(parsedOption.markers?.map((m) => m.label)).toEqual([
