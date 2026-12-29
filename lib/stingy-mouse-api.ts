@@ -1089,16 +1089,22 @@ export async function getSearchSiteResults(
   keyword: string,
   page = 1,
   pageSize = entityListConfig.site.pageSize,
+  sort = "",
 ) {
-  return fetchSearchResults("/search/site", keyword, page, pageSize);
+  return fetchSearchResults("/search/site", keyword, page, pageSize, {
+    ...(sort ? { orderField: sort, orderBy: "desc" } : {}),
+  });
 }
 
 export async function getSearchBrandResults(
   keyword: string,
   page = 1,
   pageSize = entityListConfig.brand.pageSize,
+  sort = "",
 ) {
-  return fetchSearchResults("/search/brand", keyword, page, pageSize);
+  return fetchSearchResults("/search/brand", keyword, page, pageSize, {
+    ...(sort ? { orderField: sort, orderBy: "desc" } : {}),
+  });
 }
 
 export async function getSearchEventResults(

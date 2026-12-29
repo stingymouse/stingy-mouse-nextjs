@@ -1246,6 +1246,12 @@ export const appEs = {
     site: "Sitio",
     openDescription:
       "Abre el perfil del sitio para ver noticias relacionadas, actividad y análisis.",
+    searchLabel: "Buscar sitios",
+    searchPlaceholder: "Escribe 3 o más letras para buscar sitios",
+    searchHint: "Ingresa al menos 3 caracteres.",
+    searchLoading: "Buscando sitios…",
+    searchEmpty: "No se encontraron sitios coincidentes.",
+    searchClear: "Limpiar",
   },
   brandList: {
     eyebrow: "Marcas",
@@ -1256,6 +1262,12 @@ export const appEs = {
     brand: "Marca",
     openDescription:
       "Abre el perfil de la marca para ver familias de productos, artículos relacionados y señales de la comunidad.",
+    searchLabel: "Buscar marcas",
+    searchPlaceholder: "Escribe 3 o más letras para buscar marcas",
+    searchHint: "Ingresa al menos 3 caracteres.",
+    searchLoading: "Buscando marcas…",
+    searchEmpty: "No se encontraron marcas coincidentes.",
+    searchClear: "Limpiar",
   },
   aboutUs: {
     eyebrow: "Empresa",

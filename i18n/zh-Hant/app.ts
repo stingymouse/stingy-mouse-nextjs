@@ -1237,6 +1237,12 @@ export const appZhHant = {
     site: "商家",
     openDescription:
       "開啟商家檔案可查看相關新聞、活動與分析。",
+    searchLabel: "商家搜尋",
+    searchPlaceholder: "輸入至少 3 個字搜尋商家",
+    searchHint: "請先輸入至少 3 個字。",
+    searchLoading: "正在搜尋商家…",
+    searchEmpty: "找不到符合的商家。",
+    searchClear: "清除",
   },
   brandList: {
     eyebrow: "品牌",
@@ -1247,6 +1253,12 @@ export const appZhHant = {
     brand: "品牌",
     openDescription:
       "開啟品牌檔案可查看商品家族、相關商品與社群訊號。",
+    searchLabel: "品牌搜尋",
+    searchPlaceholder: "輸入至少 3 個字搜尋品牌",
+    searchHint: "請先輸入至少 3 個字。",
+    searchLoading: "正在搜尋品牌…",
+    searchEmpty: "找不到符合的品牌。",
+    searchClear: "清除",
   },
   aboutUs: {
     eyebrow: "公司",

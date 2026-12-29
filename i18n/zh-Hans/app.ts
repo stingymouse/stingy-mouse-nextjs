@@ -1238,6 +1238,12 @@ export const appZhHans = {
     site: "商家",
     openDescription:
       "打开商家主页可查看相关新闻、动态与分析数据。",
+    searchLabel: "商家搜索",
+    searchPlaceholder: "输入至少 3 个字符搜索商家",
+    searchHint: "请至少输入 3 个字符。",
+    searchLoading: "正在搜索商家…",
+    searchEmpty: "未找到匹配的商家。",
+    searchClear: "清除",
   },
   brandList: {
     eyebrow: "品牌",
@@ -1248,6 +1254,12 @@ export const appZhHans = {
     brand: "品牌",
     openDescription:
       "打开品牌主页可查看产品系列、相关商品以及社区信号。",
+    searchLabel: "品牌搜索",
+    searchPlaceholder: "输入至少 3 个字符搜索品牌",
+    searchHint: "请至少输入 3 个字符。",
+    searchLoading: "正在搜索品牌…",
+    searchEmpty: "未找到匹配的品牌。",
+    searchClear: "清除",
   },
   aboutUs: {
     eyebrow: "公司",

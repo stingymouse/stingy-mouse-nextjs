@@ -1246,6 +1246,12 @@ export const appJa = {
     site: "サイト",
     openDescription:
       "サイトプロフィールを開くと、関連ニュース、アクティビティ、分析データを確認できます。",
+    searchLabel: "サイト検索",
+    searchPlaceholder: "3文字以上入力してサイトを検索",
+    searchHint: "3文字以上入力してください。",
+    searchLoading: "サイトを検索中…",
+    searchEmpty: "該当するサイトが見つかりませんでした。",
+    searchClear: "クリア",
   },
   brandList: {
     eyebrow: "ブランド",
@@ -1256,6 +1262,12 @@ export const appJa = {
     brand: "ブランド",
     openDescription:
       "ブランドプロフィールを開くと、商品シリーズ、関連商品、コミュニティの評判を確認できます。",
+    searchLabel: "ブランド検索",
+    searchPlaceholder: "3文字以上入力してブランドを検索",
+    searchHint: "3文字以上入力してください。",
+    searchLoading: "ブランドを検索中…",
+    searchEmpty: "該当するブランドが見つかりませんでした。",
+    searchClear: "クリア",
   },
   aboutUs: {
     eyebrow: "企業情報",

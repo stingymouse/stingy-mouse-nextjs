@@ -1,5 +1,5 @@
+import { EntityCatalogListControls } from "@/components/page/shared/entity-catalog-list-controls";
 import { EntityRatingListGrid } from "@/components/page/shared/entity-rating-list-grid";
-import { EntitySortSelect } from "@/components/page/shared/entity-sort-select";
 import { ListPageShell } from "@/components/page/shared/list-page-shell";
 import { PageIntro } from "@/components/page/shared/page-intro";
 import { getAppMessages } from "@/i18n/get-app-messages";
@@ -20,6 +20,7 @@ export type EntityCatalogListPageProps = {
   sort: string;
   totalCount: number | null;
   locale: SupportedLocale;
+  currentQuery?: string | null;
 };
 
 export function EntityCatalogListPage({
@@ -29,26 +30,38 @@ export function EntityCatalogListPage({
   sort,
   totalCount,
   locale,
+  currentQuery = null,
 }: EntityCatalogListPageProps) {
   const config = entityListConfig[kind];
   const appMessages = getAppMessages(locale);
   const listingMessages = appMessages.listing;
   const messages = kind === "brand" ? appMessages.brandList : appMessages.siteList;
   const hasBackend = hasBackendOrigin();
+
+  function appendSearchQuery(path: string) {
+    if (!currentQuery) {
+      return path;
+    }
+    const params = new URLSearchParams({ q: currentQuery });
+    return `${path}?${params.toString()}`;
+  }
+
   const totalPages =
     totalCount && totalCount > 0
       ? Math.max(Math.ceil(totalCount / config.pageSize), 1)
       : null;
   const previousHref =
-    page > 1 ? buildLegacyListPath(config.basePath, page - 1, sort) : null;
+    page > 1
+      ? appendSearchQuery(buildLegacyListPath(config.basePath, page - 1, sort))
+      : null;
   const shouldShowNext =
     totalPages !== null ? page < totalPages : items.length === config.pageSize;
   const nextHref = shouldShowNext
-    ? buildLegacyListPath(config.basePath, page + 1, sort)
+    ? appendSearchQuery(buildLegacyListPath(config.basePath, page + 1, sort))
     : null;
   const sortOptions = config.sortOptions.map((option) => ({
     label: option.label,
-    href: buildLegacyListPath(config.basePath, 1, option.value),
+    href: appendSearchQuery(buildLegacyListPath(config.basePath, 1, option.value)),
     active: option.value === sort,
   }));
 
@@ -58,9 +71,18 @@ export function EntityCatalogListPage({
         eyebrow={messages.eyebrow}
         title={messages.title}
         aside={
-          <EntitySortSelect
+          <EntityCatalogListControls
+            kind={kind}
             sortOptions={sortOptions}
             groupLabel={appMessages.filterSort.sort}
+            baseHref={buildLegacyListPath(config.basePath, 1, sort)}
+            currentQuery={currentQuery}
+            searchLabel={messages.searchLabel}
+            searchPlaceholder={messages.searchPlaceholder}
+            searchHint={messages.searchHint}
+            searchLoadingText={messages.searchLoading}
+            searchEmptyText={messages.searchEmpty}
+            searchClearLabel={messages.searchClear}
             componentName={kind === "brand" ? "BrandListControls" : "SiteListControls"}
           />
         }
@@ -69,7 +91,13 @@ export function EntityCatalogListPage({
 
       <ListPageShell
         empty={items.length === 0}
-        emptyMessage={hasBackend ? messages.noData : messages.backendMissing}
+        emptyMessage={
+          hasBackend
+            ? currentQuery
+              ? messages.searchEmpty
+              : messages.noData
+            : messages.backendMissing
+        }
         pageLabel={`${listingMessages.page} ${page}${totalPages !== null ? ` ${listingMessages.of} ${totalPages}` : ""}`}
         previousLabel={listingMessages.previous}
         nextLabel={listingMessages.next}
@@ -79,7 +107,7 @@ export function EntityCatalogListPage({
         totalPages={totalPages}
         totalCount={totalCount}
         buildPageHref={(targetPage) =>
-          buildLegacyListPath(config.basePath, targetPage, sort)
+          appendSearchQuery(buildLegacyListPath(config.basePath, targetPage, sort))
         }
       >
         <EntityRatingListGrid

@@ -1244,6 +1244,12 @@ export const appEn = {
     site: "Site",
     openDescription:
       "Open the site profile for related news, activity, and analytics.",
+    searchLabel: "Site Search",
+    searchPlaceholder: "Type 3+ letters to search sites",
+    searchHint: "Enter at least 3 characters.",
+    searchLoading: "Searching sites…",
+    searchEmpty: "No matching sites found.",
+    searchClear: "Clear",
   },
   brandList: {
     eyebrow: "Brands",
@@ -1254,6 +1260,12 @@ export const appEn = {
     brand: "Brand",
     openDescription:
       "Open the brand profile for product families, related items, and community signals.",
+    searchLabel: "Brand Search",
+    searchPlaceholder: "Type 3+ letters to search brands",
+    searchHint: "Enter at least 3 characters.",
+    searchLoading: "Searching brands…",
+    searchEmpty: "No matching brands found.",
+    searchClear: "Clear",
   },
   aboutUs: {
     eyebrow: "Company",
