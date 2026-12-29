@@ -64,11 +64,24 @@ describe("SiteCategorySection", () => {
         selectedCategory={null}
         selectedItems={[]}
         popularNews={[
-          { pkey: "pop-1", title: "OLED TV Steal", count: 520, rating: { _avg: { rating: 9.2 } } },
+          {
+            pkey: "pop-1",
+            title: "OLED TV Steal",
+            price: 899,
+            created_at: new Date().toISOString(),
+            count: 520,
+            rating: { _avg: { rating: 9.2 } },
+          },
           { pkey: "pop-disc", title: "Return Policy Chat", is_discussion: true },
         ]}
         recentNews={[
-          { pkey: "rec-1", title: "Coffee Grinder Sale", price: 129, formal_price: 199 },
+          {
+            pkey: "rec-1",
+            title: "Coffee Grinder Sale",
+            price: 129,
+            formal_price: 199,
+            created_at: new Date().toISOString(),
+          },
         ]}
       />,
     );
@@ -79,6 +92,8 @@ describe("SiteCategorySection", () => {
       "href",
       "/news-detail/pop-1",
     );
+    expect(screen.getByText("$899")).toBeInTheDocument();
+    expect(screen.getByText("today")).toBeInTheDocument();
     expect(screen.queryByText(/520 views/i)).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /Most viewed/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /Browse all deals/i })).not.toBeInTheDocument();

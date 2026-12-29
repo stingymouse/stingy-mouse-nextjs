@@ -12,13 +12,13 @@ import type { DataNode } from "antd/es/tree";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
-import { computeSavingsPercent } from "@/components/page/news/news-feed-item";
-import { EntityImage, EntityImagePlaceholder } from "@/components/page/shared/entity-image";
 import {
-  formatPrice,
-  readAverageRating,
-  readNumber,
-} from "@/components/page/shared/entity-detail-format";
+  NewsFeedItem,
+  mapNewsRecordToFeedProps,
+} from "@/components/page/news/news-feed-item";
+import { NewsPriceLowBadges } from "@/components/page/news/news-price-low-badges";
+import { EntityImage } from "@/components/page/shared/entity-image";
+import { OccupationTags, useUserTypeNames } from "@/components/page/shared/occupation-tags";
 import {
   filterTree,
   taxonomyNodeKey,
@@ -30,11 +30,11 @@ import { formatMessage } from "@/i18n/format";
 import { getAppMessages } from "@/i18n/get-app-messages";
 import { getEntityDetailMessages } from "@/i18n/get-entity-detail-messages";
 import { getNewsDetailMessages } from "@/i18n/get-news-detail-messages";
+import { getIntlLocale, type SupportedLocale } from "@/i18n/locale";
 import {
   resolveEntityId,
   resolveEntityImage,
   resolveEntityTitle,
-  resolveNestedEntity,
   type EntityRecord,
   type NewsPostTypeFilter,
 } from "@/lib/stingy-mouse-api";
@@ -96,27 +96,63 @@ function toTreeData(nodes: TaxonomyTreeNode[], searchTerm: string): CategoryTree
   });
 }
 
-type SiteCategoriesCopy = ReturnType<
-  typeof getEntityDetailMessages
->["siteDetail"]["categories"];
-
 type SiteDealSortMode = "popular" | "recent";
 type SiteDealViewMode = "grid" | "list";
 
 const SITE_DEALS_VIEW_MODE_STORAGE_KEY = "StingyMouse-News-View-Mode";
 
+function formatLocalizedPrice(value: unknown, locale: SupportedLocale) {
+  const numeric =
+    typeof value === "number"
+      ? value
+      : typeof value === "string" && value.trim()
+        ? Number(value)
+        : Number.NaN;
+  if (!Number.isFinite(numeric)) {
+    return null;
+  }
+
+  return new Intl.NumberFormat(getIntlLocale(locale), {
+    style: "currency",
+    currency: "USD",
+    maximumFractionDigits: numeric % 1 === 0 ? 0 : 2,
+  }).format(numeric);
+}
+
+function formatLocalizedRelativeDate(value: string | null, locale: SupportedLocale) {
+  if (!value) {
+    return null;
+  }
+
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) {
+    return null;
+  }
+
+  const diffDays = Math.round((date.getTime() - Date.now()) / 86_400_000);
+  const absDays = Math.abs(diffDays);
+  const formatter = new Intl.RelativeTimeFormat(getIntlLocale(locale), { numeric: "auto" });
+
+  if (absDays >= 365) return formatter.format(Math.round(diffDays / 365), "year");
+  if (absDays >= 30) return formatter.format(Math.round(diffDays / 30), "month");
+  if (absDays >= 7) return formatter.format(Math.round(diffDays / 7), "week");
+  return formatter.format(diffDays, "day");
+}
+
 function DealSpotlightGrid({
   deals,
   emptyMessage,
   viewMode,
-  discussionLabel,
-  copy,
+  locale,
+  viewerType,
+  userTypeNames,
 }: {
   deals: EntityRecord[];
   emptyMessage: string;
   viewMode: SiteDealViewMode;
-  discussionLabel: string;
-  copy: SiteCategoriesCopy;
+  locale: SupportedLocale;
+  viewerType: string | null;
+  userTypeNames: Record<string, string>;
 }) {
   if (!deals.length) {
     return (
@@ -126,170 +162,60 @@ function DealSpotlightGrid({
     );
   }
 
-  if (viewMode === "list") {
-    return (
-      <div className="space-y-2">
-        {deals.slice(0, 12).map((deal, index) => {
-          const id = resolveEntityId(deal, "");
-          const title = resolveEntityTitle(
-            deal,
-            formatMessage(copy.dealFallback, { index: index + 1 }),
-          );
-          const image = resolveEntityImage(deal);
-          const price = readNumber(
-            typeof deal.price === "string" ? deal.price.trim() || null : deal.price,
-          );
-          const formalPrice = readNumber(
-            typeof deal.formal_price === "string"
-              ? deal.formal_price.trim() || null
-              : deal.formal_price,
-          );
-          const savingsPercent = computeSavingsPercent(price, formalPrice);
-          const rating = readAverageRating(deal, "rating");
-          const isDiscussion = Boolean(deal.is_discussion);
-          const item = resolveNestedEntity(deal, "Item");
-          const itemName = item ? resolveEntityTitle(item, "") : "";
-          const href = id ? `/news-detail/${encodeURIComponent(id)}` : null;
-
-          const rowContent = (
-            <article className="flex items-center gap-3 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] px-3 py-2.5 transition group-hover:border-[var(--sm-brand-500)] group-hover:bg-[var(--sm-surface-subtle)]">
-              <div className="flex h-14 w-[5.5rem] shrink-0 items-center justify-center overflow-hidden rounded-[var(--sm-radius-sm)] border border-[var(--sm-border-subtle)] bg-[var(--sm-surface-subtle)] p-1">
-                <EntityImage
-                  src={image}
-                  alt={title}
-                  className="max-h-full max-w-full object-contain"
-                  fallback={
-                    <EntityImagePlaceholder className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[var(--sm-text-muted)]" />
-                  }
-                />
-              </div>
-              <div className="min-w-0 flex-1">
-                {isDiscussion ? (
-                  <span className="mb-0.5 inline-flex rounded-[var(--sm-radius-pill)] border border-[var(--sm-border-strong)] bg-[var(--sm-surface-tint)] px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.06em] text-[var(--sm-link)]">
-                    {discussionLabel}
-                  </span>
-                ) : null}
-                <h4 className="line-clamp-2 text-sm leading-snug font-semibold text-[var(--sm-text)] group-hover:text-[var(--sm-link)]">
-                  {title}
-                </h4>
-                {itemName ? (
-                  <p className="mt-0.5 truncate text-xs text-[var(--sm-text-muted)]">
-                    {itemName}
-                  </p>
-                ) : null}
-              </div>
-              {price !== null || rating !== null ? (
-                <div className="flex shrink-0 flex-col items-end gap-1 text-xs">
-                  {price !== null ? (
-                    <span className="sm-numeral font-bold text-[var(--sm-text)]">
-                      {formatPrice(price)}
-                      {savingsPercent ? (
-                        <span className="ml-1.5 rounded-[var(--sm-radius-pill)] bg-[var(--sm-surface-tint)] px-1.5 py-0.5 text-[10px] font-bold text-[var(--sm-accent-emerald)]">
-                          -{savingsPercent}%
-                        </span>
-                      ) : null}
-                    </span>
-                  ) : null}
-                  {rating !== null ? (
-                    <span className="sm-numeral rounded-[var(--sm-radius-pill)] bg-[var(--sm-surface-subtle)] px-2 py-0.5 font-semibold text-[var(--sm-link)]">
-                      ★ {rating.toFixed(1)}
-                    </span>
-                  ) : null}
-                </div>
-              ) : null}
-            </article>
-          );
-
-          return href ? (
-            <Link key={id || `deal-${index}`} href={href} prefetch={false} className="group block">
-              {rowContent}
-            </Link>
-          ) : (
-            <div key={`deal-${index}`}>{rowContent}</div>
-          );
-        })}
-      </div>
-    );
-  }
+  const searchMessages = getAppMessages(locale).search;
+  const newsDetailMessages = getNewsDetailMessages(locale);
 
   return (
-    <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4">
+    <div
+      data-news-layout={viewMode}
+      className={
+        viewMode === "grid"
+          ? "grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4"
+          : "space-y-2"
+      }
+    >
       {deals.slice(0, 12).map((deal, index) => {
-        const id = resolveEntityId(deal, "");
-        const title = resolveEntityTitle(
-          deal,
-          formatMessage(copy.dealFallback, { index: index + 1 }),
-        );
-        const image = resolveEntityImage(deal);
-        const price = readNumber(
-          typeof deal.price === "string" ? deal.price.trim() || null : deal.price,
-        );
-        const formalPrice = readNumber(
-          typeof deal.formal_price === "string"
-            ? deal.formal_price.trim() || null
-            : deal.formal_price,
-        );
-        const savingsPercent = computeSavingsPercent(price, formalPrice);
-        const rating = readAverageRating(deal, "rating");
-        const isDiscussion = Boolean(deal.is_discussion);
-        const href = id ? `/news-detail/${encodeURIComponent(id)}` : null;
+        const feedProps = mapNewsRecordToFeedProps(deal, {
+          fallbackId: `deal-${index + 1}`,
+          noImageLabel: searchMessages.noImage,
+          viewsSuffix: searchMessages.views,
+          shippingPrefix: searchMessages.shipping,
+          expiredLabel: newsDetailMessages.conditions.expired.label,
+          ymmvLabel: newsDetailMessages.conditions.ymmv.label,
+          discussionLabel: newsDetailMessages.page.discussionBadge,
+          formatPriceFn: (val) => formatLocalizedPrice(val, locale),
+          formatDateFn: (val) => formatLocalizedRelativeDate(val, locale),
+          bulkQuantityFormatter: newsDetailMessages.page.buyQuantityHint,
+        });
 
-        const cardContent = (
-          <article className="flex h-full flex-col overflow-hidden rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] transition group-hover:-translate-y-0.5 group-hover:border-[var(--sm-brand-500)] group-hover:shadow-sm">
-            <div className="px-2 pt-2">
-              <div className="flex h-24 w-full items-center justify-center overflow-hidden rounded-[var(--sm-radius-sm)] border border-[var(--sm-border-subtle)] bg-[var(--sm-surface-subtle)] p-2">
-                <EntityImage
-                  src={image}
-                  alt={title}
-                  className="max-h-full max-w-full object-contain transition duration-300 group-hover:scale-105"
-                  fallback={
-                    <EntityImagePlaceholder className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[var(--sm-text-muted)]" />
-                  }
-                />
-              </div>
-            </div>
-            <div className="flex flex-1 flex-col gap-1.5 p-2.5">
-              {isDiscussion ? (
-                <span className="w-fit rounded-[var(--sm-radius-pill)] border border-[var(--sm-border-strong)] bg-[var(--sm-surface-tint)] px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.06em] text-[var(--sm-link)]">
-                  {discussionLabel}
-                </span>
-              ) : null}
-              <h4 className="line-clamp-3 text-[13px] leading-snug font-semibold text-[var(--sm-text)] group-hover:text-[var(--sm-link)]">
-                {title}
-              </h4>
-
-              {price !== null || rating !== null ? (
-                <div className="mt-auto flex flex-wrap items-center justify-end gap-1.5 pt-1 text-xs">
-                  {price !== null ? (
-                    <span className="sm-numeral font-bold text-[var(--sm-text)]">
-                      {formatPrice(price)}
-                      {savingsPercent ? (
-                        <span className="ml-1 rounded-[var(--sm-radius-pill)] bg-[var(--sm-surface-tint)] px-1.5 py-0.5 text-[10px] font-bold text-[var(--sm-accent-emerald)]">
-                          -{savingsPercent}%
-                        </span>
-                      ) : null}
-                    </span>
-                  ) : null}
-
-                  {rating !== null ? (
-                    <span className="sm-numeral rounded-[var(--sm-radius-pill)] bg-[var(--sm-surface-subtle)] px-1.5 py-0.5 text-[11px] font-semibold text-[var(--sm-link)]">
-                      ★ {rating.toFixed(1)}
-                    </span>
-                  ) : null}
-                </div>
-              ) : null}
-            </div>
-          </article>
-        );
-
-        return href ? (
-          <Link key={id || `deal-${index}`} href={href} prefetch={false} className="group block h-full">
-            {cardContent}
-          </Link>
-        ) : (
-          <div key={`deal-${index}`} className="h-full">
-            {cardContent}
-          </div>
+        return (
+          <NewsFeedItem
+            key={feedProps.id}
+            {...feedProps}
+            siteName={null}
+            siteId=""
+            popularityLabel={null}
+            layout={viewMode}
+            priceLowBadges={
+              <NewsPriceLowBadges
+                tags={deal.price_low_tags}
+                labels={newsDetailMessages.page.priceLowTags}
+                singleLine={viewMode === "grid"}
+              />
+            }
+          >
+            <OccupationTags
+              conditions={deal.buying_condition}
+              viewerType={viewerType}
+              names={userTypeNames}
+              locale={locale}
+              className={
+                viewMode === "grid"
+                  ? "inline-flex shrink-0 flex-nowrap items-center gap-1"
+                  : "flex flex-wrap gap-1.5 pt-0.5"
+              }
+            />
+          </NewsFeedItem>
         );
       })}
     </div>
@@ -311,7 +237,15 @@ export function SiteCategorySection({
   const locale = useLocaleOrDefault();
   const appMessages = getAppMessages(locale);
   const copy = getEntityDetailMessages(locale).siteDetail.categories;
-  const discussionLabel = getNewsDetailMessages(locale).page.discussionEyebrow;
+  const viewerType =
+    typeof auth.profile?.type === "string" ? auth.profile.type : null;
+  const userTypeNames = useUserTypeNames(
+    [...popularNews, ...recentNews].some(
+      (item) =>
+        Array.isArray(item.buying_condition) &&
+        item.buying_condition.length > 0,
+    ),
+  );
   const [query, setQuery] = useState("");
   const [itemFilter, setItemFilter] = useState("");
   const [expandMode, setExpandMode] = useState<"default" | "all" | "none">("default");
@@ -671,7 +605,9 @@ export function SiteCategorySection({
             <DealSpotlightGrid
               deals={activeDeals}
               viewMode={dealViewMode}
-              discussionLabel={discussionLabel}
+              locale={locale}
+              viewerType={viewerType}
+              userTypeNames={userTypeNames}
               emptyMessage={
                 dealType === "discussion"
                   ? appMessages.search.noMatchingDiscussions
@@ -679,7 +615,6 @@ export function SiteCategorySection({
                     ? copy.noPopularDeals
                     : copy.noRecentDeals
               }
-              copy={copy}
             />
           </section>
         )}
