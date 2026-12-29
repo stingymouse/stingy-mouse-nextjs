@@ -15,6 +15,12 @@ type NewsListControlsProps = {
     active: boolean;
   }>;
   groupLabel: string;
+  typeOptions?: Array<{
+    label: string;
+    href: string;
+    active: boolean;
+  }>;
+  typeLabel?: string;
   updatesLabel: string;
   onLabel: string;
   offLabel: string;
@@ -30,6 +36,8 @@ type NewsListControlsProps = {
 export function NewsListControls({
   sortOptions,
   groupLabel,
+  typeOptions,
+  typeLabel = "Type",
   updatesLabel,
   onLabel,
   offLabel,
@@ -44,13 +52,15 @@ export function NewsListControls({
   const router = useRouter();
   const activeOption =
     sortOptions.find((option) => option.active) ?? sortOptions[0] ?? null;
+  const activeTypeOption =
+    typeOptions?.find((option) => option.active) ?? typeOptions?.[0] ?? null;
 
   return (
     <div
       data-component="NewsListControls"
-      className="flex flex-wrap items-end gap-3 rounded-[var(--sm-radius-lg)] border border-[var(--sm-border)] bg-[var(--sm-surface)] px-4 py-3 shadow-xs sm:flex-nowrap"
+      className="flex flex-wrap items-end gap-3 rounded-[var(--sm-radius-lg)] border border-[var(--sm-border)] bg-[var(--sm-surface)] px-4 py-3 shadow-xs lg:flex-nowrap"
     >
-      <div className="min-w-[12rem] flex-1">
+      <div className="min-w-[10.5rem] flex-1">
         <p className="mb-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--sm-text-muted)]">
           {groupLabel}
         </p>
@@ -72,9 +82,39 @@ export function NewsListControls({
         />
       </div>
 
+      {typeOptions && typeOptions.length > 0 ? (
+        <>
+          <div
+            aria-hidden="true"
+            className="hidden h-9 w-px self-end bg-[var(--sm-border-subtle)] lg:block"
+          />
+          <div className="min-w-[9.5rem] shrink-0">
+            <p className="mb-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--sm-text-muted)]">
+              {typeLabel}
+            </p>
+            <Select
+              value={activeTypeOption?.href}
+              aria-label={typeLabel}
+              onChange={(href) => {
+                if (href && href !== activeTypeOption?.href) {
+                  startGlobalLoading();
+                  router.push(href, { scroll: false });
+                }
+              }}
+              options={typeOptions.map((option) => ({
+                value: option.href,
+                label: option.label,
+              }))}
+              className="w-full"
+              popupMatchSelectWidth={false}
+            />
+          </div>
+        </>
+      ) : null}
+
       <div
         aria-hidden="true"
-        className="hidden h-9 w-px self-end bg-[var(--sm-border-subtle)] sm:block"
+        className="hidden h-9 w-px self-end bg-[var(--sm-border-subtle)] lg:block"
       />
 
       <div className="shrink-0">

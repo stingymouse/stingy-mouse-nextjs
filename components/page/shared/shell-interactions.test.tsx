@@ -686,6 +686,12 @@ describe("Shell, home, search, controls, events, and login interactive workflows
             { label: "Popular", href: "/news-list/sort/count", active: false },
           ]}
           groupLabel="Sort deals"
+          typeOptions={[
+            { label: "All", href: "/news-list", active: true },
+            { label: "News only", href: "/news-list?type=news", active: false },
+            { label: "Discussion only", href: "/news-list?type=discussion", active: false },
+          ]}
+          typeLabel="Post type"
           updatesLabel="Crawled updates"
           onLabel="On"
           offLabel="Off"

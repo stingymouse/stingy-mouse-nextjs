@@ -2,6 +2,10 @@ export const appEs = {
   filterSort: {
     button: "Filtrar / Ordenar",
     sort: "Ordenar",
+    type: "Tipo",
+    allPosts: "Todo",
+    newsOnly: "Solo noticias",
+    discussionOnly: "Solo discusiones",
     view: "Vista",
     grid: "Cuadrícula",
     list: "Lista",

@@ -2,6 +2,10 @@ export const appEn = {
   filterSort: {
     button: "Filter / Sort",
     sort: "Sort",
+    type: "Type",
+    allPosts: "All",
+    newsOnly: "News only",
+    discussionOnly: "Discussion only",
     view: "View",
     grid: "Grid",
     list: "List",
