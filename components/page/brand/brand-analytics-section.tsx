@@ -87,14 +87,12 @@ export function BrandAnalyticsSection({
       name: title,
       value: brandRating,
       includeInChart: hasComparisonRating,
-      color: "var(--sm-accent-ocean)",
     },
     {
       label: copy.kpiRelatedItemRating,
       name: copy.relatedItemsLabel,
       value: itemRating,
       includeInChart: hasComparisonRating,
-      color: "var(--sm-accent-amber)",
     },
   ];
   const experienceOption = buildExperienceOption(stats, {

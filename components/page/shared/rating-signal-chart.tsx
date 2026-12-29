@@ -8,12 +8,18 @@ import {
   type ModernChartRadialBarOption,
 } from "@/components/charts/modern-chart-surface";
 
+export const RATING_SIGNAL_COLORS = [
+  "var(--sm-accent-ocean)",
+  "#6366f1",
+  "#38bdf8",
+] as const;
+
 export type RatingSignalRow = {
   label: string;
   name?: string | null;
   value: number | null;
   includeInChart?: boolean;
-  color: string;
+  color?: string;
   href?: string | null;
 };
 
@@ -38,7 +44,12 @@ export function RatingSignalChart({
   emptyHeight = 180,
   showRowsWhenEmpty = true,
 }: RatingSignalChartProps) {
-  const chartRatings = rows.flatMap(({ label, value, includeInChart, color }) =>
+  const resolvedRows = rows.map((row, index) => ({
+    ...row,
+    color: row.color ?? RATING_SIGNAL_COLORS[index % RATING_SIGNAL_COLORS.length],
+  }));
+
+  const chartRatings = resolvedRows.flatMap(({ label, value, includeInChart, color }) =>
     value === null && !includeInChart
       ? []
       : [
@@ -81,7 +92,7 @@ export function RatingSignalChart({
 
       {option || showRowsWhenEmpty ? (
         <ul className="space-y-2" aria-label={listAriaLabel}>
-          {rows.map(({ label, name, value, color, href }) => {
+          {resolvedRows.map(({ label, name, value, color, href }) => {
             const rowClassName =
               "flex min-w-0 items-center gap-2 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-3 py-2.5";
             const content = (

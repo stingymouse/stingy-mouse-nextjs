@@ -251,7 +251,7 @@ describe("ItemAnalyticsSection", () => {
       endAngle: 270,
       data: [
         { id: "Item rating", data: [{ x: "Item rating", y: 4.4, color: "var(--sm-accent-ocean)" }] },
-        { id: "Brand rating", data: [{ x: "Brand rating", y: 4.1, color: "var(--sm-accent-amber)" }] },
+        { id: "Brand rating", data: [{ x: "Brand rating", y: 4.1, color: "#6366f1" }] },
       ],
     });
     const ratings = within(screen.getByRole("list", { name: "Rating comparison values" }));

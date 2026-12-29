@@ -374,14 +374,12 @@ export function SiteAnalyticsSection({
       name: title,
       value: directSiteAvg,
       includeInChart: hasBenchmarkRating,
-      color: "var(--sm-accent-ocean)",
     },
     {
       label: copy.kpiRelatedNewsRating,
       name: copy.benchmarkRelatedNews,
       value: relatedNewsAvg,
       includeInChart: hasBenchmarkRating,
-      color: "var(--sm-accent-amber)",
     },
   ];
   const timeOption = buildTimeScatterOption(ratingRecords, copy, formatTimelineDate);

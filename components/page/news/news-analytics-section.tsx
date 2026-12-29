@@ -181,7 +181,6 @@ export function NewsAnalyticsSection({
       name: itemName,
       value: readAverageRating(analytics.itemStats),
       includeInChart: item !== null,
-      color: "var(--sm-accent-ocean)",
       href: itemHref,
     },
     {
@@ -189,7 +188,6 @@ export function NewsAnalyticsSection({
       name: siteName,
       value: readAverageRating(analytics.siteStats),
       includeInChart: site !== null,
-      color: "var(--sm-accent-amber)",
       href: siteHref,
     },
   ];
