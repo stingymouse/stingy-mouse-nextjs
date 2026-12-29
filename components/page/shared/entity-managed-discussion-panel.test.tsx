@@ -780,8 +780,11 @@ describe("EntityManagedDiscussionPanel & EntityDiscussionSection (redesigned)", 
     );
 
     await waitFor(() => {
-      expect(screen.getByTestId("discussion-empty")).toHaveTextContent(copy.noFeed);
+      expect(screen.queryByRole("status")).toBeNull();
     });
+    expect(screen.queryByTestId("discussion-empty")).toBeNull();
+    expect(screen.queryByText(copy.noFeed)).toBeNull();
+    expect(document.querySelector('[data-component="EntityDiscussionThread"]')).toBeNull();
 
     // 1. Feeling tag popover Escape & outside click dismiss + Enter submit + suggested tag click
     fireEvent.click(screen.getByRole("button", { name: "Add tag" }));
