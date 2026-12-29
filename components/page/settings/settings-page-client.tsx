@@ -37,12 +37,9 @@ import { useAuth } from "@/components/providers/auth-provider";
 import { useLocale } from "@/components/providers/locale-provider";
 import { SiteSavePageClient } from "@/components/page/site/site-save-page-client";
 import { AppButtonLink } from "@/components/page/shared/app-button-link";
+import { EntityDetailSlideTabs } from "@/components/page/shared/entity-detail-slide-tabs";
 import { PageIntro } from "@/components/page/shared/page-intro";
-import {
-  PanelLoadingSkeleton,
-  PanelWorkspaceShell,
-  type PanelNavItem,
-} from "@/components/page/shared/panel-workspace-shell";
+import { PanelLoadingSkeleton } from "@/components/page/shared/panel-workspace-shell";
 import {
   SettingsEntityListPanel,
   SettingsMessagesPanel,
@@ -1580,8 +1577,11 @@ export function SettingsPageClient({
     </div>
   );
 
-  type UserPanelTabDefinition = PanelNavItem & {
+  type UserPanelTabDefinition = {
+    key: string;
+    icon: React.ReactNode;
     title: string;
+    label: string;
     children: React.ReactNode;
   };
 
@@ -1589,7 +1589,6 @@ export function SettingsPageClient({
   const watchTabItems: UserPanelTabDefinition[] = [
     {
       key: "news",
-      group: settingsMessages.watchEyebrow,
       icon: <ReadOutlined />,
       title: watchTabLabels.news,
       label: formatTabLabel(watchTabLabels.news, tabCounts.news),
@@ -1606,7 +1605,6 @@ export function SettingsPageClient({
     },
     {
       key: "item",
-      group: settingsMessages.watchEyebrow,
       icon: <InboxOutlined />,
       title: watchTabLabels.item,
       label: formatTabLabel(watchTabLabels.item, tabCounts.item),
@@ -1621,7 +1619,6 @@ export function SettingsPageClient({
     },
     {
       key: "brand",
-      group: settingsMessages.watchEyebrow,
       icon: <TagOutlined />,
       title: watchTabLabels.brand,
       label: formatTabLabel(watchTabLabels.brand, tabCounts.brand),
@@ -1637,7 +1634,6 @@ export function SettingsPageClient({
     },
     {
       key: "site",
-      group: settingsMessages.watchEyebrow,
       icon: <ShopOutlined />,
       title: watchTabLabels.site,
       label: formatTabLabel(watchTabLabels.site, tabCounts.site),
@@ -1660,7 +1656,6 @@ export function SettingsPageClient({
     : [
         {
           key: "notifications",
-          group: settingsMessages.messages.threads,
           icon: <BellOutlined />,
           title: settingsMessages.fullTabs.notifications,
           label: formatTabLabel(
@@ -1671,7 +1666,6 @@ export function SettingsPageClient({
         },
         {
           key: "message",
-          group: settingsMessages.messages.threads,
           icon: <MessageOutlined />,
           title: settingsMessages.fullTabs.message,
           label: formatTabLabel(settingsMessages.fullTabs.message, tabCounts.message),
@@ -1679,7 +1673,6 @@ export function SettingsPageClient({
         },
         {
           key: "posted",
-          group: settingsMessages.messages.threads,
           icon: <FileTextOutlined />,
           title: settingsMessages.fullTabs.posted,
           label: formatTabLabel(settingsMessages.fullTabs.posted, tabCounts.posted),
@@ -1693,7 +1686,6 @@ export function SettingsPageClient({
         },
         {
           key: "request",
-          group: settingsMessages.messages.threads,
           icon: <AuditOutlined />,
           title: settingsMessages.fullTabs.request,
           label: formatTabLabel(settingsMessages.fullTabs.request, tabCounts.request),
@@ -1825,8 +1817,17 @@ export function SettingsPageClient({
     }
   }
 
-  const activeTabItem =
-    visibleTabItems.find((tab) => tab.key === resolvedActiveTab) ?? visibleTabItems[0];
+  const activeTabHeaderActions =
+    !watchOnly && resolvedActiveTab === "notifications" ? (
+      <NotificationPreferenceSwitches size="default" />
+    ) : !watchOnly && resolvedActiveTab === "request" ? (
+      <Button
+        icon={<CommentOutlined aria-hidden="true" />}
+        onClick={() => setFeedbackModalVisible(true)}
+      >
+        {feedbackModalMessages.title}
+      </Button>
+    ) : null;
 
   return (
     <section className="space-y-6">
@@ -1844,28 +1845,33 @@ export function SettingsPageClient({
       ) : auth.loading ? (
         <PanelLoadingSkeleton message={settingsMessages.loading} rows={4} />
       ) : (
-        <PanelWorkspaceShell
-          navLabel={watchOnly ? settingsMessages.watchEyebrow : settingsMessages.introTitle}
-          items={visibleTabItems}
+        <EntityDetailSlideTabs
           activeKey={resolvedActiveTab}
-          onSelect={handleSelectTab}
-          sectionTitle={activeTabItem?.label}
-          sectionIcon={activeTabItem?.icon}
-          headerActions={
-            !watchOnly && resolvedActiveTab === "notifications" ? (
-              <NotificationPreferenceSwitches size="default" />
-            ) : !watchOnly && resolvedActiveTab === "request" ? (
-              <Button
-                icon={<CommentOutlined aria-hidden="true" />}
-                onClick={() => setFeedbackModalVisible(true)}
-              >
-                {feedbackModalMessages.title}
-              </Button>
-            ) : undefined
+          onChange={handleSelectTab}
+          renderTabBar={
+            activeTabHeaderActions
+              ? (tabBarProps, DefaultTabBar) => (
+                  <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-[var(--sm-border)]">
+                    <div className="min-w-0 flex-1 [&_.ant-tabs-nav]:!mb-0 [&_.ant-tabs-nav::before]:!border-b-0">
+                      <DefaultTabBar {...tabBarProps} />
+                    </div>
+                    <div className="shrink-0 pb-2">{activeTabHeaderActions}</div>
+                  </div>
+                )
+              : undefined
           }
-        >
-          {activeTabItem?.children}
-        </PanelWorkspaceShell>
+          items={visibleTabItems.map((tab) => ({
+            key: tab.key,
+            label: (
+              <span className="inline-flex items-center gap-1.5">
+                <span aria-hidden="true">{tab.icon}</span>
+                <span>{tab.label}</span>
+              </span>
+            ),
+            children: tab.children,
+          }))}
+          className="sm-card p-5 sm:p-6"
+        />
       )}
 
       <WatchItemManagementDrawer

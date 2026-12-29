@@ -289,6 +289,49 @@ vi.mock("antd", () => {
         {checked ? "ON" : "OFF"}
       </button>
     ),
+    Tabs: ({
+      activeKey,
+      items = [],
+      onChange,
+      renderTabBar,
+      className,
+    }: {
+      activeKey?: string;
+      items?: Array<{
+        key: string;
+        label?: React.ReactNode;
+        children?: React.ReactNode;
+      }>;
+      onChange?: (key: string) => void;
+      renderTabBar?: (
+        props: Record<string, unknown>,
+        DefaultTabBar: React.ComponentType<Record<string, unknown>>,
+      ) => React.ReactNode;
+      className?: string;
+    }) => {
+      const DefaultTabBar = () => (
+        <div role="tablist">
+          {items.map((item) => (
+            <button
+              key={item.key}
+              type="button"
+              role="tab"
+              aria-selected={item.key === activeKey}
+              onClick={() => onChange?.(item.key)}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+      );
+      const activeItem = items.find((item) => item.key === activeKey) ?? items[0];
+      return (
+        <div className={className}>
+          {renderTabBar ? renderTabBar({}, DefaultTabBar) : <DefaultTabBar />}
+          <div>{activeItem?.children}</div>
+        </div>
+      );
+    },
     Tag: ({ children }: { children?: React.ReactNode }) => <span>{children}</span>,
     Tooltip: ({
       title,
@@ -928,7 +971,7 @@ describe("SettingsPageClient", () => {
     expect(screen.queryByRole("checkbox")).toBeNull();
 
     // Notification switches live in the Notifications tab header
-    fireEvent.click(screen.getByRole("button", { name: /Notifications/i }));
+    fireEvent.click(screen.getByRole("tab", { name: /Notifications/i }));
 
     // In-app notification switch success & error rollback
     const inAppSwitch = screen.getByRole("switch", {
@@ -1038,7 +1081,7 @@ describe("SettingsPageClient", () => {
 
     // Combined feedback / close account modal lives inside the Requests tab
     expect(screen.queryByRole("button", { name: /Close account/i })).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /Requests/i }));
+    fireEvent.click(screen.getByRole("tab", { name: /Requests/i }));
     expect(screen.queryByRole("button", { name: /Close account/i })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /Send request/i }));
@@ -1128,15 +1171,15 @@ describe("SettingsPageClient", () => {
     expect(routerReplaceMock).toHaveBeenCalledWith("/user-panel/item");
 
     // Switch through news, brand, site tabs in watchOnly mode
-    fireEvent.click(screen.getByRole("button", { name: /Liked news/i }));
+    fireEvent.click(screen.getByRole("tab", { name: /Liked news/i }));
     await waitFor(() => {
       expect(screen.getByTestId("entity-panel-news")).toHaveTextContent("items:1");
     });
-    fireEvent.click(screen.getByRole("button", { name: /Brand/i }));
+    fireEvent.click(screen.getByRole("tab", { name: /Brand/i }));
     await waitFor(() => {
       expect(screen.getByTestId("entity-panel-brand")).toHaveTextContent("items:1");
     });
-    fireEvent.click(screen.getByRole("button", { name: /Site/i }));
+    fireEvent.click(screen.getByRole("tab", { name: /Site/i }));
     await waitFor(() => {
       expect(screen.getByTestId("entity-panel-site")).toHaveTextContent("items:1");
     });
@@ -1183,13 +1226,13 @@ describe("SettingsPageClient", () => {
     });
 
     // Posted news tab
-    fireEvent.click(screen.getByRole("button", { name: /Posted News/i }));
+    fireEvent.click(screen.getByRole("tab", { name: /Posted News/i }));
     await waitFor(() => {
       expect(screen.getByTestId("posted-panel")).toHaveTextContent("items:1");
     });
 
     // Requests tab (non-admin)
-    fireEvent.click(screen.getByRole("button", { name: /Requests/i }));
+    fireEvent.click(screen.getByRole("tab", { name: /Requests/i }));
     await waitFor(() => {
       // Filtered to pending by default
       expect(screen.getByTestId("requests-panel")).toHaveTextContent("count:1");
