@@ -91,6 +91,29 @@ vi.mock("antd", () => ({
       onChange={onChange}
     />
   ),
+  Select: ({
+    value,
+    onChange,
+    options,
+    "aria-label": ariaLabel,
+  }: {
+    value?: string;
+    onChange?: (nextValue: string) => void;
+    options?: Array<{ value: string; label: string }>;
+    "aria-label"?: string;
+  }) => (
+    <select
+      aria-label={ariaLabel}
+      value={value ?? ""}
+      onChange={(event) => onChange?.(event.target.value)}
+    >
+      {(options ?? []).map((option) => (
+        <option key={option.value} value={option.value}>
+          {option.label}
+        </option>
+      ))}
+    </select>
+  ),
   Collapse: ({
     activeKey,
     defaultActiveKey,
@@ -255,7 +278,8 @@ describe("BrandInfoPanel", () => {
     expect(screen.queryByRole("heading", { name: "Family items" })).not.toBeInTheDocument();
   });
 
-  it("shows one unselected tree and the popular and latest products on General", () => {
+  it("shows one unselected tree and lets users switch between popular/latest products and grid/list views on General", () => {
+    window.localStorage.clear();
     render(
       <BrandInfoPanel
         entityId="brand-1"
@@ -270,8 +294,17 @@ describe("BrandInfoPanel", () => {
     expect(familyRegion.getByTestId("brand-family-tree")).toHaveTextContent("tree:brand-1:none");
     expect(familyRegion.queryByRole("heading", { name: "Popular items" })).not.toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Popular items" })).toBeInTheDocument();
-    expect(within(overview).getByRole("heading", { name: "Latest items" })).toBeInTheDocument();
+    expect(within(overview).queryByRole("heading", { name: "Latest items" })).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: /MacBook Pro/ })).toHaveAttribute("href", "/item-detail/item-popular");
+
+    // Switch to List view
+    fireEvent.click(screen.getByRole("button", { name: "List" }));
+    expect(screen.getByRole("button", { name: "List" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("link", { name: /MacBook Pro/ })).toBeInTheDocument();
+
+    // Switch Sort to Newest First (Latest items)
+    fireEvent.change(screen.getByLabelText("Sort"), { target: { value: "latest" } });
+    expect(within(overview).getByRole("heading", { name: "Latest items" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /MacBook Air/ })).toHaveAttribute("href", "/item-detail/item-latest");
   });
 

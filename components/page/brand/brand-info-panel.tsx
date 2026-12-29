@@ -1,3 +1,8 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { AppstoreOutlined, UnorderedListOutlined } from "@ant-design/icons";
+import { Select } from "antd";
 import Link from "next/link";
 
 import { BrandFamilyPanel } from "@/components/page/brand/brand-family-panel";
@@ -7,9 +12,15 @@ import {
   buildBrandFamilyTree,
   buildBrandPath,
 } from "@/components/page/brand/brand-detail-helpers";
+import { getAppMessages } from "@/i18n/get-app-messages";
 import { getEntityDetailMessages } from "@/i18n/get-entity-detail-messages";
 import type { SupportedLocale } from "@/i18n/locale";
 import { resolveEntityId, resolveEntityTitle, type EntityRecord } from "@/lib/stingy-mouse-api";
+
+type BrandItemSortMode = "popular" | "latest";
+type BrandItemViewMode = "grid" | "list";
+
+const BRAND_ITEMS_VIEW_MODE_STORAGE_KEY = "StingyMouse-News-View-Mode";
 
 type BrandInfoPanelProps = {
   entityId: string;
@@ -34,7 +45,35 @@ export function BrandInfoPanel({
   overviewStatus,
   locale = "en",
 }: BrandInfoPanelProps) {
+  const appMessages = getAppMessages(locale);
   const brandCopy = getEntityDetailMessages(locale).brandDetail;
+  const [itemSort, setItemSort] = useState<BrandItemSortMode>("popular");
+  const [viewMode, setViewMode] = useState<BrandItemViewMode>("grid");
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      try {
+        const stored = window.localStorage.getItem(BRAND_ITEMS_VIEW_MODE_STORAGE_KEY);
+        if (stored === "list" || stored === "grid") {
+          setViewMode(stored);
+        }
+      } catch {
+        // ignore storage errors
+      }
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  function handleViewModeChange(nextMode: BrandItemViewMode) {
+    setViewMode(nextMode);
+    try {
+      window.localStorage.setItem(BRAND_ITEMS_VIEW_MODE_STORAGE_KEY, nextMode);
+    } catch {
+      // ignore storage errors
+    }
+  }
+
+  const activeItems = itemSort === "popular" ? popularItems : latestItems;
   const familyTree = buildBrandFamilyTree(families);
   const selectedFamily = selectedFamilyId
     ? families.find((family) => resolveEntityId(family, "") === selectedFamilyId)
@@ -121,40 +160,98 @@ export function BrandInfoPanel({
             {brandCopy.overviewError}
           </p>
         ) : (
-          <>
-            <section className="space-y-3">
+          <section className="space-y-4">
+            <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
               <div>
                 <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--sm-link)]">
-                  {brandCopy.communityFavorites}
+                  {itemSort === "popular"
+                    ? brandCopy.communityFavorites
+                    : brandCopy.recentReleases}
                 </p>
                 <h2 className="mt-0.5 text-lg font-semibold text-[var(--sm-text)]">
-                  {brandCopy.popularItems}
+                  {itemSort === "popular"
+                    ? brandCopy.popularItems
+                    : brandCopy.latestItems}
                 </h2>
               </div>
-              <BrandItemCardGrid
-                items={popularItems}
-                emptyMessage={brandCopy.noPopularItems}
-                yearLabelTemplate={brandCopy.yearLabel}
-                compact
-              />
-            </section>
-            <section className="space-y-3 border-t border-[var(--sm-border-subtle)] pt-5">
-              <div>
-                <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--sm-link)]">
-                  {brandCopy.recentReleases}
-                </p>
-                <h2 className="mt-0.5 text-lg font-semibold text-[var(--sm-text)]">
-                  {brandCopy.latestItems}
-                </h2>
+
+              <div className="flex flex-wrap items-end gap-3 rounded-[var(--sm-radius-lg)] border border-[var(--sm-border)] bg-[var(--sm-surface)] px-3.5 py-2.5 shadow-xs">
+                <div className="min-w-[9.5rem] flex-1 sm:flex-initial">
+                  <p className="mb-1 text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--sm-text-muted)]">
+                    {appMessages.filterSort.sort}
+                  </p>
+                  <Select<BrandItemSortMode>
+                    value={itemSort}
+                    aria-label={appMessages.filterSort.sort}
+                    onChange={(nextSort) => setItemSort(nextSort)}
+                    options={[
+                      { value: "popular", label: appMessages.filterSort.mostPopular },
+                      { value: "latest", label: appMessages.filterSort.newestFirst },
+                    ]}
+                    className="w-full"
+                    popupMatchSelectWidth={false}
+                  />
+                </div>
+
+                <div
+                  aria-hidden="true"
+                  className="hidden h-8 w-px self-end bg-[var(--sm-border-subtle)] sm:block"
+                />
+
+                <div className="shrink-0">
+                  <p className="mb-1 text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--sm-text-muted)]">
+                    {appMessages.filterSort.view}
+                  </p>
+                  <div
+                    role="group"
+                    aria-label={appMessages.filterSort.view}
+                    className="flex h-8 items-center gap-1 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-0.5"
+                  >
+                    <button
+                      type="button"
+                      aria-pressed={viewMode === "grid"}
+                      onClick={() => handleViewModeChange("grid")}
+                      className={[
+                        "inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-[var(--sm-radius-sm)] px-2.5 text-xs font-semibold transition",
+                        viewMode === "grid"
+                          ? "bg-[var(--sm-surface)] text-[var(--sm-link)] shadow-xs"
+                          : "text-[var(--sm-text-secondary)] hover:text-[var(--sm-text)]",
+                      ].join(" ")}
+                    >
+                      <AppstoreOutlined aria-hidden="true" />
+                      <span>{appMessages.filterSort.grid}</span>
+                    </button>
+                    <button
+                      type="button"
+                      aria-pressed={viewMode === "list"}
+                      onClick={() => handleViewModeChange("list")}
+                      className={[
+                        "inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-[var(--sm-radius-sm)] px-2.5 text-xs font-semibold transition",
+                        viewMode === "list"
+                          ? "bg-[var(--sm-surface)] text-[var(--sm-link)] shadow-xs"
+                          : "text-[var(--sm-text-secondary)] hover:text-[var(--sm-text)]",
+                      ].join(" ")}
+                    >
+                      <UnorderedListOutlined aria-hidden="true" />
+                      <span>{appMessages.filterSort.list}</span>
+                    </button>
+                  </div>
+                </div>
               </div>
-              <BrandItemCardGrid
-                items={latestItems}
-                emptyMessage={brandCopy.noLatestItems}
-                yearLabelTemplate={brandCopy.yearLabel}
-                compact
-              />
-            </section>
-          </>
+            </div>
+
+            <BrandItemCardGrid
+              items={activeItems}
+              emptyMessage={
+                itemSort === "popular"
+                  ? brandCopy.noPopularItems
+                  : brandCopy.noLatestItems
+              }
+              yearLabelTemplate={brandCopy.yearLabel}
+              viewMode={viewMode}
+              compact
+            />
+          </section>
         )}
       </div>
     </div>

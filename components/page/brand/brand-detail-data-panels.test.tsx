@@ -83,7 +83,7 @@ describe("Brand Detail data panels", () => {
     });
 
     expect(screen.getByRole("heading", { name: "Popular items" })).toBeVisible();
-    expect(screen.getByRole("heading", { name: "Latest items" })).toBeVisible();
+    expect(screen.queryByRole("heading", { name: "Latest items" })).not.toBeInTheDocument();
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
   });
 
