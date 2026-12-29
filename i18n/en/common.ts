@@ -531,6 +531,7 @@ export const commonEn = {
     filterBySite: "Filter by site",
     minPrice: "Min",
     maxPrice: "Max",
+    manageAlert: "Manage alert",
   },
   siteWatch: {
     notification: "Site alerts",

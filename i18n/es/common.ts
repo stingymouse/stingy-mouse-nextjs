@@ -533,6 +533,7 @@ export const commonEs = {
     filterBySite: "Filtrar por sitio",
     minPrice: "Mín.",
     maxPrice: "Máx.",
+    manageAlert: "Administrar alerta",
   },
   siteWatch: {
     notification: "Alertas de sitios",

@@ -1,6 +1,8 @@
 "use client";
 
-import { Pagination, Select } from "antd";
+import { SettingOutlined } from "@ant-design/icons";
+import { Button, Pagination, Select } from "antd";
+import Link from "next/link";
 import * as React from "react";
 
 import { useAuth } from "@/components/providers/auth-provider";
@@ -19,10 +21,12 @@ import {
 import {
   computeTightYBounds,
 } from "@/components/page/home/home-macro-dashboard";
+import { WatchItemManagementDrawer } from "@/components/page/settings/watch-item-management-drawer";
 import {
   effectivePrice,
   formatDate,
 } from "@/components/page/shared/watchlist-format";
+import type { EntityRecord } from "@/lib/stingy-mouse-api";
 import {
   WatchlistRowButton,
   WatchlistShell,
@@ -173,12 +177,11 @@ export function UserWatchlistPageClient() {
   const messages = common.watchlistPage;
   const watchListMessages = common.settings.watchList;
 
-  const { rows, loadError, selectedPkey, setSelectedPkey } = useWatchlistRows(
-    PRICING_NOTIFICATION_ENDPOINT,
-    selectFirstWatchedItem,
-  );
+  const { rows, loadError, selectedPkey, setSelectedPkey, reload } =
+    useWatchlistRows(PRICING_NOTIFICATION_ENDPOINT, selectFirstWatchedItem);
 
   const [listPage, setListPage] = React.useState(1);
+  const [drawerItem, setDrawerItem] = React.useState<EntityRecord | null>(null);
   const [siteFilterState, setSiteFilterState] = React.useState<{
     itemId: string | null;
     siteKey: string;
@@ -362,130 +365,175 @@ export function UserWatchlistPageClient() {
   const latestNews =
     filteredNews && filteredNews.length > 0 ? filteredNews[0] : null;
 
+  function handleCloseDrawer() {
+    setDrawerItem(null);
+    reload();
+  }
+
   return (
-    <WatchlistShell
-      dataComponent="UserWatchlistPage"
-      title={messages.title}
-      loadError={loadError}
-      rows={rows}
-      loadErrorText={messages.loadError}
-      emptyText={messages.empty}
-      list={
-        paginatedRows && rows ? (
-          <>
-            {paginatedRows.map((row) => (
-              <WatchlistRowButton
-                key={row.pkey}
-                selected={row.pkey === selectedPkey}
-                onSelect={() => setSelectedPkey(row.pkey)}
-                title={row.Item?.name ?? row.item_id ?? "—"}
-                subtitle={describeCriteria(row)}
-                enabled={row.enabled}
-                alertsOn={messages.alertsOn}
-                alertsOff={messages.alertsOff}
-                frequency={frequencyLabel(row)}
-              />
-            ))}
-            {rows.length > ITEMS_PER_PAGE ? (
-              <div className="flex justify-center pt-2">
-                <Pagination
-                  size="small"
-                  current={safeListPage}
-                  pageSize={ITEMS_PER_PAGE}
-                  total={rows.length}
-                  showSizeChanger={false}
-                  onChange={setListPage}
+    <>
+      <WatchlistShell
+        dataComponent="UserWatchlistPage"
+        title={messages.title}
+        loadError={loadError}
+        rows={rows}
+        loadErrorText={messages.loadError}
+        emptyText={messages.empty}
+        list={
+          paginatedRows && rows ? (
+            <>
+              {paginatedRows.map((row) => (
+                <WatchlistRowButton
+                  key={row.pkey}
+                  selected={row.pkey === selectedPkey}
+                  onSelect={() => setSelectedPkey(row.pkey)}
+                  title={row.Item?.name ?? row.item_id ?? "—"}
+                  subtitle={describeCriteria(row)}
+                  enabled={row.enabled}
+                  alertsOn={messages.alertsOn}
+                  alertsOff={messages.alertsOff}
+                  frequency={frequencyLabel(row)}
                 />
-              </div>
-            ) : null}
-          </>
-        ) : null
-      }
-      detail={
-        selectedRow && selectedItemId ? (
-          <WatchNewsSection
-            headingTag="h2"
-            heading={messages.newsHeading}
-            latestNews={latestNews}
-            latestUpdateText={messages.latestUpdate}
-            news={paginatedNews}
-            noNewsText={messages.noNews}
-            dealLabel={messages.colDeal}
-            siteLabel={messages.colSite}
-            priceLabel={messages.colPrice}
-            postedLabel={messages.colPosted}
-            locale={locale}
-            buyQuantityHint={newsDetailMessages.page.buyQuantityHint}
-            controls={
-              siteOptions.length > 0 ? (
-                <Select
-                  size="small"
-                  aria-label={messages.filterBySite}
-                  value={activeSiteFilter}
-                  onChange={(value) =>
-                    setSiteFilterState({
-                      itemId: selectedItemId,
-                      siteKey: value,
-                    })
-                  }
-                  className="min-w-[10.5rem]"
-                  options={[
-                    {
-                      value: ALL_SITES_KEY,
-                      label: `${messages.allSites} (${news?.length ?? 0})`,
-                    },
-                    ...siteOptions.map((option) => ({
-                      value: option.value,
-                      label: `${option.label} (${option.count})`,
-                    })),
-                  ]}
-                />
-              ) : null
-            }
-            tableFooter={
-              filteredNews && filteredNews.length > ITEMS_PER_PAGE ? (
-                <div className="mt-3 flex justify-end">
+              ))}
+              {rows.length > ITEMS_PER_PAGE ? (
+                <div className="flex justify-center pt-2">
                   <Pagination
                     size="small"
-                    current={safeNewsPage}
+                    current={safeListPage}
                     pageSize={ITEMS_PER_PAGE}
-                    total={filteredNews.length}
+                    total={rows.length}
                     showSizeChanger={false}
-                    onChange={(page) =>
-                      setNewsPageState({ scopeKey: newsScopeKey, page })
-                    }
+                    onChange={setListPage}
                   />
                 </div>
-              ) : null
-            }
-            afterTable={
-              <div className="mt-6">
-                {priceRange ? (
-                  <div className="mb-2 flex flex-wrap items-center justify-end gap-2 text-xs">
-                    <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2.5 py-0.5 font-medium text-emerald-700 dark:text-emerald-300">
-                      <span>{messages.minPrice}</span>
-                      <span className="font-semibold tabular-nums">
-                        ${priceRange.min.toFixed(2)}
-                      </span>
-                    </span>
-                    <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/25 bg-amber-500/10 px-2.5 py-0.5 font-medium text-amber-700 dark:text-amber-300">
-                      <span>{messages.maxPrice}</span>
-                      <span className="font-semibold tabular-nums">
-                        ${priceRange.max.toFixed(2)}
-                      </span>
-                    </span>
-                  </div>
-                ) : null}
-                <ModernChartSurface
-                  option={chartOption}
-                  height={320}
-                  emptyMessage={messages.noNews}
-                />
+              ) : null}
+            </>
+          ) : null
+        }
+        detail={
+          selectedRow && selectedItemId ? (
+            <>
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] px-4 py-3">
+                <div className="min-w-0">
+                  <Link
+                    href={`/item-detail/${encodeURIComponent(selectedItemId)}`}
+                    className="block truncate text-base font-semibold text-[var(--sm-text)] hover:text-[var(--sm-link)] hover:underline"
+                  >
+                    {selectedRow.Item?.name ?? selectedItemId}
+                  </Link>
+                  <p className="mt-0.5 mb-0 text-xs text-[var(--sm-text-muted)]">
+                    {describeCriteria(selectedRow)} ·{" "}
+                    {selectedRow.enabled ? messages.alertsOn : messages.alertsOff} ·{" "}
+                    {frequencyLabel(selectedRow)}
+                  </p>
+                </div>
+                <Button
+                  size="small"
+                  icon={<SettingOutlined />}
+                  onClick={() =>
+                    setDrawerItem({
+                      pkey: selectedItemId,
+                      name: selectedRow.Item?.name ?? selectedItemId,
+                    })
+                  }
+                >
+                  {messages.manageAlert}
+                </Button>
               </div>
-            }
-          />
-        ) : null
-      }
-    />
+
+              <WatchNewsSection
+                headingTag="h2"
+                heading={messages.newsHeading}
+                latestNews={latestNews}
+                latestUpdateText={messages.latestUpdate}
+                news={paginatedNews}
+                noNewsText={messages.noNews}
+                dealLabel={messages.colDeal}
+                siteLabel={messages.colSite}
+                priceLabel={messages.colPrice}
+                postedLabel={messages.colPosted}
+                locale={locale}
+                buyQuantityHint={newsDetailMessages.page.buyQuantityHint}
+                controls={
+                  siteOptions.length > 0 ? (
+                    <Select
+                      size="small"
+                      aria-label={messages.filterBySite}
+                      value={activeSiteFilter}
+                      onChange={(value) =>
+                        setSiteFilterState({
+                          itemId: selectedItemId,
+                          siteKey: value,
+                        })
+                      }
+                      className="min-w-[10.5rem]"
+                      options={[
+                        {
+                          value: ALL_SITES_KEY,
+                          label: `${messages.allSites} (${news?.length ?? 0})`,
+                        },
+                        ...siteOptions.map((option) => ({
+                          value: option.value,
+                          label: `${option.label} (${option.count})`,
+                        })),
+                      ]}
+                    />
+                  ) : null
+                }
+                tableFooter={
+                  filteredNews && filteredNews.length > ITEMS_PER_PAGE ? (
+                    <div className="mt-3 flex justify-end">
+                      <Pagination
+                        size="small"
+                        current={safeNewsPage}
+                        pageSize={ITEMS_PER_PAGE}
+                        total={filteredNews.length}
+                        showSizeChanger={false}
+                        onChange={(page) =>
+                          setNewsPageState({ scopeKey: newsScopeKey, page })
+                        }
+                      />
+                    </div>
+                  ) : null
+                }
+                afterTable={
+                  <div className="mt-6">
+                    {priceRange ? (
+                      <div className="mb-2 flex flex-wrap items-center justify-end gap-2 text-xs">
+                        <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2.5 py-0.5 font-medium text-emerald-700 dark:text-emerald-300">
+                          <span>{messages.minPrice}</span>
+                          <span className="font-semibold tabular-nums">
+                            ${priceRange.min.toFixed(2)}
+                          </span>
+                        </span>
+                        <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/25 bg-amber-500/10 px-2.5 py-0.5 font-medium text-amber-700 dark:text-amber-300">
+                          <span>{messages.maxPrice}</span>
+                          <span className="font-semibold tabular-nums">
+                            ${priceRange.max.toFixed(2)}
+                          </span>
+                        </span>
+                      </div>
+                    ) : null}
+                    <ModernChartSurface
+                      option={chartOption}
+                      height={320}
+                      emptyMessage={messages.noNews}
+                    />
+                  </div>
+                }
+              />
+            </>
+          ) : null
+        }
+      />
+
+      <WatchItemManagementDrawer
+        open={Boolean(drawerItem)}
+        item={drawerItem}
+        locale={locale}
+        onClose={handleCloseDrawer}
+        onUnwatched={handleCloseDrawer}
+      />
+    </>
   );
 }

@@ -45,6 +45,30 @@ vi.mock("@/components/charts/modern-chart-surface", () => ({
     />
   ),
 }));
+vi.mock("@/components/page/settings/watch-item-management-drawer", () => ({
+  WatchItemManagementDrawer: ({
+    open,
+    item,
+    onClose,
+    onUnwatched,
+  }: {
+    open: boolean;
+    item: { pkey?: string; name?: string } | null;
+    onClose: () => void;
+    onUnwatched?: () => void;
+  }) =>
+    open && item ? (
+      <div data-testid="watch-item-drawer" data-item-id={item.pkey ?? ""}>
+        <span>{item.name}</span>
+        <button type="button" onClick={onClose}>
+          Close drawer
+        </button>
+        <button type="button" onClick={() => onUnwatched?.()}>
+          Simulate unwatch
+        </button>
+      </div>
+    ) : null,
+}));
 
 import { UserWatchlistPageClient } from "./user-watchlist-page-client";
 
@@ -143,9 +167,13 @@ const NEWS = [
 
     // item names and criteria summaries (legacy cost row uses ≤)
     await waitFor(() => {
-      expect(screen.getByText("Hat")).toBeTruthy();
-      expect(screen.getByText("Boots")).toBeTruthy();
+      expect(screen.getByRole("button", { name: /Hat/ })).toBeTruthy();
+      expect(screen.getByRole("button", { name: /Boots/ })).toBeTruthy();
     });
+    expect(screen.getByRole("link", { name: "Hat" }).getAttribute("href")).toBe(
+      "/item-detail/item-1",
+    );
+    expect(screen.getByRole("button", { name: /Manage alert/ })).toBeTruthy();
     expect(screen.getByText("Price ≤ $45")).toBeTruthy();
     expect(screen.getByText("Discount ≥ 10% (vs last)")).toBeTruthy();
     expect(screen.getByText("Alerts on")).toBeTruthy();
@@ -358,7 +386,7 @@ const NEWS = [
     });
 
     const { rerender } = render(<UserWatchlistPageClient />);
-    await screen.findByText("Hat");
+    await screen.findByRole("button", { name: /Hat/ });
 
     useAuthMock.mockReturnValue({ profile: null, loading: false });
     rerender(<UserWatchlistPageClient />);
@@ -423,7 +451,7 @@ const NEWS = [
 
     render(<UserWatchlistPageClient />);
 
-    expect(await screen.findByText("Sneakers")).toBeTruthy();
+    expect(await screen.findByRole("button", { name: /Sneakers/ })).toBeTruthy();
     expect(screen.getByText("Discount ≥ $15 (vs last)")).toBeTruthy();
     expect(await screen.findByText("Newer deal")).toBeTruthy();
     expect(screen.getByText("Older deal")).toBeTruthy();
@@ -517,9 +545,11 @@ const NEWS = [
     render(<UserWatchlistPageClient />);
 
     // Left list shows first 15 watched items, not 16th
-    expect(await screen.findByText("Watched Item 1")).toBeTruthy();
-    expect(screen.getByText("Watched Item 15")).toBeTruthy();
-    expect(screen.queryByText("Watched Item 16")).toBeNull();
+    expect(
+      await screen.findByRole("button", { name: /Watched Item 1(?!\d)/ }),
+    ).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Watched Item 15/ })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Watched Item 16/ })).toBeNull();
 
     // Right table shows newest 15 deals (Deal #18 down to Deal #4), not Deal #3
     expect(await screen.findByText("Deal #18")).toBeTruthy();
@@ -545,13 +575,59 @@ const NEWS = [
     expect(pageTwoLinks).toHaveLength(2);
 
     fireEvent.click(pageTwoLinks[0]);
-    expect(await screen.findByText("Watched Item 16")).toBeTruthy();
-    expect(screen.getByText("Watched Item 18")).toBeTruthy();
-    expect(screen.queryByText("Watched Item 1")).toBeNull();
+    expect(
+      await screen.findByRole("button", { name: /Watched Item 16/ }),
+    ).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Watched Item 18/ })).toBeTruthy();
+    expect(
+      screen.queryByRole("button", { name: /Watched Item 1(?!\d)/ }),
+    ).toBeNull();
 
     fireEvent.click(pageTwoLinks[1]);
     expect(await screen.findByText("Deal #3")).toBeTruthy();
     expect(screen.getByText("Deal #1")).toBeTruthy();
     expect(screen.queryByText("Deal #18")).toBeNull();
+  });
+
+  it("opens the watch item management drawer and reloads rows when closed", async () => {
+    useAuthMock.mockReturnValue({
+      profile: { pkey: "self-1" },
+      loading: false,
+    });
+    let listLoads = 0;
+    fetchBackendWithAuthMock.mockImplementation(async (path: string) => {
+      if (path === "/user/pricing-notification/get") {
+        listLoads += 1;
+        return {
+          data: [
+            listLoads === 1
+              ? ROW_COST
+              : { ...ROW_COST, criteria_value: 30, enabled: false },
+          ],
+        };
+      }
+      if (path === "/news/analysis/item-1") {
+        return { data: { News: NEWS } };
+      }
+      return { data: { News: [] } };
+    });
+
+    render(<UserWatchlistPageClient />);
+
+    const manageButton = await screen.findByRole("button", {
+      name: /Manage alert/,
+    });
+    expect(screen.queryByTestId("watch-item-drawer")).toBeNull();
+
+    fireEvent.click(manageButton);
+    const drawer = await screen.findByTestId("watch-item-drawer");
+    expect(drawer.getAttribute("data-item-id")).toBe("item-1");
+
+    fireEvent.click(screen.getByRole("button", { name: "Close drawer" }));
+    await waitFor(() => {
+      expect(screen.queryByTestId("watch-item-drawer")).toBeNull();
+    });
+    expect(await screen.findByText("Price ≤ $30")).toBeTruthy();
+    expect(listLoads).toBe(2);
   });
 });
