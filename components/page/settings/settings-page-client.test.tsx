@@ -926,9 +926,11 @@ describe("SettingsPageClient", () => {
     // Newsletter opt-in is hidden for now
     expect(screen.queryByRole("checkbox")).toBeNull();
 
-    // Notification switch success & error rollback
-    const notifSwitch = screen.getByRole("switch");
-    fireEvent.click(notifSwitch);
+    // In-app notification switch success & error rollback
+    const inAppSwitch = screen.getByRole("switch", {
+      name: settingsMessages.inAppNotifications,
+    });
+    fireEvent.click(inAppSwitch);
     await waitFor(() => {
       expect(fetchBackendWithAuthMock).toHaveBeenCalledWith(
         "/user/notification",
@@ -936,9 +938,29 @@ describe("SettingsPageClient", () => {
       );
     });
     fetchBackendWithAuthMock.mockRejectedValueOnce(new Error("notif failed"));
-    fireEvent.click(notifSwitch);
+    fireEvent.click(inAppSwitch);
     await waitFor(() => {
-      expect(notifSwitch).toHaveAttribute("aria-checked", "true");
+      expect(inAppSwitch).toHaveAttribute("aria-checked", "true");
+    });
+
+    // Out-of-app notification switch success & error rollback
+    const externalSwitch = screen.getByRole("switch", {
+      name: settingsMessages.externalNotifications,
+    });
+    expect(externalSwitch).toHaveAttribute("aria-checked", "true");
+    fireEvent.click(externalSwitch);
+    await waitFor(() => {
+      expect(fetchBackendWithAuthMock).toHaveBeenCalledWith(
+        "/user/notification",
+        expect.objectContaining({
+          body: JSON.stringify({ external_notification: 0 }),
+        }),
+      );
+    });
+    fetchBackendWithAuthMock.mockRejectedValueOnce(new Error("ext notif failed"));
+    fireEvent.click(externalSwitch);
+    await waitFor(() => {
+      expect(externalSwitch).toHaveAttribute("aria-checked", "true");
     });
 
     // Avatar upload validation errors, missing url, failed PUT, and success

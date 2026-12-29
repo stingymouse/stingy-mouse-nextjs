@@ -177,6 +177,8 @@ export const commonJa = {
     provider: "認証プロバイダー",
     permission: "権限",
     notifications: "通知",
+    inAppNotifications: "アプリ内通知",
+    externalNotifications: "アプリ外通知",
     notificationEnabled: "有効",
     notificationDisabled: "無効",
     providerUnknown: "不明",

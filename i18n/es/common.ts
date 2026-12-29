@@ -177,6 +177,8 @@ export const commonEs = {
     provider: "Proveedor",
     permission: "Permiso",
     notifications: "Notificaciones",
+    inAppNotifications: "Notificaciones en la app",
+    externalNotifications: "Notificaciones externas",
     notificationEnabled: "Activadas",
     notificationDisabled: "Desactivadas",
     providerUnknown: "Desconocido",

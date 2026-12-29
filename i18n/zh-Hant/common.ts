@@ -177,6 +177,8 @@ export const commonZhHant = {
     provider: "登入方式",
     permission: "權限",
     notifications: "通知",
+    inAppNotifications: "站內通知",
+    externalNotifications: "站外通知",
     notificationEnabled: "已啟用",
     notificationDisabled: "已停用",
     providerUnknown: "未知",

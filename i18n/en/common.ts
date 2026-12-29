@@ -177,6 +177,8 @@ export const commonEn = {
     provider: "Provider",
     permission: "Permission",
     notifications: "Notifications",
+    inAppNotifications: "In-app notifications",
+    externalNotifications: "Out-of-app notifications",
     notificationEnabled: "Enabled",
     notificationDisabled: "Disabled",
     providerUnknown: "Unknown",

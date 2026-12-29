@@ -398,6 +398,7 @@ export function SettingsPageClient({
   });
   const [threadText, setThreadText] = React.useState("");
   const [notificationOverride, setNotificationOverride] = React.useState<boolean | null>(null);
+  const [externalNotificationOverride, setExternalNotificationOverride] = React.useState<boolean | null>(null);
   const [tabLoading, setTabLoading] = React.useState<Record<string, boolean>>({});
   const [userTypes, setUserTypes] = React.useState<UserType[]>(FALLBACK_USER_TYPES);
   const [availablePrograms, setAvailablePrograms] = React.useState<ProgramSummary[]>([]);
@@ -406,8 +407,16 @@ export function SettingsPageClient({
   const [programsSaving, setProgramsSaving] = React.useState(false);
   const profileNotificationEnabled =
     profile?.notification === 1 || profile?.notification === "1" || profile?.notification === true;
+  const profileExternalNotificationEnabled =
+    profile?.external_notification === undefined || profile?.external_notification === null
+      ? true
+      : profile.external_notification === 1 ||
+        profile.external_notification === "1" ||
+        profile.external_notification === true;
   const emailVerified = readBooleanLike(profile, "email_verified");
   const notificationEnabled = notificationOverride ?? profileNotificationEnabled;
+  const externalNotificationEnabled =
+    externalNotificationOverride ?? profileExternalNotificationEnabled;
   const filteredRequests = React.useMemo(
     () =>
       requests.filter((request) => {
@@ -944,10 +953,30 @@ export function SettingsPageClient({
           notification: checked ? 1 : 0,
         }),
       });
+      await auth.refreshProfile().catch(() => undefined);
       antdMessage.success(notificationsUpdatedMessage);
     } catch (error) {
       console.error(error);
       setNotificationOverride(null);
+      antdMessage.error(notificationsUpdateErrorMessage);
+    }
+  }
+
+  async function saveExternalNotification(checked: boolean) {
+    setExternalNotificationOverride(checked);
+
+    try {
+      await fetchBackendWithAuth("/user/notification", {
+        method: "PUT",
+        body: JSON.stringify({
+          external_notification: checked ? 1 : 0,
+        }),
+      });
+      await auth.refreshProfile().catch(() => undefined);
+      antdMessage.success(notificationsUpdatedMessage);
+    } catch (error) {
+      console.error(error);
+      setExternalNotificationOverride(null);
       antdMessage.error(notificationsUpdateErrorMessage);
     }
   }
@@ -1562,13 +1591,27 @@ export function SettingsPageClient({
                 <Switch
                   checked={notificationEnabled}
                   checkedChildren={settingsMessages.on}
-                  aria-label={settingsMessages.notifications}
+                  aria-label={settingsMessages.inAppNotifications}
                   onChange={(checked) => void saveNotification(checked)}
                   className="settings-switch"
                   unCheckedChildren={settingsMessages.off}
                 />
                 <span className="text-sm font-medium text-[var(--sm-text)]">
-                  {settingsMessages.notifications}
+                  {settingsMessages.inAppNotifications}
+                </span>
+              </div>
+
+              <div className="flex min-h-[42px] items-center gap-3 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-3.5 py-2">
+                <Switch
+                  checked={externalNotificationEnabled}
+                  checkedChildren={settingsMessages.on}
+                  aria-label={settingsMessages.externalNotifications}
+                  onChange={(checked) => void saveExternalNotification(checked)}
+                  className="settings-switch"
+                  unCheckedChildren={settingsMessages.off}
+                />
+                <span className="text-sm font-medium text-[var(--sm-text)]">
+                  {settingsMessages.externalNotifications}
                 </span>
               </div>
             </div>

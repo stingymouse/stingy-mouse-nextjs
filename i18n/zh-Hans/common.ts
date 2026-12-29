@@ -177,6 +177,8 @@ export const commonZhHans = {
     provider: "登录方式",
     permission: "权限",
     notifications: "通知",
+    inAppNotifications: "站内通知",
+    externalNotifications: "站外通知",
     notificationEnabled: "已启用",
     notificationDisabled: "已停用",
     providerUnknown: "未知",
