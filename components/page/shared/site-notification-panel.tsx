@@ -67,7 +67,7 @@ function buildSiteNotificationFormValues(
 export function SiteNotificationPanel({
   siteId,
   messages,
-  introClassName = "mb-4 text-sm text-slate-500",
+  introClassName = "mb-4 text-sm text-[var(--sm-text-secondary)]",
   onSaved,
 }: SiteNotificationPanelProps) {
   const auth = useAuth();
@@ -217,7 +217,7 @@ export function SiteNotificationPanel({
                 </Radio>
               </Radio.Group>
             </Form.Item>
-            <p className="mb-4 text-xs text-slate-400">
+            <p className="mb-4 text-xs text-[var(--sm-text-muted)]">
               {messages.textUnavailable}
             </p>
           </>
@@ -225,14 +225,18 @@ export function SiteNotificationPanel({
 
         {dirty ? (
           <div className="flex justify-end gap-2">
-            <Button onClick={handleCancel} disabled={saving}>
+            <Button
+              onClick={handleCancel}
+              disabled={saving}
+              className="!rounded-[var(--sm-radius-md)]"
+            >
               {messages.cancel}
             </Button>
             <Button
               type="primary"
               loading={saving}
               onClick={handleSave}
-              className="!rounded-full !bg-[#007c83] !text-white"
+              className="!rounded-[var(--sm-radius-md)] !px-5 !font-semibold !shadow-none"
             >
               {messages.save}
             </Button>
