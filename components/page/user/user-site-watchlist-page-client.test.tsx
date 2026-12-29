@@ -35,10 +35,34 @@ vi.mock("@/lib/auth-backend-client", () => ({
 vi.mock("@/lib/stingy-mouse-api", () => ({
   getSiteRecentNews: (...args: unknown[]) => getSiteRecentNewsMock(...args),
 }));
-vi.mock("@/components/page/shared/site-notification-panel", () => ({
-  SiteNotificationPanel: () => (
-    <div data-testid="site-notification-panel" />
-  ),
+vi.mock("@/components/page/settings/watch-site-management-drawer", () => ({
+  WatchSiteManagementDrawer: ({
+    open,
+    site,
+    onClose,
+    onAlertSaved,
+    onRemoved,
+  }: {
+    open: boolean;
+    site: { siteId: string; siteName: string } | null;
+    onClose: () => void;
+    onAlertSaved?: () => void;
+    onRemoved?: () => void;
+  }) =>
+    open && site ? (
+      <div data-testid="watch-site-drawer" data-site-id={site.siteId}>
+        <span>{site.siteName}</span>
+        <button type="button" onClick={onClose}>
+          Close drawer
+        </button>
+        <button type="button" onClick={() => onAlertSaved?.()}>
+          Save alert
+        </button>
+        <button type="button" onClick={() => onRemoved?.()}>
+          Remove site
+        </button>
+      </div>
+    ) : null,
 }));
 
 import { UserSiteWatchlistPageClient } from "./user-site-watchlist-page-client";
@@ -47,6 +71,9 @@ const SITE_ROW = {
   pkey: "row-1",
   site_id: "site-1",
   enabled: true,
+  criteria_type: "percent_lowest",
+  criteria_value: 15,
+  comparison: "gte",
   frequency: "day",
   method: ["email"],
   Site: { pkey: "site-1", name: "Acme" },
@@ -55,6 +82,9 @@ const SITE_ROW_2 = {
   pkey: "row-2",
   site_id: "site-2",
   enabled: false,
+  criteria_type: "any",
+  criteria_value: null,
+  comparison: null,
   frequency: "week",
   method: ["email"],
   Site: { pkey: "site-2", name: "Beta" },
@@ -88,7 +118,7 @@ describe("UserSiteWatchlistPageClient", () => {
     expect(fetchBackendWithAuthMock).not.toHaveBeenCalled();
   });
 
-  it("lists watched sites, auto-selects the first, and loads its news", async () => {
+  it("lists watched sites, auto-selects the first, and loads its news and KPIs", async () => {
     fetchBackendWithAuthMock.mockResolvedValue({
       data: [SITE_ROW, SITE_ROW_2],
     });
@@ -104,21 +134,27 @@ describe("UserSiteWatchlistPageClient", () => {
     });
 
     expect((await screen.findAllByText("Acme")).length).toBeGreaterThan(0);
+    expect(screen.getByRole("link", { name: "Acme" }).getAttribute("href")).toBe(
+      "/site-detail/site-1",
+    );
     expect(screen.getByText("Beta")).toBeTruthy();
-    expect(screen.getByText("Alerts on")).toBeTruthy();
+    expect(screen.getAllByText("Alerts on").length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText("Alerts off")).toBeTruthy();
-    expect(screen.getByText("By end of the day")).toBeTruthy();
+    expect(
+      screen.getAllByText("≥ 15% (vs lowest)").length,
+    ).toBeGreaterThanOrEqual(1);
+    expect(
+      screen.getAllByText("By end of the day").length,
+    ).toBeGreaterThanOrEqual(1);
     expect(screen.getByText("By end of the week")).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Manage alert/ })).toBeTruthy();
 
     await waitFor(() => {
       expect(getSiteRecentNewsMock).toHaveBeenCalledWith("site-1");
     });
     expect(screen.getAllByText("Big deal").length).toBeGreaterThan(0);
-    expect(screen.getByText("$14.00")).toBeTruthy();
-    expect(screen.getByTestId("site-notification-panel")).toBeTruthy();
-    expect(
-      screen.getAllByText(/Latest update:/).length,
-    ).toBeGreaterThan(0);
+    expect(screen.getAllByText("$14.00").length).toBeGreaterThanOrEqual(2);
+    expect(screen.getAllByText(/Latest update:/).length).toBeGreaterThan(0);
   });
 
   it("loads news for the site selected by click", async () => {
@@ -133,6 +169,72 @@ describe("UserSiteWatchlistPageClient", () => {
     await waitFor(() => {
       expect(getSiteRecentNewsMock).toHaveBeenCalledWith("site-2");
     });
+  });
+
+  it("opens the site alert drawer and reloads rows on close", async () => {
+    let listLoads = 0;
+    fetchBackendWithAuthMock.mockImplementation(async () => {
+      listLoads += 1;
+      return {
+        data: [
+          listLoads === 1
+            ? SITE_ROW
+            : { ...SITE_ROW, criteria_value: 25, enabled: false },
+        ],
+      };
+    });
+
+    render(<UserSiteWatchlistPageClient />);
+
+    const manageButton = await screen.findByRole("button", {
+      name: /Manage alert/,
+    });
+    expect(screen.queryByTestId("watch-site-drawer")).toBeNull();
+
+    fireEvent.click(manageButton);
+    const drawer = await screen.findByTestId("watch-site-drawer");
+    expect(drawer.getAttribute("data-site-id")).toBe("site-1");
+
+    fireEvent.click(screen.getByRole("button", { name: "Close drawer" }));
+    await waitFor(() => {
+      expect(screen.queryByTestId("watch-site-drawer")).toBeNull();
+    });
+    expect(
+      (await screen.findAllByText("≥ 25% (vs lowest)")).length,
+    ).toBeGreaterThanOrEqual(1);
+    expect(listLoads).toBe(2);
+  });
+
+  it("paginates bookmarked sites at 15 items per page", async () => {
+    const manySites = Array.from({ length: 18 }, (_, index) => ({
+      pkey: `row-${index + 1}`,
+      site_id: `site-${index + 1}`,
+      enabled: true,
+      criteria_type: "any",
+      criteria_value: null,
+      comparison: null,
+      frequency: "now",
+      method: ["email"],
+      Site: { pkey: `site-${index + 1}`, name: `Store ${index + 1}` },
+    }));
+    fetchBackendWithAuthMock.mockResolvedValue({ data: manySites });
+
+    render(<UserSiteWatchlistPageClient />);
+
+    expect(
+      await screen.findByRole("button", { name: /Store 1(?!\d)/ }),
+    ).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Store 15/ })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Store 16/ })).toBeNull();
+
+    fireEvent.click(screen.getByText("2"));
+    expect(
+      await screen.findByRole("button", { name: /Store 16/ }),
+    ).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Store 18/ })).toBeTruthy();
+    expect(
+      screen.queryByRole("button", { name: /Store 1(?!\d)/ }),
+    ).toBeNull();
   });
 
   it("shows the empty state when no sites are watched", async () => {
