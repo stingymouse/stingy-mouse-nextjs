@@ -70,6 +70,7 @@ export function EntityRatingListGrid({
         const image = resolveEntityImage(entity);
         const rating = readAverageRating(entity);
         const ratingCount = readRatingCount(entity);
+        const showRatingBadge = rating !== null || kind === "item";
 
         return (
           <Link
@@ -111,21 +112,23 @@ export function EntityRatingListGrid({
                 </h2>
               </div>
 
-              <div className="mt-auto rounded-[var(--sm-radius-sm)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-2 py-1">
-                <div className="flex min-w-0 items-center justify-between gap-1.5 text-[11px] leading-4 text-[var(--sm-text-muted)]">
-                  <div className="flex min-w-0 items-center gap-1.5">
-                    <img
-                      src="/assets/theme-mouse/score/c3.svg"
-                      alt=""
-                      aria-hidden="true"
-                      className="h-[13px] w-auto shrink-0"
-                    />
-                    <span className="truncate font-semibold text-[var(--sm-text)]">
-                      {formatCompactRating(rating, ratingCount)}
-                    </span>
+              {showRatingBadge ? (
+                <div className="mt-auto rounded-[var(--sm-radius-sm)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-2 py-1">
+                  <div className="flex min-w-0 items-center justify-between gap-1.5 text-[11px] leading-4 text-[var(--sm-text-muted)]">
+                    <div className="flex min-w-0 items-center gap-1.5">
+                      <img
+                        src="/assets/theme-mouse/score/c3.svg"
+                        alt=""
+                        aria-hidden="true"
+                        className="h-[13px] w-auto shrink-0"
+                      />
+                      <span className="truncate font-semibold text-[var(--sm-text)]">
+                        {formatCompactRating(rating, ratingCount)}
+                      </span>
+                    </div>
                   </div>
                 </div>
-              </div>
+              ) : null}
             </div>
           </Link>
         );

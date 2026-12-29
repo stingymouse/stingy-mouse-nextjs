@@ -289,6 +289,33 @@ describe("EntityRatingListGrid", () => {
       "/brand-detail/b-1",
     );
     expect(screen.getByAltText("Sony")).toHaveClass("object-contain");
+    expect(screen.queryByText("N/A")).not.toBeInTheDocument();
+
+    rerender(
+      <EntityRatingListGrid
+        kind="site"
+        emptyImageLabel="No logo"
+        items={[
+          {
+            pkey: "s-1",
+            name: "Costco",
+            media: ["https://cdn.example/costco.png"],
+          },
+          {
+            pkey: "s-2",
+            name: "Target",
+            rating: { _avg: { rating: 8.8 }, _count: 5 },
+          },
+        ]}
+      />,
+    );
+
+    expect(screen.getByRole("link", { name: /Costco/ })).toHaveAttribute(
+      "href",
+      "/site-detail/s-1",
+    );
+    expect(screen.queryByText("N/A")).not.toBeInTheDocument();
+    expect(screen.getByText("4.4 (5)")).toBeInTheDocument();
   });
 });
 
