@@ -173,6 +173,14 @@ export function buildCategoryTree(records: EntityRecord[]): TaxonomyTreeNode[] {
   );
 }
 
+/**
+ * Builds the nested item family hierarchy for a single brand without adding an
+ * outer brand-group wrapper node.
+ */
+export function buildBrandFamiliesTree(records: EntityRecord[]): TaxonomyTreeNode[] {
+  return buildCategoryTree(records);
+}
+
 export function buildFamilyTree(
   records: EntityRecord[],
   brands: EntityRecord[],

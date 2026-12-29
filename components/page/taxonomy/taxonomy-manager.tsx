@@ -17,8 +17,8 @@ import {
 } from "antd";
 import type { DataNode } from "antd/es/tree";
 
-import { AppButtonLink } from "@/components/page/shared/app-button-link";
 import { CatalogRequestModal } from "@/components/page/request/catalog-request-modal";
+import { AppButtonLink } from "@/components/page/shared/app-button-link";
 import { EmptyStateCard } from "@/components/page/shared/empty-state-card";
 import { EntityRatingListGrid } from "@/components/page/shared/entity-rating-list-grid";
 import { PageIntro } from "@/components/page/shared/page-intro";
@@ -29,25 +29,17 @@ import { getAppMessages } from "@/i18n/get-app-messages";
 import { getBackendErrorMessage } from "@/lib/auth-backend-client";
 import { buildLoginHref } from "@/lib/auth-redirect";
 import { canModerateEntities } from "@/lib/entity-management";
-import {
-  getEntityList,
-  type EntityRecord,
-} from "@/lib/stingy-mouse-api";
+import type { EntityRecord } from "@/lib/stingy-mouse-api";
 import {
   createCategory,
-  createFamily,
   deleteCategory,
-  deleteFamily,
   fetchCategoryItems,
-  fetchFamilyItems,
   fetchTaxonomyCategories,
-  fetchTaxonomyFamilies,
   updateCategory,
-  updateFamily,
 } from "@/lib/taxonomy-api";
+import { FamilyTaxonomyManager } from "./family-taxonomy-manager";
 import {
   buildCategoryTree,
-  buildFamilyTree,
   collectNodeIds,
   countUniqueTaxonomyItems,
   filterTree,
@@ -66,12 +58,10 @@ type TaxonomyManagerProps = {
   embedded?: boolean;
 };
 
-type EditorState = {
+type CategoryEditorState = {
   mode: "create" | "edit";
   id?: string;
   name: string;
-  description: string;
-  brand: string | null;
   parentId: string | null;
 };
 
@@ -79,30 +69,23 @@ type TaxonomySortKey = "created_at" | "updated_at" | "name";
 
 const TAXONOMY_ITEMS_PAGE_SIZE = 24;
 
-function isGroupNode(node: TaxonomyTreeNode, kind: "family" | "category") {
-  return kind === "family" && node.id.startsWith("brand-group:");
-}
-
-function readInitialSelectionParam(paramName: "cid" | "fid"): string | null {
+function readInitialCategoryParam(): string | null {
   if (typeof window === "undefined") {
     return null;
   }
-  const value = new URLSearchParams(window.location.search).get(paramName);
+  const value = new URLSearchParams(window.location.search).get("cid");
   return value && value.trim() ? value.trim() : null;
 }
 
-function syncSelectionUrlParam(
-  paramName: "cid" | "fid",
-  nodeId: string | null,
-) {
+function syncCategoryUrlParam(nodeId: string | null) {
   if (typeof window === "undefined") {
     return;
   }
   const url = new URL(window.location.href);
   if (nodeId) {
-    url.searchParams.set(paramName, nodeId);
+    url.searchParams.set("cid", nodeId);
   } else {
-    url.searchParams.delete(paramName);
+    url.searchParams.delete("cid");
   }
   const nextPath = `${url.pathname}${url.search}${url.hash}`;
   window.history.replaceState(null, "", nextPath);
@@ -112,30 +95,36 @@ export function TaxonomyManager({
   kind,
   embedded = false,
 }: TaxonomyManagerProps) {
+  if (kind === "family") {
+    return <FamilyTaxonomyManager embedded={embedded} />;
+  }
+
+  return <CategoryTaxonomyManager embedded={embedded} />;
+}
+
+function CategoryTaxonomyManager({
+  embedded = false,
+}: {
+  embedded?: boolean;
+}) {
   const auth = useAuth();
   const pathname = usePathname();
   const { message } = App.useApp();
-  const isFamily = kind === "family";
-  const urlParamName: "cid" | "fid" = isFamily ? "fid" : "cid";
   const isAuthenticated = Boolean(auth.user || auth.profile);
   const canManage = canModerateEntities(auth.profile ?? {});
   const showGlobalExplorer = !embedded;
 
   const [records, setRecords] = React.useState<EntityRecord[]>([]);
-  const [brands, setBrands] = React.useState<EntityRecord[]>([]);
   const [loading, setLoading] = React.useState(true);
   const [loadError, setLoadError] = React.useState<string | null>(null);
   const [searchValue, setSearchValue] = React.useState("");
   const [selectedId, setSelectedId] = React.useState<string | null>(() =>
-    showGlobalExplorer ? readInitialSelectionParam(urlParamName) : null,
+    showGlobalExplorer ? readInitialCategoryParam() : null,
   );
-  const [selectedBrandGroupId, setSelectedBrandGroupId] = React.useState<
-    string | null
+  const [userExpandedKeys, setUserExpandedKeys] = React.useState<
+    React.Key[] | null
   >(null);
-  const [userExpandedKeys, setUserExpandedKeys] = React.useState<React.Key[] | null>(
-    null,
-  );
-  const [editor, setEditor] = React.useState<EditorState | null>(null);
+  const [editor, setEditor] = React.useState<CategoryEditorState | null>(null);
   const [requestModal, setRequestModal] = React.useState<{
     mode: "add" | "change";
     targetName?: string;
@@ -158,12 +147,11 @@ export function TaxonomyManager({
   const appMessages = getAppMessages(locale);
   const messages = appMessages.taxonomy;
 
-  const title = isFamily ? messages.titleFamilies : messages.titleCategories;
+  const title = messages.titleCategories;
 
   const load = React.useCallback(async () => {
     if (!isAuthenticated) {
       setRecords([]);
-      setBrands([]);
       setLoading(false);
       return;
     }
@@ -172,41 +160,13 @@ export function TaxonomyManager({
     setLoadError(null);
 
     try {
-      if (isFamily) {
-        const [families, firstBrandPage] = await Promise.all([
-          fetchTaxonomyFamilies(),
-          getEntityList("brand", 1),
-        ]);
-        const allBrands = [...firstBrandPage.items];
-        const totalBrandCount = firstBrandPage.totalCount ?? allBrands.length;
-        const pageSize = firstBrandPage.items.length;
-
-        if (pageSize > 0 && allBrands.length < totalBrandCount) {
-          const remainingPages = Math.min(
-            Math.ceil(totalBrandCount / pageSize),
-            20,
-          );
-          const extraPages = await Promise.all(
-            Array.from({ length: remainingPages - 1 }, (_, index) =>
-              getEntityList("brand", index + 2),
-            ),
-          );
-          for (const page of extraPages) {
-            allBrands.push(...page.items);
-          }
-        }
-
-        setRecords(families);
-        setBrands(allBrands);
-      } else {
-        setRecords(await fetchTaxonomyCategories());
-      }
+      setRecords(await fetchTaxonomyCategories());
     } catch (error) {
       setLoadError(getBackendErrorMessage(error, messages.loadFailed));
     } finally {
       setLoading(false);
     }
-  }, [isAuthenticated, isFamily, messages.loadFailed]);
+  }, [isAuthenticated, messages.loadFailed]);
 
   React.useEffect(() => {
     if (auth.loading) {
@@ -217,9 +177,10 @@ export function TaxonomyManager({
     /* eslint-enable react-hooks/set-state-in-effect */
   }, [auth.loading, load]);
 
-  const treeNodes = React.useMemo(() => {
-    return isFamily ? buildFamilyTree(records, brands) : buildCategoryTree(records);
-  }, [isFamily, records, brands]);
+  const treeNodes = React.useMemo(
+    () => buildCategoryTree(records),
+    [records],
+  );
 
   const totalTaxonomyItems = React.useMemo(
     () => countUniqueTaxonomyItems(treeNodes),
@@ -242,17 +203,10 @@ export function TaxonomyManager({
     return findTaxonomyPath(treeNodes, selectedId);
   }, [treeNodes, selectedId]);
 
-  const defaultExpandedKeys = React.useMemo(() => {
-    if (isFamily && embedded) {
-      return allVisibleKeys;
-    }
-    if (isFamily) {
-      return selectedPath.length > 0
-        ? selectedPath.map((node) => taxonomyNodeKey(node.id))
-        : allVisibleKeys;
-    }
-    return selectedPath.map((node) => taxonomyNodeKey(node.id));
-  }, [allVisibleKeys, embedded, isFamily, selectedPath]);
+  const defaultExpandedKeys = React.useMemo(
+    () => selectedPath.map((node) => taxonomyNodeKey(node.id)),
+    [selectedPath],
+  );
 
   const expandedKeys = searchValue.trim()
     ? allVisibleKeys
@@ -262,28 +216,15 @@ export function TaxonomyManager({
     if (!selectedId) {
       return null;
     }
-    const found = findTaxonomyNode(treeNodes, selectedId);
-    return found && !isGroupNode(found, kind) ? found : null;
-  }, [kind, treeNodes, selectedId]);
-
-  const activeBrandGroup = React.useMemo(() => {
-    if (!isFamily || !selectedBrandGroupId) {
-      return null;
-    }
-    return (
-      treeNodes.find((group) => group.id === selectedBrandGroupId) ?? null
-    );
-  }, [isFamily, selectedBrandGroupId, treeNodes]);
+    return findTaxonomyNode(treeNodes, selectedId);
+  }, [treeNodes, selectedId]);
 
   const selectNode = React.useCallback(
     (nextId: string | null) => {
       setSelectedId(nextId);
       setTaxonomyItemsPage(1);
-      if (nextId) {
-        setSelectedBrandGroupId(null);
-      }
       if (showGlobalExplorer) {
-        syncSelectionUrlParam(urlParamName, nextId);
+        syncCategoryUrlParam(nextId);
       }
       if (nextId) {
         const pathKeys = findTaxonomyPath(treeNodes, nextId).map((node) =>
@@ -294,30 +235,12 @@ export function TaxonomyManager({
         );
       }
     },
-    [showGlobalExplorer, treeNodes, urlParamName],
-  );
-
-  const selectBrandGroup = React.useCallback(
-    (groupId: string | null) => {
-      setSelectedId(null);
-      setSelectedBrandGroupId(groupId);
-      setTaxonomyItemsPage(1);
-      if (showGlobalExplorer) {
-        syncSelectionUrlParam(urlParamName, null);
-      }
-      if (groupId) {
-        const groupKey = taxonomyNodeKey(groupId);
-        setUserExpandedKeys((prev) =>
-          prev ? Array.from(new Set([...prev, groupKey])) : [groupKey],
-        );
-      }
-    },
-    [showGlobalExplorer, urlParamName],
+    [showGlobalExplorer, treeNodes],
   );
 
   const activeItemsRequestKey =
     showGlobalExplorer && isAuthenticated && selectedNode
-      ? `${kind}:${selectedNode.id}:${taxonomyItemsPage}:${taxonomyItemsSort}`
+      ? `category:${selectedNode.id}:${taxonomyItemsPage}:${taxonomyItemsSort}`
       : null;
 
   React.useEffect(() => {
@@ -327,23 +250,14 @@ export function TaxonomyManager({
 
     let cancelled = false;
     const desc = taxonomyItemsSort !== "name";
-    const promise = isFamily
-      ? fetchFamilyItems({
-          familyId: selectedNode.id,
-          page: taxonomyItemsPage,
-          pageSize: TAXONOMY_ITEMS_PAGE_SIZE,
-          orderBy: taxonomyItemsSort,
-          desc,
-        })
-      : fetchCategoryItems({
-          categoryId: selectedNode.id,
-          page: taxonomyItemsPage,
-          pageSize: TAXONOMY_ITEMS_PAGE_SIZE,
-          orderBy: taxonomyItemsSort,
-          desc,
-        });
 
-    promise
+    fetchCategoryItems({
+      categoryId: selectedNode.id,
+      page: taxonomyItemsPage,
+      pageSize: TAXONOMY_ITEMS_PAGE_SIZE,
+      orderBy: taxonomyItemsSort,
+      desc,
+    })
       .then((result) => {
         if (cancelled) {
           return;
@@ -363,10 +277,7 @@ export function TaxonomyManager({
           requestKey: activeItemsRequestKey,
           items: [],
           totalCount: null,
-          error: getBackendErrorMessage(
-            error,
-            isFamily ? messages.familyItemsLoadFailed : messages.itemsLoadFailed,
-          ),
+          error: getBackendErrorMessage(error, messages.itemsLoadFailed),
         });
       });
 
@@ -375,8 +286,6 @@ export function TaxonomyManager({
     };
   }, [
     activeItemsRequestKey,
-    isFamily,
-    messages.familyItemsLoadFailed,
     messages.itemsLoadFailed,
     selectedNode,
     taxonomyItemsPage,
@@ -398,20 +307,10 @@ export function TaxonomyManager({
   function toDataNodes(nodes: TaxonomyTreeNode[]): DataNode[] {
     return nodes.map((node) => {
       const displayCount = node.totalItemCount ?? node.itemCount;
-      const groupNode = isGroupNode(node, kind);
 
       return {
         key: taxonomyNodeKey(node.id),
-        title: groupNode ? (
-          <span className="font-semibold">
-            {node.name}
-            {typeof displayCount === "number" ? (
-              <span className="sm-numeral ml-2 text-xs font-normal text-[var(--sm-text-muted)]">
-                ({displayCount})
-              </span>
-            ) : null}
-          </span>
-        ) : (
+        title: (
           <span>
             {node.name}
             {typeof displayCount === "number" ? (
@@ -421,29 +320,19 @@ export function TaxonomyManager({
             ) : null}
           </span>
         ),
-        selectable: !groupNode,
         children: node.children.length ? toDataNodes(node.children) : undefined,
       };
     });
   }
 
-  const openCreate = React.useCallback(
-    (parentId: string | null) => {
-      setActionError(null);
-      const parentNode = parentId ? findTaxonomyNode(treeNodes, parentId) : null;
-      const defaultBrand = isFamily
-        ? (parentNode?.brand ?? (brands[0] ? String(brands[0].pkey) : null))
-        : null;
-      setEditor({
-        mode: "create",
-        name: "",
-        description: "",
-        brand: defaultBrand,
-        parentId,
-      });
-    },
-    [brands, isFamily, treeNodes],
-  );
+  const openCreate = React.useCallback((parentId: string | null) => {
+    setActionError(null);
+    setEditor({
+      mode: "create",
+      name: "",
+      parentId,
+    });
+  }, []);
 
   const openEdit = React.useCallback((node: TaxonomyTreeNode) => {
     setActionError(null);
@@ -451,8 +340,6 @@ export function TaxonomyManager({
       mode: "edit",
       id: node.id,
       name: node.name,
-      description: node.description ?? "",
-      brand: node.brand ?? null,
       parentId: node.parentId ?? null,
     });
   }, []);
@@ -472,31 +359,7 @@ export function TaxonomyManager({
     setActionError(null);
 
     try {
-      const description = editor.description.trim() || null;
-
-      if (isFamily) {
-        if (editor.mode === "create") {
-          const brandId = typeof editor.brand === "string" ? editor.brand : null;
-          if (!brandId) {
-            setActionError(messages.brandRequired);
-            return;
-          }
-
-          await createFamily({
-            name,
-            brand: brandId,
-            parent_pkey: editor.parentId,
-            description,
-          });
-        } else {
-          await updateFamily({
-            pkey: editor.id as string,
-            name,
-            parent_pkey: editor.parentId,
-            description,
-          });
-        }
-      } else if (editor.mode === "create") {
+      if (editor.mode === "create") {
         await createCategory({
           name,
           parent_pkey: editor.parentId,
@@ -509,7 +372,9 @@ export function TaxonomyManager({
         });
       }
 
-      message.success(editor.mode === "create" ? messages.created : messages.saved);
+      message.success(
+        editor.mode === "create" ? messages.created : messages.saved,
+      );
       setEditor(null);
       await load();
     } catch (error) {
@@ -519,10 +384,8 @@ export function TaxonomyManager({
     }
   }, [
     editor,
-    isFamily,
     load,
     message,
-    messages.brandRequired,
     messages.created,
     messages.nameRequired,
     messages.saveFailed,
@@ -534,12 +397,7 @@ export function TaxonomyManager({
       setActionError(null);
 
       try {
-        if (isFamily) {
-          await deleteFamily(node.id);
-        } else {
-          await deleteCategory(node.id);
-        }
-
+        await deleteCategory(node.id);
         selectNode(null);
         message.success(messages.deleted);
         await load();
@@ -547,7 +405,7 @@ export function TaxonomyManager({
         setActionError(getBackendErrorMessage(error, messages.deleteFailed));
       }
     },
-    [isFamily, load, message, messages.deleted, messages.deleteFailed, selectNode],
+    [load, message, messages.deleted, messages.deleteFailed, selectNode],
   );
 
   const parentLabel = React.useMemo(() => {
@@ -559,7 +417,6 @@ export function TaxonomyManager({
     return parent?.name ?? editor.parentId;
   }, [editor, treeNodes]);
 
-  // Guests cannot view app-wide item categories or item families.
   if (auth.loading) {
     return (
       <div
@@ -575,8 +432,7 @@ export function TaxonomyManager({
   }
 
   if (!isAuthenticated) {
-    const fallbackPath = isFamily ? "/item-families" : "/item-categories";
-    const loginHref = buildLoginHref(pathname || fallbackPath);
+    const loginHref = buildLoginHref(pathname || "/item-categories");
     return (
       <div
         className={
@@ -591,14 +447,10 @@ export function TaxonomyManager({
           }
         >
           <h1 className="text-lg font-semibold text-[var(--sm-text)]">
-            {isFamily
-              ? messages.familySignInTitle
-              : messages.categorySignInTitle}
+            {messages.categorySignInTitle}
           </h1>
           <p className="mt-2 text-sm text-[var(--sm-text-secondary)]">
-            {isFamily
-              ? messages.familySignInDescription
-              : messages.categorySignInDescription}
+            {messages.categorySignInDescription}
           </p>
         </EmptyStateCard>
       </div>
@@ -610,11 +462,10 @@ export function TaxonomyManager({
   const selectedDisplayCount = selectedNode
     ? (selectedNode.totalItemCount ?? selectedNode.itemCount)
     : undefined;
-  const allRootLabel = isFamily ? messages.allFamilies : messages.allCategories;
 
   const primaryAction = canManage ? (
     <Button type="primary" onClick={() => openCreate(null)}>
-      {isFamily ? messages.newFamily : messages.newCategory}
+      {messages.newCategory}
     </Button>
   ) : !embedded ? (
     <Button
@@ -624,19 +475,13 @@ export function TaxonomyManager({
         })
       }
     >
-      {isFamily
-        ? appMessages.request.requestFamily
-        : appMessages.request.requestCategory}
+      {appMessages.request.requestCategory}
     </Button>
   ) : null;
 
   const pageDescription = canManage
-    ? isFamily
-      ? messages.manageFamilies
-      : messages.manageCategories
-    : isFamily
-      ? messages.browseFamilies
-      : messages.browseCategories;
+    ? messages.manageCategories
+    : messages.browseCategories;
 
   return (
     <section className={embedded ? "w-full" : "space-y-6"}>
@@ -648,7 +493,7 @@ export function TaxonomyManager({
         ) : null
       ) : (
         <PageIntro
-          eyebrow={isFamily ? messages.familyEyebrow : messages.categoryEyebrow}
+          eyebrow={messages.categoryEyebrow}
           title={title}
           subtitle={
             typeof totalTaxonomyItems === "number" ? (
@@ -682,12 +527,8 @@ export function TaxonomyManager({
         <section aria-label={title} className="sm-card min-w-0 p-4">
           <div className="mb-3 flex items-center gap-2">
             <Input.Search
-              placeholder={
-                isFamily ? messages.searchFamilies : messages.searchCategories
-              }
-              aria-label={
-                isFamily ? messages.searchFamilies : messages.searchCategories
-              }
+              placeholder={messages.searchCategories}
+              aria-label={messages.searchCategories}
               allowClear
               value={searchValue}
               onChange={(event) => setSearchValue(event.target.value)}
@@ -695,13 +536,13 @@ export function TaxonomyManager({
           </div>
           {treeNodes.length > 0 ? (
             <div className="mb-2 flex items-center justify-between text-xs">
-              {(selectedNode || activeBrandGroup) && showGlobalExplorer ? (
+              {selectedNode && showGlobalExplorer ? (
                 <button
                   type="button"
-                  onClick={() => selectBrandGroup(null)}
+                  onClick={() => selectNode(null)}
                   className="cursor-pointer font-semibold text-[var(--sm-link)] hover:underline"
                 >
-                  ← {allRootLabel}
+                  ← {messages.allCategories}
                 </button>
               ) : (
                 <span />
@@ -762,10 +603,10 @@ export function TaxonomyManager({
                     >
                       <button
                         type="button"
-                        onClick={() => selectBrandGroup(null)}
+                        onClick={() => selectNode(null)}
                         className="cursor-pointer font-medium text-[var(--sm-link)] hover:underline"
                       >
-                        {allRootLabel}
+                        {messages.allCategories}
                       </button>
                       {selectedPath.map((crumb, index) => (
                         <React.Fragment key={crumb.id}>
@@ -773,11 +614,7 @@ export function TaxonomyManager({
                           {index < selectedPath.length - 1 ? (
                             <button
                               type="button"
-                              onClick={() =>
-                                isGroupNode(crumb, kind)
-                                  ? selectBrandGroup(crumb.id)
-                                  : selectNode(crumb.id)
-                              }
+                              onClick={() => selectNode(crumb.id)}
                               className="cursor-pointer font-medium text-[var(--sm-link)] hover:underline"
                             >
                               {crumb.name}
@@ -805,15 +642,8 @@ export function TaxonomyManager({
                         </span>
                       ) : null}
                     </div>
-                    {selectedNode.description ? (
-                      <p className="m-0 text-sm text-[var(--sm-text-secondary)]">
-                        {selectedNode.description}
-                      </p>
-                    ) : null}
                     <p className="m-0 text-xs text-[var(--sm-text-muted)]">
-                      {isFamily
-                        ? messages.itemsInFamily
-                        : messages.itemsAcrossAllSites}
+                      {messages.itemsAcrossAllSites}
                     </p>
                   </div>
 
@@ -835,9 +665,7 @@ export function TaxonomyManager({
                     {canManage ? (
                       <>
                         <Button onClick={() => openCreate(selectedNode.id)}>
-                          {isFamily
-                            ? messages.addSubFamily
-                            : messages.addSubCategory}
+                          {messages.addSubCategory}
                         </Button>
                         <Button onClick={() => openEdit(selectedNode)}>
                           {messages.edit}
@@ -924,85 +752,21 @@ export function TaxonomyManager({
                     ) : null}
                   </>
                 ) : (
-                  <EmptyStateCard>
-                    {isFamily ? messages.noFamilyItems : messages.noCategoryItems}
-                  </EmptyStateCard>
+                  <EmptyStateCard>{messages.noCategoryItems}</EmptyStateCard>
                 )}
               </div>
             ) : loading ? (
               <div className="flex items-center justify-center py-12">
                 <Spin />
               </div>
-            ) : activeBrandGroup ? (
-              <div className="space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--sm-border-subtle)] pb-3">
-                  <div>
-                    <button
-                      type="button"
-                      onClick={() => selectBrandGroup(null)}
-                      className="cursor-pointer text-xs font-semibold text-[var(--sm-link)] hover:underline"
-                    >
-                      ← {messages.allFamilies}
-                    </button>
-                    <div className="mt-1 flex flex-wrap items-center gap-2">
-                      <h2 className="m-0 text-xl font-bold text-[var(--sm-text)]">
-                        {activeBrandGroup.name}
-                      </h2>
-                      {typeof activeBrandGroup.totalItemCount === "number" ? (
-                        <span className="sm-numeral inline-flex rounded-[var(--sm-radius-pill)] bg-[var(--sm-surface-tint)] px-2.5 py-0.5 text-xs font-bold text-[var(--sm-link)]">
-                          {activeBrandGroup.totalItemCount}{" "}
-                          {activeBrandGroup.totalItemCount === 1
-                            ? messages.item
-                            : messages.items}
-                        </span>
-                      ) : null}
-                    </div>
-                  </div>
-                </div>
-                <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-                  {activeBrandGroup.children.map((familyNode) => {
-                    const count =
-                      familyNode.totalItemCount ?? familyNode.itemCount ?? 0;
-                    return (
-                      <button
-                        key={familyNode.id}
-                        type="button"
-                        onClick={() => selectNode(familyNode.id)}
-                        className="group flex cursor-pointer flex-col justify-between gap-2 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] p-4 text-left transition hover:-translate-y-0.5 hover:border-[var(--sm-brand-500)] hover:shadow-xs"
-                      >
-                        <span className="text-sm font-semibold text-[var(--sm-text)] group-hover:text-[var(--sm-link)]">
-                          {familyNode.name}
-                        </span>
-                        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--sm-text-muted)]">
-                          <span className="sm-numeral font-semibold text-[var(--sm-link)]">
-                            {count}{" "}
-                            {count === 1 ? messages.item : messages.items}
-                          </span>
-                          {familyNode.children.length > 0 ? (
-                            <span className="sm-numeral">
-                              {formatMessage(messages.subfamiliesCount, {
-                                count: familyNode.children.length,
-                              })}
-                            </span>
-                          ) : null}
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
             ) : treeNodes.length > 0 ? (
               <div className="space-y-4">
                 <div>
                   <h2 className="m-0 text-lg font-semibold text-[var(--sm-text)]">
-                    {isFamily
-                      ? messages.topLevelFamilies
-                      : messages.topLevelCategories}
+                    {messages.topLevelCategories}
                   </h2>
                   <p className="mt-1 mb-0 text-sm text-[var(--sm-text-muted)]">
-                    {isFamily
-                      ? messages.topLevelFamiliesHint
-                      : messages.topLevelHint}
+                    {messages.topLevelHint}
                   </p>
                 </div>
                 <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
@@ -1012,11 +776,7 @@ export function TaxonomyManager({
                       <button
                         key={root.id}
                         type="button"
-                        onClick={() =>
-                          isGroupNode(root, kind)
-                            ? selectBrandGroup(root.id)
-                            : selectNode(root.id)
-                        }
+                        onClick={() => selectNode(root.id)}
                         className="group flex cursor-pointer flex-col justify-between gap-2 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] p-4 text-left transition hover:-translate-y-0.5 hover:border-[var(--sm-brand-500)] hover:shadow-xs"
                       >
                         <span className="text-sm font-semibold text-[var(--sm-text)] group-hover:text-[var(--sm-link)]">
@@ -1029,12 +789,9 @@ export function TaxonomyManager({
                           </span>
                           {root.children.length > 0 ? (
                             <span className="sm-numeral">
-                              {formatMessage(
-                                isFamily
-                                  ? messages.familiesCount
-                                  : messages.subcategoriesCount,
-                                { count: root.children.length },
-                              )}
+                              {formatMessage(messages.subcategoriesCount, {
+                                count: root.children.length,
+                              })}
                             </span>
                           ) : null}
                         </div>
@@ -1055,22 +812,19 @@ export function TaxonomyManager({
                   <h2 className="text-base font-semibold text-[var(--sm-text)]">
                     {selectedNode.name}
                   </h2>
-                  {selectedNode.description ? (
-                    <p className="mt-1 text-sm text-[var(--sm-text-secondary)]">
-                      {selectedNode.description}
-                    </p>
-                  ) : null}
                   {typeof selectedDisplayCount === "number" ? (
                     <p className="mt-1 text-xs text-[var(--sm-text-muted)]">
                       {selectedDisplayCount}{" "}
-                      {selectedDisplayCount === 1 ? messages.item : messages.items}
+                      {selectedDisplayCount === 1
+                        ? messages.item
+                        : messages.items}
                     </p>
                   ) : null}
                 </div>
                 {canManage ? (
                   <Space orientation="vertical" className="w-full">
                     <Button block onClick={() => openCreate(selectedNode.id)}>
-                      {isFamily ? messages.addSubFamily : messages.addSubCategory}
+                      {messages.addSubCategory}
                     </Button>
                     <Button block onClick={() => openEdit(selectedNode)}>
                       {messages.edit}
@@ -1104,12 +858,8 @@ export function TaxonomyManager({
         open={Boolean(editor)}
         title={
           editor?.mode === "create"
-            ? isFamily
-              ? messages.newFamily
-              : messages.newCategory
-            : isFamily
-              ? messages.editFamily
-              : messages.editCategory
+            ? messages.newCategory
+            : messages.editCategory
         }
         onCancel={() => setEditor(null)}
         onOk={() => void handleSave()}
@@ -1142,61 +892,13 @@ export function TaxonomyManager({
                 value={editor.name}
                 onChange={(event) =>
                   setEditor((current) =>
-                    current ? { ...current, name: event.target.value } : current,
+                    current
+                      ? { ...current, name: event.target.value }
+                      : current,
                   )
                 }
               />
             </div>
-            {isFamily ? (
-              <>
-                <div>
-                  <label
-                    htmlFor="taxonomy-editor-description"
-                    className="mb-1 block text-xs font-medium text-[var(--sm-text-secondary)]"
-                  >
-                    {messages.descriptionLabel}
-                  </label>
-                  <Input.TextArea
-                    id="taxonomy-editor-description"
-                    aria-label={messages.descriptionOptional}
-                    rows={3}
-                    placeholder={messages.descriptionOptional}
-                    value={editor.description}
-                    onChange={(event) =>
-                      setEditor((current) =>
-                        current
-                          ? { ...current, description: event.target.value }
-                          : current,
-                      )
-                    }
-                  />
-                </div>
-                {editor.mode === "create" ? (
-                  <select
-                    aria-label={messages.brandAria}
-                    className="w-full rounded border border-[var(--sm-border)] bg-[var(--sm-surface)] px-2 py-1.5 text-sm text-[var(--sm-text)]"
-                    value={editor.brand ?? ""}
-                    onChange={(event) =>
-                      setEditor((current) =>
-                        current
-                          ? { ...current, brand: event.target.value || null }
-                          : current,
-                      )
-                    }
-                  >
-                    <option value="">{messages.pickBrand}</option>
-                    {brands.map((brand) => (
-                      <option
-                        key={String(brand.pkey)}
-                        value={String(brand.pkey)}
-                      >
-                        {String(brand.name)}
-                      </option>
-                    ))}
-                  </select>
-                ) : null}
-              </>
-            ) : null}
             {actionError ? (
               <Alert type="error" title={actionError} showIcon />
             ) : null}
@@ -1207,7 +909,7 @@ export function TaxonomyManager({
         <CatalogRequestModal
           open
           onClose={() => setRequestModal(null)}
-          initialType={isFamily ? "family" : "category"}
+          initialType="category"
           mode={requestModal.mode}
           targetName={requestModal.targetName}
           targetContext={requestModal.targetContext}

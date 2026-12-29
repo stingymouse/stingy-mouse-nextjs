@@ -19,6 +19,8 @@ import {
   deleteCategory,
   deleteFamily,
   fetchCategoryItems,
+  fetchFamilyBrands,
+  fetchFamilyDetail,
   fetchFamilyItems,
   fetchTaxonomyCategories,
   fetchTaxonomyFamilies,
@@ -65,6 +67,56 @@ describe("taxonomy authenticated category queries & tree helpers", () => {
     expect(fetchBackendWithAuthMock).toHaveBeenLastCalledWith("/family", {
       method: "GET",
     });
+
+    fetchBackendWithAuthMock.mockResolvedValueOnce({
+      data: [{ pkey: "f1", name: "MacBook", brand: "b-apple", items: ["i1"] }],
+    });
+    await expect(fetchTaxonomyFamilies("b-apple")).resolves.toEqual([
+      { pkey: "f1", name: "MacBook", brand: "b-apple", items: ["i1"] },
+    ]);
+    expect(fetchBackendWithAuthMock).toHaveBeenLastCalledWith(
+      "/family?brand=b-apple",
+      { method: "GET" },
+    );
+
+    fetchBackendWithAuthMock.mockResolvedValueOnce({
+      data: [{ pkey: "b-apple", name: "Apple", familyCount: 4 }],
+      totalCount: 12,
+    });
+    await expect(
+      fetchFamilyBrands({
+        search: "app",
+        offset: 30,
+        num: 30,
+        includeEmpty: true,
+      }),
+    ).resolves.toEqual({
+      brands: [{ pkey: "b-apple", name: "Apple", familyCount: 4 }],
+      totalCount: 12,
+    });
+    expect(fetchBackendWithAuthMock).toHaveBeenLastCalledWith(
+      "/family/brands?search=app&offset=30&num=30&includeEmpty=true",
+      { method: "GET" },
+    );
+
+    fetchBackendWithAuthMock.mockResolvedValueOnce({
+      data: {
+        pkey: "f1",
+        name: "MacBook",
+        brand: "b-apple",
+        Brand: { pkey: "b-apple", name: "Apple" },
+      },
+    });
+    await expect(fetchFamilyDetail("f1")).resolves.toEqual({
+      pkey: "f1",
+      name: "MacBook",
+      brand: "b-apple",
+      Brand: { pkey: "b-apple", name: "Apple" },
+    });
+    expect(fetchBackendWithAuthMock).toHaveBeenLastCalledWith(
+      "/family/detail/f1",
+      { method: "GET" },
+    );
   });
 
   it("fetches paginated category items across all sites", async () => {
