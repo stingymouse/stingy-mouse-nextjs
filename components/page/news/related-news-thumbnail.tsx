@@ -20,7 +20,7 @@ export function RelatedNewsThumbnail({
       className={
         isGrid
           ? "relative aspect-[16/10] w-full shrink-0 overflow-hidden rounded-[var(--sm-radius-md)] border border-[var(--sm-border-subtle)] bg-[var(--sm-surface-subtle)]"
-          : "relative h-24 w-full shrink-0 overflow-hidden rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] sm:h-20 sm:w-[7.5rem]"
+          : "relative h-20 w-full shrink-0 overflow-hidden rounded-[var(--sm-radius-sm)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] sm:h-14 sm:w-[5.5rem]"
       }
     >
       <EntityImage
@@ -30,7 +30,7 @@ export function RelatedNewsThumbnail({
         sizes={
           isGrid
             ? "(max-width: 640px) 100vw, (max-width: 1024px) 50vw, (max-width: 1280px) 33vw, 25vw"
-            : "120px"
+            : "88px"
         }
         unoptimized
         className="object-cover transition duration-300 group-hover:scale-[1.03]"

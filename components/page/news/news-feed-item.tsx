@@ -269,7 +269,7 @@ export function NewsFeedItem({
   return (
     <article
       className={[
-        "group relative grid gap-4 rounded-[var(--sm-radius-lg)] border border-[var(--sm-border)] bg-[var(--sm-surface)] p-4 transition duration-200 hover:border-[var(--sm-border-strong)] hover:bg-[var(--sm-surface-subtle)] hover:shadow-xs sm:grid-cols-[7.5rem_minmax(0,1fr)] lg:grid-cols-[7.5rem_minmax(0,1fr)_auto] lg:items-center",
+        "group relative grid gap-3 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] px-3 py-2.5 transition duration-200 hover:border-[var(--sm-border-strong)] hover:bg-[var(--sm-surface-subtle)] hover:shadow-xs sm:grid-cols-[5.5rem_minmax(0,1fr)] sm:items-center lg:grid-cols-[5.5rem_minmax(0,1fr)_auto]",
         expired ? "opacity-80" : "",
       ].join(" ")}
     >
@@ -277,15 +277,15 @@ export function NewsFeedItem({
         href={`/news-detail/${encodeURIComponent(id)}`}
         aria-label={`Open ${title}`}
         title={title}
-        className="absolute inset-0 z-10 rounded-[var(--sm-radius-lg)]"
+        className="absolute inset-0 z-10 rounded-[var(--sm-radius-md)]"
       />
 
       <RelatedNewsThumbnail src={image} alt={title} noImageLabel={noImageLabel} />
 
-      <div className="relative min-w-0 space-y-1.5">
+      <div className="relative min-w-0 space-y-1">
         {badgesContent}
 
-        <h2 className="text-[0.98rem] font-semibold leading-snug text-[var(--sm-text)] transition group-hover:text-[var(--sm-link)]">
+        <h2 className="text-sm font-semibold leading-snug text-[var(--sm-text)] transition group-hover:text-[var(--sm-link)]">
           <span
             className="block overflow-hidden break-words"
             style={{
@@ -304,10 +304,10 @@ export function NewsFeedItem({
       </div>
 
       {hasPricing ? (
-        <div className="sm-numeral relative flex flex-row flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-t border-[var(--sm-border-subtle)] pt-3 sm:col-span-2 lg:col-span-1 lg:min-w-[8.5rem] lg:flex-col lg:items-end lg:justify-center lg:border-t-0 lg:border-l lg:border-[var(--sm-border-subtle)] lg:pl-4 lg:pt-0">
-          <div className="flex min-w-0 flex-wrap items-baseline gap-2 lg:flex-col lg:items-end lg:gap-0.5">
+        <div className="sm-numeral relative flex flex-row flex-wrap items-baseline justify-between gap-x-2.5 gap-y-0.5 border-t border-[var(--sm-border-subtle)] pt-2 sm:col-span-2 lg:col-span-1 lg:min-w-[7.5rem] lg:flex-col lg:items-end lg:justify-center lg:border-t-0 lg:border-l lg:border-[var(--sm-border-subtle)] lg:pl-3 lg:pt-0">
+          <div className="flex min-w-0 flex-wrap items-baseline gap-1.5 lg:flex-col lg:items-end lg:gap-0">
             {price ? (
-              <span className="text-lg font-bold tracking-[-0.02em] text-[var(--sm-text)]">
+              <span className="text-base font-bold tracking-[-0.02em] text-[var(--sm-text)]">
                 {price}
               </span>
             ) : null}
@@ -318,9 +318,9 @@ export function NewsFeedItem({
             ) : null}
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 lg:flex-col lg:items-end lg:gap-0.5">
+          <div className="flex flex-wrap items-center gap-1.5 lg:flex-col lg:items-end lg:gap-0.5">
             {shippingLabel ? (
-              <span className="text-xs text-[var(--sm-text-muted)]">
+              <span className="text-[11px] text-[var(--sm-text-muted)]">
                 {shippingLabel}
               </span>
             ) : null}
