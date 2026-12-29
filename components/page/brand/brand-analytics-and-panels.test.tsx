@@ -231,14 +231,14 @@ describe("BrandAnalyticsSection", () => {
     expect(capturedCharts).toHaveLength(4);
     const comparisonOption = capturedCharts[0]?.option as {
       chart: string;
-      data: Array<{ name: string; rating: number }>;
+      data: Array<{ id: string; data: Array<{ x: string; y: number }> }>;
     };
-    expect(comparisonOption.chart).toBe("bar");
-    expect(comparisonOption.data.map((row) => row.name)).toEqual([
-      "Apple",
-      "Related Items",
+    expect(comparisonOption.chart).toBe("radial-bar");
+    expect(comparisonOption.data.map((row) => row.id)).toEqual([
+      "Brand Rating",
+      "Related Item Rating",
     ]);
-    expect(comparisonOption.data.map((row) => row.rating)).toEqual([4.4, 4.1]);
+    expect(comparisonOption.data.map((row) => row.data[0]?.y)).toEqual([4.4, 4.1]);
 
     expect(capturedCharts[1]?.option).toBeTruthy();
     expect((capturedCharts[2]?.option as { chart: string })?.chart).toBe("pie");

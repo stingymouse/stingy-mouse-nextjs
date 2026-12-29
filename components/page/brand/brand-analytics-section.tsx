@@ -14,6 +14,7 @@ import {
 } from "@/components/page/shared/analytics-primitives";
 import { EmptyStateCard } from "@/components/page/shared/empty-state-card";
 import { MouseRatingDisplay } from "@/components/page/shared/mouse-rating-display";
+import { RatingSignalChart } from "@/components/page/shared/rating-signal-chart";
 import { useLocaleOrDefault } from "@/components/providers/locale-provider";
 import { formatMessage } from "@/i18n/format";
 import { getEntityDetailMessages } from "@/i18n/get-entity-detail-messages";
@@ -25,7 +26,6 @@ import {
 } from "@/lib/stingy-mouse-api";
 import {
   buildCatalogReleaseYearOption,
-  buildComparisonOption,
   buildExperienceOption,
   buildRatingDistributionOption,
   buildScoreRows,
@@ -80,10 +80,23 @@ export function BrandAnalyticsSection({
     brandRating !== null && itemRating !== null ? itemRating - brandRating : null;
   const views = readNumber(countData?.count) ?? 0;
 
-  const comparisonOption = buildComparisonOption(title, stats, {
-    yTitle: copy.ratingAxis,
-    relatedItems: copy.relatedItemsLabel,
-  });
+  const hasComparisonRating = brandRating !== null || itemRating !== null;
+  const comparisonRows = [
+    {
+      label: copy.kpiBrandRating,
+      name: title,
+      value: brandRating,
+      includeInChart: hasComparisonRating,
+      color: "var(--sm-accent-ocean)",
+    },
+    {
+      label: copy.kpiRelatedItemRating,
+      name: copy.relatedItemsLabel,
+      value: itemRating,
+      includeInChart: hasComparisonRating,
+      color: "var(--sm-accent-amber)",
+    },
+  ];
   const experienceOption = buildExperienceOption(stats, {
     brandKey: copy.experienceBrandKey,
     itemsKey: copy.experienceItemsKey,
@@ -205,10 +218,11 @@ export function BrandAnalyticsSection({
           title={copy.ratingComparisonTitle}
           description={copy.ratingComparisonDescription}
         >
-          <ModernChartSurface
-            option={comparisonOption}
-            height={300}
+          <RatingSignalChart
+            rows={comparisonRows}
             emptyMessage={copy.ratingComparisonEmpty}
+            noValueLabel={copy.notAvailable}
+            showRowsWhenEmpty={false}
           />
         </AnalyticsChartCard>
 

@@ -20,6 +20,7 @@ export type RatingSignalRow = {
 type RatingSignalChartProps = {
   rows: RatingSignalRow[];
   emptyMessage: string;
+  listAriaLabel?: string;
   noValueLabel?: string;
   maxRating?: number;
   height?: number;
@@ -30,6 +31,7 @@ type RatingSignalChartProps = {
 export function RatingSignalChart({
   rows,
   emptyMessage,
+  listAriaLabel,
   noValueLabel = "—",
   maxRating = 5,
   height = 232,
@@ -78,7 +80,7 @@ export function RatingSignalChart({
       )}
 
       {option || showRowsWhenEmpty ? (
-        <ul className="space-y-2">
+        <ul className="space-y-2" aria-label={listAriaLabel}>
           {rows.map(({ label, name, value, color, href }) => {
             const rowClassName =
               "flex min-w-0 items-center gap-2 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-3 py-2.5";

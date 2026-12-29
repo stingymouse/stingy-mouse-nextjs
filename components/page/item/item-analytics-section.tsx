@@ -1,8 +1,6 @@
 "use client";
 
-import { ArrowRightOutlined } from "@ant-design/icons";
 import { Checkbox } from "antd";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import regression from "regression";
@@ -10,7 +8,6 @@ import regression from "regression";
 import {
   ModernChartSurface,
   type ModernChartOption,
-  type ModernChartRadialBarOption,
   type ModernChartScatterSeries,
 } from "@/components/charts/modern-chart-surface";
 import {
@@ -21,6 +18,7 @@ import {
   formatAnalyticsUsd,
 } from "@/components/page/shared/analytics-primitives";
 import { readNumber } from "@/components/page/shared/entity-detail-format";
+import { RatingSignalChart } from "@/components/page/shared/rating-signal-chart";
 import { useLocaleOrDefault } from "@/components/providers/locale-provider";
 import { formatMessage } from "@/i18n/format";
 import { getEntityDetailMessages } from "@/i18n/get-entity-detail-messages";
@@ -54,10 +52,6 @@ function readAverageRating(stats: Record<string, unknown> | null) {
   return average && typeof average.rating === "number"
     ? average.rating / 2
     : null;
-}
-
-function formatRating(value: number | null, notAvailable: string) {
-  return value === null ? notAvailable : `${value === 0 ? "0" : value.toFixed(2)} / 5`;
 }
 
 function getNewsHref(record: EntityRecord | null | undefined) {
@@ -207,20 +201,22 @@ export function ItemAnalyticsSection({
   const itemRating = readAverageRating(analytics.itemStats);
   const brandRating = readAverageRating(analytics.brandStats);
   const comparisonRatings = [
-    { label: copy.itemRatingLabel, name: itemName, value: itemRating, color: "var(--sm-accent-ocean)", hasEntity: Boolean(entity) },
-    { label: copy.brandRatingLabel, name: brandName, value: brandRating, color: "var(--sm-accent-amber)", href: brandHref, hasEntity: Boolean(brand) },
-  ].filter(({ value, hasEntity }) => value !== null || hasEntity);
-  const comparisonOption: ModernChartRadialBarOption | null = comparisonRatings.length ? {
-    chart: "radial-bar",
-    data: comparisonRatings.map(({ label, value, color }) => ({
-      id: label,
-      data: [{ x: label, y: Number((value ?? 0).toFixed(2)), color }],
-    })),
-    minValue: 0,
-    maxValue: 5,
-    startAngle: 0,
-    endAngle: 270,
-  } : null;
+    {
+      label: copy.itemRatingLabel,
+      name: itemName,
+      value: itemRating,
+      color: "var(--sm-accent-ocean)",
+      includeInChart: Boolean(entity),
+    },
+    {
+      label: copy.brandRatingLabel,
+      name: brandName,
+      value: brandRating,
+      color: "var(--sm-accent-amber)",
+      href: brandHref,
+      includeInChart: Boolean(brand),
+    },
+  ].filter(({ value, includeInChart }) => value !== null || includeInChart);
   const sortedPricing = buildNormalizedPricingEntries(analytics.pricingRecords);
   const pricingOption = buildPricingOption(
     sortedPricing,
@@ -282,50 +278,13 @@ export function ItemAnalyticsSection({
           title={copy.ratingSignalTitle}
           description={copy.ratingSignalDescription}
         >
-          <div className="flex flex-1 flex-col justify-center gap-3">
-            <div aria-hidden={comparisonOption ? true : undefined}>
-              <ModernChartSurface
-                option={comparisonOption}
-                height={232}
-                emptyMessage={copy.ratingSignalEmpty}
-              />
-            </div>
-            {comparisonRatings.length ? (
-              <ul className="space-y-2" aria-label={copy.ratingValuesAria}>
-                {comparisonRatings.map(({ label, name, value, color, href }) => {
-                  const rowClassName = "flex min-w-0 items-center gap-2 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-3 py-2.5";
-                  const content = (
-                    <>
-                      <span aria-hidden="true" className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: color }} />
-                      <span className="min-w-0 flex-1">
-                        <span className="block text-xs text-[var(--sm-text-muted)]">{label}</span>
-                        <span className="block text-sm font-semibold wrap-anywhere text-[var(--sm-text)]">{name}</span>
-                      </span>
-                      <span className="sm-numeral shrink-0 text-sm font-semibold text-[var(--sm-text)]">
-                        {formatRating(value, copy.notAvailable)}
-                      </span>
-                    </>
-                  );
-
-                  return (
-                    <li key={label}>
-                      {href ? (
-                        <Link
-                          href={href}
-                          className={`${rowClassName} transition-colors hover:border-[var(--sm-brand-500)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sm-link)]`}
-                        >
-                          {content}
-                          <ArrowRightOutlined aria-hidden="true" className="shrink-0 text-xs text-[var(--sm-link)]" />
-                        </Link>
-                      ) : (
-                        <div className={rowClassName}>{content}</div>
-                      )}
-                    </li>
-                  );
-                })}
-              </ul>
-            ) : null}
-          </div>
+          <RatingSignalChart
+            rows={comparisonRatings}
+            emptyMessage={copy.ratingSignalEmpty}
+            listAriaLabel={copy.ratingValuesAria}
+            noValueLabel={copy.notAvailable}
+            showRowsWhenEmpty={false}
+          />
         </AnalyticsChartCard>
 
         <AnalyticsChartCard
