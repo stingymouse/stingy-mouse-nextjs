@@ -182,6 +182,7 @@ export const commonJa = {
     providerUnknown: "不明",
     permissionUser: "ユーザー",
     itemCta: "商品を見る",
+    siteCta: "サイトを見る",
     profileUpdated: "プロフィールを更新しました。",
     profileUpdateFailed: "プロフィールの更新に失敗しました。",
     nameRequired: "名前を入力してください。",

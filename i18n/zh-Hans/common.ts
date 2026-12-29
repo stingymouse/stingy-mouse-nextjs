@@ -182,6 +182,7 @@ export const commonZhHans = {
     providerUnknown: "未知",
     permissionUser: "用户",
     itemCta: "查看商品",
+    siteCta: "查看站点",
     profileUpdated: "个人资料已更新。",
     profileUpdateFailed: "更新个人资料失败。",
     nameRequired: "请填写名称。",

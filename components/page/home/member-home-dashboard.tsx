@@ -37,6 +37,10 @@ import {
   SettingsStatsPanel,
 } from "@/components/page/settings/settings-panels";
 import { WatchItemManagementDrawer } from "@/components/page/settings/watch-item-management-drawer";
+import {
+  WatchSiteManagementDrawer,
+  type WatchSiteDrawerTarget,
+} from "@/components/page/settings/watch-site-management-drawer";
 import { AppButtonLink } from "@/components/page/shared/app-button-link";
 import { AppEmpty } from "@/components/page/shared/app-empty";
 import { EntityImage } from "@/components/page/shared/entity-image";
@@ -367,6 +371,9 @@ export function MemberHomeDashboard({
     base: string | null;
     item: EntityRecord | null;
   } | null>(null);
+  const [selectedSite, setSelectedSite] = React.useState<WatchSiteDrawerTarget | null>(
+    null,
+  );
 
   const conversationTab =
     convOverride && convOverride.base === initialConvTab
@@ -657,6 +664,20 @@ export function MemberHomeDashboard({
       setPriceAlerts(toArray(unwrapBackendData(response)));
     } catch {
       // Keep existing alert state on background refresh failure.
+    }
+  }, []);
+
+  const refreshSiteAlertsOnly = React.useCallback(async () => {
+    try {
+      const response = await fetchBackendWithAuth<{
+        data?: SiteAlertRow[] | SiteAlertRow | null;
+      }>("/user/site-notification/get", {
+        method: "POST",
+        body: JSON.stringify({}),
+      });
+      setSiteAlerts(toArray(unwrapBackendData(response)));
+    } catch {
+      // Keep existing site alert state on background refresh failure.
     }
   }, []);
 
@@ -990,9 +1011,6 @@ export function MemberHomeDashboard({
                     <ul className="m-0 grid list-none grid-cols-2 gap-2 p-0 sm:grid-cols-4">
                       {visibleSiteAlerts.map((entry) => {
                         const { siteId, siteName, siteImage, alert } = entry;
-                        const detailText = alert
-                          ? formatAlertFrequency(alert.frequency, freqLabels)
-                          : memberMessages.priceWatch.noAlertSet;
                         const tag = resolveAlertStatusTag(alert, {
                           alertsOn: watchlistMessages.alertsOn,
                           alertsOff: watchlistMessages.alertsOff,
@@ -1000,53 +1018,45 @@ export function MemberHomeDashboard({
                         });
 
                         return (
-                          <li
-                            key={entry.key}
-                            className="group flex min-w-0 flex-col gap-1 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-2 transition hover:-translate-y-0.5 hover:border-[var(--sm-border-strong)] hover:bg-[var(--sm-surface)] hover:shadow-[var(--sm-shadow-hover)]"
-                          >
-                            <div className="flex h-10 w-full items-center justify-center overflow-hidden rounded-[var(--sm-radius-sm)] border border-[var(--sm-border)] bg-[var(--sm-surface)] p-1">
-                              <EntityImage
-                                src={siteImage}
-                                alt={siteName}
-                                width={64}
-                                height={40}
-                                className="h-full w-full object-contain"
-                                unoptimized
-                                fallback={
-                                  <ShopOutlined
-                                    aria-hidden="true"
-                                    className="text-sm text-[var(--sm-text-muted)]"
-                                  />
+                          <li key={entry.key} className="min-w-0">
+                            <button
+                              type="button"
+                              disabled={!siteId}
+                              onClick={() => {
+                                if (siteId) {
+                                  setSelectedSite({ siteId, siteName, siteImage });
                                 }
-                              />
-                            </div>
-                            {siteId ? (
-                              <Link
-                                href={`/site-detail/${encodeURIComponent(siteId)}`}
-                                title={siteName}
-                                className="block truncate text-xs font-semibold leading-4 text-[var(--sm-text)] no-underline transition group-hover:text-[var(--sm-link)]"
-                              >
-                                {siteName}
-                              </Link>
-                            ) : (
+                              }}
+                              className="group flex h-full w-full min-w-0 cursor-pointer flex-col gap-1 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-2 text-left transition hover:-translate-y-0.5 hover:border-[var(--sm-border-strong)] hover:bg-[var(--sm-surface)] hover:shadow-[var(--sm-shadow-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sm-brand-500)] disabled:cursor-default"
+                            >
+                              <div className="flex h-10 w-full items-center justify-center overflow-hidden rounded-[var(--sm-radius-sm)] border border-[var(--sm-border)] bg-[var(--sm-surface)] p-1">
+                                <EntityImage
+                                  src={siteImage}
+                                  alt={siteName}
+                                  width={64}
+                                  height={40}
+                                  className="h-full w-full object-contain"
+                                  unoptimized
+                                  fallback={
+                                    <ShopOutlined
+                                      aria-hidden="true"
+                                      className="text-sm text-[var(--sm-text-muted)]"
+                                    />
+                                  }
+                                />
+                              </div>
                               <span
                                 title={siteName}
-                                className="block truncate text-xs font-semibold leading-4 text-[var(--sm-text)]"
+                                className="block w-full truncate text-xs font-semibold leading-4 text-[var(--sm-text)] transition group-hover:text-[var(--sm-link)]"
                               >
                                 {siteName}
                               </span>
-                            )}
-                            <div className="flex items-center">
-                              <Tag color={tag.color} className="!m-0 !px-1.5 !text-[10px] !leading-4">
-                                {tag.label}
-                              </Tag>
-                            </div>
-                            <p
-                              title={detailText}
-                              className="m-0 truncate text-[10px] leading-4 text-[var(--sm-text-muted)]"
-                            >
-                              {detailText}
-                            </p>
+                              <div className="flex items-center">
+                                <Tag color={tag.color} className="!m-0 !px-1.5 !text-[10px] !leading-4">
+                                  {tag.label}
+                                </Tag>
+                              </div>
+                            </button>
                           </li>
                         );
                       })}
@@ -1084,11 +1094,8 @@ export function MemberHomeDashboard({
                         );
                         const brandImage = resolveEntityImage(brand);
 
-                        return (
-                          <li
-                            key={brandId || `brand-${idx}`}
-                            className="group flex min-w-0 flex-col gap-1 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-2 transition hover:-translate-y-0.5 hover:border-[var(--sm-border-strong)] hover:bg-[var(--sm-surface)] hover:shadow-[var(--sm-shadow-hover)]"
-                          >
+                        const brandCardBody = (
+                          <>
                             <div className="flex h-10 w-full items-center justify-center overflow-hidden rounded-[var(--sm-radius-sm)] border border-[var(--sm-border)] bg-[var(--sm-surface)] p-1">
                               <EntityImage
                                 src={brandImage}
@@ -1105,21 +1112,28 @@ export function MemberHomeDashboard({
                                 }
                               />
                             </div>
+                            <span
+                              title={brandName}
+                              className="block truncate text-xs font-semibold leading-4 text-[var(--sm-text)] transition group-hover:text-[var(--sm-link)]"
+                            >
+                              {brandName}
+                            </span>
+                          </>
+                        );
+
+                        return (
+                          <li key={brandId || `brand-${idx}`} className="min-w-0">
                             {brandId ? (
                               <Link
                                 href={`/brand-detail/${encodeURIComponent(brandId)}`}
-                                title={brandName}
-                                className="block truncate text-xs font-semibold leading-4 text-[var(--sm-text)] no-underline transition group-hover:text-[var(--sm-link)]"
+                                className="group flex h-full min-w-0 flex-col gap-1 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-2 no-underline transition hover:-translate-y-0.5 hover:border-[var(--sm-border-strong)] hover:bg-[var(--sm-surface)] hover:shadow-[var(--sm-shadow-hover)]"
                               >
-                                {brandName}
+                                {brandCardBody}
                               </Link>
                             ) : (
-                              <span
-                                title={brandName}
-                                className="block truncate text-xs font-semibold leading-4 text-[var(--sm-text)]"
-                              >
-                                {brandName}
-                              </span>
+                              <div className="flex h-full min-w-0 flex-col gap-1 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-2">
+                                {brandCardBody}
+                              </div>
                             )}
                           </li>
                         );
@@ -1362,6 +1376,20 @@ export function MemberHomeDashboard({
         onClose={handleCloseWatchDrawer}
         onUnwatched={() => {
           handleCloseWatchDrawer();
+          if (profileId) {
+            void loadDashboard(profileId);
+          }
+        }}
+      />
+
+      <WatchSiteManagementDrawer
+        open={Boolean(selectedSite)}
+        site={selectedSite}
+        locale={locale}
+        onClose={() => setSelectedSite(null)}
+        onAlertSaved={refreshSiteAlertsOnly}
+        onRemoved={() => {
+          setSelectedSite(null);
           if (profileId) {
             void loadDashboard(profileId);
           }

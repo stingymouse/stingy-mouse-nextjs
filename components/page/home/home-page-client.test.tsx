@@ -91,6 +91,33 @@ vi.mock("@/components/page/settings/watch-item-management-drawer", () => ({
     ) : null,
 }));
 
+vi.mock("@/components/page/settings/watch-site-management-drawer", () => ({
+  WatchSiteManagementDrawer: ({
+    open,
+    site,
+    onClose,
+    onRemoved,
+  }: {
+    open: boolean;
+    site: { siteId?: string; siteName?: string } | null;
+    onClose: () => void;
+    onRemoved?: () => void;
+  }) =>
+    open ? (
+      <div data-testid="watch-site-drawer">
+        <span>Site Drawer: {site?.siteName ?? site?.siteId}</span>
+        <button type="button" onClick={onClose}>
+          Close Site Drawer
+        </button>
+        {onRemoved ? (
+          <button type="button" onClick={onRemoved}>
+            Trigger Site Remove
+          </button>
+        ) : null}
+      </div>
+    ) : null,
+}));
+
 import { getCommonMessages } from "@/i18n/get-common-messages";
 import type { HomeDashboardData } from "@/lib/stingy-mouse-api";
 import { HomePageClient } from "./home-page-client";
@@ -233,6 +260,15 @@ describe("HomePageClient", () => {
     fireEvent.click(screen.getByRole("button", { name: "Close Drawer" }));
     expect(screen.queryByTestId("watch-item-drawer")).not.toBeInTheDocument();
 
+    // Clicking a Site Alert card opens the Site management drawer (no frequency detail shown on card)
+    expect(screen.queryByText("Daily")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Costco Wholesale/ }));
+    expect(screen.getByTestId("watch-site-drawer")).toHaveTextContent(
+      "Site Drawer: Costco Wholesale",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Close Site Drawer" }));
+    expect(screen.queryByTestId("watch-site-drawer")).not.toBeInTheDocument();
+
     // Toggle Commented & Liked Deals between List and Grid views, and switch to Liked Deals
     fireEvent.click(screen.getByRole("button", { name: "Grid" }));
     expect(screen.getByText("Costco iPad Deal")).toBeInTheDocument();
@@ -241,8 +277,11 @@ describe("HomePageClient", () => {
     fireEvent.click(screen.getByRole("button", { name: "List" }));
     expect(screen.getByText("Saved MacBook Deal")).toBeInTheDocument();
 
-    // Watched Brands appear directly in the unified Watchlists & Active Alerts section
-    expect(screen.getByText("Apple")).toBeInTheDocument();
+    // Bookmarked Brands link directly to the brand detail page
+    expect(screen.getByRole("link", { name: "Apple" })).toHaveAttribute(
+      "href",
+      "/brand-detail/brand-1",
+    );
 
     // Switch to Public Overview via the hero Public Overview & Gov Stats card
     fireEvent.click(screen.getByRole("button", { name: /View Public Home/ }));

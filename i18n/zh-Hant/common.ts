@@ -182,6 +182,7 @@ export const commonZhHant = {
     providerUnknown: "未知",
     permissionUser: "使用者",
     itemCta: "查看商品",
+    siteCta: "查看站點",
     profileUpdated: "個人資料已更新。",
     profileUpdateFailed: "個人資料更新失敗。",
     nameRequired: "名稱為必填。",

@@ -182,6 +182,7 @@ export const commonEn = {
     providerUnknown: "Unknown",
     permissionUser: "User",
     itemCta: "View item",
+    siteCta: "View site",
     profileUpdated: "Profile updated successfully",
     profileUpdateFailed: "Failed to update profile",
     nameRequired: "Name is required.",

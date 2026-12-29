@@ -182,6 +182,7 @@ export const commonEs = {
     providerUnknown: "Desconocido",
     permissionUser: "Usuario",
     itemCta: "Ver artículo",
+    siteCta: "Ver sitio",
     profileUpdated: "Perfil actualizado correctamente",
     profileUpdateFailed: "No se pudo actualizar el perfil",
     nameRequired: "El nombre es obligatorio.",
