@@ -124,7 +124,7 @@ export function NotificationPreferenceSwitches({
         ].join(" ")}
       >
         <Switch
-          size={isCompact ? "small" : "default"}
+          size={isCompact ? "small" : undefined}
           checked={notificationEnabled}
           checkedChildren={settingsMessages.on}
           aria-label={settingsMessages.inAppNotifications}
@@ -162,7 +162,7 @@ export function NotificationPreferenceSwitches({
         ].join(" ")}
       >
         <Switch
-          size={isCompact ? "small" : "default"}
+          size={isCompact ? "small" : undefined}
           checked={externalNotificationEnabled}
           checkedChildren={settingsMessages.on}
           aria-label={settingsMessages.externalNotifications}
