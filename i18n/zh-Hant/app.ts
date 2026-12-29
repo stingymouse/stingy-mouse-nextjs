@@ -855,6 +855,11 @@ export const appZhHant = {
       emptyEventTypes: "排定活動後，此處將顯示活動類型分布。",
       filterCategoryAria: "依活動類別篩選",
       allTypes: "所有類型",
+      upNextGridAria: "即將開始的活動",
+      yearlyOverviewEyebrow: "年度總覽",
+      yearlyOverviewTitle: "{year} 年度總覽",
+      yearlyOverviewSubtitle:
+        "{year} 年各月活動分布與活動類型統計。",
     },
   },
   userProfile: {

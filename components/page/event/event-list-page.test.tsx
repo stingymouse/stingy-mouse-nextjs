@@ -182,7 +182,7 @@ describe("EventListPage", () => {
     vi.restoreAllMocks();
   });
 
-  it("renders KPIs, live spotlight, monthly activity quick-jump nav, and event cards", () => {
+  it("renders next 3 upcoming events grid, prominent month heading, and grouped yearly overview", () => {
     const yearEvents: EntityRecord[] = [
       ...SAMPLE_EVENTS,
       {
@@ -206,25 +206,26 @@ describe("EventListPage", () => {
       /calendar and events/i,
     );
     expect(screen.getByRole("heading", { level: 2, name: /may 2026/i })).toBeInTheDocument();
-    expect(screen.getAllByText("Events This Month").length).toBeGreaterThanOrEqual(1);
-    expect(screen.getByText("4 scheduled in 2026")).toBeInTheDocument();
-    expect(screen.getByText("Happening Now")).toBeInTheDocument();
-    expect(screen.getByText("Linked Deals")).toBeInTheDocument();
 
-    const spotlight = screen.getByRole("article", { name: /featured event spotlight/i });
-    expect(within(spotlight).getByText("Live Spotlight")).toBeInTheDocument();
-    expect(within(spotlight).getByText("Spring Mega Sale")).toBeInTheDocument();
-    expect(within(spotlight).getByText("2 linked deals")).toBeInTheDocument();
+    const upNextRegion = screen.getByRole("region", { name: /next upcoming events/i });
+    expect(within(upNextRegion).getByRole("button", { name: "Spring Mega Sale" })).toBeInTheDocument();
+    expect(within(upNextRegion).getByRole("button", { name: "Nova Phone Launch" })).toBeInTheDocument();
+    expect(within(upNextRegion).getByRole("button", { name: "Black Friday Preview" })).toBeInTheDocument();
+    expect(within(upNextRegion).getByText("2 linked deals")).toBeInTheDocument();
 
-    const monthNav = screen.getByRole("navigation", { name: /2026 month quick navigation/i });
+    const yearlySection = screen.getByRole("region", { name: /2026 yearly overview/i });
+    expect(within(yearlySection).getByText("4 scheduled in 2026")).toBeInTheDocument();
+
+    const monthNav = within(yearlySection).getByRole("navigation", {
+      name: /2026 month quick navigation/i,
+    });
     expect(within(monthNav).getAllByRole("link")).toHaveLength(12);
     expect(within(monthNav).getByRole("link", { current: "page" })).toHaveAttribute(
       "href",
       "/event-list/2026-05",
     );
 
-    expect(screen.getAllByTestId("modern-chart-surface")).toHaveLength(2);
-    expect(screen.getByRole("button", { name: "Nova Phone Launch" })).toBeInTheDocument();
+    expect(within(yearlySection).getAllByTestId("modern-chart-surface")).toHaveLength(2);
     expect(screen.getByRole("button", { name: "Early May Holiday Promo" })).toBeInTheDocument();
   });
 
@@ -238,47 +239,48 @@ describe("EventListPage", () => {
       />,
     );
 
-    const searchInput = screen.getByLabelText("Search events");
+    const monthSection = within(screen.getByRole("region", { name: /may 2026/i }));
+    const searchInput = monthSection.getByLabelText("Search events");
     fireEvent.change(searchInput, { target: { value: "San Jose" } });
-    expect(screen.getByRole("button", { name: "Nova Phone Launch" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Early May Holiday Promo" })).not.toBeInTheDocument();
+    expect(monthSection.getByRole("button", { name: "Nova Phone Launch" })).toBeInTheDocument();
+    expect(monthSection.queryByRole("button", { name: "Early May Holiday Promo" })).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "Reset filters" }));
-    expect(screen.getByRole("button", { name: "Early May Holiday Promo" })).toBeInTheDocument();
+    fireEvent.click(monthSection.getByRole("button", { name: "Reset filters" }));
+    expect(monthSection.getByRole("button", { name: "Early May Holiday Promo" })).toBeInTheDocument();
 
-    const statusGroup = screen.getByRole("group", { name: /filter by status/i });
+    const statusGroup = monthSection.getByRole("group", { name: /filter by status/i });
     fireEvent.click(within(statusGroup).getByRole("button", { name: "Ended" }));
-    expect(screen.getByRole("button", { name: "Early May Holiday Promo" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Nova Phone Launch" })).not.toBeInTheDocument();
+    expect(monthSection.getByRole("button", { name: "Early May Holiday Promo" })).toBeInTheDocument();
+    expect(monthSection.queryByRole("button", { name: "Nova Phone Launch" })).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "Reset filters" }));
+    fireEvent.click(monthSection.getByRole("button", { name: "Reset filters" }));
 
-    fireEvent.click(screen.getByRole("button", { name: /with linked deals/i }));
-    expect(screen.getByRole("button", { name: "Spring Mega Sale" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Nova Phone Launch" })).not.toBeInTheDocument();
+    fireEvent.click(monthSection.getByRole("button", { name: /with linked deals/i }));
+    expect(monthSection.getByRole("button", { name: "Spring Mega Sale" })).toBeInTheDocument();
+    expect(monthSection.queryByRole("button", { name: "Nova Phone Launch" })).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "Reset filters" }));
+    fireEvent.click(monthSection.getByRole("button", { name: "Reset filters" }));
 
     // Sort by name
-    fireEvent.change(screen.getByLabelText("Sort events"), { target: { value: "name" } });
-    fireEvent.change(screen.getByLabelText("Sort events"), { target: { value: "deals" } });
-    fireEvent.change(screen.getByLabelText("Sort events"), { target: { value: "duration" } });
-    fireEvent.change(screen.getByLabelText("Sort events"), { target: { value: "soonest" } });
+    fireEvent.change(monthSection.getByLabelText("Sort events"), { target: { value: "name" } });
+    fireEvent.change(monthSection.getByLabelText("Sort events"), { target: { value: "deals" } });
+    fireEvent.change(monthSection.getByLabelText("Sort events"), { target: { value: "duration" } });
+    fireEvent.change(monthSection.getByLabelText("Sort events"), { target: { value: "soonest" } });
 
     const categoryGroup = screen.getByRole("group", { name: /filter by event category/i });
     fireEvent.click(within(categoryGroup).getByRole("button", { name: /launch/i }));
-    expect(screen.getByRole("button", { name: "Nova Phone Launch" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Spring Mega Sale" })).not.toBeInTheDocument();
+    expect(monthSection.getByRole("button", { name: "Nova Phone Launch" })).toBeInTheDocument();
+    expect(monthSection.queryByRole("button", { name: "Spring Mega Sale" })).not.toBeInTheDocument();
 
     // Switch to Table view
-    fireEvent.click(screen.getByRole("button", { name: "Table view" }));
-    const tableRegion = screen.getByRole("region", { name: /events schedule table/i });
+    fireEvent.click(monthSection.getByRole("button", { name: "Table view" }));
+    const tableRegion = monthSection.getByRole("region", { name: /events schedule table/i });
     expect(tableRegion).not.toHaveAttribute("tabindex");
     expect(within(tableRegion).getByRole("button", { name: "Nova Phone Launch" })).toBeInTheDocument();
 
     // Empty filter state
     fireEvent.change(searchInput, { target: { value: "nonexistent-keyword" } });
-    expect(screen.getByText("No events match your current filters.")).toBeInTheDocument();
+    expect(monthSection.getByText("No events match your current filters.")).toBeInTheDocument();
   });
 
   it("renders multi-day calendar spans and expands overflow days with +N more", () => {
@@ -291,15 +293,16 @@ describe("EventListPage", () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "Calendar" }));
+    const monthSection = within(screen.getByRole("region", { name: /may 2026/i }));
+    fireEvent.click(monthSection.getByRole("button", { name: "Calendar" }));
 
     // Spring Mega Sale spans May 14–17 (4 calendar cells)
-    expect(screen.getAllByRole("button", { name: "Spring Mega Sale" })).toHaveLength(4);
+    expect(monthSection.getAllByRole("button", { name: "Spring Mega Sale" })).toHaveLength(4);
 
     // May 15 has 4 events (Spring Mega Sale + 3 flash drops), showing 3 + "+1 more"
-    const expandButton = screen.getByRole("button", { name: "+1 more" });
+    const expandButton = monthSection.getByRole("button", { name: "+1 more" });
     fireEvent.click(expandButton);
-    expect(screen.getByRole("button", { name: "Flash Drop C" })).toBeInTheDocument();
+    expect(monthSection.getByRole("button", { name: "Flash Drop C" })).toBeInTheDocument();
   });
 
   it("opens EventDetailDrawer with metadata, calendar exports, clipboard copy, and linked deals", async () => {

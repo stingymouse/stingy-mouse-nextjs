@@ -858,6 +858,11 @@ export const appZhHans = {
       emptyEventTypes: "安排活动后，此处将显示活动类型分布。",
       filterCategoryAria: "按活动分类筛选",
       allTypes: "全部类型",
+      upNextGridAria: "即将开始的活动",
+      yearlyOverviewEyebrow: "年度概览",
+      yearlyOverviewTitle: "{year} 年度概览",
+      yearlyOverviewSubtitle:
+        "{year} 年各月活动分布与活动类型汇总。",
     },
   },
   userProfile: {

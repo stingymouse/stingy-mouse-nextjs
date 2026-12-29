@@ -863,6 +863,11 @@ export const appJa = {
         "イベントが登録されると、種類の内訳がここに表示されます。",
       filterCategoryAria: "イベントカテゴリーで絞り込み",
       allTypes: "すべての種類",
+      upNextGridAria: "直近の予定イベント",
+      yearlyOverviewEyebrow: "年間サマリー",
+      yearlyOverviewTitle: "{year}年 年間サマリー",
+      yearlyOverviewSubtitle:
+        "{year}年の月別イベント数とカテゴリ別の内訳です。",
     },
   },
   userProfile: {

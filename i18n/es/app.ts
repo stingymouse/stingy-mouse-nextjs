@@ -861,6 +861,11 @@ export const appEs = {
         "La distribución de tipos de eventos aparecerá cuando haya eventos programados.",
       filterCategoryAria: "Filtrar por categoría de evento",
       allTypes: "Todos los tipos",
+      upNextGridAria: "Próximos eventos",
+      yearlyOverviewEyebrow: "Resumen anual",
+      yearlyOverviewTitle: "Resumen anual {year}",
+      yearlyOverviewSubtitle:
+        "Ritmo mensual de eventos y distribución por categoría en {year}.",
     },
   },
   userProfile: {

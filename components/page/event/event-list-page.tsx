@@ -284,10 +284,10 @@ export function EventListPage({
         selectedType={selectedType}
         onSelectType={setSelectedType}
         onInspectEvent={handleOpenEvent}
-        section="kpis"
+        section="upcoming"
       />
 
-      <div className="sm-card space-y-5 p-4 sm:p-6">
+      <section aria-label={monthLabel} className="sm-card space-y-5 p-4 sm:p-6">
         <div className="flex flex-col gap-4 border-b border-[var(--sm-border-subtle)] pb-4">
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
             <div className="flex min-w-0 items-center gap-3">
@@ -843,7 +843,7 @@ export function EventListPage({
             </table>
           </div>
         )}
-      </div>
+      </section>
 
       <EventInsightsPanel
         monthEvents={currentMonthEvents}
@@ -854,7 +854,7 @@ export function EventListPage({
         selectedType={selectedType}
         onSelectType={setSelectedType}
         onInspectEvent={handleOpenEvent}
-        section="details"
+        section="yearly"
       />
 
       <EventDetailDrawer

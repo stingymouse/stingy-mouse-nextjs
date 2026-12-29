@@ -861,6 +861,11 @@ export const appEn = {
         "Event type distribution will appear once events are scheduled.",
       filterCategoryAria: "Filter by event category",
       allTypes: "All types",
+      upNextGridAria: "Next upcoming events",
+      yearlyOverviewEyebrow: "Yearly Overview",
+      yearlyOverviewTitle: "{year} Yearly Overview",
+      yearlyOverviewSubtitle:
+        "Monthly event cadence and category breakdown across {year}.",
     },
   },
   userProfile: {

@@ -824,6 +824,50 @@ export function buildEventTypeBreakdown(
   return { counts, chartOption };
 }
 
+export function findNextEvents(
+  events: EntityRecord[],
+  referenceTime: number,
+  limit = 3,
+): Array<{ event: EntityRecord; status: "live" | "upcoming" }> {
+  const seen = new Set<string>();
+  const live: EntityRecord[] = [];
+  const upcoming: EntityRecord[] = [];
+
+  for (const event of events) {
+    const id = resolveEntityId(event, "");
+    if (id) {
+      if (seen.has(id)) {
+        continue;
+      }
+      seen.add(id);
+    }
+
+    const status = resolveEventStatus(event, referenceTime);
+    if (status === "live") {
+      live.push(event);
+    } else if (status === "upcoming") {
+      upcoming.push(event);
+    }
+  }
+
+  live.sort((left, right) => {
+    const leftEnd = resolveEventDateBounds(left)?.end.getTime() ?? Number.MAX_SAFE_INTEGER;
+    const rightEnd = resolveEventDateBounds(right)?.end.getTime() ?? Number.MAX_SAFE_INTEGER;
+    return leftEnd - rightEnd;
+  });
+
+  upcoming.sort((left, right) => {
+    const leftStart = resolveEventDateBounds(left)?.start.getTime() ?? Number.MAX_SAFE_INTEGER;
+    const rightStart = resolveEventDateBounds(right)?.start.getTime() ?? Number.MAX_SAFE_INTEGER;
+    return leftStart - rightStart;
+  });
+
+  return [
+    ...live.map((event) => ({ event, status: "live" as const })),
+    ...upcoming.map((event) => ({ event, status: "upcoming" as const })),
+  ].slice(0, limit);
+}
+
 export function findSpotlightEvent(
   events: EntityRecord[],
   referenceTime: number,
