@@ -529,7 +529,7 @@ export const commonZhHant = {
       "控制 StingyMouse 何時就該站點發佈的新優惠向你發送通知。",
     enableSiteNotifications: "啟用網站通知",
     anySiteNews: "該站點發佈的任意新優惠",
-    percentDropLabel: "該站點任意新聞價格降幅",
+    percentDropLabel: "該站點任意新聞價格變動",
     comparedToItem: "對比商品的",
     deliverFrequency: "推送頻率",
     frequencyNow: "立即",

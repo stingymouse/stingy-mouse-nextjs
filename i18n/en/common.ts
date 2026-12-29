@@ -533,7 +533,7 @@ export const commonEn = {
       "Control when StingyMouse notifies you about new deals posted for this site.",
     enableSiteNotifications: "Enable site notifications",
     anySiteNews: "Any new deal posted for this site",
-    percentDropLabel: "Any news for this site drops by",
+    percentDropLabel: "Any news for this site changes by",
     comparedToItem: "vs item's",
     deliverFrequency: "Deliver frequency",
     frequencyNow: "Immediately",

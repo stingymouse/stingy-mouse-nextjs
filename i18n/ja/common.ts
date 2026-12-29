@@ -533,7 +533,7 @@ export const commonJa = {
       "このサイトに新しいセール・ニュースが投稿された際の通知条件を設定します。",
     enableSiteNotifications: "サイト通知を有効にする",
     anySiteNews: "このサイトのすべての新着ニュース",
-    percentDropLabel: "このサイトのニュースの値下げ率が",
+    percentDropLabel: "このサイトのニュースの価格変動が",
     comparedToItem: "商品の",
     deliverFrequency: "配信頻度",
     frequencyNow: "即時",

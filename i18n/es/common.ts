@@ -535,7 +535,7 @@ export const commonEs = {
       "Controla cuándo te avisa StingyMouse sobre nuevas ofertas publicadas en este sitio.",
     enableSiteNotifications: "Activar notificaciones del sitio",
     anySiteNews: "Cualquier nueva oferta publicada en este sitio",
-    percentDropLabel: "Cualquier oferta de este sitio baja un",
+    percentDropLabel: "Cualquier noticia de este sitio cambia un",
     comparedToItem: "respecto al",
     deliverFrequency: "Frecuencia de entrega",
     frequencyNow: "Inmediatamente",
