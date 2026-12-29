@@ -212,14 +212,8 @@ export function SiteNotificationPanel({
             <Form.Item name="method">
               <Radio.Group>
                 <Radio value="email">{messages.email}</Radio>
-                <Radio value="text" disabled>
-                  {messages.text}
-                </Radio>
               </Radio.Group>
             </Form.Item>
-            <p className="mb-4 text-xs text-[var(--sm-text-muted)]">
-              {messages.textUnavailable}
-            </p>
           </>
         ) : null}
 
