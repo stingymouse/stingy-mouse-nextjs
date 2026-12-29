@@ -80,8 +80,11 @@ export function EntityProgramsSection({
   }
 
   return (
-    <section className="mt-6" data-testid="entity-programs-section">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+    <section
+      className="mt-4 border-t border-[var(--sm-border-subtle)] pt-4"
+      data-testid="entity-programs-section"
+    >
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
         <h2 className="m-0 text-xs font-bold uppercase tracking-[0.14em] text-[var(--sm-text-muted)]">
           {programCopy.entitySection.heading}
         </h2>
@@ -92,7 +95,7 @@ export function EntityProgramsSection({
           {programCopy.entitySection.browseAll}
         </Link>
       </div>
-      <div className="grid gap-3 md:grid-cols-2">
+      <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
         {programs.map((program) => {
           const benefit = formatProgramBenefitBadge(
             program,
@@ -110,55 +113,54 @@ export function EntityProgramsSection({
                 : programCopy.types.other;
 
           return (
-            <div
+            <li
               key={program.pkey}
-              className="sm-card flex flex-col justify-between gap-2 p-4"
+              className="flex flex-wrap items-center gap-x-2 gap-y-1.5 rounded-[var(--sm-radius-md)] border border-[var(--sm-border-subtle)] bg-[var(--sm-surface-subtle)] px-3 py-2 text-sm sm:flex-nowrap"
             >
-              <div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <Link
-                    href={`/programs/${encodeURIComponent(program.pkey)}`}
-                    className="font-semibold text-[var(--sm-text)] no-underline transition hover:text-[var(--sm-link)] hover:underline"
+              <Link
+                href={`/programs/${encodeURIComponent(program.pkey)}`}
+                className="max-w-full shrink-0 truncate font-semibold text-[var(--sm-text)] no-underline transition hover:text-[var(--sm-link)] hover:underline"
+              >
+                {program.name}
+              </Link>
+              <span className="flex shrink-0 flex-wrap items-center gap-1.5 sm:flex-nowrap">
+                {program.type ? (
+                  <Tag
+                    color={program.type === "membership" ? "gold" : "blue"}
+                    className="!m-0"
                   >
-                    {program.name}
-                  </Link>
-                  {program.type ? (
-                    <Tag
-                      color={program.type === "membership" ? "gold" : "blue"}
-                      className="!m-0"
-                    >
-                      {typeTagLabel}
-                    </Tag>
-                  ) : null}
-                  {cardNetworkLabel ? (
-                    <Tag color="cyan" className="!m-0">
-                      {cardNetworkLabel}
-                    </Tag>
-                  ) : null}
-                  {benefit ? (
-                    <Tag color="green" className="!m-0">
-                      {benefit}
-                    </Tag>
-                  ) : null}
-                </div>
-                {program.description ? (
-                  <p className="m-0 mt-1.5 text-sm text-[var(--sm-text-secondary)]">
-                    {program.description}
-                  </p>
+                    {typeTagLabel}
+                  </Tag>
                 ) : null}
-              </div>
-              <div className="flex items-center justify-between gap-2 pt-1 text-xs">
-                <Link
-                  href={`/programs/${encodeURIComponent(program.pkey)}`}
-                  className="font-semibold text-[var(--sm-link)] hover:underline"
+                {cardNetworkLabel ? (
+                  <Tag color="cyan" className="!m-0">
+                    {cardNetworkLabel}
+                  </Tag>
+                ) : null}
+                {benefit ? (
+                  <Tag color="green" className="!m-0">
+                    {benefit}
+                  </Tag>
+                ) : null}
+              </span>
+              {program.description ? (
+                <span
+                  title={program.description}
+                  className="min-w-0 flex-1 truncate text-xs text-[var(--sm-text-secondary)]"
                 >
-                  {programCopy.entitySection.howToSignUpAndAssociate}
-                </Link>
-              </div>
-            </div>
+                  {program.description}
+                </span>
+              ) : null}
+              <Link
+                href={`/programs/${encodeURIComponent(program.pkey)}`}
+                className="ml-auto shrink-0 whitespace-nowrap text-xs font-semibold text-[var(--sm-link)] hover:underline"
+              >
+                {programCopy.entitySection.howToSignUpAndAssociate}
+              </Link>
+            </li>
           );
         })}
-      </div>
+      </ul>
     </section>
   );
 }
