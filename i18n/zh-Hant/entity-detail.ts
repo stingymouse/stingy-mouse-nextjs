@@ -388,6 +388,7 @@ export const entityDetailZhHant = {
     },
   },
   itemDetail: {
+    eyebrow: "商品詳情",
     titleFallback: "商品詳情",
     unpublished: "此商品尚未公開",
     brandLabel: "品牌",

@@ -393,6 +393,7 @@ export const entityDetailEs = {
     },
   },
   itemDetail: {
+    eyebrow: "Detalle del artículo",
     titleFallback: "Detalle del artículo",
     unpublished: "Este artículo no está publicado",
     brandLabel: "Marca",

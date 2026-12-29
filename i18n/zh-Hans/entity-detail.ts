@@ -386,6 +386,7 @@ export const entityDetailZhHans = {
     },
   },
   itemDetail: {
+    eyebrow: "商品详情",
     titleFallback: "商品详情",
     unpublished: "此商品尚未发布",
     brandLabel: "品牌",

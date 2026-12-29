@@ -388,6 +388,7 @@ export const entityDetailJa = {
     },
   },
   itemDetail: {
+    eyebrow: "商品詳細",
     titleFallback: "商品詳細",
     unpublished: "この商品は非公開です",
     brandLabel: "ブランド",
