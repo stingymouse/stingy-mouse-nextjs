@@ -164,8 +164,8 @@ describe("SiteAnalyticsSection", () => {
       screen.getByText("Top experience themes are not available right now."),
     ).toBeInTheDocument();
     expect(
-      screen.getByText("Store and deal experience comparison data is not available yet."),
-    ).toBeInTheDocument();
+      screen.queryByText("Store vs. Deal Experience Signals"),
+    ).not.toBeInTheDocument();
     expect(
       screen.getByText("Interest and feedback data is not available right now."),
     ).toBeInTheDocument();
@@ -248,7 +248,7 @@ describe("SiteAnalyticsSection", () => {
     );
 
     expect(screen.getByText("Views: 1,500")).toBeInTheDocument();
-    expect(capturedCharts).toHaveLength(5);
+    expect(capturedCharts).toHaveLength(4);
 
     // 1. Comparison signal radial-bar option
     const radialOption = capturedCharts[0]?.option as {
@@ -305,21 +305,8 @@ describe("SiteAnalyticsSection", () => {
     capturedCharts[2]?.onPointClick?.({ data: { entity: null } });
     expect(pushMock).toHaveBeenCalledTimes(1);
 
-    // 4. Store vs. Deal experience comparison grouped bar chart
-    const expComparisonOption = capturedCharts[3]?.option as {
-      chart: string;
-      keys: string[];
-      data: Array<Record<string, unknown>>;
-    };
-    expect(expComparisonOption.chart).toBe("bar");
-    expect(expComparisonOption.keys).toEqual(["Store", "Deals"]);
-    expect(expComparisonOption.data).toEqual([
-      { label: "Fast Shipping", Store: 10, Deals: 4 },
-      { label: "Hot Deal", Store: 0, Deals: 8 },
-    ]);
-
-    // 5. Interest vs Feedback option
-    const interestOption = capturedCharts[4]?.option as {
+    // 4. Interest vs Feedback option
+    const interestOption = capturedCharts[3]?.option as {
       chart: string;
       data: Array<{ data: Array<{ x: number; y: number }> }>;
     };

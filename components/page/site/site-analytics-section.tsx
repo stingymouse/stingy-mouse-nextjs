@@ -231,47 +231,6 @@ function buildExperienceRadarOption(
   };
 }
 
-function buildSiteVsNewsExperienceOption(
-  stats: StatsRecord | null,
-  copy: SiteAnalyticsCopy,
-): ModernChartOption | null {
-  const siteExperiences = Array.isArray(stats?.site_top_exps) ? stats.site_top_exps : [];
-  const newsExperiences = Array.isArray(stats?.site_news_top_exps)
-    ? stats.site_news_top_exps
-    : [];
-
-  const labels = Array.from(
-    new Set(
-      [...siteExperiences, ...newsExperiences]
-        .map((entry) => (typeof entry.name === "string" ? entry.name : null))
-        .filter((value): value is string => Boolean(value)),
-    ),
-  ).slice(0, 8);
-
-  if (!labels.length) {
-    return null;
-  }
-
-  const storeKey = copy.sentimentStoreKey;
-  const dealsKey = copy.sentimentDealsKey;
-
-  return {
-    chart: "bar",
-    indexBy: "label",
-    keys: [storeKey, dealsKey],
-    groupMode: "grouped",
-    data: labels.map((label) => {
-      const storeEntry = siteExperiences.find((entry) => entry.name === label);
-      const dealEntry = newsExperiences.find((entry) => entry.name === label);
-      return {
-        label,
-        [storeKey]: storeEntry ? readExperienceCount(storeEntry) : 0,
-        [dealsKey]: dealEntry ? readExperienceCount(dealEntry) : 0,
-      };
-    }),
-  };
-}
-
 function buildInterestVsFeedbackOption(
   records: EntityRecord[],
   copy: SiteAnalyticsCopy,
@@ -384,7 +343,6 @@ export function SiteAnalyticsSection({
   ];
   const timeOption = buildTimeScatterOption(ratingRecords, copy, formatTimelineDate);
   const radarOption = buildExperienceRadarOption(analyticsExperiences, copy);
-  const experienceComparisonOption = buildSiteVsNewsExperienceOption(stats, copy);
   const interestOption = buildInterestVsFeedbackOption(ratingRecords, copy);
   const views = readNumber(countData?.count) ?? 0;
 
@@ -561,30 +519,18 @@ export function SiteAnalyticsSection({
         </AnalyticsChartCard>
       </div>
 
-      <AnalyticsChartCard
-        eyebrow={copy.timelineEyebrow}
-        title={copy.timelineTitle}
-        description={copy.timelineDescription}
-      >
-        <ModernChartSurface
-          option={timeOption}
-          height={340}
-          emptyMessage={copy.timelineEmpty}
-          onPointClick={handleNewsPointClick}
-        />
-      </AnalyticsChartCard>
-
       <div className="grid gap-6 xl:grid-cols-2 xl:items-stretch">
         <AnalyticsChartCard
-          eyebrow={copy.sentimentEyebrow}
-          title={copy.sentimentTitle}
-          description={copy.sentimentDescription}
+          eyebrow={copy.timelineEyebrow}
+          title={copy.timelineTitle}
+          description={copy.timelineDescription}
           className="h-full"
         >
           <ModernChartSurface
-            option={experienceComparisonOption}
+            option={timeOption}
             height={320}
-            emptyMessage={copy.sentimentEmpty}
+            emptyMessage={copy.timelineEmpty}
+            onPointClick={handleNewsPointClick}
           />
         </AnalyticsChartCard>
 
