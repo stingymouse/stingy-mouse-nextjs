@@ -1758,36 +1758,27 @@ export function SettingsPageClient({
           title: settingsMessages.fullTabs.request,
           label: formatTabLabel(settingsMessages.fullTabs.request, tabCounts.request),
           children: (
-            <div className="space-y-4">
-              <div className="flex justify-end">
-                <div className="inline-flex items-center rounded-[var(--sm-radius-md)] border border-rose-500/25 bg-rose-500/5 p-1">
-                  <Button danger onClick={() => setDeleteAccountModalVisible(true)}>
-                    {settingsMessages.actions.deleteAccount}
-                  </Button>
-                </div>
-              </div>
-              <SettingsRequestsPanel
-                loading={tabLoading.request}
-                requests={filteredRequests}
-                settingsMessages={settingsMessages}
-                isAdminRequestView={false}
-                requestStatusFilters={requestStatusFilters}
-                setRequestStatusFilters={setRequestStatusFilters}
-                formatRequestTitle={(record) => record.display_title ?? formatRequestDisplayTitle(record, settingsMessages)}
-                buildRequestHref={buildRequestEntityHref}
-                canOpenRequestDraftEditor={canOpenRequestDraftEditor}
-                onOpenRequestEditor={openRequestEditor}
-                renderRequestOwner={(record) =>
-                  renderRequestReviewer(record, NO_REVIEWER_LABEL)
-                }
-                formatRequestStatus={(record) => formatRequestStatusLabel(record, settingsMessages)}
-                requestActionId={null}
-                requestCommentDrafts={{}}
-                onRequestCommentDraftChange={() => undefined}
-                onReviewRequestAction={() => undefined}
-                onSaveReviewerComment={() => undefined}
-              />
-            </div>
+            <SettingsRequestsPanel
+              loading={tabLoading.request}
+              requests={filteredRequests}
+              settingsMessages={settingsMessages}
+              isAdminRequestView={false}
+              requestStatusFilters={requestStatusFilters}
+              setRequestStatusFilters={setRequestStatusFilters}
+              formatRequestTitle={(record) => record.display_title ?? formatRequestDisplayTitle(record, settingsMessages)}
+              buildRequestHref={buildRequestEntityHref}
+              canOpenRequestDraftEditor={canOpenRequestDraftEditor}
+              onOpenRequestEditor={openRequestEditor}
+              renderRequestOwner={(record) =>
+                renderRequestReviewer(record, NO_REVIEWER_LABEL)
+              }
+              formatRequestStatus={(record) => formatRequestStatusLabel(record, settingsMessages)}
+              requestActionId={null}
+              requestCommentDrafts={{}}
+              onRequestCommentDraftChange={() => undefined}
+              onReviewRequestAction={() => undefined}
+              onSaveReviewerComment={() => undefined}
+            />
           ),
         },
       ];
@@ -1916,12 +1907,20 @@ export function SettingsPageClient({
           sectionIcon={activeTabItem?.icon}
           headerActions={
             !watchOnly && resolvedActiveTab === "request" ? (
-              <Button
-                icon={<CommentOutlined aria-hidden="true" />}
-                onClick={() => setFeedbackModalVisible(true)}
-              >
-                {feedbackModalMessages.title}
-              </Button>
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  icon={<CommentOutlined aria-hidden="true" />}
+                  onClick={() => setFeedbackModalVisible(true)}
+                >
+                  {feedbackModalMessages.title}
+                </Button>
+                <Button
+                  danger
+                  onClick={() => setDeleteAccountModalVisible(true)}
+                >
+                  {settingsMessages.actions.deleteAccount}
+                </Button>
+              </div>
             ) : undefined
           }
         >
