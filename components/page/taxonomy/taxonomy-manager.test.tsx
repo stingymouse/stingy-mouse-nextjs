@@ -294,25 +294,52 @@ describe("TaxonomyManager (families 2-level tree)", () => {
     expect(await screen.findByText("VAIO Pro")).toBeTruthy();
   });
 
-  it("shows creation controls to moderators and creates a family", async () => {
+  it("shows creation controls to moderators and picks a brand via autocomplete", async () => {
     mockModeratorSession();
     createFamilyMock.mockResolvedValue({ pkey: "f3" });
+    fetchFamilyBrandsMock.mockImplementation(
+      async (opts?: { search?: string; includeEmpty?: boolean }) => {
+        if (opts?.includeEmpty && opts?.search?.toLowerCase().includes("app")) {
+          return { brands: [APPLE_BRAND], totalCount: 1 };
+        }
+        return { brands: [SONY_BRAND], totalCount: 1 };
+      },
+    );
     render(<TaxonomyManager kind="family" />);
 
     await screen.findAllByRole("button", { name: /Sony/ });
+    const callsBeforeModal = fetchFamilyBrandsMock.mock.calls.length;
     fireEvent.click(screen.getByRole("button", { name: "New family" }));
 
     expect(
       await screen.findByText("New family", { selector: ".ant-modal-title" }),
     ).toBeTruthy();
+    // Opening the modal does NOT eagerly download a long dropdown of brands
+    expect(fetchFamilyBrandsMock.mock.calls.length).toBe(callsBeforeModal);
+
     fireEvent.change(screen.getByPlaceholderText("Name"), {
-      target: { value: "Cameras" },
+      target: { value: "MacBook" },
     });
+
+    const brandAutocomplete = screen.getByRole("combobox", { name: "Brand" });
+    fireEvent.change(brandAutocomplete, { target: { value: "App" } });
+
+    await waitFor(() => {
+      expect(fetchFamilyBrandsMock).toHaveBeenCalledWith({
+        search: "App",
+        offset: 0,
+        num: 10,
+        includeEmpty: true,
+      });
+    });
+
+    const appleOptions = await screen.findAllByText("Apple");
+    fireEvent.click(appleOptions[appleOptions.length - 1]);
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
     await waitFor(() => {
       expect(createFamilyMock).toHaveBeenCalledWith(
-        expect.objectContaining({ name: "Cameras", brand: "b1" }),
+        expect.objectContaining({ name: "MacBook", brand: "b2" }),
       );
     });
   });

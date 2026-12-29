@@ -6,6 +6,7 @@ import { LeftOutlined, RightOutlined } from "@ant-design/icons";
 import {
   Alert,
   App,
+  AutoComplete,
   Button,
   Input,
   Modal,
@@ -62,12 +63,14 @@ type FamilyEditorState = {
   name: string;
   description: string;
   brand: string | null;
+  brandInput: string;
   parentId: string | null;
 };
 
 type TaxonomySortKey = "created_at" | "updated_at" | "name";
 
 const BRANDS_PAGE_SIZE = 30;
+const MODAL_BRAND_AUTOCOMPLETE_LIMIT = 10;
 const TAXONOMY_ITEMS_PAGE_SIZE = 24;
 const BRAND_SEARCH_DEBOUNCE_MS = 180;
 
@@ -589,31 +592,29 @@ export function FamilyTaxonomyManager({
   const taxonomyItemsTotal = currentItemsState?.totalCount ?? null;
   const taxonomyItemsError = currentItemsState?.error ?? null;
 
-  // Moderator modal brand search (includes brands with 0 existing families)
-  const loadModalBrands = React.useCallback(
-    async (search?: string) => {
-      setModalBrandsLoading(true);
-      try {
-        const result = await fetchFamilyBrands({
-          search: search?.trim() || undefined,
-          offset: 0,
-          num: BRANDS_PAGE_SIZE,
-          includeEmpty: true,
-        });
-        setModalBrands((prev) => {
-          const seed = activeBrand ? [activeBrand] : [];
-          return search?.trim()
-            ? mergeBrandSummaries(seed, result.brands)
-            : mergeBrandSummaries([...seed, ...prev], result.brands);
-        });
-      } catch {
-        // Keep existing options if remote modal search fails
-      } finally {
-        setModalBrandsLoading(false);
-      }
-    },
-    [activeBrand],
-  );
+  // Moderator modal brand autocomplete (queries on input, including brands with 0 families)
+  const loadModalBrands = React.useCallback(async (search: string) => {
+    const trimmed = search.trim();
+    if (!trimmed) {
+      setModalBrands([]);
+      setModalBrandsLoading(false);
+      return;
+    }
+    setModalBrandsLoading(true);
+    try {
+      const result = await fetchFamilyBrands({
+        search: trimmed,
+        offset: 0,
+        num: MODAL_BRAND_AUTOCOMPLETE_LIMIT,
+        includeEmpty: true,
+      });
+      setModalBrands(result.brands);
+    } catch {
+      setModalBrands([]);
+    } finally {
+      setModalBrandsLoading(false);
+    }
+  }, []);
 
   React.useEffect(() => {
     return () => {
@@ -623,10 +624,24 @@ export function FamilyTaxonomyManager({
     };
   }, []);
 
-  const handleModalBrandSearch = React.useCallback(
+  const handleModalBrandInputChange = React.useCallback(
     (value: string) => {
+      setEditor((current) =>
+        current
+          ? {
+              ...current,
+              brandInput: value,
+              brand: null,
+            }
+          : current,
+      );
       if (modalBrandSearchTimerRef.current !== null) {
         window.clearTimeout(modalBrandSearchTimerRef.current);
+      }
+      if (!value.trim()) {
+        setModalBrands([]);
+        setModalBrandsLoading(false);
+        return;
       }
       modalBrandSearchTimerRef.current = window.setTimeout(() => {
         void loadModalBrands(value);
@@ -641,35 +656,41 @@ export function FamilyTaxonomyManager({
       const parentNode = parentId
         ? findTaxonomyNode(brandFamilyTree, parentId)
         : null;
-      const defaultBrand =
-        parentNode?.brand ?? activeBrand?.pkey ?? brands[0]?.pkey ?? null;
+      const defaultBrandId = parentNode?.brand ?? activeBrand?.pkey ?? null;
+      const defaultBrandName =
+        defaultBrandId && activeBrand?.pkey === defaultBrandId
+          ? activeBrand.name
+          : (brands.find((entry) => entry.pkey === defaultBrandId)?.name ?? "");
 
-      setModalBrands(
-        mergeBrandSummaries(activeBrand ? [activeBrand] : [], brands),
-      );
+      setModalBrands([]);
+      setModalBrandsLoading(false);
       setEditor({
         mode: "create",
         name: "",
         description: "",
-        brand: defaultBrand,
+        brand: defaultBrandId,
+        brandInput: defaultBrandName,
         parentId,
       });
-      void loadModalBrands();
     },
-    [activeBrand, brandFamilyTree, brands, loadModalBrands],
+    [activeBrand, brandFamilyTree, brands],
   );
 
-  const openEdit = React.useCallback((node: TaxonomyTreeNode) => {
-    setActionError(null);
-    setEditor({
-      mode: "edit",
-      id: node.id,
-      name: node.name,
-      description: node.description ?? "",
-      brand: node.brand ?? null,
-      parentId: node.parentId ?? null,
-    });
-  }, []);
+  const openEdit = React.useCallback(
+    (node: TaxonomyTreeNode) => {
+      setActionError(null);
+      setEditor({
+        mode: "edit",
+        id: node.id,
+        name: node.name,
+        description: node.description ?? "",
+        brand: node.brand ?? null,
+        brandInput: activeBrand?.name ?? "",
+        parentId: node.parentId ?? null,
+      });
+    },
+    [activeBrand],
+  );
 
   const refreshBrandData = React.useCallback(
     (targetBrandId: string | null) => {
@@ -726,7 +747,7 @@ export function FamilyTaxonomyManager({
             modalBrands.find((b) => b.pkey === brandId) ??
             brands.find((b) => b.pkey === brandId) ?? {
               pkey: brandId,
-              name: brandId,
+              name: editor.brandInput.trim() || brandId,
               familyCount: 1,
             };
           setSelectedBrand(pickedBrand);
@@ -889,12 +910,10 @@ export function FamilyTaxonomyManager({
     ? messages.manageFamilies
     : messages.browseFamilies;
 
-  const modalBrandOptions = mergeBrandSummaries(
-    activeBrand ? [activeBrand] : [],
-    modalBrands,
-  ).map((brand) => ({
-    value: brand.pkey,
+  const modalBrandOptions = modalBrands.map((brand) => ({
+    value: brand.name,
     label: brand.name,
+    brandId: brand.pkey,
   }));
 
   return (
@@ -1596,25 +1615,42 @@ export function FamilyTaxonomyManager({
                 >
                   {messages.brandAria}
                 </label>
-                <Select
-                  id="taxonomy-editor-brand"
-                  aria-label={messages.brandAria}
+                <AutoComplete
                   className="w-full"
-                  showSearch={{
-                    filterOption: false,
-                    onSearch: handleModalBrandSearch,
-                  }}
-                  allowClear
-                  loading={modalBrandsLoading}
-                  placeholder={messages.pickBrand}
-                  value={editor.brand ?? undefined}
+                  value={editor.brandInput}
                   options={modalBrandOptions}
-                  onChange={(value) =>
+                  showSearch={{ filterOption: false }}
+                  onChange={handleModalBrandInputChange}
+                  onSelect={(_value, option) => {
+                    const selected = option as {
+                      brandId: string;
+                      label: string;
+                    };
                     setEditor((current) =>
-                      current ? { ...current, brand: value ?? null } : current,
-                    )
+                      current
+                        ? {
+                            ...current,
+                            brand: selected.brandId,
+                            brandInput: selected.label,
+                          }
+                        : current,
+                    );
+                  }}
+                  notFoundContent={
+                    !editor.brandInput.trim()
+                      ? messages.searchBrands
+                      : modalBrandsLoading
+                        ? messages.loadingBrands
+                        : messages.noMatches
                   }
-                />
+                >
+                  <Input
+                    id="taxonomy-editor-brand"
+                    aria-label={messages.brandAria}
+                    allowClear
+                    placeholder={messages.searchBrands}
+                  />
+                </AutoComplete>
               </div>
             ) : null}
             {actionError ? (
