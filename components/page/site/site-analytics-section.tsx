@@ -18,6 +18,7 @@ import {
 } from "@/components/page/shared/analytics-primitives";
 import { EmptyStateCard } from "@/components/page/shared/empty-state-card";
 import { MouseRatingDisplay } from "@/components/page/shared/mouse-rating-display";
+import { RatingSignalChart } from "@/components/page/shared/rating-signal-chart";
 import { useLocaleOrDefault } from "@/components/providers/locale-provider";
 import { formatMessage } from "@/i18n/format";
 import { getEntityDetailMessages } from "@/i18n/get-entity-detail-messages";
@@ -136,29 +137,6 @@ function getScoreIcon(value: number) {
 }
 
 type SiteAnalyticsCopy = ReturnType<typeof getEntityDetailMessages>["siteAnalytics"];
-
-function buildComparisonGaugeOption(
-  title: string,
-  stats: StatsRecord | null,
-  copy: SiteAnalyticsCopy,
-): ModernChartOption | null {
-  const siteRating = readAverageRating(stats, "site_avg_rating");
-  const newsRating = readAverageRating(stats, "site_news_aggr_avg_rating");
-
-  if (siteRating === null && newsRating === null) {
-    return null;
-  }
-
-  return {
-    chart: "gauge",
-    min: 0,
-    max: 5,
-    data: [
-      { value: Number((siteRating ?? 0).toFixed(2)), label: title },
-      { value: Number((newsRating ?? 0).toFixed(2)), label: copy.benchmarkRelatedNews },
-    ],
-  };
-}
 
 const RATING_DISTRIBUTION_COLORS: Record<string, string> = {
   "1": "#ebf9f9",
@@ -391,7 +369,23 @@ export function SiteAnalyticsSection({
   const positiveShare =
     totalScoreVotes > 0 ? Math.round((positiveVotes / totalScoreVotes) * 100) : null;
   const pricingSummary = useMemo(() => buildDealPricingSummary(ratingRecords), [ratingRecords]);
-  const comparisonOption = buildComparisonGaugeOption(title, stats, copy);
+  const hasBenchmarkRating = directSiteAvg !== null || relatedNewsAvg !== null;
+  const benchmarkRows = [
+    {
+      label: copy.kpiStoreRating,
+      name: title,
+      value: directSiteAvg,
+      includeInChart: hasBenchmarkRating,
+      color: "var(--sm-accent-ocean)",
+    },
+    {
+      label: copy.kpiRelatedNewsRating,
+      name: copy.benchmarkRelatedNews,
+      value: relatedNewsAvg,
+      includeInChart: hasBenchmarkRating,
+      color: "var(--sm-accent-amber)",
+    },
+  ];
   const distributionOption = buildRatingDistributionOption(scoreGroup, title, copy);
   const timeOption = buildTimeScatterOption(ratingRecords, copy);
   const radarOption = buildExperienceRadarOption(analyticsExperiences, copy);
@@ -489,10 +483,10 @@ export function SiteAnalyticsSection({
           title={formatMessage(copy.benchmarkTitle, { title })}
           className="h-full"
         >
-          <ModernChartSurface
-            option={comparisonOption}
-            height={270}
+          <RatingSignalChart
+            rows={benchmarkRows}
             emptyMessage={copy.benchmarkEmpty}
+            showRowsWhenEmpty={false}
           />
         </AnalyticsChartCard>
 

@@ -250,15 +250,15 @@ describe("SiteAnalyticsSection", () => {
     expect(screen.getByText("Views: 1,500")).toBeInTheDocument();
     expect(capturedCharts).toHaveLength(6);
 
-    // 1. Comparison gauge option
-    const gaugeOption = capturedCharts[0]?.option as {
+    // 1. Comparison signal radial-bar option
+    const radialOption = capturedCharts[0]?.option as {
       chart: string;
-      data: Array<{ value: number; label: string }>;
+      data: Array<{ id: string; data: Array<{ x: string; y: number }> }>;
     };
-    expect(gaugeOption.chart).toBe("gauge");
-    expect(gaugeOption.data).toHaveLength(2);
-    expect(gaugeOption.data[0].value).toBe(4.2);
-    expect(gaugeOption.data[1].value).toBe(3.5);
+    expect(radialOption.chart).toBe("radial-bar");
+    expect(radialOption.data).toHaveLength(2);
+    expect(radialOption.data[0].data[0].y).toBe(4.2);
+    expect(radialOption.data[1].data[0].y).toBe(3.5);
 
     // 2. Rating distribution pie option
     const distOption = capturedCharts[1]?.option as {
@@ -358,13 +358,13 @@ describe("SiteAnalyticsSection", () => {
       />,
     );
 
-    const gaugeOption = capturedCharts[0]?.option as {
+    const radialOption = capturedCharts[0]?.option as {
       chart: string;
-      data: Array<{ value: number }>;
+      data: Array<{ data: Array<{ y: number }> }>;
     };
-    expect(gaugeOption.chart).toBe("gauge");
-    expect(gaugeOption.data[0].value).toBe(3);
-    expect(gaugeOption.data[1].value).toBe(0);
+    expect(radialOption.chart).toBe("radial-bar");
+    expect(radialOption.data[0].data[0].y).toBe(3);
+    expect(radialOption.data[1].data[0].y).toBe(0);
 
     // Zero-count rating tiers produce no pie slices
     expect(capturedCharts[1]?.option).toBeNull();

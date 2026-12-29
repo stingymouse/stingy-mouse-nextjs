@@ -2,13 +2,11 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRightOutlined, StarFilled } from "@ant-design/icons";
 import { Checkbox } from "antd";
 import { useState } from "react";
 
 import {
   ModernChartSurface,
-  type ModernChartRadialBarOption,
   type ModernChartScatterOption,
   type ModernChartScatterSeries,
 } from "@/components/charts/modern-chart-surface";
@@ -19,6 +17,7 @@ import {
   extractChartPointEntity,
   formatAnalyticsUsd,
 } from "@/components/page/shared/analytics-primitives";
+import { RatingSignalChart } from "@/components/page/shared/rating-signal-chart";
 import { useLocale } from "@/components/providers/locale-provider";
 import { getNewsDetailMessages } from "@/i18n/get-news-detail-messages";
 import { getIntlLocale } from "@/i18n/locale";
@@ -181,7 +180,7 @@ export function NewsAnalyticsSection({
       label: messages.analytics.itemRatingLabel,
       name: itemName,
       value: readAverageRating(analytics.itemStats),
-      hasEntity: item !== null,
+      includeInChart: item !== null,
       color: "var(--sm-accent-ocean)",
       href: itemHref,
     },
@@ -189,24 +188,11 @@ export function NewsAnalyticsSection({
       label: messages.analytics.siteRatingLabel,
       name: siteName,
       value: readAverageRating(analytics.siteStats),
-      hasEntity: site !== null,
+      includeInChart: site !== null,
       color: "var(--sm-accent-amber)",
       href: siteHref,
     },
   ];
-  const chartRatings = ratingRows.flatMap(({ label, value, hasEntity, color }) =>
-    value === null && !hasEntity ? [] : [{ id: label, data: [{ x: label, y: value ?? 0, color }] }],
-  );
-  const comparisonOption: ModernChartRadialBarOption | null = chartRatings.length > 0
-    ? {
-        chart: "radial-bar",
-        data: chartRatings,
-        minValue: 0,
-        maxValue: MAX_RATING,
-        startAngle: 0,
-        endAngle: 270,
-      }
-    : null;
   const comparisonGuidance = getComparisonGuidance(analytics, messages);
   const now = new Date();
   const endOfToday = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate() + 1) - 1;
@@ -341,67 +327,12 @@ export function NewsAnalyticsSection({
           description={comparisonGuidance.description}
           className="min-w-0"
         >
-          <div className="flex flex-1 flex-col justify-center gap-3">
-            {comparisonOption ? (
-              <div aria-hidden="true">
-                <ModernChartSurface
-                  option={comparisonOption}
-                  height={232}
-                  emptyMessage={messages.analytics.comparisonEmpty}
-                />
-              </div>
-            ) : (
-              <ModernChartSurface
-                option={null}
-                height={180}
-                emptyMessage={messages.analytics.comparisonEmpty}
-              />
-            )}
-            <ul className="space-y-2">
-              {ratingRows.map(({ label, name, value, color, href }) => {
-                const rowClassName = "flex min-w-0 items-center gap-2 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-3 py-2.5";
-                const content = (
-                  <>
-                    <span
-                      aria-hidden="true"
-                      className="size-2.5 shrink-0 rounded-full"
-                      style={{ backgroundColor: color }}
-                    />
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-xs text-[var(--sm-text-muted)]">{label}</span>
-                      <span className="block text-sm font-semibold wrap-anywhere text-[var(--sm-text)]">{name}</span>
-                    </span>
-                    <span className="sm-numeral shrink-0 text-sm font-semibold text-[var(--sm-text)]">
-                      {value === null
-                        ? messages.page.noMetricValue
-                        : `${value === 0 ? "0" : value.toFixed(2)} / ${MAX_RATING}`}
-                    </span>
-                    {value !== null ? (
-                      <StarFilled aria-hidden="true" className="text-xs text-[var(--sm-accent-amber)]" />
-                    ) : null}
-                    {href ? (
-                      <ArrowRightOutlined aria-hidden="true" className="shrink-0 text-xs text-[var(--sm-link)]" />
-                    ) : null}
-                  </>
-                );
-
-                return (
-                  <li key={label}>
-                    {href ? (
-                      <Link
-                        href={href}
-                        className={`${rowClassName} transition-colors hover:border-[var(--sm-brand-500)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sm-link)]`}
-                      >
-                        {content}
-                      </Link>
-                    ) : (
-                      <div className={rowClassName}>{content}</div>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
+          <RatingSignalChart
+            rows={ratingRows}
+            emptyMessage={messages.analytics.comparisonEmpty}
+            noValueLabel={messages.page.noMetricValue}
+            maxRating={MAX_RATING}
+          />
         </AnalyticsChartCard>
       </div>
     </section>
