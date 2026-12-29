@@ -1784,6 +1784,21 @@ export function SettingsPageClient({
     </Modal>
   );
 
+  function handleSelectTab(nextTab: string) {
+    setActiveTab(nextTab);
+    if (
+      !watchOnly &&
+      typeof window !== "undefined" &&
+      pathname.startsWith("/user-panel")
+    ) {
+      window.history.replaceState(
+        null,
+        "",
+        `/user-panel/${encodeURIComponent(nextTab)}`,
+      );
+    }
+  }
+
   const activeTabItem =
     visibleTabItems.find((tab) => tab.key === resolvedActiveTab) ?? visibleTabItems[0];
 
@@ -1807,12 +1822,12 @@ export function SettingsPageClient({
           navLabel={watchOnly ? settingsMessages.watchEyebrow : settingsMessages.introTitle}
           items={visibleTabItems}
           activeKey={resolvedActiveTab}
-          onSelect={setActiveTab}
+          onSelect={handleSelectTab}
           sectionTitle={activeTabItem?.label}
           sectionIcon={activeTabItem?.icon}
           headerActions={
             !watchOnly && resolvedActiveTab === "notifications" ? (
-              <NotificationPreferenceSwitches />
+              <NotificationPreferenceSwitches size="default" />
             ) : !watchOnly && resolvedActiveTab === "request" ? (
               <div className="flex flex-wrap items-center gap-2">
                 <Button
