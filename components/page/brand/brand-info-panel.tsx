@@ -96,12 +96,13 @@ export function BrandInfoPanel({
               </h2>
             </div>
 
-            <div className="flex flex-wrap items-end gap-3 rounded-[var(--sm-radius-lg)] border border-[var(--sm-border)] bg-[var(--sm-surface)] px-3.5 py-2.5 shadow-xs">
-              <div className="min-w-[9.5rem] flex-1 sm:flex-initial">
+            <div className="flex flex-wrap items-end gap-2.5 rounded-[var(--sm-radius-lg)] border border-[var(--sm-border)] bg-[var(--sm-surface)] px-3 py-2 shadow-xs">
+              <div className="min-w-[7.5rem] flex-1 sm:w-[8.25rem] sm:flex-initial">
                 <p className="mb-1 text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--sm-text-muted)]">
                   {appMessages.filterSort.sort}
                 </p>
                 <Select<BrandItemSortMode>
+                  size="small"
                   value={itemSort}
                   aria-label={appMessages.filterSort.sort}
                   onChange={(nextSort) => setItemSort(nextSort)}
@@ -109,7 +110,7 @@ export function BrandInfoPanel({
                     { value: "popular", label: appMessages.filterSort.mostPopular },
                     { value: "latest", label: appMessages.filterSort.newestFirst },
                   ]}
-                  className="w-full"
+                  className="h-8! w-full text-xs!"
                   popupMatchSelectWidth={false}
                 />
               </div>

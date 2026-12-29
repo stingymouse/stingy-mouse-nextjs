@@ -335,12 +335,13 @@ export function SiteCategorySection({
                 </h3>
               </div>
 
-              <div className="flex flex-wrap items-end gap-3 rounded-[var(--sm-radius-lg)] border border-[var(--sm-border)] bg-[var(--sm-surface)] px-3.5 py-2.5 shadow-xs">
-                <div className="min-w-[9.5rem] flex-1 sm:flex-initial">
+              <div className="flex flex-wrap items-end gap-2.5 rounded-[var(--sm-radius-lg)] border border-[var(--sm-border)] bg-[var(--sm-surface)] px-3 py-2 shadow-xs">
+                <div className="min-w-[7.5rem] flex-1 sm:w-[8.25rem] sm:flex-initial">
                   <p className="mb-1 text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--sm-text-muted)]">
                     {appMessages.filterSort.sort}
                   </p>
                   <Select<SiteDealSortMode>
+                    size="small"
                     value={dealSort}
                     aria-label={appMessages.filterSort.sort}
                     onChange={(nextSort) => setDealSort(nextSort)}
@@ -348,7 +349,7 @@ export function SiteCategorySection({
                       { value: "popular", label: appMessages.filterSort.mostPopular },
                       { value: "recent", label: appMessages.filterSort.newestFirst },
                     ]}
-                    className="w-full"
+                    className="h-8! w-full text-xs!"
                     popupMatchSelectWidth={false}
                   />
                 </div>
@@ -358,11 +359,12 @@ export function SiteCategorySection({
                   className="hidden h-8 w-px self-end bg-[var(--sm-border-subtle)] sm:block"
                 />
 
-                <div className="min-w-[9rem] flex-1 sm:flex-initial">
+                <div className="min-w-[7.25rem] flex-1 sm:w-[8rem] sm:flex-initial">
                   <p className="mb-1 text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--sm-text-muted)]">
                     {appMessages.filterSort.type}
                   </p>
                   <Select<NewsPostTypeFilter>
+                    size="small"
                     value={dealType}
                     aria-label={appMessages.filterSort.type}
                     onChange={(nextType) => setDealType(nextType)}
@@ -374,7 +376,7 @@ export function SiteCategorySection({
                         label: appMessages.filterSort.discussionOnly,
                       },
                     ]}
-                    className="w-full"
+                    className="h-8! w-full text-xs!"
                     popupMatchSelectWidth={false}
                   />
                 </div>
