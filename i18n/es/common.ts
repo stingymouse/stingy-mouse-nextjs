@@ -532,8 +532,11 @@ export const commonEs = {
   siteWatch: {
     notification: "Alertas de sitios",
     intro:
-      "Controla cómo te avisa StingyMouse sobre noticias nuevas de este sitio. No hay umbral de precio: cubre todas las noticias del sitio.",
+      "Controla cuándo te avisa StingyMouse sobre nuevas ofertas publicadas en este sitio.",
     enableSiteNotifications: "Activar notificaciones del sitio",
+    anySiteNews: "Cualquier nueva oferta publicada en este sitio",
+    percentDropLabel: "Cualquier oferta de este sitio baja un",
+    comparedToItem: "respecto al",
     deliverFrequency: "Frecuencia de entrega",
     frequencyNow: "Inmediatamente",
     frequencyDay: "Antes de que termine el día",

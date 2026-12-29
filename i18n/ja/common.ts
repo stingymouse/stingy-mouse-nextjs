@@ -530,8 +530,11 @@ export const commonJa = {
   siteWatch: {
     notification: "サイト通知",
     intro:
-      "このサイトの新しいニュースについてStingyMouseからどのように通知を受けるかを設定します。価格のしきい値はなく、サイトのすべてのニュースが対象です。",
+      "このサイトに新しいセール・ニュースが投稿された際の通知条件を設定します。",
     enableSiteNotifications: "サイト通知を有効にする",
+    anySiteNews: "このサイトのすべての新着ニュース",
+    percentDropLabel: "このサイトのニュースの値下げ率が",
+    comparedToItem: "商品の",
     deliverFrequency: "配信頻度",
     frequencyNow: "即時",
     frequencyDay: "1日終わるまで",

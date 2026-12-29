@@ -403,7 +403,7 @@ describe("SiteNotificationPanel", () => {
       frequency: "week",
       method: "email",
       value: 15,
-      comparison: "lt",
+      comparison: "gte",
     });
     expect(antdMocks.message.success).toHaveBeenCalledWith(
       messages.alertSaved,

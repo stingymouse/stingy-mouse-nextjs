@@ -530,8 +530,11 @@ export const commonEn = {
   siteWatch: {
     notification: "Site alerts",
     intro:
-      "Control how StingyMouse notifies you about new news for this site. There is no price threshold — every news for the site is covered.",
+      "Control when StingyMouse notifies you about new deals posted for this site.",
     enableSiteNotifications: "Enable site notifications",
+    anySiteNews: "Any new deal posted for this site",
+    percentDropLabel: "Any news for this site drops by",
+    comparedToItem: "vs item's",
     deliverFrequency: "Deliver frequency",
     frequencyNow: "Immediately",
     frequencyDay: "By end of the day",

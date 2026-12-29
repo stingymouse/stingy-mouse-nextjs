@@ -526,8 +526,11 @@ export const commonZhHant = {
   siteWatch: {
     notification: "網站提醒",
     intro:
-      "控制 StingyMouse 如何就這個網站的新訊息向你發送通知。沒有價格門檻——網站的每則訊息都會包含。",
+      "控制 StingyMouse 何時就該站點發佈的新優惠向你發送通知。",
     enableSiteNotifications: "啟用網站通知",
+    anySiteNews: "該站點發佈的任意新優惠",
+    percentDropLabel: "該站點任意新聞價格降幅",
+    comparedToItem: "對比商品的",
     deliverFrequency: "推送頻率",
     frequencyNow: "立即",
     frequencyDay: "當日結束前",

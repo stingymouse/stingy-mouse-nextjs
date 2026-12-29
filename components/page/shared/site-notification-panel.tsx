@@ -33,6 +33,9 @@ import type { EntityRecord } from "@/lib/stingy-mouse-api";
 export type SiteNotificationMessages = NotificationDeliveryMessages & {
   intro: string;
   enableSiteNotifications: string;
+  anySiteNews?: string;
+  percentDropLabel?: string;
+  comparedToItem?: string;
 };
 
 type SiteNotificationComparison = "lt" | "lte" | "eq" | "gt" | "gte";
@@ -70,7 +73,7 @@ const defaultSiteNotificationFormValues: SiteNotificationFormValues = {
   type: "any",
   comparePercent: "lowest",
   percentValue: null,
-  comparison: "lt",
+  comparison: "gte",
   frequency: "now",
   method: "email",
 };
@@ -98,7 +101,7 @@ function buildSiteNotificationFormValues(
       storedComparison as SiteNotificationComparison,
     )
       ? (storedComparison as SiteNotificationComparison)
-      : "lt",
+      : "gte",
     frequency: frequency === "day" || frequency === "week" ? frequency : "now",
     method: method === "text" ? "text" : "email",
   };
@@ -284,6 +287,10 @@ export function SiteNotificationPanel({
 
   const percentActive = criteriaType === "percent";
   const percentInputDisabled = !notificationEnabled || !percentActive;
+  const anySiteNewsLabel = messages.anySiteNews ?? criteriaMessages.anyPriceChange;
+  const percentDropLabel =
+    messages.percentDropLabel ?? criteriaMessages.belowPercentLabel;
+  const comparedToItemLabel = messages.comparedToItem ?? criteriaMessages.ofItem;
 
   return (
     <div className="@container">
@@ -335,7 +342,7 @@ export function SiteNotificationPanel({
                             event as { target?: { value?: unknown } }
                           )?.target?.value as string | undefined);
                     if (nextType === "percent") {
-                      form.setFieldsValue({ comparison: "lt" });
+                      form.setFieldsValue({ comparison: "gte" });
                     }
                   }}
                 >
@@ -343,14 +350,12 @@ export function SiteNotificationPanel({
                     <label
                       className={`flex items-center ${notificationEnabled ? "cursor-pointer" : "cursor-not-allowed"} ${optionRowClass(criteriaType === "any")}`}
                     >
-                      <Radio value="any">{criteriaMessages.anyPriceChange}</Radio>
+                      <Radio value="any">{anySiteNewsLabel}</Radio>
                     </label>
 
                     <div className={optionRowClass(percentActive)}>
                       <div className="flex flex-wrap items-center gap-x-2 gap-y-2">
-                        <Radio value="percent">
-                          {criteriaMessages.belowPercentLabel}
-                        </Radio>
+                        <Radio value="percent">{percentDropLabel}</Radio>
                         {percentActive ? (
                           <Form.Item name="comparison" noStyle>
                             <Select
@@ -364,14 +369,14 @@ export function SiteNotificationPanel({
                           <Select
                             aria-hidden="true"
                             disabled
-                            value="lt"
+                            value="gte"
                             className="!w-[11rem]"
                             options={comparisonOptions}
                           />
                         )}
                         <Form.Item name="percentValue" noStyle>
                           <InputNumber
-                            aria-label={`${criteriaMessages.belowPercentLabel} (%)`}
+                            aria-label={`${percentDropLabel} (%)`}
                             min={0.01}
                             disabled={percentInputDisabled}
                             className="!w-[5.25rem]"
@@ -379,7 +384,7 @@ export function SiteNotificationPanel({
                         </Form.Item>
                         <span className="text-[var(--sm-text-secondary)]">%</span>
                         <span className="text-[var(--sm-text-secondary)]">
-                          {criteriaMessages.ofItem}
+                          {comparedToItemLabel}
                         </span>
                         <Form.Item name="comparePercent" noStyle>
                           <Select

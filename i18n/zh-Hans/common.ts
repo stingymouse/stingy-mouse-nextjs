@@ -529,8 +529,11 @@ export const commonZhHans = {
   siteWatch: {
     notification: "网站提醒",
     intro:
-      "控制 StingyMouse 如何就这个网站的新消息向你发送通知。没有价格门槛——网站的每条消息都会包含。",
+      "控制 StingyMouse 何时就该站点发布的新优惠向你发送通知。",
     enableSiteNotifications: "启用网站通知",
+    anySiteNews: "该站点发布的任意新优惠",
+    percentDropLabel: "该站点任意新闻价格降幅",
+    comparedToItem: "对比商品的",
     deliverFrequency: "推送频率",
     frequencyNow: "立即",
     frequencyDay: "当天结束前",
