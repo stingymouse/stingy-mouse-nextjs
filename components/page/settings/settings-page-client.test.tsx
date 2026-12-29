@@ -1041,12 +1041,12 @@ describe("SettingsPageClient", () => {
     fireEvent.click(screen.getByRole("button", { name: /Requests/i }));
     expect(screen.queryByRole("button", { name: /Close account/i })).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: /Feedback/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Send request/i }));
     expect(screen.getByTestId("antd-modal")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "modal-cancel" }));
     expect(screen.queryByTestId("antd-modal")).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: /Feedback/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Send request/i }));
     fireEvent.change(screen.getByLabelText("Please select a category"), {
       target: { value: "delete-account" },
     });
