@@ -1183,6 +1183,9 @@ export function SettingsPageClient({
       setFeedbackModalVisible(false);
       setFeedbackCategory("");
       setFeedbackContent("");
+      if (resolvedActiveTab === "request") {
+        void loadRequests();
+      }
     }).catch(() => {
       antdMessage.info(feedbackModalMessages.failure, 3);
     });
@@ -1874,6 +1877,16 @@ export function SettingsPageClient({
           onSelect={setActiveTab}
           sectionTitle={activeTabItem?.label}
           sectionIcon={activeTabItem?.icon}
+          headerActions={
+            !watchOnly && resolvedActiveTab === "request" ? (
+              <Button
+                icon={<CommentOutlined aria-hidden="true" />}
+                onClick={() => setFeedbackModalVisible(true)}
+              >
+                {feedbackModalMessages.title}
+              </Button>
+            ) : undefined
+          }
         >
           {activeTabItem?.children}
         </PanelWorkspaceShell>
