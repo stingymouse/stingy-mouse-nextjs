@@ -612,11 +612,11 @@ describe("SettingsMessagesPanel", () => {
     );
     expect(screen.getByRole("link", { name: settingsMessages.watchList.manage })).toHaveAttribute(
       "href",
-      "/user-panel/item/item-1/overview",
+      "/home?item=item-1",
     );
     expect(
       screen.getByRole("link", { name: settingsMessages.watchList.notification }),
-    ).toHaveAttribute("href", "/user-panel/item/item-1/notification");
+    ).toHaveAttribute("href", "/home?item=item-1");
 
     rerender(
       <SettingsEntityListPanel
@@ -677,7 +677,7 @@ describe("SettingsMessagesPanel", () => {
 
     expect(screen.getByRole("link", { name: /Camera/ })).toHaveAttribute(
       "href",
-      "/user-panel/item/item-1/overview",
+      "/home?item=item-1",
     );
     expect(screen.getByRole("img", { name: "Camera" })).toHaveAttribute(
       "src",
@@ -1005,7 +1005,7 @@ describe("SettingsMessagesPanel", () => {
     expect(screen.getByRole("link", { name: /TV Deal/ })).toHaveAttribute("href", "/news-detail/n-1");
     expect(screen.getByRole("link", { name: /Mouse/ })).toHaveAttribute(
       "href",
-      "/user-panel/item/i-2/notification",
+      "/home?item=i-2",
     );
     expect(screen.getByRole("link", { name: /Sam/ })).toHaveAttribute("href", "/user/u-2");
     expect(screen.getAllByRole("link").some((a) => a.getAttribute("href") === "/user-panel/request")).toBe(

@@ -18,11 +18,11 @@ import React from "react";
 import { Tooltip } from "antd";
 import {
   AuditOutlined,
-  BarChartOutlined,
   CheckOutlined,
   CloseOutlined,
   CommentOutlined,
   FileTextOutlined,
+  HomeOutlined,
   InboxOutlined,
   InfoCircleOutlined,
   MessageOutlined,
@@ -38,6 +38,7 @@ import { NewsSavePageClient } from "@/components/page/news/news-save-page-client
 import { useAuth } from "@/components/providers/auth-provider";
 import { useLocale } from "@/components/providers/locale-provider";
 import { SiteSavePageClient } from "@/components/page/site/site-save-page-client";
+import { AppButtonLink } from "@/components/page/shared/app-button-link";
 import { PageIntro } from "@/components/page/shared/page-intro";
 import {
   PanelLoadingSkeleton,
@@ -50,7 +51,6 @@ import {
   SettingsPostedNewsTable,
   SettingsRequestsPanel,
   SettingsSignInPrompt,
-  SettingsStatsPanel,
   SettingsWatchItemsPanel,
 } from "@/components/page/settings/settings-panels";
 import { WatchItemManagementDrawer } from "@/components/page/settings/watch-item-management-drawer";
@@ -130,7 +130,6 @@ type RequestRecord = {
   display_action?: "create" | "update" | "change" | null;
 };
 
-type ActivityRecord = Record<string, unknown>;
 type ProfileRecord = Record<string, unknown> | null;
 type LoadingSetter = (key: string, next: boolean) => void;
 
@@ -356,7 +355,6 @@ export function SettingsPageClient({
   const { locale } = useLocale();
   const commonMessages = getCommonMessages(locale);
   const settingsMessages = commonMessages.settings;
-  const statsLoadErrorMessage = settingsMessages.statsLoadError;
   const watchListLoadErrorPrefix = settingsMessages.watchList.loadErrorPrefix;
   const newsLoadErrorMessage = settingsMessages.watchList.newsLoadError;
   const loadThreadsErrorMessage = settingsMessages.messages.loadThreadsError;
@@ -380,7 +378,6 @@ export function SettingsPageClient({
   const effectiveSelectedWatchItemId =
     watchItemUrlMatch?.[1] ?? selectedWatchItemId;
 
-  const [activities, setActivities] = React.useState<ActivityRecord[]>([]);
   const [likedNews, setLikedNews] = React.useState<EntityRecord[]>([]);
   const [watchItems, setWatchItems] = React.useState<EntityRecord[]>([]);
   const [watchBrands, setWatchBrands] = React.useState<EntityRecord[]>([]);
@@ -540,34 +537,6 @@ export function SettingsPageClient({
   function setLoading(key: string, next: boolean) {
     setTabLoading((current) => ({ ...current, [key]: next }));
   }
-
-  const loadStats = React.useEffectEvent(async () => {
-    if (!profileId) {
-      return;
-    }
-
-    setLoading("stats", true);
-    try {
-      const activityResponse = await fetchBackendWithAuth<{ data?: ActivityRecord[] }>("/user/activities", {
-        method: "POST",
-        body: JSON.stringify({
-          offset: 0,
-          num: 20,
-          orderField: "timestamp",
-          orderBy: "desc",
-          getTotalCount: true,
-          id: profileId,
-        }),
-      });
-
-      setActivities(unwrapBackendData(activityResponse) ?? []);
-    } catch (error) {
-      console.error(error);
-      antdMessage.error(statsLoadErrorMessage);
-    } finally {
-      setLoading("stats", false);
-    }
-  });
 
   const loadSavedEntities = React.useEffectEvent(async (key: "news" | "item" | "brand" | "site") => {
     const endpointMap = {
@@ -855,37 +824,32 @@ export function SettingsPageClient({
 
     const timeoutId = window.setTimeout(async () => {
       try {
-        if (profileId) {
-          const fetchListCount = (path: string, orderField: "created_at" | "updated_at") =>
-            fetchBackendWithAuth<CountResponse<EntityRecord[]>>(path, {
-              method: "POST",
-              body: JSON.stringify({
-                offset: 0,
-                num: 1,
-                orderField,
-                orderBy: "desc",
-                getTotalCount: true,
-              }),
-            });
+        if (!profileId) {
+          return;
+        }
+        const fetchListCount = (path: string, orderField: "created_at" | "updated_at") =>
+          fetchBackendWithAuth<CountResponse<EntityRecord[]>>(path, {
+            method: "POST",
+            body: JSON.stringify({
+              offset: 0,
+              num: 1,
+              orderField,
+              orderBy: "desc",
+              getTotalCount: true,
+            }),
+          });
 
+        if (watchOnly) {
           const [
             likedNewsResponse,
             watchItemResponse,
             watchBrandResponse,
             watchSiteResponse,
-            postedNewsResponse,
-            messageThreadsResponse,
-            requestsResponse,
           ] = await Promise.all([
             fetchListCount("/user-watch/liked-news", "created_at"),
             fetchListCount("/user-watch/watch-item", "updated_at"),
             fetchListCount("/user-watch/watch-brand", "updated_at"),
             fetchListCount("/user-watch/watch-site", "updated_at"),
-            fetchListCount("/user/posted-news", "created_at"),
-            fetchBackendWithAuth<CountResponse<MessageThread[]> & { total?: number }>(
-              "/user-message/threads",
-            ),
-            fetchBackendWithAuth<CountResponse<RequestRecord[]>>("/request/get"),
           ]);
 
           setTabCount(
@@ -904,30 +868,44 @@ export function SettingsPageClient({
             "site",
             readTotalCount(watchSiteResponse) ?? unwrapBackendData(watchSiteResponse)?.length ?? 0,
           );
-          setTabCount(
-            "posted",
-            readTotalCount(postedNewsResponse) ?? unwrapBackendData(postedNewsResponse)?.length ?? 0,
-          );
-          setTabCount(
-            "message",
-            typeof messageThreadsResponse?.total === "number"
-              ? messageThreadsResponse.total
-              : readTotalCount(messageThreadsResponse) ??
-                unwrapBackendData(messageThreadsResponse)?.length ??
-                0,
-          );
-          setTabCount(
-            "request",
-            readTotalCount(requestsResponse) ?? unwrapBackendData(requestsResponse)?.length ?? 0,
-          );
+          return;
         }
+
+        const [
+          postedNewsResponse,
+          messageThreadsResponse,
+          requestsResponse,
+        ] = await Promise.all([
+          fetchListCount("/user/posted-news", "created_at"),
+          fetchBackendWithAuth<CountResponse<MessageThread[]> & { total?: number }>(
+            "/user-message/threads",
+          ),
+          fetchBackendWithAuth<CountResponse<RequestRecord[]>>("/request/get"),
+        ]);
+
+        setTabCount(
+          "posted",
+          readTotalCount(postedNewsResponse) ?? unwrapBackendData(postedNewsResponse)?.length ?? 0,
+        );
+        setTabCount(
+          "message",
+          typeof messageThreadsResponse?.total === "number"
+            ? messageThreadsResponse.total
+            : readTotalCount(messageThreadsResponse) ??
+              unwrapBackendData(messageThreadsResponse)?.length ??
+              0,
+        );
+        setTabCount(
+          "request",
+          readTotalCount(requestsResponse) ?? unwrapBackendData(requestsResponse)?.length ?? 0,
+        );
       } catch (error) {
         console.error(error);
       }
     }, 0);
 
     return () => window.clearTimeout(timeoutId);
-  }, [profileId]);
+  }, [profileId, watchOnly]);
 
   React.useEffect(() => {
     if (!selectedThreadId) {
@@ -1238,16 +1216,6 @@ export function SettingsPageClient({
         setNewsletterOverride(null);
       });
   }
-
-  const statsGrid = (
-    <SettingsStatsPanel
-      activities={activities}
-      locale={locale}
-      loading={Boolean(tabLoading.stats)}
-      settingsMessages={settingsMessages}
-      formatDate={formatDate}
-    />
-  );
 
   const messageTab = (
     <SettingsMessagesPanel
@@ -1725,18 +1693,11 @@ export function SettingsPageClient({
     },
   ];
 
+  // Activity history and watchlists live on the personalized /home dashboard;
+  // /user-panel focuses on profile, programs, messages, posted news, and requests.
   const tabItems: UserPanelTabDefinition[] = watchOnly
     ? watchTabItems
     : [
-        {
-          key: "stats",
-          group: settingsMessages.introEyebrow,
-          icon: <BarChartOutlined />,
-          title: settingsMessages.fullTabs.stats,
-          label: settingsMessages.fullTabs.stats,
-          children: statsGrid,
-        },
-        ...watchTabItems,
         {
           key: "message",
           group: settingsMessages.messages.threads,
@@ -1805,7 +1766,6 @@ export function SettingsPageClient({
     }
 
     const timeoutId = window.setTimeout(() => {
-      if (resolvedActiveTab === "stats") void loadStats();
       if (resolvedActiveTab === "news") void loadSavedEntities("news");
       if (resolvedActiveTab === "item") void loadSavedEntities("item");
       if (resolvedActiveTab === "brand") void loadSavedEntities("brand");
@@ -1888,6 +1848,16 @@ export function SettingsPageClient({
           eyebrow={watchOnly ? settingsMessages.watchEyebrow : settingsMessages.introEyebrow}
           title={watchOnly ? settingsMessages.watchTitle : settingsMessages.introTitle}
           description={watchOnly ? settingsMessages.watchDescription : undefined}
+          actions={
+            !watchOnly && auth.profile ? (
+              <AppButtonLink
+                href="/home"
+                icon={<HomeOutlined aria-hidden="true" className="text-xs" />}
+              >
+                {settingsMessages.openPersonalHome}
+              </AppButtonLink>
+            ) : undefined
+          }
           subtitle={!watchOnly && auth.profile ? profileSettings : null}
         />
       ) : null}

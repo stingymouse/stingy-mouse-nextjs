@@ -161,6 +161,7 @@ export const commonJa = {
     setPermissionPlaceholder: "権限を設定",
     introEyebrow: "設定",
     introTitle: "ユーザー設定",
+    openPersonalHome: "マイホーム・ウォッチリスト",
     watchEyebrow: "保存した項目",
     watchTitle: "保存した項目",
     watchDescription: "いいねしたニュース、ウォッチ中の商品、ブックマークしたブランドやサイトを確認できます。",
