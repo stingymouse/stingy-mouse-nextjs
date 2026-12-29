@@ -92,6 +92,8 @@ vi.mock("@/components/providers/locale-provider", () => ({
 
 vi.mock("@/lib/auth-backend-client", () => ({
   fetchBackendWithAuth: (...args: unknown[]) => fetchBackendWithAuthMock(...args),
+  getBackendErrorMessage: (error: unknown, fallback: string) =>
+    error instanceof Error && error.message.trim() ? error.message.trim() : fallback,
   unwrapBackendData: (value: unknown) => unwrapBackendDataMock(value as { data?: unknown }),
 }));
 
@@ -286,5 +288,34 @@ describe("UserDirectMessagePanel", () => {
     expect(screen.queryByText("Draft restored from your last visit.")).toBeNull();
 
     window.localStorage.removeItem("StingyMouse-dm-draft-self-1-user-4");
+  });
+
+  it("surfaces the API error message when sending fails", async () => {
+    useAuthMock.mockReturnValue({
+      profile: { pkey: "self-1" },
+      loading: false,
+    });
+    fetchBackendWithAuthMock.mockImplementation(async (path: string) => {
+      if (path === "/user-message/post") {
+        throw new Error("Recipient unavailable");
+      }
+      return { data: [] };
+    });
+
+    render(<UserDirectMessagePanel userId="self-1" userName="Ada" />);
+    await waitFor(() => {
+      expect(fetchBackendWithAuthMock).toHaveBeenCalled();
+    });
+
+    fireEvent.change(screen.getByPlaceholderText(/Send a message to Ada/), {
+      target: { value: "note to self" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /send/i }));
+
+    await waitFor(() => {
+      expect(messageErrorMock).toHaveBeenCalledWith("Recipient unavailable");
+    });
+
+    window.localStorage.removeItem("StingyMouse-dm-draft-self-1-self-1");
   });
 });

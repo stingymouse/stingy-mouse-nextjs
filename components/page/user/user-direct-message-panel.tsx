@@ -10,7 +10,11 @@ import { useLocale } from "@/components/providers/locale-provider";
 import { MarkdownContent } from "@/components/page/shared/markdown-content";
 import { getAppMessages } from "@/i18n/get-app-messages";
 import type { SupportedLocale } from "@/i18n/locale";
-import { fetchBackendWithAuth, unwrapBackendData } from "@/lib/auth-backend-client";
+import {
+  fetchBackendWithAuth,
+  getBackendErrorMessage,
+  unwrapBackendData,
+} from "@/lib/auth-backend-client";
 
 type UserDirectMessagePanelProps = {
   userId: string;
@@ -196,7 +200,7 @@ export function UserDirectMessagePanel({
       message.success(copy.sendSuccess);
     } catch (error) {
       console.error(error);
-      message.error(copy.sendError);
+      message.error(getBackendErrorMessage(error, copy.sendError));
     } finally {
       setSending(false);
     }
