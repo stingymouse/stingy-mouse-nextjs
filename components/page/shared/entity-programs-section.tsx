@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import { Tag } from "antd";
+import { GiftOutlined } from "@ant-design/icons";
 
 import { useLocaleOrDefault } from "@/components/providers/locale-provider";
 import { getProgramMessages } from "@/i18n/get-program-messages";
@@ -81,21 +81,21 @@ export function EntityProgramsSection({
 
   return (
     <section
-      className="mt-4 border-t border-[var(--sm-border-subtle)] pt-4"
+      className="mt-4 space-y-1.5 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-3 py-2.5"
       data-testid="entity-programs-section"
     >
-      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-        <h2 className="m-0 text-xs font-bold uppercase tracking-[0.14em] text-[var(--sm-text-muted)]">
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="m-0 truncate text-[11px] font-bold uppercase tracking-[0.12em] text-[var(--sm-text-muted)]">
           {programCopy.entitySection.heading}
         </h2>
         <Link
           href="/programs"
-          className="text-xs font-semibold text-[var(--sm-link)] transition hover:underline"
+          className="shrink-0 whitespace-nowrap text-[11px] font-semibold text-[var(--sm-link)] transition hover:underline"
         >
           {programCopy.entitySection.browseAll}
         </Link>
       </div>
-      <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
+      <ul className="m-0 list-none space-y-1 p-0">
         {programs.map((program) => {
           const benefit = formatProgramBenefitBadge(
             program,
@@ -115,48 +115,69 @@ export function EntityProgramsSection({
           return (
             <li
               key={program.pkey}
-              className="flex flex-wrap items-center gap-x-2 gap-y-1.5 rounded-[var(--sm-radius-md)] border border-[var(--sm-border-subtle)] bg-[var(--sm-surface-subtle)] px-3 py-2 text-sm sm:flex-nowrap"
+              className="flex items-center justify-between gap-2 rounded-[var(--sm-radius-sm)] border border-[var(--sm-border)] bg-[var(--sm-surface)] px-2.5 py-1 text-xs"
             >
-              <Link
-                href={`/programs/${encodeURIComponent(program.pkey)}`}
-                className="max-w-full shrink-0 truncate font-semibold text-[var(--sm-text)] no-underline transition hover:text-[var(--sm-link)] hover:underline"
-              >
-                {program.name}
-              </Link>
-              <span className="flex shrink-0 flex-wrap items-center gap-1.5 sm:flex-nowrap">
+              <div className="flex min-w-0 flex-1 items-center gap-1.5">
+                <GiftOutlined
+                  aria-hidden="true"
+                  className="shrink-0 text-xs text-[var(--sm-link)]"
+                />
+                <Link
+                  href={`/programs/${encodeURIComponent(program.pkey)}`}
+                  className="shrink-0 truncate font-semibold text-[var(--sm-text)] no-underline transition hover:text-[var(--sm-link)] hover:underline"
+                >
+                  {program.name}
+                </Link>
                 {program.type ? (
-                  <Tag
-                    color={program.type === "membership" ? "gold" : "blue"}
-                    className="!m-0"
+                  <span
+                    className={
+                      program.type === "membership"
+                        ? "shrink-0 whitespace-nowrap rounded-[var(--sm-radius-pill)] bg-amber-500/15 px-1.5 py-0.5 text-[11px] leading-none font-bold text-amber-700 dark:text-amber-300"
+                        : "shrink-0 whitespace-nowrap rounded-[var(--sm-radius-pill)] bg-[var(--sm-surface-tint)] px-1.5 py-0.5 text-[11px] leading-none font-bold text-[var(--sm-link)]"
+                    }
                   >
                     {typeTagLabel}
-                  </Tag>
+                  </span>
                 ) : null}
                 {cardNetworkLabel ? (
-                  <Tag color="cyan" className="!m-0">
+                  <span className="shrink-0 whitespace-nowrap rounded-[var(--sm-radius-pill)] bg-sky-500/15 px-1.5 py-0.5 text-[11px] leading-none font-bold text-sky-700 dark:text-sky-300">
                     {cardNetworkLabel}
-                  </Tag>
+                  </span>
                 ) : null}
                 {benefit ? (
-                  <Tag color="green" className="!m-0">
+                  <span className="shrink-0 whitespace-nowrap rounded-[var(--sm-radius-pill)] bg-emerald-600/15 px-1.5 py-0.5 text-[11px] leading-none font-bold text-emerald-700 dark:text-emerald-300">
                     {benefit}
-                  </Tag>
+                  </span>
                 ) : null}
-              </span>
-              {program.description ? (
-                <span
-                  title={program.description}
-                  className="min-w-0 flex-1 truncate text-xs text-[var(--sm-text-secondary)]"
+                {program.description ? (
+                  <span
+                    title={program.description}
+                    className="hidden min-w-0 flex-1 truncate text-[11px] text-[var(--sm-text-muted)] sm:inline"
+                  >
+                    {program.description}
+                  </span>
+                ) : null}
+              </div>
+              <div className="flex shrink-0 items-center gap-2 whitespace-nowrap text-[11px]">
+                <Link
+                  href="/user-panel#programs"
+                  className="font-semibold text-[var(--sm-text-secondary)] transition hover:text-[var(--sm-link)] hover:underline"
                 >
-                  {program.description}
+                  {programCopy.newsBanner.addShort}
+                </Link>
+                <span
+                  aria-hidden="true"
+                  className="text-[var(--sm-border-strong)]"
+                >
+                  ·
                 </span>
-              ) : null}
-              <Link
-                href={`/programs/${encodeURIComponent(program.pkey)}`}
-                className="ml-auto shrink-0 whitespace-nowrap text-xs font-semibold text-[var(--sm-link)] hover:underline"
-              >
-                {programCopy.entitySection.howToSignUpAndAssociate}
-              </Link>
+                <Link
+                  href={`/programs/${encodeURIComponent(program.pkey)}`}
+                  className="font-semibold text-[var(--sm-link)] transition hover:underline"
+                >
+                  {programCopy.newsBanner.howToSignUp}
+                </Link>
+              </div>
             </li>
           );
         })}
