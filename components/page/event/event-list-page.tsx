@@ -275,60 +275,29 @@ export function EventListPage({
             </p>
           </div>
 
-          <div className="flex flex-col items-stretch gap-3 lg:items-end">
-            <div className="flex flex-wrap items-center gap-2">
-              <EventListControls
-                previousMonthHref={formatMonthPath(previousMonth)}
-                currentMonthHref="/event-list"
-                nextMonthHref={formatMonthPath(nextMonth)}
-              />
-              <div className="inline-flex items-center overflow-hidden rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] text-xs font-semibold">
-                <Link
-                  href={formatMonthPath(previousYear)}
-                  prefetch={false}
-                  className="inline-flex h-9 items-center border-r border-[var(--sm-border)] px-2.5 text-[var(--sm-text-secondary)] hover:bg-[var(--sm-surface-subtle)] hover:text-[var(--sm-text)]"
-                >
-                  {previousYear.getFullYear()}
-                </Link>
-                <Link
-                  href={formatMonthPath(nextYear)}
-                  prefetch={false}
-                  className="inline-flex h-9 items-center px-2.5 text-[var(--sm-text-secondary)] hover:bg-[var(--sm-surface-subtle)] hover:text-[var(--sm-text)]"
-                >
-                  {nextYear.getFullYear()}
-                </Link>
-              </div>
-              <EventCreateAction />
-            </div>
-
-            <div className="inline-flex self-start rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-0.5 text-xs font-semibold lg:self-end">
-              <button
-                type="button"
-                onClick={() => setListMode(false)}
-                aria-pressed={!listMode}
-                className={[
-                  "cursor-pointer rounded-[var(--sm-radius-sm)] px-3 py-1.5 transition",
-                  !listMode
-                    ? "bg-[var(--sm-primary)] text-[var(--sm-primary-contrast)]"
-                    : "text-[var(--sm-text-secondary)] hover:text-[var(--sm-text)]",
-                ].join(" ")}
+          <div className="flex flex-wrap items-center gap-2">
+            <EventListControls
+              previousMonthHref={formatMonthPath(previousMonth)}
+              currentMonthHref="/event-list"
+              nextMonthHref={formatMonthPath(nextMonth)}
+            />
+            <div className="inline-flex items-center overflow-hidden rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] text-xs font-semibold">
+              <Link
+                href={formatMonthPath(previousYear)}
+                prefetch={false}
+                className="inline-flex h-9 items-center border-r border-[var(--sm-border)] px-2.5 text-[var(--sm-text-secondary)] hover:bg-[var(--sm-surface-subtle)] hover:text-[var(--sm-text)]"
               >
-                {messages.controls.calendar}
-              </button>
-              <button
-                type="button"
-                onClick={() => setListMode(true)}
-                aria-pressed={listMode}
-                className={[
-                  "cursor-pointer rounded-[var(--sm-radius-sm)] px-3 py-1.5 transition",
-                  listMode
-                    ? "bg-[var(--sm-primary)] text-[var(--sm-primary-contrast)]"
-                    : "text-[var(--sm-text-secondary)] hover:text-[var(--sm-text)]",
-                ].join(" ")}
+                {previousYear.getFullYear()}
+              </Link>
+              <Link
+                href={formatMonthPath(nextYear)}
+                prefetch={false}
+                className="inline-flex h-9 items-center px-2.5 text-[var(--sm-text-secondary)] hover:bg-[var(--sm-surface-subtle)] hover:text-[var(--sm-text)]"
               >
-                {messages.controls.list}
-              </button>
+                {nextYear.getFullYear()}
+              </Link>
             </div>
+            <EventCreateAction />
           </div>
         </div>
       </header>
@@ -422,6 +391,35 @@ export function EventListPage({
                   </div>
                 </>
               ) : null}
+
+              <div className="inline-flex rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-0.5 text-xs font-semibold">
+                <button
+                  type="button"
+                  onClick={() => setListMode(false)}
+                  aria-pressed={!listMode}
+                  className={[
+                    "cursor-pointer rounded-[var(--sm-radius-sm)] px-3 py-1.5 transition",
+                    !listMode
+                      ? "bg-[var(--sm-primary)] text-[var(--sm-primary-contrast)]"
+                      : "text-[var(--sm-text-secondary)] hover:text-[var(--sm-text)]",
+                  ].join(" ")}
+                >
+                  {messages.controls.calendar}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setListMode(true)}
+                  aria-pressed={listMode}
+                  className={[
+                    "cursor-pointer rounded-[var(--sm-radius-sm)] px-3 py-1.5 transition",
+                    listMode
+                      ? "bg-[var(--sm-primary)] text-[var(--sm-primary-contrast)]"
+                      : "text-[var(--sm-text-secondary)] hover:text-[var(--sm-text)]",
+                  ].join(" ")}
+                >
+                  {messages.controls.list}
+                </button>
+              </div>
             </div>
           </div>
 
