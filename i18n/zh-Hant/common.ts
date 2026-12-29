@@ -361,6 +361,7 @@ export const commonZhHant = {
       accepted: "已接受",
       denied: "已拒絕",
       pending: "待處理",
+      all: "全部",
       unknown: "未知",
       noDescription: "未提供描述。",
       noTitle: "未命名請求。",

@@ -367,6 +367,7 @@ export const commonJa = {
       accepted: "承認済み",
       denied: "却下",
       pending: "審査待ち",
+      all: "すべて",
       unknown: "不明",
       noDescription: "説明が入力されていません。",
       noTitle: "無題のリクエスト",

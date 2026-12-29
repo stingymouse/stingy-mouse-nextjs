@@ -15,7 +15,12 @@ import { getAppMessages } from "@/i18n/get-app-messages";
 import { getCommonMessages } from "@/i18n/get-common-messages";
 import type { SupportedLocale } from "@/i18n/locale";
 import { asRecord } from "@/lib/entity-management";
-import { getRequestTypeLabel, getRequestTypeTagColor } from "@/lib/request-types";
+import {
+  getRequestTypeLabel,
+  getRequestTypeTagColor,
+  normalizeRequestType,
+  resolveRequestStatus,
+} from "@/lib/request-types";
 import {
   EntityKind,
   EntityRecord,
@@ -47,7 +52,9 @@ type RequestRecord = {
   pkey: string;
   title?: string;
   description?: string;
+  type?: string;
   status?: string | null;
+  completed?: boolean;
   reviewer_comment?: string | null;
   display_title?: string;
 };
@@ -1364,6 +1371,7 @@ export function SettingsUnpublishedEntitiesPanel({
 export function SettingsRequestsPanel({
   loading,
   requests,
+  allRequests,
   settingsMessages,
   isAdminRequestView,
   requestStatusFilters,
@@ -1382,6 +1390,7 @@ export function SettingsRequestsPanel({
 }: {
   loading: boolean;
   requests: RequestRecord[];
+  allRequests?: RequestRecord[];
   settingsMessages: ReturnType<typeof getCommonMessages>["settings"];
   isAdminRequestView: boolean;
   requestStatusFilters: string[];
@@ -1404,13 +1413,157 @@ export function SettingsRequestsPanel({
 }) {
   const locale = useLocaleOrDefault();
   const requestTypeLabels = getAppMessages(locale).request.typeLabels;
+  const [activeTypeFilter, setActiveTypeFilter] = React.useState<string>("all");
+
+  const statusCountSource = allRequests ?? requests;
+  const statusCounts = React.useMemo(() => {
+    const counts = { pending: 0, accepted: 0, denied: 0, all: statusCountSource.length };
+    for (const record of statusCountSource) {
+      counts[resolveRequestStatus(record)] += 1;
+    }
+    return counts;
+  }, [statusCountSource]);
+
+  const selectedStatusKey: "pending" | "accepted" | "denied" | "all" | null =
+    requestStatusFilters.length === 0
+      ? "all"
+      : requestStatusFilters.length === 1 &&
+          (requestStatusFilters[0] === "pending" ||
+            requestStatusFilters[0] === "accepted" ||
+            requestStatusFilters[0] === "denied")
+        ? requestStatusFilters[0]
+        : null;
+
+  const typeGroups = React.useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const record of requests) {
+      const normalized = normalizeRequestType(record.type) || "__unknown__";
+      counts.set(normalized, (counts.get(normalized) ?? 0) + 1);
+    }
+    return Array.from(counts.entries()).map(([key, count]) => ({
+      key,
+      count,
+      label: getRequestTypeLabel(
+        key === "__unknown__" ? undefined : key,
+        requestTypeLabels,
+        settingsMessages.requests.unknown,
+      ),
+    }));
+  }, [requestTypeLabels, requests, settingsMessages.requests.unknown]);
+
+  const effectiveTypeFilter =
+    activeTypeFilter !== "all" &&
+    typeGroups.some((group) => group.key === activeTypeFilter)
+      ? activeTypeFilter
+      : "all";
+
+  const displayedRequests = React.useMemo(() => {
+    if (effectiveTypeFilter === "all") {
+      return requests;
+    }
+    return requests.filter(
+      (record) =>
+        (normalizeRequestType(record.type) || "__unknown__") ===
+        effectiveTypeFilter,
+    );
+  }, [effectiveTypeFilter, requests]);
 
   return (
-    <Table<RequestRecord>
-      rowKey="pkey"
-      loading={loading}
-      pagination={false}
-      dataSource={requests}
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--sm-border-subtle)] pb-4">
+        <div className="flex flex-wrap items-center gap-3">
+          <div
+            role="tablist"
+            aria-label={settingsMessages.requests.status}
+            className="inline-flex items-center rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-1"
+          >
+            {(
+              [
+                { value: "pending", label: settingsMessages.requests.pending, count: statusCounts.pending },
+                { value: "accepted", label: settingsMessages.requests.accepted, count: statusCounts.accepted },
+                { value: "denied", label: settingsMessages.requests.denied, count: statusCounts.denied },
+                { value: "all", label: settingsMessages.requests.all, count: statusCounts.all },
+              ] as const
+            ).map((opt) => {
+              const selected = selectedStatusKey === opt.value;
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  role="tab"
+                  aria-selected={selected}
+                  onClick={() => {
+                    setRequestStatusFilters(opt.value === "all" ? [] : [opt.value]);
+                    setActiveTypeFilter("all");
+                  }}
+                  className={[
+                    "cursor-pointer rounded-[calc(var(--sm-radius-md)-2px)] px-3.5 py-1.5 text-sm font-semibold transition",
+                    selected
+                      ? "bg-[var(--sm-surface)] text-[var(--sm-link)] shadow-xs"
+                      : "text-[var(--sm-text-secondary)] hover:text-[var(--sm-text)]",
+                  ].join(" ")}
+                >
+                  {opt.label}
+                  <span className="sm-numeral ml-1.5 opacity-75">
+                    ({opt.count})
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div
+            role="group"
+            aria-label={settingsMessages.requests.type}
+            className="flex flex-wrap items-center gap-2"
+          >
+            <button
+              type="button"
+              aria-pressed={effectiveTypeFilter === "all"}
+              onClick={() => setActiveTypeFilter("all")}
+              className={[
+                "cursor-pointer rounded-[var(--sm-radius-pill)] border px-3.5 py-1.5 text-sm font-semibold transition",
+                effectiveTypeFilter === "all"
+                  ? "border-[var(--sm-brand-500)] bg-[var(--sm-surface-tint)] text-[var(--sm-link)]"
+                  : "border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] text-[var(--sm-text-secondary)] hover:border-[var(--sm-border-strong)] hover:text-[var(--sm-text)]",
+              ].join(" ")}
+            >
+              {settingsMessages.requests.all}
+              <span className="sm-numeral ml-1.5 opacity-75">
+                ({requests.length})
+              </span>
+            </button>
+            {typeGroups.map((group) => {
+              const isActive = effectiveTypeFilter === group.key;
+              return (
+                <button
+                  key={group.key}
+                  type="button"
+                  aria-pressed={isActive}
+                  onClick={() => setActiveTypeFilter(group.key)}
+                  className={[
+                    "cursor-pointer rounded-[var(--sm-radius-pill)] border px-3.5 py-1.5 text-sm font-semibold transition",
+                    isActive
+                      ? "border-[var(--sm-brand-500)] bg-[var(--sm-surface-tint)] text-[var(--sm-link)]"
+                      : "border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] text-[var(--sm-text-secondary)] hover:border-[var(--sm-border-strong)] hover:text-[var(--sm-text)]",
+                  ].join(" ")}
+                >
+                  {group.label}
+                  <span className="sm-numeral ml-1.5 opacity-75">
+                    ({group.count})
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+
+      <Table<RequestRecord>
+        rowKey="pkey"
+        loading={loading}
+        pagination={false}
+        dataSource={displayedRequests}
       locale={{ emptyText: <AppEmpty description={settingsMessages.requests.empty} /> }}
       onChange={(_pagination, filters) => {
         const nextStatusFilters = Array.isArray(filters.status)
@@ -1613,7 +1766,8 @@ export function SettingsRequestsPanel({
         ),
         rowExpandable: () => true,
       }}
-    />
+      />
+    </div>
   );
 }
 

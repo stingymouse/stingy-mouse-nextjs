@@ -370,6 +370,7 @@ export const commonEs = {
       accepted: "Aceptada",
       denied: "Rechazada",
       pending: "Pendiente",
+      all: "Todas",
       unknown: "Desconocido",
       noDescription: "No se proporcionó descripción.",
       noTitle: "Solicitud sin título.",

@@ -364,6 +364,7 @@ export const commonZhHans = {
       accepted: "已通过",
       denied: "已拒绝",
       pending: "待处理",
+      all: "全部",
       unknown: "未知",
       noDescription: "未提供描述。",
       noTitle: "未命名请求。",

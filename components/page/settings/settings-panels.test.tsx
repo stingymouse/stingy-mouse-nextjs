@@ -461,6 +461,74 @@ describe("SettingsMessagesPanel", () => {
     );
   });
 
+  it("renders status filter tabs with counts and filters rows by request type pills", () => {
+    const setRequestStatusFilters = vi.fn();
+    const allRequests = [
+      {
+        pkey: "req-1",
+        title: "Add Costco deal",
+        type: "item",
+        status: "pending",
+      },
+      {
+        pkey: "req-2",
+        title: "Report broken link",
+        type: "bug",
+        status: "pending",
+      },
+      {
+        pkey: "req-3",
+        title: "Completed brand fix",
+        type: "brand",
+        status: "accepted",
+      },
+      {
+        pkey: "req-4",
+        title: "Denied request",
+        type: "site",
+        status: "denied",
+      },
+    ];
+
+    render(
+      <SettingsRequestsPanel
+        loading={false}
+        requests={allRequests.slice(0, 2)}
+        allRequests={allRequests}
+        settingsMessages={settingsMessages}
+        isAdminRequestView={false}
+        requestStatusFilters={["pending"]}
+        setRequestStatusFilters={setRequestStatusFilters}
+        formatRequestTitle={(record) => record.title ?? "Untitled"}
+        buildRequestHref={() => null}
+        canOpenRequestDraftEditor={() => false}
+        onOpenRequestEditor={() => {}}
+        renderRequestOwner={() => "Reviewer"}
+        formatRequestStatus={(record) => record.status ?? "pending"}
+        requestActionId={null}
+        requestCommentDrafts={{}}
+        onRequestCommentDraftChange={() => {}}
+        onReviewRequestAction={() => {}}
+        onSaveReviewerComment={() => {}}
+      />,
+    );
+
+    expect(screen.getByRole("tab", { name: /Pending.*\(2\)/ })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tab", { name: /Accepted.*\(1\)/ })).toHaveAttribute("aria-selected", "false");
+    expect(screen.getByRole("tab", { name: /Denied.*\(1\)/ })).toHaveAttribute("aria-selected", "false");
+    expect(screen.getByRole("tab", { name: /All.*\(4\)/ })).toHaveAttribute("aria-selected", "false");
+
+    fireEvent.click(screen.getByRole("button", { name: /Bug.*\(1\)/i }));
+    expect(screen.getByText("Report broken link")).toBeInTheDocument();
+    expect(screen.queryByText("Add Costco deal")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("tab", { name: /Accepted.*\(1\)/ }));
+    expect(setRequestStatusFilters).toHaveBeenCalledWith(["accepted"]);
+
+    fireEvent.click(screen.getByRole("tab", { name: /All.*\(4\)/ }));
+    expect(setRequestStatusFilters).toHaveBeenCalledWith([]);
+  });
+
   it("selects unpublished entities from row clicks but ignores nested interactive controls", () => {
     const onSelectEntity = vi.fn();
 

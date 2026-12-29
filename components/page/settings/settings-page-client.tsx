@@ -1676,6 +1676,7 @@ export function SettingsPageClient({
             <SettingsRequestsPanel
               loading={tabLoading.request}
               requests={filteredRequests}
+              allRequests={requests}
               settingsMessages={settingsMessages}
               isAdminRequestView={false}
               requestStatusFilters={requestStatusFilters}
