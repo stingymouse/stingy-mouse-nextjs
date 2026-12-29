@@ -113,6 +113,7 @@ export type ModernChartScatterSeries = {
 export type ModernChartScatterOption = {
   chart: "scatter";
   data: ModernChartScatterSeries[];
+  enableLabels?: boolean;
   markers?: Array<Record<string, unknown>>;
   xScale?: Partial<ScaleAxisConfig>;
   formatXTick?: (value: number) => string;
@@ -514,6 +515,7 @@ function buildChartConfigs(option: ModernChartOption): Array<Record<string, unkn
             ...(matchLegend ? { legends: matchScatterLegendSymbols } : {}),
             ...(option.xCrosshair ? { nodes: createScatterXCrosshair(option.xCrosshair) } : {}),
           },
+          ...(option.enableLabels !== undefined ? { enableLabels: option.enableLabels } : {}),
           ...(option.markers?.length ? { markers: option.markers } : {}),
           ...(option.xTitle ? { xTitle: option.xTitle } : {}),
           ...(option.yTitle ? { yTitle: option.yTitle } : {}),

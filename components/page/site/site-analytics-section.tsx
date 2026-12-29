@@ -193,6 +193,7 @@ function buildTimeScatterOption(
 
   return {
     chart: "scatter",
+    enableLabels: false,
     title: copy.timelineChartTitle,
     xScale: {
       min: scaleMin,
@@ -255,6 +256,7 @@ function buildInterestVsFeedbackOption(
 
   return {
     chart: "scatter",
+    enableLabels: false,
     title: copy.engagementChartTitle,
     xTitle: copy.engagementXAxis,
     yTitle: copy.engagementYAxis,

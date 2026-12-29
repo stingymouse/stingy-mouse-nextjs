@@ -278,6 +278,7 @@ describe("SiteAnalyticsSection", () => {
     // 3. Time scatter option + click handler
     const timeOption = capturedCharts[2]?.option as {
       chart: string;
+      enableLabels?: boolean;
       xScale?: { min?: number; max?: number; nice?: boolean; tickCount?: number };
       formatXTick?: (value: number) => string;
       formatYTick?: (value: number) => string;
@@ -288,6 +289,7 @@ describe("SiteAnalyticsSection", () => {
       data: Array<{ data: Array<{ x: number; y: number; entity?: unknown }> }>;
     };
     expect(timeOption.chart).toBe("scatter");
+    expect(timeOption.enableLabels).toBe(false);
     expect(timeOption.data[0].data).toHaveLength(5);
     expect(timeOption.xScale).toMatchObject({ nice: false });
     expect(timeOption.formatXTick?.(timeOption.data[0].data[0].x)).toBe("Jan 5, 2026");
@@ -308,9 +310,11 @@ describe("SiteAnalyticsSection", () => {
     // 4. Interest vs Feedback option
     const interestOption = capturedCharts[3]?.option as {
       chart: string;
+      enableLabels?: boolean;
       data: Array<{ data: Array<{ x: number; y: number }> }>;
     };
     expect(interestOption.chart).toBe("scatter");
+    expect(interestOption.enableLabels).toBe(false);
     expect(interestOption.data[0].data.length).toBeGreaterThan(0);
 
     // Top Performing Deals leaderboard toggle
