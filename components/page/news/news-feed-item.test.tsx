@@ -141,17 +141,25 @@ describe("NewsFeedItem", () => {
     );
 
     expect(screen.getByRole("article")).toHaveClass("flex-col", "opacity-80");
-    expect(screen.getByRole("link", { name: "Open Grid Deal Card" })).toHaveAttribute(
-      "href",
-      "/news-detail/grid-1",
-    );
+    const overlayLink = screen.getByRole("link", { name: "Open Grid Deal Card" });
+    expect(overlayLink).toHaveAttribute("href", "/news-detail/grid-1");
+    expect(overlayLink).toHaveAttribute("title", "Expired");
+    expect(screen.getByRole("tooltip")).toHaveTextContent("Expired");
     expect(screen.getByText("-35%")).toBeInTheDocument();
     const heading = screen.getByRole("heading", { name: "Grid Deal Card" });
-    const priceNode = screen.getByText("$129");
-    expect(heading.compareDocumentPosition(priceNode) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(container.querySelector("[data-grid-price-row]")).toHaveClass("justify-end");
+    expect(heading).toHaveClass("line-through");
+    const priceRow = container.querySelector("[data-grid-price-row]");
     const tagsRow = container.querySelector("[data-grid-tags-row]");
+    const priceNode = screen.getByText("$129");
+    const timeNode = screen.getByText("Today");
+    expect(heading.compareDocumentPosition(priceNode) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(tagsRow!.compareDocumentPosition(priceRow!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(priceRow!.compareDocumentPosition(timeNode) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(priceRow).toHaveClass("justify-end");
+    expect(priceRow).not.toHaveTextContent("Expired");
+    expect(priceRow).not.toHaveTextContent("YMMV");
     expect(tagsRow).toHaveClass("flex-nowrap", "justify-end");
+    expect(tagsRow).toContainElement(screen.getByText("YMMV"));
     expect(tagsRow).toContainElement(screen.getByText("90-day low"));
     expect(tagsRow).toContainElement(screen.getByText("Military"));
     expect(screen.getByText("$199")).toBeInTheDocument();
@@ -159,7 +167,7 @@ describe("NewsFeedItem", () => {
       "href",
       "/site-detail/site-t",
     );
-    expect(screen.getByText("Today")).toBeInTheDocument();
+    expect(timeNode).toBeInTheDocument();
     expect(screen.queryByText("4.20 (8)")).not.toBeInTheDocument();
     expect(screen.queryByText("Headphones")).not.toBeInTheDocument();
     expect(screen.queryByText("Shipping $5")).not.toBeInTheDocument();
