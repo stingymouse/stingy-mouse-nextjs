@@ -329,7 +329,7 @@ describe("HomePageClient", () => {
     expect(
       screen.getByText("No site alerts configured yet."),
     ).toBeInTheDocument();
-    expect(screen.getByText("No brands watched yet.")).toBeInTheDocument();
+    expect(screen.getByText("No brands bookmarked yet.")).toBeInTheDocument();
 
     // Liked deals tab opened via initialSection/initialTab & unlike removes item
     expect(screen.getByText("Camera Lens Deal")).toBeInTheDocument();
@@ -513,9 +513,9 @@ describe("HomePageClient", () => {
     await waitFor(() => {
       expect(within(priceWatch).getByText("Alert Item 1")).toBeInTheDocument();
     });
-    expect(within(priceWatch).getByText("Watchlists & Active Alerts")).toBeInTheDocument();
+    expect(within(priceWatch).getByText("Bookmarks & Active Alerts")).toBeInTheDocument();
     expect(within(priceWatch).getByText("Site Alerts (6)")).toBeInTheDocument();
-    expect(within(priceWatch).getByText("Watched Brands (5)")).toBeInTheDocument();
+    expect(within(priceWatch).getByText("Bookmarked Brands (5)")).toBeInTheDocument();
 
     // Items paginate at 5 per page without images
     expect(within(priceWatch).getByText("Alert Item 5")).toBeInTheDocument();
