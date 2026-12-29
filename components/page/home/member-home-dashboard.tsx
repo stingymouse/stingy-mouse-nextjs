@@ -875,7 +875,7 @@ export function MemberHomeDashboard({
             <Skeleton active paragraph={{ rows: 4 }} />
           </div>
         ) : (
-          <div className="mt-5 grid gap-5 xl:grid-cols-2">
+          <div className="mt-5 grid gap-5 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
             <div className="min-w-0">
               <h3 className="mb-3 text-xs font-bold uppercase tracking-[0.14em] text-[var(--sm-text-muted)]">
                 {memberMessages.priceWatch.itemAlertsTitle} ({mergedItemAlerts.length})
@@ -972,7 +972,7 @@ export function MemberHomeDashboard({
                 </div>
               ) : (
                 <>
-                  <ul className="m-0 grid list-none grid-cols-2 gap-3 p-0 sm:grid-cols-3">
+                  <ul className="m-0 grid list-none grid-cols-2 gap-2.5 p-0 sm:grid-cols-3">
                     {visibleSiteAlerts.map((entry) => {
                       const { siteId, siteName, siteImage, alert } = entry;
                       const detailText = alert
@@ -987,44 +987,49 @@ export function MemberHomeDashboard({
                       return (
                         <li
                           key={entry.key}
-                          className="group flex flex-col justify-between gap-2 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-3 transition hover:-translate-y-0.5 hover:border-[var(--sm-border-strong)] hover:bg-[var(--sm-surface)] hover:shadow-[var(--sm-shadow-hover)]"
+                          className="group flex min-w-0 flex-col gap-1.5 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-2.5 transition hover:-translate-y-0.5 hover:border-[var(--sm-border-strong)] hover:bg-[var(--sm-surface)] hover:shadow-[var(--sm-shadow-hover)]"
                         >
-                          <div className="min-w-0">
-                            <div className="relative flex h-16 w-full items-center justify-center overflow-hidden rounded-[var(--sm-radius-sm)] border border-[var(--sm-border)] bg-[var(--sm-surface)] p-2">
-                              <EntityImage
-                                src={siteImage}
-                                alt={siteName}
-                                width={96}
-                                height={64}
-                                className="h-full w-full object-contain"
-                                unoptimized
-                                fallback={
-                                  <ShopOutlined
-                                    aria-hidden="true"
-                                    className="text-lg text-[var(--sm-text-muted)]"
-                                  />
-                                }
-                              />
-                            </div>
-                            <div className="mt-2 flex items-start justify-between gap-1.5">
-                              {siteId ? (
-                                <Link
-                                  href={`/site-detail/${encodeURIComponent(siteId)}`}
-                                  className="min-w-0 flex-1 line-clamp-2 text-xs font-semibold leading-4 text-[var(--sm-text)] no-underline transition group-hover:text-[var(--sm-link)]"
-                                >
-                                  {siteName}
-                                </Link>
-                              ) : (
-                                <span className="min-w-0 flex-1 line-clamp-2 text-xs font-semibold leading-4 text-[var(--sm-text)]">
-                                  {siteName}
-                                </span>
-                              )}
-                              <Tag color={tag.color} className="!m-0 shrink-0">
-                                {tag.label}
-                              </Tag>
-                            </div>
+                          <div className="flex h-12 w-full items-center justify-center overflow-hidden rounded-[var(--sm-radius-sm)] border border-[var(--sm-border)] bg-[var(--sm-surface)] p-1.5">
+                            <EntityImage
+                              src={siteImage}
+                              alt={siteName}
+                              width={80}
+                              height={48}
+                              className="h-full w-full object-contain"
+                              unoptimized
+                              fallback={
+                                <ShopOutlined
+                                  aria-hidden="true"
+                                  className="text-base text-[var(--sm-text-muted)]"
+                                />
+                              }
+                            />
                           </div>
-                          <p className="m-0 line-clamp-2 text-[11px] leading-4 text-[var(--sm-text-muted)]">
+                          {siteId ? (
+                            <Link
+                              href={`/site-detail/${encodeURIComponent(siteId)}`}
+                              title={siteName}
+                              className="block truncate text-xs font-semibold leading-4 text-[var(--sm-text)] no-underline transition group-hover:text-[var(--sm-link)]"
+                            >
+                              {siteName}
+                            </Link>
+                          ) : (
+                            <span
+                              title={siteName}
+                              className="block truncate text-xs font-semibold leading-4 text-[var(--sm-text)]"
+                            >
+                              {siteName}
+                            </span>
+                          )}
+                          <div className="flex items-center">
+                            <Tag color={tag.color} className="!m-0 !text-[11px] !leading-4">
+                              {tag.label}
+                            </Tag>
+                          </div>
+                          <p
+                            title={detailText}
+                            className="m-0 truncate text-[11px] leading-4 text-[var(--sm-text-muted)]"
+                          >
                             {detailText}
                           </p>
                         </li>
