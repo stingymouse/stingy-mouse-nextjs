@@ -45,6 +45,25 @@ vi.mock("@/lib/auth-backend-client", () => ({
       : payload,
 }));
 
+vi.mock("@/components/page/program/program-discussion-panel", () => ({
+  ProgramDiscussionPanel: ({
+    entityId,
+    initialDiscussionCount,
+  }: {
+    entityId: string;
+    initialDiscussionCount: number;
+  }) => (
+    <div data-testid="program-discussion-panel">
+      discussion:{entityId}:{initialDiscussionCount}
+    </div>
+  ),
+}));
+
+vi.mock("@/lib/stingy-mouse-api", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/stingy-mouse-api")>()),
+  getEntityExperiences: vi.fn().mockResolvedValue(null),
+}));
+
 vi.mock("antd", () => ({
   App: {
     useApp: () => ({
@@ -70,9 +89,11 @@ vi.mock("antd", () => ({
   Empty: ({ description }: { description?: React.ReactNode }) => (
     <div>{description}</div>
   ),
+  Modal: ({ children }: { children?: React.ReactNode }) => <div>{children}</div>,
   Tag: ({ children }: { children?: React.ReactNode }) => (
     <span>{children}</span>
   ),
+  Tooltip: ({ children }: { children?: React.ReactNode }) => <>{children}</>,
 }));
 
 import ProgramDetailRoute from "@/app/(app-shell)/programs/[id]/page";
@@ -105,6 +126,8 @@ describe("ProgramDetailPage", () => {
             signup_steps: "1. Apply online\n2. Select Payboo at checkout",
             offering_name: "B&H Photo",
             active: true,
+            like_count: 7,
+            comment_count: 3,
           },
         };
       }
@@ -131,6 +154,11 @@ describe("ProgramDetailPage", () => {
     expect(
       screen.getByRole("link", { name: /Manage all programs in User Settings/i }),
     ).toHaveAttribute("href", "/user-panel#programs");
+    expect(screen.getByRole("button", { name: /Request change/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Like/i })).toBeInTheDocument();
+    expect(screen.getByTestId("program-discussion-panel")).toHaveTextContent(
+      "discussion:prog-payboo:3",
+    );
 
     fireEvent.click(
       screen.getByRole("button", { name: /Associate with my account/i }),

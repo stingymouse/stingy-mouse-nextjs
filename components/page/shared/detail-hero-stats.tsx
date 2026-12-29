@@ -3,7 +3,7 @@
 import React from "react";
 import Image from "next/image";
 import { Tooltip } from "antd";
-import { useLocale } from "@/components/providers/locale-provider";
+import { useLocaleOrDefault } from "@/components/providers/locale-provider";
 import { getEntityDetailMessages } from "@/i18n/get-entity-detail-messages";
 
 type DetailHeroStat = {
@@ -115,7 +115,7 @@ export function DetailHeroStats({
   entityId,
   entityType,
 }: DetailHeroStatsProps) {
-  const { locale } = useLocale();
+  const locale = useLocaleOrDefault();
   const entityDetail = getEntityDetailMessages(locale);
   const [countOffsets, setCountOffsets] = React.useState({ watch: 0, like: 0 });
 

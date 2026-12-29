@@ -145,6 +145,7 @@ export const entityDetailJa = {
       brand: "ブランド",
       item: "商品",
       site: "サイト",
+      program: "プログラム",
     },
     fallbackUser: "StingyMouseユーザー",
     communityTags: "コミュニティタグ",

@@ -145,6 +145,7 @@ export const entityDetailEn = {
       brand: "brand",
       item: "item",
       site: "site",
+      program: "program",
     },
     fallbackUser: "StingyMouse User",
     communityTags: "Community tags",

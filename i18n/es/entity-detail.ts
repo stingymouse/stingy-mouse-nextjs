@@ -147,6 +147,7 @@ export const entityDetailEs = {
       brand: "marca",
       item: "artículo",
       site: "sitio",
+      program: "programa",
     },
     fallbackUser: "Usuario de StingyMouse",
     communityTags: "Etiquetas de la comunidad",

@@ -145,6 +145,7 @@ export const entityDetailZhHans = {
       brand: "品牌",
       item: "商品",
       site: "商家",
+      program: "项目",
     },
     fallbackUser: "StingyMouse 用户",
     communityTags: "社区标签",

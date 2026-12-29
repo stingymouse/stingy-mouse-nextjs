@@ -113,6 +113,8 @@ export type ProgramSummary = {
   signup_steps: string | null;
   offering_name: string | null;
   active: boolean;
+  like_count?: number;
+  comment_count?: number;
 };
 
 export type SalesTaxSummary = {
@@ -211,6 +213,8 @@ export function normalizeProgramRecord(
     signup_steps: readOptionalString(raw, "signup_steps"),
     offering_name: readOptionalString(raw, "offering_name"),
     active: raw.active !== false,
+    like_count: readOptionalNumber(raw, "like_count") ?? 0,
+    comment_count: readOptionalNumber(raw, "comment_count") ?? 0,
   };
 }
 
