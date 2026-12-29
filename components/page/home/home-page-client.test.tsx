@@ -332,7 +332,7 @@ describe("HomePageClient", () => {
       screen.getByText("No item price alerts configured yet."),
     ).toBeInTheDocument();
     expect(
-      screen.getByText("No store alerts configured yet."),
+      screen.getByText("No site alerts configured yet."),
     ).toBeInTheDocument();
 
     // Liked deals tab opened via initialSection/initialTab & unlike removes item
@@ -472,7 +472,7 @@ describe("HomePageClient", () => {
     expect(screen.getByText("Liked Deal 12")).toBeInTheDocument();
   });
 
-  it("paginates both Item Price Alerts and Store Alerts grid at 5 per page", async () => {
+  it("paginates both Item Price Alerts and Site Alerts grid at 5 per page with site images only", async () => {
     authState.current = {
       ...authState.current,
       user: { uid: "firebase-1" },
@@ -482,10 +482,12 @@ describe("HomePageClient", () => {
     const sixItems = Array.from({ length: 6 }, (_, idx) => ({
       pkey: `item-${idx + 1}`,
       name: `Alert Item ${idx + 1}`,
+      image: `https://example.com/item-${idx + 1}.png`,
     }));
     const sixSites = Array.from({ length: 6 }, (_, idx) => ({
       pkey: `site-${idx + 1}`,
-      name: `Alert Store ${idx + 1}`,
+      name: `Alert Site ${idx + 1}`,
+      image: `https://example.com/site-${idx + 1}.png`,
     }));
 
     fetchBackendWithAuthMock.mockImplementation((path: string) => {
@@ -508,18 +510,22 @@ describe("HomePageClient", () => {
     await waitFor(() => {
       expect(within(priceWatch).getByText("Alert Item 1")).toBeInTheDocument();
     });
+    expect(within(priceWatch).getByText("Active Price & Site Alerts")).toBeInTheDocument();
+    expect(within(priceWatch).getByText("Site Alerts (6)")).toBeInTheDocument();
     expect(within(priceWatch).getByText("Alert Item 5")).toBeInTheDocument();
     expect(within(priceWatch).queryByText("Alert Item 6")).not.toBeInTheDocument();
 
-    expect(within(priceWatch).getByText("Alert Store 1")).toBeInTheDocument();
-    expect(within(priceWatch).getByText("Alert Store 5")).toBeInTheDocument();
-    expect(within(priceWatch).queryByText("Alert Store 6")).not.toBeInTheDocument();
+    expect(within(priceWatch).getByText("Alert Site 1")).toBeInTheDocument();
+    expect(within(priceWatch).getByText("Alert Site 5")).toBeInTheDocument();
+    expect(within(priceWatch).queryByText("Alert Site 6")).not.toBeInTheDocument();
+    expect(within(priceWatch).getByRole("img", { name: "Alert Site 1" })).toBeInTheDocument();
+    expect(within(priceWatch).queryByRole("img", { name: "Alert Item 1" })).not.toBeInTheDocument();
 
     const pageTwoButtons = within(priceWatch).getAllByText("2");
     expect(pageTwoButtons.length).toBe(2);
     fireEvent.click(pageTwoButtons[0]);
     expect(within(priceWatch).getByText("Alert Item 6")).toBeInTheDocument();
     fireEvent.click(pageTwoButtons[1]);
-    expect(within(priceWatch).getByText("Alert Store 6")).toBeInTheDocument();
+    expect(within(priceWatch).getByText("Alert Site 6")).toBeInTheDocument();
   });
 });

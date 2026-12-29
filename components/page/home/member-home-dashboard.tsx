@@ -41,6 +41,7 @@ import {
 import { WatchItemManagementDrawer } from "@/components/page/settings/watch-item-management-drawer";
 import { AppButtonLink } from "@/components/page/shared/app-button-link";
 import { AppEmpty } from "@/components/page/shared/app-empty";
+import { EntityImage } from "@/components/page/shared/entity-image";
 import { PageIntro } from "@/components/page/shared/page-intro";
 import { useAuth } from "@/components/providers/auth-provider";
 import { useLocale } from "@/components/providers/locale-provider";
@@ -836,7 +837,7 @@ export function MemberHomeDashboard({
         />
       </div>
 
-      {/* Section 1: Price Watch & Store Alerts */}
+      {/* Section 1: Price Watch & Site Alerts */}
       <section
         id="price-watch"
         className="scroll-mt-24 rounded-[var(--sm-radius-lg)] border border-[var(--sm-border)] bg-[var(--sm-surface)] p-5 shadow-[var(--sm-shadow-card)] sm:p-6"
@@ -874,8 +875,8 @@ export function MemberHomeDashboard({
             <Skeleton active paragraph={{ rows: 4 }} />
           </div>
         ) : (
-          <div className="mt-5 space-y-6">
-            <div>
+          <div className="mt-5 grid gap-5 xl:grid-cols-2">
+            <div className="min-w-0">
               <h3 className="mb-3 text-xs font-bold uppercase tracking-[0.14em] text-[var(--sm-text-muted)]">
                 {memberMessages.priceWatch.itemAlertsTitle} ({mergedItemAlerts.length})
               </h3>
@@ -957,7 +958,7 @@ export function MemberHomeDashboard({
               )}
             </div>
 
-            <div className="border-t border-[var(--sm-border-subtle)] pt-5">
+            <div className="min-w-0">
               <h3 className="mb-3 text-xs font-bold uppercase tracking-[0.14em] text-[var(--sm-text-muted)]">
                 {memberMessages.priceWatch.siteAlertsTitle} ({mergedSiteAlerts.length})
               </h3>
@@ -971,9 +972,9 @@ export function MemberHomeDashboard({
                 </div>
               ) : (
                 <>
-                  <ul className="m-0 grid list-none grid-cols-2 gap-3 p-0 sm:grid-cols-3 lg:grid-cols-5">
+                  <ul className="m-0 grid list-none grid-cols-2 gap-3 p-0 sm:grid-cols-3">
                     {visibleSiteAlerts.map((entry) => {
-                      const { siteId, siteName, alert } = entry;
+                      const { siteId, siteName, siteImage, alert } = entry;
                       const detailText = alert
                         ? formatAlertFrequency(alert.frequency, freqLabels)
                         : memberMessages.priceWatch.noAlertSet;
@@ -986,30 +987,41 @@ export function MemberHomeDashboard({
                       return (
                         <li
                           key={entry.key}
-                          className="group flex flex-col justify-between gap-2.5 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-3.5 transition hover:-translate-y-0.5 hover:border-[var(--sm-border-strong)] hover:bg-[var(--sm-surface)] hover:shadow-[var(--sm-shadow-hover)]"
+                          className="group flex flex-col justify-between gap-2 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-3 transition hover:-translate-y-0.5 hover:border-[var(--sm-border-strong)] hover:bg-[var(--sm-surface)] hover:shadow-[var(--sm-shadow-hover)]"
                         >
                           <div className="min-w-0">
-                            <div className="flex items-center justify-between gap-2">
-                              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[var(--sm-radius-sm)] bg-[var(--sm-surface-tint)] text-[var(--sm-link)]">
-                                <ShopOutlined aria-hidden="true" className="text-xs" />
-                              </span>
-                              <Tag color={tag.color} className="!m-0 shrink-0">
-                                {tag.label}
-                              </Tag>
+                            <div className="relative flex h-16 w-full items-center justify-center overflow-hidden rounded-[var(--sm-radius-sm)] border border-[var(--sm-border)] bg-[var(--sm-surface)] p-2">
+                              <EntityImage
+                                src={siteImage}
+                                alt={siteName}
+                                width={96}
+                                height={64}
+                                className="h-full w-full object-contain"
+                                unoptimized
+                                fallback={
+                                  <ShopOutlined
+                                    aria-hidden="true"
+                                    className="text-lg text-[var(--sm-text-muted)]"
+                                  />
+                                }
+                              />
                             </div>
-                            <div className="mt-2.5">
+                            <div className="mt-2 flex items-start justify-between gap-1.5">
                               {siteId ? (
                                 <Link
                                   href={`/site-detail/${encodeURIComponent(siteId)}`}
-                                  className="line-clamp-2 text-xs font-semibold leading-4 text-[var(--sm-text)] no-underline transition group-hover:text-[var(--sm-link)]"
+                                  className="min-w-0 flex-1 line-clamp-2 text-xs font-semibold leading-4 text-[var(--sm-text)] no-underline transition group-hover:text-[var(--sm-link)]"
                                 >
                                   {siteName}
                                 </Link>
                               ) : (
-                                <span className="line-clamp-2 text-xs font-semibold leading-4 text-[var(--sm-text)]">
+                                <span className="min-w-0 flex-1 line-clamp-2 text-xs font-semibold leading-4 text-[var(--sm-text)]">
                                   {siteName}
                                 </span>
                               )}
+                              <Tag color={tag.color} className="!m-0 shrink-0">
+                                {tag.label}
+                              </Tag>
                             </div>
                           </div>
                           <p className="m-0 line-clamp-2 text-[11px] leading-4 text-[var(--sm-text-muted)]">

@@ -265,8 +265,8 @@ describe("member-home-helpers", () => {
 
     const mergedSites = mergeWatchedSitesWithAlerts(
       [
-        { pkey: "site-1", name: "Costco" },
-        { pkey: "site-2", name: "Target" },
+        { pkey: "site-1", name: "Costco", image: "https://example.com/costco.png" },
+        { pkey: "site-2", name: "Target", image: "https://example.com/target.png" },
       ],
       [
         {
@@ -279,9 +279,15 @@ describe("member-home-helpers", () => {
       ],
     );
 
-    expect(mergedSites.map((entry) => [entry.siteId, entry.alert?.enabled ?? null])).toEqual([
-      ["site-2", true],
-      ["site-1", null],
+    expect(
+      mergedSites.map((entry) => [
+        entry.siteId,
+        entry.siteImage,
+        entry.alert?.enabled ?? null,
+      ]),
+    ).toEqual([
+      ["site-2", "https://example.com/target.png", true],
+      ["site-1", "https://example.com/costco.png", null],
     ]);
   });
 });

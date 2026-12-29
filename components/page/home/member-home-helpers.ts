@@ -1,5 +1,10 @@
 import { asRecord } from "@/lib/entity-management";
-import { type EntityRecord, resolveEntityId, resolveEntityTitle } from "@/lib/stingy-mouse-api";
+import {
+  type EntityRecord,
+  resolveEntityId,
+  resolveEntityImage,
+  resolveEntityTitle,
+} from "@/lib/stingy-mouse-api";
 
 export type ActivityRecord = Record<string, unknown>;
 
@@ -21,7 +26,15 @@ export type SiteAlertRow = {
   enabled: boolean;
   frequency: string | null;
   method?: string[];
-  Site?: { pkey: string; name: string } | null;
+  Site?: {
+    pkey: string;
+    name: string;
+    image?: string | null;
+    logo?: string | null;
+    icon?: string | null;
+    thumbnail?: string | null;
+    media?: unknown;
+  } | null;
 };
 
 export type CommentedEntityKind = "news" | "discussion" | "item" | "brand" | "site";
@@ -288,6 +301,7 @@ export type MergedSiteAlertEntry = {
   key: string;
   siteId: string;
   siteName: string;
+  siteImage: string | null;
   alert: SiteAlertRow | null;
 };
 
@@ -299,25 +313,41 @@ function alertSortRank(alert: { enabled: boolean } | null): number {
 function mergeEntitiesWithAlerts<TAlert extends { pkey: string; enabled: boolean }>(
   watched: EntityRecord[],
   alerts: TAlert[],
-  readAlertEntity: (row: TAlert) => { id: string; name: string },
-): Array<{ key: string; id: string; name: string; alert: TAlert | null }> {
+  readAlertEntity: (row: TAlert) => { id: string; name: string; image?: string | null },
+): Array<{
+  key: string;
+  id: string;
+  name: string;
+  image: string | null;
+  alert: TAlert | null;
+}> {
   const byId = new Map<
     string,
-    { key: string; id: string; name: string; alert: TAlert | null }
+    { key: string; id: string; name: string; image: string | null; alert: TAlert | null }
   >();
 
   for (const row of alerts) {
-    const { id, name } = readAlertEntity(row);
-    byId.set(id || row.pkey, { key: row.pkey, id, name: name || id, alert: row });
+    const { id, name, image } = readAlertEntity(row);
+    byId.set(id || row.pkey, {
+      key: row.pkey,
+      id,
+      name: name || id,
+      image: image ?? null,
+      alert: row,
+    });
   }
 
   for (const entity of watched) {
     const id = resolveEntityId(entity, "");
     if (!id) continue;
+    const entityImage = resolveEntityImage(entity);
     const existing = byId.get(id);
     if (existing) {
       if (!existing.name || existing.name === id) {
         existing.name = resolveEntityTitle(entity, id);
+      }
+      if (!existing.image && entityImage) {
+        existing.image = entityImage;
       }
       continue;
     }
@@ -325,6 +355,7 @@ function mergeEntitiesWithAlerts<TAlert extends { pkey: string; enabled: boolean
       key: `watch-${id}`,
       id,
       name: resolveEntityTitle(entity, id),
+      image: entityImage,
       alert: null,
     });
   }
@@ -356,10 +387,12 @@ export function mergeWatchedSitesWithAlerts(
   return mergeEntitiesWithAlerts(watchSites, siteAlerts, (row) => ({
     id: row.site_id ?? row.Site?.pkey ?? "",
     name: row.Site?.name ?? row.site_id ?? "",
-  })).map(({ key, id, name, alert }) => ({
+    image: row.Site ? resolveEntityImage(row.Site) : null,
+  })).map(({ key, id, name, image, alert }) => ({
     key,
     siteId: id,
     siteName: name,
+    siteImage: image,
     alert,
   }));
 }
