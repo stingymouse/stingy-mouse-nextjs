@@ -60,6 +60,7 @@ import {
 import { fetchBackendWithAuth, unwrapBackendData } from "@/lib/auth-backend-client";
 import { buildPublicUploadUrl } from "@/lib/entity-image-files";
 import { asRecord } from "@/lib/entity-management";
+import { refreshNotifications } from "@/lib/notifications";
 import {
   buildItemRequestDraft,
   buildNewsRequestDraft,
@@ -950,6 +951,7 @@ export function SettingsPageClient({
         }),
       });
       await auth.refreshProfile().catch(() => undefined);
+      void refreshNotifications();
       antdMessage.success(notificationsUpdatedMessage);
     } catch (error) {
       console.error(error);
@@ -969,6 +971,7 @@ export function SettingsPageClient({
         }),
       });
       await auth.refreshProfile().catch(() => undefined);
+      void refreshNotifications();
       antdMessage.success(notificationsUpdatedMessage);
     } catch (error) {
       console.error(error);
@@ -998,6 +1001,12 @@ export function SettingsPageClient({
         antdMessage,
         loadConversationErrorMessage,
       });
+      if (
+        typeof auth.profile?.pkey === "string" &&
+        auth.profile.pkey === selectedThreadId
+      ) {
+        void refreshNotifications();
+      }
       antdMessage.success(sendSuccessMessage);
     } catch (error) {
       console.error(error);

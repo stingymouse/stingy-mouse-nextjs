@@ -15,6 +15,7 @@ import {
   getBackendErrorMessage,
   unwrapBackendData,
 } from "@/lib/auth-backend-client";
+import { refreshNotifications } from "@/lib/notifications";
 
 type UserDirectMessagePanelProps = {
   userId: string;
@@ -197,6 +198,9 @@ export function UserDirectMessagePanel({
       setText("");
       setDraftRestored(false);
       void loadMessages();
+      if (selfId && userId === selfId) {
+        void refreshNotifications();
+      }
       message.success(copy.sendSuccess);
     } catch (error) {
       console.error(error);
@@ -204,7 +208,7 @@ export function UserDirectMessagePanel({
     } finally {
       setSending(false);
     }
-  }, [copy.sendError, copy.sendSuccess, loadMessages, message, text, userId]);
+  }, [copy.sendError, copy.sendSuccess, loadMessages, message, selfId, text, userId]);
 
   return (
     <div className="sm-card p-6">

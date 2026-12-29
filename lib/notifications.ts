@@ -186,11 +186,7 @@ export function subscribeToNotifications(listener: () => void) {
   };
 }
 
-export async function ensureNotificationsLoaded(): Promise<void> {
-  if (snapshot.loaded || loadInFlight) {
-    return loadInFlight ?? Promise.resolve();
-  }
-
+async function fetchNotificationsFromBackend(): Promise<void> {
   const requestEpoch = notificationEpoch;
   loadInFlight = (async () => {
     let notifications: NotificationRecord[] = [];
@@ -224,6 +220,22 @@ export async function ensureNotificationsLoaded(): Promise<void> {
   })();
 
   return loadInFlight;
+}
+
+export async function ensureNotificationsLoaded(): Promise<void> {
+  if (snapshot.loaded || loadInFlight) {
+    return loadInFlight ?? Promise.resolve();
+  }
+
+  return fetchNotificationsFromBackend();
+}
+
+export async function refreshNotifications(): Promise<void> {
+  if (loadInFlight) {
+    await loadInFlight;
+  }
+
+  return fetchNotificationsFromBackend();
 }
 
 export function dismissNotification(id: string) {
