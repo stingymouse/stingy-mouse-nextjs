@@ -1541,6 +1541,15 @@ export function SettingsPageClient({
               />
             </div>
           </div>
+
+          <div className="flex flex-wrap items-center justify-end border-t border-[var(--sm-border-subtle)] pt-4">
+            <AppButtonLink
+              href="/home"
+              icon={<HomeOutlined aria-hidden="true" className="text-xs" />}
+            >
+              {settingsMessages.openPersonalHome}
+            </AppButtonLink>
+          </div>
         </div>
       </div>
     </div>
@@ -1785,16 +1794,6 @@ export function SettingsPageClient({
           eyebrow={watchOnly ? settingsMessages.watchEyebrow : settingsMessages.introEyebrow}
           title={watchOnly ? settingsMessages.watchTitle : settingsMessages.introTitle}
           description={watchOnly ? settingsMessages.watchDescription : undefined}
-          actions={
-            !watchOnly && auth.profile ? (
-              <AppButtonLink
-                href="/home"
-                icon={<HomeOutlined aria-hidden="true" className="text-xs" />}
-              >
-                {settingsMessages.openPersonalHome}
-              </AppButtonLink>
-            ) : undefined
-          }
           subtitle={!watchOnly && auth.profile ? profileSettings : null}
         />
       ) : null}
