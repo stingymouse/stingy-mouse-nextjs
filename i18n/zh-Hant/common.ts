@@ -235,7 +235,7 @@ export const commonZhHant = {
     newsletter: "訂閱電子報",
     actions: {
       feedback: "意見回饋",
-      deleteAccount: "申請刪除帳號",
+      deleteAccount: "申請關閉帳號",
     },
     feedbackModal: {
       title: "意見回饋",

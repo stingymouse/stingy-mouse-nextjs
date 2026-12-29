@@ -238,7 +238,7 @@ export const commonEn = {
     newsletter: "Opt in for newsletter",
     actions: {
       feedback: "Feedback",
-      deleteAccount: "Request to delete account",
+      deleteAccount: "Request to close account",
     },
     feedbackModal: {
       title: "Feedback",

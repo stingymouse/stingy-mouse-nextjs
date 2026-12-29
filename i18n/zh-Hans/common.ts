@@ -238,7 +238,7 @@ export const commonZhHans = {
     newsletter: "订阅邮件通讯",
     actions: {
       feedback: "意见反馈",
-      deleteAccount: "申请注销账号",
+      deleteAccount: "申请关闭账号",
     },
     feedbackModal: {
       title: "意见反馈",

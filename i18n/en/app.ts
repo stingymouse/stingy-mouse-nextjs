@@ -483,7 +483,7 @@ export const appEn = {
       suggestion: "Suggestion",
       bug: "Bug",
       enhancement: "Enhancement",
-      "delete-account": "Account Deletion",
+      "delete-account": "Account Closure",
     },
     typeOptions: [
       { value: "program", label: "Program" },

@@ -238,7 +238,7 @@ export const commonJa = {
     newsletter: "ニュースレターを購読する",
     actions: {
       feedback: "フィードバック",
-      deleteAccount: "アカウント削除をリクエスト",
+      deleteAccount: "アカウント閉鎖をリクエスト",
     },
     feedbackModal: {
       title: "フィードバック",

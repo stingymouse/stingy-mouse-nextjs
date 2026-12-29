@@ -239,7 +239,7 @@ export const commonEs = {
     newsletter: "Suscribirme al boletín informativo",
     actions: {
       feedback: "Comentarios y sugerencias",
-      deleteAccount: "Solicitar eliminación de cuenta",
+      deleteAccount: "Solicitar cierre de cuenta",
     },
     feedbackModal: {
       title: "Comentarios y sugerencias",

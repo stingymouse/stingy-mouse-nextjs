@@ -481,7 +481,7 @@ export const appZhHant = {
       suggestion: "建議",
       bug: "問題回報",
       enhancement: "功能改進",
-      "delete-account": "刪除帳號",
+      "delete-account": "關閉帳號",
     },
     typeOptions: [
       { value: "program", label: "優惠計畫" },

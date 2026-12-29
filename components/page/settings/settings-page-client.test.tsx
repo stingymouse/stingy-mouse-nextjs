@@ -1010,13 +1010,13 @@ describe("SettingsPageClient", () => {
       );
     });
 
-    // Delete account modal: cancel, failure, success
-    fireEvent.click(screen.getByRole("button", { name: /Delete account/i }));
+    // Close account modal: cancel, failure, success
+    fireEvent.click(screen.getByRole("button", { name: /Close account/i }));
     expect(screen.getByTestId("antd-modal")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "modal-cancel" }));
     expect(screen.queryByTestId("antd-modal")).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: /Delete account/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Close account/i }));
     fetchBackendWithAuthMock.mockRejectedValueOnce(new Error("delete failed"));
     fireEvent.click(screen.getByRole("button", { name: "modal-ok" }));
     await waitFor(() => {

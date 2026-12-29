@@ -481,7 +481,7 @@ export const appZhHans = {
       suggestion: "建议",
       bug: "问题反馈",
       enhancement: "功能改进",
-      "delete-account": "注销账号",
+      "delete-account": "关闭账号",
     },
     typeOptions: [
       { value: "program", label: "优惠计划" },

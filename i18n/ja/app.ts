@@ -483,7 +483,7 @@ export const appJa = {
       suggestion: "提案",
       bug: "不具合",
       enhancement: "機能改善",
-      "delete-account": "アカウント削除",
+      "delete-account": "アカウント閉鎖",
     },
     typeOptions: [
       { value: "program", label: "プログラム" },
