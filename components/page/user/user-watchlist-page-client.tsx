@@ -10,6 +10,7 @@ import { useAuth } from "@/components/providers/auth-provider";
 import { useLocale } from "@/components/providers/locale-provider";
 import { getCommonMessages } from "@/i18n/get-common-messages";
 import { getNewsDetailMessages } from "@/i18n/get-news-detail-messages";
+import type { SupportedLocale } from "@/i18n/locale";
 import {
   fetchBackendWithAuth,
   unwrapBackendData,
@@ -92,6 +93,133 @@ function toChartIsoDate(value: string | null): string | null {
   }
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? null : date.toISOString();
+}
+
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function formatWatchlistTooltip(
+  payload: Record<string, unknown>,
+  locale: string,
+): string | null | undefined {
+  const entity = extractChartPointEntity(payload);
+  if (!entity) {
+    return undefined;
+  }
+  const title =
+    typeof entity.title === "string" && entity.title.trim()
+      ? entity.title.trim()
+      : null;
+  if (!title) {
+    return undefined;
+  }
+  const newsRow = entity as unknown as NewsRow;
+  const price = effectivePrice(newsRow).toFixed(2);
+  const dateText = formatDate(
+    typeof entity.created_at === "string" ? entity.created_at : null,
+    locale,
+  );
+  const siteName = resolveNewsSiteName(newsRow);
+  const metaParts = [siteName, dateText].filter(
+    (part): part is string => Boolean(part && part !== "—"),
+  );
+  const metaLine = metaParts.length
+    ? `<div style="margin-top:2px;font-size:11px;opacity:0.75;">${escapeHtml(metaParts.join(" · "))}</div>`
+    : "";
+
+  return [
+    `<div style="max-width:260px;white-space:normal;line-height:1.35;">`,
+    `<div style="font-weight:600;font-size:12px;">${escapeHtml(title)}</div>`,
+    metaLine,
+    `<div style="margin-top:4px;font-weight:700;font-size:13px;font-variant-numeric:tabular-nums;color:#007c83;">$${price}</div>`,
+    `</div>`,
+  ].join("");
+}
+
+function buildWatchlistChartData(
+  filteredNews: NewsRow[] | null,
+  locale: SupportedLocale,
+): {
+  chartOption: ModernChartLineOption | null;
+  priceRange: { min: number; max: number } | null;
+  ascendingNews: NewsRow[];
+} {
+  if (!filteredNews || filteredNews.length === 0) {
+    return { chartOption: null, priceRange: null, ascendingNews: [] };
+  }
+  const labels = getCommonMessages(locale).watchlistPage;
+
+  let minVal = Infinity;
+  let maxVal = -Infinity;
+  for (const entry of filteredNews) {
+    const price = Number(effectivePrice(entry).toFixed(2));
+    if (price < minVal) minVal = price;
+    if (price > maxVal) maxVal = price;
+  }
+  const priceRange =
+    Number.isFinite(minVal) && Number.isFinite(maxVal)
+      ? { min: minVal, max: maxVal }
+      : null;
+
+  const chronological = filteredNews.slice().reverse();
+  const datedEntries = chronological
+    .map((entry) => {
+      const isoDate = toChartIsoDate(entry.created_at);
+      return isoDate ? { entry, isoDate } : null;
+    })
+    .filter(
+      (item): item is { entry: NewsRow; isoDate: string } => item !== null,
+    );
+
+  const points =
+    datedEntries.length > 0
+      ? datedEntries.map(({ entry, isoDate }) => ({
+          x: isoDate,
+          y: Number(effectivePrice(entry).toFixed(2)),
+          entity: entry,
+        }))
+      : chronological.map((entry, idx) => ({
+          x: `${idx + 1}`,
+          y: Number(effectivePrice(entry).toFixed(2)),
+          entity: entry,
+        }));
+  const ascendingNews =
+    datedEntries.length > 0
+      ? datedEntries.map(({ entry }) => entry)
+      : chronological;
+
+  const series: ModernChartLineSeries[] = [
+    {
+      id: "effective-price",
+      color: "#007c83",
+      data: points,
+    },
+  ];
+  const bounds = computeTightYBounds(series, 0.2);
+  const yMin =
+    typeof bounds.yMin === "number" && minVal >= 0
+      ? Math.max(0, bounds.yMin)
+      : bounds.yMin;
+
+  const chartOption: ModernChartLineOption = {
+    chart: "line",
+    enableArea: true,
+    title: labels.chartTitle,
+    xTickCount: 5,
+    yMin,
+    yMax: bounds.yMax,
+    markers: buildPriceMinMaxMarkers(series, labels.minPrice, labels.maxPrice),
+    tooltipFormatter: (payload) => formatWatchlistTooltip(payload, locale),
+    data: series,
+  };
+
+  return { chartOption, priceRange, ascendingNews };
 }
 
 async function loadItemNews(itemId: string): Promise<NewsRow[]> {
@@ -191,6 +319,7 @@ export function UserWatchlistPageClient() {
 
   const [listPage, setListPage] = React.useState(1);
   const [drawerItem, setDrawerItem] = React.useState<EntityRecord | null>(null);
+  const [hoveredNewsId, setHoveredNewsId] = React.useState<string | null>(null);
   const [siteFilterState, setSiteFilterState] = React.useState<{
     itemId: string | null;
     siteKey: string;
@@ -241,12 +370,15 @@ export function UserWatchlistPageClient() {
       ? rawSiteFilter
       : ALL_SITES_KEY;
 
-  const filteredNews =
-    news === null
-      ? null
-      : activeSiteFilter === ALL_SITES_KEY
-        ? news
-        : news.filter((entry) => resolveNewsSiteKey(entry) === activeSiteFilter);
+  const filteredNews = React.useMemo(
+    () =>
+      news === null
+        ? null
+        : activeSiteFilter === ALL_SITES_KEY
+          ? news
+          : news.filter((entry) => resolveNewsSiteKey(entry) === activeSiteFilter),
+    [news, activeSiteFilter],
+  );
 
   const newsScopeKey = `${selectedItemId ?? ""}:${activeSiteFilter}`;
   const rawNewsPage =
@@ -277,78 +409,10 @@ export function UserWatchlistPageClient() {
           safeListPage * ITEMS_PER_PAGE,
         );
 
-  // news arrives newest-first; the chart reads oldest → newest across all filtered deals.
-  // Plain computation (no manual memo) — React Compiler memoizes as needed.
-  let chartOption: ModernChartLineOption | null = null;
-  let priceRange: { min: number; max: number } | null = null;
-  let ascendingNews: NewsRow[] = [];
-  if (filteredNews && filteredNews.length > 0) {
-    let minVal = Infinity;
-    let maxVal = -Infinity;
-    for (const entry of filteredNews) {
-      const price = Number(effectivePrice(entry).toFixed(2));
-      if (price < minVal) minVal = price;
-      if (price > maxVal) maxVal = price;
-    }
-    if (Number.isFinite(minVal) && Number.isFinite(maxVal)) {
-      priceRange = { min: minVal, max: maxVal };
-    }
-
-    const chronological = filteredNews.slice().reverse();
-    const datedEntries = chronological
-      .map((entry) => {
-        const isoDate = toChartIsoDate(entry.created_at);
-        return isoDate ? { entry, isoDate } : null;
-      })
-      .filter(
-        (item): item is { entry: NewsRow; isoDate: string } => item !== null,
-      );
-
-    const points =
-      datedEntries.length > 0
-        ? datedEntries.map(({ entry, isoDate }) => ({
-            x: isoDate,
-            y: Number(effectivePrice(entry).toFixed(2)),
-            entity: entry,
-          }))
-        : chronological.map((entry, idx) => ({
-            x: `${idx + 1}`,
-            y: Number(effectivePrice(entry).toFixed(2)),
-            entity: entry,
-          }));
-    ascendingNews =
-      datedEntries.length > 0
-        ? datedEntries.map(({ entry }) => entry)
-        : chronological;
-
-    const series: ModernChartLineSeries[] = [
-      {
-        id: "effective-price",
-        color: "#007c83",
-        data: points,
-      },
-    ];
-    const bounds = computeTightYBounds(series, 0.2);
-    const yMin =
-      typeof bounds.yMin === "number" && minVal >= 0
-        ? Math.max(0, bounds.yMin)
-        : bounds.yMin;
-
-    chartOption = {
-      chart: "line",
-      enableArea: true,
-      title: messages.chartTitle,
-      xTickCount: 5,
-      yMin,
-      yMax: bounds.yMax,
-      markers: buildPriceMinMaxMarkers(
-        series,
-        messages.minPrice,
-        messages.maxPrice,
-      ),
-      data: series,
-    };
-  }
+  const { chartOption, priceRange, ascendingNews } = React.useMemo(
+    () => buildWatchlistChartData(filteredNews, locale),
+    [filteredNews, locale],
+  );
 
   function describeCriteria(row: WatchRow): string {
     if (row.criteria_type === "any") {
@@ -407,6 +471,16 @@ export function UserWatchlistPageClient() {
   function handleCloseDrawer() {
     setDrawerItem(null);
     reload();
+  }
+
+  function handleChartPointHover(params: unknown | null) {
+    if (!params) {
+      setHoveredNewsId(null);
+      return;
+    }
+    const entity = extractChartPointEntity(params);
+    const newsId = entity ? resolveEntityId(entity) : null;
+    setHoveredNewsId(newsId || null);
   }
 
   function handleChartPointClick(params: unknown) {
@@ -680,6 +754,7 @@ export function UserWatchlistPageClient() {
                             height={300}
                             emptyMessage={messages.noNews}
                             onPointClick={handleChartPointClick}
+                            onPointHover={handleChartPointHover}
                           />
                         </div>
                       </>
@@ -721,44 +796,64 @@ export function UserWatchlistPageClient() {
                             </tr>
                           </thead>
                           <tbody className="divide-y divide-[var(--sm-border-subtle)]">
-                            {paginatedNews.map((entry) => (
-                              <tr
-                                key={entry.pkey}
-                                className="transition-colors hover:bg-[var(--sm-surface-subtle)]/45"
-                              >
-                                <td className="max-w-[22rem] truncate py-2.5 pl-5 pr-3">
-                                  <Link
-                                    href={`/news-detail/${encodeURIComponent(entry.pkey)}`}
-                                    className="font-medium text-[var(--sm-link)] hover:underline"
+                            {paginatedNews.map((entry) => {
+                              const isHighlighted =
+                                hoveredNewsId !== null &&
+                                entry.pkey === hoveredNewsId;
+                              return (
+                                <tr
+                                  key={entry.pkey}
+                                  data-highlighted={
+                                    isHighlighted ? "true" : undefined
+                                  }
+                                  className={[
+                                    "transition-colors",
+                                    isHighlighted
+                                      ? "bg-[var(--sm-surface-tint)] ring-1 ring-inset ring-[var(--sm-primary)]/40"
+                                      : "hover:bg-[var(--sm-surface-subtle)]/45",
+                                  ].join(" ")}
+                                >
+                                  <td
+                                    className={[
+                                      "max-w-[22rem] truncate border-l-[3px] py-2.5 pl-4 pr-3",
+                                      isHighlighted
+                                        ? "border-l-[var(--sm-primary)]"
+                                        : "border-l-transparent",
+                                    ].join(" ")}
                                   >
-                                    {entry.title}
-                                  </Link>
-                                </td>
-                                <td className="max-w-[10rem] truncate py-2.5 pr-3">
-                                  {entry.Site?.name ? (
-                                    <span className="inline-block max-w-full truncate rounded bg-[var(--sm-surface-subtle)] px-2 py-0.5 text-xs text-[var(--sm-text-secondary)]">
-                                      {entry.Site.name}
-                                    </span>
-                                  ) : (
-                                    <span className="text-[var(--sm-text-muted)]">
-                                      —
-                                    </span>
-                                  )}
-                                </td>
-                                <td className="sm-numeral whitespace-nowrap py-2.5 pr-3 text-right font-semibold text-[var(--sm-text)]">
-                                  ${effectivePrice(entry).toFixed(2)}
-                                  {entry.bulk_deal &&
-                                  typeof entry.bulk_quantity === "number" ? (
-                                    <span className="ml-1 text-xs font-normal text-[var(--sm-text-muted)]">
-                                      {buyQuantityHint(entry.bulk_quantity)}
-                                    </span>
-                                  ) : null}
-                                </td>
-                                <td className="whitespace-nowrap py-2.5 pl-3 pr-5 text-right text-xs text-[var(--sm-text-muted)]">
-                                  {formatDate(entry.created_at, locale)}
-                                </td>
-                              </tr>
-                            ))}
+                                    <Link
+                                      href={`/news-detail/${encodeURIComponent(entry.pkey)}`}
+                                      className="font-medium text-[var(--sm-link)] hover:underline"
+                                    >
+                                      {entry.title}
+                                    </Link>
+                                  </td>
+                                  <td className="max-w-[10rem] truncate py-2.5 pr-3">
+                                    {entry.Site?.name ? (
+                                      <span className="inline-block max-w-full truncate rounded bg-[var(--sm-surface-subtle)] px-2 py-0.5 text-xs text-[var(--sm-text-secondary)]">
+                                        {entry.Site.name}
+                                      </span>
+                                    ) : (
+                                      <span className="text-[var(--sm-text-muted)]">
+                                        —
+                                      </span>
+                                    )}
+                                  </td>
+                                  <td className="sm-numeral whitespace-nowrap py-2.5 pr-3 text-right font-semibold text-[var(--sm-text)]">
+                                    ${effectivePrice(entry).toFixed(2)}
+                                    {entry.bulk_deal &&
+                                    typeof entry.bulk_quantity === "number" ? (
+                                      <span className="ml-1 text-xs font-normal text-[var(--sm-text-muted)]">
+                                        {buyQuantityHint(entry.bulk_quantity)}
+                                      </span>
+                                    ) : null}
+                                  </td>
+                                  <td className="whitespace-nowrap py-2.5 pl-3 pr-5 text-right text-xs text-[var(--sm-text-muted)]">
+                                    {formatDate(entry.created_at, locale)}
+                                  </td>
+                                </tr>
+                              );
+                            })}
                           </tbody>
                         </table>
                       </div>

@@ -20,7 +20,15 @@ const {
   ),
 }));
 
+let latestChartOption:
+  | {
+      tooltipFormatter?: (
+        payload: Record<string, unknown>,
+      ) => string | null | undefined;
+    }
+  | undefined;
 let latestChartOnPointClick: ((params: unknown) => void) | undefined;
+let latestChartOnPointHover: ((params: unknown | null) => void) | undefined;
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: routerPushMock }),
@@ -42,12 +50,20 @@ vi.mock("@/components/charts/modern-chart-surface", () => ({
     option,
     emptyMessage,
     onPointClick,
+    onPointHover,
   }: {
-    option?: unknown;
+    option?: {
+      tooltipFormatter?: (
+        payload: Record<string, unknown>,
+      ) => string | null | undefined;
+    } | null;
     emptyMessage?: string;
     onPointClick?: (params: unknown) => void;
+    onPointHover?: (params: unknown | null) => void;
   }) => {
+    latestChartOption = option ?? undefined;
     latestChartOnPointClick = onPointClick;
+    latestChartOnPointHover = onPointHover;
     return (
       <div
         data-testid="chart-surface"
@@ -134,7 +150,9 @@ const NEWS = [
 
   beforeEach(() => {
     routerPushMock.mockReset();
+    latestChartOption = undefined;
     latestChartOnPointClick = undefined;
+    latestChartOnPointHover = undefined;
     useAuthMock.mockReset();
     useLocaleMock.mockReset();
     fetchBackendWithAuthMock.mockReset();
@@ -690,5 +708,72 @@ const NEWS = [
       },
     });
     expect(routerPushMock).toHaveBeenLastCalledWith("/news-detail/news-1");
+  });
+
+  it("includes the news title in the chart tooltip and highlights the matching price history row on hover", async () => {
+    useAuthMock.mockReturnValue({
+      profile: { pkey: "self-1" },
+      loading: false,
+    });
+    fetchBackendWithAuthMock.mockImplementation(async (path: string) => {
+      if (path === "/user/pricing-notification/get") {
+        return { data: [ROW_COST] };
+      }
+      if (path === "/news/analysis/item-1") {
+        return { data: { News: NEWS } };
+      }
+      return { data: { News: [] } };
+    });
+
+    render(<UserWatchlistPageClient />);
+
+    await screen.findByTestId("chart-surface");
+    const initialOptionRef = latestChartOption;
+
+    // Tooltip formatter renders the escaped news title, site, and effective price
+    const html = latestChartOption?.tooltipFormatter?.({
+      title: "Jun 2, 2026",
+      items: [
+        {
+          id: "effective-price",
+          datum: {
+            x: "2026-06-02T00:00:00.000Z",
+            y: 85,
+            entity: { ...NEWS[0], title: "Newer <Deal> & More" },
+          },
+        },
+      ],
+    });
+    expect(html).toContain("Newer &lt;Deal&gt; &amp; More");
+    expect(html).toContain("Costco");
+    expect(html).toContain("$85.00");
+
+    // Hovering a chart point highlights the corresponding row in Price history
+    const newerRow = screen.getByRole("link", { name: "Newer deal" }).closest("tr");
+    const olderRow = screen.getByRole("link", { name: "Older deal" }).closest("tr");
+    expect(newerRow?.getAttribute("data-highlighted")).toBeNull();
+    expect(olderRow?.getAttribute("data-highlighted")).toBeNull();
+
+    latestChartOnPointHover?.({
+      items: [
+        {
+          id: "effective-price",
+          datum: { x: "2026-05-01T00:00:00.000Z", y: 90, entity: NEWS[1] },
+        },
+      ],
+    });
+
+    await waitFor(() => {
+      expect(olderRow?.getAttribute("data-highlighted")).toBe("true");
+    });
+    expect(newerRow?.getAttribute("data-highlighted")).toBeNull();
+    // Hovering must not regenerate chartOption (which would remount the chart)
+    expect(latestChartOption).toBe(initialOptionRef);
+
+    // Mouse leaving chart clears the highlight
+    latestChartOnPointHover?.(null);
+    await waitFor(() => {
+      expect(olderRow?.getAttribute("data-highlighted")).toBeNull();
+    });
   });
 });

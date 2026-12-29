@@ -43,6 +43,9 @@ export type ModernChartLineOption = {
   enableArea?: boolean;
   hidePoints?: boolean;
   markers?: Array<Record<string, unknown>>;
+  tooltipFormatter?: (
+    payload: Record<string, unknown>,
+  ) => string | null | undefined;
   xTickCount?: number;
   yTickCount?: number;
   yMin?: number;
@@ -143,6 +146,7 @@ type ModernChartSurfaceProps = {
   loading?: boolean;
   emptyMessage?: string;
   onPointClick?: (params: unknown) => void;
+  onPointHover?: (params: unknown | null) => void;
 };
 
 const TAG_BY_CHART = {
@@ -377,6 +381,9 @@ function buildChartConfigs(option: ModernChartOption): Array<Record<string, unkn
           pointSize: shouldHidePoints ? 0 : 6,
           layers,
           ...(option.markers?.length ? { markers: option.markers } : {}),
+          ...(option.tooltipFormatter
+            ? { tooltip: { formatter: option.tooltipFormatter } }
+            : {}),
           ...(option.xTitle ? { xTitle: option.xTitle } : {}),
           ...(option.yTitle ? { yTitle: option.yTitle } : {}),
           ...(option.title ? { title: option.title } : {}),
@@ -630,10 +637,12 @@ export function ModernChartSurface({
   loading = false,
   emptyMessage = "No chart data is available yet.",
   onPointClick,
+  onPointHover,
 }: ModernChartSurfaceProps) {
   const wrapperRef = useRef<HTMLDivElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const onPointClickRef = useRef(onPointClick);
+  const onPointHoverRef = useRef(onPointHover);
   const { isDark } = useTheme();
   // modern-charts resolves its theme from config.themeMode / the theme-mode
   // attribute and defaults to "light", so without this every chart keeps a
@@ -652,6 +661,10 @@ export function ModernChartSurface({
   useEffect(() => {
     onPointClickRef.current = onPointClick;
   }, [onPointClick]);
+
+  useEffect(() => {
+    onPointHoverRef.current = onPointHover;
+  }, [onPointHover]);
 
   useEffect(() => {
     const wrapper = wrapperRef.current;
@@ -774,7 +787,21 @@ export function ModernChartSurface({
       onPointClickRef.current?.(payload);
     };
 
+    const handleTooltipShow = (event: Event) => {
+      const detail = (event as CustomEvent).detail;
+      if (!detail || typeof detail !== "object") {
+        return;
+      }
+      onPointHoverRef.current?.(detail);
+    };
+
+    const handleTooltipHide = () => {
+      onPointHoverRef.current?.(null);
+    };
+
     wrapper.addEventListener("mc-click", handleClick);
+    wrapper.addEventListener("mc-tooltip-show", handleTooltipShow);
+    wrapper.addEventListener("mc-tooltip-hide", handleTooltipHide);
 
     return () => {
       disposed = true;
@@ -783,6 +810,8 @@ export function ModernChartSurface({
       }
       resizeObserver?.disconnect();
       wrapper.removeEventListener("mc-click", handleClick);
+      wrapper.removeEventListener("mc-tooltip-show", handleTooltipShow);
+      wrapper.removeEventListener("mc-tooltip-hide", handleTooltipHide);
       container.replaceChildren();
     };
   }, [option, height, themeMode]);

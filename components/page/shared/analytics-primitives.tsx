@@ -78,30 +78,22 @@ function readEntityRecord(container: unknown): EntityRecord | null {
     : null;
 }
 
-export function extractChartPointEntity(params: unknown): EntityRecord | null {
-  if (typeof params !== "object" || !params || !("data" in params)) {
+function extractEntityFromContainer(container: unknown): EntityRecord | null {
+  if (typeof container !== "object" || !container) {
     return null;
   }
 
-  const payloadData = (params as { data?: unknown }).data;
-  if (typeof payloadData !== "object" || !payloadData) {
-    return null;
-  }
-
-  // Direct shape ({ data: { entity } }) and modern-charts mc-click shapes:
-  // - pie slices, arc-link labels, bars, scatter/line points ({ data: { datum: { entity } } })
-  // - line slices ({ data: { points: [{ datum: { entity } }] } })
   const direct =
-    readEntityRecord(payloadData) ??
-    readEntityRecord((payloadData as { datum?: unknown }).datum) ??
-    readEntityRecord((payloadData as { raw?: unknown }).raw);
+    readEntityRecord(container) ??
+    readEntityRecord((container as { datum?: unknown }).datum) ??
+    readEntityRecord((container as { raw?: unknown }).raw);
   if (direct) {
     return direct;
   }
 
-  const slicePoints = (payloadData as { points?: unknown }).points;
-  if (Array.isArray(slicePoints)) {
-    for (const point of slicePoints) {
+  const points = (container as { points?: unknown }).points;
+  if (Array.isArray(points)) {
+    for (const point of points) {
       if (typeof point !== "object" || !point) {
         continue;
       }
@@ -113,6 +105,44 @@ export function extractChartPointEntity(params: unknown): EntityRecord | null {
         return entity;
       }
     }
+  }
+
+  const items = (container as { items?: unknown }).items;
+  if (Array.isArray(items)) {
+    for (const item of items) {
+      const entity = extractEntityFromContainer(item);
+      if (entity) {
+        return entity;
+      }
+    }
+  }
+
+  return null;
+}
+
+export function extractChartPointEntity(params: unknown): EntityRecord | null {
+  if (typeof params !== "object" || !params) {
+    return null;
+  }
+
+  // Click payload shape ({ data: { entity | datum | raw | points } })
+  if ("data" in params) {
+    const fromData = extractEntityFromContainer(
+      (params as { data?: unknown }).data,
+    );
+    if (fromData) {
+      return fromData;
+    }
+  }
+
+  // Tooltip payload shape ({ datum: { entity | points }, items: [{ datum: { entity } }] })
+  const direct = extractEntityFromContainer(params);
+  if (direct) {
+    return direct;
+  }
+
+  if ("datum" in params) {
+    return extractEntityFromContainer((params as { datum?: unknown }).datum);
   }
 
   return null;

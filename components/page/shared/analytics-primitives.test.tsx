@@ -62,6 +62,25 @@ describe("extractChartPointEntity", () => {
         },
       }),
     ).toEqual(entity);
+    expect(
+      extractChartPointEntity({
+        title: "Jun 2, 2026",
+        items: [
+          {
+            id: "effective-price",
+            datum: { x: "2026-06-02T00:00:00.000Z", y: 85, entity },
+          },
+        ],
+      }),
+    ).toEqual(entity);
+    expect(
+      extractChartPointEntity({
+        datum: {
+          x: "2026-06-02T00:00:00.000Z",
+          points: [{ x: "2026-06-02T00:00:00.000Z", y: 85, entity }],
+        },
+      }),
+    ).toEqual(entity);
   });
 
   it("returns null for malformed or missing payloads", () => {
