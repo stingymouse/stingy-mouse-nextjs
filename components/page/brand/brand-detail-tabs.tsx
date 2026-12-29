@@ -23,7 +23,7 @@ const BRAND_TAB_VIEWS: readonly BrandPrimaryTab[] = [
 type BrandDetailTabsProps = {
   entityId: string;
   activeTab: BrandPrimaryTab;
-  generalHref: string;
+  catalogHref?: string;
   catalogPanel: ReactNode;
   analyticsPanel: ReactNode;
   newsPanel: ReactNode;
@@ -33,7 +33,7 @@ type BrandDetailTabsProps = {
 export function BrandDetailTabs({
   entityId,
   activeTab,
-  generalHref,
+  catalogHref,
   catalogPanel,
   analyticsPanel,
   newsPanel,
@@ -48,6 +48,7 @@ export function BrandDetailTabs({
     }));
   const pathname = usePathname()?.replace(/\/$/, "");
   const baseHref = buildBrandPath(entityId, "info");
+  const resolvedCatalogHref = catalogHref ?? buildBrandPath(entityId, "catalog");
   const subpage = pathname?.startsWith(`${baseHref}/`)
     ? pathname.slice(baseHref.length + 1).split("/")[0]
     : undefined;
@@ -56,7 +57,7 @@ export function BrandDetailTabs({
       ? "analytics"
       : subpage === "news"
         ? "news"
-        : subpage === "catalog"
+        : subpage === "catalog" || subpage === "family"
           ? "catalog"
           : pathname === baseHref || subpage
             ? "general"
@@ -78,8 +79,10 @@ export function BrandDetailTabs({
 
         const href =
           section.view === "general"
-            ? generalHref
-            : buildBrandPath(entityId, section.view);
+            ? baseHref
+            : section.view === "catalog"
+              ? resolvedCatalogHref
+              : buildBrandPath(entityId, section.view);
         window.history.pushState(null, "", `${href}${window.location.search}`);
       }}
       items={brandSections.map(({ view, label }) => ({

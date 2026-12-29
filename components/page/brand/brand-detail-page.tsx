@@ -97,19 +97,15 @@ export function BrandDetailPage({
   const showInteractivePanels = !isPreview;
   const hasInitialOverview =
     isPreview || currentView === "info" || currentView === "discussion";
-  const generalHref =
+  const catalogHref =
     currentView === "family" && selectedFamilyId
       ? buildBrandPath(entityId, "family", selectedFamilyId, selectedYear)
-      : buildBrandPath(entityId, "info");
+      : buildBrandPath(entityId, "catalog");
 
   const bodyByTab = {
     general: (
       <BrandGeneralPanel
         entityId={entityId}
-        families={families}
-        selectedFamilyId={selectedFamilyId}
-        selectedYear={selectedYear}
-        familyItems={familyItems}
         initialOverview={hasInitialOverview ? { popularItems, latestItems } : null}
         locale={locale}
       />
@@ -117,6 +113,10 @@ export function BrandDetailPage({
     catalog: (
       <BrandCatalogTabPanel
         entityId={entityId}
+        families={families}
+        selectedFamilyId={selectedFamilyId}
+        selectedYear={selectedYear}
+        familyItems={familyItems}
         initialCatalog={currentView === "catalog" || isPreview ? catalog : null}
       />
     ),
@@ -185,7 +185,7 @@ export function BrandDetailPage({
           <BrandDetailTabs
             entityId={entityId}
             activeTab={activeTab}
-            generalHref={generalHref}
+            catalogHref={catalogHref}
             catalogPanel={bodyByTab.catalog}
             analyticsPanel={bodyByTab.analytics}
             newsPanel={bodyByTab.news}

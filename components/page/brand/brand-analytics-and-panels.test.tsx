@@ -261,38 +261,18 @@ describe("BrandAnalyticsSection", () => {
 });
 
 describe("BrandInfoPanel", () => {
-  it("renders empty family state when no families exist", () => {
-    render(
-      <BrandInfoPanel
-        entityId="brand-1"
-        families={[]}
-        popularItems={[]}
-        latestItems={[]}
-      />,
-    );
-
-    expect(
-      screen.getByText("No product families are available for this brand yet."),
-    ).toBeInTheDocument();
-    expect(screen.queryByTestId("brand-family-tree")).not.toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: "Family items" })).not.toBeInTheDocument();
-  });
-
-  it("shows one unselected tree and lets users switch between popular/latest products and grid/list views on General", () => {
+  it("lets users switch between popular/latest products and grid/list views on General without product families", () => {
     window.localStorage.clear();
     render(
       <BrandInfoPanel
-        entityId="brand-1"
-        families={[{ pkey: "fam-1", name: "MacBook" }]}
         popularItems={[{ pkey: "item-popular", name: "MacBook Pro" }]}
         latestItems={[{ pkey: "item-latest", name: "MacBook Air" }]}
       />,
     );
 
     const overview = screen.getByRole("region", { name: "Brand overview" });
-    const familyRegion = within(within(overview).getByRole("region", { name: "Product families" }));
-    expect(familyRegion.getByTestId("brand-family-tree")).toHaveTextContent("tree:brand-1:none");
-    expect(familyRegion.queryByRole("heading", { name: "Popular items" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Product families" })).not.toBeInTheDocument();
+    expect(screen.queryByTestId("brand-family-tree")).not.toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Popular items" })).toBeInTheDocument();
     expect(within(overview).queryByRole("heading", { name: "Latest items" })).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: /MacBook Pro/ })).toHaveAttribute("href", "/item-detail/item-popular");
@@ -306,72 +286,6 @@ describe("BrandInfoPanel", () => {
     fireEvent.change(screen.getByLabelText("Sort"), { target: { value: "latest" } });
     expect(within(overview).getByRole("heading", { name: "Latest items" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /MacBook Air/ })).toHaveAttribute("href", "/item-detail/item-latest");
-  });
-
-  it("renders the family tree and empty items message when the active family has no items", () => {
-    render(
-      <BrandInfoPanel
-        entityId="brand-1"
-        families={[{ pkey: "fam-1", name: "MacBook" }]}
-        popularItems={[]}
-        latestItems={[]}
-        selectedFamilyId="fam-1"
-        selectedYear={null}
-        familyItems={[]}
-      />,
-    );
-
-    expect(screen.getByTestId("brand-family-tree")).toHaveTextContent("tree:brand-1:fam-1");
-    expect(screen.getByRole("heading", { name: /Items in MacBook/ })).toBeInTheDocument();
-    expect(
-      screen.getByText("No items are available for the selected family yet."),
-    ).toBeInTheDocument();
-  });
-
-  it("groups family items by year inside Collapse panels including Unknown year", () => {
-    render(
-      <BrandInfoPanel
-        entityId="brand-1"
-        families={[
-          { pkey: "fam-1", name: "MacBook" },
-          { pkey: "fam-2", name: "iPhone", description: "Flagship smartphone lineup." },
-        ]}
-        popularItems={[]}
-        latestItems={[]}
-        selectedFamilyId="fam-2"
-        selectedYear="2025"
-        familyItems={[
-          {
-            pkey: "item-2025",
-            name: "iPhone 17",
-            year: 2025,
-            media: ["https://cdn.example/iphone17.jpg"],
-          },
-          {
-            pkey: "item-unknown",
-            name: "iPhone Classic",
-          },
-        ]}
-      />,
-    );
-
-    const familyRegion = within(screen.getByRole("region", { name: "Product families" }));
-    expect(familyRegion.getByTestId("brand-family-tree")).toHaveTextContent("tree:brand-1:fam-2");
-    expect(familyRegion.queryByTestId("antd-collapse")).not.toBeInTheDocument();
-    expect(screen.getByRole("heading", { level: 2, name: /Items in iPhone/ })).toBeInTheDocument();
-    expect(screen.getByText("Flagship smartphone lineup.")).toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: "Popular items" })).not.toBeInTheDocument();
-    expect(screen.getByTestId("antd-collapse")).toHaveAttribute("data-active-key", "2025");
-    expect(screen.getByRole("heading", { name: /Year 2025/ })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: /Unknown year/ })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /iPhone 17/ })).toHaveAttribute(
-      "href",
-      "/item-detail/item-2025",
-    );
-    expect(screen.getByRole("link", { name: /iPhone Classic/ })).toHaveAttribute(
-      "href",
-      "/item-detail/item-unknown",
-    );
   });
 });
 

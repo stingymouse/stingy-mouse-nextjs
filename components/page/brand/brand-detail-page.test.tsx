@@ -7,13 +7,13 @@ vi.mock("@/components/page/brand/brand-analytics-section", () => ({
 }));
 
 vi.mock("@/components/page/brand/brand-catalog-panel", () => ({
-  BrandCatalogPanel: () => <div>brand-catalog-panel</div>,
+  BrandCatalogPanel: ({ selectedFamilyId }: { selectedFamilyId?: string | null }) => (
+    <div>{selectedFamilyId ?? "brand-catalog-panel"}</div>
+  ),
 }));
 
 vi.mock("@/components/page/brand/brand-info-panel", () => ({
-  BrandInfoPanel: ({ selectedFamilyId }: { selectedFamilyId: string | null }) => (
-    <div>{selectedFamilyId ?? "brand-info-panel"}</div>
-  ),
+  BrandInfoPanel: () => <div>brand-info-panel</div>,
 }));
 
 vi.mock("@/components/page/brand/brand-discussion-panel", () => ({
@@ -25,14 +25,14 @@ vi.mock("@/components/page/brand/brand-discussion-panel", () => ({
 vi.mock("@/components/page/brand/brand-detail-tabs", () => ({
   BrandDetailTabs: ({
     activeTab,
-    generalHref,
+    catalogHref,
     children,
     catalogPanel,
     analyticsPanel,
     newsPanel,
   }: {
     activeTab: "general" | "catalog" | "analytics" | "news";
-    generalHref: string;
+    catalogHref?: string;
     children: React.ReactNode;
     catalogPanel: React.ReactNode;
     analyticsPanel: React.ReactNode;
@@ -45,7 +45,7 @@ vi.mock("@/components/page/brand/brand-detail-tabs", () => ({
       news: newsPanel,
     };
     return (
-      <div data-testid="brand-detail-tabs" data-general-href={generalHref}>
+      <div data-testid="brand-detail-tabs" data-catalog-href={catalogHref}>
         {panels[activeTab]}
       </div>
     );
@@ -185,7 +185,7 @@ describe("BrandDetailPage", () => {
     },
   );
 
-  it("keeps the selected family and year as the General tab destination", () => {
+  it("keeps the selected family and year as the Catalog tab destination", () => {
     render(
       <BrandDetailPage
         {...brandProps}
@@ -197,7 +197,7 @@ describe("BrandDetailPage", () => {
     );
 
     expect(screen.getByTestId("brand-detail-tabs")).toHaveAttribute(
-      "data-general-href",
+      "data-catalog-href",
       "/brand-detail/brand-1/family/family-1/2025",
     );
     expect(screen.getByText("family-1")).toBeInTheDocument();

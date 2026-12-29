@@ -16,6 +16,10 @@ export function buildBrandRootPath(entityId: string) {
   return `/brand-detail/${encodeURIComponent(entityId)}`;
 }
 
+export function buildBrandCatalogPath(entityId: string) {
+  return `/brand-detail/${encodeURIComponent(entityId)}/catalog`;
+}
+
 export function familyKey(familyId: string) {
   return `family:${familyId}`;
 }
@@ -26,7 +30,7 @@ export function buildBrandFamilySelectionHref(
   familyId: string,
 ) {
   return selectedFamilyId === familyId
-    ? buildBrandRootPath(entityId)
+    ? buildBrandCatalogPath(entityId)
     : buildBrandFamilyPath(entityId, familyId);
 }
 

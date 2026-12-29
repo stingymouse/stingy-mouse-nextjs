@@ -5,7 +5,13 @@ import { AppstoreOutlined, SearchOutlined, UnorderedListOutlined } from "@ant-de
 import { Button, Input, Select } from "antd";
 import Link from "next/link";
 
+import { BrandFamilyPanel } from "@/components/page/brand/brand-family-panel";
+import { BrandFamilyTree } from "@/components/page/brand/brand-family-tree";
 import { BrandItemCardGrid } from "@/components/page/brand/brand-item-card-grid";
+import {
+  buildBrandFamilyTree,
+  buildBrandPath,
+} from "@/components/page/brand/brand-detail-helpers";
 import { EmptyStateCard } from "@/components/page/shared/empty-state-card";
 import { readAverageRating } from "@/components/page/shared/entity-detail-format";
 import { useLocaleOrDefault } from "@/components/providers/locale-provider";
@@ -17,16 +23,25 @@ import {
   resolveEntityTitle,
   resolveNestedEntity,
   type BrandItemsListBundle,
+  type EntityRecord,
 } from "@/lib/stingy-mouse-api";
 import { getBrandCatalogData } from "./brand-detail-data";
 
 type BrandCatalogPanelProps = {
   entityId: string;
+  families?: EntityRecord[];
+  selectedFamilyId?: string | null;
+  selectedYear?: string | null;
+  familyItems?: EntityRecord[];
   initialCatalog: BrandItemsListBundle | null;
 };
 
 export function BrandCatalogPanel({
   entityId,
+  families = [],
+  selectedFamilyId = null,
+  selectedYear = null,
+  familyItems = [],
   initialCatalog,
 }: BrandCatalogPanelProps) {
   const locale = useLocaleOrDefault();
@@ -62,7 +77,7 @@ export function BrandCatalogPanel({
   const requestKey = `${entityId}:${page}:${sort}`;
 
   useEffect(() => {
-    if (state.status === "loaded" && state.key === requestKey) {
+    if (selectedFamilyId || (state.status === "loaded" && state.key === requestKey)) {
       return;
     }
 
@@ -84,7 +99,7 @@ export function BrandCatalogPanel({
     return () => {
       cancelled = true;
     };
-  }, [entityId, page, sort, requestKey, state.key, state.status]);
+  }, [entityId, page, sort, requestKey, selectedFamilyId, state.key, state.status]);
 
   const items = useMemo(() => state.data?.items ?? [], [state.data?.items]);
   const totalCount = state.data?.totalCount ?? null;
@@ -113,8 +128,69 @@ export function BrandCatalogPanel({
     });
   }, [items, filterQuery]);
 
+  const familyTree = useMemo(() => buildBrandFamilyTree(families), [families]);
+  const selectedFamily = selectedFamilyId
+    ? families.find((family) => resolveEntityId(family, "") === selectedFamilyId)
+    : undefined;
+  const selectedFamilyDescription =
+    selectedFamily && typeof selectedFamily.description === "string"
+      ? selectedFamily.description
+      : null;
+
   return (
-    <div className="space-y-5">
+    <div className="grid gap-6 md:grid-cols-[16rem_minmax(0,1fr)]">
+      <section aria-label={brandCopy.productFamilies} className="min-w-0 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <h2 className="text-lg font-semibold text-[var(--sm-text)]">
+              {brandCopy.productFamilies}
+            </h2>
+            {families.length > 0 ? (
+              <span className="sm-numeral inline-flex min-w-6 justify-center rounded-[var(--sm-radius-pill)] bg-[var(--sm-surface-tint)] px-2 py-0.5 text-xs font-bold text-[var(--sm-link)]">
+                {families.length}
+              </span>
+            ) : null}
+          </div>
+        </div>
+
+        {selectedFamilyId ? (
+          <Link
+            href={buildBrandPath(entityId, "catalog")}
+            prefetch={false}
+            className="inline-flex items-center text-xs font-semibold text-[var(--sm-link)] hover:underline"
+          >
+            ← {catalogCopy.heading}
+          </Link>
+        ) : null}
+
+        {familyTree.length ? (
+          <BrandFamilyTree
+            entityId={entityId}
+            families={familyTree}
+            selectedFamilyId={selectedFamilyId}
+          />
+        ) : (
+          <p className="text-sm text-[var(--sm-text-muted)]">
+            {brandCopy.noFamilies}
+          </p>
+        )}
+      </section>
+
+      <div className="min-w-0 space-y-5 border-t border-[var(--sm-border-subtle)] pt-5 md:border-t-0 md:border-l md:pt-0 md:pl-6">
+        {selectedFamilyId ? (
+          <BrandFamilyPanel
+            key={selectedFamilyId}
+            familyName={
+              selectedFamily
+                ? resolveEntityTitle(selectedFamily, catalogCopy.familyCol)
+                : null
+            }
+            familyDescription={selectedFamilyDescription}
+            selectedYear={selectedYear}
+            familyItems={familyItems}
+          />
+        ) : (
+          <>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
           <h2 className="text-lg font-semibold text-[var(--sm-text)]">
@@ -325,6 +401,9 @@ export function BrandCatalogPanel({
           </div>
         </nav>
       ) : null}
+          </>
+        )}
+      </div>
     </div>
   );
 }

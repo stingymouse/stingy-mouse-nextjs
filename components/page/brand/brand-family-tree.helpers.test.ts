@@ -35,7 +35,7 @@ describe("brand-family-tree helpers", () => {
     expect(buildBrandRootPath("brand-1")).toBe("/brand-detail/brand-1");
     expect(familyKey("family-1")).toBe("family:family-1");
     expect(buildBrandFamilySelectionHref("brand-1", "family-1", "family-1")).toBe(
-      "/brand-detail/brand-1",
+      "/brand-detail/brand-1/catalog",
     );
   });
 
