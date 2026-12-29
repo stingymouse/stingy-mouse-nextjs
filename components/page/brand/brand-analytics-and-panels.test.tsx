@@ -146,7 +146,7 @@ describe("BrandAnalyticsSection", () => {
     capturedCharts.length = 0;
   });
 
-  it("renders N/A metrics and empty states when stats, views, and rated items are absent", () => {
+  it("renders empty KPIs and empty states when stats, views, and rated items are absent", () => {
     render(
       <BrandAnalyticsSection
         title="Apple"
@@ -156,23 +156,21 @@ describe("BrandAnalyticsSection", () => {
       />,
     );
 
-    expect(screen.getAllByText("N/A")).toHaveLength(4);
-    expect(screen.getAllByText("0").length).toBeGreaterThanOrEqual(2);
+    expect(screen.getAllByText("—")).toHaveLength(3);
+    expect(screen.getAllByText("Views: 0")).toHaveLength(1);
     expect(
       screen.getByText("Brand comparison data is not available yet for this record."),
     ).toBeInTheDocument();
     expect(
       screen.getByText("No experience trend data is available for this brand yet."),
     ).toBeInTheDocument();
-    expect(
-      screen.getByText("Brand rating distribution is not available yet."),
-    ).toBeInTheDocument();
+    expect(screen.queryByText("Brand Rating Share")).not.toBeInTheDocument();
     expect(
       screen.getByText("No recently rated items are available for this brand yet."),
     ).toBeInTheDocument();
   });
 
-  it("renders populated KPIs, builds chart options, and renders the recently rated items table", () => {
+  it("renders consolidated KPIs, builds shared radar and radial charts, and renders the recently rated items table", () => {
     render(
       <BrandAnalyticsSection
         title="Apple"
@@ -221,14 +219,14 @@ describe("BrandAnalyticsSection", () => {
       />,
     );
 
-    expect(screen.getByText("4.40")).toBeInTheDocument();
-    expect(screen.getByText("4.10")).toBeInTheDocument();
+    expect(screen.getAllByText("4.40 / 5").length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText("4.10 / 5").length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText("-0.30")).toBeInTheDocument();
-    expect(screen.getByText("100%")).toBeInTheDocument();
-    expect(screen.getByText("12,345")).toBeInTheDocument();
-    expect(screen.getAllByText("3").length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByText(/100% \(10 of 10 rated 4–5★\)/)).toBeInTheDocument();
+    expect(screen.getByText("Views: 12,345")).toBeInTheDocument();
+    expect(screen.getByText(/3 Rated Items/)).toBeInTheDocument();
 
-    expect(capturedCharts).toHaveLength(4);
+    expect(capturedCharts).toHaveLength(3);
     const comparisonOption = capturedCharts[0]?.option as {
       chart: string;
       data: Array<{ id: string; data: Array<{ x: string; y: number }> }>;
@@ -240,9 +238,17 @@ describe("BrandAnalyticsSection", () => {
     ]);
     expect(comparisonOption.data.map((row) => row.data[0]?.y)).toEqual([4.4, 4.1]);
 
-    expect(capturedCharts[1]?.option).toBeTruthy();
-    expect((capturedCharts[2]?.option as { chart: string })?.chart).toBe("pie");
-    expect((capturedCharts[3]?.option as { chart: string })?.chart).toBe("bar");
+    const radarOption = capturedCharts[1]?.option as {
+      chart: string;
+      data: Array<{ metric: string; count: number }>;
+    };
+    expect(radarOption.chart).toBe("radar");
+    expect(radarOption.data).toEqual([
+      { metric: "Build Quality", count: 36 },
+      { metric: "Battery Life", count: 11 },
+    ]);
+
+    expect((capturedCharts[2]?.option as { chart: string })?.chart).toBe("bar");
 
     expect(screen.getByRole("link", { name: "MacBook Air M4" })).toHaveAttribute(
       "href",

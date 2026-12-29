@@ -13,6 +13,7 @@ import type { SupportedLocale } from "@/i18n/locale";
 import {
   getBrandRecentNews,
   type BrandItemsListBundle,
+  type EntityExperienceBundle,
   type EntityRecord,
 } from "@/lib/stingy-mouse-api";
 
@@ -90,12 +91,14 @@ type BrandDetailAnalyticsPanelProps = {
   entityId: string;
   title: string;
   initialAnalytics: BrandAnalyticsData | null;
+  analyticsExperiences?: EntityExperienceBundle | null;
 };
 
 export function BrandDetailAnalyticsPanel({
   entityId,
   title,
   initialAnalytics,
+  analyticsExperiences = null,
 }: BrandDetailAnalyticsPanelProps) {
   const locale = useLocaleOrDefault();
   const brandCopy = getEntityDetailMessages(locale).brandDetail;
@@ -117,6 +120,7 @@ export function BrandDetailAnalyticsPanel({
       countData={countData}
       latestRatedItems={latestRatedItems}
       scoreGroup={scoreGroup}
+      analyticsExperiences={analyticsExperiences}
     />
   );
 }

@@ -124,6 +124,7 @@ export function BrandDetailPage({
       <BrandDetailAnalyticsPanel
         entityId={entityId}
         title={title}
+        analyticsExperiences={experiences}
         initialAnalytics={
           currentView === "analytics" || isPreview
             ? { countData, stats, latestRatedItems, scoreGroup }

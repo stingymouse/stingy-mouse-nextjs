@@ -3,7 +3,6 @@
 import { useMemo, useState } from "react";
 import { SearchOutlined } from "@ant-design/icons";
 import { Input } from "antd";
-import Image from "next/image";
 import Link from "next/link";
 
 import { ModernChartSurface } from "@/components/charts/modern-chart-surface";
@@ -13,12 +12,17 @@ import {
   AnalyticsSectionHeader,
 } from "@/components/page/shared/analytics-primitives";
 import { EmptyStateCard } from "@/components/page/shared/empty-state-card";
-import { MouseRatingDisplay } from "@/components/page/shared/mouse-rating-display";
+import {
+  ExperienceThemesCard,
+  readExperienceKeywordCount,
+} from "@/components/page/shared/experience-themes-card";
 import { RatingSignalChart } from "@/components/page/shared/rating-signal-chart";
+import { ScoreBreakdownCard } from "@/components/page/shared/score-breakdown-card";
 import { useLocaleOrDefault } from "@/components/providers/locale-provider";
 import { formatMessage } from "@/i18n/format";
 import { getEntityDetailMessages } from "@/i18n/get-entity-detail-messages";
 import {
+  EntityExperienceBundle,
   EntityRecord,
   StatsRecord,
   formatDateLabel,
@@ -26,8 +30,6 @@ import {
 } from "@/lib/stingy-mouse-api";
 import {
   buildCatalogReleaseYearOption,
-  buildExperienceOption,
-  buildRatingDistributionOption,
   buildScoreRows,
   readAggregateCount,
   readAverageRating,
@@ -43,14 +45,29 @@ type BrandAnalyticsSectionProps = {
   countData: EntityRecord | null;
   latestRatedItems: EntityRecord[];
   scoreGroup?: StatsRecord | null;
+  analyticsExperiences?: EntityExperienceBundle | null;
 };
 
-function getScoreIcon(value: number) {
-  if (value <= 1.2) return "/assets/theme-mouse/score/c1.svg";
-  if (value <= 2.2) return "/assets/theme-mouse/score/c2.svg";
-  if (value <= 3.2) return "/assets/theme-mouse/score/c3.svg";
-  if (value <= 4.2) return "/assets/theme-mouse/score/c4.svg";
-  return "/assets/theme-mouse/score/c5.svg";
+function mergeBrandStatsExperiences(stats: StatsRecord | null): EntityRecord[] {
+  const brandExps = Array.isArray(stats?.brand_top_exps) ? stats.brand_top_exps : [];
+  const itemExps = Array.isArray(stats?.brand_item_top_exps)
+    ? stats.brand_item_top_exps
+    : [];
+  const totals = new Map<string, number>();
+
+  for (const entry of [...brandExps, ...itemExps]) {
+    if (typeof entry.name !== "string" || !entry.name.trim()) {
+      continue;
+    }
+    totals.set(
+      entry.name,
+      (totals.get(entry.name) ?? 0) + readExperienceKeywordCount(entry),
+    );
+  }
+
+  return Array.from(totals.entries())
+    .sort((left, right) => right[1] - left[1])
+    .map(([name, count]) => ({ name, _count: count }));
 }
 
 export function BrandAnalyticsSection({
@@ -59,9 +76,12 @@ export function BrandAnalyticsSection({
   countData,
   latestRatedItems,
   scoreGroup = null,
+  analyticsExperiences = null,
 }: BrandAnalyticsSectionProps) {
   const locale = useLocaleOrDefault();
-  const copy = getEntityDetailMessages(locale).brandAnalytics;
+  const detailMessages = getEntityDetailMessages(locale);
+  const copy = detailMessages.brandAnalytics;
+  const siteCopy = detailMessages.siteAnalytics;
   const [tableFilter, setTableFilter] = useState("");
   const brandRating = readAverageRating(stats, "brand_avg_rating");
   const itemRating = readAverageRating(stats, "brand_item_aggr_avg_rating");
@@ -95,14 +115,9 @@ export function BrandAnalyticsSection({
       includeInChart: hasComparisonRating,
     },
   ];
-  const experienceOption = buildExperienceOption(stats, {
-    brandKey: copy.experienceBrandKey,
-    itemsKey: copy.experienceItemsKey,
-  });
-  const distributionOption = buildRatingDistributionOption(
-    scoreGroup,
-    title,
-    formatMessage(copy.distributionChartTitle, { title }),
+  const fallbackExperienceKeywords = useMemo(
+    () => mergeBrandStatsExperiences(stats),
+    [stats],
   );
   const releaseYearOption = buildCatalogReleaseYearOption(
     latestRatedItems,
@@ -142,79 +157,69 @@ export function BrandAnalyticsSection({
         description={copy.description}
       />
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-3">
         <AnalyticsKpiCard
           label={copy.kpiBrandRating}
-          value={brandRating !== null ? brandRating.toFixed(2) : copy.notAvailable}
-          detail={
+          value={
+            (scoreGroupRating ?? brandRating) !== null
+              ? `${(scoreGroupRating ?? brandRating ?? 0).toFixed(2)} / 5`
+              : "—"
+          }
+          detail={[
             brandRatingCount !== null
               ? formatMessage(copy.kpiDirectRatings, {
                   count: brandRatingCount.toLocaleString(),
                 })
-              : copy.kpiDirectAverage
-          }
+              : copy.kpiDirectAverage,
+            positiveShare !== null && totalScoreVotes > 0
+              ? `${positiveShare}% (${formatMessage(copy.kpiPositiveDetail, {
+                  positive: positiveVotes.toLocaleString(),
+                  total: totalScoreVotes.toLocaleString(),
+                })})`
+              : null,
+          ]
+            .filter(Boolean)
+            .join(" · ")}
           accent="brand"
         />
         <AnalyticsKpiCard
           label={copy.kpiRelatedItemRating}
-          value={itemRating !== null ? itemRating.toFixed(2) : copy.notAvailable}
-          detail={
+          value={itemRating !== null ? `${itemRating.toFixed(2)} / 5` : "—"}
+          detail={[
             itemRatingCount !== null
               ? formatMessage(copy.kpiItemRatings, {
                   count: itemRatingCount.toLocaleString(),
                 })
-              : copy.kpiAcrossCatalog
-          }
-          accent="emerald"
+              : copy.kpiAcrossCatalog,
+            formatMessage(copy.viewsLabel, { views: views.toLocaleString() }),
+          ].join(" · ")}
+          accent="ocean"
         />
         <AnalyticsKpiCard
           label={copy.kpiGap}
           value={
             ratingDelta !== null
               ? `${ratingDelta >= 0 ? "+" : ""}${ratingDelta.toFixed(2)}`
-              : copy.notAvailable
+              : "—"
           }
-          detail={
+          detail={[
             ratingDelta === null
               ? copy.kpiGapNeedsScores
               : ratingDelta >= 0
                 ? copy.kpiGapItemsAbove
-                : copy.kpiGapBrandAbove
-          }
+                : copy.kpiGapBrandAbove,
+            `${latestRatedItems.length.toLocaleString()} ${copy.kpiRatedItems}`,
+          ].join(" · ")}
           accent={ratingDelta !== null && ratingDelta < 0 ? "amber" : "emerald"}
-        />
-        <AnalyticsKpiCard
-          label={copy.kpiPositiveShare}
-          value={positiveShare !== null ? `${positiveShare}%` : copy.notAvailable}
-          detail={
-            totalScoreVotes > 0
-              ? formatMessage(copy.kpiPositiveDetail, {
-                  positive: positiveVotes.toLocaleString(),
-                  total: totalScoreVotes.toLocaleString(),
-                })
-              : copy.kpiAwaitingReviews
-          }
-          accent="brand"
-        />
-        <AnalyticsKpiCard
-          label={copy.kpiPageViews}
-          value={views.toLocaleString()}
-          detail={copy.kpiTotalTraffic}
-          accent="ocean"
-        />
-        <AnalyticsKpiCard
-          label={copy.kpiRatedItems}
-          value={latestRatedItems.length.toLocaleString()}
-          detail={copy.kpiRecentlyReviewed}
-          accent="amber"
         />
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-2">
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)_minmax(0,1fr)] xl:items-stretch">
         <AnalyticsChartCard
           eyebrow={copy.ratingComparisonEyebrow}
           title={copy.ratingComparisonTitle}
           description={copy.ratingComparisonDescription}
+          className="h-full"
         >
           <RatingSignalChart
             rows={comparisonRows}
@@ -224,98 +229,30 @@ export function BrandAnalyticsSection({
           />
         </AnalyticsChartCard>
 
-        <AnalyticsChartCard
+        <ScoreBreakdownCard
+          eyebrow={copy.scoreBreakdownEyebrow}
+          title={formatMessage(copy.scoreBreakdownTitle, { title })}
+          rating={scoreGroupRating ?? brandRating}
+          ratingCount={scoreGroupCount}
+          scoreRows={scoreRows}
+          viewsLabel={formatMessage(copy.viewsLabel, { views: views.toLocaleString() })}
+          scoredCountLabel={formatMessage(copy.scoredCount, {
+            count: totalScoreVotes.toLocaleString(),
+          })}
+          className="h-full"
+        />
+
+        <ExperienceThemesCard
           eyebrow={copy.experienceEyebrow}
           title={copy.experienceTitle}
           description={copy.experienceDescription}
-        >
-          <ModernChartSurface
-            option={experienceOption}
-            height={300}
-            emptyMessage={copy.experienceEmpty}
-          />
-        </AnalyticsChartCard>
-      </div>
-
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] xl:items-stretch">
-        <AnalyticsChartCard
-          eyebrow={copy.scoreBreakdownEyebrow}
-          title={formatMessage(copy.scoreBreakdownTitle, { title })}
+          chartTitle={siteCopy.communityTagsChartTitle}
+          fallbackLabel={siteCopy.experienceFallback}
+          emptyMessage={copy.experienceEmpty}
+          experiences={analyticsExperiences}
+          fallbackKeywords={fallbackExperienceKeywords}
           className="h-full"
-        >
-          <div className="flex flex-1 flex-col justify-between gap-5">
-            <div>
-              <MouseRatingDisplay
-                value={scoreGroupRating ?? brandRating}
-                count={scoreGroupCount}
-                simple
-              />
-              <div className="mt-5 space-y-3">
-                {scoreRows.map((row) => {
-                  const share =
-                    totalScoreVotes > 0
-                      ? Math.round((row.count / totalScoreVotes) * 100)
-                      : 0;
-
-                  return (
-                    <div
-                      key={row.value}
-                      className="grid grid-cols-[auto_1fr_auto] items-center gap-3 text-sm"
-                    >
-                      <div className="flex items-center gap-2 text-[var(--sm-text)]">
-                        <Image
-                          src={getScoreIcon(row.value)}
-                          alt=""
-                          width={24}
-                          height={24}
-                          unoptimized
-                          className="h-6 w-auto"
-                        />
-                        <span className="sm-numeral font-semibold">{row.value}</span>
-                      </div>
-                      <div className="h-2 overflow-hidden rounded-full bg-[var(--sm-surface-subtle)] ring-1 ring-inset ring-[var(--sm-border-subtle)]">
-                        <div
-                          className="h-full rounded-full bg-[var(--sm-primary)] transition-all"
-                          style={{ width: `${share}%` }}
-                        />
-                      </div>
-                      <span className="sm-numeral min-w-[3.5rem] text-right text-xs font-semibold text-[var(--sm-text-secondary)]">
-                        {row.count}
-                        {totalScoreVotes > 0 ? (
-                          <span className="ml-1 text-[var(--sm-text-muted)]">
-                            ({share}%)
-                          </span>
-                        ) : null}
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div className="flex items-center justify-between border-t border-[var(--sm-border-subtle)] pt-3.5 text-xs font-semibold text-[var(--sm-text-secondary)]">
-              <span>{formatMessage(copy.viewsLabel, { views: views.toLocaleString() })}</span>
-              {totalScoreVotes > 0 ? (
-                <span className="sm-numeral text-[var(--sm-text-muted)]">
-                  {formatMessage(copy.scoredCount, { count: totalScoreVotes.toLocaleString() })}
-                </span>
-              ) : null}
-            </div>
-          </div>
-        </AnalyticsChartCard>
-
-        <AnalyticsChartCard
-          eyebrow={copy.distributionEyebrow}
-          title={copy.distributionTitle}
-          description={copy.distributionDescription}
-          className="h-full"
-        >
-          <ModernChartSurface
-            option={distributionOption}
-            height={280}
-            emptyMessage={copy.distributionEmpty}
-          />
-        </AnalyticsChartCard>
+        />
       </div>
 
       {releaseYearOption ? (

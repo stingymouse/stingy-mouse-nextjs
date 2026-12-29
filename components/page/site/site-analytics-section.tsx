@@ -1,7 +1,6 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
@@ -17,8 +16,9 @@ import {
   formatAnalyticsUsd,
 } from "@/components/page/shared/analytics-primitives";
 import { EmptyStateCard } from "@/components/page/shared/empty-state-card";
-import { MouseRatingDisplay } from "@/components/page/shared/mouse-rating-display";
+import { ExperienceThemesCard } from "@/components/page/shared/experience-themes-card";
 import { RatingSignalChart } from "@/components/page/shared/rating-signal-chart";
+import { ScoreBreakdownCard } from "@/components/page/shared/score-breakdown-card";
 import { useLocaleOrDefault } from "@/components/providers/locale-provider";
 import { formatMessage } from "@/i18n/format";
 import { getEntityDetailMessages } from "@/i18n/get-entity-detail-messages";
@@ -82,24 +82,6 @@ function readScoreGroupCount(scoreGroup: StatsRecord | null) {
   return avg ? readNumber(avg._count) ?? 0 : 0;
 }
 
-function readExperienceCount(entry: EntityRecord) {
-  const countValue = entry._count;
-  if (typeof countValue === "number") {
-    return countValue;
-  }
-
-  if (typeof countValue === "object" && countValue) {
-    if ("experience_id" in countValue) {
-      return readNumber((countValue as { experience_id?: unknown }).experience_id) ?? 0;
-    }
-    if ("_all" in countValue) {
-      return readNumber((countValue as { _all?: unknown })._all) ?? 0;
-    }
-  }
-
-  return 0;
-}
-
 function readDateValue(entity: EntityRecord, ...keys: string[]) {
   for (const key of keys) {
     const value = entity[key];
@@ -127,14 +109,6 @@ function readRatingCount(entity: EntityRecord) {
   }
 
   return readNumber((entity.rating as { _count?: unknown })._count) ?? 0;
-}
-
-function getScoreIcon(value: number) {
-  if (value <= 1.2) return "/assets/theme-mouse/score/c1.svg";
-  if (value <= 2.2) return "/assets/theme-mouse/score/c2.svg";
-  if (value <= 3.2) return "/assets/theme-mouse/score/c3.svg";
-  if (value <= 4.2) return "/assets/theme-mouse/score/c4.svg";
-  return "/assets/theme-mouse/score/c5.svg";
 }
 
 type SiteAnalyticsCopy = ReturnType<typeof getEntityDetailMessages>["siteAnalytics"];
@@ -214,27 +188,6 @@ function buildTimeScatterOption(
       formatY: (value) => `${value.toFixed(2)} / 5`,
     },
     data: [{ id: copy.timelineSeries, color: "#00b3b3", data: points }],
-  };
-}
-
-function buildExperienceRadarOption(
-  experiences: EntityExperienceBundle | null,
-  copy: SiteAnalyticsCopy,
-): ModernChartOption | null {
-  const keywords = Array.isArray(experiences?.all) ? experiences.all.slice(0, 8) : [];
-  if (!keywords.length) {
-    return null;
-  }
-
-  return {
-    chart: "radar",
-    title: copy.communityTagsChartTitle,
-    indexBy: "metric",
-    keys: ["count"],
-    data: keywords.map((entry) => ({
-      metric: typeof entry.name === "string" ? entry.name : copy.experienceFallback,
-      count: readExperienceCount(entry),
-    })),
   };
 }
 
@@ -350,7 +303,6 @@ export function SiteAnalyticsSection({
     },
   ];
   const timeOption = buildTimeScatterOption(ratingRecords, copy, formatTimelineDate);
-  const radarOption = buildExperienceRadarOption(analyticsExperiences, copy);
   const interestOption = buildInterestVsFeedbackOption(ratingRecords, copy);
   const views = readNumber(countData?.count) ?? 0;
 
@@ -451,80 +403,29 @@ export function SiteAnalyticsSection({
           />
         </AnalyticsChartCard>
 
-        <AnalyticsChartCard
+        <ScoreBreakdownCard
           eyebrow={copy.scoreBreakdownEyebrow}
           title={formatMessage(copy.scoreBreakdownTitle, { title })}
+          rating={siteRating}
+          ratingCount={ratingCount}
+          scoreRows={scoreRows}
+          viewsLabel={formatMessage(copy.viewsLabel, { views: views.toLocaleString() })}
+          scoredCountLabel={formatMessage(copy.scoredCount, {
+            count: totalScoreVotes.toLocaleString(),
+          })}
           className="h-full"
-        >
-          <div className="flex flex-1 flex-col justify-between gap-5">
-            <div>
-              <MouseRatingDisplay value={siteRating} count={ratingCount} simple />
-              <div className="mt-5 space-y-3">
-                {scoreRows.map((row) => {
-                  const share =
-                    totalScoreVotes > 0
-                      ? Math.round((row.count / totalScoreVotes) * 100)
-                      : 0;
+        />
 
-                  return (
-                    <div
-                      key={row.value}
-                      className="grid grid-cols-[auto_1fr_auto] items-center gap-3 text-sm"
-                    >
-                      <div className="flex items-center gap-2 text-[var(--sm-text)]">
-                        <Image
-                          src={getScoreIcon(row.value)}
-                          alt=""
-                          width={24}
-                          height={24}
-                          unoptimized
-                          className="h-6 w-auto"
-                        />
-                        <span className="sm-numeral font-semibold">{row.value}</span>
-                      </div>
-                      <div className="h-2 overflow-hidden rounded-full bg-[var(--sm-surface-subtle)] ring-1 ring-inset ring-[var(--sm-border-subtle)]">
-                        <div
-                          className="h-full rounded-full bg-[var(--sm-primary)] transition-all"
-                          style={{ width: `${share}%` }}
-                        />
-                      </div>
-                      <span className="sm-numeral min-w-[3.5rem] text-right text-xs font-semibold text-[var(--sm-text-secondary)]">
-                        {row.count}
-                        {totalScoreVotes > 0 ? (
-                          <span className="ml-1 text-[var(--sm-text-muted)]">
-                            ({share}%)
-                          </span>
-                        ) : null}
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div className="flex items-center justify-between border-t border-[var(--sm-border-subtle)] pt-3.5 text-xs font-semibold text-[var(--sm-text-secondary)]">
-              <span>{formatMessage(copy.viewsLabel, { views: views.toLocaleString() })}</span>
-              {totalScoreVotes > 0 ? (
-                <span className="sm-numeral text-[var(--sm-text-muted)]">
-                  {formatMessage(copy.scoredCount, { count: totalScoreVotes.toLocaleString() })}
-                </span>
-              ) : null}
-            </div>
-          </div>
-        </AnalyticsChartCard>
-
-        <AnalyticsChartCard
+        <ExperienceThemesCard
           eyebrow={copy.communityTagsEyebrow}
           title={copy.communityTagsTitle}
           description={copy.communityTagsDescription}
+          chartTitle={copy.communityTagsChartTitle}
+          fallbackLabel={copy.experienceFallback}
+          emptyMessage={copy.communityTagsEmpty}
+          experiences={analyticsExperiences}
           className="h-full"
-        >
-          <ModernChartSurface
-            option={radarOption}
-            height={270}
-            emptyMessage={copy.communityTagsEmpty}
-          />
-        </AnalyticsChartCard>
+        />
       </div>
 
       <div className="grid gap-6 xl:grid-cols-2 xl:items-stretch">
