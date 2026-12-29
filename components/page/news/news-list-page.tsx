@@ -203,6 +203,7 @@ export function NewsListPage({
                 shippingPrefix: searchMessages.shipping,
                 expiredLabel: newsDetailMessages.conditions.expired.label,
                 ymmvLabel: newsDetailMessages.conditions.ymmv.label,
+                discussionLabel: newsDetailMessages.page.discussionBadge,
                 formatPriceFn: (val) => formatLocalizedPrice(val, locale),
                 formatDateFn: (val) => formatLocalizedRelativeDate(val, locale),
                 bulkQuantityFormatter: newsDetailMessages.page.buyQuantityHint,

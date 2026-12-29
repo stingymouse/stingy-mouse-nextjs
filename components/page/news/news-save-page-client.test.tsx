@@ -31,6 +31,7 @@ const {
       getFieldsValue: (all?: boolean) => Record<string, unknown>;
       setFieldValue: (key: string, value: unknown) => void;
       setFieldsValue: (patch: Record<string, unknown>) => void;
+      setFields: (fields: Array<{ name: string; errors?: string[] }>) => void;
       resetFields: () => void;
       validateFields: () => Promise<Record<string, unknown>>;
     },
@@ -65,6 +66,7 @@ vi.mock("antd", () => {
     getFieldsValue: (all?: boolean) => Record<string, unknown>;
     setFieldValue: (key: string, value: unknown) => void;
     setFieldsValue: (patch: Record<string, unknown>) => void;
+    setFields: (fields: Array<{ name: string; errors?: string[] }>) => void;
     resetFields: () => void;
     validateFields: () => Promise<Record<string, unknown>>;
   };
@@ -90,6 +92,9 @@ vi.mock("antd", () => {
       },
       setFieldsValue(patch) {
         form._values = { ...form._values, ...patch };
+        form._notify();
+      },
+      setFields() {
         form._notify();
       },
       resetFields() {
@@ -899,5 +904,92 @@ describe("NewsSavePageClient", () => {
     expect(createCallsAfter).toBe(createCallsBefore + 1);
 
     consoleErrorSpy.mockRestore();
+  });
+
+  it("supports creating a discussion post without site, item, price, shipping, link, condition, or rating", async () => {
+    useAuthMock.mockReturnValue({
+      profile: { pkey: "user-1", name: "Alex", Permission: { type: "user" } },
+      loading: false,
+    });
+
+    fetchBackendWithAuthMock.mockImplementation(async (path: string) => {
+      if (path === "/condition") {
+        return { data: [{ pkey: "cond-new", name: "New" }] };
+      }
+      if (path === "/user-type/") {
+        return { data: [] };
+      }
+      if (path === "/news") {
+        return { data: { pkey: "discussion-1" } };
+      }
+      return { data: [] };
+    });
+
+    render(<NewsSavePageClient initialType="news" />);
+    await waitFor(() => {
+      expect(screen.getByTestId("news-basics")).toBeInTheDocument();
+    });
+
+    const onDiscussionChange = latestSectionPropsRef.current.basics
+      ?.onDiscussionChange as ((checked: boolean) => void) | undefined;
+    expect(onDiscussionChange).toBeDefined();
+
+    // Toggle discussion on -> clears default "New" condition; toggle off -> restores it; toggle back on
+    act(() => {
+      latestFormRef.current?.setFieldValue("is_discussion", true);
+      onDiscussionChange?.(true);
+    });
+    expect(latestFormRef.current?.getFieldValue("condition")).toBeUndefined();
+
+    act(() => {
+      latestFormRef.current?.setFieldValue("is_discussion", false);
+      onDiscussionChange?.(false);
+    });
+    expect(latestFormRef.current?.getFieldValue("condition")).toBe("cond-new");
+
+    act(() => {
+      latestFormRef.current?.setFieldValue("is_discussion", true);
+      onDiscussionChange?.(true);
+      latestFormRef.current?.setFieldsValue({
+        title: "Best card for warehouse clubs?",
+        description: "Comparing Visa options for Costco.",
+        link: "",
+        price: "",
+        shipping: "",
+      });
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "action-next" }));
+    await waitFor(() => {
+      expect(screen.getByTestId("news-preview")).toBeInTheDocument();
+    });
+    expect(latestPreviewEntityRef.current?.is_discussion).toBe(true);
+
+    fireEvent.click(screen.getByRole("button", { name: newsMessages.actions.submit }));
+    await waitFor(() => {
+      expect(messageSuccessMock).toHaveBeenCalledWith(newsMessages.submitSuccess);
+    });
+
+    const postCall = fetchBackendWithAuthMock.mock.calls.find(
+      ([path, init]) => path === "/news" && (init as RequestInit | undefined)?.method === "POST",
+    );
+    expect(postCall).toBeDefined();
+    const sentPayload = JSON.parse(String((postCall?.[1] as RequestInit).body)) as Record<
+      string,
+      unknown
+    >;
+    expect(sentPayload).toMatchObject({
+      title: "Best card for warehouse clubs?",
+      description: "Comparing Visa options for Costco.",
+      is_discussion: true,
+      site: null,
+      item: null,
+      condition: null,
+      link: null,
+      price: null,
+      shipping: null,
+    });
+    expect(sentPayload).not.toHaveProperty("rating");
+    expect(sentPayload).not.toHaveProperty("enable_scraping");
   });
 });

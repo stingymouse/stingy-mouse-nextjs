@@ -26,6 +26,10 @@ type ConditionOption = LookupOption;
 
 type NewsBasicsSectionProps = {
   isEditing: boolean;
+  isDiscussion?: boolean;
+  discussionLabel?: string;
+  discussionHint?: string;
+  onDiscussionChange?: (checked: boolean) => void;
   titleLabel: string;
   titlePlaceholder: string;
   titleRequired: string;
@@ -52,6 +56,7 @@ type NewsBasicsSectionProps = {
 
 type NewsAssociationsSectionProps = {
   sectionTitle: string;
+  isDiscussion?: boolean;
   conditionLabel: string;
   conditionRequired: string;
   conditionOptions: ConditionOption[];
@@ -135,6 +140,10 @@ export function validatePositiveInteger(_: unknown, value: unknown) {
 
 export function NewsBasicsSection({
   isEditing,
+  isDiscussion = false,
+  discussionLabel,
+  discussionHint,
+  onDiscussionChange,
   titleLabel,
   titlePlaceholder,
   titleRequired,
@@ -160,7 +169,24 @@ export function NewsBasicsSection({
 }: NewsBasicsSectionProps) {
   return (
     <SaveEditorSection step="01" title={sectionTitle}>
-      {isEditing ? (
+      {discussionLabel ? (
+        <div className="rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-3.5 py-2.5 md:col-span-2">
+          <Form.Item name="is_discussion" valuePropName="checked" className="!mb-0">
+            <Checkbox onChange={(event) => onDiscussionChange?.(event.target.checked)}>
+              <span className="font-semibold text-[var(--sm-text)]">
+                {discussionLabel}
+              </span>
+            </Checkbox>
+          </Form.Item>
+          {discussionHint ? (
+            <p className="mt-1 pl-6 text-xs text-[var(--sm-text-muted)]">
+              {discussionHint}
+            </p>
+          ) : null}
+        </div>
+      ) : null}
+
+      {isEditing || isDiscussion ? (
         <Form.Item
           name="title"
           label={titleLabel}
@@ -195,7 +221,7 @@ export function NewsBasicsSection({
         label={linkLabel}
         className="md:col-span-2"
         rules={[
-          { required: true, message: linkRequired },
+          ...(!isDiscussion ? [{ required: true, message: linkRequired }] : []),
           {
             validator: (_, value: string | undefined) =>
               !value || isHttpUrl(value)
@@ -207,7 +233,7 @@ export function NewsBasicsSection({
         <Input size="large" placeholder={linkPlaceholder} />
       </Form.Item>
 
-      {!isEditing ? (
+      {!isEditing && !isDiscussion ? (
         <Form.Item
           noStyle
           shouldUpdate={(prev, cur) => prev.link !== cur.link}
@@ -250,7 +276,7 @@ export function NewsBasicsSection({
         name="price"
         label={priceLabel}
         rules={[
-          { required: true, message: priceRequired },
+          ...(!isDiscussion ? [{ required: true, message: priceRequired }] : []),
           { validator: validateNonNegativeNumber },
         ]}
       >
@@ -261,7 +287,7 @@ export function NewsBasicsSection({
         name="shipping"
         label={shippingLabel}
         rules={[
-          { required: true, message: shippingRequired },
+          ...(!isDiscussion ? [{ required: true, message: shippingRequired }] : []),
           { validator: validateNonNegativeNumber },
         ]}
       >
@@ -315,6 +341,7 @@ export function NewsBasicsSection({
 
 export function NewsAssociationsSection({
   sectionTitle,
+  isDiscussion = false,
   conditionLabel,
   conditionRequired,
   conditionOptions,
@@ -352,9 +379,14 @@ export function NewsAssociationsSection({
       <Form.Item
         name="condition"
         label={conditionLabel}
-        rules={[{ required: true, message: conditionRequired }]}
+        rules={isDiscussion ? [] : [{ required: true, message: conditionRequired }]}
       >
-        <Select size="large" options={conditionOptions} showSearch={{ optionFilterProp: "label" }} />
+        <Select
+          allowClear={isDiscussion}
+          size="large"
+          options={conditionOptions}
+          showSearch={{ optionFilterProp: "label" }}
+        />
       </Form.Item>
 
       <Form.Item name="buying_condition" label={buyingConditionLabel}>
@@ -383,7 +415,7 @@ export function NewsAssociationsSection({
             ) : null}
           </div>
         }
-        rules={[{ required: true, message: siteRequired }]}
+        rules={isDiscussion ? [] : [{ required: true, message: siteRequired }]}
       >
         <Select
           allowClear
@@ -411,7 +443,7 @@ export function NewsAssociationsSection({
             ) : null}
           </div>
         }
-        rules={[{ required: true, message: itemRequired }]}
+        rules={isDiscussion ? [] : [{ required: true, message: itemRequired }]}
       >
         <Select
           allowClear

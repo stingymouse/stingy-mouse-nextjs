@@ -949,6 +949,9 @@ export const appZhHant = {
       extras: "補充內容",
     },
     fields: {
+      discussionLabel: "以討論形式發佈（不強制關聯特定商品或商家）",
+      discussionHint:
+        "商品、商家、連結、價格、運費與品項狀態皆為選填；如有需要，仍可自由關聯。",
       titleLabel: "標題",
       titlePlaceholder: "優惠標題",
       linkLabel: "連結",

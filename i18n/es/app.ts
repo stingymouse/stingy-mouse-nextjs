@@ -956,6 +956,9 @@ export const appEs = {
       extras: "Contexto adicional",
     },
     fields: {
+      discussionLabel: "Publicar como discusión (sin vincular obligatoriamente a un artículo o tienda)",
+      discussionHint:
+        "Artículo, sitio, enlace, precio, envío y condición pasan a ser opcionales. Aún puedes vincularlos si son relevantes.",
       titleLabel: "Título",
       titlePlaceholder: "Título de la oferta",
       linkLabel: "Enlace",

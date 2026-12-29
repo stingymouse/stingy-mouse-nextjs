@@ -83,14 +83,15 @@ type UserTypeRecord = {
 
 type NewsFormValues = {
   pkey?: string;
+  is_discussion?: boolean;
   title: string;
-  link: string;
-  price: string;
-  shipping: string;
+  link?: string;
+  price?: string;
+  shipping?: string;
   formal_price?: string;
   formal_shipping?: string;
-  rating: number;
-  condition: string;
+  rating?: number;
+  condition?: string;
   buying_condition?: string[];
   YMMV?: boolean;
   bulk_deal?: boolean;
@@ -99,8 +100,8 @@ type NewsFormValues = {
   timed?: boolean;
   start_time?: string;
   end_time?: string;
-  site: string;
-  item: string;
+  site?: string;
+  item?: string;
   event?: string;
   incentive_amount?: string;
   incentive_info?: string;
@@ -274,10 +275,12 @@ function buildPreviewNewsEntity({
   authorName: string | null;
 }): EntityRecord {
   const now = new Date().toISOString();
-  const previewRating = values.pkey ? null : values.rating;
+  const previewRating =
+    values.pkey || values.is_discussion ? null : (values.rating ?? null);
 
   return {
     pkey: values.pkey ?? "preview-news",
+    is_discussion: Boolean(values.is_discussion),
     title: sanitizeString(values.title) || "Untitled news post",
     description: sanitizeString(values.description) || "No description provided.",
     price: parseOptionalNumber(values.price),
@@ -376,6 +379,7 @@ export function NewsSavePageClient({
   const [submittedNewsId, setSubmittedNewsId] = React.useState<string | null>(null);
   const [loadedEntity, setLoadedEntity] = React.useState<OptionRecord | null>(null);
   const isEditing = initialType === "news" && Boolean(initialId);
+  const isDiscussion = Boolean(Form.useWatch("is_discussion", form));
   const timed = Form.useWatch("timed", form);
   const incentiveAmount = Form.useWatch("incentive_amount", form);
   const currentRating = Form.useWatch("rating", form);
@@ -439,6 +443,7 @@ export function NewsSavePageClient({
 
   React.useEffect(() => {
     form.setFieldsValue({
+      is_discussion: false,
       rating: 4,
       incentive_amount: "0",
       YMMV: false,
@@ -566,6 +571,7 @@ export function NewsSavePageClient({
           setMediaFiles(images.map((url, index) => toRemoteUploadFile(url, index)));
           form.setFieldsValue({
             pkey: readString(detail, ["pkey"]) ?? undefined,
+            is_discussion: readBooleanLike(detail, "is_discussion"),
             title: readString(detail, ["title"]) ?? "",
             link: readString(detail, ["link"]) ?? "",
             price: String(readNumberLike(detail, ["price"]) ?? ""),
@@ -614,6 +620,7 @@ export function NewsSavePageClient({
             (initialDraft.images ?? []).map((url, index) => toRemoteUploadFile(url, index)),
           );
           form.setFieldsValue({
+            is_discussion: initialDraft.is_discussion ?? false,
             title: initialDraft.title ?? "",
             link: initialDraft.link ?? "",
             price: initialDraft.price ?? "",
@@ -829,6 +836,38 @@ export function NewsSavePageClient({
     });
   }, [mediaFiles, messages.uploadUrlError]);
 
+  const handleDiscussionChange = React.useCallback(
+    (checked: boolean) => {
+      form.setFields([
+        { name: "link", errors: [] },
+        { name: "price", errors: [] },
+        { name: "shipping", errors: [] },
+        { name: "condition", errors: [] },
+        { name: "site", errors: [] },
+        { name: "item", errors: [] },
+        { name: "rating", errors: [] },
+      ]);
+
+      const defaultCondition = conditionOptions.find(
+        (record) => record.label.trim().toLowerCase() === "new",
+      );
+
+      if (checked) {
+        form.setFieldValue("enable_scraping", false);
+        if (
+          !isEditing &&
+          defaultCondition &&
+          form.getFieldValue("condition") === defaultCondition.value
+        ) {
+          form.setFieldValue("condition", undefined);
+        }
+      } else if (!isEditing && defaultCondition && !form.getFieldValue("condition")) {
+        form.setFieldValue("condition", defaultCondition.value);
+      }
+    },
+    [conditionOptions, form, isEditing],
+  );
+
   const handleNext = React.useCallback(async () => {
     if (!(await isFormFieldsValid(form))) {
       return;
@@ -843,6 +882,7 @@ export function NewsSavePageClient({
     // source of truth by the time submit is reachable.
     const values = previewValues ?? (form.getFieldsValue(true) as NewsFormValues);
 
+    const discussionMode = Boolean(values.is_discussion);
     const normalizedLink = sanitizeString(values.link);
     const normalizedTitle = sanitizeString(values.title);
     const normalizedDescription = sanitizeString(values.description);
@@ -852,12 +892,12 @@ export function NewsSavePageClient({
       return;
     }
 
-    if (!normalizedLink) {
+    if (!discussionMode && !normalizedLink) {
       message.error(messages.validation.linkRequired);
       return;
     }
 
-    if (!isHttpUrl(normalizedLink)) {
+    if (normalizedLink && !isHttpUrl(normalizedLink)) {
       message.error(messages.validation.linkInvalid);
       return;
     }
@@ -871,14 +911,19 @@ export function NewsSavePageClient({
       const images = await uploadLocalImages();
       const payload: Record<string, unknown> = {
         title: normalizedTitle,
-        site: values.site,
-        item: values.item,
+        is_discussion: discussionMode,
+        site: values.site || null,
+        item: values.item || null,
         event: values.event || null,
-        price: Number(values.price),
-        shipping: Number(values.shipping),
+        price: discussionMode
+          ? parseOptionalNumber(values.price)
+          : Number(values.price),
+        shipping: discussionMode
+          ? parseOptionalNumber(values.shipping)
+          : Number(values.shipping),
         formal_price: parseOptionalNumber(values.formal_price),
         formal_shipping: parseOptionalNumber(values.formal_shipping),
-        condition: values.condition,
+        condition: values.condition || null,
         incentiveAmount: parseOptionalNumber(values.incentive_amount) ?? 0,
         incentiveInfo: sanitizeString(values.incentive_info),
         YMMV: Boolean(values.YMMV),
@@ -888,7 +933,7 @@ export function NewsSavePageClient({
           : null,
         description: normalizedDescription,
         buying_condition: values.buying_condition ?? [],
-        link: normalizedLink,
+        link: normalizedLink || null,
         images,
         start_time: values.timed ? toIsoDateTime(values.start_time) : null,
         end_time: values.timed ? toIsoDateTime(values.end_time) : null,
@@ -896,7 +941,7 @@ export function NewsSavePageClient({
 
       if (values.pkey) {
         payload.pkey = values.pkey;
-      } else {
+      } else if (!discussionMode) {
         payload.rating = Math.round((values.rating || 0) * 2);
         payload.enable_scraping = Boolean(
           values.enable_scraping &&
@@ -942,6 +987,7 @@ export function NewsSavePageClient({
     setEventOptions([]);
     form.resetFields();
     form.setFieldsValue({
+      is_discussion: false,
       rating: 4,
       condition: defaultCondition?.value,
       incentive_amount: "0",
@@ -1063,6 +1109,10 @@ export function NewsSavePageClient({
           >
             <NewsBasicsSection
               isEditing={isEditing}
+              isDiscussion={isDiscussion}
+              discussionLabel={messages.fields.discussionLabel}
+              discussionHint={messages.fields.discussionHint}
+              onDiscussionChange={handleDiscussionChange}
               sectionTitle={messages.sections.basics}
               titleLabel={messages.fields.titleLabel}
               titlePlaceholder={messages.fields.titlePlaceholder}
@@ -1089,6 +1139,7 @@ export function NewsSavePageClient({
 
             <NewsAssociationsSection
               sectionTitle={messages.sections.associations}
+              isDiscussion={isDiscussion}
               conditionLabel={messages.fields.conditionLabel}
               conditionRequired={messages.validation.conditionRequired}
               conditionOptions={conditionOptions}

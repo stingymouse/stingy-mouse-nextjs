@@ -1,6 +1,8 @@
 export const newsDetailZhHans = {
   page: {
     eyebrow: "新闻详情",
+    discussionEyebrow: "讨论",
+    discussionBadge: "讨论",
     titleFallback: "新闻详情",
     unpublishedBanner: "此优惠尚未发布",
     reportIssue: "反馈问题",

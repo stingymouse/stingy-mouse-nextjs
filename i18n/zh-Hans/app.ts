@@ -950,6 +950,9 @@ export const appZhHans = {
       extras: "补充说明",
     },
     fields: {
+      discussionLabel: "作为讨论发布（不强制关联具体商品或商家）",
+      discussionHint:
+        "商品、商家、链接、价格、运费和成色均为选填；如有需要，你仍可关联对应实体。",
       titleLabel: "标题",
       titlePlaceholder: "优惠标题",
       linkLabel: "链接",
