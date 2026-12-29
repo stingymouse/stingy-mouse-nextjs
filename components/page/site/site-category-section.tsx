@@ -12,13 +12,8 @@ import type { DataNode } from "antd/es/tree";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
-import {
-  NewsFeedItem,
-  mapNewsRecordToFeedProps,
-} from "@/components/page/news/news-feed-item";
-import { NewsPriceLowBadges } from "@/components/page/news/news-price-low-badges";
-import { EntityImage } from "@/components/page/shared/entity-image";
-import { OccupationTags, useUserTypeNames } from "@/components/page/shared/occupation-tags";
+import { NewsFeedCollection } from "@/components/page/news/news-feed-collection";
+import { EntityRatingListGrid } from "@/components/page/shared/entity-rating-list-grid";
 import {
   filterTree,
   taxonomyNodeKey,
@@ -29,11 +24,8 @@ import { useAuthOrGuest } from "@/components/providers/auth-provider";
 import { formatMessage } from "@/i18n/format";
 import { getAppMessages } from "@/i18n/get-app-messages";
 import { getEntityDetailMessages } from "@/i18n/get-entity-detail-messages";
-import { getNewsDetailMessages } from "@/i18n/get-news-detail-messages";
-import { getIntlLocale, type SupportedLocale } from "@/i18n/locale";
 import {
   resolveEntityId,
-  resolveEntityImage,
   resolveEntityTitle,
   type EntityRecord,
   type NewsPostTypeFilter,
@@ -101,127 +93,6 @@ type SiteDealViewMode = "grid" | "list";
 
 const SITE_DEALS_VIEW_MODE_STORAGE_KEY = "StingyMouse-News-View-Mode";
 
-function formatLocalizedPrice(value: unknown, locale: SupportedLocale) {
-  const numeric =
-    typeof value === "number"
-      ? value
-      : typeof value === "string" && value.trim()
-        ? Number(value)
-        : Number.NaN;
-  if (!Number.isFinite(numeric)) {
-    return null;
-  }
-
-  return new Intl.NumberFormat(getIntlLocale(locale), {
-    style: "currency",
-    currency: "USD",
-    maximumFractionDigits: numeric % 1 === 0 ? 0 : 2,
-  }).format(numeric);
-}
-
-function formatLocalizedRelativeDate(value: string | null, locale: SupportedLocale) {
-  if (!value) {
-    return null;
-  }
-
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) {
-    return null;
-  }
-
-  const diffDays = Math.round((date.getTime() - Date.now()) / 86_400_000);
-  const absDays = Math.abs(diffDays);
-  const formatter = new Intl.RelativeTimeFormat(getIntlLocale(locale), { numeric: "auto" });
-
-  if (absDays >= 365) return formatter.format(Math.round(diffDays / 365), "year");
-  if (absDays >= 30) return formatter.format(Math.round(diffDays / 30), "month");
-  if (absDays >= 7) return formatter.format(Math.round(diffDays / 7), "week");
-  return formatter.format(diffDays, "day");
-}
-
-function DealSpotlightGrid({
-  deals,
-  emptyMessage,
-  viewMode,
-  locale,
-  viewerType,
-  userTypeNames,
-}: {
-  deals: EntityRecord[];
-  emptyMessage: string;
-  viewMode: SiteDealViewMode;
-  locale: SupportedLocale;
-  viewerType: string | null;
-  userTypeNames: Record<string, string>;
-}) {
-  if (!deals.length) {
-    return (
-      <p className="rounded-[var(--sm-radius-md)] border border-dashed border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-4 py-6 text-sm text-[var(--sm-text-muted)]">
-        {emptyMessage}
-      </p>
-    );
-  }
-
-  const searchMessages = getAppMessages(locale).search;
-  const newsDetailMessages = getNewsDetailMessages(locale);
-
-  return (
-    <div
-      data-news-layout={viewMode}
-      className={
-        viewMode === "grid"
-          ? "grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4"
-          : "space-y-2"
-      }
-    >
-      {deals.slice(0, 12).map((deal, index) => {
-        const feedProps = mapNewsRecordToFeedProps(deal, {
-          fallbackId: `deal-${index + 1}`,
-          noImageLabel: searchMessages.noImage,
-          viewsSuffix: searchMessages.views,
-          shippingPrefix: searchMessages.shipping,
-          expiredLabel: newsDetailMessages.conditions.expired.label,
-          ymmvLabel: newsDetailMessages.conditions.ymmv.label,
-          discussionLabel: newsDetailMessages.page.discussionBadge,
-          formatPriceFn: (val) => formatLocalizedPrice(val, locale),
-          formatDateFn: (val) => formatLocalizedRelativeDate(val, locale),
-          bulkQuantityFormatter: newsDetailMessages.page.buyQuantityHint,
-        });
-
-        return (
-          <NewsFeedItem
-            key={feedProps.id}
-            {...feedProps}
-            siteName={null}
-            siteId=""
-            popularityLabel={null}
-            layout={viewMode}
-            priceLowBadges={
-              <NewsPriceLowBadges
-                tags={deal.price_low_tags}
-                labels={newsDetailMessages.page.priceLowTags}
-                singleLine={viewMode === "grid"}
-              />
-            }
-          >
-            <OccupationTags
-              conditions={deal.buying_condition}
-              viewerType={viewerType}
-              names={userTypeNames}
-              locale={locale}
-              className={
-                viewMode === "grid"
-                  ? "inline-flex shrink-0 flex-nowrap items-center gap-1"
-                  : "flex flex-wrap gap-1.5 pt-0.5"
-              }
-            />
-          </NewsFeedItem>
-        );
-      })}
-    </div>
-  );
-}
-
 export function SiteCategorySection({
   entityId,
   categories,
@@ -237,15 +108,6 @@ export function SiteCategorySection({
   const locale = useLocaleOrDefault();
   const appMessages = getAppMessages(locale);
   const copy = getEntityDetailMessages(locale).siteDetail.categories;
-  const viewerType =
-    typeof auth.profile?.type === "string" ? auth.profile.type : null;
-  const userTypeNames = useUserTypeNames(
-    [...popularNews, ...recentNews].some(
-      (item) =>
-        Array.isArray(item.buying_condition) &&
-        item.buying_condition.length > 0,
-    ),
-  );
   const [query, setQuery] = useState("");
   const [itemFilter, setItemFilter] = useState("");
   const [expandMode, setExpandMode] = useState<"default" | "all" | "none">("default");
@@ -442,37 +304,13 @@ export function SiteCategorySection({
             </div>
 
             {filteredItems.length ? (
-              <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-                {filteredItems.map((item, index) => {
-                  const id = resolveEntityId(item);
-                  const title = resolveEntityTitle(
-                    item,
-                    formatMessage(copy.itemFallback, { index: index + 1 }),
-                  );
-                  const image = resolveEntityImage(item);
-
-                  return (
-                    <li key={id}>
-                      <Link
-                        href={`/item-detail/${encodeURIComponent(id)}`}
-                        prefetch={false}
-                        className="group block h-full"
-                      >
-                        <article className="flex h-full items-center gap-3 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] px-3 py-2.5 text-sm font-medium wrap-anywhere text-[var(--sm-link)] transition group-hover:border-[var(--sm-brand-500)] group-hover:bg-[var(--sm-surface-subtle)]">
-                          {image ? (
-                            <EntityImage
-                              src={image}
-                              alt=""
-                              className="size-12 shrink-0 object-contain"
-                            />
-                          ) : null}
-                          <span className="group-hover:underline">{title}</span>
-                        </article>
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ul>
+              <EntityRatingListGrid
+                items={filteredItems}
+                kind="item"
+                columns="panel"
+                emptyImageLabel={appMessages.search.noImage}
+                prefetch={false}
+              />
             ) : selectedItems.length > 0 ? (
               <p role="status" className="text-sm text-[var(--sm-text-muted)]">
                 {formatMessage(copy.noItemMatch, { query: itemFilter.trim() })}
@@ -602,20 +440,24 @@ export function SiteCategorySection({
               </div>
             </div>
 
-            <DealSpotlightGrid
-              deals={activeDeals}
-              viewMode={dealViewMode}
-              locale={locale}
-              viewerType={viewerType}
-              userTypeNames={userTypeNames}
-              emptyMessage={
-                dealType === "discussion"
+            {activeDeals.length ? (
+              <NewsFeedCollection
+                items={activeDeals.slice(0, 12)}
+                layout={dealViewMode}
+                locale={locale}
+                columns="panel"
+                hideSite
+                hideViews
+              />
+            ) : (
+              <p className="rounded-[var(--sm-radius-md)] border border-dashed border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-4 py-6 text-sm text-[var(--sm-text-muted)]">
+                {dealType === "discussion"
                   ? appMessages.search.noMatchingDiscussions
                   : dealSort === "popular"
                     ? copy.noPopularDeals
-                    : copy.noRecentDeals
-              }
-            />
+                    : copy.noRecentDeals}
+              </p>
+            )}
           </section>
         )}
       </div>

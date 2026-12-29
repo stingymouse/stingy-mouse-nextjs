@@ -2,24 +2,17 @@
 
 import { useEffect, useState } from "react";
 
-import {
-  NewsFeedItem,
-  mapNewsRecordToFeedProps,
-} from "@/components/page/news/news-feed-item";
+import { NewsFeedCollection } from "@/components/page/news/news-feed-collection";
 import {
   NewsListControls,
   type NewsListViewMode,
 } from "@/components/page/news/news-list-controls";
-import { NewsPriceLowBadges } from "@/components/page/news/news-price-low-badges";
 import { EmptyStateCard } from "@/components/page/shared/empty-state-card";
-import { OccupationTags, useUserTypeNames } from "@/components/page/shared/occupation-tags";
 import { PageIntro } from "@/components/page/shared/page-intro";
 import { PaginationBar } from "@/components/page/shared/pagination-bar";
-import { useAuth } from "@/components/providers/auth-provider";
 import { getAppMessages, resolveEntitySortLabel } from "@/i18n/get-app-messages";
 import { getCommonMessages } from "@/i18n/get-common-messages";
-import { getNewsDetailMessages } from "@/i18n/get-news-detail-messages";
-import { getIntlLocale, type SupportedLocale } from "@/i18n/locale";
+import type { SupportedLocale } from "@/i18n/locale";
 import { buildLegacyListPath } from "@/lib/legacy-route";
 import {
   entityListConfig,
@@ -39,38 +32,6 @@ type NewsListPageProps = {
   postType?: NewsPostTypeFilter;
   locale: SupportedLocale;
 };
-
-function formatLocalizedPrice(value: unknown, locale: SupportedLocale) {
-  if (typeof value !== "number") {
-    return null;
-  }
-
-  return new Intl.NumberFormat(getIntlLocale(locale), {
-    style: "currency",
-    currency: "USD",
-    maximumFractionDigits: value % 1 === 0 ? 0 : 2,
-  }).format(value);
-}
-
-function formatLocalizedRelativeDate(value: string | null, locale: SupportedLocale) {
-  if (!value) {
-    return null;
-  }
-
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) {
-    return null;
-  }
-
-  const diffDays = Math.round((date.getTime() - Date.now()) / 86_400_000);
-  const absDays = Math.abs(diffDays);
-  const formatter = new Intl.RelativeTimeFormat(getIntlLocale(locale), { numeric: "auto" });
-
-  if (absDays >= 365) return formatter.format(Math.round(diffDays / 365), "year");
-  if (absDays >= 30) return formatter.format(Math.round(diffDays / 30), "month");
-  if (absDays >= 7) return formatter.format(Math.round(diffDays / 7), "week");
-  return formatter.format(diffDays, "day");
-}
 
 function buildHref(
   path: string,
@@ -102,17 +63,6 @@ export function NewsListPage({
   const appMessages = getAppMessages(locale);
   const listingMessages = appMessages.listing;
   const searchMessages = appMessages.search;
-  const newsDetailMessages = getNewsDetailMessages(locale);
-  const auth = useAuth();
-  const viewerType =
-    typeof auth.profile?.type === "string" ? auth.profile.type : null;
-  const userTypeNames = useUserTypeNames(
-    items.some(
-      (item) =>
-        Array.isArray(item.buying_condition) &&
-        item.buying_condition.length > 0,
-    ),
-  );
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -249,55 +199,12 @@ export function NewsListPage({
             </EmptyStateCard>
           </div>
         ) : (
-          <div
-            data-news-layout={viewMode}
-            className={
-              viewMode === "grid"
-                ? "grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6"
-                : "space-y-2"
-            }
-          >
-            {items.map((item) => {
-              const feedProps = mapNewsRecordToFeedProps(item, {
-                noImageLabel: searchMessages.noImage,
-                viewsSuffix: searchMessages.views,
-                shippingPrefix: searchMessages.shipping,
-                expiredLabel: newsDetailMessages.conditions.expired.label,
-                ymmvLabel: newsDetailMessages.conditions.ymmv.label,
-                discussionLabel: newsDetailMessages.page.discussionBadge,
-                formatPriceFn: (val) => formatLocalizedPrice(val, locale),
-                formatDateFn: (val) => formatLocalizedRelativeDate(val, locale),
-                bulkQuantityFormatter: newsDetailMessages.page.buyQuantityHint,
-              });
-
-              return (
-                <NewsFeedItem
-                  key={feedProps.id}
-                  {...feedProps}
-                  layout={viewMode}
-                  priceLowBadges={
-                    <NewsPriceLowBadges
-                      tags={item.price_low_tags}
-                      labels={newsDetailMessages.page.priceLowTags}
-                      singleLine={viewMode === "grid"}
-                    />
-                  }
-                >
-                  <OccupationTags
-                    conditions={item.buying_condition}
-                    viewerType={viewerType}
-                    names={userTypeNames}
-                    locale={locale}
-                    className={
-                      viewMode === "grid"
-                        ? "inline-flex shrink-0 flex-nowrap items-center gap-1"
-                        : "flex flex-wrap gap-1.5 pt-0.5"
-                    }
-                  />
-                </NewsFeedItem>
-              );
-            })}
-          </div>
+          <NewsFeedCollection
+            items={items}
+            layout={viewMode}
+            locale={locale}
+            columns="wide"
+          />
         )}
 
         {showPagination ? (

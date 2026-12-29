@@ -52,6 +52,7 @@ vi.mock("./news-list-controls", () => ({
 const useAuthMock = vi.hoisted(() => vi.fn());
 vi.mock("@/components/providers/auth-provider", () => ({
   useAuth: () => useAuthMock(),
+  useAuthOrGuest: () => useAuthMock(),
 }));
 
 const fetchBackendWithAuthMock = vi.hoisted(() => vi.fn());
