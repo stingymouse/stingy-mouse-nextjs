@@ -2,9 +2,12 @@ import type { UploadFile } from "antd";
 
 import { fetchBackendWithAuth, unwrapBackendData } from "@/lib/auth-backend-client";
 
-type UploadUrlResponse = {
-  data?: string[];
-};
+type UploadUrlResponse =
+  | string[]
+  | {
+      data?: string[];
+      publicUrls?: string[];
+    };
 
 type UploadManagedImagesParams = {
   endpoint: string;
@@ -40,8 +43,29 @@ export function toExternalUrlUploadFile(url: string): UploadFile {
   };
 }
 
-export function buildPublicUploadUrl(uploadUrl: string) {
+function stripTrailingSlashes(url: string) {
+  let end = url.length;
+  while (end > 0 && url.codePointAt(end - 1) === 47) {
+    end -= 1;
+  }
+  return url.slice(0, end);
+}
+
+export function buildPublicUploadUrl(
+  uploadUrl: string,
+  publicBaseUrl = process.env.NEXT_PUBLIC_MEDIA_BASE_URL,
+) {
   const parsed = new URL(uploadUrl);
+  const cleanBase = publicBaseUrl?.trim() ? stripTrailingSlashes(publicBaseUrl.trim()) : "";
+
+  if (cleanBase && parsed.hostname.toLowerCase().endsWith(".r2.cloudflarestorage.com")) {
+    const segments = parsed.pathname.split("/").filter(Boolean);
+    const objectKey = segments.length > 1 ? segments.slice(1).join("/") : segments.join("/");
+    if (objectKey) {
+      return `${cleanBase}/${objectKey}`;
+    }
+  }
+
   return `${parsed.protocol}//${parsed.host}${parsed.pathname}`;
 }
 
@@ -158,6 +182,13 @@ export async function uploadManagedImages({
   });
 
   const signedUrls = unwrapBackendData(signedUrlResponse) ?? [];
+  const backendPublicUrls =
+    signedUrlResponse &&
+    typeof signedUrlResponse === "object" &&
+    !Array.isArray(signedUrlResponse) &&
+    Array.isArray(signedUrlResponse.publicUrls)
+      ? signedUrlResponse.publicUrls
+      : [];
   if (signedUrls.length !== localFiles.length) {
     throw new Error(uploadUrlError);
   }
@@ -184,7 +215,8 @@ export async function uploadManagedImages({
       throw new Error(`${uploadResponse.status} ${uploadResponse.statusText}`);
     }
 
-    uploadedUrls.push(buildPublicUploadUrl(signedUrl));
+    const explicitPublicUrl = backendPublicUrls[index]?.trim();
+    uploadedUrls.push(explicitPublicUrl || buildPublicUploadUrl(signedUrl));
   }
 
   return [...remoteUrls, ...uploadedUrls];
