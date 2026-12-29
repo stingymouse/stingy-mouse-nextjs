@@ -34,6 +34,7 @@ import {
   buildAllCategoriesHref,
   buildCategoryHref,
   buildCategoryTree,
+  filterCategoriesWithSiteItems,
 } from "./site-category-section.helpers";
 
 type SiteCategorySectionProps = {
@@ -220,7 +221,11 @@ export function SiteCategorySection({
   const [itemFilter, setItemFilter] = useState("");
   const [expandMode, setExpandMode] = useState<"default" | "all" | "none">("default");
   const searchTerm = query.trim().toLowerCase();
-  const tree = useMemo(() => buildCategoryTree(categories), [categories]);
+  const visibleCategories = useMemo(
+    () => filterCategoriesWithSiteItems(categories),
+    [categories],
+  );
+  const tree = useMemo(() => buildCategoryTree(visibleCategories), [visibleCategories]);
   const filteredTree = useMemo(() => filterTree(tree, searchTerm), [tree, searchTerm]);
   const treeData = useMemo(
     () => toTreeData(filteredTree, searchTerm),
@@ -254,9 +259,9 @@ export function SiteCategorySection({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <h2 className="text-lg font-semibold text-[var(--sm-text)]">{copy.heading}</h2>
-            {categories.length > 0 ? (
+            {visibleCategories.length > 0 ? (
               <span className="sm-numeral inline-flex min-w-6 justify-center rounded-[var(--sm-radius-pill)] bg-[var(--sm-surface-tint)] px-2 py-0.5 text-xs font-bold text-[var(--sm-link)]">
-                {categories.length}
+                {visibleCategories.length}
               </span>
             ) : null}
           </div>

@@ -4,6 +4,7 @@ import {
   buildAllCategoriesHref,
   buildCategoryHref,
   buildCategoryTree,
+  filterCategoriesWithSiteItems,
 } from "./site-category-section.helpers";
 
 describe("site-category-section helpers", () => {
@@ -29,5 +30,16 @@ describe("site-category-section helpers", () => {
         children: [{ id: "cat-2", name: "Laptops", parentId: "cat-1", children: [] }],
       },
     ]);
+  });
+
+  it("prunes categories without items on the site while keeping ancestor chains", () => {
+    const filtered = filterCategoriesWithSiteItems([
+      { pkey: "cat-root", name: "Electronics", parent_pkey: null, items: [] },
+      { pkey: "cat-child", name: "Laptops", parent_pkey: "cat-root", items: ["item-1"] },
+      { pkey: "cat-empty-sibling", name: "Cameras", parent_pkey: "cat-root", items: [] },
+      { pkey: "cat-empty-root", name: "Clothing", parent_pkey: null, items: [] },
+    ]);
+
+    expect(filtered.map((entry) => entry.pkey)).toEqual(["cat-root", "cat-child"]);
   });
 });

@@ -130,6 +130,7 @@ vi.mock("antd", () => ({
   ),
 }));
 
+import { entityListConfig } from "@/lib/stingy-mouse-api";
 import { SiteAnalyticsSection } from "./site-analytics-section";
 import { SiteNewsPanel } from "./site-news-panel";
 
@@ -392,6 +393,8 @@ describe("SiteNewsPanel", () => {
   });
 
   it("renders compact news rows, sorting, crawled toggle, and numbered pagination", () => {
+    const pageSize = entityListConfig.news.pageSize;
+    const totalCount = pageSize * 2 + 5;
     render(
       <SiteNewsPanel
         entityId="site-1"
@@ -399,7 +402,7 @@ describe("SiteNewsPanel", () => {
         newsList={{
           sort: "popular",
           includeCrawled: true,
-          totalCount: 25,
+          totalCount,
           items: [
             {
               pkey: "news-1",
@@ -470,7 +473,9 @@ describe("SiteNewsPanel", () => {
     expect(unlinkedRow.queryByRole("link")).not.toBeInTheDocument();
 
     const pagination = within(screen.getByRole("navigation", { name: "Pagination" }));
-    expect(pagination.getByText(/deals · Page 2 of 3/)).toHaveTextContent("25 deals · Page 2 of 3");
+    expect(pagination.getByText(/deals · Page 2 of 3/)).toHaveTextContent(
+      `${totalCount} deals · Page 2 of 3`,
+    );
     expect(pagination.getByText("2")).toHaveAttribute("aria-current", "page");
     expect(pagination.getByRole("link", { name: "1" })).toHaveAttribute(
       "href",
@@ -493,7 +498,9 @@ describe("SiteNewsPanel", () => {
           sort: "created_at",
           includeCrawled: false,
           totalCount: null,
-          items: Array.from({ length: 10 }, (_, index) => ({ pkey: `news-${index}` })),
+          items: Array.from({ length: entityListConfig.news.pageSize }, (_, index) => ({
+            pkey: `news-${index}`,
+          })),
         }}
       />,
     );
