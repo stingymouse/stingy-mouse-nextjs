@@ -181,6 +181,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       throw new Error("Firebase is not configured.");
     }
 
+    const prevUid = auth.currentUser?.uid ?? null;
     handlingVerificationFlowRef.current = true;
     try {
       const credential = await signInWithEmailAndPassword(auth, email, password);
@@ -189,10 +190,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         await signOut(auth);
         throw createEmailNotVerifiedError();
       }
+      const nextUser = credential?.user ?? auth.currentUser;
+      if (nextUser && prevUid && prevUid === nextUser.uid) {
+        await refreshProfile();
+      }
     } finally {
       handlingVerificationFlowRef.current = false;
     }
-  }, []);
+  }, [refreshProfile]);
 
   const signup = React.useCallback(async (email: string, password: string) => {
     const auth = getFirebaseAuth();
@@ -243,9 +248,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           throw new Error(`Unsupported sign-in provider: ${providerName}`);
       }
 
-      await signInWithPopup(auth, provider);
+      const prevUid = auth.currentUser?.uid ?? null;
+      const credential = await signInWithPopup(auth, provider);
+      const nextUser = credential?.user ?? auth.currentUser;
+      if (nextUser && prevUid && prevUid === nextUser.uid) {
+        await refreshProfile();
+      }
     },
-    [],
+    [refreshProfile],
   );
 
   const signoutUser = React.useCallback(async () => {

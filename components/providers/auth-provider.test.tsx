@@ -483,4 +483,48 @@ describe("AuthProvider and useAuth", () => {
     expect(sendEmailVerificationMock).toHaveBeenCalledTimes(1);
     expect(signOutMock).toHaveBeenCalledTimes(1);
   });
+
+  it("reloads the backend profile when re-signing in as the already-active Firebase user", async () => {
+    const activeUser = makeFirebaseUser({ uid: "same-uid" });
+    const fakeAuth = { currentUser: activeUser };
+
+    isFirebaseConfiguredMock.mockReturnValue(true);
+    getFirebaseAuthMock.mockReturnValue(fakeAuth);
+    onAuthStateChangedMock.mockReturnValue(vi.fn());
+
+    let captured: CapturedAuth | null = null;
+    render(
+      <AuthProvider>
+        <AuthProbe
+          onContext={(ctx) => {
+            captured = ctx;
+          }}
+        />
+      </AuthProvider>,
+    );
+
+    // Email re-sign-in as the same UID calls ensureProfile explicitly
+    signInWithEmailAndPasswordMock.mockResolvedValueOnce({ user: activeUser });
+    fetchBackendWithAuthMock.mockResolvedValueOnce({
+      data: { pkey: "profile-from-email-resignin" },
+    });
+    await act(async () => {
+      await captured!.signin("user@example.com", "secret123");
+    });
+    expect(screen.getByTestId("profile")).toHaveTextContent(
+      '{"pkey":"profile-from-email-resignin"}',
+    );
+
+    // Social popup re-sign-in as the same UID also calls ensureProfile explicitly
+    signInWithPopupMock.mockResolvedValueOnce({ user: activeUser });
+    fetchBackendWithAuthMock.mockResolvedValueOnce({
+      data: { pkey: "profile-from-google-resignin" },
+    });
+    await act(async () => {
+      await captured!.signinWithProvider("google");
+    });
+    expect(screen.getByTestId("profile")).toHaveTextContent(
+      '{"pkey":"profile-from-google-resignin"}',
+    );
+  });
 });
