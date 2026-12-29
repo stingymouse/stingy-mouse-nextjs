@@ -184,7 +184,7 @@ export function NewsFeedItem({
           className="absolute inset-0 z-10 rounded-[var(--sm-radius-md)]"
         />
 
-        <div className="px-2.5 pt-2.5">
+        <div className="px-2 pt-2">
           <RelatedNewsThumbnail
             src={image}
             alt={title}
@@ -193,8 +193,8 @@ export function NewsFeedItem({
           />
         </div>
 
-        <div className="relative flex flex-1 flex-col gap-1.5 p-2.5">
-          <h2 className="text-[12.5px] font-semibold leading-[1.35] text-[var(--sm-text)] transition group-hover:text-[var(--sm-link)]">
+        <div className="relative flex flex-1 flex-col gap-1 p-2">
+          <h2 className="text-[12px] font-semibold leading-[1.3] text-[var(--sm-text)] transition group-hover:text-[var(--sm-link)]">
             <span
               className="block overflow-hidden break-words"
               style={{

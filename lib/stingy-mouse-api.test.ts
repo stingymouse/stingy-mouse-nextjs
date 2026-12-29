@@ -257,8 +257,8 @@ describe("stingy-mouse-api", () => {
         expect.objectContaining({
           method: "POST",
           body: JSON.stringify({
-            offset: 10,
-            num: 10,
+            offset: 60,
+            num: 60,
             orderField: "popular",
             orderBy: "desc",
             getTotalCount: true,
@@ -278,7 +278,7 @@ describe("stingy-mouse-api", () => {
         expect.objectContaining({
           body: JSON.stringify({
             offset: 0,
-            num: 10,
+            num: 60,
             orderField: "created_at",
             orderBy: "desc",
             getTotalCount: true,
@@ -334,8 +334,8 @@ describe("stingy-mouse-api", () => {
         "http://localhost:8080/news/list",
         expect.objectContaining({
           body: JSON.stringify({
-            offset: 10,
-            num: 10,
+            offset: 60,
+            num: 60,
             orderField: "created_at",
             orderBy: "desc",
             getTotalCount: true,
@@ -359,7 +359,7 @@ describe("stingy-mouse-api", () => {
         expect.objectContaining({
           body: JSON.stringify({
             offset: 0,
-            num: 10,
+            num: 60,
             orderField: "created_at",
             orderBy: "desc",
             getTotalCount: true,
@@ -885,8 +885,8 @@ describe("stingy-mouse-api", () => {
         expect.objectContaining({
           body: JSON.stringify({
             name: "laptop",
-            offset: 10,
-            num: 10,
+            offset: 60,
+            num: 60,
             getTotalCount: true,
             orderField: "popular",
             orderBy: "desc",

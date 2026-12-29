@@ -182,7 +182,7 @@ describe("NewsListPage", () => {
         items={[{ id: "n-1", title: "Camera Deal", price: 199 }]}
         page={1}
         sort="created_at"
-        totalCount={25}
+        totalCount={75}
         includeCrawled={false}
         locale="en"
       />,
@@ -232,7 +232,7 @@ describe("NewsListPage", () => {
         items={[{ id: "d-1", title: "Discussion Topic", is_discussion: true }]}
         page={1}
         sort="created_at"
-        totalCount={25}
+        totalCount={75}
         includeCrawled={true}
         postType="discussion"
         locale="en"

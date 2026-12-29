@@ -162,7 +162,7 @@ export const entityListConfig: Record<EntityKind, EntityListConfig> = {
     plural: "news",
     basePath: "/news-list",
     detailBasePath: "/news-detail",
-    pageSize: 10,
+    pageSize: 60,
     defaultSort: "created_at",
     sortOptions: [
       { label: "Newest First", value: "created_at" },
