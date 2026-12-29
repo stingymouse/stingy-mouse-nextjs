@@ -1082,7 +1082,7 @@ export function SettingsMessagesPanel({
             </span>
           ) : null}
         </div>
-        <div className="flex-1">
+        <div className="flex flex-1 flex-col">
           {loading ? (
             <p className="px-1 py-4 text-sm text-[var(--sm-text-muted)]">
               {settingsMessages.messages.loadingThreads}
@@ -1127,7 +1127,7 @@ export function SettingsMessagesPanel({
               })}
             </div>
           ) : (
-            <div className="py-6">
+            <div className="flex flex-1 items-center justify-center py-6">
               <AppEmpty description={settingsMessages.messages.noMessages} />
             </div>
           )}
@@ -1148,41 +1148,47 @@ export function SettingsMessagesPanel({
           </div>
         </div>
 
-        <div className="mt-4 max-h-[26rem] min-h-[14rem] space-y-3 overflow-y-auto rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] p-4">
+        <div className="mt-4 flex max-h-[26rem] min-h-[14rem] flex-col overflow-y-auto rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] p-4">
           {!selectedThreadId ? (
-            <AppEmpty description={settingsMessages.messages.selectThread} />
+            <div className="flex flex-1 items-center justify-center">
+              <AppEmpty description={settingsMessages.messages.selectThread} />
+            </div>
           ) : detailLoading ? (
             <p className="text-sm text-[var(--sm-text-muted)]">
               {settingsMessages.messages.loadingConversation}
             </p>
           ) : threadMessages.length > 0 ? (
-            threadMessages.map((entry) => {
-              const selfAuthored = entry.sender_id === profileId;
+            <div className="space-y-3">
+              {threadMessages.map((entry) => {
+                const selfAuthored = entry.sender_id === profileId;
 
-              return (
-                <div
-                  key={entry.pkey}
-                  className={[
-                    "max-w-[85%] rounded-[var(--sm-radius-lg)] border px-4 py-3 text-sm leading-6 text-[var(--sm-text)]",
-                    selfAuthored
-                      ? "ml-auto border-[var(--sm-border-strong)] bg-[var(--sm-surface-tint)]"
-                      : "border-[var(--sm-border)] bg-[var(--sm-surface-subtle)]",
-                  ].join(" ")}
-                >
-                  <MarkdownContent
-                    content={entry.content ?? ""}
-                    className="text-sm leading-6 text-inherit [&_p]:leading-6 [&_p+p]:mt-2"
-                  />
-                  {entry.timestamp ? (
-                    <p className="sm-numeral mt-2 mb-0 text-[11px] uppercase tracking-[0.12em] text-[var(--sm-text-muted)]">
-                      {formatDate(entry.timestamp, locale)}
-                    </p>
-                  ) : null}
-                </div>
-              );
-            })
+                return (
+                  <div
+                    key={entry.pkey}
+                    className={[
+                      "max-w-[85%] rounded-[var(--sm-radius-lg)] border px-4 py-3 text-sm leading-6 text-[var(--sm-text)]",
+                      selfAuthored
+                        ? "ml-auto border-[var(--sm-border-strong)] bg-[var(--sm-surface-tint)]"
+                        : "border-[var(--sm-border)] bg-[var(--sm-surface-subtle)]",
+                    ].join(" ")}
+                  >
+                    <MarkdownContent
+                      content={entry.content ?? ""}
+                      className="text-sm leading-6 text-inherit [&_p]:leading-6 [&_p+p]:mt-2"
+                    />
+                    {entry.timestamp ? (
+                      <p className="sm-numeral mt-2 mb-0 text-[11px] uppercase tracking-[0.12em] text-[var(--sm-text-muted)]">
+                        {formatDate(entry.timestamp, locale)}
+                      </p>
+                    ) : null}
+                  </div>
+                );
+              })}
+            </div>
           ) : (
-            <AppEmpty description={settingsMessages.messages.noMessages} />
+            <div className="flex flex-1 items-center justify-center">
+              <AppEmpty description={settingsMessages.messages.noMessages} />
+            </div>
           )}
         </div>
 
