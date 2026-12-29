@@ -560,7 +560,7 @@ export function PriceNotificationPanel({
           <span>
             {settingsCopy.globalOutAppNoticePrefix}
             <Link
-              href="/user-panel/notifications"
+              href="/notifications?highlight=out-app"
               className="font-semibold text-[var(--sm-link)] hover:underline"
             >
               {settingsCopy.globalOutAppNoticeLink}

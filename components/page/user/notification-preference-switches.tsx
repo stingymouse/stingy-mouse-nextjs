@@ -15,6 +15,14 @@ type NotificationPreferenceSwitchesProps = {
   id?: string;
 };
 
+function isOutAppHighlightParam(): boolean {
+  if (typeof window === "undefined") {
+    return false;
+  }
+  const highlight = new URLSearchParams(window.location.search).get("highlight");
+  return highlight === "out-app";
+}
+
 export function NotificationPreferenceSwitches({
   id = "notification-preferences",
 }: NotificationPreferenceSwitchesProps) {
@@ -29,6 +37,16 @@ export function NotificationPreferenceSwitches({
   >(null);
   const [externalNotificationOverride, setExternalNotificationOverride] =
     React.useState<boolean | null>(null);
+  const [highlightOutApp, setHighlightOutApp] = React.useState<boolean>(
+    isOutAppHighlightParam,
+  );
+  const outAppRef = React.useRef<HTMLDivElement | null>(null);
+
+  React.useEffect(() => {
+    if (highlightOutApp && outAppRef.current?.scrollIntoView) {
+      outAppRef.current.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+  }, [highlightOutApp]);
 
   const profileNotificationEnabled =
     profile?.notification === 1 ||
@@ -68,6 +86,7 @@ export function NotificationPreferenceSwitches({
   }
 
   async function saveExternalNotification(checked: boolean) {
+    setHighlightOutApp(false);
     setExternalNotificationOverride(checked);
 
     try {
@@ -110,7 +129,16 @@ export function NotificationPreferenceSwitches({
         </span>
       </div>
 
-      <div className="flex items-center gap-2 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-2.5 py-1">
+      <div
+        ref={outAppRef}
+        data-highlighted={highlightOutApp ? "true" : undefined}
+        className={[
+          "flex items-center gap-2 rounded-[var(--sm-radius-md)] border px-2.5 py-1 transition-all",
+          highlightOutApp
+            ? "border-[var(--sm-brand-500)] bg-[var(--sm-surface-tint)] ring-2 ring-[var(--sm-brand-500)]/40 shadow-sm"
+            : "border-[var(--sm-border)] bg-[var(--sm-surface-subtle)]",
+        ].join(" ")}
+      >
         <Switch
           size="small"
           checked={externalNotificationEnabled}

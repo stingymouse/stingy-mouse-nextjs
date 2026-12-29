@@ -138,6 +138,34 @@ describe("UserNotificationsPageClient", () => {
     expect(markAllNotificationsReadMock).toHaveBeenCalledTimes(1);
   });
 
+  it("highlights the out-of-app notification switch when linked with ?highlight=out-app", () => {
+    window.history.replaceState(null, "", "/notifications?highlight=out-app");
+    useAuthMock.mockReturnValue({
+      user: { uid: "u-1" },
+      profile: { pkey: "u-1", notification: 1, external_notification: 1 },
+      loading: false,
+    });
+    useNotificationsMock.mockReturnValue({
+      notifications: [],
+      unreadCount: 0,
+      loaded: true,
+    });
+
+    render(<UserNotificationsPageClient />);
+
+    const inAppSwitch = screen.getByRole("switch", {
+      name: "In-app notifications",
+    });
+    const externalSwitch = screen.getByRole("switch", {
+      name: "Out-of-app notifications",
+    });
+    expect(inAppSwitch.closest('[data-highlighted="true"]')).toBeNull();
+    expect(
+      externalSwitch.closest('[data-highlighted="true"]'),
+    ).not.toBeNull();
+    window.history.replaceState(null, "", "/notifications");
+  });
+
   it("shows a muted banner and empty state when in-app notifications are turned off", () => {
     useAuthMock.mockReturnValue({
       user: { uid: "u-1" },

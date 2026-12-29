@@ -211,7 +211,7 @@ export const commonJa = {
     externalNotificationsTooltip:
       "StingyMouse外へ送信される通知（価格通知・サイト通知メール、および今後のSMS通知）の一括スイッチです。オフにすると個別の監視設定を保持したまま全メール通知を一時停止します。",
     globalOutAppNoticePrefix: "アプリ外通知の一括設定は",
-    globalOutAppNoticeLink: "ユーザー設定",
+    globalOutAppNoticeLink: "通知ページ",
     globalOutAppNoticeSuffix: "でいつでもオフにできます。",
     notificationEnabled: "有効",
     notificationDisabled: "無効",
