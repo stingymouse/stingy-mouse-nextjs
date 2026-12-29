@@ -1851,11 +1851,11 @@ export function SettingsPageClient({
           renderTabBar={
             activeTabHeaderActions
               ? (tabBarProps, DefaultTabBar) => (
-                  <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-[var(--sm-border)]">
-                    <div className="min-w-0 flex-1 [&_.ant-tabs-nav]:!mb-0 [&_.ant-tabs-nav::before]:!border-b-0">
+                  <div className="mb-6 flex flex-wrap items-end justify-between gap-3 border-b border-[var(--sm-border)]">
+                    <div className="-mb-px min-w-0 flex-1 [&_.ant-tabs-nav]:!mb-0 [&_.ant-tabs-nav::before]:!border-b-0">
                       <DefaultTabBar {...tabBarProps} />
                     </div>
-                    <div className="shrink-0 pb-2">{activeTabHeaderActions}</div>
+                    <div className="shrink-0 pb-2.5">{activeTabHeaderActions}</div>
                   </div>
                 )
               : undefined

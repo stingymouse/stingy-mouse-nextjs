@@ -47,7 +47,8 @@ export function EntityDetailSlideTabs({
       onChange={handleChange}
       items={items}
       className={cn(
-        "sm-slide-tabs min-w-0 [&_.ant-tabs-nav]:mb-6",
+        "sm-slide-tabs min-w-0",
+        !renderTabBar && "[&_.ant-tabs-nav]:mb-6",
         resolvedSlideFromLeft && "sm-slide-tabs-from-left",
         "[&_.ant-tabs-nav::before]:border-[var(--sm-border)]",
         "[&_.ant-tabs-tab]:px-0.5 sm:[&_.ant-tabs-tab]:px-1 [&_.ant-tabs-tab]:pb-3.5 [&_.ant-tabs-tab]:pt-0",
