@@ -172,8 +172,10 @@ export function NewsFeedItem({
     return (
       <article
         className={[
-          "group relative flex h-full flex-col overflow-hidden rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] shadow-[var(--sm-shadow-card)] transition duration-200 hover:-translate-y-0.5 hover:border-[var(--sm-border-strong)] hover:shadow-[var(--sm-shadow-hover)]",
-          expired ? "opacity-80" : "",
+          "group relative flex h-full flex-col overflow-hidden rounded-[var(--sm-radius-md)] border transition duration-200 hover:-translate-y-0.5 hover:border-[var(--sm-border-strong)] hover:shadow-[var(--sm-shadow-hover)]",
+          expired
+            ? "border-dashed border-[var(--sm-border-strong)] bg-slate-200/75 opacity-80 shadow-none dark:bg-slate-900/85"
+            : "border-[var(--sm-border)] bg-[var(--sm-surface)] shadow-[var(--sm-shadow-card)]",
         ].join(" ")}
       >
         <Link
@@ -192,7 +194,7 @@ export function NewsFeedItem({
           </span>
         ) : null}
 
-        <div className="px-2 pt-2">
+        <div className={expired ? "px-2 pt-2 opacity-70 grayscale-[60%]" : "px-2 pt-2"}>
           <RelatedNewsThumbnail
             src={image}
             alt={title}

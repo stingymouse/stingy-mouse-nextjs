@@ -140,7 +140,12 @@ describe("NewsFeedItem", () => {
       </NewsFeedItem>,
     );
 
-    expect(screen.getByRole("article")).toHaveClass("flex-col", "opacity-80");
+    expect(screen.getByRole("article")).toHaveClass(
+      "flex-col",
+      "opacity-80",
+      "border-dashed",
+      "bg-slate-200/75",
+    );
     const overlayLink = screen.getByRole("link", { name: "Open Grid Deal Card" });
     expect(overlayLink).toHaveAttribute("href", "/news-detail/grid-1");
     expect(overlayLink).toHaveAttribute("title", "Expired");
