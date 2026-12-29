@@ -13,6 +13,7 @@ import { refreshNotifications } from "@/lib/notifications";
 
 type NotificationPreferenceSwitchesProps = {
   id?: string;
+  size?: "compact" | "default";
 };
 
 function isOutAppHighlightParam(): boolean {
@@ -25,7 +26,9 @@ function isOutAppHighlightParam(): boolean {
 
 export function NotificationPreferenceSwitches({
   id = "notification-preferences",
+  size = "compact",
 }: NotificationPreferenceSwitchesProps) {
+  const isCompact = size === "compact";
   const { message: antdMessage } = AntdApp.useApp();
   const auth = useAuth();
   const locale = useLocaleOrDefault();
@@ -109,11 +112,19 @@ export function NotificationPreferenceSwitches({
   return (
     <div
       id={id}
-      className="flex scroll-mt-24 flex-wrap items-center gap-2.5"
+      className={[
+        "flex scroll-mt-24 flex-wrap items-center",
+        isCompact ? "gap-2.5" : "gap-3",
+      ].join(" ")}
     >
-      <div className="flex items-center gap-2 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-2.5 py-1">
+      <div
+        className={[
+          "flex items-center rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)]",
+          isCompact ? "gap-2 px-2.5 py-1" : "min-h-[42px] gap-3 px-4 py-2",
+        ].join(" ")}
+      >
         <Switch
-          size="small"
+          size={isCompact ? "small" : "default"}
           checked={notificationEnabled}
           checkedChildren={settingsMessages.on}
           aria-label={settingsMessages.inAppNotifications}
@@ -121,10 +132,20 @@ export function NotificationPreferenceSwitches({
           className="settings-switch"
           unCheckedChildren={settingsMessages.off}
         />
-        <span className="inline-flex items-center text-xs font-medium text-[var(--sm-text)]">
+        <span
+          className={[
+            "inline-flex items-center font-medium text-[var(--sm-text)]",
+            isCompact ? "text-xs" : "text-sm",
+          ].join(" ")}
+        >
           {settingsMessages.inAppNotifications}
           <Tooltip title={settingsMessages.inAppNotificationsTooltip}>
-            <InfoCircleOutlined className="ml-1 cursor-help text-[var(--sm-text-muted)]" />
+            <InfoCircleOutlined
+              className={[
+                "cursor-help text-[var(--sm-text-muted)]",
+                isCompact ? "ml-1" : "ml-1.5",
+              ].join(" ")}
+            />
           </Tooltip>
         </span>
       </div>
@@ -133,14 +154,15 @@ export function NotificationPreferenceSwitches({
         ref={outAppRef}
         data-highlighted={highlightOutApp ? "true" : undefined}
         className={[
-          "flex items-center gap-2 rounded-[var(--sm-radius-md)] border px-2.5 py-1 transition-all",
+          "flex items-center rounded-[var(--sm-radius-md)] border transition-all",
+          isCompact ? "gap-2 px-2.5 py-1" : "min-h-[42px] gap-3 px-4 py-2",
           highlightOutApp
             ? "border-[var(--sm-brand-500)] bg-[var(--sm-surface-tint)] ring-2 ring-[var(--sm-brand-500)]/40 shadow-sm"
             : "border-[var(--sm-border)] bg-[var(--sm-surface-subtle)]",
         ].join(" ")}
       >
         <Switch
-          size="small"
+          size={isCompact ? "small" : "default"}
           checked={externalNotificationEnabled}
           checkedChildren={settingsMessages.on}
           aria-label={settingsMessages.externalNotifications}
@@ -148,10 +170,20 @@ export function NotificationPreferenceSwitches({
           className="settings-switch"
           unCheckedChildren={settingsMessages.off}
         />
-        <span className="inline-flex items-center text-xs font-medium text-[var(--sm-text)]">
+        <span
+          className={[
+            "inline-flex items-center font-medium text-[var(--sm-text)]",
+            isCompact ? "text-xs" : "text-sm",
+          ].join(" ")}
+        >
           {settingsMessages.externalNotifications}
           <Tooltip title={settingsMessages.externalNotificationsTooltip}>
-            <InfoCircleOutlined className="ml-1 cursor-help text-[var(--sm-text-muted)]" />
+            <InfoCircleOutlined
+              className={[
+                "cursor-help text-[var(--sm-text-muted)]",
+                isCompact ? "ml-1" : "ml-1.5",
+              ].join(" ")}
+            />
           </Tooltip>
         </span>
       </div>

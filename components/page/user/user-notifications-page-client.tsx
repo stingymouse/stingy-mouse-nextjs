@@ -69,7 +69,7 @@ export function UserNotificationsPageClient() {
           ) : undefined
         }
         description={messages.pageDescription}
-        aside={<NotificationPreferenceSwitches />}
+        aside={<NotificationPreferenceSwitches size="default" />}
         compact
       />
 
