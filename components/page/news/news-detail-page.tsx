@@ -1,7 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { ExportOutlined } from "@ant-design/icons";
+import {
+  ClockCircleOutlined,
+  ExportOutlined,
+  WarningOutlined,
+} from "@ant-design/icons";
 
 import { NewsDetailAnalyticsPanel } from "@/components/page/news/news-detail-analytics-panel";
 import { NewsDiscussionPanel } from "@/components/page/news/news-discussion-panel";
@@ -454,17 +458,17 @@ export function NewsDetailPage({
                       {ymmv ? (
                         <StatusChip
                           label={messages.conditions.ymmv.label}
-                          emoji="⚠️"
+                          icon={<WarningOutlined />}
                           description={messages.conditions.ymmv.description}
-                          className="border-[var(--sm-border)] bg-[var(--sm-surface)] text-[var(--sm-accent-amber)]"
+                          className="border-amber-200/90 bg-amber-50/90 text-amber-800 dark:border-amber-500/35 dark:bg-amber-500/15 dark:text-amber-300"
                         />
                       ) : null}
                       {expired ? (
                         <StatusChip
                           label={messages.conditions.expired.label}
-                          emoji="⏰"
+                          icon={<ClockCircleOutlined />}
                           description={messages.conditions.expired.description}
-                          className="border-[var(--sm-accent-coral)]/35 bg-[var(--sm-surface)] text-[var(--sm-accent-coral)]"
+                          className="border-[var(--sm-accent-coral)]/35 bg-[var(--sm-accent-coral)]/10 text-[var(--sm-accent-coral)]"
                         />
                       ) : null}
                     </div>
@@ -588,9 +592,9 @@ export function NewsDetailPage({
                         {expired ? (
                           <StatusChip
                             label={messages.conditions.expired.label}
-                            emoji="⏰"
+                            icon={<ClockCircleOutlined />}
                             description={messages.conditions.expired.description}
-                            className="border-[var(--sm-accent-coral)]/35 bg-[var(--sm-surface)] text-[var(--sm-accent-coral)]"
+                            className="border-[var(--sm-accent-coral)]/35 bg-[var(--sm-accent-coral)]/10 text-[var(--sm-accent-coral)]"
                           />
                         ) : null}
                       </div>
