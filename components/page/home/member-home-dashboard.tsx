@@ -277,8 +277,8 @@ function ViewModeToggle({
 
 const CONVERSATIONS_PAGE_SIZE = 10;
 const ITEM_ALERTS_PAGE_SIZE = 5;
-const SITE_ALERTS_PAGE_SIZE = 4;
-const BRAND_WATCH_PAGE_SIZE = 4;
+const SITE_ALERTS_PAGE_SIZE = 5;
+const BRAND_WATCH_PAGE_SIZE = 5;
 
 function resolveAlertStatusTag(
   alert: { enabled: boolean } | null,
@@ -1008,7 +1008,7 @@ export function MemberHomeDashboard({
                   </div>
                 ) : (
                   <>
-                    <ul className="m-0 grid list-none grid-cols-2 gap-2 p-0 sm:grid-cols-4">
+                    <ul className="m-0 grid list-none grid-cols-3 gap-2 p-0 sm:grid-cols-5">
                       {visibleSiteAlerts.map((entry) => {
                         const { siteId, siteName, siteImage, alert } = entry;
                         const tag = resolveAlertStatusTag(alert, {
@@ -1027,13 +1027,13 @@ export function MemberHomeDashboard({
                                   setSelectedSite({ siteId, siteName, siteImage });
                                 }
                               }}
-                              className="group flex h-full w-full min-w-0 cursor-pointer flex-col gap-1 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-2 text-left transition hover:-translate-y-0.5 hover:border-[var(--sm-border-strong)] hover:bg-[var(--sm-surface)] hover:shadow-[var(--sm-shadow-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sm-brand-500)] disabled:cursor-default"
+                              className="group flex h-full w-full min-w-0 cursor-pointer flex-col items-center gap-1.5 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-2 text-center transition hover:-translate-y-0.5 hover:border-[var(--sm-border-strong)] hover:bg-[var(--sm-surface)] hover:shadow-[var(--sm-shadow-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sm-brand-500)] disabled:cursor-default"
                             >
-                              <div className="flex h-10 w-full items-center justify-center overflow-hidden rounded-[var(--sm-radius-sm)] border border-[var(--sm-border)] bg-[var(--sm-surface)] p-1">
+                              <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-[var(--sm-radius-sm)] border border-[var(--sm-border)] bg-[var(--sm-surface)] p-1">
                                 <EntityImage
                                   src={siteImage}
                                   alt={siteName}
-                                  width={64}
+                                  width={40}
                                   height={40}
                                   className="h-full w-full object-contain"
                                   unoptimized
@@ -1047,15 +1047,13 @@ export function MemberHomeDashboard({
                               </div>
                               <span
                                 title={siteName}
-                                className="block w-full truncate text-xs font-semibold leading-4 text-[var(--sm-text)] transition group-hover:text-[var(--sm-link)]"
+                                className="block w-full truncate text-[11px] font-semibold leading-4 text-[var(--sm-text)] transition group-hover:text-[var(--sm-link)]"
                               >
                                 {siteName}
                               </span>
-                              <div className="flex items-center">
-                                <Tag color={tag.color} className="!m-0 !px-1.5 !text-[10px] !leading-4">
-                                  {tag.label}
-                                </Tag>
-                              </div>
+                              <Tag color={tag.color} className="!m-0 !px-1.5 !text-[10px] !leading-4">
+                                {tag.label}
+                              </Tag>
                             </button>
                           </li>
                         );
@@ -1085,7 +1083,7 @@ export function MemberHomeDashboard({
                   </div>
                 ) : (
                   <>
-                    <ul className="m-0 grid list-none grid-cols-2 gap-2 p-0 sm:grid-cols-4">
+                    <ul className="m-0 grid list-none grid-cols-3 gap-2 p-0 sm:grid-cols-5">
                       {visibleWatchBrands.map((brand, idx) => {
                         const brandId = resolveEntityId(brand, "");
                         const brandName = resolveEntityTitle(
@@ -1096,11 +1094,11 @@ export function MemberHomeDashboard({
 
                         const brandCardBody = (
                           <>
-                            <div className="flex h-10 w-full items-center justify-center overflow-hidden rounded-[var(--sm-radius-sm)] border border-[var(--sm-border)] bg-[var(--sm-surface)] p-1">
+                            <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-[var(--sm-radius-sm)] border border-[var(--sm-border)] bg-[var(--sm-surface)] p-1">
                               <EntityImage
                                 src={brandImage}
                                 alt={brandName}
-                                width={64}
+                                width={40}
                                 height={40}
                                 className="h-full w-full object-contain"
                                 unoptimized
@@ -1114,7 +1112,7 @@ export function MemberHomeDashboard({
                             </div>
                             <span
                               title={brandName}
-                              className="block truncate text-xs font-semibold leading-4 text-[var(--sm-text)] transition group-hover:text-[var(--sm-link)]"
+                              className="block w-full truncate text-[11px] font-semibold leading-4 text-[var(--sm-text)] transition group-hover:text-[var(--sm-link)]"
                             >
                               {brandName}
                             </span>
@@ -1126,12 +1124,12 @@ export function MemberHomeDashboard({
                             {brandId ? (
                               <Link
                                 href={`/brand-detail/${encodeURIComponent(brandId)}`}
-                                className="group flex h-full min-w-0 flex-col gap-1 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-2 no-underline transition hover:-translate-y-0.5 hover:border-[var(--sm-border-strong)] hover:bg-[var(--sm-surface)] hover:shadow-[var(--sm-shadow-hover)]"
+                                className="group flex h-full min-w-0 flex-col items-center gap-1.5 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-2 text-center no-underline transition hover:-translate-y-0.5 hover:border-[var(--sm-border-strong)] hover:bg-[var(--sm-surface)] hover:shadow-[var(--sm-shadow-hover)]"
                               >
                                 {brandCardBody}
                               </Link>
                             ) : (
-                              <div className="flex h-full min-w-0 flex-col gap-1 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-2">
+                              <div className="flex h-full min-w-0 flex-col items-center gap-1.5 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-2 text-center">
                                 {brandCardBody}
                               </div>
                             )}

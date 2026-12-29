@@ -506,7 +506,7 @@ describe("HomePageClient", () => {
     expect(screen.getByText("Liked Deal 12")).toBeInTheDocument();
   });
 
-  it("paginates Item Price Alerts (5/page), Site Alerts (4/page), and Watched Brands (4/page) in the unified section", async () => {
+  it("paginates Item Price Alerts, Bookmarked Sites, and Bookmarked Brands at 5 per page in the unified section", async () => {
     authState.current = {
       ...authState.current,
       user: { uid: "firebase-1" },
@@ -523,7 +523,7 @@ describe("HomePageClient", () => {
       name: `Alert Site ${idx + 1}`,
       image: `https://example.com/site-${idx + 1}.png`,
     }));
-    const fiveBrands = Array.from({ length: 5 }, (_, idx) => ({
+    const sixBrands = Array.from({ length: 6 }, (_, idx) => ({
       pkey: `brand-${idx + 1}`,
       name: `Watched Brand ${idx + 1}`,
       image: `https://example.com/brand-${idx + 1}.png`,
@@ -537,7 +537,7 @@ describe("HomePageClient", () => {
         return Promise.resolve({ data: sixSites, totalCount: 6 });
       }
       if (path === "/user-watch/watch-brand") {
-        return Promise.resolve({ data: fiveBrands, totalCount: 5 });
+        return Promise.resolve({ data: sixBrands, totalCount: 6 });
       }
       return Promise.resolve({ data: [], totalCount: 0 });
     });
@@ -554,23 +554,23 @@ describe("HomePageClient", () => {
     });
     expect(within(priceWatch).getByText("Bookmarks & Active Alerts")).toBeInTheDocument();
     expect(within(priceWatch).getByText("Bookmarked Sites (6)")).toBeInTheDocument();
-    expect(within(priceWatch).getByText("Bookmarked Brands (5)")).toBeInTheDocument();
+    expect(within(priceWatch).getByText("Bookmarked Brands (6)")).toBeInTheDocument();
 
     // Items paginate at 5 per page with item thumbnails
     expect(within(priceWatch).getByText("Alert Item 5")).toBeInTheDocument();
     expect(within(priceWatch).queryByText("Alert Item 6")).not.toBeInTheDocument();
     expect(within(priceWatch).getByRole("img", { name: "Alert Item 1" })).toBeInTheDocument();
 
-    // Sites paginate at 4 per page with site images
+    // Sites paginate at 5 per page with site images
     expect(within(priceWatch).getByText("Alert Site 1")).toBeInTheDocument();
-    expect(within(priceWatch).getByText("Alert Site 4")).toBeInTheDocument();
-    expect(within(priceWatch).queryByText("Alert Site 5")).not.toBeInTheDocument();
+    expect(within(priceWatch).getByText("Alert Site 5")).toBeInTheDocument();
+    expect(within(priceWatch).queryByText("Alert Site 6")).not.toBeInTheDocument();
     expect(within(priceWatch).getByRole("img", { name: "Alert Site 1" })).toBeInTheDocument();
 
-    // Brands paginate at 4 per page with brand images
+    // Brands paginate at 5 per page with brand images
     expect(within(priceWatch).getByText("Watched Brand 1")).toBeInTheDocument();
-    expect(within(priceWatch).getByText("Watched Brand 4")).toBeInTheDocument();
-    expect(within(priceWatch).queryByText("Watched Brand 5")).not.toBeInTheDocument();
+    expect(within(priceWatch).getByText("Watched Brand 5")).toBeInTheDocument();
+    expect(within(priceWatch).queryByText("Watched Brand 6")).not.toBeInTheDocument();
     expect(within(priceWatch).getByRole("img", { name: "Watched Brand 1" })).toBeInTheDocument();
 
     const pageTwoButtons = within(priceWatch).getAllByText("2");
@@ -578,8 +578,8 @@ describe("HomePageClient", () => {
     fireEvent.click(pageTwoButtons[0]);
     expect(within(priceWatch).getByText("Alert Item 6")).toBeInTheDocument();
     fireEvent.click(pageTwoButtons[1]);
-    expect(within(priceWatch).getByText("Alert Site 5")).toBeInTheDocument();
+    expect(within(priceWatch).getByText("Alert Site 6")).toBeInTheDocument();
     fireEvent.click(pageTwoButtons[2]);
-    expect(within(priceWatch).getByText("Watched Brand 5")).toBeInTheDocument();
+    expect(within(priceWatch).getByText("Watched Brand 6")).toBeInTheDocument();
   });
 });
