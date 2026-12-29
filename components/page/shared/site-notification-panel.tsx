@@ -475,7 +475,7 @@ export function SiteNotificationPanel({
           <span>
             {settingsCopy.globalOutAppNoticePrefix}
             <Link
-              href="/user-panel#notification-preferences"
+              href="/user-panel/notifications"
               className="font-semibold text-[var(--sm-link)] hover:underline"
             >
               {settingsCopy.globalOutAppNoticeLink}

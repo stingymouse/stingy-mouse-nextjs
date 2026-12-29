@@ -71,7 +71,7 @@ export function UserNotificationsPageClient() {
         description={messages.pageDescription}
         aside={
           <AppButtonLink
-            href="/user-panel#notification-preferences"
+            href="/user-panel/notifications"
             icon={<SettingOutlined aria-hidden="true" />}
           >
             {messages.manageSettings}

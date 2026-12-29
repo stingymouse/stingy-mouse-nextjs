@@ -311,6 +311,7 @@ vi.mock("@/components/providers/auth-provider", () => ({
 
 vi.mock("@/components/providers/locale-provider", () => ({
   useLocale: () => useLocaleMock(),
+  useLocaleOrDefault: () => useLocaleMock().locale,
 }));
 
 vi.mock("@/lib/auth-backend-client", () => ({
@@ -925,6 +926,9 @@ describe("SettingsPageClient", () => {
 
     // Newsletter opt-in is hidden for now
     expect(screen.queryByRole("checkbox")).toBeNull();
+
+    // Notification switches live in the Notifications tab header
+    fireEvent.click(screen.getByRole("button", { name: /Notifications/i }));
 
     // In-app notification switch success & error rollback
     const inAppSwitch = screen.getByRole("switch", {

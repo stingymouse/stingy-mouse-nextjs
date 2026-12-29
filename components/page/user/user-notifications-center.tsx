@@ -155,16 +155,14 @@ export function UserNotificationsCenter({
           showIcon
           title={messages.mutedBanner}
           action={
-            <Link
-              href={
-                embedded
-                  ? "#notification-preferences"
-                  : "/user-panel#notification-preferences"
-              }
-              className="whitespace-nowrap text-xs font-semibold text-[var(--sm-link)] hover:underline"
-            >
-              {messages.manageSettings}
-            </Link>
+            embedded ? undefined : (
+              <Link
+                href="/user-panel/notifications"
+                className="whitespace-nowrap text-xs font-semibold text-[var(--sm-link)] hover:underline"
+              >
+                {messages.manageSettings}
+              </Link>
+            )
           }
         />
       ) : null}

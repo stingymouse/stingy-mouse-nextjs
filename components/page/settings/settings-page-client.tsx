@@ -1596,45 +1596,6 @@ export function SettingsPageClient({
               />
             </div>
           </div>
-
-          <div
-            id="notification-preferences"
-            className="flex scroll-mt-24 flex-wrap items-center gap-3 border-t border-[var(--sm-border-subtle)] pt-4"
-          >
-            <div className="flex min-h-[42px] items-center gap-3 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-3.5 py-2">
-              <Switch
-                checked={notificationEnabled}
-                checkedChildren={settingsMessages.on}
-                aria-label={settingsMessages.inAppNotifications}
-                onChange={(checked) => void saveNotification(checked)}
-                className="settings-switch"
-                unCheckedChildren={settingsMessages.off}
-              />
-              <span className="inline-flex items-center text-sm font-medium text-[var(--sm-text)]">
-                {settingsMessages.inAppNotifications}
-                <Tooltip title={settingsMessages.inAppNotificationsTooltip}>
-                  <InfoCircleOutlined className="ml-1.5 cursor-help text-[var(--sm-text-muted)]" />
-                </Tooltip>
-              </span>
-            </div>
-
-            <div className="flex min-h-[42px] items-center gap-3 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-3.5 py-2">
-              <Switch
-                checked={externalNotificationEnabled}
-                checkedChildren={settingsMessages.on}
-                aria-label={settingsMessages.externalNotifications}
-                onChange={(checked) => void saveExternalNotification(checked)}
-                className="settings-switch"
-                unCheckedChildren={settingsMessages.off}
-              />
-              <span className="inline-flex items-center text-sm font-medium text-[var(--sm-text)]">
-                {settingsMessages.externalNotifications}
-                <Tooltip title={settingsMessages.externalNotificationsTooltip}>
-                  <InfoCircleOutlined className="ml-1.5 cursor-help text-[var(--sm-text-muted)]" />
-                </Tooltip>
-              </span>
-            </div>
-          </div>
         </div>
       </div>
     </div>
@@ -1906,7 +1867,48 @@ export function SettingsPageClient({
           sectionTitle={activeTabItem?.label}
           sectionIcon={activeTabItem?.icon}
           headerActions={
-            !watchOnly && resolvedActiveTab === "request" ? (
+            !watchOnly && resolvedActiveTab === "notifications" ? (
+              <div
+                id="notification-preferences"
+                className="flex scroll-mt-24 flex-wrap items-center gap-2.5"
+              >
+                <div className="flex items-center gap-2 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-2.5 py-1">
+                  <Switch
+                    size="small"
+                    checked={notificationEnabled}
+                    checkedChildren={settingsMessages.on}
+                    aria-label={settingsMessages.inAppNotifications}
+                    onChange={(checked) => void saveNotification(checked)}
+                    className="settings-switch"
+                    unCheckedChildren={settingsMessages.off}
+                  />
+                  <span className="inline-flex items-center text-xs font-medium text-[var(--sm-text)]">
+                    {settingsMessages.inAppNotifications}
+                    <Tooltip title={settingsMessages.inAppNotificationsTooltip}>
+                      <InfoCircleOutlined className="ml-1 cursor-help text-[var(--sm-text-muted)]" />
+                    </Tooltip>
+                  </span>
+                </div>
+
+                <div className="flex items-center gap-2 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-2.5 py-1">
+                  <Switch
+                    size="small"
+                    checked={externalNotificationEnabled}
+                    checkedChildren={settingsMessages.on}
+                    aria-label={settingsMessages.externalNotifications}
+                    onChange={(checked) => void saveExternalNotification(checked)}
+                    className="settings-switch"
+                    unCheckedChildren={settingsMessages.off}
+                  />
+                  <span className="inline-flex items-center text-xs font-medium text-[var(--sm-text)]">
+                    {settingsMessages.externalNotifications}
+                    <Tooltip title={settingsMessages.externalNotificationsTooltip}>
+                      <InfoCircleOutlined className="ml-1 cursor-help text-[var(--sm-text-muted)]" />
+                    </Tooltip>
+                  </span>
+                </div>
+              </div>
+            ) : !watchOnly && resolvedActiveTab === "request" ? (
               <div className="flex flex-wrap items-center gap-2">
                 <Button
                   icon={<CommentOutlined aria-hidden="true" />}
