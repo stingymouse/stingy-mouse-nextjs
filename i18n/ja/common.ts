@@ -65,10 +65,12 @@ export const commonJa = {
     filterMessages: "メッセージ",
     filterPriceAlerts: "価格アラート",
     filterSiteNews: "サイト更新",
+    filterRequests: "リクエスト",
     filterOther: "その他",
     kindMessage: "メッセージ",
     kindPriceAlert: "価格アラート",
     kindSiteNews: "サイト更新",
+    kindRequest: "リクエスト",
     kindOther: "更新",
   },
   emoji: {

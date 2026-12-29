@@ -66,10 +66,12 @@ export const commonEs = {
     filterMessages: "Mensajes",
     filterPriceAlerts: "Alertas de precio",
     filterSiteNews: "Novedades de tiendas",
+    filterRequests: "Solicitudes",
     filterOther: "Otras",
     kindMessage: "Mensaje",
     kindPriceAlert: "Alerta de precio",
     kindSiteNews: "Novedad de tienda",
+    kindRequest: "Solicitud",
     kindOther: "Actualización",
   },
   emoji: {

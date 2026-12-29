@@ -58,6 +58,15 @@ const SAMPLE_NOTIFICATIONS = [
     payload: { itemPkey: "item-1", discount: 15, criteriaType: "percentlast" },
     createdAt: "2026-04-10T11:00:00Z",
   },
+  {
+    id: "n-req",
+    kind: "request",
+    entityId: "req-1",
+    title: "Account closure request accepted",
+    message: "Processed by moderator",
+    payload: { requestId: "req-1", status: "accepted", action: "completed" },
+    createdAt: "2026-04-10T12:00:00Z",
+  },
 ];
 
 describe("UserNotificationsPageClient", () => {
@@ -96,14 +105,14 @@ describe("UserNotificationsPageClient", () => {
     });
     useNotificationsMock.mockReturnValue({
       notifications: SAMPLE_NOTIFICATIONS,
-      unreadCount: 2,
+      unreadCount: 3,
       loaded: true,
     });
 
     render(<UserNotificationsPageClient />);
 
     expect(screen.getByRole("heading", { name: "Notifications" })).toBeTruthy();
-    expect(screen.getByText("2 unread")).toBeTruthy();
+    expect(screen.getByText("3 unread")).toBeTruthy();
     expect(
       screen.getByRole("switch", { name: "In-app notifications" }),
     ).toBeTruthy();
@@ -112,7 +121,17 @@ describe("UserNotificationsPageClient", () => {
     ).toBeTruthy();
     expect(screen.getByText("New message from Ada")).toBeTruthy();
     expect(screen.getByText("Price drop on Sony Headphones")).toBeTruthy();
+    expect(screen.getByText("Account closure request accepted")).toBeTruthy();
     expect(screen.getByText("-15.0%")).toBeTruthy();
+
+    // Filter to Requests only
+    fireEvent.click(screen.getByRole("button", { name: /Requests/i }));
+    expect(
+      screen.getByRole("link", {
+        name: /Notifications: Account closure request accepted/i,
+      }),
+    ).toHaveAttribute("href", "/user-panel/request");
+    expect(screen.queryByText("New message from Ada")).toBeNull();
 
     // Filter to Messages only
     fireEvent.click(screen.getByRole("button", { name: /Messages/i }));

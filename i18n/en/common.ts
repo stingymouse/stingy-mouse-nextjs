@@ -65,10 +65,12 @@ export const commonEn = {
     filterMessages: "Messages",
     filterPriceAlerts: "Price alerts",
     filterSiteNews: "Site updates",
+    filterRequests: "Requests",
     filterOther: "Other",
     kindMessage: "Message",
     kindPriceAlert: "Price alert",
     kindSiteNews: "Site update",
+    kindRequest: "Request",
     kindOther: "Update",
   },
   emoji: {

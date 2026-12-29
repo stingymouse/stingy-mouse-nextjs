@@ -63,10 +63,12 @@ export const commonZhHant = {
     filterMessages: "私訊",
     filterPriceAlerts: "價格提醒",
     filterSiteNews: "商家動態",
+    filterRequests: "請求",
     filterOther: "其他",
     kindMessage: "私訊",
     kindPriceAlert: "價格提醒",
     kindSiteNews: "商家動態",
+    kindRequest: "請求",
     kindOther: "更新",
   },
   emoji: {

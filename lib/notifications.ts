@@ -12,7 +12,8 @@ export type NotificationKind =
   | "site"
   | "site_news"
   | "user"
-  | "price_alert";
+  | "price_alert"
+  | "request";
 
 export type NotificationRecord = {
   id: string;
@@ -42,6 +43,8 @@ const DETAIL_ROUTES: Record<NotificationKind, string> = {
   // price_alert resolves via payload.itemPkey before this table is used;
   // the entry keeps the Record total and is a sane fallback.
   price_alert: "/item-detail",
+  // request resolves to /admin-panel/request or /user-panel/request below.
+  request: "/user-panel/request",
 };
 
 export function resolveNotificationHref(notification: NotificationRecord) {
@@ -73,6 +76,12 @@ export function resolveNotificationHref(notification: NotificationRecord) {
         ? notification.payload.siteId.trim()
         : notification.entityId;
     return siteId ? `/site-detail/${encodeURIComponent(siteId)}` : null;
+  }
+
+  if (notification.kind === "request") {
+    return notification.payload?.action === "created"
+      ? "/admin-panel/request"
+      : "/user-panel/request";
   }
 
   const base = DETAIL_ROUTES[notification.kind as NotificationKind];

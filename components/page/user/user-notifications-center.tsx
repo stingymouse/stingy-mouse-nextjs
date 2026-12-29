@@ -4,6 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
+  AuditOutlined,
   BellOutlined,
   CheckOutlined,
   MessageOutlined,
@@ -28,16 +29,25 @@ import {
   type NotificationRecord,
 } from "@/lib/notifications";
 
-type NotificationFilterKey = "all" | "user" | "price_alert" | "site_news" | "other";
+type NotificationFilterKey =
+  | "all"
+  | "user"
+  | "price_alert"
+  | "site_news"
+  | "request"
+  | "other";
 
 type UserNotificationsCenterProps = {
   embedded?: boolean;
 };
 
-function normalizeFilterGroup(kind: string): Exclude<NotificationFilterKey, "all"> {
+function normalizeFilterGroup(
+  kind: string,
+): Exclude<NotificationFilterKey, "all"> {
   if (kind === "user") return "user";
   if (kind === "price_alert") return "price_alert";
   if (kind === "site_news") return "site_news";
+  if (kind === "request") return "request";
   return "other";
 }
 
@@ -88,6 +98,7 @@ export function UserNotificationsCenter({
       user: 0,
       price_alert: 0,
       site_news: 0,
+      request: 0,
       other: 0,
     };
     for (const entry of notifications) {
@@ -119,6 +130,7 @@ export function UserNotificationsCenter({
     { key: "user", label: messages.filterMessages },
     { key: "price_alert", label: messages.filterPriceAlerts },
     { key: "site_news", label: messages.filterSiteNews },
+    { key: "request", label: messages.filterRequests },
     { key: "other", label: messages.filterOther },
   ];
 
@@ -138,6 +150,11 @@ export function UserNotificationsCenter({
         return {
           label: messages.kindSiteNews,
           icon: <ShopOutlined aria-hidden="true" />,
+        };
+      case "request":
+        return {
+          label: messages.kindRequest,
+          icon: <AuditOutlined aria-hidden="true" />,
         };
       default:
         return {

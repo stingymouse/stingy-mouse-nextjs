@@ -133,6 +133,24 @@ describe("notifications store", () => {
     ).toBe("/user/u-9");
     expect(
       store.resolveNotificationHref({
+        id: "2",
+        kind: "request",
+        entityId: "req-1",
+        title: "New request",
+        payload: { requestId: "req-1", action: "created" },
+      }),
+    ).toBe("/admin-panel/request");
+    expect(
+      store.resolveNotificationHref({
+        id: "3",
+        kind: "request",
+        entityId: "req-1",
+        title: "Request accepted",
+        payload: { requestId: "req-1", action: "completed", status: "accepted" },
+      }),
+    ).toBe("/user-panel/request");
+    expect(
+      store.resolveNotificationHref({
         id: "1",
         kind: "event",
         entityId: "e-1",
