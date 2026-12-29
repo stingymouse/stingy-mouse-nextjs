@@ -169,14 +169,29 @@ export function NewsFeedItem({
           className="absolute inset-0 z-10 rounded-[var(--sm-radius-lg)]"
         />
 
-        <RelatedNewsThumbnail
-          src={image}
-          alt={title}
-          noImageLabel={noImageLabel}
-          variant="grid"
-        />
+        <div className="px-3 pt-3">
+          <RelatedNewsThumbnail
+            src={image}
+            alt={title}
+            noImageLabel={noImageLabel}
+            variant="grid"
+          />
+        </div>
 
         <div className="relative flex flex-1 flex-col gap-2 p-3">
+          <h2 className="text-[13px] font-semibold leading-[1.35] text-[var(--sm-text)] transition group-hover:text-[var(--sm-link)]">
+            <span
+              className="block overflow-hidden break-words"
+              style={{
+                display: "-webkit-box",
+                WebkitBoxOrient: "vertical",
+                WebkitLineClamp: 2,
+              }}
+            >
+              {title}
+            </span>
+          </h2>
+
           {hasGridPriceRow ? (
             <div className="sm-numeral flex flex-wrap items-center gap-x-1.5 gap-y-1">
               {price ? (
@@ -206,19 +221,6 @@ export function NewsFeedItem({
               ) : null}
             </div>
           ) : null}
-
-          <h2 className="text-[13px] font-semibold leading-[1.35] text-[var(--sm-text)] transition group-hover:text-[var(--sm-link)]">
-            <span
-              className="block overflow-hidden break-words"
-              style={{
-                display: "-webkit-box",
-                WebkitBoxOrient: "vertical",
-                WebkitLineClamp: 2,
-              }}
-            >
-              {title}
-            </span>
-          </h2>
 
           {price && priceLowBadges ? (
             <div className="flex flex-wrap items-center gap-1">{priceLowBadges}</div>
