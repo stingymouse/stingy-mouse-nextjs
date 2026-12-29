@@ -169,12 +169,14 @@ export function NewsFeedItem({
           className="absolute inset-0 z-10 rounded-[var(--sm-radius-lg)]"
         />
 
-        <RelatedNewsThumbnail
-          src={image}
-          alt={title}
-          noImageLabel={noImageLabel}
-          variant="grid"
-        />
+        <div className="px-3 pt-3">
+          <RelatedNewsThumbnail
+            src={image}
+            alt={title}
+            noImageLabel={noImageLabel}
+            variant="grid"
+          />
+        </div>
 
         <div className="relative flex flex-1 flex-col gap-2 p-3">
           <h2 className="text-[13px] font-semibold leading-[1.35] text-[var(--sm-text)] transition group-hover:text-[var(--sm-link)]">

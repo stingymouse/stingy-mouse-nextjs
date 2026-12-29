@@ -19,7 +19,7 @@ export function RelatedNewsThumbnail({
     <div
       className={
         isGrid
-          ? "relative aspect-[16/10] w-full shrink-0 overflow-hidden border-b border-[var(--sm-border-subtle)] bg-[var(--sm-surface-subtle)]"
+          ? "relative aspect-[16/10] w-full shrink-0 overflow-hidden rounded-[var(--sm-radius-md)] border border-[var(--sm-border-subtle)] bg-[var(--sm-surface-subtle)]"
           : "relative h-24 w-full shrink-0 overflow-hidden rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] sm:h-20 sm:w-[7.5rem]"
       }
     >
