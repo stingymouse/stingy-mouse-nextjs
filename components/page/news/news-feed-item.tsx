@@ -193,7 +193,10 @@ export function NewsFeedItem({
           </h2>
 
           {hasGridPriceRow ? (
-            <div className="sm-numeral flex flex-wrap items-center gap-x-1.5 gap-y-1">
+            <div
+              data-grid-price-row="true"
+              className="sm-numeral flex flex-wrap items-center justify-end gap-x-1.5 gap-y-1"
+            >
               {price ? (
                 <span className="text-base font-bold tracking-[-0.02em] text-[var(--sm-text)]">
                   {price}
@@ -222,13 +225,17 @@ export function NewsFeedItem({
             </div>
           ) : null}
 
-          {price && priceLowBadges ? (
-            <div className="flex flex-wrap items-center gap-1">{priceLowBadges}</div>
+          {(price && priceLowBadges) || children ? (
+            <div
+              data-grid-tags-row="true"
+              className="flex flex-nowrap items-center justify-end gap-1.5 overflow-x-auto pl-1 empty:hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            >
+              {price ? priceLowBadges : null}
+              {children}
+            </div>
           ) : null}
 
-          {children}
-
-          {siteName || ratingCount !== null || createdLabel ? (
+          {siteName || createdLabel ? (
             <div className="mt-auto flex items-center justify-between gap-2 pt-1 text-[11px] text-[var(--sm-text-muted)]">
               <div className="min-w-0 truncate">
                 {siteName ? (
@@ -247,18 +254,11 @@ export function NewsFeedItem({
                 ) : null}
               </div>
 
-              <div className="shrink-0">
-                {ratingCount !== null ? (
-                  <MouseRatingDisplay
-                    value={averageRating}
-                    count={ratingCount}
-                    simple
-                    className="text-[11px]"
-                  />
-                ) : createdLabel ? (
+              {createdLabel ? (
+                <div className="shrink-0">
                   <span>{createdLabel}</span>
-                ) : null}
-              </div>
+                </div>
+              ) : null}
             </div>
           ) : null}
         </div>

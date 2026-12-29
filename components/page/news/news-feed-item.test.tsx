@@ -113,8 +113,8 @@ describe("NewsFeedItem", () => {
     expect(screen.getByText("54 views")).toBeInTheDocument();
   });
 
-  it("renders compact vertical cards in grid layout without item or shipping clutter", () => {
-    const { rerender } = render(
+  it("renders compact vertical cards in grid layout with right-aligned price/tags and no rating or item clutter", () => {
+    const { container, rerender } = render(
       <NewsFeedItem
         id="grid-1"
         title="Grid Deal Card"
@@ -127,6 +127,7 @@ describe("NewsFeedItem", () => {
         averageRating={4.2}
         ratingCount={8}
         price="$129"
+        priceLowBadges={<span>90-day low</span>}
         formalPrice="$199"
         savingsPercent={35}
         shippingLabel="Shipping $5"
@@ -135,7 +136,7 @@ describe("NewsFeedItem", () => {
         ymmv
         layout="grid"
       >
-        <span>Grid badge</span>
+        <span>Military</span>
       </NewsFeedItem>,
     );
 
@@ -148,15 +149,21 @@ describe("NewsFeedItem", () => {
     const heading = screen.getByRole("heading", { name: "Grid Deal Card" });
     const priceNode = screen.getByText("$129");
     expect(heading.compareDocumentPosition(priceNode) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(container.querySelector("[data-grid-price-row]")).toHaveClass("justify-end");
+    const tagsRow = container.querySelector("[data-grid-tags-row]");
+    expect(tagsRow).toHaveClass("flex-nowrap", "justify-end");
+    expect(tagsRow).toContainElement(screen.getByText("90-day low"));
+    expect(tagsRow).toContainElement(screen.getByText("Military"));
     expect(screen.getByText("$199")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Target" })).toHaveAttribute(
       "href",
       "/site-detail/site-t",
     );
+    expect(screen.getByText("Today")).toBeInTheDocument();
+    expect(screen.queryByText("4.20 (8)")).not.toBeInTheDocument();
     expect(screen.queryByText("Headphones")).not.toBeInTheDocument();
     expect(screen.queryByText("Shipping $5")).not.toBeInTheDocument();
     expect(screen.queryByText("Min 2")).not.toBeInTheDocument();
-    expect(screen.getByText("Grid badge")).toBeInTheDocument();
 
     rerender(
       <NewsFeedItem

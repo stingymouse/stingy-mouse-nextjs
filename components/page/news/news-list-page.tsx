@@ -217,6 +217,7 @@ export function NewsListPage({
                     <NewsPriceLowBadges
                       tags={item.price_low_tags}
                       labels={newsDetailMessages.page.priceLowTags}
+                      singleLine={viewMode === "grid"}
                     />
                   }
                 >
@@ -225,7 +226,11 @@ export function NewsListPage({
                     viewerType={viewerType}
                     names={userTypeNames}
                     locale={locale}
-                    className="flex flex-wrap gap-1.5 pt-0.5"
+                    className={
+                      viewMode === "grid"
+                        ? "inline-flex shrink-0 flex-nowrap items-center gap-1"
+                        : "flex flex-wrap gap-1.5 pt-0.5"
+                    }
                   />
                 </NewsFeedItem>
               );
