@@ -145,7 +145,9 @@ describe("NewsFeedItem", () => {
       "/news-detail/grid-1",
     );
     expect(screen.getByText("-35%")).toBeInTheDocument();
-    expect(screen.getByText("$129")).toBeInTheDocument();
+    const heading = screen.getByRole("heading", { name: "Grid Deal Card" });
+    const priceNode = screen.getByText("$129");
+    expect(heading.compareDocumentPosition(priceNode) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.getByText("$199")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Target" })).toHaveAttribute(
       "href",
