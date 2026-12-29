@@ -873,7 +873,7 @@ export function MemberHomeDashboard({
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <Link
-              href="/watchlist"
+              href="/item-watchlist"
               className="inline-flex items-center gap-1 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-3 py-1.5 text-xs font-semibold text-[var(--sm-link)] no-underline transition hover:border-[var(--sm-border-strong)] hover:bg-[var(--sm-surface-tint)]"
             >
               {memberMessages.priceWatch.chartsLink} →
