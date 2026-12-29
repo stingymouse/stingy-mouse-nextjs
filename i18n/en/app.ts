@@ -1398,6 +1398,8 @@ export const appEn = {
     manageFamilies: "Manage the brand → family hierarchy. Members see this page read-only.",
     manageCategories: "Manage the global category hierarchy and browse all linked items across sites. Members see this page read-only.",
     browseFamilies: "Browse the brand → family hierarchy of tracked products.",
+    categoryEyebrow: "Categories",
+    familyEyebrow: "Product Families",
     browseCategories: "Browse the global category hierarchy and explore all linked items across every site.",
     categorySignInTitle: "Sign in to browse item categories",
     categorySignInDescription: "Item categories are only available to signed-in StingyMouse members. Sign in to explore items by category across all sites.",

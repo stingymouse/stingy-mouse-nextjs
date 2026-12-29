@@ -1392,6 +1392,8 @@ export const appZhHans = {
     manageFamilies: "管理品牌 → 系列层级。会员仅可查看此页面。",
     manageCategories: "管理全局商品分类层级并浏览全站关联商品。普通会员仅可查看此页面。",
     browseFamilies: "浏览已追踪商品的品牌 → 系列层级。",
+    categoryEyebrow: "分类",
+    familyEyebrow: "商品系列",
     browseCategories: "浏览全局商品分类层级，查看跨所有站点的全部关联商品。",
     categorySignInTitle: "登录后浏览商品分类",
     categorySignInDescription: "商品分类仅对已登录的 StingyMouse 会员开放。登录后即可按分类查看全站关联商品。",

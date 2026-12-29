@@ -1400,6 +1400,8 @@ export const appJa = {
     manageFamilies: "ブランド → ファミリーの階層を管理します。会員はこのページを閲覧のみ行えます。",
     manageCategories: "グローバルなカテゴリ階層を管理し、全サイトの関連商品を閲覧します。会員は閲覧のみ行えます。",
     browseFamilies: "追跡中の商品のブランド → ファミリーの階層を閲覧できます。",
+    categoryEyebrow: "カテゴリ",
+    familyEyebrow: "商品ファミリー",
     browseCategories: "グローバルなカテゴリ階層から、全サイトの関連商品をまとめて閲覧できます。",
     categorySignInTitle: "サインインして商品カテゴリを閲覧",
     categorySignInDescription: "商品カテゴリはサインイン済みの StingyMouse 会員限定です。サインインすると全サイト横断でカテゴリ別の商品を閲覧できます。",

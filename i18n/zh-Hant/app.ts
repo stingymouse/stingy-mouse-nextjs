@@ -1391,6 +1391,8 @@ export const appZhHant = {
     manageFamilies: "管理品牌 → 系列層級。會員僅可檢視此頁面。",
     manageCategories: "管理全域商品分類層級並瀏覽全站關聯商品。一般會員僅可檢視此頁面。",
     browseFamilies: "瀏覽已追蹤商品的品牌 → 系列層級。",
+    categoryEyebrow: "分類",
+    familyEyebrow: "商品系列",
     browseCategories: "瀏覽全域商品分類層級，查看跨所有站點的全部關聯商品。",
     categorySignInTitle: "登入後瀏覽商品分類",
     categorySignInDescription: "商品分類僅對已登入的 StingyMouse 會員開放。登入後即可依分類檢視全站關聯商品。",

@@ -21,6 +21,7 @@ import { AppButtonLink } from "@/components/page/shared/app-button-link";
 import { CatalogRequestModal } from "@/components/page/request/catalog-request-modal";
 import { EmptyStateCard } from "@/components/page/shared/empty-state-card";
 import { EntityRatingListGrid } from "@/components/page/shared/entity-rating-list-grid";
+import { PageIntro } from "@/components/page/shared/page-intro";
 import { useAuth } from "@/components/providers/auth-provider";
 import { useLocaleOrDefault } from "@/components/providers/locale-provider";
 import { formatMessage } from "@/i18n/format";
@@ -611,58 +612,58 @@ export function TaxonomyManager({
     : undefined;
   const allRootLabel = isFamily ? messages.allFamilies : messages.allCategories;
 
-  return (
-    <div
-      className={
-        embedded
-          ? "w-full"
-          : "mx-auto w-full max-w-7xl px-4 py-8"
+  const primaryAction = canManage ? (
+    <Button type="primary" onClick={() => openCreate(null)}>
+      {isFamily ? messages.newFamily : messages.newCategory}
+    </Button>
+  ) : !embedded ? (
+    <Button
+      onClick={() =>
+        setRequestModal({
+          mode: "add",
+        })
       }
     >
-      <header className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        {embedded ? null : (
-          <div>
-            <div className="flex flex-wrap items-center gap-2.5">
-              <h1 className="m-0 text-2xl font-bold text-[var(--sm-text)]">
-                {title}
-              </h1>
-              {typeof totalTaxonomyItems === "number" ? (
-                <span className="sm-numeral inline-flex rounded-[var(--sm-radius-pill)] bg-[var(--sm-surface-tint)] px-2.5 py-0.5 text-xs font-bold text-[var(--sm-link)]">
-                  {formatMessage(messages.totalItemsSummary, {
-                    count: totalTaxonomyItems.toLocaleString(),
-                  })}
-                </span>
-              ) : null}
-            </div>
-            <p className="mt-1 mb-0 text-sm text-[var(--sm-text-muted)]">
-              {canManage
-                ? isFamily
-                  ? messages.manageFamilies
-                  : messages.manageCategories
-                : isFamily
-                  ? messages.browseFamilies
-                  : messages.browseCategories}
-            </p>
-          </div>
-        )}
-        {canManage ? (
-          <Button type="primary" onClick={() => openCreate(null)}>
-            {isFamily ? messages.newFamily : messages.newCategory}
-          </Button>
-        ) : !embedded ? (
-          <Button
-            onClick={() =>
-              setRequestModal({
-                mode: "add",
-              })
-            }
-          >
-            {isFamily
-              ? appMessages.request.requestFamily
-              : appMessages.request.requestCategory}
-          </Button>
-        ) : null}
-      </header>
+      {isFamily
+        ? appMessages.request.requestFamily
+        : appMessages.request.requestCategory}
+    </Button>
+  ) : null;
+
+  const pageDescription = canManage
+    ? isFamily
+      ? messages.manageFamilies
+      : messages.manageCategories
+    : isFamily
+      ? messages.browseFamilies
+      : messages.browseCategories;
+
+  return (
+    <section className={embedded ? "w-full" : "space-y-6"}>
+      {embedded ? (
+        primaryAction ? (
+          <header className="mb-4 flex flex-wrap items-center justify-end gap-3">
+            {primaryAction}
+          </header>
+        ) : null
+      ) : (
+        <PageIntro
+          eyebrow={isFamily ? messages.familyEyebrow : messages.categoryEyebrow}
+          title={title}
+          subtitle={
+            typeof totalTaxonomyItems === "number" ? (
+              <span className="sm-numeral inline-flex rounded-[var(--sm-radius-pill)] bg-[var(--sm-surface-tint)] px-2.5 py-0.5 text-xs font-bold text-[var(--sm-link)]">
+                {formatMessage(messages.totalItemsSummary, {
+                  count: totalTaxonomyItems.toLocaleString(),
+                })}
+              </span>
+            ) : undefined
+          }
+          description={pageDescription}
+          aside={primaryAction ?? undefined}
+          compact
+        />
+      )}
 
       {loadError ? (
         <Alert className="mb-4" type="error" title={loadError} showIcon />
@@ -1212,6 +1213,6 @@ export function TaxonomyManager({
           targetContext={requestModal.targetContext}
         />
       ) : null}
-    </div>
+    </section>
   );
 }

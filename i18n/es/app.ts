@@ -1400,6 +1400,8 @@ export const appEs = {
     manageFamilies: "Gestiona la jerarquía marca → familia. Los miembros ven esta página solo de lectura.",
     manageCategories: "Gestiona la jerarquía global de categorías y explora todos los artículos vinculados en todos los sitios. Los miembros ven esta página solo de lectura.",
     browseFamilies: "Explora la jerarquía marca → familia de los productos rastreados.",
+    categoryEyebrow: "Categorías",
+    familyEyebrow: "Familias de productos",
     browseCategories: "Explora la jerarquía global de categorías y descubre todos los artículos vinculados en todos los sitios.",
     categorySignInTitle: "Inicia sesión para ver las categorías",
     categorySignInDescription: "Las categorías de artículos solo están disponibles para miembros registrados de StingyMouse. Inicia sesión para explorar artículos por categoría en todos los sitios.",
