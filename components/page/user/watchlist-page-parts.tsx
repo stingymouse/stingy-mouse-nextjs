@@ -170,6 +170,8 @@ export type WatchNewsEntry = {
   created_at: string | null;
   bulk_deal?: boolean | null;
   bulk_quantity?: number | null;
+  site_id?: string | null;
+  Site?: { pkey?: string | null; name?: string | null } | null;
 };
 
 export function WatchNewsSection({
@@ -180,10 +182,13 @@ export function WatchNewsSection({
   news,
   noNewsText,
   dealLabel,
+  siteLabel,
   priceLabel,
   postedLabel,
   locale,
   buyQuantityHint,
+  controls,
+  tableFooter,
   afterTable,
 }: {
   headingTag?: "h2" | "h3";
@@ -193,19 +198,25 @@ export function WatchNewsSection({
   news: WatchNewsEntry[] | null;
   noNewsText: string;
   dealLabel: string;
+  siteLabel?: string;
   priceLabel: string;
   postedLabel: string;
   locale: string;
   buyQuantityHint?: (count: number) => string;
+  controls?: React.ReactNode;
+  tableFooter?: React.ReactNode;
   afterTable?: React.ReactNode;
 }) {
   const Heading = headingTag;
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <Heading className="text-base font-semibold text-[var(--sm-text)]">
-          {heading}
-        </Heading>
+        <div className="flex flex-wrap items-center gap-3">
+          <Heading className="text-base font-semibold text-[var(--sm-text)]">
+            {heading}
+          </Heading>
+          {controls}
+        </div>
         {latestNews ? (
           <Link
             href={`/news-detail/${encodeURIComponent(latestNews.pkey)}`}
@@ -229,6 +240,9 @@ export function WatchNewsSection({
             <thead>
               <tr className="border-b border-[var(--sm-border)] text-xs uppercase tracking-wide text-[var(--sm-text-muted)]">
                 <th className="py-2 pr-3 font-medium">{dealLabel}</th>
+                {siteLabel ? (
+                  <th className="py-2 pr-3 font-medium">{siteLabel}</th>
+                ) : null}
                 <th className="py-2 pr-3 font-medium">{priceLabel}</th>
                 <th className="py-2 font-medium">{postedLabel}</th>
               </tr>
@@ -244,6 +258,11 @@ export function WatchNewsSection({
                       {entry.title}
                     </Link>
                   </td>
+                  {siteLabel ? (
+                    <td className="max-w-[10rem] truncate py-2 pr-3 text-[var(--sm-text-secondary)]">
+                      {entry.Site?.name ?? "—"}
+                    </td>
+                  ) : null}
                   <td className="py-2 pr-3 text-[var(--sm-text)]">
                     ${effectivePrice(entry).toFixed(2)}
                     {entry.bulk_deal &&
@@ -261,6 +280,7 @@ export function WatchNewsSection({
               ))}
             </tbody>
           </table>
+          {tableFooter}
           {afterTable}
         </>
       )}

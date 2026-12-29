@@ -32,13 +32,16 @@ vi.mock("@/lib/auth-backend-client", () => ({
 }));
 vi.mock("@/components/charts/modern-chart-surface", () => ({
   ModernChartSurface: ({
+    option,
     emptyMessage,
   }: {
+    option?: unknown;
     emptyMessage?: string;
   }) => (
     <div
       data-testid="chart-surface"
       data-empty-message={emptyMessage ?? ""}
+      data-option={option ? JSON.stringify(option) : ""}
     />
   ),
 }));
@@ -77,6 +80,8 @@ const NEWS = [
     created_at: "2026-06-02T00:00:00Z",
     bulk_deal: true,
     bulk_quantity: 5,
+    site_id: "site-costco",
+    Site: { pkey: "site-costco", name: "Costco" },
   },
   {
     pkey: "news-1",
@@ -85,6 +90,8 @@ const NEWS = [
     shipping: 0,
     incentive_amount: 0,
     created_at: "2026-05-01T00:00:00Z",
+    site_id: "site-amazon",
+    Site: { pkey: "site-amazon", name: "Amazon" },
   },
 ];describe("UserWatchlistPageClient", () => {
   let consoleErrorSpy: ReturnType<typeof vi.spyOn>;
@@ -160,8 +167,10 @@ const NEWS = [
       newerTitle.compareDocumentPosition(olderTitle) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
-    expect(screen.getByText("$85.00")).toBeTruthy();
-    expect(screen.getByText("$90.00")).toBeTruthy();
+    expect(screen.getAllByText("$85.00").length).toBeGreaterThanOrEqual(2);
+    expect(screen.getAllByText("$90.00").length).toBeGreaterThanOrEqual(2);
+    expect(screen.getByText("Min")).toBeTruthy();
+    expect(screen.getByText("Max")).toBeTruthy();
 
     // latest-update link points at the newest news row
     const latestLink = screen.getByRole("link", {
@@ -169,8 +178,21 @@ const NEWS = [
     });
     expect(latestLink.getAttribute("href")).toBe("/news-detail/news-2");
 
-    // chart renders for the selected item
-    expect(screen.getByTestId("chart-surface")).toBeTruthy();
+    // chart renders with min/max markers and tight y-bounds
+    const chartEl = screen.getByTestId("chart-surface");
+    const parsedOption = JSON.parse(
+      chartEl.getAttribute("data-option") ?? "{}",
+    ) as {
+      yMin?: number;
+      yMax?: number;
+      markers?: Array<{ id?: string; label?: string }>;
+    };
+    expect(parsedOption.yMin).toBeLessThan(85);
+    expect(parsedOption.yMax).toBeGreaterThan(90);
+    expect(parsedOption.markers?.map((m) => m.label)).toEqual([
+      "Max $90.00",
+      "Min $85.00",
+    ]);
 
     // selecting another item loads its (empty) news state
     fireEvent.click(screen.getByRole("button", { name: /Boots/ }));
@@ -287,7 +309,7 @@ const NEWS = [
     });
     expect(await screen.findByText("No prices yet")).toBeTruthy();
     // null price/shipping/incentive coalesce to $0.00
-    expect(screen.getByText("$0.00")).toBeTruthy();
+    expect(screen.getAllByText("$0.00").length).toBeGreaterThan(0);
     // null and unparseable dates both render as em dashes
     expect(screen.getAllByText("—").length).toBeGreaterThan(0);
   });
@@ -405,5 +427,131 @@ const NEWS = [
     expect(screen.getByText("Discount ≥ $15 (vs last)")).toBeTruthy();
     expect(await screen.findByText("Newer deal")).toBeTruthy();
     expect(screen.getByText("Older deal")).toBeTruthy();
+  });
+
+  it("filters price history and chart min/max by site", async () => {
+    useAuthMock.mockReturnValue({
+      profile: { pkey: "self-1" },
+      loading: false,
+    });
+    fetchBackendWithAuthMock.mockImplementation(async (path: string) => {
+      if (path === "/user/pricing-notification/get") {
+        return { data: [ROW_COST] };
+      }
+      if (path === "/news/analysis/item-1") {
+        return { data: { News: NEWS } };
+      }
+      return { data: { News: [] } };
+    });
+
+    render(<UserWatchlistPageClient />);
+
+    expect(await screen.findByText("Newer deal")).toBeTruthy();
+    expect(screen.getByText("Older deal")).toBeTruthy();
+
+    // Open the Ant Design site filter select and choose Costco
+    const select = screen.getByRole("combobox", { name: "Filter by site" });
+    fireEvent.mouseDown(select);
+    const costcoOption = await screen.findByText("Costco (1)");
+    fireEvent.click(costcoOption);
+
+    await waitFor(() => {
+      expect(screen.queryByText("Older deal")).toBeNull();
+    });
+    expect(screen.getByText("Newer deal")).toBeTruthy();
+
+    // Chart now only has the single $85.00 Costco point
+    const chartEl = screen.getByTestId("chart-surface");
+    const parsedOption = JSON.parse(
+      chartEl.getAttribute("data-option") ?? "{}",
+    ) as {
+      data?: Array<{ data: Array<{ y: number }> }>;
+      markers?: Array<{ label?: string }>;
+    };
+    expect(parsedOption.data?.[0]?.data).toHaveLength(1);
+    expect(parsedOption.data?.[0]?.data[0]?.y).toBe(85);
+    expect(parsedOption.markers?.[0]?.label).toBe("$85.00");
+  });
+
+  it("paginates both watched items and price history at 15 items per page", async () => {
+    useAuthMock.mockReturnValue({
+      profile: { pkey: "self-1" },
+      loading: false,
+    });
+
+    const manyRows = Array.from({ length: 18 }, (_, index) => ({
+      pkey: `row-${index + 1}`,
+      item_id: `item-${index + 1}`,
+      enabled: true,
+      criteria_type: "any",
+      criteria_value: null,
+      comparison: null,
+      frequency: "now",
+      method: ["email"],
+      Item: { pkey: `item-${index + 1}`, name: `Watched Item ${index + 1}` },
+    }));
+
+    const manyNews = Array.from({ length: 18 }, (_, index) => ({
+      pkey: `news-${index + 1}`,
+      title: `Deal #${index + 1}`,
+      price: 100 + index,
+      shipping: 0,
+      incentive_amount: 0,
+      created_at: new Date(
+        Date.UTC(2026, 0, 1 + index),
+      ).toISOString(),
+      site_id: "site-costco",
+      Site: { pkey: "site-costco", name: "Costco" },
+    }));
+
+    fetchBackendWithAuthMock.mockImplementation(async (path: string) => {
+      if (path === "/user/pricing-notification/get") {
+        return { data: manyRows };
+      }
+      if (path === "/news/analysis/item-1") {
+        return { data: { News: manyNews } };
+      }
+      return { data: { News: [] } };
+    });
+
+    render(<UserWatchlistPageClient />);
+
+    // Left list shows first 15 watched items, not 16th
+    expect(await screen.findByText("Watched Item 1")).toBeTruthy();
+    expect(screen.getByText("Watched Item 15")).toBeTruthy();
+    expect(screen.queryByText("Watched Item 16")).toBeNull();
+
+    // Right table shows newest 15 deals (Deal #18 down to Deal #4), not Deal #3
+    expect(await screen.findByText("Deal #18")).toBeTruthy();
+    expect(screen.getByText("Deal #4")).toBeTruthy();
+    expect(screen.queryByText("Deal #3")).toBeNull();
+
+    // Chart still includes all 18 points and full Min ($100.00) / Max ($117.00)
+    const chartEl = screen.getByTestId("chart-surface");
+    const parsedOption = JSON.parse(
+      chartEl.getAttribute("data-option") ?? "{}",
+    ) as {
+      data?: Array<{ data: Array<{ y: number }> }>;
+      markers?: Array<{ label?: string }>;
+    };
+    expect(parsedOption.data?.[0]?.data).toHaveLength(18);
+    expect(parsedOption.markers?.map((m) => m.label)).toEqual([
+      "Max $117.00",
+      "Min $100.00",
+    ]);
+
+    // Click page 2 on both paginations (left list first, right table second)
+    const pageTwoLinks = screen.getAllByText("2");
+    expect(pageTwoLinks).toHaveLength(2);
+
+    fireEvent.click(pageTwoLinks[0]);
+    expect(await screen.findByText("Watched Item 16")).toBeTruthy();
+    expect(screen.getByText("Watched Item 18")).toBeTruthy();
+    expect(screen.queryByText("Watched Item 1")).toBeNull();
+
+    fireEvent.click(pageTwoLinks[1]);
+    expect(await screen.findByText("Deal #3")).toBeTruthy();
+    expect(screen.getByText("Deal #1")).toBeTruthy();
+    expect(screen.queryByText("Deal #18")).toBeNull();
   });
 });
