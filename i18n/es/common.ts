@@ -183,6 +183,10 @@ export const commonEs = {
     externalNotifications: "Notificaciones externas",
     externalNotificationsTooltip:
       "Interruptor general para alertas enviadas fuera de StingyMouse (como correos de alertas de precios y sitios, y futuras alertas por SMS). Desactivarlo pausa todos los correos de alerta sin cambiar tus reglas individuales.",
+    globalOutAppNoticePrefix:
+      "Las notificaciones globales fuera de la app se pueden desactivar en ",
+    globalOutAppNoticeLink: "Configuración de usuario",
+    globalOutAppNoticeSuffix: ".",
     notificationEnabled: "Activadas",
     notificationDisabled: "Desactivadas",
     providerUnknown: "Desconocido",

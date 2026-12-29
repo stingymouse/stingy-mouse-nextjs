@@ -1581,7 +1581,10 @@ export function SettingsPageClient({
             </div>
           </div>
 
-          <div className="flex flex-col gap-3 border-t border-[var(--sm-border-subtle)] pt-4 lg:flex-row lg:items-center lg:justify-between">
+          <div
+            id="notification-preferences"
+            className="flex scroll-mt-24 flex-col gap-3 border-t border-[var(--sm-border-subtle)] pt-4 lg:flex-row lg:items-center lg:justify-between"
+          >
             <div className="flex flex-wrap items-center gap-3">
               <div className="flex min-h-[42px] items-center gap-3 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-3.5 py-2">
                 <Switch

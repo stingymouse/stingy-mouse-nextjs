@@ -1,5 +1,6 @@
 "use client";
 
+import { InfoCircleOutlined } from "@ant-design/icons";
 import {
   App as AntdApp,
   Button,
@@ -10,9 +11,12 @@ import {
   Select,
   Skeleton,
 } from "antd";
+import Link from "next/link";
 import React from "react";
 
 import { useAuth } from "@/components/providers/auth-provider";
+import { useLocaleOrDefault } from "@/components/providers/locale-provider";
+import { getCommonMessages } from "@/i18n/get-common-messages";
 import {
   fetchBackendWithAuth,
   getBackendErrorMessage,
@@ -226,6 +230,8 @@ export function PriceNotificationPanel({
   onSaved,
 }: PriceNotificationPanelProps) {
   const auth = useAuth();
+  const locale = useLocaleOrDefault();
+  const settingsCopy = getCommonMessages(locale).settings;
   const { message } = AntdApp.useApp();
   const [form] = Form.useForm<NotificationFormValues>();
   const profileEmail = readTrimmedString(asRecord(auth.profile), "email");
@@ -545,6 +551,23 @@ export function PriceNotificationPanel({
             </div>
           </div>
         </div>
+
+        <p className="mt-3 flex items-start gap-1.5 text-xs leading-5 text-[var(--sm-text-muted)]">
+          <InfoCircleOutlined
+            aria-hidden="true"
+            className="mt-0.5 shrink-0 text-[var(--sm-text-muted)]"
+          />
+          <span>
+            {settingsCopy.globalOutAppNoticePrefix}
+            <Link
+              href="/user-panel#notification-preferences"
+              className="font-semibold text-[var(--sm-link)] hover:underline"
+            >
+              {settingsCopy.globalOutAppNoticeLink}
+            </Link>
+            {settingsCopy.globalOutAppNoticeSuffix}
+          </span>
+        </p>
 
         {dirty ? (
           <div className="mt-4 flex flex-wrap gap-2.5">

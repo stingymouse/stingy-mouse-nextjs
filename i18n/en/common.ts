@@ -183,6 +183,10 @@ export const commonEn = {
     externalNotifications: "Out-of-app notifications",
     externalNotificationsTooltip:
       "Master switch for alerts sent outside StingyMouse (such as price alert and site alert emails, plus future SMS alerts). Turning this off pauses all alert emails without changing your individual watch rules.",
+    globalOutAppNoticePrefix:
+      "Global out-of-app notifications can be disabled anytime in ",
+    globalOutAppNoticeLink: "User Settings",
+    globalOutAppNoticeSuffix: ".",
     notificationEnabled: "Enabled",
     notificationDisabled: "Disabled",
     providerUnknown: "Unknown",

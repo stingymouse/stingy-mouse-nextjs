@@ -183,6 +183,9 @@ export const commonZhHant = {
     externalNotifications: "站外通知",
     externalNotificationsTooltip:
       "控制發送到 StingyMouse 站外的提醒總開關（例如商品價格提醒與網站提醒郵件，以及未來的簡訊提醒）。關閉後會暫停所有提醒郵件，並保留你各自的追蹤規則。",
+    globalOutAppNoticePrefix: "全域站外通知可隨時在",
+    globalOutAppNoticeLink: "使用者設定",
+    globalOutAppNoticeSuffix: "中關閉。",
     notificationEnabled: "已啟用",
     notificationDisabled: "已停用",
     providerUnknown: "未知",

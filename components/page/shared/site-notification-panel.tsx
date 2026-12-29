@@ -1,5 +1,6 @@
 "use client";
 
+import { InfoCircleOutlined } from "@ant-design/icons";
 import {
   App as AntdApp,
   Button,
@@ -10,6 +11,7 @@ import {
   Select,
   Skeleton,
 } from "antd";
+import Link from "next/link";
 import React from "react";
 
 import {
@@ -123,7 +125,8 @@ export function SiteNotificationPanel({
 }: SiteNotificationPanelProps) {
   const auth = useAuth();
   const locale = useLocaleOrDefault();
-  const criteriaMessages = getCommonMessages(locale).settings.watchList;
+  const settingsCopy = getCommonMessages(locale).settings;
+  const criteriaMessages = settingsCopy.watchList;
   const { message } = AntdApp.useApp();
   const [form] = Form.useForm<SiteNotificationFormValues>();
   const profileEmail = readTrimmedString(asRecord(auth.profile), "email");
@@ -463,6 +466,23 @@ export function SiteNotificationPanel({
             </div>
           </div>
         </div>
+
+        <p className="mt-3 flex items-start gap-1.5 text-xs leading-5 text-[var(--sm-text-muted)]">
+          <InfoCircleOutlined
+            aria-hidden="true"
+            className="mt-0.5 shrink-0 text-[var(--sm-text-muted)]"
+          />
+          <span>
+            {settingsCopy.globalOutAppNoticePrefix}
+            <Link
+              href="/user-panel#notification-preferences"
+              className="font-semibold text-[var(--sm-link)] hover:underline"
+            >
+              {settingsCopy.globalOutAppNoticeLink}
+            </Link>
+            {settingsCopy.globalOutAppNoticeSuffix}
+          </span>
+        </p>
 
         {dirty ? (
           <div className="mt-4 flex flex-wrap gap-2.5">
