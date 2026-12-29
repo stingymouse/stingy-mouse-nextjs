@@ -439,7 +439,7 @@ export function SiteAnalyticsSection({
         description={copy.description}
       />
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-3">
         <AnalyticsKpiCard
           label={copy.kpiStoreRating}
           value={
@@ -447,27 +447,27 @@ export function SiteAnalyticsSection({
               ? `${(siteRating ?? directSiteAvg ?? 0).toFixed(2)} / 5`
               : "—"
           }
-          detail={formatMessage(copy.kpiReviews, { count: ratingCount.toLocaleString() })}
+          detail={[
+            formatMessage(copy.kpiReviews, { count: ratingCount.toLocaleString() }),
+            positiveShare !== null && totalScoreVotes > 0
+              ? `${positiveShare}% (${formatMessage(copy.kpiPositiveDetail, {
+                  positive: positiveVotes.toLocaleString(),
+                  total: totalScoreVotes.toLocaleString(),
+                })})`
+              : null,
+          ]
+            .filter(Boolean)
+            .join(" · ")}
           accent="brand"
         />
         <AnalyticsKpiCard
           label={copy.kpiRelatedNewsRating}
           value={relatedNewsAvg !== null ? `${relatedNewsAvg.toFixed(2)} / 5` : "—"}
-          detail={copy.kpiAvgAcrossDeals}
-          accent="emerald"
-        />
-        <AnalyticsKpiCard
-          label={copy.kpiPositiveShare}
-          value={positiveShare !== null ? `${positiveShare}%` : "—"}
-          detail={
-            totalScoreVotes > 0
-              ? formatMessage(copy.kpiPositiveDetail, {
-                  positive: positiveVotes.toLocaleString(),
-                  total: totalScoreVotes.toLocaleString(),
-                })
-              : copy.kpiAwaitingReviews
-          }
-          accent="brand"
+          detail={[
+            `${ratingRecords.length.toLocaleString()} ${copy.kpiTrackedDeals}`,
+            formatMessage(copy.viewsLabel, { views: views.toLocaleString() }),
+          ].join(" · ")}
+          accent="ocean"
         />
         <AnalyticsKpiCard
           label={copy.kpiAvgDealPrice}
@@ -480,18 +480,6 @@ export function SiteAnalyticsSection({
               : copy.kpiNoPricedDeals
           }
           accent="emerald"
-        />
-        <AnalyticsKpiCard
-          label={copy.kpiTrackedDeals}
-          value={ratingRecords.length.toLocaleString()}
-          detail={copy.kpiNewsAnalyzed}
-          accent="ocean"
-        />
-        <AnalyticsKpiCard
-          label={copy.kpiTotalViews}
-          value={views.toLocaleString()}
-          detail={copy.kpiStoreVisits}
-          accent="amber"
         />
       </div>
 

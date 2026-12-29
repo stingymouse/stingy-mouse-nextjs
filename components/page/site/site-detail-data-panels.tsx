@@ -80,7 +80,7 @@ export function SiteDetailAnalyticsPanel({
     return <EmptyStateCard>{siteCopy.analyticsError}</EmptyStateCard>;
   }
   if (analytics.status === "loading") {
-    return <AnalyticsPanelSkeleton />;
+    return <AnalyticsPanelSkeleton cards={3} />;
   }
 
   return (
