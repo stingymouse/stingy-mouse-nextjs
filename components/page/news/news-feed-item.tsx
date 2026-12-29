@@ -151,6 +151,10 @@ export function NewsFeedItem({
   );
 
   if (isGrid) {
+    const showStatusPills =
+      expired || ymmv || (typeof savingsPercent === "number" && savingsPercent > 0);
+    const hasGridPriceRow = Boolean(price || formalPrice || showStatusPills);
+
     return (
       <article
         className={[
@@ -172,11 +176,9 @@ export function NewsFeedItem({
           variant="grid"
         />
 
-        <div className="relative flex flex-1 flex-col gap-2 p-3.5">
-          {badgesContent}
-
-          {hasPricing ? (
-            <div className="sm-numeral flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+        <div className="relative flex flex-1 flex-col gap-2 p-3">
+          {hasGridPriceRow ? (
+            <div className="sm-numeral flex flex-wrap items-center gap-x-1.5 gap-y-1">
               {price ? (
                 <span className="text-base font-bold tracking-[-0.02em] text-[var(--sm-text)]">
                   {price}
@@ -187,20 +189,25 @@ export function NewsFeedItem({
                   {formalPrice}
                 </span>
               ) : null}
-              {shippingLabel ? (
-                <span className="text-[11px] text-[var(--sm-text-muted)]">
-                  {shippingLabel}
+              {typeof savingsPercent === "number" && savingsPercent > 0 ? (
+                <span className="inline-flex items-center rounded-[var(--sm-radius-pill)] bg-[var(--sm-surface-tint)] px-1.5 py-0.5 text-[10px] font-bold tracking-[0.04em] text-[var(--sm-accent-emerald)]">
+                  -{savingsPercent}%
                 </span>
               ) : null}
-              {bulkQuantityLabel ? (
-                <span className="rounded-[var(--sm-radius-sm)] bg-[var(--sm-surface-subtle)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--sm-text-secondary)]">
-                  {bulkQuantityLabel}
+              {ymmv ? (
+                <span className="inline-flex items-center rounded-[var(--sm-radius-pill)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--sm-accent-amber)]">
+                  {ymmvLabel}
+                </span>
+              ) : null}
+              {expired ? (
+                <span className="inline-flex items-center rounded-[var(--sm-radius-pill)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--sm-accent-coral)]">
+                  {expiredLabel}
                 </span>
               ) : null}
             </div>
           ) : null}
 
-          <h2 className="text-sm font-semibold leading-snug text-[var(--sm-text)] transition group-hover:text-[var(--sm-link)]">
+          <h2 className="text-[13px] font-semibold leading-[1.35] text-[var(--sm-text)] transition group-hover:text-[var(--sm-link)]">
             <span
               className="block overflow-hidden break-words"
               style={{
@@ -213,9 +220,45 @@ export function NewsFeedItem({
             </span>
           </h2>
 
-          {metadataContent}
+          {price && priceLowBadges ? (
+            <div className="flex flex-wrap items-center gap-1">{priceLowBadges}</div>
+          ) : null}
 
           {children}
+
+          {siteName || ratingCount !== null || createdLabel ? (
+            <div className="mt-auto flex items-center justify-between gap-2 pt-1 text-[11px] text-[var(--sm-text-muted)]">
+              <div className="min-w-0 truncate">
+                {siteName ? (
+                  siteId ? (
+                    <Link
+                      href={`/site-detail/${encodeURIComponent(siteId)}`}
+                      className="relative z-20 inline-flex max-w-full items-center truncate rounded-[var(--sm-radius-sm)] bg-[var(--sm-surface-subtle)] px-1.5 py-0.5 font-semibold text-[var(--sm-link)] ring-1 ring-inset ring-[var(--sm-border-subtle)] transition hover:bg-[var(--sm-surface-tint)] hover:underline"
+                    >
+                      <span className="truncate">{siteName}</span>
+                    </Link>
+                  ) : (
+                    <span className="inline-flex max-w-full items-center truncate rounded-[var(--sm-radius-sm)] bg-[var(--sm-surface-subtle)] px-1.5 py-0.5 font-medium text-[var(--sm-text-secondary)]">
+                      <span className="truncate">{siteName}</span>
+                    </span>
+                  )
+                ) : null}
+              </div>
+
+              <div className="shrink-0">
+                {ratingCount !== null ? (
+                  <MouseRatingDisplay
+                    value={averageRating}
+                    count={ratingCount}
+                    simple
+                    className="text-[11px]"
+                  />
+                ) : createdLabel ? (
+                  <span>{createdLabel}</span>
+                ) : null}
+              </div>
+            </div>
+          ) : null}
         </div>
       </article>
     );

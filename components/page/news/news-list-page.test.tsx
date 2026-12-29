@@ -122,7 +122,7 @@ describe("NewsListPage", () => {
     expect(screen.queryByText("unknown-uuid")).not.toBeInTheDocument();
   });
 
-  it("shows each price-low badge beside the deal's item link when available", () => {
+  it("omits item links in grid view and shows price-low badges beside the item link in list view", () => {
     render(
       <NewsListPage
         items={[
@@ -144,17 +144,22 @@ describe("NewsListPage", () => {
       />,
     );
 
-    const [both, recent, regular] = screen.getAllByRole("article");
-    expect(within(both).getByText("$49")).toBeVisible();
-    const itemLink = within(both).getByRole("link", { name: "Tablet" });
-    const badges = within(both).getByRole("list");
+    const [bothGrid, recentGrid, regularGrid] = screen.getAllByRole("article");
+    expect(within(bothGrid).getByText("$49")).toBeVisible();
+    expect(within(bothGrid).queryByRole("link", { name: "Tablet" })).not.toBeInTheDocument();
+    expect(within(bothGrid).getByText("90-day low")).toBeVisible();
+    expect(within(bothGrid).getByText("All-time low")).toBeVisible();
+    expect(within(recentGrid).getByText("90-day low")).toBeVisible();
+    expect(within(recentGrid).queryByText("All-time low")).not.toBeInTheDocument();
+    expect(within(regularGrid).queryByText(/(?:90-day|all-time) low/i)).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "List" }));
+
+    const [bothList] = screen.getAllByRole("article");
+    const itemLink = within(bothList).getByRole("link", { name: "Tablet" });
+    const badges = within(bothList).getByRole("list");
     expect(itemLink).toHaveAttribute("href", "/item-detail/tablet");
     expect(itemLink.nextElementSibling).toBe(badges);
-    expect(within(badges).getByText("90-day low")).toBeVisible();
-    expect(within(badges).getByText("All-time low")).toBeVisible();
-    expect(within(recent).getByText("90-day low")).toBeVisible();
-    expect(within(recent).queryByText("All-time low")).not.toBeInTheDocument();
-    expect(within(regular).queryByText(/(?:90-day|all-time) low/i)).not.toBeInTheDocument();
   });
 
   it("defaults to grid view, switches between grid and list with localStorage persistence, and renders pagination without a card wrapper", async () => {

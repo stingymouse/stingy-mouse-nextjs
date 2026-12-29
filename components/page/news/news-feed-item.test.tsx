@@ -113,7 +113,7 @@ describe("NewsFeedItem", () => {
     expect(screen.getByText("54 views")).toBeInTheDocument();
   });
 
-  it("renders compact vertical cards in grid layout with and without pricing", () => {
+  it("renders compact vertical cards in grid layout without item or shipping clutter", () => {
     const { rerender } = render(
       <NewsFeedItem
         id="grid-1"
@@ -147,8 +147,13 @@ describe("NewsFeedItem", () => {
     expect(screen.getByText("-35%")).toBeInTheDocument();
     expect(screen.getByText("$129")).toBeInTheDocument();
     expect(screen.getByText("$199")).toBeInTheDocument();
-    expect(screen.getByText("Shipping $5")).toBeInTheDocument();
-    expect(screen.getByText("Min 2")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Target" })).toHaveAttribute(
+      "href",
+      "/site-detail/site-t",
+    );
+    expect(screen.queryByText("Headphones")).not.toBeInTheDocument();
+    expect(screen.queryByText("Shipping $5")).not.toBeInTheDocument();
+    expect(screen.queryByText("Min 2")).not.toBeInTheDocument();
     expect(screen.getByText("Grid badge")).toBeInTheDocument();
 
     rerender(
@@ -156,6 +161,8 @@ describe("NewsFeedItem", () => {
         id="grid-2"
         title="Minimal Grid Deal"
         image={null}
+        siteName="Local Market"
+        createdLabel="Yesterday"
         layout="grid"
       />,
     );
@@ -163,6 +170,8 @@ describe("NewsFeedItem", () => {
     expect(screen.getByRole("article")).toHaveClass("flex-col");
     expect(screen.getByRole("article")).not.toHaveClass("opacity-80");
     expect(screen.getByRole("heading", { name: "Minimal Grid Deal" })).toBeInTheDocument();
+    expect(screen.getByText("Local Market")).toBeInTheDocument();
+    expect(screen.getByText("Yesterday")).toBeInTheDocument();
   });
 });
 
