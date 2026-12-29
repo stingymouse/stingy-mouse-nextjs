@@ -220,7 +220,7 @@ describe("MouseRatingDisplay", () => {
 });
 
 describe("EntityRatingListGrid", () => {
-  it("renders item (cover) and brand (contain) grids with ratings and fallback labels, omitting legacy likes", () => {
+  it("renders padded item and brand grids with ratings and fallback labels, omitting legacy likes", () => {
     const { rerender } = render(
       <EntityRatingListGrid
         kind="item"
@@ -259,7 +259,7 @@ describe("EntityRatingListGrid", () => {
       "href",
       "/item-detail/i-1",
     );
-    expect(screen.getByAltText("Camera")).toHaveClass("object-cover");
+    expect(screen.getByAltText("Camera")).toHaveClass("object-contain");
     expect(screen.getByText("4.3 (14)")).toBeInTheDocument();
     expect(screen.queryByText("120")).not.toBeInTheDocument();
     expect(screen.getByText("3.5")).toBeInTheDocument();

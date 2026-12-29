@@ -58,10 +58,9 @@ export function EntityRatingListGrid({
   emptyImageLabel,
 }: EntityRatingListGridProps) {
   const detailBasePath = `/${kind}-detail`;
-  const containImage = kind !== "item";
 
   return (
-    <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7">
       {items.map((entity, index) => {
         const id = resolveEntityId(entity, `${kind}-${index + 1}`);
         const title = resolveEntityTitle(
@@ -77,39 +76,49 @@ export function EntityRatingListGrid({
             key={id}
             href={`${detailBasePath}/${encodeURIComponent(id)}`}
             data-nav-link="true"
+            title={title}
             className="group flex h-full flex-col overflow-hidden rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] no-underline shadow-[var(--sm-shadow-card)] transition duration-200 hover:-translate-y-0.5 hover:border-[var(--sm-border-strong)] hover:shadow-[var(--sm-shadow-hover)]"
           >
-            <div className={`aspect-[4/3] overflow-hidden bg-[var(--sm-surface-tint)] ${containImage ? "flex items-center justify-center p-2.5" : ""}`}>
-              <EntityImage
-                src={image}
-                alt={title}
-                className={`transition duration-500 group-hover:scale-105 ${
-                  containImage ? "max-h-full max-w-full object-contain" : "h-full w-full object-cover"
-                }`}
-                fallback={
-                  <EntityImagePlaceholder
-                    label={emptyImageLabel}
-                    className="flex h-full items-center justify-center px-2 text-center text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--sm-link)]"
-                  />
-                }
-              />
+            <div className="px-2 pt-2">
+              <div className="flex h-20 w-full items-center justify-center overflow-hidden rounded-[var(--sm-radius-sm)] border border-[var(--sm-border-subtle)] bg-[var(--sm-surface-tint)] p-1.5">
+                <EntityImage
+                  src={image}
+                  alt={title}
+                  className="max-h-full max-w-full object-contain transition duration-500 group-hover:scale-105"
+                  fallback={
+                    <EntityImagePlaceholder
+                      label={emptyImageLabel}
+                      className="flex h-full items-center justify-center px-1.5 text-center text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--sm-link)]"
+                    />
+                  }
+                />
+              </div>
             </div>
 
-            <div className="flex flex-1 flex-col gap-2 p-2.5">
+            <div className="flex flex-1 flex-col gap-1.5 p-2">
               <div>
-                <h2 className="line-clamp-2 text-xs font-semibold leading-4 text-[var(--sm-text)] sm:text-[13px] sm:leading-[1.15rem]">
-                  {title}
+                <h2 className="m-0 text-[11.5px] font-semibold leading-[1.3] text-[var(--sm-text)] transition group-hover:text-[var(--sm-link)]">
+                  <span
+                    className="block overflow-hidden break-words"
+                    style={{
+                      display: "-webkit-box",
+                      WebkitBoxOrient: "vertical",
+                      WebkitLineClamp: 2,
+                    }}
+                  >
+                    {title}
+                  </span>
                 </h2>
               </div>
 
-              <div className="mt-auto rounded-[var(--sm-radius-sm)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-2 py-1">
-                <div className="flex min-w-0 items-center justify-between gap-1.5 text-[11px] leading-4 text-[var(--sm-text-muted)]">
-                  <div className="flex min-w-0 items-center gap-1.5">
+              <div className="mt-auto rounded-[var(--sm-radius-sm)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-1.5 py-0.5">
+                <div className="flex min-w-0 items-center justify-between gap-1 text-[10.5px] leading-4 text-[var(--sm-text-muted)]">
+                  <div className="flex min-w-0 items-center gap-1">
                     <img
                       src="/assets/theme-mouse/score/c3.svg"
                       alt=""
                       aria-hidden="true"
-                      className="h-[14px] w-auto shrink-0"
+                      className="h-[12px] w-auto shrink-0"
                     />
                     <span className="truncate font-semibold text-[var(--sm-text)]">
                       {formatCompactRating(rating, ratingCount)}
