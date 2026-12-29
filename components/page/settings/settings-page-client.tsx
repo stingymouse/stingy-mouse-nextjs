@@ -1596,8 +1596,11 @@ export function SettingsPageClient({
                   className="settings-switch"
                   unCheckedChildren={settingsMessages.off}
                 />
-                <span className="text-sm font-medium text-[var(--sm-text)]">
+                <span className="inline-flex items-center text-sm font-medium text-[var(--sm-text)]">
                   {settingsMessages.inAppNotifications}
+                  <Tooltip title={settingsMessages.inAppNotificationsTooltip}>
+                    <InfoCircleOutlined className="ml-1.5 cursor-help text-[var(--sm-text-muted)]" />
+                  </Tooltip>
                 </span>
               </div>
 
@@ -1610,8 +1613,11 @@ export function SettingsPageClient({
                   className="settings-switch"
                   unCheckedChildren={settingsMessages.off}
                 />
-                <span className="text-sm font-medium text-[var(--sm-text)]">
+                <span className="inline-flex items-center text-sm font-medium text-[var(--sm-text)]">
                   {settingsMessages.externalNotifications}
+                  <Tooltip title={settingsMessages.externalNotificationsTooltip}>
+                    <InfoCircleOutlined className="ml-1.5 cursor-help text-[var(--sm-text-muted)]" />
+                  </Tooltip>
                 </span>
               </div>
             </div>
