@@ -500,10 +500,13 @@ export async function getEntityList(kind: EntityKind, page = 1, sortValue?: stri
   };
 }
 
+export type NewsPostTypeFilter = "all" | "news" | "discussion";
+
 export async function getNewsList(
   page = 1,
   sortValue = entityListConfig.news.defaultSort,
   includeCrawled = false,
+  postType: NewsPostTypeFilter = "all",
 ) {
   const config = entityListConfig.news;
   const pageIndex = Math.max(page - 1, 0);
@@ -518,6 +521,7 @@ export async function getNewsList(
         orderBy: "desc",
         getTotalCount: true,
         includeCrawled,
+        ...(postType !== "all" ? { postType } : {}),
       }),
     },
   );
@@ -527,6 +531,7 @@ export async function getNewsList(
     totalCount: response?.totalCount ?? null,
     sort: sortValue,
     includeCrawled,
+    postType,
   };
 }
 

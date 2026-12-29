@@ -2,6 +2,10 @@ export const appJa = {
   filterSort: {
     button: "絞り込み / 並び替え",
     sort: "並び替え",
+    type: "種類",
+    allPosts: "すべて",
+    newsOnly: "ニュースのみ",
+    discussionOnly: "ディスカッションのみ",
     view: "表示",
     grid: "グリッド",
     list: "リスト",

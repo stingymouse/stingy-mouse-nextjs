@@ -2,6 +2,10 @@ export const appZhHans = {
   filterSort: {
     button: "筛选 / 排序",
     sort: "排序",
+    type: "类型",
+    allPosts: "全部",
+    newsOnly: "仅新闻",
+    discussionOnly: "仅讨论",
     view: "视图",
     grid: "网格",
     list: "列表",

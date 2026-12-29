@@ -328,6 +328,7 @@ describe("stingy-mouse-api", () => {
         totalCount: 1,
         sort: "",
         includeCrawled: true,
+        postType: "all",
       });
       expect(fetchMock).toHaveBeenLastCalledWith(
         "http://localhost:8080/news/list",
@@ -343,12 +344,38 @@ describe("stingy-mouse-api", () => {
         }),
       );
 
+      fetchMock.mockResolvedValueOnce(
+        mockJsonResponse({ data: [{ pkey: "d-1", is_discussion: true }], totalCount: 1 }),
+      );
+      await expect(api.getNewsList(1, "created_at", false, "discussion")).resolves.toEqual({
+        items: [{ pkey: "d-1", is_discussion: true }],
+        totalCount: 1,
+        sort: "created_at",
+        includeCrawled: false,
+        postType: "discussion",
+      });
+      expect(fetchMock).toHaveBeenLastCalledWith(
+        "http://localhost:8080/news/list",
+        expect.objectContaining({
+          body: JSON.stringify({
+            offset: 0,
+            num: 10,
+            orderField: "created_at",
+            orderBy: "desc",
+            getTotalCount: true,
+            includeCrawled: false,
+            postType: "discussion",
+          }),
+        }),
+      );
+
       fetchMock.mockResolvedValueOnce(mockJsonResponse(null, false));
       await expect(api.getNewsList()).resolves.toEqual({
         items: [],
         totalCount: null,
         sort: "created_at",
         includeCrawled: false,
+        postType: "all",
       });
 
       fetchMock.mockResolvedValueOnce(

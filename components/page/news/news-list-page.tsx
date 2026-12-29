@@ -23,7 +23,8 @@ import { buildLegacyListPath } from "@/lib/legacy-route";
 import {
   entityListConfig,
   hasBackendOrigin,
-  EntityRecord,
+  type EntityRecord,
+  type NewsPostTypeFilter,
 } from "@/lib/stingy-mouse-api";
 
 const NEWS_VIEW_MODE_STORAGE_KEY = "StingyMouse-News-View-Mode";
@@ -34,6 +35,7 @@ type NewsListPageProps = {
   sort: string;
   totalCount: number | null;
   includeCrawled: boolean;
+  postType?: NewsPostTypeFilter;
   locale: SupportedLocale;
 };
 
@@ -69,8 +71,20 @@ function formatLocalizedRelativeDate(value: string | null, locale: SupportedLoca
   return formatter.format(diffDays, "day");
 }
 
-function buildHref(path: string, includeCrawled: boolean) {
-  return includeCrawled ? `${path}?includeCrawled=1` : path;
+function buildHref(
+  path: string,
+  includeCrawled: boolean,
+  postType: NewsPostTypeFilter = "all",
+) {
+  const params = new URLSearchParams();
+  if (includeCrawled) {
+    params.set("includeCrawled", "1");
+  }
+  if (postType !== "all") {
+    params.set("type", postType);
+  }
+  const query = params.toString();
+  return query ? `${path}?${query}` : path;
 }
 
 export function NewsListPage({
@@ -79,6 +93,7 @@ export function NewsListPage({
   sort,
   totalCount,
   includeCrawled,
+  postType = "all",
   locale,
 }: NewsListPageProps) {
   const [viewMode, setViewMode] = useState<NewsListViewMode>("grid");
@@ -139,9 +154,42 @@ export function NewsListPage({
         : null;
   const sortOptions = config.sortOptions.map((option) => ({
     label: option.label,
-    href: buildHref(buildLegacyListPath(config.basePath, 1, option.value), includeCrawled),
+    href: buildHref(
+      buildLegacyListPath(config.basePath, 1, option.value),
+      includeCrawled,
+      postType,
+    ),
     active: option.value === activeSort.value,
   }));
+  const typeOptions = [
+    {
+      label: appMessages.filterSort.allPosts,
+      href: buildHref(
+        buildLegacyListPath(config.basePath, 1, sort),
+        includeCrawled,
+        "all",
+      ),
+      active: postType === "all",
+    },
+    {
+      label: appMessages.filterSort.newsOnly,
+      href: buildHref(
+        buildLegacyListPath(config.basePath, 1, sort),
+        includeCrawled,
+        "news",
+      ),
+      active: postType === "news",
+    },
+    {
+      label: appMessages.filterSort.discussionOnly,
+      href: buildHref(
+        buildLegacyListPath(config.basePath, 1, sort),
+        includeCrawled,
+        "discussion",
+      ),
+      active: postType === "discussion",
+    },
+  ];
   const showPagination = items.length > 0 || Boolean(previousPath || nextPath);
 
   return (
@@ -164,6 +212,8 @@ export function NewsListPage({
           <NewsListControls
             sortOptions={sortOptions}
             groupLabel={appMessages.filterSort.sort}
+            typeOptions={typeOptions}
+            typeLabel={appMessages.filterSort.type}
             updatesLabel={searchMessages.updates}
             onLabel={searchMessages.on}
             offLabel={searchMessages.off}
@@ -171,6 +221,7 @@ export function NewsListPage({
             toggleHref={buildHref(
               buildLegacyListPath(config.basePath, 1, sort),
               !includeCrawled,
+              postType,
             )}
             viewMode={viewMode}
             onViewModeChange={handleViewModeChange}
@@ -244,13 +295,21 @@ export function NewsListPage({
             pageLabel={`${listingMessages.page} ${page}${totalPages !== null ? ` ${listingMessages.of} ${totalPages}` : ""}`}
             previousLabel={listingMessages.previous}
             nextLabel={listingMessages.next}
-            previousHref={previousPath ? buildHref(previousPath, includeCrawled) : null}
-            nextHref={nextPath ? buildHref(nextPath, includeCrawled) : null}
+            previousHref={
+              previousPath ? buildHref(previousPath, includeCrawled, postType) : null
+            }
+            nextHref={
+              nextPath ? buildHref(nextPath, includeCrawled, postType) : null
+            }
             currentPage={page}
             totalPages={totalPages}
             totalCount={totalCount}
             buildPageHref={(targetPage) =>
-              buildHref(buildLegacyListPath(config.basePath, targetPage, sort), includeCrawled)
+              buildHref(
+                buildLegacyListPath(config.basePath, targetPage, sort),
+                includeCrawled,
+                postType,
+              )
             }
           />
         ) : null}

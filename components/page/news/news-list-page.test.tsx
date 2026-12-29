@@ -5,34 +5,48 @@ import { NewsListPage } from "./news-list-page";
 
 vi.mock("./news-list-controls", () => ({
   NewsListControls: ({
+    typeOptions,
     viewMode,
     onViewModeChange,
     gridLabel = "Grid",
     listLabel = "List",
   }: {
+    typeOptions?: Array<{ label: string; href: string; active: boolean }>;
     viewMode?: "grid" | "list";
     onViewModeChange?: (mode: "grid" | "list") => void;
     gridLabel?: string;
     listLabel?: string;
-  }) =>
-    viewMode && onViewModeChange ? (
-      <div>
-        <button
-          type="button"
-          aria-pressed={viewMode === "grid"}
-          onClick={() => onViewModeChange("grid")}
+  }) => (
+    <div>
+      {typeOptions?.map((option) => (
+        <a
+          key={option.label}
+          href={option.href}
+          data-active={option.active ? "true" : "false"}
         >
-          {gridLabel}
-        </button>
-        <button
-          type="button"
-          aria-pressed={viewMode === "list"}
-          onClick={() => onViewModeChange("list")}
-        >
-          {listLabel}
-        </button>
-      </div>
-    ) : null,
+          {option.label}
+        </a>
+      ))}
+      {viewMode && onViewModeChange ? (
+        <>
+          <button
+            type="button"
+            aria-pressed={viewMode === "grid"}
+            onClick={() => onViewModeChange("grid")}
+          >
+            {gridLabel}
+          </button>
+          <button
+            type="button"
+            aria-pressed={viewMode === "list"}
+            onClick={() => onViewModeChange("list")}
+          >
+            {listLabel}
+          </button>
+        </>
+      ) : null}
+    </div>
+  ),
 }));
 
 const useAuthMock = vi.hoisted(() => vi.fn());
@@ -210,5 +224,38 @@ describe("NewsListPage", () => {
         "list",
       );
     });
+  });
+
+  it("exposes All, News only, and Discussion only filters and preserves the active type in pagination links", () => {
+    render(
+      <NewsListPage
+        items={[{ id: "d-1", title: "Discussion Topic", is_discussion: true }]}
+        page={1}
+        sort="created_at"
+        totalCount={25}
+        includeCrawled={true}
+        postType="discussion"
+        locale="en"
+      />,
+    );
+
+    expect(screen.getByRole("link", { name: "All" })).toHaveAttribute(
+      "href",
+      "/news-list/page/1/sort/created_at?includeCrawled=1",
+    );
+    expect(screen.getByRole("link", { name: "News only" })).toHaveAttribute(
+      "href",
+      "/news-list/page/1/sort/created_at?includeCrawled=1&type=news",
+    );
+    const discussionFilter = screen.getByRole("link", { name: "Discussion only" });
+    expect(discussionFilter).toHaveAttribute(
+      "href",
+      "/news-list/page/1/sort/created_at?includeCrawled=1&type=discussion",
+    );
+    expect(discussionFilter).toHaveAttribute("data-active", "true");
+    expect(screen.getByRole("link", { name: "Next" })).toHaveAttribute(
+      "href",
+      "/news-list/page/2/sort/created_at?includeCrawled=1&type=discussion",
+    );
   });
 });

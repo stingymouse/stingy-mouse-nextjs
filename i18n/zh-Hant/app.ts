@@ -2,6 +2,10 @@ export const appZhHant = {
   filterSort: {
     button: "篩選／排序",
     sort: "排序",
+    type: "類型",
+    allPosts: "全部",
+    newsOnly: "僅新聞",
+    discussionOnly: "僅討論",
     view: "檢視",
     grid: "網格",
     list: "清單",
