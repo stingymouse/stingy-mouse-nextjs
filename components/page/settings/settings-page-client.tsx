@@ -1852,7 +1852,7 @@ export function SettingsPageClient({
             activeTabHeaderActions
               ? (tabBarProps, DefaultTabBar) => (
                   <div className="relative mb-6 flex flex-col [&_.ant-tabs-nav]:!mb-0">
-                    <div className="mb-3 flex justify-end xl:absolute xl:right-0 xl:bottom-2 xl:z-10 xl:mb-0">
+                    <div className="mb-3 flex justify-end xl:absolute xl:right-0 xl:bottom-3 xl:z-10 xl:mb-0">
                       {activeTabHeaderActions}
                     </div>
                     <DefaultTabBar {...tabBarProps} />

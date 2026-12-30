@@ -253,7 +253,7 @@ export function NewsDetailPage({
   ) : null;
   const tabHeaderAction =
     showInteractivePanels || visitSource ? (
-      <div className="mb-2 flex flex-wrap items-center justify-end gap-2">
+      <div className="flex flex-wrap items-center justify-end gap-2">
         {showInteractivePanels ? (
           <EntitySocialActions entityId={entityId} entityType="news" inline />
         ) : null}
