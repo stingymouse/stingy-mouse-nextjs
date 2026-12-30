@@ -4,6 +4,7 @@ import { useState, type ReactNode } from "react";
 import { Tabs, type TabsProps } from "antd";
 
 import { cn } from "@/lib/utils";
+import styles from "./entity-detail-slide-tabs.module.css";
 
 type EntityDetailSlideTabsProps = {
   activeKey: string;
@@ -11,6 +12,7 @@ type EntityDetailSlideTabsProps = {
   items: NonNullable<TabsProps["items"]>;
   onChange: (nextKey: string) => void;
   renderTabBar?: TabsProps["renderTabBar"];
+  headerAction?: ReactNode;
   className?: string;
 };
 
@@ -20,6 +22,7 @@ export function EntityDetailSlideTabs({
   items,
   onChange,
   renderTabBar,
+  headerAction,
   className,
 }: EntityDetailSlideTabsProps) {
   const [directionState, setDirectionState] = useState<{
@@ -39,16 +42,27 @@ export function EntityDetailSlideTabs({
     onChange(nextKey);
   };
 
+  const effectiveRenderTabBar: TabsProps["renderTabBar"] =
+    renderTabBar ??
+    (headerAction
+      ? (tabBarProps, DefaultTabBar) => (
+          <div className={styles.header}>
+            <DefaultTabBar {...tabBarProps} />
+            <div className={styles.headerAction}>{headerAction}</div>
+          </div>
+        )
+      : undefined);
+
   return (
     <Tabs
       activeKey={activeKey}
       animated={{ inkBar: true, tabPane: true }}
-      renderTabBar={renderTabBar}
+      renderTabBar={effectiveRenderTabBar}
       onChange={handleChange}
       items={items}
       className={cn(
         "sm-slide-tabs min-w-0",
-        !renderTabBar && "[&_.ant-tabs-nav]:mb-6",
+        !effectiveRenderTabBar && "[&_.ant-tabs-nav]:mb-6",
         resolvedSlideFromLeft && "sm-slide-tabs-from-left",
         "[&_.ant-tabs-nav::before]:border-[var(--sm-border)]",
         "[&_.ant-tabs-tab]:px-0.5 sm:[&_.ant-tabs-tab]:px-1 [&_.ant-tabs-tab]:pb-3.5 [&_.ant-tabs-tab]:pt-0",

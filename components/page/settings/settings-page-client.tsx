@@ -1848,18 +1848,7 @@ export function SettingsPageClient({
         <EntityDetailSlideTabs
           activeKey={resolvedActiveTab}
           onChange={handleSelectTab}
-          renderTabBar={
-            activeTabHeaderActions
-              ? (tabBarProps, DefaultTabBar) => (
-                  <div className="mb-6 flex flex-wrap items-end justify-between gap-3 border-b border-[var(--sm-border)]">
-                    <div className="min-w-0 flex-1 [&_.ant-tabs-nav]:!m-0 [&_.ant-tabs-nav]:!-mb-px [&_.ant-tabs-nav::before]:!border-b-0">
-                      <DefaultTabBar {...tabBarProps} />
-                    </div>
-                    <div className="shrink-0 pb-2.5">{activeTabHeaderActions}</div>
-                  </div>
-                )
-              : undefined
-          }
+          headerAction={activeTabHeaderActions}
           items={visibleTabItems.map((tab) => ({
             key: tab.key,
             label: (

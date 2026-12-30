@@ -1,0 +1,41 @@
+.header {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.75rem;
+  margin-block-end: 1.5rem;
+  border-bottom: 1px solid var(--sm-border);
+}
+
+.header :global(.ant-tabs-nav) {
+  flex: 1;
+  min-inline-size: 0;
+  margin: 0 0 -1px !important;
+}
+
+.header :global(.ant-tabs-nav)::before {
+  border-bottom: 0 !important;
+}
+
+.headerAction {
+  flex: none;
+  padding-block-end: 0.625rem;
+}
+
+@media (max-width: 48rem) {
+  .header {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+  }
+
+  .header :global(.ant-tabs-nav) {
+    flex: none;
+  }
+
+  .headerAction {
+    align-self: flex-end;
+    max-inline-size: 100%;
+    order: -1;
+    padding-block-end: 0.5rem;
+  }
+}
