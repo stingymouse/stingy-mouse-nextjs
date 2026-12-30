@@ -214,10 +214,10 @@ export const commonEn = {
     notifications: "Notifications",
     inAppNotifications: "In-app",
     inAppNotificationsTooltip:
-      "Controls alerts shown inside StingyMouse's notification bell, including direct messages, item price alerts, and site alerts.",
+      "In-app notifications shown inside StingyMouse (notification bell and Notifications page), including direct messages, item price & store alerts, request updates, and published submissions.",
     externalNotifications: "Out-of-app",
     externalNotificationsTooltip:
-      "Master switch for alerts sent outside StingyMouse (such as price alert and site alert emails, plus future SMS alerts). Turning this off pauses all alert emails without changing your individual watch rules.",
+      "Out-of-app notifications sent outside StingyMouse (such as price and store alert emails, plus future SMS alerts). Turning this off pauses all alert emails without changing your individual watch rules.",
     globalOutAppNoticePrefix:
       "Global out-of-app notifications can be disabled anytime in ",
     globalOutAppNoticeLink: "Notifications",

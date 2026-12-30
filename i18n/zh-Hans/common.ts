@@ -212,10 +212,10 @@ export const commonZhHans = {
     notifications: "通知",
     inAppNotifications: "站内",
     inAppNotificationsTooltip:
-      "控制 StingyMouse 站内通知铃铛中显示的提醒，包括私信、商品价格提醒和网站提醒。",
+      "站内通知总开关，控制 StingyMouse 内（通知铃铛与通知中心）显示的提醒，包括私信、商品价格与商家提醒、请求更新以及提交内容发布通知。",
     externalNotifications: "站外",
     externalNotificationsTooltip:
-      "控制发送到 StingyMouse 站外的提醒总开关（例如商品价格提醒与网站提醒邮件，以及未来的短信提醒）。关闭后将暂停所有提醒邮件，且保留你各自的关注规则。",
+      "站外通知总开关，控制发送到 StingyMouse 外的提醒（例如商品价格与商家提醒邮件，以及未来的短信提醒）。关闭后将暂停所有提醒邮件，同时保留你各自的关注规则。",
     globalOutAppNoticePrefix: "全局站外通知可随时在",
     globalOutAppNoticeLink: "通知页面",
     globalOutAppNoticeSuffix: "中关闭。",
