@@ -1955,11 +1955,22 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
             columns={[
               {
                 title: copy.common.nameCol,
-                render: (_, record) => (
-                  <span className="font-medium text-[var(--sm-text)]">
-                    {readString(record, "name") ?? copy.common.unknown}
-                  </span>
-                ),
+                render: (_, record) => {
+                  const userId = readString(record, "pkey");
+                  const name = readString(record, "name") ?? copy.common.unknown;
+                  return userId ? (
+                    <Link
+                      href={`/user/${encodeURIComponent(userId)}`}
+                      className="font-medium text-[var(--sm-link)] underline"
+                    >
+                      {name}
+                    </Link>
+                  ) : (
+                    <span className="font-medium text-[var(--sm-text)]">
+                      {name}
+                    </span>
+                  );
+                },
               },
               {
                 title: copy.usersTab.emailCol,
