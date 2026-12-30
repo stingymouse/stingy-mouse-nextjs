@@ -213,10 +213,10 @@ export const commonEs = {
     provider: "Proveedor",
     permission: "Permiso",
     notifications: "Notificaciones",
-    inAppNotifications: "Notificaciones en la app",
+    inAppNotifications: "En la app",
     inAppNotificationsTooltip:
       "Controla las alertas mostradas en la campana de notificaciones dentro de StingyMouse, incluidos mensajes directos, alertas de precios y alertas de sitios.",
-    externalNotifications: "Notificaciones externas",
+    externalNotifications: "Externas",
     externalNotificationsTooltip:
       "Interruptor general para alertas enviadas fuera de StingyMouse (como correos de alertas de precios y sitios, y futuras alertas por SMS). Desactivarlo pausa todos los correos de alerta sin cambiar tus reglas individuales.",
     globalOutAppNoticePrefix:

@@ -1819,9 +1819,10 @@ export function SettingsPageClient({
 
   const activeTabHeaderActions =
     !watchOnly && resolvedActiveTab === "notifications" ? (
-      <NotificationPreferenceSwitches size="default" />
+      <NotificationPreferenceSwitches size="compact" />
     ) : !watchOnly && resolvedActiveTab === "request" ? (
       <Button
+        size="small"
         icon={<CommentOutlined aria-hidden="true" />}
         onClick={() => setFeedbackModalVisible(true)}
       >

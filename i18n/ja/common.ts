@@ -212,10 +212,10 @@ export const commonJa = {
     provider: "認証プロバイダー",
     permission: "権限",
     notifications: "通知",
-    inAppNotifications: "アプリ内通知",
+    inAppNotifications: "アプリ内",
     inAppNotificationsTooltip:
       "StingyMouse内の通知ベルに表示される通知（ダイレクトメッセージ、商品価格通知、サイト通知）を切り替えます。",
-    externalNotifications: "アプリ外通知",
+    externalNotifications: "アプリ外",
     externalNotificationsTooltip:
       "StingyMouse外へ送信される通知（価格通知・サイト通知メール、および今後のSMS通知）の一括スイッチです。オフにすると個別の監視設定を保持したまま全メール通知を一時停止します。",
     globalOutAppNoticePrefix: "アプリ外通知の一括設定は",

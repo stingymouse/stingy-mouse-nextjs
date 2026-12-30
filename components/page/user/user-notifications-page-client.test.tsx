@@ -119,10 +119,10 @@ describe("UserNotificationsPageClient", () => {
     expect(screen.getByRole("heading", { name: "Notifications" })).toBeTruthy();
     expect(screen.getByText("3 unread")).toBeTruthy();
     expect(
-      screen.getByRole("switch", { name: "In-app notifications" }),
+      screen.getByRole("switch", { name: "In-app" }),
     ).toBeTruthy();
     expect(
-      screen.getByRole("switch", { name: "Out-of-app notifications" }),
+      screen.getByRole("switch", { name: "Out-of-app" }),
     ).toBeTruthy();
     expect(screen.getByText("New message from Ada")).toBeTruthy();
     expect(screen.getByText("Price drop on Sony Headphones")).toBeTruthy();
@@ -215,10 +215,10 @@ describe("UserNotificationsPageClient", () => {
     render(<UserNotificationsPageClient />);
 
     const inAppSwitch = screen.getByRole("switch", {
-      name: "In-app notifications",
+      name: "In-app",
     });
     const externalSwitch = screen.getByRole("switch", {
-      name: "Out-of-app notifications",
+      name: "Out-of-app",
     });
     expect(inAppSwitch.closest('[data-highlighted="true"]')).toBeNull();
     expect(

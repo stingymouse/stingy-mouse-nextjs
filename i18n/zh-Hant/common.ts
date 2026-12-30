@@ -210,10 +210,10 @@ export const commonZhHant = {
     provider: "登入方式",
     permission: "權限",
     notifications: "通知",
-    inAppNotifications: "站內通知",
+    inAppNotifications: "站內",
     inAppNotificationsTooltip:
       "控制 StingyMouse 站內通知鈴鐺中顯示的提醒，包括私訊、商品價格提醒與網站提醒。",
-    externalNotifications: "站外通知",
+    externalNotifications: "站外",
     externalNotificationsTooltip:
       "控制發送到 StingyMouse 站外的提醒總開關（例如商品價格提醒與網站提醒郵件，以及未來的簡訊提醒）。關閉後會暫停所有提醒郵件，並保留你各自的追蹤規則。",
     globalOutAppNoticePrefix: "全域站外通知可隨時在",
