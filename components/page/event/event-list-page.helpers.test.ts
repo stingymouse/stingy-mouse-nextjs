@@ -14,6 +14,7 @@ import {
   formatEventCountdown,
   formatEventDate,
   formatEventDuration,
+  formatEventExcerpt,
   formatEventScheduleRange,
   formatMonthPath,
   getEventDurationMs,
@@ -298,6 +299,21 @@ describe("event-list-page helpers", () => {
     ).toBe("First Second Third [plain] [unclosed](url");
     expect(stripMarkdownToPlainText("unclosed [bracket")).toBe("unclosed [bracket");
     expect(stripMarkdownToPlainText(null)).toBe("");
+
+    expect(formatEventExcerpt("01-01 and if sunday then next monday")).toBe(
+      "Annual · Jan 1 (weekday observed)",
+    );
+    expect(formatEventExcerpt("02-14")).toBe("Annual · Feb 14");
+    expect(formatEventExcerpt("3rd monday in January")).toBe(
+      "Annual · 3rd Monday in January",
+    );
+    expect(formatEventExcerpt("last monday in May")).toBe(
+      "Annual · Last Monday in May",
+    );
+    expect(formatEventExcerpt("Doorbuster electronics discounts")).toBe(
+      "Doorbuster electronics discounts",
+    );
+    expect(formatEventExcerpt(null)).toBe("");
   });
 
   it("builds annual activity, category breakdown, spotlight selection, and calendar exports", () => {

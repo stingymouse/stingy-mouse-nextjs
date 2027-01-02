@@ -310,7 +310,8 @@ describe("ProgramsPageClient", () => {
             programFixture({
               benefit_type: "tax_exempt",
               signup_url: "https://www.bhphotovideo.com/credit-cards",
-              signup_steps: "Apply online and choose Payboo at checkout.",
+              signup_steps:
+                "Apply online at [B&H Payboo](https://www.bhphotovideo.com/credit-cards) and choose Payboo at checkout.",
             }),
             programFixture({
               pkey: "p-2",
@@ -341,7 +342,9 @@ describe("ProgramsPageClient", () => {
     expect(screen.getByText("Saves sales tax")).toBeInTheDocument();
     expect(screen.getByText("5% off")).toBeInTheDocument();
     expect(
-      screen.getByText("Apply online and choose Payboo at checkout."),
+      screen.getByText(
+        "Apply online at B&H Payboo and choose Payboo at checkout.",
+      ),
     ).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Sign up" })).toHaveAttribute(
       "href",

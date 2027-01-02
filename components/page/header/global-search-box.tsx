@@ -309,7 +309,7 @@ export function GlobalSearchBox({
       >
         <div
           className={cn(
-            "group relative flex h-9 w-full items-center rounded-[var(--sm-radius-md)] border bg-[var(--sm-surface-subtle)] transition",
+            "group relative flex h-11 w-full items-center rounded-[var(--sm-radius-md)] border bg-[var(--sm-surface-subtle)] transition focus-within:border-[var(--sm-brand-500)] focus-within:bg-[var(--sm-surface)] focus-within:shadow-[0_0_0_3px_var(--sm-primary-soft)] lg:h-9",
             open
               ? "border-[var(--sm-brand-500)] bg-[var(--sm-surface)] shadow-[0_0_0_3px_var(--sm-primary-soft)]"
               : "border-[var(--sm-border)] hover:border-[var(--sm-border-strong)]",
@@ -363,7 +363,7 @@ export function GlobalSearchBox({
                 effectiveInputRef.current?.focus();
               }}
               aria-label={messages.clearSearch}
-              className="mr-2 flex h-5 w-5 cursor-pointer items-center justify-center rounded-full text-[var(--sm-text-muted)] transition hover:text-[var(--sm-text)]"
+              className="mr-1.5 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-[var(--sm-text-muted)] transition hover:text-[var(--sm-text)] lg:mr-2 lg:h-6 lg:w-6"
             >
               <CloseCircleFilled aria-hidden="true" className="text-xs" />
             </button>

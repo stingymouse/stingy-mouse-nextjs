@@ -42,6 +42,7 @@ import {
   formatEventCountdown,
   formatEventDate,
   formatEventDuration,
+  formatEventExcerpt,
   formatEventScheduleRange,
   formatMonthPath,
   getEventDurationMs,
@@ -51,7 +52,6 @@ import {
   readEventType,
   resolveEventDateBounds,
   resolveEventStatus,
-  stripMarkdownToPlainText,
   type EventCategoryType,
   type EventLifecycleStatus,
 } from "./event-list-page.helpers";
@@ -256,7 +256,7 @@ export function EventListPage({
   } as const;
 
   return (
-    <section className="space-y-6 pt-2 sm:pt-4">
+    <section className="min-w-0 max-w-full space-y-6 overflow-x-clip pt-2 sm:pt-4">
       <header className="sm-card @container p-4 sm:p-6">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0 space-y-1.5">
@@ -290,7 +290,7 @@ export function EventListPage({
         section="upcoming"
       />
 
-      <section aria-label={monthLabel} className="sm-card space-y-5 p-4 sm:p-6">
+      <section aria-label={monthLabel} className="sm-card min-w-0 max-w-full space-y-5 overflow-hidden p-4 sm:p-6">
         <div className="flex flex-col gap-4 border-b border-[var(--sm-border-subtle)] pb-4">
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
             <div className="flex min-w-0 items-center gap-3">
@@ -298,7 +298,7 @@ export function EventListPage({
                 aria-hidden="true"
                 className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[var(--sm-radius-md)] border border-[var(--sm-border-strong)] bg-[var(--sm-surface-tint)] text-lg text-[var(--sm-link)]"
               >
-                <CalendarOutlined />
+                <CalendarOutlined aria-hidden="true" />
               </span>
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2.5">
@@ -363,7 +363,7 @@ export function EventListPage({
                       aria-pressed={active}
                       onClick={() => setSelectedStatus(option.key)}
                       className={[
-                        "cursor-pointer rounded-[var(--sm-radius-pill)] border px-2.5 py-1 text-xs font-semibold transition",
+                        "min-h-9 cursor-pointer rounded-[var(--sm-radius-pill)] border px-3 py-1.5 text-xs font-semibold transition sm:min-h-0 sm:px-2.5 sm:py-1",
                         active
                           ? "border-[var(--sm-brand-500)] bg-[var(--sm-surface-tint)] text-[var(--sm-link)]"
                           : "border-[var(--sm-border)] bg-[var(--sm-surface)] text-[var(--sm-text-secondary)] hover:text-[var(--sm-text)]",
@@ -380,7 +380,7 @@ export function EventListPage({
                 aria-pressed={onlyWithDeals}
                 onClick={() => setOnlyWithDeals((prev) => !prev)}
                 className={[
-                  "inline-flex cursor-pointer items-center gap-1 rounded-[var(--sm-radius-pill)] border px-2.5 py-1 text-xs font-semibold transition",
+                  "inline-flex min-h-9 cursor-pointer items-center gap-1 rounded-[var(--sm-radius-pill)] border px-3 py-1.5 text-xs font-semibold transition sm:min-h-0 sm:px-2.5 sm:py-1",
                   onlyWithDeals
                     ? "border-[var(--sm-brand-500)] bg-[var(--sm-surface-tint)] text-[var(--sm-link)]"
                     : "border-[var(--sm-border)] bg-[var(--sm-surface)] text-[var(--sm-text-secondary)] hover:text-[var(--sm-text)]",
@@ -413,7 +413,7 @@ export function EventListPage({
                   placeholder={messages.searchPlaceholder}
                   value={searchQuery}
                   onChange={(event) => setSearchQuery(event.target.value)}
-                  className="h-9 w-56 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] pr-3 pl-8 text-xs text-[var(--sm-text)] placeholder:text-[var(--sm-text-muted)] focus:border-[var(--sm-brand-500)] focus:outline-none sm:w-64"
+                  className="h-10 w-full rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] pr-3 pl-8 text-xs text-[var(--sm-text)] placeholder:text-[var(--sm-text-muted)] focus:border-[var(--sm-brand-500)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sm-brand-500)]/40 sm:h-9 sm:w-64"
                 />
               </div>
 
@@ -423,7 +423,7 @@ export function EventListPage({
                     aria-label={messages.sortAria}
                     value={sortBy}
                     onChange={(event) => setSortBy(event.target.value as EventSortKey)}
-                    className="h-9 min-w-40 cursor-pointer rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-3 text-xs font-semibold text-[var(--sm-text)] focus:border-[var(--sm-brand-500)] focus:outline-none"
+                    className="h-10 min-w-40 cursor-pointer rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-3 py-1.5 text-xs leading-normal font-semibold text-[var(--sm-text)] focus:border-[var(--sm-brand-500)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sm-brand-500)]/40 sm:h-9"
                   >
                     <option value="soonest">{messages.sortSoonest}</option>
                     <option value="deals">{messages.sortDeals}</option>
@@ -606,7 +606,7 @@ export function EventListPage({
               const duration = formatEventDuration(event, locale);
               const schedule = formatEventScheduleRange(event, locale);
               const deals = readEventRelatedDeals(event);
-              const excerpt = stripMarkdownToPlainText(resolveEntityDescription(event));
+              const excerpt = formatEventExcerpt(resolveEntityDescription(event));
               const image = resolveEntityImage(event);
               const bounds = resolveEventDateBounds(event);
               const validStart = bounds?.start ?? null;

@@ -87,12 +87,10 @@ describe("UserNotificationsPanel", () => {
     expect(dismissMock).toHaveBeenCalledWith("n-1");
 
     const fallbackButton = screen.getByRole("button", { name: /Event update/i });
+    expect(fallbackButton.tagName).toBe("BUTTON");
     fireEvent.click(fallbackButton);
     expect(dismissMock).toHaveBeenCalledWith("n-2");
     expect(pushMock).toHaveBeenCalledWith("/user-panel");
-
-    fireEvent.keyDown(fallbackButton, { key: "Enter" });
-    expect(pushMock).toHaveBeenCalledTimes(2);
   });
 
   it("renders nothing when disabled or empty", () => {

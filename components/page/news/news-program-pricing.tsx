@@ -832,7 +832,7 @@ function YourPriceComparisonTooltip({
                 }}
                 placeholder={copy.zipPlaceholder}
                 aria-label={copy.zipPlaceholder}
-                className="min-w-0 flex-1 rounded-[var(--sm-radius-sm)] border border-[var(--sm-border)] bg-[var(--sm-surface)] px-2 py-1 text-xs text-[var(--sm-text)] outline-none focus:border-[var(--sm-brand-500)]"
+                className="min-w-0 flex-1 rounded-[var(--sm-radius-sm)] border border-[var(--sm-border)] bg-[var(--sm-surface)] px-2 py-1 text-xs text-[var(--sm-text)] outline-none focus:border-[var(--sm-brand-500)] focus-visible:ring-2 focus-visible:ring-[var(--sm-brand-500)]/40"
               />
               <button
                 type="submit"

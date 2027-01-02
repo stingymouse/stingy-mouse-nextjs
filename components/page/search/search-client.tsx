@@ -223,7 +223,7 @@ export function SearchHeroForm({
             }}
             placeholder={placeholder}
             aria-label={placeholder}
-            className="h-12 w-full rounded-[var(--sm-radius-md)] border border-[var(--sm-border-strong)] bg-[var(--sm-surface)] pr-4 pl-11 text-[0.98rem] text-[var(--sm-text)] shadow-xs transition placeholder:text-[var(--sm-text-muted)] focus:border-[var(--sm-brand-500)] focus:outline-none"
+            className="h-12 w-full rounded-[var(--sm-radius-md)] border border-[var(--sm-border-strong)] bg-[var(--sm-surface)] pr-4 pl-11 text-[0.98rem] text-[var(--sm-text)] shadow-xs transition placeholder:text-[var(--sm-text-muted)] focus:border-[var(--sm-brand-500)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sm-brand-500)]/40"
           />
         </div>
         <button

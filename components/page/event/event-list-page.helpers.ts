@@ -1019,3 +1019,61 @@ export function buildEventIcsContent(event: EntityRecord) {
   lines.push("END:VEVENT", "END:VCALENDAR");
   return lines.join("\r\n");
 }
+
+const MONTH_SHORT_NAMES = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+] as const;
+
+/**
+ * Converts raw holiday recurrence rule strings (e.g. "01-01 and if sunday then next monday...",
+ * "02-14", "3rd monday in January") into clean, human-readable schedule descriptions while
+ * leaving normal prose excerpts untouched.
+ */
+export function formatEventExcerpt(raw: string | null | undefined): string {
+  const plain = stripMarkdownToPlainText(raw).trim();
+  if (!plain) {
+    return "";
+  }
+
+  // Exact "MM-DD" or "MM-DD and if ..."
+  const mmddPrefix = /^(\d{2})-(\d{2})(?:\s+(.*))?$/.exec(plain);
+  if (mmddPrefix) {
+    const monthIdx = Number(mmddPrefix[1]) - 1;
+    const dayNum = Number(mmddPrefix[2]);
+    const monthName = MONTH_SHORT_NAMES[monthIdx];
+    if (monthName && dayNum >= 1 && dayNum <= 31) {
+      const rest = (mmddPrefix[3] ?? "").toLowerCase();
+      if (!rest) {
+        return `Annual · ${monthName} ${dayNum}`;
+      }
+      if (rest.includes("sunday") || rest.includes("saturday") || rest.includes("if ")) {
+        return `Annual · ${monthName} ${dayNum} (weekday observed)`;
+      }
+    }
+  }
+
+  // "Nth weekday in Month" (e.g. "3rd monday in January")
+  const nthMatch =
+    /^(\d+(?:st|nd|rd|th)|last)\s+(monday|tuesday|wednesday|thursday|friday|saturday|sunday)\s+in\s+([a-z]+)$/i.exec(
+      plain,
+    );
+  if (nthMatch) {
+    const ord = nthMatch[1].toLowerCase() === "last" ? "Last" : nthMatch[1];
+    const day = nthMatch[2][0].toUpperCase() + nthMatch[2].slice(1).toLowerCase();
+    const month = nthMatch[3][0].toUpperCase() + nthMatch[3].slice(1).toLowerCase();
+    return `Annual · ${ord} ${day} in ${month}`;
+  }
+
+  return plain;
+}

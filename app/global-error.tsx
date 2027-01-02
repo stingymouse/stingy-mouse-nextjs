@@ -28,6 +28,31 @@ export default function GlobalError({ error, retry, reset }: GlobalErrorProps) {
     <html lang="en">
       <head>
         <title>Something went wrong | StingyMouse</title>
+        <style>{`
+          :root {
+            color-scheme: light dark;
+            --ge-bg: #f7faf9;
+            --ge-surface: #ffffff;
+            --ge-border: #d8e4e3;
+            --ge-text: #111e20;
+            --ge-muted: #516466;
+            --ge-primary: #1f7374;
+            --ge-primary-contrast: #ffffff;
+            --ge-danger: #b91c1c;
+          }
+          @media (prefers-color-scheme: dark) {
+            :root {
+              --ge-bg: #091114;
+              --ge-surface: #101b1f;
+              --ge-border: #23373d;
+              --ge-text: #edf5f5;
+              --ge-muted: #b9cfd1;
+              --ge-primary: #4daeaf;
+              --ge-primary-contrast: #0c2f31;
+              --ge-danger: #f87171;
+            }
+          }
+        `}</style>
       </head>
       <body
         style={{
@@ -38,19 +63,19 @@ export default function GlobalError({ error, retry, reset }: GlobalErrorProps) {
           padding: "24px",
           fontFamily:
             'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
-          backgroundColor: "#f8fafc",
-          color: "#0f172a",
+          backgroundColor: "var(--ge-bg)",
+          color: "var(--ge-text)",
         }}
       >
         <main
           style={{
             maxWidth: "36rem",
             width: "100%",
-            borderRadius: "16px",
-            border: "1px solid #e2e8f0",
-            backgroundColor: "#ffffff",
+            borderRadius: "10px",
+            border: "1px solid var(--ge-border)",
+            backgroundColor: "var(--ge-surface)",
             padding: "32px",
-            boxShadow: "0 10px 30px rgba(15, 23, 42, 0.08)",
+            boxShadow: "0 10px 30px rgba(0, 0, 0, 0.14)",
           }}
         >
           <p
@@ -60,7 +85,7 @@ export default function GlobalError({ error, retry, reset }: GlobalErrorProps) {
               fontWeight: 700,
               letterSpacing: "0.2em",
               textTransform: "uppercase",
-              color: "#dc2626",
+              color: "var(--ge-danger)",
             }}
           >
             Unexpected Error
@@ -68,7 +93,7 @@ export default function GlobalError({ error, retry, reset }: GlobalErrorProps) {
           <h1 style={{ margin: "12px 0 0", fontSize: "28px", lineHeight: 1.25 }}>
             Something went wrong
           </h1>
-          <p style={{ margin: "12px 0 24px", fontSize: "15px", lineHeight: 1.6, color: "#475569" }}>
+          <p style={{ margin: "12px 0 24px", fontSize: "15px", lineHeight: 1.6, color: "var(--ge-muted)" }}>
             We hit an unexpected problem loading this page. Try reloading, or head back to the
             home page.
           </p>
@@ -78,13 +103,13 @@ export default function GlobalError({ error, retry, reset }: GlobalErrorProps) {
               onClick={handleRetry}
               style={{
                 cursor: "pointer",
-                borderRadius: "10px",
+                borderRadius: "6px",
                 border: "none",
-                backgroundColor: "#2563eb",
-                color: "#ffffff",
+                backgroundColor: "var(--ge-primary)",
+                color: "var(--ge-primary-contrast)",
                 fontWeight: 600,
                 fontSize: "14px",
-                padding: "10px 18px",
+                padding: "11px 18px",
               }}
             >
               Try again
@@ -94,13 +119,13 @@ export default function GlobalError({ error, retry, reset }: GlobalErrorProps) {
               style={{
                 display: "inline-flex",
                 alignItems: "center",
-                borderRadius: "10px",
-                border: "1px solid #cbd5e1",
-                color: "#0f172a",
+                borderRadius: "6px",
+                border: "1px solid var(--ge-border)",
+                color: "var(--ge-text)",
                 textDecoration: "none",
                 fontWeight: 600,
                 fontSize: "14px",
-                padding: "10px 18px",
+                padding: "11px 18px",
               }}
             >
               Back to Home

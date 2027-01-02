@@ -1322,7 +1322,13 @@ export function SettingsPageClient({
               <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.08em] text-[var(--sm-text-secondary)]">
                 {profileFormMessages.name}
                 <Tooltip title={profileFormMessages.nameTooltip}>
-                  <InfoCircleOutlined className="ml-1.5 cursor-help text-[var(--sm-text-muted)]" />
+                  <button
+                    type="button"
+                    aria-label={`${profileFormMessages.name} info`}
+                    className="ml-1 inline-flex cursor-help items-center justify-center rounded-full border-0 bg-transparent p-0.5 text-[var(--sm-text-muted)] transition hover:text-[var(--sm-text)]"
+                  >
+                    <InfoCircleOutlined aria-hidden="true" />
+                  </button>
                 </Tooltip>
               </label>
               <div className="flex items-center gap-2">
@@ -1375,17 +1381,29 @@ export function SettingsPageClient({
               <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.08em] text-[var(--sm-text-secondary)]">
                 {profileFormMessages.email}
                 <Tooltip title={profileFormMessages.emailTooltip}>
-                  <InfoCircleOutlined className="ml-1.5 cursor-help text-[var(--sm-text-muted)]" />
+                  <button
+                    type="button"
+                    aria-label={`${profileFormMessages.email} info`}
+                    className="ml-1 inline-flex cursor-help items-center justify-center rounded-full border-0 bg-transparent p-0.5 text-[var(--sm-text-muted)] transition hover:text-[var(--sm-text)]"
+                  >
+                    <InfoCircleOutlined aria-hidden="true" />
+                  </button>
                 </Tooltip>
               </label>
-              <Input value={email} disabled />
+              <Input value={email} disabled aria-label={profileFormMessages.email} />
             </div>
 
             <div>
               <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.08em] text-[var(--sm-text-secondary)]">
                 {profileFormMessages.occupation}
                 <Tooltip title={profileFormMessages.occupationTooltip}>
-                  <InfoCircleOutlined className="ml-1.5 cursor-help text-[var(--sm-text-muted)]" />
+                  <button
+                    type="button"
+                    aria-label={`${profileFormMessages.occupation} info`}
+                    className="ml-1 inline-flex cursor-help items-center justify-center rounded-full border-0 bg-transparent p-0.5 text-[var(--sm-text-muted)] transition hover:text-[var(--sm-text)]"
+                  >
+                    <InfoCircleOutlined aria-hidden="true" />
+                  </button>
                 </Tooltip>
               </label>
               <Select
@@ -1458,7 +1476,13 @@ export function SettingsPageClient({
                         </div>
                       }
                     >
-                      <InfoCircleOutlined className="ml-1.5 cursor-help text-[var(--sm-text-muted)]" />
+                      <button
+                        type="button"
+                        aria-label={`${profileFormMessages.zipcode} info`}
+                        className="ml-1 inline-flex cursor-help items-center justify-center rounded-full border-0 bg-transparent p-0.5 text-[var(--sm-text-muted)] transition hover:text-[var(--sm-text)]"
+                      >
+                        <InfoCircleOutlined aria-hidden="true" />
+                      </button>
                     </Tooltip>
                   </span>
                   {resolvedSalesTax ? (
@@ -1530,7 +1554,13 @@ export function SettingsPageClient({
                 <label className="text-xs font-semibold uppercase tracking-[0.08em] text-[var(--sm-text-secondary)]">
                   {profileFormMessages.programs}
                   <Tooltip title={profileFormMessages.programsTooltip}>
-                    <InfoCircleOutlined className="ml-1.5 cursor-help text-[var(--sm-text-muted)]" />
+                    <button
+                      type="button"
+                      aria-label={`${profileFormMessages.programs} info`}
+                      className="ml-1 inline-flex cursor-help items-center justify-center rounded-full border-0 bg-transparent p-0.5 text-[var(--sm-text-muted)] transition hover:text-[var(--sm-text)]"
+                    >
+                      <InfoCircleOutlined aria-hidden="true" />
+                    </button>
                   </Tooltip>
                 </label>
                 <Link

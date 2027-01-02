@@ -381,13 +381,13 @@ export function ItemFamilyManagementPanel({
 
   return (
     <>
-      <div className="border border-[#d4f1f1] bg-[linear-gradient(180deg,#fdffff,#f2fbfb)] p-4">
+      <div className="rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-tint)] p-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#5f99a0]">
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--sm-text-muted)]">
               {resolvedTitle}
             </p>
-            <p className="mt-2 text-sm leading-6 text-slate-600">
+            <p className="mt-2 text-sm leading-6 text-[var(--sm-text-secondary)]">
               {resolvedDescription}
             </p>
           </div>
@@ -401,22 +401,22 @@ export function ItemFamilyManagementPanel({
             familySummaries.map((family) => (
               <div
                 key={family.id}
-                className="flex flex-wrap items-start justify-between gap-3 border border-[#d7eded] bg-white px-4 py-3"
+                className="flex flex-wrap items-start justify-between gap-3 rounded-[var(--sm-radius-sm)] border border-[var(--sm-border)] bg-[var(--sm-surface)] px-4 py-3"
               >
                 <div className="min-w-0 flex-1">
                   <div
-                    className="font-medium text-slate-900"
+                    className="font-medium text-[var(--sm-text)]"
                     style={{ paddingLeft: `${family.depth * 1.25}rem` }}
                   >
                     {family.name}
                   </div>
                   {family.description ? (
-                    <p className="mt-1 text-sm leading-6 text-slate-600">
+                    <p className="mt-1 text-sm leading-6 text-[var(--sm-text-secondary)]">
                       {family.description}
                     </p>
                   ) : null}
                   {family.parentId ? (
-                    <p className="mt-1 text-xs uppercase tracking-[0.14em] text-[#6c98a0]">
+                    <p className="mt-1 text-xs uppercase tracking-[0.14em] text-[var(--sm-text-muted)]">
                       {copy.parentPrefix}{" "}
                       {byId.get(family.parentId)
                         ? resolveFamilyName(byId.get(family.parentId) as ItemFamilyLike)
@@ -445,7 +445,7 @@ export function ItemFamilyManagementPanel({
               </div>
             ))
           ) : (
-            <div className="border border-dashed border-[#cfeaea] bg-[#f7fcfc] px-4 py-6 text-sm leading-7 text-slate-600">
+            <div className="rounded-[var(--sm-radius-sm)] border border-dashed border-[var(--sm-border-strong)] bg-[var(--sm-surface-subtle)] px-4 py-6 text-sm leading-7 text-[var(--sm-text-secondary)]">
               {resolvedEmptyMessage}
             </div>
           )}

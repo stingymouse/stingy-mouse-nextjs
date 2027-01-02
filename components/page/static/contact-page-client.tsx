@@ -1,12 +1,14 @@
 "use client";
 
-import { useLocale } from "@/components/providers/locale-provider";
+import { AppButtonLink } from "@/components/page/shared/app-button-link";
 import { PageIntro } from "@/components/page/shared/page-intro";
+import { useLocale } from "@/components/providers/locale-provider";
 import { getAppMessages } from "@/i18n/get-app-messages";
 
 export function ContactPageClient() {
   const { locale } = useLocale();
-  const messages = getAppMessages(locale).staticPages.contact;
+  const appMessages = getAppMessages(locale);
+  const messages = appMessages.staticPages.contact;
 
   return (
     <section className="space-y-6">
@@ -14,6 +16,16 @@ export function ContactPageClient() {
         eyebrow={messages.eyebrow}
         title={messages.title}
         description={messages.description}
+        aside={
+          <div className="flex flex-wrap items-center gap-2">
+            <AppButtonLink href="/request" type="primary" size="large">
+              {appMessages.request.title}
+            </AppButtonLink>
+            <AppButtonLink href="/faq" size="large">
+              {appMessages.staticPages.faq.eyebrow}
+            </AppButtonLink>
+          </div>
+        }
       />
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)]">
@@ -28,12 +40,22 @@ export function ContactPageClient() {
             {messages.channels.map((channel) => (
               <div
                 key={channel.title}
-                className="rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-5 py-4"
+                className="flex flex-col justify-between rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-5 py-4"
               >
-                <h3 className="text-base font-bold text-[var(--sm-text)]">{channel.title}</h3>
-                <p className="mt-2 text-sm leading-6 text-[var(--sm-text-secondary)]">{channel.body}</p>
+                <div>
+                  <h3 className="text-base font-bold text-[var(--sm-text)]">{channel.title}</h3>
+                  <p className="mt-2 text-sm leading-6 text-[var(--sm-text-secondary)]">{channel.body}</p>
+                </div>
               </div>
             ))}
+          </div>
+          <div className="mt-6 flex flex-wrap items-center gap-3 border-t border-[var(--sm-border-subtle)] pt-5">
+            <AppButtonLink href="/request" type="primary">
+              {appMessages.request.title}
+            </AppButtonLink>
+            <AppButtonLink href="/faq">
+              {appMessages.staticPages.faq.title}
+            </AppButtonLink>
           </div>
         </div>
 

@@ -82,6 +82,16 @@ export function readStoredTheme(): ThemePreference | null {
   }
 }
 
+export function applyThemeToDocument(resolved: ResolvedTheme) {
+  if (typeof document === "undefined") {
+    return;
+  }
+
+  document.documentElement.dataset.theme = resolved;
+  document.documentElement.classList.toggle("dark", resolved === "dark");
+  document.documentElement.style.colorScheme = resolved;
+}
+
 export function persistTheme(preference: ThemePreference, resolved: ResolvedTheme) {
   if (typeof window === "undefined") {
     return;
@@ -93,9 +103,7 @@ export function persistTheme(preference: ThemePreference, resolved: ResolvedThem
     // ignore storage errors
   }
 
-  document.documentElement.dataset.theme = resolved;
-  document.documentElement.classList.toggle("dark", resolved === "dark");
-  document.documentElement.style.colorScheme = resolved;
+  applyThemeToDocument(resolved);
   document.cookie = `${THEME_COOKIE_KEY}=${encodeURIComponent(preference)}; path=/; max-age=${60 * 60 * 24 * 365}; samesite=lax`;
 }
 

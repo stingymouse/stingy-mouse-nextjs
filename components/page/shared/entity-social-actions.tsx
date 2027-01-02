@@ -2,6 +2,7 @@
 
 import React from "react";
 import { usePathname } from "next/navigation";
+import { BookFilled, BookOutlined, EyeFilled, EyeOutlined } from "@ant-design/icons";
 import { App as AntdApp, Button, Modal, Tooltip } from "antd";
 
 import { AppButtonLink } from "@/components/page/shared/app-button-link";
@@ -39,7 +40,7 @@ function HeartIcon({ active = false }: { active?: boolean }) {
       aria-hidden="true"
       className={[
         "h-[18px] w-[18px] shrink-0",
-        active ? "text-[#c2415c] dark:text-[#fb7185]" : "text-[#74a4aa]",
+        active ? "text-[#c2415c] dark:text-[#fb7185]" : "text-[var(--sm-link)]",
       ].join(" ")}
       fill="currentColor"
     >
@@ -130,8 +131,16 @@ export function EntitySocialActions({
         : copy.tooltipSignInToBookmark;
   const icon = isLikeEntity ? (
     <HeartIcon active={enabled} />
+  ) : isItem ? (
+    enabled ? (
+      <EyeFilled aria-hidden="true" className="text-[16px]" />
+    ) : (
+      <EyeOutlined aria-hidden="true" className="text-[16px]" />
+    )
+  ) : enabled ? (
+    <BookFilled aria-hidden="true" className="text-[16px]" />
   ) : (
-    <span aria-hidden="true">{isItem ? "👀" : "🔖"}</span>
+    <BookOutlined aria-hidden="true" className="text-[16px]" />
   );
 
   function dispatchDelta(delta: number) {
@@ -194,7 +203,7 @@ export function EntitySocialActions({
       className={[
         inline
           ? "inline-flex shrink-0 items-center"
-          : "border-b border-[#d8f2f2] bg-[linear-gradient(180deg,#fcffff,#f1fbfb)] p-4",
+          : "border-b border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-4",
         className,
       ]
         .filter(Boolean)
@@ -207,6 +216,7 @@ export function EntitySocialActions({
             size="large"
             icon={icon}
             loading={saving}
+            aria-pressed={enabled}
             onClick={() => void save()}
             className={[
               "!flex !h-11 !items-center !justify-center !gap-2 !rounded-[var(--sm-radius-md)] !border !px-4 !text-sm !font-medium !leading-none [&_.ant-btn-icon]:!inline-flex [&_.ant-btn-icon]:!items-center [&_.ant-btn-icon]:!justify-center [&_.ant-btn-icon+span]:!inline-flex [&_.ant-btn-icon+span]:!items-center",

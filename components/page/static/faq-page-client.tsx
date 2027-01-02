@@ -16,7 +16,7 @@ export function FaqPageClient() {
         description={messages.description}
       />
 
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         {messages.entries.map((entry, index) => (
           <article
             key={entry.question}

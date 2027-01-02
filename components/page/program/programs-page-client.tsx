@@ -38,6 +38,33 @@ import { toSafeHttpUrl } from "@/lib/utils";
 
 type ProgramTypeFilter = "all" | "credit_card" | "membership" | "other";
 
+function stripInlineMarkdownLinks(input: string): string {
+  // Linear-time scan to turn "[Label](https://...)" into "Label" for compact plain-text previews.
+  let out = "";
+  let cursor = 0;
+  while (cursor < input.length) {
+    const openBracket = input.indexOf("[", cursor);
+    if (openBracket === -1) {
+      out += input.slice(cursor);
+      break;
+    }
+    const closeBracket = input.indexOf("](", openBracket + 1);
+    if (closeBracket === -1) {
+      out += input.slice(cursor);
+      break;
+    }
+    const closeParen = input.indexOf(")", closeBracket + 2);
+    if (closeParen === -1) {
+      out += input.slice(cursor);
+      break;
+    }
+    out += input.slice(cursor, openBracket);
+    out += input.slice(openBracket + 1, closeBracket);
+    cursor = closeParen + 1;
+  }
+  return out;
+}
+
 export function ProgramsPageClient() {
   const auth = useAuth();
   const locale = useLocaleOrDefault();
@@ -222,7 +249,7 @@ export function ProgramsPageClient() {
   });
 
   return (
-    <section className="space-y-6">
+    <section className="min-w-0 space-y-6">
       <PageIntro
         eyebrow={programCopy.browse.eyebrow}
         title={programCopy.browse.title}
@@ -292,9 +319,10 @@ export function ProgramsPageClient() {
               <button
                 key={key}
                 type="button"
+                aria-pressed={typeFilter === key}
                 onClick={() => setTypeFilter(key)}
                 className={[
-                  "cursor-pointer rounded-[var(--sm-radius-pill)] border px-3 py-1 text-xs font-semibold transition",
+                  "min-h-9 cursor-pointer rounded-[var(--sm-radius-pill)] border px-3 py-1.5 text-xs font-semibold transition sm:min-h-0 sm:py-1",
                   typeFilter === key
                     ? "border-[var(--sm-brand-500)] bg-[var(--sm-surface-tint)] text-[var(--sm-link)]"
                     : "border-[var(--sm-border)] bg-[var(--sm-surface)] text-[var(--sm-text-secondary)] hover:border-[var(--sm-border-strong)]",
@@ -317,14 +345,33 @@ export function ProgramsPageClient() {
             onChange={(event) => setSearchQuery(event.target.value)}
             placeholder={programCopy.browse.searchPlaceholder}
             aria-label={programCopy.browse.searchAriaLabel}
-            className="w-full rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] py-1.5 pr-3 pl-8 text-sm text-[var(--sm-text)] placeholder:text-[var(--sm-text-muted)] focus:border-[var(--sm-brand-500)] focus:outline-none"
+            className="h-10 w-full rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] py-1.5 pr-3 pl-8 text-sm text-[var(--sm-text)] placeholder:text-[var(--sm-text-muted)] focus:border-[var(--sm-brand-500)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sm-brand-500)]/40 sm:h-9"
           />
         </label>
       </div>
 
       {loading ? (
-        <div className="sm-card py-12 text-center text-sm text-[var(--sm-text-muted)]">
-          {programCopy.browse.loading}
+        <div
+          aria-busy="true"
+          aria-label={programCopy.browse.loading}
+          className="grid gap-4 md:grid-cols-2"
+        >
+          {[0, 1, 2, 3].map((idx) => (
+            <div
+              key={idx}
+              className="sm-card space-y-4 p-5"
+            >
+              <div className="flex flex-col gap-4 sm:flex-row">
+                <div className="aspect-[16/10] w-full shrink-0 animate-pulse rounded-[var(--sm-radius-md)] bg-[var(--sm-surface-subtle)] sm:w-44" />
+                <div className="flex-1 space-y-2.5">
+                  <div className="h-5 w-3/4 animate-pulse rounded bg-[var(--sm-surface-subtle)]" />
+                  <div className="h-4 w-1/2 animate-pulse rounded bg-[var(--sm-surface-subtle)]" />
+                  <div className="h-3.5 w-full animate-pulse rounded bg-[var(--sm-surface-subtle)]" />
+                  <div className="h-3.5 w-5/6 animate-pulse rounded bg-[var(--sm-surface-subtle)]" />
+                </div>
+              </div>
+            </div>
+          ))}
         </div>
       ) : visiblePrograms.length === 0 ? (
         <div className="sm-card py-12">
@@ -359,14 +406,14 @@ export function ProgramsPageClient() {
             return (
               <article
                 key={program.pkey}
-                className="sm-card group flex flex-col justify-between gap-4 p-5 transition hover:border-[var(--sm-border-strong)] hover:shadow-[var(--sm-shadow-hover)]"
+                className="sm-card group flex min-w-0 flex-col justify-between gap-4 overflow-hidden p-4 transition hover:border-[var(--sm-border-strong)] hover:shadow-[var(--sm-shadow-hover)] sm:p-5"
               >
-                <div className="space-y-3.5">
-                  <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
+                <div className="min-w-0 space-y-3.5">
+                  <div className="flex min-w-0 flex-col gap-4 sm:flex-row sm:items-start">
                     <Link
                       href={`/programs/${encodeURIComponent(program.pkey)}`}
                       aria-label={program.name}
-                      className="block shrink-0"
+                      className="block w-full min-w-0 shrink-0 sm:w-auto"
                     >
                       <ProgramCardMedia
                         program={program}
@@ -377,12 +424,14 @@ export function ProgramsPageClient() {
 
                     <div className="min-w-0 flex-1 space-y-2">
                       <div className="flex flex-wrap items-start justify-between gap-2">
-                        <Link
-                          href={`/programs/${encodeURIComponent(program.pkey)}`}
-                          className="text-base font-bold leading-snug text-[var(--sm-text)] no-underline transition hover:text-[var(--sm-link)] hover:underline"
-                        >
-                          {program.name}
-                        </Link>
+                        <h2 className="m-0 min-w-0 text-base font-bold leading-snug wrap-anywhere text-[var(--sm-text)]">
+                          <Link
+                            href={`/programs/${encodeURIComponent(program.pkey)}`}
+                            className="text-inherit no-underline transition hover:text-[var(--sm-link)] hover:underline"
+                          >
+                            {program.name}
+                          </Link>
+                        </h2>
                         {!program.active ? (
                           <Tag color="orange" className="!m-0">
                             {programCopy.browse.unpublishedTag}
@@ -428,12 +477,12 @@ export function ProgramsPageClient() {
                   </div>
 
                   {program.signup_steps ? (
-                    <div className="rounded-[var(--sm-radius-md)] border border-[var(--sm-border-subtle)] bg-[var(--sm-surface-subtle)] px-3.5 py-2.5">
+                    <div className="min-w-0 rounded-[var(--sm-radius-md)] border border-[var(--sm-border-subtle)] bg-[var(--sm-surface-subtle)] px-3.5 py-2.5">
                       <p className="m-0 text-[11px] font-bold uppercase tracking-[0.12em] text-[var(--sm-text-muted)]">
                         {programCopy.browse.howToSignUp}
                       </p>
-                      <p className="m-0 mt-1 line-clamp-2 whitespace-pre-line text-xs leading-5 text-[var(--sm-text-secondary)]">
-                        {program.signup_steps}
+                      <p className="m-0 mt-1 line-clamp-2 whitespace-pre-line break-words text-xs leading-5 text-[var(--sm-text-secondary)]">
+                        {stripInlineMarkdownLinks(program.signup_steps)}
                       </p>
                     </div>
                   ) : null}
@@ -499,7 +548,7 @@ export function ProgramsPageClient() {
                         href={safeSignupUrl}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center gap-1 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-2.5 py-1 text-xs font-semibold text-[var(--sm-link)] no-underline transition hover:border-[var(--sm-brand-500)]"
+                        className="inline-flex min-h-9 items-center gap-1 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-3 py-1.5 text-xs font-semibold text-[var(--sm-link)] no-underline transition hover:border-[var(--sm-brand-500)] sm:min-h-0 sm:px-2.5 sm:py-1"
                       >
                         <span>{programCopy.browse.signUp}</span>
                         <ExportOutlined aria-hidden="true" className="text-[11px]" />

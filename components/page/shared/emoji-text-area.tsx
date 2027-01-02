@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { LinkOutlined, SmileOutlined } from "@ant-design/icons";
 import { Input } from "antd";
 
 import { useDismissiblePopover } from "@/components/page/shared/use-dismissible-popover";
@@ -163,7 +164,7 @@ function EmojiPickerPanel({
         onChange={(event) => onQueryChange(event.target.value)}
         placeholder={messages.search}
         aria-label={messages.search}
-        className="mb-2 w-full rounded-[var(--sm-radius-sm)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-2 py-1.5 text-sm text-[var(--sm-text)] outline-none focus:border-[var(--sm-brand-500)]"
+        className="mb-2 w-full rounded-[var(--sm-radius-sm)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-2 py-1.5 text-sm text-[var(--sm-text)] outline-none focus:border-[var(--sm-brand-500)] focus-visible:ring-2 focus-visible:ring-[var(--sm-brand-500)]/40"
       />
       <div className="max-h-56 overflow-y-auto pr-1">
         {categories.length === 0 ? (
@@ -259,7 +260,7 @@ export function EmojiTextArea({
   const toolbarActions: Array<{
     key: string;
     label: string;
-    glyph: string;
+    glyph: React.ReactNode;
     glyphClassName?: string;
     run: (start: number, end: number) => SelectionEdit;
   }> = [
@@ -271,7 +272,7 @@ export function EmojiTextArea({
     { key: "bulletList", label: formatting.bulletList, glyph: "•", run: (start, end) => applyLinePrefix(currentValue, start, end, "- ") },
     { key: "numberedList", label: formatting.numberedList, glyph: "1.", run: (start, end) => applyLinePrefix(currentValue, start, end, "1. ") },
     { key: "quote", label: formatting.quote, glyph: "”", run: (start, end) => applyLinePrefix(currentValue, start, end, "> ") },
-    { key: "link", label: formatting.link, glyph: "🔗", run: (start, end) => applyLinkFormat(currentValue, start, end) },
+    { key: "link", label: formatting.link, glyph: <LinkOutlined aria-hidden="true" />, run: (start, end) => applyLinkFormat(currentValue, start, end) },
   ];
 
   const handleToolbarAction = (run: (start: number, end: number) => SelectionEdit) => {
@@ -342,7 +343,7 @@ export function EmojiTextArea({
                 onMouseDown={(event) => event.preventDefault()}
                 onClick={() => handleToolbarAction(action.run)}
                 className={cn(
-                  "inline-flex h-7 min-w-7 cursor-pointer items-center justify-center rounded-[var(--sm-radius-xs)] border border-transparent px-1.5 text-xs text-[var(--sm-text-secondary)] transition hover:border-[var(--sm-border)] hover:bg-[var(--sm-surface)] hover:text-[var(--sm-text)]",
+                  "inline-flex h-8 min-w-8 cursor-pointer items-center justify-center rounded-[var(--sm-radius-xs)] border border-transparent px-1.5 text-xs text-[var(--sm-text-secondary)] transition hover:border-[var(--sm-border)] hover:bg-[var(--sm-surface)] hover:text-[var(--sm-text)] sm:h-7 sm:min-w-7",
                   action.glyphClassName,
                 )}
               >
@@ -358,9 +359,9 @@ export function EmojiTextArea({
               aria-expanded={pickerOpen}
               onMouseDown={(event) => event.preventDefault()}
               onClick={() => setPickerOpen((prev) => !prev)}
-              className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-[var(--sm-radius-xs)] border border-transparent text-sm transition hover:border-[var(--sm-border)] hover:bg-[var(--sm-surface)]"
+              className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-[var(--sm-radius-xs)] border border-transparent text-sm text-[var(--sm-text-secondary)] transition hover:border-[var(--sm-border)] hover:bg-[var(--sm-surface)] hover:text-[var(--sm-text)] sm:h-7 sm:w-7"
             >
-              <span aria-hidden="true">😀</span>
+              <SmileOutlined aria-hidden="true" />
             </button>
             {pickerOpen ? (
               <EmojiPickerPanel

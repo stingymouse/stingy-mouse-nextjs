@@ -247,6 +247,7 @@ export function LoginPageClient() {
 
             <div className="mt-6 [&_.ant-form-item-label>label]:w-full" style={{ display: mode === "signin" ? "block" : "none" }}>
               <Form
+                name="signin"
                 form={loginForm}
                 layout="vertical"
                 requiredMark={false}
@@ -264,7 +265,12 @@ export function LoginPageClient() {
                     { type: "email", message: messages.invalidEmail },
                   ]}
                 >
-                  <Input size="large" placeholder={messages.emailPlaceholder} />
+                  <Input
+                    type="email"
+                    autoComplete="email"
+                    size="large"
+                    placeholder={messages.emailPlaceholder}
+                  />
                 </Form.Item>
                 <Form.Item
                   name="password"
@@ -276,7 +282,7 @@ export function LoginPageClient() {
                       <button
                         type="button"
                         onClick={() => setMode("reset")}
-                        className="cursor-pointer text-xs font-semibold text-[var(--sm-link)] hover:underline"
+                        className="inline-flex min-h-9 cursor-pointer items-center px-1 text-xs font-semibold text-[var(--sm-link)] hover:underline sm:min-h-0"
                       >
                         {messages.forgotPassword}
                       </button>
@@ -287,7 +293,11 @@ export function LoginPageClient() {
                     { min: 6, message: messages.passwordMin },
                   ]}
                 >
-                  <Input.Password size="large" placeholder={messages.passwordPlaceholder} />
+                  <Input.Password
+                    autoComplete="current-password"
+                    size="large"
+                    placeholder={messages.passwordPlaceholder}
+                  />
                 </Form.Item>
 
                 <Button
@@ -306,7 +316,7 @@ export function LoginPageClient() {
                   <button
                     type="button"
                     onClick={() => setMode("signup")}
-                    className="cursor-pointer font-semibold text-[var(--sm-link)] hover:underline"
+                    className="inline-flex min-h-10 cursor-pointer items-center px-1 font-semibold text-[var(--sm-link)] hover:underline sm:min-h-0"
                   >
                     {messages.signUp} →
                   </button>
@@ -316,6 +326,7 @@ export function LoginPageClient() {
 
             <div className="mt-6" style={{ display: mode === "signup" ? "block" : "none" }}>
               <Form
+                name="signup"
                 form={signupForm}
                 layout="vertical"
                 requiredMark={false}
@@ -333,7 +344,12 @@ export function LoginPageClient() {
                     { type: "email", message: messages.invalidEmail },
                   ]}
                 >
-                  <Input size="large" placeholder={messages.emailPlaceholder} />
+                  <Input
+                    type="email"
+                    autoComplete="email"
+                    size="large"
+                    placeholder={messages.emailPlaceholder}
+                  />
                 </Form.Item>
                 <Form.Item
                   name="password"
@@ -347,10 +363,19 @@ export function LoginPageClient() {
                     { min: 6, message: messages.passwordMin },
                   ]}
                 >
-                  <Input.Password size="large" placeholder={messages.passwordPlaceholder} />
+                  <Input.Password
+                    autoComplete="new-password"
+                    size="large"
+                    placeholder={messages.passwordPlaceholder}
+                  />
                 </Form.Item>
                 <Form.Item
                   name="confirm"
+                  label={
+                    <span className="text-xs font-semibold text-[var(--sm-text-secondary)]">
+                      {messages.confirmPlaceholder}
+                    </span>
+                  }
                   dependencies={["password"]}
                   rules={[
                     { required: true, message: messages.confirmRequired },
@@ -367,7 +392,11 @@ export function LoginPageClient() {
                     }),
                   ]}
                 >
-                  <Input.Password size="large" placeholder={messages.confirmPlaceholder} />
+                  <Input.Password
+                    autoComplete="new-password"
+                    size="large"
+                    placeholder={messages.confirmPlaceholder}
+                  />
                 </Form.Item>
 
                 <Button
@@ -384,7 +413,7 @@ export function LoginPageClient() {
                   <button
                     type="button"
                     onClick={() => setMode("signin")}
-                    className="cursor-pointer font-semibold text-[var(--sm-link)] hover:underline"
+                    className="inline-flex min-h-10 cursor-pointer items-center px-1 font-semibold text-[var(--sm-link)] hover:underline sm:min-h-0"
                   >
                     ← {messages.backToSignIn}
                   </button>
@@ -394,6 +423,7 @@ export function LoginPageClient() {
 
             <div className="mt-6" style={{ display: mode === "reset" ? "block" : "none" }}>
               <Form
+                name="reset"
                 form={resetForm}
                 layout="vertical"
                 requiredMark={false}
@@ -411,7 +441,12 @@ export function LoginPageClient() {
                     { type: "email", message: messages.invalidEmail },
                   ]}
                 >
-                  <Input size="large" placeholder={messages.emailPlaceholder} />
+                  <Input
+                    type="email"
+                    autoComplete="email"
+                    size="large"
+                    placeholder={messages.emailPlaceholder}
+                  />
                 </Form.Item>
 
                 <Button
@@ -428,7 +463,7 @@ export function LoginPageClient() {
                   <button
                     type="button"
                     onClick={() => setMode("signin")}
-                    className="cursor-pointer font-semibold text-[var(--sm-link)] hover:underline"
+                    className="inline-flex min-h-10 cursor-pointer items-center px-1 font-semibold text-[var(--sm-link)] hover:underline sm:min-h-0"
                   >
                     ← {messages.backToSignIn}
                   </button>

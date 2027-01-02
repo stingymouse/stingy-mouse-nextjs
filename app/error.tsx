@@ -22,7 +22,7 @@ export default function GlobalRouteError({ error, reset }: ErrorPageProps) {
 
   return (
     <section className="space-y-6">
-      <div className="sm-card border-[#f3c9c9] px-6 py-10 sm:px-8">
+      <div className="sm-card border-[var(--sm-accent-coral)]/40 px-6 py-10 sm:px-8">
         <p className="text-xs font-semibold uppercase tracking-[0.24em] text-[var(--sm-accent-coral)]">
           {messages.eyebrow}
         </p>

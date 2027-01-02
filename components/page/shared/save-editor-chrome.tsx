@@ -6,6 +6,7 @@ import {
   ApartmentOutlined,
   AuditOutlined,
   CalendarOutlined,
+  CloseOutlined,
   GiftOutlined,
   InboxOutlined,
   ReadOutlined,
@@ -128,7 +129,9 @@ export function SaveEditorTitleWithType({
   return (
     <span className="inline-flex flex-wrap items-center gap-2.5">
       <span>{title}</span>
-      <SaveEditorTypeBadge entityType={entityType} label={typeLabel} />
+      <span aria-hidden="true">
+        <SaveEditorTypeBadge entityType={entityType} label={typeLabel} />
+      </span>
     </span>
   );
 }
@@ -399,9 +402,9 @@ export function SaveEditorErrorAlert({
           type="button"
           onClick={onDismiss}
           aria-label={copy.dismissErrorAria}
-          className="shrink-0 cursor-pointer rounded-[var(--sm-radius-sm)] px-2 py-0.5 text-xs font-bold text-[var(--sm-accent-coral)] transition hover:bg-[var(--sm-surface)]"
+          className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-[var(--sm-radius-sm)] text-xs font-bold text-[var(--sm-accent-coral)] transition hover:bg-[var(--sm-surface)]"
         >
-          ✕
+          <CloseOutlined aria-hidden="true" />
         </button>
       ) : null}
     </div>

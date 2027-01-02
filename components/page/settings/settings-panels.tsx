@@ -1224,7 +1224,7 @@ export function SettingsSignInPrompt({
             {settingsMessages.signinPromptDescription}
           </p>
           <AppButtonLink
-            href="/login?redirect=%2Fsettings"
+            href="/login?redirect=%2Fuser-panel"
             type="primary"
             size="large"
             loadingOnNavigate

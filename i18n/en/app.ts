@@ -1058,7 +1058,7 @@ export const appEn = {
     createTitle: "Post News",
     updateTitle: "Update News",
     createDescription:
-      "Share a deal, restock, or product update for review. This restores the legacy user news-post flow inside the Next.js app.",
+      "Share a deal, restock, or product update with the community.",
     updateDescription:
       "Update a previously submitted news post and keep its linked item, site, pricing, and media current.",
     signInPrompt: "Sign in to submit news.",
@@ -1337,7 +1337,7 @@ export const appEn = {
       { label: "News / Deals", value: "1000+" },
       { label: "Items / Commodity", value: "6000+" },
       { label: "Brands / Maker", value: "200+" },
-      { label: "Site / Store", value: "100+" },
+      { label: "Sites / Stores", value: "100+" },
     ],
     cultureAlt: "StingyMouse culture",
     valuesEyebrow: "Company Values",
