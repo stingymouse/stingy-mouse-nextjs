@@ -141,7 +141,9 @@ describe("ProgramDetailPage", () => {
     render(<ProgramDetailPage programId="prog-payboo" />);
 
     await waitFor(() => {
-      expect(screen.getByText("B&H Payboo")).toBeInTheDocument();
+      expect(
+        screen.getByRole("heading", { name: "B&H Payboo" }),
+      ).toBeInTheDocument();
     });
 
     expect(screen.getByText("Saves sales tax")).toBeInTheDocument();
@@ -310,5 +312,70 @@ describe("ProgramDetailPage", () => {
       ).toBeInTheDocument();
     });
     consoleSpy.mockRestore();
+  });
+
+  it("shows staff edit link and publish/unpublish toggle for moderators and admins", async () => {
+    useAuthMock.mockReturnValue({
+      user: { uid: "admin-1" },
+      profile: { pkey: "admin-1", Permission: { type: "admin" } },
+      loading: false,
+    });
+    fetchBackendWithAuthMock.mockImplementation(async (path: string) => {
+      if (path === "/program/prog-payboo") {
+        return {
+          data: {
+            pkey: "prog-payboo",
+            entity_id: "site-bh",
+            entity_type: "s",
+            name: "B&H Payboo",
+            type: "credit_card",
+            benefit_type: "tax_exempt",
+            offering_name: "B&H Photo",
+            active: true,
+          },
+        };
+      }
+      if (path === "/program/mine") {
+        return { data: [] };
+      }
+      return { data: { ok: true } };
+    });
+
+    render(<ProgramDetailPage programId="prog-payboo" />);
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole("heading", { name: "B&H Payboo" }),
+      ).toBeInTheDocument();
+    });
+
+    expect(
+      screen.getByRole("link", { name: "Edit program" }),
+    ).toHaveAttribute("href", "/entity-create/program?edit=prog-payboo");
+
+    fireEvent.click(screen.getByRole("button", { name: "Unpublish" }));
+    await waitFor(() => {
+      expect(fetchBackendWithAuthMock).toHaveBeenCalledWith(
+        "/program/published/prog-payboo",
+        {
+          method: "PUT",
+          body: JSON.stringify({ published: false }),
+        },
+      );
+      expect(messageSuccessMock).toHaveBeenCalledWith("Program unpublished.");
+      expect(screen.getByText("Unpublished")).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Publish" }));
+    await waitFor(() => {
+      expect(fetchBackendWithAuthMock).toHaveBeenCalledWith(
+        "/program/published/prog-payboo",
+        {
+          method: "PUT",
+          body: JSON.stringify({ published: true }),
+        },
+      );
+      expect(messageSuccessMock).toHaveBeenCalledWith("Program published.");
+    });
   });
 });

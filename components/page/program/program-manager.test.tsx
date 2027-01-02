@@ -335,4 +335,36 @@ describe("ProgramManager", () => {
       );
     });
   });
+
+  it("toggles publish/unpublish inline, supports signup_steps, and auto-opens initialEditId", async () => {
+    render(<ProgramManager initialEditId="p-1" />);
+
+    const stepsInput = await screen.findByLabelText("How to sign up (steps)");
+    fireEvent.change(stepsInput, {
+      target: { value: "1. Join online\n2. Link in settings" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /Save/ }));
+
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith(
+        "/program/p-1",
+        expect.objectContaining({
+          method: "PUT",
+          body: expect.stringContaining("1. Join online"),
+        }),
+      );
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Unpublish" }));
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith(
+        "/program/published/p-1",
+        expect.objectContaining({
+          method: "PUT",
+          body: JSON.stringify({ published: false }),
+        }),
+      );
+      expect(messageSuccessMock).toHaveBeenCalledWith("Program unpublished.");
+    });
+  });
 });

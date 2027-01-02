@@ -31,6 +31,7 @@ import { startGlobalLoading } from "@/lib/global-loading-events";
 type EntityCreatePageClientProps = {
   initialType?: string | null;
   initialTab?: string;
+  initialProgramEditId?: string | null;
 };
 
 const SUPPORTED_TYPES = new Set<SaveEditorEntityType>([
@@ -55,6 +56,7 @@ function isSupportedEntityType(
 export function EntityCreatePageClient({
   initialType,
   initialTab,
+  initialProgramEditId = null,
 }: EntityCreatePageClientProps) {
   const router = useRouter();
   const auth = useAuth();
@@ -253,7 +255,7 @@ export function EntityCreatePageClient({
           onSelectTypeStep={navigateToTypeStep}
         />
       ) : resolvedType === "program" ? (
-        <ProgramManager />
+        <ProgramManager initialEditId={initialProgramEditId} />
       ) : resolvedType === "item-family" ? (
         <TaxonomyManager kind="family" embedded />
       ) : resolvedType === "item-category" ? (

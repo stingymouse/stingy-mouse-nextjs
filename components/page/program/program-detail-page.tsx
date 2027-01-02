@@ -31,6 +31,7 @@ import {
   fetchBackendWithAuth,
   unwrapBackendData,
 } from "@/lib/auth-backend-client";
+import { canModerateEntities } from "@/lib/entity-management";
 import {
   formatCardNetworkLabel,
   formatProgramBenefitBadge,
@@ -91,7 +92,9 @@ export function ProgramDetailPage({ programId }: ProgramDetailPageProps) {
   const [joined, setJoined] = React.useState(false);
   const [loading, setLoading] = React.useState(true);
   const [saving, setSaving] = React.useState(false);
+  const [publishing, setPublishing] = React.useState(false);
   const [requestOpen, setRequestOpen] = React.useState(false);
+  const canModerate = canModerateEntities(auth.profile);
 
   React.useEffect(() => {
     let cancelled = false;
@@ -178,6 +181,37 @@ export function ProgramDetailPage({ programId }: ProgramDetailPageProps) {
       message.error(detailCopy.associationError);
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function handleTogglePublished() {
+    if (!program || !canModerate) {
+      return;
+    }
+
+    const nextPublished = !program.active;
+    setPublishing(true);
+    try {
+      await fetchBackendWithAuth(
+        `/program/published/${encodeURIComponent(program.pkey)}`,
+        {
+          method: "PUT",
+          body: JSON.stringify({ published: nextPublished }),
+        },
+      );
+      setProgram((current) =>
+        current ? { ...current, active: nextPublished } : current,
+      );
+      message.success(
+        nextPublished
+          ? detailCopy.publishedSuccess
+          : detailCopy.unpublishedSuccess,
+      );
+    } catch (error) {
+      console.error(error);
+      message.error(detailCopy.publishError);
+    } finally {
+      setPublishing(false);
     }
   }
 
@@ -269,6 +303,11 @@ export function ProgramDetailPage({ programId }: ProgramDetailPageProps) {
                   {benefitBadge}
                 </Tag>
               ) : null}
+              {!program.active ? (
+                <Tag color="orange" className="!m-0">
+                  {detailCopy.unpublishedTag}
+                </Tag>
+              ) : null}
               {joined ? (
                 <span className="inline-flex items-center gap-1 rounded-[var(--sm-radius-pill)] bg-emerald-500/12 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
                   <CheckCircleFilled aria-hidden="true" />
@@ -333,19 +372,37 @@ export function ProgramDetailPage({ programId }: ProgramDetailPageProps) {
               </a>
             ) : null}
 
-            {auth.user ? (
-              <Button
-                type={joined ? "default" : "primary"}
-                loading={saving}
-                onClick={() => void handleToggleAssociation()}
-              >
-                {joined ? detailCopy.disassociate : detailCopy.associate}
-              </Button>
-            ) : (
-              <AppButtonLink href={buildLoginHref(pathname)}>
-                {detailCopy.signInToAssociate}
-              </AppButtonLink>
-            )}
+            {program.active ? (
+              auth.user ? (
+                <Button
+                  type={joined ? "default" : "primary"}
+                  loading={saving}
+                  onClick={() => void handleToggleAssociation()}
+                >
+                  {joined ? detailCopy.disassociate : detailCopy.associate}
+                </Button>
+              ) : (
+                <AppButtonLink href={buildLoginHref(pathname)}>
+                  {detailCopy.signInToAssociate}
+                </AppButtonLink>
+              )
+            ) : null}
+            {canModerate ? (
+              <>
+                <Button
+                  loading={publishing}
+                  onClick={() => void handleTogglePublished()}
+                >
+                  {program.active ? detailCopy.unpublish : detailCopy.publish}
+                </Button>
+                <AppButtonLink
+                  href={`/entity-create/program?edit=${encodeURIComponent(program.pkey)}`}
+                  type="default"
+                >
+                  {detailCopy.editProgram}
+                </AppButtonLink>
+              </>
+            ) : null}
             {auth.user ? (
               <Button onClick={() => setRequestOpen(true)}>
                 {requestCopy.requestChange}

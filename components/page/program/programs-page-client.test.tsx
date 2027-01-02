@@ -361,4 +361,80 @@ describe("ProgramsPageClient", () => {
     expect(screen.getByText("Tax Pay Card")).toBeInTheDocument();
     expect(screen.queryByText("Warehouse Club")).not.toBeInTheDocument();
   });
+
+  it("allows admins and moderators to show unpublished programs, toggle publish status, and open edit links", async () => {
+    useAuthMock.mockReturnValue({
+      user: { uid: "mod-1" },
+      profile: { pkey: "mod-1", Permission: { type: "moderator" } },
+      loading: false,
+    });
+    fetchBackendWithAuthMock.mockImplementation(
+      async (path: string, init?: RequestInit) => {
+        if (path === "/program/list") {
+          const body = JSON.parse(String(init?.body ?? "{}")) as {
+            active_only?: boolean;
+          };
+          return {
+            data: body.active_only
+              ? [programFixture({ pkey: "p-1", name: "Tax Pay Card", active: true })]
+              : [
+                  programFixture({ pkey: "p-1", name: "Tax Pay Card", active: true }),
+                  programFixture({
+                    pkey: "p-hidden",
+                    name: "Draft Card",
+                    active: false,
+                  }),
+                ],
+          };
+        }
+        if (path === "/program/mine") {
+          return { data: [] };
+        }
+        return { data: { ok: true } };
+      },
+    );
+
+    render(<ProgramsPageClient />);
+
+    await waitFor(() => {
+      expect(screen.getByText("Tax Pay Card")).toBeInTheDocument();
+    });
+    expect(
+      screen.getByRole("link", { name: "Manage programs" }),
+    ).toHaveAttribute("href", "/entity-create/program");
+    expect(screen.getByRole("link", { name: "Edit" })).toHaveAttribute(
+      "href",
+      "/entity-create/program?edit=p-1",
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Show unpublished" }));
+    await waitFor(() => {
+      expect(screen.getByText("Draft Card")).toBeInTheDocument();
+      expect(screen.getByText("Unpublished")).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Publish" }));
+    await waitFor(() => {
+      expect(fetchBackendWithAuthMock).toHaveBeenCalledWith(
+        "/program/published/p-hidden",
+        {
+          method: "PUT",
+          body: JSON.stringify({ published: true }),
+        },
+      );
+      expect(messageSuccessMock).toHaveBeenCalledWith("Program published.");
+    });
+
+    fireEvent.click(screen.getAllByRole("button", { name: "Unpublish" })[0]);
+    await waitFor(() => {
+      expect(fetchBackendWithAuthMock).toHaveBeenCalledWith(
+        "/program/published/p-1",
+        {
+          method: "PUT",
+          body: JSON.stringify({ published: false }),
+        },
+      );
+      expect(messageSuccessMock).toHaveBeenCalledWith("Program unpublished.");
+    });
+  });
 });

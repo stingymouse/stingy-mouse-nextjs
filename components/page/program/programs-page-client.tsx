@@ -26,6 +26,7 @@ import {
   fetchBackendWithAuth,
   unwrapBackendData,
 } from "@/lib/auth-backend-client";
+import { canModerateEntities } from "@/lib/entity-management";
 import {
   formatCardNetworkLabel,
   formatProgramBenefitBadge,
@@ -48,10 +49,13 @@ export function ProgramsPageClient() {
   const [joinedIds, setJoinedIds] = React.useState<Set<string>>(new Set());
   const [loading, setLoading] = React.useState(true);
   const [myOnly, setMyOnly] = React.useState(false);
+  const [showUnpublished, setShowUnpublished] = React.useState(false);
   const [typeFilter, setTypeFilter] = React.useState<ProgramTypeFilter>("all");
   const [searchQuery, setSearchQuery] = React.useState("");
   const [savingId, setSavingId] = React.useState<string | null>(null);
+  const [publishingId, setPublishingId] = React.useState<string | null>(null);
   const [requestOpen, setRequestOpen] = React.useState(false);
+  const canModerate = canModerateEntities(auth.profile);
 
   React.useEffect(() => {
     let cancelled = false;
@@ -63,7 +67,11 @@ export function ProgramsPageClient() {
           data?: Record<string, unknown>[];
         }>("/program/list", {
           method: "POST",
-          body: JSON.stringify({ offset: 0, num: 100, active_only: true }),
+          body: JSON.stringify({
+            offset: 0,
+            num: 100,
+            active_only: !(canModerate && showUnpublished),
+          }),
         });
         const data = unwrapBackendData(response);
         if (!cancelled && Array.isArray(data)) {
@@ -106,7 +114,46 @@ export function ProgramsPageClient() {
     return () => {
       cancelled = true;
     };
-  }, [auth.user]);
+  }, [auth.user, canModerate, showUnpublished]);
+
+  const togglePublish = React.useCallback(
+    async (program: ProgramSummary) => {
+      if (!canModerate) {
+        return;
+      }
+      const nextPublished = !program.active;
+      setPublishingId(program.pkey);
+      try {
+        await fetchBackendWithAuth(
+          `/program/published/${encodeURIComponent(program.pkey)}`,
+          {
+            method: "PUT",
+            body: JSON.stringify({ published: nextPublished }),
+          },
+        );
+        setPrograms((current) =>
+          !nextPublished && !showUnpublished
+            ? current.filter((entry) => entry.pkey !== program.pkey)
+            : current.map((entry) =>
+                entry.pkey === program.pkey
+                  ? { ...entry, active: nextPublished }
+                  : entry,
+              ),
+        );
+        message.success(
+          nextPublished
+            ? programCopy.browse.publishedSuccess
+            : programCopy.browse.unpublishedSuccess,
+        );
+      } catch (error) {
+        console.error(error);
+        message.error(programCopy.browse.publishError);
+      } finally {
+        setPublishingId(null);
+      }
+    },
+    [canModerate, message, programCopy.browse, showUnpublished],
+  );
 
   const toggleJoin = React.useCallback(
     async (program: ProgramSummary) => {
@@ -183,6 +230,11 @@ export function ProgramsPageClient() {
         aside={
           auth.user ? (
             <div className="flex flex-wrap items-center gap-2">
+              {canModerate ? (
+                <AppButtonLink href="/entity-create/program" type="primary">
+                  {programCopy.browse.managePrograms}
+                </AppButtonLink>
+              ) : null}
               <Button onClick={() => setRequestOpen(true)}>
                 {requestCopy.requestProgram}
               </Button>
@@ -213,6 +265,14 @@ export function ProgramsPageClient() {
                     count: joinedIds.size,
                   })
                 : programCopy.browse.myPrograms}
+            </Button>
+          ) : null}
+          {canModerate ? (
+            <Button
+              type={showUnpublished ? "primary" : "default"}
+              onClick={() => setShowUnpublished((current) => !current)}
+            >
+              {programCopy.browse.showUnpublished}
             </Button>
           ) : null}
 
@@ -323,6 +383,11 @@ export function ProgramsPageClient() {
                         >
                           {program.name}
                         </Link>
+                        {!program.active ? (
+                          <Tag color="orange" className="!m-0">
+                            {programCopy.browse.unpublishedTag}
+                          </Tag>
+                        ) : null}
                         {joined ? (
                           <span className="inline-flex shrink-0 items-center gap-1 rounded-[var(--sm-radius-pill)] bg-emerald-500/12 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
                             <CheckCircleFilled aria-hidden="true" />
@@ -409,6 +474,26 @@ export function ProgramsPageClient() {
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2">
+                    {canModerate ? (
+                      <>
+                        <Button
+                          size="small"
+                          loading={publishingId === program.pkey}
+                          onClick={() => void togglePublish(program)}
+                        >
+                          {program.active
+                            ? programCopy.browse.unpublish
+                            : programCopy.browse.publish}
+                        </Button>
+                        <AppButtonLink
+                          href={`/entity-create/program?edit=${encodeURIComponent(program.pkey)}`}
+                          size="small"
+                          type="default"
+                        >
+                          {programCopy.browse.edit}
+                        </AppButtonLink>
+                      </>
+                    ) : null}
                     {safeSignupUrl ? (
                       <a
                         href={safeSignupUrl}
@@ -420,25 +505,27 @@ export function ProgramsPageClient() {
                         <ExportOutlined aria-hidden="true" className="text-[11px]" />
                       </a>
                     ) : null}
-                    {auth.user ? (
-                      <Button
-                        size="small"
-                        type={joined ? "default" : "primary"}
-                        loading={savingId === program.pkey}
-                        onClick={() => void toggleJoin(program)}
-                      >
-                        {joined
-                          ? programCopy.browse.leave
-                          : programCopy.browse.join}
-                      </Button>
-                    ) : (
-                      <AppButtonLink
-                        href={buildLoginHref(pathname)}
-                        size="small"
-                      >
-                        {programCopy.browse.join}
-                      </AppButtonLink>
-                    )}
+                    {program.active ? (
+                      auth.user ? (
+                        <Button
+                          size="small"
+                          type={joined ? "default" : "primary"}
+                          loading={savingId === program.pkey}
+                          onClick={() => void toggleJoin(program)}
+                        >
+                          {joined
+                            ? programCopy.browse.leave
+                            : programCopy.browse.join}
+                        </Button>
+                      ) : (
+                        <AppButtonLink
+                          href={buildLoginHref(pathname)}
+                          size="small"
+                        >
+                          {programCopy.browse.join}
+                        </AppButtonLink>
+                      )
+                    ) : null}
                   </div>
                 </div>
               </article>
