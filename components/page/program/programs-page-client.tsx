@@ -12,6 +12,7 @@ import {
 
 import { AppButtonLink } from "@/components/page/shared/app-button-link";
 import { AppEmpty } from "@/components/page/shared/app-empty";
+import { ProgramCardMedia } from "@/components/page/program/program-card-media";
 import { CatalogRequestModal } from "@/components/page/request/catalog-request-modal";
 import { DetailHeroStats } from "@/components/page/shared/detail-hero-stats";
 import { PageIntro } from "@/components/page/shared/page-intro";
@@ -25,6 +26,7 @@ import {
   fetchBackendWithAuth,
   unwrapBackendData,
 } from "@/lib/auth-backend-client";
+import { canModerateEntities } from "@/lib/entity-management";
 import {
   formatCardNetworkLabel,
   formatProgramBenefitBadge,
@@ -47,10 +49,13 @@ export function ProgramsPageClient() {
   const [joinedIds, setJoinedIds] = React.useState<Set<string>>(new Set());
   const [loading, setLoading] = React.useState(true);
   const [myOnly, setMyOnly] = React.useState(false);
+  const [showUnpublished, setShowUnpublished] = React.useState(false);
   const [typeFilter, setTypeFilter] = React.useState<ProgramTypeFilter>("all");
   const [searchQuery, setSearchQuery] = React.useState("");
   const [savingId, setSavingId] = React.useState<string | null>(null);
+  const [publishingId, setPublishingId] = React.useState<string | null>(null);
   const [requestOpen, setRequestOpen] = React.useState(false);
+  const canModerate = canModerateEntities(auth.profile);
 
   React.useEffect(() => {
     let cancelled = false;
@@ -62,7 +67,11 @@ export function ProgramsPageClient() {
           data?: Record<string, unknown>[];
         }>("/program/list", {
           method: "POST",
-          body: JSON.stringify({ offset: 0, num: 100, active_only: true }),
+          body: JSON.stringify({
+            offset: 0,
+            num: 100,
+            active_only: !(canModerate && showUnpublished),
+          }),
         });
         const data = unwrapBackendData(response);
         if (!cancelled && Array.isArray(data)) {
@@ -105,7 +114,46 @@ export function ProgramsPageClient() {
     return () => {
       cancelled = true;
     };
-  }, [auth.user]);
+  }, [auth.user, canModerate, showUnpublished]);
+
+  const togglePublish = React.useCallback(
+    async (program: ProgramSummary) => {
+      if (!canModerate) {
+        return;
+      }
+      const nextPublished = !program.active;
+      setPublishingId(program.pkey);
+      try {
+        await fetchBackendWithAuth(
+          `/program/published/${encodeURIComponent(program.pkey)}`,
+          {
+            method: "PUT",
+            body: JSON.stringify({ published: nextPublished }),
+          },
+        );
+        setPrograms((current) =>
+          !nextPublished && !showUnpublished
+            ? current.filter((entry) => entry.pkey !== program.pkey)
+            : current.map((entry) =>
+                entry.pkey === program.pkey
+                  ? { ...entry, active: nextPublished }
+                  : entry,
+              ),
+        );
+        message.success(
+          nextPublished
+            ? programCopy.browse.publishedSuccess
+            : programCopy.browse.unpublishedSuccess,
+        );
+      } catch (error) {
+        console.error(error);
+        message.error(programCopy.browse.publishError);
+      } finally {
+        setPublishingId(null);
+      }
+    },
+    [canModerate, message, programCopy.browse, showUnpublished],
+  );
 
   const toggleJoin = React.useCallback(
     async (program: ProgramSummary) => {
@@ -182,6 +230,11 @@ export function ProgramsPageClient() {
         aside={
           auth.user ? (
             <div className="flex flex-wrap items-center gap-2">
+              {canModerate ? (
+                <AppButtonLink href="/entity-create/program" type="primary">
+                  {programCopy.browse.managePrograms}
+                </AppButtonLink>
+              ) : null}
               <Button onClick={() => setRequestOpen(true)}>
                 {requestCopy.requestProgram}
               </Button>
@@ -212,6 +265,14 @@ export function ProgramsPageClient() {
                     count: joinedIds.size,
                   })
                 : programCopy.browse.myPrograms}
+            </Button>
+          ) : null}
+          {canModerate ? (
+            <Button
+              type={showUnpublished ? "primary" : "default"}
+              onClick={() => setShowUnpublished((current) => !current)}
+            >
+              {programCopy.browse.showUnpublished}
             </Button>
           ) : null}
 
@@ -298,51 +359,73 @@ export function ProgramsPageClient() {
             return (
               <article
                 key={program.pkey}
-                className="sm-card flex flex-col justify-between gap-4 p-5 transition hover:border-[var(--sm-border-strong)]"
+                className="sm-card group flex flex-col justify-between gap-4 p-5 transition hover:border-[var(--sm-border-strong)] hover:shadow-[var(--sm-shadow-hover)]"
               >
-                <div className="space-y-2.5">
-                  <div className="flex flex-wrap items-start justify-between gap-2">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <Link
-                        href={`/programs/${encodeURIComponent(program.pkey)}`}
-                        className="text-base font-bold text-[var(--sm-text)] no-underline transition hover:text-[var(--sm-link)] hover:underline"
-                      >
-                        {program.name}
-                      </Link>
-                      {program.type ? (
-                        <Tag
-                          color={
-                            program.type === "membership" ? "gold" : "blue"
-                          }
-                          className="!m-0"
+                <div className="space-y-3.5">
+                  <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
+                    <Link
+                      href={`/programs/${encodeURIComponent(program.pkey)}`}
+                      aria-label={program.name}
+                      className="block shrink-0"
+                    >
+                      <ProgramCardMedia
+                        program={program}
+                        size="md"
+                        className="group-hover:border-[var(--sm-border-strong)]"
+                      />
+                    </Link>
+
+                    <div className="min-w-0 flex-1 space-y-2">
+                      <div className="flex flex-wrap items-start justify-between gap-2">
+                        <Link
+                          href={`/programs/${encodeURIComponent(program.pkey)}`}
+                          className="text-base font-bold leading-snug text-[var(--sm-text)] no-underline transition hover:text-[var(--sm-link)] hover:underline"
                         >
-                          {typeTagLabel}
-                        </Tag>
-                      ) : null}
-                      {cardNetworkLabel ? (
-                        <Tag color="cyan" className="!m-0">
-                          {cardNetworkLabel}
-                        </Tag>
-                      ) : null}
-                      {benefitBadge ? (
-                        <Tag color="green" className="!m-0">
-                          {benefitBadge}
-                        </Tag>
+                          {program.name}
+                        </Link>
+                        {!program.active ? (
+                          <Tag color="orange" className="!m-0">
+                            {programCopy.browse.unpublishedTag}
+                          </Tag>
+                        ) : null}
+                        {joined ? (
+                          <span className="inline-flex shrink-0 items-center gap-1 rounded-[var(--sm-radius-pill)] bg-emerald-500/12 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+                            <CheckCircleFilled aria-hidden="true" />
+                            {programCopy.browse.associated}
+                          </span>
+                        ) : null}
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {program.type ? (
+                          <Tag
+                            color={
+                              program.type === "membership" ? "gold" : "blue"
+                            }
+                            className="!m-0"
+                          >
+                            {typeTagLabel}
+                          </Tag>
+                        ) : null}
+                        {cardNetworkLabel ? (
+                          <Tag color="cyan" className="!m-0">
+                            {cardNetworkLabel}
+                          </Tag>
+                        ) : null}
+                        {benefitBadge ? (
+                          <Tag color="green" className="!m-0">
+                            {benefitBadge}
+                          </Tag>
+                        ) : null}
+                      </div>
+
+                      {program.description ? (
+                        <p className="m-0 line-clamp-3 text-sm leading-6 text-[var(--sm-text-secondary)]">
+                          {program.description}
+                        </p>
                       ) : null}
                     </div>
-                    {joined ? (
-                      <span className="inline-flex items-center gap-1 rounded-[var(--sm-radius-pill)] bg-emerald-500/12 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
-                        <CheckCircleFilled aria-hidden="true" />
-                        {programCopy.browse.associated}
-                      </span>
-                    ) : null}
                   </div>
-
-                  {program.description ? (
-                    <p className="m-0 text-sm leading-6 text-[var(--sm-text-secondary)]">
-                      {program.description}
-                    </p>
-                  ) : null}
 
                   {program.signup_steps ? (
                     <div className="rounded-[var(--sm-radius-md)] border border-[var(--sm-border-subtle)] bg-[var(--sm-surface-subtle)] px-3.5 py-2.5">
@@ -391,6 +474,26 @@ export function ProgramsPageClient() {
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2">
+                    {canModerate ? (
+                      <>
+                        <Button
+                          size="small"
+                          loading={publishingId === program.pkey}
+                          onClick={() => void togglePublish(program)}
+                        >
+                          {program.active
+                            ? programCopy.browse.unpublish
+                            : programCopy.browse.publish}
+                        </Button>
+                        <AppButtonLink
+                          href={`/entity-create/program?edit=${encodeURIComponent(program.pkey)}`}
+                          size="small"
+                          type="default"
+                        >
+                          {programCopy.browse.edit}
+                        </AppButtonLink>
+                      </>
+                    ) : null}
                     {safeSignupUrl ? (
                       <a
                         href={safeSignupUrl}
@@ -402,25 +505,27 @@ export function ProgramsPageClient() {
                         <ExportOutlined aria-hidden="true" className="text-[11px]" />
                       </a>
                     ) : null}
-                    {auth.user ? (
-                      <Button
-                        size="small"
-                        type={joined ? "default" : "primary"}
-                        loading={savingId === program.pkey}
-                        onClick={() => void toggleJoin(program)}
-                      >
-                        {joined
-                          ? programCopy.browse.leave
-                          : programCopy.browse.join}
-                      </Button>
-                    ) : (
-                      <AppButtonLink
-                        href={buildLoginHref(pathname)}
-                        size="small"
-                      >
-                        {programCopy.browse.join}
-                      </AppButtonLink>
-                    )}
+                    {program.active ? (
+                      auth.user ? (
+                        <Button
+                          size="small"
+                          type={joined ? "default" : "primary"}
+                          loading={savingId === program.pkey}
+                          onClick={() => void toggleJoin(program)}
+                        >
+                          {joined
+                            ? programCopy.browse.leave
+                            : programCopy.browse.join}
+                        </Button>
+                      ) : (
+                        <AppButtonLink
+                          href={buildLoginHref(pathname)}
+                          size="small"
+                        >
+                          {programCopy.browse.join}
+                        </AppButtonLink>
+                      )
+                    ) : null}
                   </div>
                 </div>
               </article>

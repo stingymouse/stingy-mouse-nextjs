@@ -1224,20 +1224,31 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
                 render: (_, record) => {
                   const id = readString(record, "pkey") ?? "";
                   return (
-                    <Popconfirm
-                      title={copy.programsTab.deleteConfirm}
-                      onConfirm={() =>
-                        void runProgramMutation(
-                          `/program/${encodeURIComponent(id)}`,
-                          "DELETE",
-                          copy.programsTab.deletedToast,
-                        )
-                      }
-                    >
-                      <Button size="small" danger>
-                        {copy.common.delete}
-                      </Button>
-                    </Popconfirm>
+                    <div className="flex flex-wrap items-center gap-2">
+                      {id ? (
+                        <AppButtonLink
+                          href={`/entity-create/program?edit=${encodeURIComponent(id)}`}
+                          size="small"
+                          type="default"
+                        >
+                          {programMessages.manager.editButton}
+                        </AppButtonLink>
+                      ) : null}
+                      <Popconfirm
+                        title={copy.programsTab.deleteConfirm}
+                        onConfirm={() =>
+                          void runProgramMutation(
+                            `/program/${encodeURIComponent(id)}`,
+                            "DELETE",
+                            copy.programsTab.deletedToast,
+                          )
+                        }
+                      >
+                        <Button size="small" danger>
+                          {copy.common.delete}
+                        </Button>
+                      </Popconfirm>
+                    </div>
                   );
                 },
               },

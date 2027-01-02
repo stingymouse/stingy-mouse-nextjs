@@ -9,12 +9,19 @@ import {
   Select,
   Space,
   Tag,
+  type UploadFile,
 } from "antd";
 import { PlusOutlined } from "@ant-design/icons";
 
+import { ProgramCardMedia } from "@/components/page/program/program-card-media";
+import { EntityImageAssociationField } from "@/components/page/shared/entity-image-association-field";
 import { useLocaleOrDefault } from "@/components/providers/locale-provider";
 import { getProgramMessages } from "@/i18n/get-program-messages";
 import { fetchBackendWithAuth, unwrapBackendData } from "@/lib/auth-backend-client";
+import {
+  toRemoteUploadFile,
+  uploadManagedImages,
+} from "@/lib/entity-image-files";
 import {
   CARD_NETWORKS,
   formatCardNetworkLabel,
@@ -44,7 +51,9 @@ type EditorState = {
   benefitType: (typeof BENEFIT_TYPES)[number];
   benefitValue: string;
   signupUrl: string;
+  signupSteps: string;
   description: string;
+  imageFiles: UploadFile[];
   active: boolean;
 };
 
@@ -58,7 +67,9 @@ const EMPTY_EDITOR: EditorState = {
   benefitType: "info",
   benefitValue: "",
   signupUrl: "",
+  signupSteps: "",
   description: "",
+  imageFiles: [],
   active: true,
 };
 
@@ -77,17 +88,23 @@ function toEditorState(program: ProgramSummary): EditorState {
     benefitValue:
       program.benefit_value === null ? "" : String(program.benefit_value),
     signupUrl: program.signup_url ?? "",
+    signupSteps: program.signup_steps ?? "",
     description: program.description ?? "",
+    imageFiles: program.image ? [toRemoteUploadFile(program.image, 0)] : [],
     active: program.active,
   };
 }
+
+type ProgramManagerProps = {
+  initialEditId?: string | null;
+};
 
 /**
  * Moderator program management embedded in the /entity-create wizard.
  * Creates programs (POST /program/create) and updates existing ones
  * (PUT /program/:id) — both endpoints are moderator-guarded server-side.
  */
-export function ProgramManager() {
+export function ProgramManager({ initialEditId = null }: ProgramManagerProps) {
   const locale = useLocaleOrDefault();
   const programCopy = getProgramMessages(locale);
   const copy = programCopy.manager;
@@ -97,7 +114,9 @@ export function ProgramManager() {
   const [sites, setSites] = React.useState<Record<string, unknown>[]>([]);
   const [loading, setLoading] = React.useState(true);
   const [saving, setSaving] = React.useState(false);
+  const [publishingId, setPublishingId] = React.useState<string | null>(null);
   const [editor, setEditor] = React.useState<EditorState | null>(null);
+  const handledInitialEditRef = React.useRef<string | null>(null);
 
   const loadPrograms = React.useCallback(async () => {
     const response = await fetchBackendWithAuth<{
@@ -107,14 +126,20 @@ export function ProgramManager() {
       body: JSON.stringify({ offset: 0, num: 50, active_only: false }),
     });
     const data = unwrapBackendData(response);
-    setPrograms(
-      Array.isArray(data)
-        ? data
-            .map((record) => normalizeProgramRecord(record))
-            .filter((program): program is ProgramSummary => program !== null)
-        : [],
-    );
-  }, []);
+    const loaded = Array.isArray(data)
+      ? data
+          .map((record) => normalizeProgramRecord(record))
+          .filter((program): program is ProgramSummary => program !== null)
+      : [];
+    setPrograms(loaded);
+    if (initialEditId && handledInitialEditRef.current !== initialEditId) {
+      const target = loaded.find((program) => program.pkey === initialEditId);
+      if (target) {
+        handledInitialEditRef.current = initialEditId;
+        setEditor(toEditorState(target));
+      }
+    }
+  }, [initialEditId]);
 
   React.useEffect(() => {
     let cancelled = false;
@@ -165,6 +190,35 @@ export function ProgramManager() {
     };
   }, [copy.loadError, loadPrograms, message]);
 
+  async function toggleProgramPublished(program: ProgramSummary) {
+    const nextPublished = !program.active;
+    setPublishingId(program.pkey);
+    try {
+      await fetchBackendWithAuth(
+        `/program/published/${encodeURIComponent(program.pkey)}`,
+        {
+          method: "PUT",
+          body: JSON.stringify({ published: nextPublished }),
+        },
+      );
+      setPrograms((current) =>
+        current.map((entry) =>
+          entry.pkey === program.pkey
+            ? { ...entry, active: nextPublished }
+            : entry,
+        ),
+      );
+      message.success(
+        nextPublished ? copy.publishedSuccess : copy.unpublishedSuccess,
+      );
+    } catch (error) {
+      console.error(error);
+      message.error(copy.publishError);
+    } finally {
+      setPublishingId(null);
+    }
+  }
+
   const entityOptions = React.useMemo(() => {
     const source = editor?.entityType === "site" ? sites : brands;
     return source.map((record) => {
@@ -194,6 +248,16 @@ export function ProgramManager() {
 
     setSaving(true);
     try {
+      const uploadedImages =
+        editor.imageFiles.length > 0
+          ? await uploadManagedImages({
+              endpoint: "/program/image-upload-url",
+              files: editor.imageFiles,
+              uploadUrlError: copy.imageUploadError,
+            })
+          : [];
+      const resolvedImage = uploadedImages[0] ?? null;
+
       if (editor.mode === "edit" && editor.pkey) {
         await fetchBackendWithAuth(`/program/${encodeURIComponent(editor.pkey)}`, {
           method: "PUT",
@@ -207,7 +271,9 @@ export function ProgramManager() {
               ? { benefit_value: parsedValue }
               : {}),
             signup_url: editor.signupUrl.trim() || null,
+            signup_steps: editor.signupSteps.trim() || null,
             description: editor.description.trim() || null,
+            image: resolvedImage,
             active: editor.active,
           }),
         });
@@ -230,9 +296,13 @@ export function ProgramManager() {
             ...(editor.signupUrl.trim()
               ? { signup_url: editor.signupUrl.trim() }
               : {}),
+            ...(editor.signupSteps.trim()
+              ? { signup_steps: editor.signupSteps.trim() }
+              : {}),
             ...(editor.description.trim()
               ? { description: editor.description.trim() }
               : {}),
+            ...(resolvedImage ? { image: resolvedImage } : {}),
             active: editor.active,
           }),
         });
@@ -275,28 +345,43 @@ export function ProgramManager() {
           {programs.map((program) => (
             <li
               key={program.pkey}
-              className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-3 py-2"
+              className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-3 py-2"
             >
-              <div className="min-w-0">
-                <p className="m-0 truncate text-sm font-semibold text-[var(--sm-text)]">
-                  {program.name}
-                  {program.active ? null : (
-                    <Tag className="ml-2">{copy.inactiveTag}</Tag>
-                  )}
-                </p>
-                <p className="m-0 truncate text-xs text-[var(--sm-text-secondary)]">
-                  {program.entity_type === "b" ? copy.brandLabel : copy.siteLabel}
-                  {program.offering_name ? ` · ${program.offering_name}` : ""} ·{" "}
-                  {formatProgramTypeLabel(program.type, programCopy.types)}
-                  {program.card_network
-                    ? ` (${formatCardNetworkLabel(program.card_network, programCopy.cardNetworks)})`
-                    : ""}{" "}
-                  · {formatProgramBenefitBadge(program, programCopy.benefits)}
-                </p>
+              <div className="flex min-w-0 items-center gap-3">
+                <ProgramCardMedia program={program} size="sm" />
+                <div className="min-w-0">
+                  <p className="m-0 flex flex-wrap items-center gap-2 truncate text-sm font-semibold text-[var(--sm-text)]">
+                    <span className="truncate">{program.name}</span>
+                    <Tag
+                      color={program.active ? "green" : "orange"}
+                      className="!m-0"
+                    >
+                      {program.active ? copy.publishedTag : copy.unpublishedTag}
+                    </Tag>
+                  </p>
+                  <p className="m-0 truncate text-xs text-[var(--sm-text-secondary)]">
+                    {program.entity_type === "b" ? copy.brandLabel : copy.siteLabel}
+                    {program.offering_name ? ` · ${program.offering_name}` : ""} ·{" "}
+                    {formatProgramTypeLabel(program.type, programCopy.types)}
+                    {program.card_network
+                      ? ` (${formatCardNetworkLabel(program.card_network, programCopy.cardNetworks)})`
+                      : ""}{" "}
+                    · {formatProgramBenefitBadge(program, programCopy.benefits)}
+                  </p>
+                </div>
               </div>
-              <Button size="small" onClick={() => setEditor(toEditorState(program))}>
-                {copy.editButton}
-              </Button>
+              <div className="flex shrink-0 items-center gap-2">
+                <Button
+                  size="small"
+                  loading={publishingId === program.pkey}
+                  onClick={() => void toggleProgramPublished(program)}
+                >
+                  {program.active ? copy.unpublishButton : copy.publishButton}
+                </Button>
+                <Button size="small" onClick={() => setEditor(toEditorState(program))}>
+                  {copy.editButton}
+                </Button>
+              </div>
             </li>
           ))}
         </ul>
@@ -304,6 +389,7 @@ export function ProgramManager() {
       <Modal
         open={Boolean(editor)}
         title={editor?.mode === "edit" ? copy.editProgram : copy.newProgram}
+        width={640}
         onCancel={() => setEditor(null)}
         onOk={() => void saveProgram()}
         confirmLoading={saving}
@@ -455,6 +541,32 @@ export function ProgramManager() {
                 )
               }
             />
+            <Input.TextArea
+              aria-label={copy.signupStepsAriaLabel}
+              placeholder={copy.signupStepsPlaceholder}
+              rows={3}
+              value={editor.signupSteps}
+              onChange={(event) =>
+                setEditor((current) =>
+                  current
+                    ? { ...current, signupSteps: event.target.value }
+                    : current,
+                )
+              }
+            />
+            <EntityImageAssociationField
+              label={copy.imageLabel}
+              hint={copy.imageHint}
+              fileList={editor.imageFiles}
+              onChange={(nextFiles) =>
+                setEditor((current) =>
+                  current ? { ...current, imageFiles: nextFiles } : current,
+                )
+              }
+              multiple={false}
+              maxCount={1}
+              disabled={saving}
+            />
             {editor.mode === "edit" ? (
               <Select
                 aria-label={copy.activeAriaLabel}
@@ -465,8 +577,8 @@ export function ProgramManager() {
                   )
                 }
                 options={[
-                  { value: true, label: copy.activeOption },
-                  { value: false, label: copy.inactiveOption },
+                  { value: true, label: copy.publishedTag },
+                  { value: false, label: copy.unpublishedTag },
                 ]}
                 className="w-full"
               />

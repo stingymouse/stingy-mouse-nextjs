@@ -111,7 +111,9 @@ export type ProgramSummary = {
   benefit_value: number | null;
   signup_url: string | null;
   signup_steps: string | null;
+  image?: string | null;
   offering_name: string | null;
+  offering_image?: string | null;
   active: boolean;
   like_count?: number;
   comment_count?: number;
@@ -211,7 +213,9 @@ export function normalizeProgramRecord(
     benefit_value: benefitValue,
     signup_url: readOptionalString(raw, "signup_url"),
     signup_steps: readOptionalString(raw, "signup_steps"),
+    image: readOptionalString(raw, "image"),
     offering_name: readOptionalString(raw, "offering_name"),
+    offering_image: readOptionalString(raw, "offering_image"),
     active: raw.active !== false,
     like_count: readOptionalNumber(raw, "like_count") ?? 0,
     comment_count: readOptionalNumber(raw, "comment_count") ?? 0,

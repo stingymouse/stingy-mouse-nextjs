@@ -300,4 +300,71 @@ describe("ProgramManager", () => {
       );
     });
   });
+
+  it("attaches a single program image URL and submits it when saving", async () => {
+    render(<ProgramManager />);
+    await screen.findByText("Costco membership");
+
+    fireEvent.click(screen.getByRole("button", { name: /New program/ }));
+    fireEvent.change(await screen.findByLabelText("Program name"), {
+      target: { value: "Costco Executive" },
+    });
+    fireEvent.mouseDown(screen.getByRole("combobox", { name: "Offering" }));
+    fireEvent.click(await screen.findByText("Costco"));
+
+    const urlInput = screen.getByLabelText("https://cdn.example.com/image.png");
+    fireEvent.change(urlInput, {
+      target: {
+        value:
+          "https://media.stingymouse.com/program-images/costco-executive-membership.svg",
+      },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Add URL" }));
+
+    fireEvent.click(screen.getByRole("button", { name: /Save/ }));
+
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith(
+        "/program/create",
+        expect.objectContaining({
+          method: "POST",
+          body: expect.stringContaining(
+            '"image":"https://media.stingymouse.com/program-images/costco-executive-membership.svg"',
+          ),
+        }),
+      );
+    });
+  });
+
+  it("toggles publish/unpublish inline, supports signup_steps, and auto-opens initialEditId", async () => {
+    render(<ProgramManager initialEditId="p-1" />);
+
+    const stepsInput = await screen.findByLabelText("How to sign up (steps)");
+    fireEvent.change(stepsInput, {
+      target: { value: "1. Join online\n2. Link in settings" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /Save/ }));
+
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith(
+        "/program/p-1",
+        expect.objectContaining({
+          method: "PUT",
+          body: expect.stringContaining("1. Join online"),
+        }),
+      );
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Unpublish" }));
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith(
+        "/program/published/p-1",
+        expect.objectContaining({
+          method: "PUT",
+          body: JSON.stringify({ published: false }),
+        }),
+      );
+      expect(messageSuccessMock).toHaveBeenCalledWith("Program unpublished.");
+    });
+  });
 });

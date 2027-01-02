@@ -18,6 +18,7 @@ import { DetailHeroStats } from "@/components/page/shared/detail-hero-stats";
 import { EntitySocialActions } from "@/components/page/shared/entity-social-actions";
 import { MarkdownContent } from "@/components/page/shared/markdown-content";
 import { PageIntro } from "@/components/page/shared/page-intro";
+import { ProgramCardMedia } from "@/components/page/program/program-card-media";
 import { ProgramDiscussionPanel } from "@/components/page/program/program-discussion-panel";
 import { useAuth } from "@/components/providers/auth-provider";
 import { useLocaleOrDefault } from "@/components/providers/locale-provider";
@@ -30,6 +31,7 @@ import {
   fetchBackendWithAuth,
   unwrapBackendData,
 } from "@/lib/auth-backend-client";
+import { canModerateEntities } from "@/lib/entity-management";
 import {
   formatCardNetworkLabel,
   formatProgramBenefitBadge,
@@ -90,7 +92,9 @@ export function ProgramDetailPage({ programId }: ProgramDetailPageProps) {
   const [joined, setJoined] = React.useState(false);
   const [loading, setLoading] = React.useState(true);
   const [saving, setSaving] = React.useState(false);
+  const [publishing, setPublishing] = React.useState(false);
   const [requestOpen, setRequestOpen] = React.useState(false);
+  const canModerate = canModerateEntities(auth.profile);
 
   React.useEffect(() => {
     let cancelled = false;
@@ -180,6 +184,37 @@ export function ProgramDetailPage({ programId }: ProgramDetailPageProps) {
     }
   }
 
+  async function handleTogglePublished() {
+    if (!program || !canModerate) {
+      return;
+    }
+
+    const nextPublished = !program.active;
+    setPublishing(true);
+    try {
+      await fetchBackendWithAuth(
+        `/program/published/${encodeURIComponent(program.pkey)}`,
+        {
+          method: "PUT",
+          body: JSON.stringify({ published: nextPublished }),
+        },
+      );
+      setProgram((current) =>
+        current ? { ...current, active: nextPublished } : current,
+      );
+      message.success(
+        nextPublished
+          ? detailCopy.publishedSuccess
+          : detailCopy.unpublishedSuccess,
+      );
+    } catch (error) {
+      console.error(error);
+      message.error(detailCopy.publishError);
+    } finally {
+      setPublishing(false);
+    }
+  }
+
   if (loading) {
     return (
       <section className="space-y-4">
@@ -248,6 +283,7 @@ export function ProgramDetailPage({ programId }: ProgramDetailPageProps) {
       <PageIntro
         eyebrow={formatProgramTypeLabel(program.type, programCopy.types)}
         title={program.name}
+        media={<ProgramCardMedia program={program} size="lg" priority />}
         subtitle={
           <div className="mt-2 space-y-2.5">
             <div className="flex flex-wrap items-center gap-2">
@@ -265,6 +301,11 @@ export function ProgramDetailPage({ programId }: ProgramDetailPageProps) {
               {benefitBadge ? (
                 <Tag color="green" className="!m-0">
                   {benefitBadge}
+                </Tag>
+              ) : null}
+              {!program.active ? (
+                <Tag color="orange" className="!m-0">
+                  {detailCopy.unpublishedTag}
                 </Tag>
               ) : null}
               {joined ? (
@@ -331,19 +372,37 @@ export function ProgramDetailPage({ programId }: ProgramDetailPageProps) {
               </a>
             ) : null}
 
-            {auth.user ? (
-              <Button
-                type={joined ? "default" : "primary"}
-                loading={saving}
-                onClick={() => void handleToggleAssociation()}
-              >
-                {joined ? detailCopy.disassociate : detailCopy.associate}
-              </Button>
-            ) : (
-              <AppButtonLink href={buildLoginHref(pathname)}>
-                {detailCopy.signInToAssociate}
-              </AppButtonLink>
-            )}
+            {program.active ? (
+              auth.user ? (
+                <Button
+                  type={joined ? "default" : "primary"}
+                  loading={saving}
+                  onClick={() => void handleToggleAssociation()}
+                >
+                  {joined ? detailCopy.disassociate : detailCopy.associate}
+                </Button>
+              ) : (
+                <AppButtonLink href={buildLoginHref(pathname)}>
+                  {detailCopy.signInToAssociate}
+                </AppButtonLink>
+              )
+            ) : null}
+            {canModerate ? (
+              <>
+                <Button
+                  loading={publishing}
+                  onClick={() => void handleTogglePublished()}
+                >
+                  {program.active ? detailCopy.unpublish : detailCopy.publish}
+                </Button>
+                <AppButtonLink
+                  href={`/entity-create/program?edit=${encodeURIComponent(program.pkey)}`}
+                  type="default"
+                >
+                  {detailCopy.editProgram}
+                </AppButtonLink>
+              </>
+            ) : null}
             {auth.user ? (
               <Button onClick={() => setRequestOpen(true)}>
                 {requestCopy.requestChange}
