@@ -18,7 +18,6 @@ import {
   type ModernChartOption,
 } from "@/components/charts/modern-chart-surface";
 import { HomeMacroDashboard } from "@/components/page/home/home-macro-dashboard";
-import { extractPublicNewsTopics } from "@/components/page/home/member-home-helpers";
 import { MemberHomeNewsFeed } from "@/components/page/home/member-home-news-feed";
 import { computeSavingsPercent } from "@/components/page/news/news-feed-item";
 import {
@@ -362,15 +361,6 @@ export function HomeAnalyticsSection({
   const topBrand = rankedBrands[0] ?? null;
   const topSite = rankedSites[0] ?? null;
   const topItems = useMemo(() => rankedItems.slice(0, 3), [rankedItems]);
-  const publicNewsTopics = useMemo(
-    () =>
-      extractPublicNewsTopics(
-        rankedBrands.slice(0, 5),
-        rankedSites.slice(0, 5),
-        topItems,
-      ),
-    [rankedBrands, rankedSites, topItems],
-  );
   const featuredEvent = data.events[0] ?? null;
   const bestSavings = findBestSavingsDeal(rankedNews, messages.featuredDealFallback);
   const headlineCpi =
@@ -783,15 +773,7 @@ export function HomeAnalyticsSection({
         </AnalyticsChartCard>
       </div>
 
-      <MemberHomeNewsFeed
-        sectionId="public-news-feed"
-        topics={publicNewsTopics}
-        locale={locale}
-        eyebrow={messages.publicNewsFeed.eyebrow}
-        title={messages.publicNewsFeed.title}
-        description={messages.publicNewsFeed.description}
-        emptyNoTopics={messages.publicNewsFeed.emptyNoTopics}
-      />
+      <MemberHomeNewsFeed sectionId="public-news-feed" locale={locale} />
 
       <HomeMacroDashboard
         macro={macro}
