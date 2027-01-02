@@ -124,6 +124,7 @@ describe("ProgramDetailPage", () => {
             benefit_type: "tax_exempt",
             signup_url: "https://www.bhphotovideo.com/credit-cards",
             signup_steps: "1. Apply online\n2. Select Payboo at checkout",
+            image: "https://media.stingymouse.com/program-images/bh-payboo-credit-card.svg",
             offering_name: "B&H Photo",
             active: true,
             like_count: 7,
@@ -144,6 +145,10 @@ describe("ProgramDetailPage", () => {
     });
 
     expect(screen.getByText("Saves sales tax")).toBeInTheDocument();
+    expect(screen.getByAltText("B&H Payboo")).toHaveAttribute(
+      "src",
+      "https://media.stingymouse.com/program-images/bh-payboo-credit-card.svg",
+    );
     expect(
       screen.getByText("Instant sales tax savings on B&H orders."),
     ).toBeInTheDocument();

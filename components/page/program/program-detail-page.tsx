@@ -18,6 +18,7 @@ import { DetailHeroStats } from "@/components/page/shared/detail-hero-stats";
 import { EntitySocialActions } from "@/components/page/shared/entity-social-actions";
 import { MarkdownContent } from "@/components/page/shared/markdown-content";
 import { PageIntro } from "@/components/page/shared/page-intro";
+import { ProgramCardMedia } from "@/components/page/program/program-card-media";
 import { ProgramDiscussionPanel } from "@/components/page/program/program-discussion-panel";
 import { useAuth } from "@/components/providers/auth-provider";
 import { useLocaleOrDefault } from "@/components/providers/locale-provider";
@@ -248,6 +249,7 @@ export function ProgramDetailPage({ programId }: ProgramDetailPageProps) {
       <PageIntro
         eyebrow={formatProgramTypeLabel(program.type, programCopy.types)}
         title={program.name}
+        media={<ProgramCardMedia program={program} size="lg" priority />}
         subtitle={
           <div className="mt-2 space-y-2.5">
             <div className="flex flex-wrap items-center gap-2">

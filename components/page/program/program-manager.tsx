@@ -9,12 +9,19 @@ import {
   Select,
   Space,
   Tag,
+  type UploadFile,
 } from "antd";
 import { PlusOutlined } from "@ant-design/icons";
 
+import { ProgramCardMedia } from "@/components/page/program/program-card-media";
+import { EntityImageAssociationField } from "@/components/page/shared/entity-image-association-field";
 import { useLocaleOrDefault } from "@/components/providers/locale-provider";
 import { getProgramMessages } from "@/i18n/get-program-messages";
 import { fetchBackendWithAuth, unwrapBackendData } from "@/lib/auth-backend-client";
+import {
+  toRemoteUploadFile,
+  uploadManagedImages,
+} from "@/lib/entity-image-files";
 import {
   CARD_NETWORKS,
   formatCardNetworkLabel,
@@ -45,6 +52,7 @@ type EditorState = {
   benefitValue: string;
   signupUrl: string;
   description: string;
+  imageFiles: UploadFile[];
   active: boolean;
 };
 
@@ -59,6 +67,7 @@ const EMPTY_EDITOR: EditorState = {
   benefitValue: "",
   signupUrl: "",
   description: "",
+  imageFiles: [],
   active: true,
 };
 
@@ -78,6 +87,7 @@ function toEditorState(program: ProgramSummary): EditorState {
       program.benefit_value === null ? "" : String(program.benefit_value),
     signupUrl: program.signup_url ?? "",
     description: program.description ?? "",
+    imageFiles: program.image ? [toRemoteUploadFile(program.image, 0)] : [],
     active: program.active,
   };
 }
@@ -194,6 +204,16 @@ export function ProgramManager() {
 
     setSaving(true);
     try {
+      const uploadedImages =
+        editor.imageFiles.length > 0
+          ? await uploadManagedImages({
+              endpoint: "/program/image-upload-url",
+              files: editor.imageFiles,
+              uploadUrlError: copy.imageUploadError,
+            })
+          : [];
+      const resolvedImage = uploadedImages[0] ?? null;
+
       if (editor.mode === "edit" && editor.pkey) {
         await fetchBackendWithAuth(`/program/${encodeURIComponent(editor.pkey)}`, {
           method: "PUT",
@@ -208,6 +228,7 @@ export function ProgramManager() {
               : {}),
             signup_url: editor.signupUrl.trim() || null,
             description: editor.description.trim() || null,
+            image: resolvedImage,
             active: editor.active,
           }),
         });
@@ -233,6 +254,7 @@ export function ProgramManager() {
             ...(editor.description.trim()
               ? { description: editor.description.trim() }
               : {}),
+            ...(resolvedImage ? { image: resolvedImage } : {}),
             active: editor.active,
           }),
         });
@@ -275,24 +297,27 @@ export function ProgramManager() {
           {programs.map((program) => (
             <li
               key={program.pkey}
-              className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-3 py-2"
+              className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-3 py-2"
             >
-              <div className="min-w-0">
-                <p className="m-0 truncate text-sm font-semibold text-[var(--sm-text)]">
-                  {program.name}
-                  {program.active ? null : (
-                    <Tag className="ml-2">{copy.inactiveTag}</Tag>
-                  )}
-                </p>
-                <p className="m-0 truncate text-xs text-[var(--sm-text-secondary)]">
-                  {program.entity_type === "b" ? copy.brandLabel : copy.siteLabel}
-                  {program.offering_name ? ` · ${program.offering_name}` : ""} ·{" "}
-                  {formatProgramTypeLabel(program.type, programCopy.types)}
-                  {program.card_network
-                    ? ` (${formatCardNetworkLabel(program.card_network, programCopy.cardNetworks)})`
-                    : ""}{" "}
-                  · {formatProgramBenefitBadge(program, programCopy.benefits)}
-                </p>
+              <div className="flex min-w-0 items-center gap-3">
+                <ProgramCardMedia program={program} size="sm" />
+                <div className="min-w-0">
+                  <p className="m-0 truncate text-sm font-semibold text-[var(--sm-text)]">
+                    {program.name}
+                    {program.active ? null : (
+                      <Tag className="ml-2">{copy.inactiveTag}</Tag>
+                    )}
+                  </p>
+                  <p className="m-0 truncate text-xs text-[var(--sm-text-secondary)]">
+                    {program.entity_type === "b" ? copy.brandLabel : copy.siteLabel}
+                    {program.offering_name ? ` · ${program.offering_name}` : ""} ·{" "}
+                    {formatProgramTypeLabel(program.type, programCopy.types)}
+                    {program.card_network
+                      ? ` (${formatCardNetworkLabel(program.card_network, programCopy.cardNetworks)})`
+                      : ""}{" "}
+                    · {formatProgramBenefitBadge(program, programCopy.benefits)}
+                  </p>
+                </div>
               </div>
               <Button size="small" onClick={() => setEditor(toEditorState(program))}>
                 {copy.editButton}
@@ -304,6 +329,7 @@ export function ProgramManager() {
       <Modal
         open={Boolean(editor)}
         title={editor?.mode === "edit" ? copy.editProgram : copy.newProgram}
+        width={640}
         onCancel={() => setEditor(null)}
         onOk={() => void saveProgram()}
         confirmLoading={saving}
@@ -454,6 +480,19 @@ export function ProgramManager() {
                     : current,
                 )
               }
+            />
+            <EntityImageAssociationField
+              label={copy.imageLabel}
+              hint={copy.imageHint}
+              fileList={editor.imageFiles}
+              onChange={(nextFiles) =>
+                setEditor((current) =>
+                  current ? { ...current, imageFiles: nextFiles } : current,
+                )
+              }
+              multiple={false}
+              maxCount={1}
+              disabled={saving}
             />
             {editor.mode === "edit" ? (
               <Select

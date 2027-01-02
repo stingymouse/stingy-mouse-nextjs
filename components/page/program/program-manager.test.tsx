@@ -300,4 +300,39 @@ describe("ProgramManager", () => {
       );
     });
   });
+
+  it("attaches a single program image URL and submits it when saving", async () => {
+    render(<ProgramManager />);
+    await screen.findByText("Costco membership");
+
+    fireEvent.click(screen.getByRole("button", { name: /New program/ }));
+    fireEvent.change(await screen.findByLabelText("Program name"), {
+      target: { value: "Costco Executive" },
+    });
+    fireEvent.mouseDown(screen.getByRole("combobox", { name: "Offering" }));
+    fireEvent.click(await screen.findByText("Costco"));
+
+    const urlInput = screen.getByLabelText("https://cdn.example.com/image.png");
+    fireEvent.change(urlInput, {
+      target: {
+        value:
+          "https://media.stingymouse.com/program-images/costco-executive-membership.svg",
+      },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Add URL" }));
+
+    fireEvent.click(screen.getByRole("button", { name: /Save/ }));
+
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith(
+        "/program/create",
+        expect.objectContaining({
+          method: "POST",
+          body: expect.stringContaining(
+            '"image":"https://media.stingymouse.com/program-images/costco-executive-membership.svg"',
+          ),
+        }),
+      );
+    });
+  });
 });

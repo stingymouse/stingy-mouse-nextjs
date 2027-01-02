@@ -81,6 +81,7 @@ function programFixture(overrides: Record<string, unknown> = {}) {
     entity_id: "site-1",
     entity_type: "s",
     offering_name: "BHPhoto",
+    image: "https://media.stingymouse.com/program-images/bh-payboo-credit-card.svg",
     active: true,
     like_count: 5,
     comment_count: 2,
@@ -141,6 +142,10 @@ describe("ProgramsPageClient", () => {
     expect(screen.queryByRole("link", { name: /Guide & details/i })).not.toBeInTheDocument();
     expect(screen.getAllByText("5").length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByText("2").length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByAltText("Tax Pay Card")).toHaveAttribute(
+      "src",
+      "https://media.stingymouse.com/program-images/bh-payboo-credit-card.svg",
+    );
 
     fireEvent.click(screen.getAllByRole("button", { name: "Join" })[0]);
     await waitFor(() => {

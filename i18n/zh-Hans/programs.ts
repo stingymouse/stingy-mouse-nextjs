@@ -159,6 +159,10 @@ export const programsZhHans = {
     signupUrlPlaceholder: "申请链接（可选）",
     descriptionAriaLabel: "描述",
     descriptionPlaceholder: "描述（可选）",
+    imageLabel: "优惠计划图片",
+    imageHint:
+      "上传一张卡片或计划图片（存储于 Cloudflare R2），或粘贴图片链接。",
+    imageUploadError: "无法准备优惠计划图片上传。",
     activeAriaLabel: "启用状态",
     activeOption: "启用",
     inactiveOption: "停用",

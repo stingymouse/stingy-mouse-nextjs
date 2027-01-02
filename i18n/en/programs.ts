@@ -160,6 +160,10 @@ export const programsEn = {
     signupUrlPlaceholder: "Signup URL (optional)",
     descriptionAriaLabel: "Description",
     descriptionPlaceholder: "Description (optional)",
+    imageLabel: "Program image",
+    imageHint:
+      "Upload one card or program image (stored in Cloudflare R2) or paste an image URL.",
+    imageUploadError: "We couldn't prepare the program image upload.",
     activeAriaLabel: "Active",
     activeOption: "Active",
     inactiveOption: "Inactive",

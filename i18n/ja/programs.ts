@@ -160,6 +160,10 @@ export const programsJa = {
     signupUrlPlaceholder: "申込URL（任意）",
     descriptionAriaLabel: "説明",
     descriptionPlaceholder: "説明（任意）",
+    imageLabel: "プログラム画像",
+    imageHint:
+      "カードやプログラムの画像を1枚アップロード（Cloudflare R2 に保存）するか、画像URLを貼り付けます。",
+    imageUploadError: "プログラム画像のアップロード準備に失敗しました。",
     activeAriaLabel: "有効状態",
     activeOption: "有効",
     inactiveOption: "無効",

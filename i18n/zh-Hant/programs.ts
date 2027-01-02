@@ -160,6 +160,10 @@ export const programsZhHant = {
     signupUrlPlaceholder: "申請網址（選填）",
     descriptionAriaLabel: "描述",
     descriptionPlaceholder: "描述（選填）",
+    imageLabel: "方案圖片",
+    imageHint:
+      "上傳一張卡片或方案圖片（儲存於 Cloudflare R2），或貼上圖片網址。",
+    imageUploadError: "無法準備方案圖片上傳。",
     activeAriaLabel: "啟用狀態",
     activeOption: "啟用",
     inactiveOption: "停用",

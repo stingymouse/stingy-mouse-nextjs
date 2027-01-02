@@ -160,6 +160,10 @@ export const programsEs = {
     signupUrlPlaceholder: "URL de registro (opcional)",
     descriptionAriaLabel: "Descripción",
     descriptionPlaceholder: "Descripción (opcional)",
+    imageLabel: "Imagen del programa",
+    imageHint:
+      "Sube una imagen de tarjeta o programa (almacenada en Cloudflare R2) o pega una URL de imagen.",
+    imageUploadError: "No pudimos preparar la carga de la imagen del programa.",
     activeAriaLabel: "Activo",
     activeOption: "Activo",
     inactiveOption: "Inactivo",
