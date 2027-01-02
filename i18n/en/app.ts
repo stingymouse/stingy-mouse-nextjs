@@ -681,7 +681,7 @@ export const appEn = {
         title: "Bookmarks & Active Alerts",
         description:
           "Manage watched items, price & site alerts, and bookmarked brands in one place.",
-        itemAlertsTitle: "Item Price Alerts",
+        itemAlertsTitle: "Bookmarked Items",
         siteAlertsTitle: "Bookmarked Sites",
         brandWatchesTitle: "Bookmarked Brands",
         chartsLink: "Price charts",
@@ -692,7 +692,7 @@ export const appEn = {
         setAlert: "Set alert",
         noAlertBadge: "No alert",
         noAlertSet: "Bookmarked · no alert rule configured yet",
-        emptyItemAlerts: "No item price alerts configured yet.",
+        emptyItemAlerts: "No items bookmarked yet.",
         emptySiteAlerts: "No site alerts configured yet.",
         emptyBrandWatches: "No brands bookmarked yet.",
         browseItemsCta: "Browse items",

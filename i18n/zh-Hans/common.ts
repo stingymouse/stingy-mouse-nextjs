@@ -648,8 +648,8 @@ export const commonZhHans = {
   watchlistHub: {
     title: "书签与提醒",
     signInPrompt:
-      "登录以管理你的关注商品、站点书签和品牌书签。",
-    tabItems: "关注商品",
+      "登录以管理你的商品书签、站点书签和品牌书签。",
+    tabItems: "商品书签",
     tabSites: "站点书签",
     tabBrands: "品牌书签",
   },

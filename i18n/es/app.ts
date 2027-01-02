@@ -681,7 +681,7 @@ export const appEs = {
         title: "Marcadores y alertas activas",
         description:
           "Administra artículos seguidos, alertas de precios y sitios, y marcas guardadas en un solo lugar.",
-        itemAlertsTitle: "Alertas de artículos",
+        itemAlertsTitle: "Artículos guardados",
         siteAlertsTitle: "Sitios guardados",
         brandWatchesTitle: "Marcas guardadas",
         chartsLink: "Gráficos de precios",
@@ -692,7 +692,7 @@ export const appEs = {
         setAlert: "Configurar alerta",
         noAlertBadge: "Sin alerta",
         noAlertSet: "Guardado · sin regla de alerta configurada",
-        emptyItemAlerts: "Aún no tienes alertas de precio configuradas.",
+        emptyItemAlerts: "Todavía no tienes artículos guardados.",
         emptySiteAlerts: "Aún no tienes alertas de sitio configuradas.",
         emptyBrandWatches: "Todavía no tienes marcas guardadas.",
         browseItemsCta: "Explorar artículos",

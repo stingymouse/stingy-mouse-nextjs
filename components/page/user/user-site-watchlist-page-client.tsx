@@ -29,6 +29,7 @@ import {
   type EntityRecord,
 } from "@/lib/stingy-mouse-api";
 import {
+  AlertStatusPill,
   WatchlistMasterDetailLayout,
   WatchlistSignIn,
 } from "@/components/page/user/watchlist-page-parts";
@@ -412,17 +413,15 @@ export function UserSiteWatchlistPageClient({
                           {selectedRow.Site?.name ?? selectedSiteId}
                         </Link>
                         <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-[var(--sm-text-muted)]">
-                          <span
-                            className={
+                          <AlertStatusPill
+                            active={selectedRow.enabled}
+                            label={
                               selectedRow.enabled
-                                ? "rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2 py-0.5 text-[11px] font-medium text-[var(--sm-accent-emerald)]"
-                                : "rounded-full border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-2 py-0.5 text-[11px] text-[var(--sm-text-muted)]"
+                                ? messages.alertsOn
+                                : messages.alertsOff
                             }
-                          >
-                            {selectedRow.enabled
-                              ? messages.alertsOn
-                              : messages.alertsOff}
-                          </span>
+                            size="sm"
+                          />
                           <span>{describeCriteria(selectedRow)}</span>
                           {frequencyLabel(selectedRow) ? (
                             <>

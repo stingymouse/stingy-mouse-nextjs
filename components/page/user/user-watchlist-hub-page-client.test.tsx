@@ -62,7 +62,7 @@ describe("UserWatchlistHubPageClient", () => {
 
     expect(
       screen.getByText(
-        /Sign in to manage your watched items, site bookmarks, and brand bookmarks/,
+        /Sign in to manage your bookmarked items, site bookmarks, and brand bookmarks/,
       ),
     ).toBeTruthy();
     expect(screen.queryByTestId("items-panel")).toBeNull();
@@ -87,7 +87,7 @@ describe("UserWatchlistHubPageClient", () => {
     expect(replaceStateSpy).toHaveBeenLastCalledWith(
       null,
       "",
-      "/watchlist?tab=site",
+      "/bookmarks?tab=site",
     );
 
     fireEvent.click(screen.getByRole("tab", { name: "Brand bookmarks" }));
@@ -97,7 +97,7 @@ describe("UserWatchlistHubPageClient", () => {
     expect(replaceStateSpy).toHaveBeenLastCalledWith(
       null,
       "",
-      "/watchlist?tab=brand",
+      "/bookmarks?tab=brand",
     );
 
     replaceStateSpy.mockRestore();

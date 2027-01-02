@@ -676,7 +676,7 @@ export const appZhHant = {
         title: "書籤與已設定提醒",
         description:
           "在一處管理追蹤的商品、價格與站點提醒以及已加書籤的品牌。",
-        itemAlertsTitle: "商品價格提醒",
+        itemAlertsTitle: "已加書籤的商品",
         siteAlertsTitle: "已加書籤的站點",
         brandWatchesTitle: "已加書籤的品牌",
         chartsLink: "價格走勢圖",
@@ -687,7 +687,7 @@ export const appZhHant = {
         setAlert: "設定提醒",
         noAlertBadge: "未設提醒",
         noAlertSet: "已加書籤 · 尚未設定提醒規則",
-        emptyItemAlerts: "尚未設定任何商品價格提醒。",
+        emptyItemAlerts: "尚未將任何商品加入書籤。",
         emptySiteAlerts: "尚未設定任何站點提醒。",
         emptyBrandWatches: "尚未將任何品牌加入書籤。",
         browseItemsCta: "瀏覽商品",

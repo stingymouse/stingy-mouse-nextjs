@@ -70,7 +70,7 @@ export function UserWatchlistHubPageClient({
     const nextTab = normalizeWatchlistHubTab(nextKey) ?? "item";
     setOverrideState({ source: sourceKey, tab: nextTab });
     if (typeof window !== "undefined") {
-      window.history.replaceState(null, "", `/watchlist?tab=${nextTab}`);
+      window.history.replaceState(null, "", `/bookmarks?tab=${nextTab}`);
     }
   }
 

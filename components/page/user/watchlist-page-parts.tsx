@@ -12,6 +12,41 @@ import {
   formatDate,
 } from "@/components/page/shared/watchlist-format";
 
+export function AlertStatusPill({
+  active,
+  label,
+  size = "xs",
+}: {
+  active: boolean;
+  label: string;
+  size?: "xs" | "sm";
+}) {
+  return (
+    <span
+      className={[
+        "inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border font-semibold tracking-tight",
+        size === "sm"
+          ? "px-2.5 py-0.5 text-[11px] leading-4"
+          : "px-2 py-0.5 text-[10px] leading-tight",
+        active
+          ? "border-emerald-500/35 bg-emerald-500/12 text-emerald-700 dark:border-emerald-400/30 dark:bg-emerald-400/12 dark:text-emerald-300"
+          : "border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] text-[var(--sm-text-muted)]",
+      ].join(" ")}
+    >
+      <span
+        aria-hidden="true"
+        className={[
+          "h-1.5 w-1.5 shrink-0 rounded-full",
+          active
+            ? "bg-emerald-500 shadow-[0_0_6px_rgba(16,185,129,0.55)]"
+            : "bg-[var(--sm-text-muted)]/55",
+        ].join(" ")}
+      />
+      {label}
+    </span>
+  );
+}
+
 export function WatchlistSignIn({
   dataComponent,
   prompt,
@@ -95,9 +130,11 @@ export function WatchlistMasterDetailLayout<
           {rows.length}
         </span>
         {showAlertBadges ? (
-          <span className="sm-numeral rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2.5 py-0.5 font-medium text-[var(--sm-accent-emerald)]">
-            {activeAlertsCount} {alertsOnLabel}
-          </span>
+          <AlertStatusPill
+            active={activeAlertsCount > 0}
+            label={`${activeAlertsCount} ${alertsOnLabel}`}
+            size="sm"
+          />
         ) : null}
       </div>
     ) : null;
@@ -204,16 +241,11 @@ export function WatchlistMasterDetailLayout<
                             {rowTitle}
                           </span>
                           {showAlertBadges ? (
-                            <span
-                              className={[
-                                "shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-medium leading-tight",
-                                row.enabled
-                                  ? "bg-emerald-500/12 text-[var(--sm-accent-emerald)]"
-                                  : "bg-[var(--sm-surface-subtle)] text-[var(--sm-text-muted)]",
-                              ].join(" ")}
-                            >
-                              {row.enabled ? alertsOnLabel : alertsOffLabel}
-                            </span>
+                            <AlertStatusPill
+                              active={Boolean(row.enabled)}
+                              label={row.enabled ? alertsOnLabel : alertsOffLabel}
+                              size="xs"
+                            />
                           ) : null}
                         </div>
                         {criteriaText || freqText ? (
@@ -367,15 +399,11 @@ export function WatchListBadges({
 }) {
   return (
     <span className="mt-2 flex flex-wrap gap-2 text-[11px]">
-      <span
-        className={
-          enabled
-            ? "rounded-full border border-emerald-500/25 bg-emerald-500/12 px-2 py-0.5 font-medium text-[var(--sm-accent-emerald)]"
-            : "rounded-full border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-2 py-0.5 text-[var(--sm-text-muted)]"
-        }
-      >
-        {enabled ? alertsOn : alertsOff}
-      </span>
+      <AlertStatusPill
+        active={enabled}
+        label={enabled ? alertsOn : alertsOff}
+        size="sm"
+      />
       <span className="rounded-full border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-2 py-0.5 text-[var(--sm-text-secondary)]">
         {frequency}
       </span>

@@ -645,8 +645,8 @@ export const commonZhHant = {
   watchlistHub: {
     title: "書籤與提醒",
     signInPrompt:
-      "登入以管理你的追蹤商品、站點書籤與品牌書籤。",
-    tabItems: "追蹤商品",
+      "登入以管理你的商品書籤、站點書籤與品牌書籤。",
+    tabItems: "商品書籤",
     tabSites: "站點書籤",
     tabBrands: "品牌書籤",
   },

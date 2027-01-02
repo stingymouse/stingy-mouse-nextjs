@@ -652,8 +652,8 @@ export const commonEn = {
   watchlistHub: {
     title: "Bookmarks & Alerts",
     signInPrompt:
-      "Sign in to manage your watched items, site bookmarks, and brand bookmarks.",
-    tabItems: "Watched items",
+      "Sign in to manage your bookmarked items, site bookmarks, and brand bookmarks.",
+    tabItems: "Bookmarked items",
     tabSites: "Site bookmarks",
     tabBrands: "Brand bookmarks",
   },

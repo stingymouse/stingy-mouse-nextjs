@@ -1,6 +1,6 @@
 "use client";
 
-import { SettingOutlined } from "@ant-design/icons";
+import { SettingOutlined, ShoppingOutlined } from "@ant-design/icons";
 import { Button, Pagination, Select } from "antd";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -8,6 +8,7 @@ import * as React from "react";
 
 import { useAuth } from "@/components/providers/auth-provider";
 import { useLocale } from "@/components/providers/locale-provider";
+import { getAppMessages } from "@/i18n/get-app-messages";
 import { getCommonMessages } from "@/i18n/get-common-messages";
 import { getNewsDetailMessages } from "@/i18n/get-news-detail-messages";
 import type { SupportedLocale } from "@/i18n/locale";
@@ -28,26 +29,29 @@ import {
   effectivePrice,
   formatDate,
 } from "@/components/page/shared/watchlist-format";
-import { resolveEntityId, type EntityRecord } from "@/lib/stingy-mouse-api";
 import {
+  resolveEntityId,
+  resolveEntityImage,
+  type EntityRecord,
+} from "@/lib/stingy-mouse-api";
+import {
+  AlertStatusPill,
   WatchlistMasterDetailLayout,
   WatchlistSignIn,
 } from "@/components/page/user/watchlist-page-parts";
-import {
-  useRecentNewsRows,
-  useWatchlistRows,
-} from "@/components/page/user/use-watchlist-data";
+import { useRecentNewsRows } from "@/components/page/user/use-watchlist-data";
 
 type WatchRow = {
   pkey: string;
   item_id: string | null;
   enabled: boolean;
+  hasAlert?: boolean;
   criteria_type: string;
   criteria_value: number | null;
   comparison: string | null;
   frequency: string | null;
   method: string[];
-  Item?: { pkey: string; name: string } | null;
+  Item?: { pkey: string; name: string; image?: string | null } | null;
 };
 
 type NewsRow = {
@@ -72,11 +76,69 @@ const COMPARISON_SYMBOLS: Record<string, string> = {
 };
 
 const PRICING_NOTIFICATION_ENDPOINT = "/user/pricing-notification/get";
+const WATCH_ITEM_ENDPOINT = "/user-watch/watch-item";
 const ITEMS_PER_PAGE = 15;
 const ALL_SITES_KEY = "all";
 
+function readRecordString(record: EntityRecord, key: string): string | null {
+  const value = record[key];
+  return typeof value === "string" && value.trim() ? value.trim() : null;
+}
+
 function selectFirstWatchedItem(rows: WatchRow[]): string | null {
   return rows.find((row) => row.item_id)?.pkey ?? null;
+}
+
+function mergeItemWatchRows(
+  alertRows: WatchRow[],
+  watchedItems: EntityRecord[],
+): WatchRow[] {
+  const merged: WatchRow[] = [];
+  const byItemId = new Map<string, WatchRow>();
+
+  for (const row of alertRows) {
+    const normalized: WatchRow = { ...row, hasAlert: true };
+    merged.push(normalized);
+    if (row.item_id) {
+      byItemId.set(row.item_id, normalized);
+    }
+  }
+
+  for (const item of watchedItems) {
+    // Ignore alert-shaped rows if a mock returns the same payload for both endpoints.
+    if ("item_id" in item) {
+      continue;
+    }
+    const itemId = readRecordString(item, "pkey");
+    const itemName = readRecordString(item, "name");
+    if (!itemId || !itemName) {
+      continue;
+    }
+    const image = resolveEntityImage(item);
+    const existing = byItemId.get(itemId);
+    if (existing) {
+      if (existing.Item && !existing.Item.image && image) {
+        existing.Item = { ...existing.Item, image };
+      }
+      continue;
+    }
+    const synthetic: WatchRow = {
+      pkey: `watch-${itemId}`,
+      item_id: itemId,
+      enabled: false,
+      hasAlert: false,
+      criteria_type: "none",
+      criteria_value: null,
+      comparison: null,
+      frequency: null,
+      method: [],
+      Item: { pkey: itemId, name: itemName, image },
+    };
+    merged.push(synthetic);
+    byItemId.set(itemId, synthetic);
+  }
+
+  return merged;
 }
 
 function resolveNewsSiteKey(entry: NewsRow): string | null {
@@ -315,13 +377,98 @@ export function UserWatchlistPageClient({
   const auth = useAuth();
   const { locale } = useLocale();
   const common = getCommonMessages(locale);
+  const appMessages = getAppMessages(locale);
   const newsDetailMessages = getNewsDetailMessages(locale);
   const messages = common.watchlistPage;
   const watchListMessages = common.settings.watchList;
+  const noAlertSetText = appMessages.home.member.priceWatch.noAlertSet;
+  const setAlertLabel = appMessages.home.member.priceWatch.setAlert;
   const buyQuantityHint = newsDetailMessages.page.buyQuantityHint;
 
-  const { rows, loadError, selectedPkey, setSelectedPkey, reload } =
-    useWatchlistRows(PRICING_NOTIFICATION_ENDPOINT, selectFirstWatchedItem);
+  const [rows, setRows] = React.useState<WatchRow[] | null>(null);
+  const [loadError, setLoadError] = React.useState(false);
+  const [selectedPkey, setSelectedPkey] = React.useState<string | null>(null);
+  const [reloadVersion, setReloadVersion] = React.useState(0);
+
+  const reload = React.useCallback(() => {
+    setReloadVersion((version) => version + 1);
+  }, []);
+
+  React.useEffect(() => {
+    let cancelled = false;
+    const timeoutId = window.setTimeout(() => {
+      if (!auth.profile) {
+        setRows(null);
+        setLoadError(false);
+        return;
+      }
+
+      Promise.allSettled([
+        fetchBackendWithAuth<{ data?: WatchRow[] | WatchRow | null }>(
+          PRICING_NOTIFICATION_ENDPOINT,
+          {
+            method: "POST",
+            body: JSON.stringify({}),
+          },
+        ),
+        fetchBackendWithAuth<{ data?: EntityRecord[] | null }>(
+          WATCH_ITEM_ENDPOINT,
+          {
+            method: "POST",
+            body: JSON.stringify({
+              offset: 0,
+              num: 100,
+              orderField: "updated_at",
+              orderBy: "desc",
+            }),
+          },
+        ),
+      ]).then(([alertsRes, watchedRes]) => {
+        if (cancelled) {
+          return;
+        }
+        if (
+          alertsRes.status === "rejected" &&
+          watchedRes.status === "rejected"
+        ) {
+          console.error(alertsRes.reason);
+          setRows([]);
+          setLoadError(true);
+          return;
+        }
+
+        const rawAlerts =
+          alertsRes.status === "fulfilled"
+            ? unwrapBackendData<WatchRow[] | WatchRow | null>(alertsRes.value)
+            : [];
+        const alertList = Array.isArray(rawAlerts)
+          ? rawAlerts
+          : rawAlerts
+            ? [rawAlerts]
+            : [];
+
+        const rawWatched =
+          watchedRes.status === "fulfilled"
+            ? unwrapBackendData<EntityRecord[] | null>(watchedRes.value)
+            : [];
+        const watchedList = Array.isArray(rawWatched) ? rawWatched : [];
+
+        const merged = mergeItemWatchRows(alertList, watchedList);
+        setRows(merged);
+        setLoadError(false);
+        setSelectedPkey((current) =>
+          current && merged.some((row) => row.pkey === current)
+            ? current
+            : (selectFirstWatchedItem(merged) ?? null),
+        );
+      });
+    }, 0);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timeoutId);
+    };
+  }, [auth.profile, reloadVersion]);
 
   const [listPage, setListPage] = React.useState(1);
   const [drawerItem, setDrawerItem] = React.useState<EntityRecord | null>(null);
@@ -421,6 +568,9 @@ export function UserWatchlistPageClient({
   );
 
   function describeCriteria(row: WatchRow): string {
+    if (row.hasAlert === false) {
+      return noAlertSetText;
+    }
     if (row.criteria_type === "any") {
       return watchListMessages.anyPriceChange;
     }
@@ -446,6 +596,9 @@ export function UserWatchlistPageClient({
   }
 
   function frequencyLabel(row: WatchRow): string {
+    if (row.hasAlert === false) {
+      return "";
+    }
     if (row.frequency === "day") {
       return watchListMessages.frequencyDay;
     }
@@ -528,6 +681,13 @@ export function UserWatchlistPageClient({
         alertsOnLabel={messages.alertsOn}
         alertsOffLabel={messages.alertsOff}
         getRowTitle={(row) => row.Item?.name ?? row.item_id ?? "—"}
+        getRowImage={(row) => row.Item?.image ?? null}
+        rowImageFallback={
+          <ShoppingOutlined
+            aria-hidden="true"
+            className="text-sm text-[var(--sm-text-muted)]"
+          />
+        }
         describeCriteria={describeCriteria}
         frequencyLabel={frequencyLabel}
         pageSize={ITEMS_PER_PAGE}
@@ -547,20 +707,22 @@ export function UserWatchlistPageClient({
                           {selectedRow.Item?.name ?? selectedItemId}
                         </Link>
                         <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-[var(--sm-text-muted)]">
-                          <span
-                            className={
+                          <AlertStatusPill
+                            active={selectedRow.enabled}
+                            label={
                               selectedRow.enabled
-                                ? "rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2 py-0.5 text-[11px] font-medium text-[var(--sm-accent-emerald)]"
-                                : "rounded-full border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-2 py-0.5 text-[11px] text-[var(--sm-text-muted)]"
+                                ? messages.alertsOn
+                                : messages.alertsOff
                             }
-                          >
-                            {selectedRow.enabled
-                              ? messages.alertsOn
-                              : messages.alertsOff}
-                          </span>
+                            size="sm"
+                          />
                           <span>{describeCriteria(selectedRow)}</span>
-                          <span aria-hidden="true">·</span>
-                          <span>{frequencyLabel(selectedRow)}</span>
+                          {frequencyLabel(selectedRow) ? (
+                            <>
+                              <span aria-hidden="true">·</span>
+                              <span>{frequencyLabel(selectedRow)}</span>
+                            </>
+                          ) : null}
                         </div>
                       </div>
 
@@ -599,7 +761,9 @@ export function UserWatchlistPageClient({
                             })
                           }
                         >
-                          {messages.manageAlert}
+                          {selectedRow.hasAlert === false
+                            ? setAlertLabel
+                            : messages.manageAlert}
                         </Button>
                       </div>
                     </div>

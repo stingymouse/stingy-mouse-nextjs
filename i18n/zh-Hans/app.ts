@@ -679,7 +679,7 @@ export const appZhHans = {
         title: "书签与已启用提醒",
         description:
           "在一处管理关注的商品、价格与站点提醒以及已加书签的品牌。",
-        itemAlertsTitle: "商品价格提醒",
+        itemAlertsTitle: "已加书签的商品",
         siteAlertsTitle: "已加书签的站点",
         brandWatchesTitle: "已加书签的品牌",
         chartsLink: "价格走势图",
@@ -690,7 +690,7 @@ export const appZhHans = {
         setAlert: "设置提醒",
         noAlertBadge: "未设提醒",
         noAlertSet: "已加书签 · 暂未配置提醒规则",
-        emptyItemAlerts: "暂未设置任何商品价格提醒。",
+        emptyItemAlerts: "暂未给任何商品添加书签。",
         emptySiteAlerts: "暂未设置任何站点提醒。",
         emptyBrandWatches: "暂未给任何品牌添加书签。",
         browseItemsCta: "浏览商品",

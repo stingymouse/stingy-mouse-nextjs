@@ -682,7 +682,7 @@ export const appJa = {
         title: "ブックマーク・設定中のアラート",
         description:
           "ウォッチ中の商品、価格・サイトアラート、ブックマークしたブランドをまとめて管理できます。",
-        itemAlertsTitle: "商品価格アラート",
+        itemAlertsTitle: "ブックマークした商品",
         siteAlertsTitle: "ブックマークしたサイト",
         brandWatchesTitle: "ブックマークしたブランド",
         chartsLink: "価格チャート",
@@ -693,7 +693,7 @@ export const appJa = {
         setAlert: "アラート設定",
         noAlertBadge: "未設定",
         noAlertSet: "ブックマーク済み · アラート条件はまだ設定されていません",
-        emptyItemAlerts: "商品価格アラートはまだ設定されていません。",
+        emptyItemAlerts: "ブックマークした商品はまだありません。",
         emptySiteAlerts: "サイトアラートはまだ設定されていません。",
         emptyBrandWatches: "ブックマークしたブランドはまだありません。",
         browseItemsCta: "商品を見る",

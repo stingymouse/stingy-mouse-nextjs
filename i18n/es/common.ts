@@ -655,8 +655,8 @@ export const commonEs = {
   watchlistHub: {
     title: "Marcadores y alertas",
     signInPrompt:
-      "Inicia sesión para administrar tus artículos seguidos, sitios guardados y marcas guardadas.",
-    tabItems: "Artículos seguidos",
+      "Inicia sesión para administrar tus artículos guardados, sitios guardados y marcas guardadas.",
+    tabItems: "Artículos guardados",
     tabSites: "Sitios guardados",
     tabBrands: "Marcas guardadas",
   },

@@ -651,8 +651,8 @@ export const commonJa = {
   watchlistHub: {
     title: "ブックマーク・アラート",
     signInPrompt:
-      "ウォッチ中の商品、サイトブックマーク、ブランドブックマークを管理するにはサインインしてください。",
-    tabItems: "ウォッチ中の商品",
+      "ブックマークした商品、サイト、ブランドを管理するにはサインインしてください。",
+    tabItems: "ブックマークした商品",
     tabSites: "サイトブックマーク",
     tabBrands: "ブランドブックマーク",
   },
