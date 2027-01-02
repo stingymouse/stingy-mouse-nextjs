@@ -1,13 +1,18 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 
-import { UserWatchlistPageClient } from "@/components/page/user/user-watchlist-page-client";
+import { UserWatchlistHubPageClient } from "@/components/page/user/user-watchlist-hub-page-client";
 import { buildPageMetadata } from "@/lib/metadata";
 
 export const metadata: Metadata = buildPageMetadata(
-  "Item watchlist",
+  "Watched items",
   "Track your watched items, price alerts, and price history on StingyMouse.",
 );
 
 export default function ItemWatchlistPage() {
-  return <UserWatchlistPageClient />;
+  return (
+    <Suspense fallback={null}>
+      <UserWatchlistHubPageClient initialTab="item" />
+    </Suspense>
+  );
 }

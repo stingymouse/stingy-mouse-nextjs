@@ -17,12 +17,17 @@ type WatchlistRow = { pkey: string };
 export function useWatchlistRows<TRow extends WatchlistRow>(
   endpoint: string,
   selectInitialPkey: (rows: TRow[]) => string | null,
+  requestBody?: Record<string, unknown>,
 ) {
   const auth = useAuth();
   const [rows, setRows] = React.useState<TRow[] | null>(null);
   const [loadError, setLoadError] = React.useState(false);
   const [selectedPkey, setSelectedPkey] = React.useState<string | null>(null);
   const [reloadVersion, setReloadVersion] = React.useState(0);
+  const serializedBody = React.useMemo(
+    () => JSON.stringify(requestBody ?? {}),
+    [requestBody],
+  );
 
   const reload = React.useCallback(() => {
     setReloadVersion((version) => version + 1);
@@ -42,7 +47,7 @@ export function useWatchlistRows<TRow extends WatchlistRow>(
 
       fetchBackendWithAuth<{ data?: TRow[] | TRow | null }>(endpoint, {
         method: "POST",
-        body: JSON.stringify({}),
+        body: serializedBody,
       })
         .then((response) => {
           if (cancelled) {
@@ -72,7 +77,7 @@ export function useWatchlistRows<TRow extends WatchlistRow>(
       cancelled = true;
       window.clearTimeout(timeoutId);
     };
-  }, [auth.profile, endpoint, selectInitialPkey, reloadVersion]);
+  }, [auth.profile, endpoint, selectInitialPkey, serializedBody, reloadVersion]);
 
   return { rows, loadError, selectedPkey, setSelectedPkey, reload };
 }

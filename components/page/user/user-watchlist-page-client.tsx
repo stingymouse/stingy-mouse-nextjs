@@ -306,7 +306,11 @@ function buildPriceMinMaxMarkers(
   ];
 }
 
-export function UserWatchlistPageClient() {
+export function UserWatchlistPageClient({
+  embedded = false,
+}: {
+  embedded?: boolean;
+} = {}) {
   const router = useRouter();
   const auth = useAuth();
   const { locale } = useLocale();
@@ -512,6 +516,7 @@ export function UserWatchlistPageClient() {
       <WatchlistMasterDetailLayout
         dataComponent="UserWatchlistPage"
         title={messages.title}
+        embedded={embedded}
         loadError={loadError}
         loadErrorText={messages.loadError}
         emptyText={messages.empty}

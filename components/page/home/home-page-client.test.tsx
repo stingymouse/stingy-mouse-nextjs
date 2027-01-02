@@ -580,6 +580,18 @@ describe("HomePageClient", () => {
       expect(within(priceWatch).getByText("Alert Item 1")).toBeInTheDocument();
     });
     expect(within(priceWatch).getByText("Bookmarks & Active Alerts")).toBeInTheDocument();
+    expect(
+      within(priceWatch).getByRole("link", { name: /Manage bookmarks & alerts/i }),
+    ).toHaveAttribute("href", "/watchlist");
+    expect(
+      within(priceWatch).getByRole("link", { name: /Price charts/i }),
+    ).toHaveAttribute("href", "/watchlist?tab=item");
+    expect(
+      within(priceWatch).getByRole("link", { name: /Manage site bookmarks/i }),
+    ).toHaveAttribute("href", "/watchlist?tab=site");
+    expect(
+      within(priceWatch).getByRole("link", { name: /Manage brand bookmarks/i }),
+    ).toHaveAttribute("href", "/watchlist?tab=brand");
     expect(within(priceWatch).getByText("Bookmarked Sites (6)")).toBeInTheDocument();
     expect(within(priceWatch).getByText("Bookmarked Brands (6)")).toBeInTheDocument();
 

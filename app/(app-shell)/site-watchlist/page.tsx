@@ -1,13 +1,18 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 
-import { UserSiteWatchlistPageClient } from "@/components/page/user/user-site-watchlist-page-client";
+import { UserWatchlistHubPageClient } from "@/components/page/user/user-watchlist-hub-page-client";
 import { buildPageMetadata } from "@/lib/metadata";
 
 export const metadata: Metadata = buildPageMetadata(
-  "Site watchlist",
-  "Track the sites you watch and their latest news on StingyMouse.",
+  "Site bookmarks",
+  "Track your bookmarked sites, site alerts, and latest deals on StingyMouse.",
 );
 
 export default function SiteWatchlistPage() {
-  return <UserSiteWatchlistPageClient />;
+  return (
+    <Suspense fallback={null}>
+      <UserWatchlistHubPageClient initialTab="site" />
+    </Suspense>
+  );
 }

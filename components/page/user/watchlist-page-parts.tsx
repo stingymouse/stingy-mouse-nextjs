@@ -6,6 +6,7 @@ import * as React from "react";
 
 import { AppEmpty } from "@/components/page/shared/app-empty";
 import { EmptyStateCard } from "@/components/page/shared/empty-state-card";
+import { EntityImage } from "@/components/page/shared/entity-image";
 import {
   effectivePrice,
   formatDate,
@@ -37,10 +38,12 @@ export function WatchlistSignIn({
 }
 
 export function WatchlistMasterDetailLayout<
-  TRow extends { pkey: string; enabled: boolean },
+  TRow extends { pkey: string; enabled?: boolean },
 >({
   dataComponent,
   title,
+  embedded = false,
+  showAlertBadges = true,
   loadError,
   loadErrorText,
   emptyText,
@@ -48,10 +51,12 @@ export function WatchlistMasterDetailLayout<
   paginatedRows,
   selectedPkey,
   onSelectRow,
-  activeAlertsCount,
-  alertsOnLabel,
-  alertsOffLabel,
+  activeAlertsCount = 0,
+  alertsOnLabel = "",
+  alertsOffLabel = "",
   getRowTitle,
+  getRowImage,
+  rowImageFallback,
   describeCriteria,
   frequencyLabel,
   pageSize,
@@ -61,6 +66,8 @@ export function WatchlistMasterDetailLayout<
 }: {
   dataComponent: string;
   title: string;
+  embedded?: boolean;
+  showAlertBadges?: boolean;
   loadError: boolean;
   loadErrorText: string;
   emptyText: string;
@@ -68,39 +75,54 @@ export function WatchlistMasterDetailLayout<
   paginatedRows: readonly TRow[] | null;
   selectedPkey: string | null;
   onSelectRow: (pkey: string) => void;
-  activeAlertsCount: number;
-  alertsOnLabel: string;
-  alertsOffLabel: string;
+  activeAlertsCount?: number;
+  alertsOnLabel?: string;
+  alertsOffLabel?: string;
   getRowTitle: (row: TRow) => string;
-  describeCriteria: (row: TRow) => string;
-  frequencyLabel: (row: TRow) => string;
+  getRowImage?: (row: TRow) => string | null;
+  rowImageFallback?: React.ReactNode;
+  describeCriteria?: (row: TRow) => string;
+  frequencyLabel?: (row: TRow) => string;
   pageSize: number;
   currentPage: number;
   onPageChange: (page: number) => void;
   children: React.ReactNode;
 }) {
+  const summaryBadges =
+    rows && rows.length > 0 ? (
+      <div className="flex items-center gap-2 text-xs">
+        <span className="sm-numeral rounded-full border border-[var(--sm-border)] bg-[var(--sm-surface)] px-2.5 py-0.5 font-medium text-[var(--sm-text-secondary)]">
+          {rows.length}
+        </span>
+        {showAlertBadges ? (
+          <span className="sm-numeral rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2.5 py-0.5 font-medium text-[var(--sm-accent-emerald)]">
+            {activeAlertsCount} {alertsOnLabel}
+          </span>
+        ) : null}
+      </div>
+    ) : null;
+
   return (
     <div
       data-component={dataComponent}
-      className="mx-auto w-full max-w-7xl px-4 py-7 sm:px-6"
+      className={embedded ? "w-full" : "mx-auto w-full max-w-7xl px-4 py-7 sm:px-6"}
     >
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-3">
-          <h1 className="m-0 text-2xl font-semibold tracking-tight text-[var(--sm-text)]">
-            {title}
-          </h1>
-          {rows && rows.length > 0 ? (
-            <div className="flex items-center gap-2 text-xs">
-              <span className="sm-numeral rounded-full border border-[var(--sm-border)] bg-[var(--sm-surface)] px-2.5 py-0.5 font-medium text-[var(--sm-text-secondary)]">
-                {rows.length}
-              </span>
-              <span className="sm-numeral rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2.5 py-0.5 font-medium text-[var(--sm-accent-emerald)]">
-                {activeAlertsCount} {alertsOnLabel}
-              </span>
-            </div>
-          ) : null}
+      {embedded ? (
+        summaryBadges ? (
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+            {summaryBadges}
+          </div>
+        ) : null
+      ) : (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-3">
+            <h1 className="m-0 text-2xl font-semibold tracking-tight text-[var(--sm-text)]">
+              {title}
+            </h1>
+            {summaryBadges}
+          </div>
         </div>
-      </div>
+      )}
 
       {loadError ? (
         <p className="mt-4 text-sm text-[var(--sm-accent-coral)]" role="alert">
@@ -108,16 +130,28 @@ export function WatchlistMasterDetailLayout<
         </p>
       ) : rows === null ? (
         <div
-          className="mt-6 grid gap-6 lg:grid-cols-[19rem_minmax(0,1fr)]"
+          className={
+            embedded
+              ? "grid gap-6 lg:grid-cols-[19rem_minmax(0,1fr)]"
+              : "mt-6 grid gap-6 lg:grid-cols-[19rem_minmax(0,1fr)]"
+          }
           aria-busy="true"
         >
           <div className="h-80 animate-pulse rounded-[var(--sm-radius-lg)] bg-[var(--sm-surface-subtle)]" />
           <div className="h-80 animate-pulse rounded-[var(--sm-radius-lg)] bg-[var(--sm-surface-subtle)]" />
         </div>
       ) : rows.length === 0 ? (
-        <EmptyStateCard className="mt-6">{emptyText}</EmptyStateCard>
+        <EmptyStateCard className={embedded ? "mt-2" : "mt-6"}>
+          {emptyText}
+        </EmptyStateCard>
       ) : (
-        <div className="mt-6 grid items-start gap-6 lg:grid-cols-[19rem_minmax(0,1fr)]">
+        <div
+          className={
+            embedded
+              ? "grid items-start gap-6 lg:grid-cols-[19rem_minmax(0,1fr)]"
+              : "mt-6 grid items-start gap-6 lg:grid-cols-[19rem_minmax(0,1fr)]"
+          }
+        >
           <aside
             aria-label={title}
             className="sm-card overflow-hidden lg:sticky lg:top-20"
@@ -125,6 +159,11 @@ export function WatchlistMasterDetailLayout<
             <div className="divide-y divide-[var(--sm-border-subtle)]">
               {paginatedRows?.map((row) => {
                 const selected = row.pkey === selectedPkey;
+                const rowTitle = getRowTitle(row);
+                const rowImage = getRowImage?.(row) ?? null;
+                const criteriaText = describeCriteria?.(row) ?? "";
+                const freqText = frequencyLabel?.(row) ?? "";
+
                 return (
                   <button
                     key={row.pkey}
@@ -138,35 +177,58 @@ export function WatchlistMasterDetailLayout<
                         : "border-l-transparent bg-transparent hover:bg-[var(--sm-surface-subtle)]/75",
                     ].join(" ")}
                   >
-                    <div className="flex items-start justify-between gap-2">
-                      <span
-                        className={[
-                          "min-w-0 flex-1 truncate text-sm font-semibold",
-                          selected
-                            ? "text-[var(--sm-link)]"
-                            : "text-[var(--sm-text)] group-hover:text-[var(--sm-link)]",
-                        ].join(" ")}
-                      >
-                        {getRowTitle(row)}
-                      </span>
-                      <span
-                        className={[
-                          "shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-medium leading-tight",
-                          row.enabled
-                            ? "bg-emerald-500/12 text-[var(--sm-accent-emerald)]"
-                            : "bg-[var(--sm-surface-subtle)] text-[var(--sm-text-muted)]",
-                        ].join(" ")}
-                      >
-                        {row.enabled ? alertsOnLabel : alertsOffLabel}
-                      </span>
-                    </div>
-                    <div className="mt-1 flex items-center justify-between gap-2 text-xs text-[var(--sm-text-muted)]">
-                      <span className="min-w-0 truncate">
-                        {describeCriteria(row)}
-                      </span>
-                      <span className="shrink-0 text-[11px] opacity-85">
-                        {frequencyLabel(row)}
-                      </span>
+                    <div className="flex items-center gap-2.5">
+                      {getRowImage ? (
+                        <div className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-[var(--sm-radius-sm)] border border-[var(--sm-border)] bg-[var(--sm-surface)] p-0.5">
+                          <EntityImage
+                            src={rowImage}
+                            alt={rowTitle}
+                            width={32}
+                            height={32}
+                            className="h-full w-full object-contain"
+                            unoptimized
+                            fallback={rowImageFallback}
+                          />
+                        </div>
+                      ) : null}
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-start justify-between gap-2">
+                          <span
+                            className={[
+                              "min-w-0 flex-1 truncate text-sm font-semibold",
+                              selected
+                                ? "text-[var(--sm-link)]"
+                                : "text-[var(--sm-text)] group-hover:text-[var(--sm-link)]",
+                            ].join(" ")}
+                          >
+                            {rowTitle}
+                          </span>
+                          {showAlertBadges ? (
+                            <span
+                              className={[
+                                "shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-medium leading-tight",
+                                row.enabled
+                                  ? "bg-emerald-500/12 text-[var(--sm-accent-emerald)]"
+                                  : "bg-[var(--sm-surface-subtle)] text-[var(--sm-text-muted)]",
+                              ].join(" ")}
+                            >
+                              {row.enabled ? alertsOnLabel : alertsOffLabel}
+                            </span>
+                          ) : null}
+                        </div>
+                        {criteriaText || freqText ? (
+                          <div className="mt-1 flex items-center justify-between gap-2 text-xs text-[var(--sm-text-muted)]">
+                            <span className="min-w-0 truncate">
+                              {criteriaText}
+                            </span>
+                            {freqText ? (
+                              <span className="shrink-0 text-[11px] opacity-85">
+                                {freqText}
+                              </span>
+                            ) : null}
+                          </div>
+                        ) : null}
+                      </div>
                     </div>
                   </button>
                 );

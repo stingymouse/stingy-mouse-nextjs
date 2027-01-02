@@ -633,6 +633,29 @@ export const commonJa = {
     colPrice: "価格",
     colPosted: "投稿日",
   },
+  brandWatch: {
+    title: "ブックマークしたブランド",
+    signInPrompt: "ブックマークしたブランドと最新セールを表示するにはサインインしてください。",
+    loadError: "ブックマークしたブランドを読み込めませんでした。",
+    empty:
+      "ブックマークしたブランドはまだありません。ブランドページを開いて「ブックマーク」ボタンから追加できます。",
+    newsHeading: "最新セール",
+    noNews: "このブランドのセールはまだありません。",
+    latestUpdate: "最新の更新",
+    colDeal: "セール",
+    colSite: "サイト",
+    colPrice: "価格",
+    colPosted: "投稿日",
+    bookmarkedLabel: "ブックマーク済み",
+  },
+  watchlistHub: {
+    title: "ブックマーク・アラート",
+    signInPrompt:
+      "ウォッチ中の商品、サイトブックマーク、ブランドブックマークを管理するにはサインインしてください。",
+    tabItems: "ウォッチ中の商品",
+    tabSites: "サイトブックマーク",
+    tabBrands: "ブランドブックマーク",
+  },
   auth: {
     login: {
       cprofileReset: "もう一度ログインしてください。",
