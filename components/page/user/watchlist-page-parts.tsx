@@ -760,3 +760,150 @@ export function WatchlistDealsTableCard({
     </div>
   );
 }
+
+export function WatchlistEntityAlertHeader({
+  href,
+  title,
+  alertsEnabled,
+  alertsOnLabel,
+  alertsOffLabel,
+  criteriaText,
+  frequencyText,
+  actions,
+}: {
+  href: string;
+  title: string;
+  alertsEnabled: boolean;
+  alertsOnLabel: string;
+  alertsOffLabel: string;
+  criteriaText: string;
+  frequencyText?: string;
+  actions?: React.ReactNode;
+}) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--sm-border-subtle)] px-5 py-4">
+      <div className="min-w-0 flex-1">
+        <Link
+          href={href}
+          className="block truncate text-lg font-semibold text-[var(--sm-text)] hover:text-[var(--sm-link)] hover:underline"
+        >
+          {title}
+        </Link>
+        <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-[var(--sm-text-muted)]">
+          <AlertStatusPill
+            active={alertsEnabled}
+            label={alertsEnabled ? alertsOnLabel : alertsOffLabel}
+            size="sm"
+          />
+          <span>{criteriaText}</span>
+          {frequencyText ? (
+            <>
+              <span aria-hidden="true">·</span>
+              <span>{frequencyText}</span>
+            </>
+          ) : null}
+        </div>
+      </div>
+
+      {actions ? (
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
+          {actions}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+export function WatchlistEntityDealsDetail({
+  header,
+  news,
+  priceRange,
+  paginatedNews,
+  emptyText,
+  heading,
+  latestPriceLabel,
+  latestUpdateLabel,
+  minPriceLabel,
+  maxPriceLabel,
+  trackedDealsLabel,
+  colDeal,
+  colSite,
+  colPrice,
+  colPosted,
+  locale,
+  buyQuantityHint,
+  pageSize,
+  currentPage,
+  onPageChange,
+}: {
+  header: React.ReactNode;
+  news: readonly WatchNewsEntry[] | null;
+  priceRange: { min: number; max: number } | null;
+  paginatedNews: readonly WatchNewsEntry[] | null;
+  emptyText: string;
+  heading: string;
+  latestPriceLabel: string;
+  latestUpdateLabel: string;
+  minPriceLabel: string;
+  maxPriceLabel: string;
+  trackedDealsLabel: string;
+  colDeal: string;
+  colSite?: string;
+  colPrice: string;
+  colPosted: string;
+  locale: string;
+  buyQuantityHint?: (count: number) => string;
+  pageSize: number;
+  currentPage: number;
+  onPageChange: (page: number) => void;
+}) {
+  const latestNews = news && news.length > 0 ? news[0] : null;
+
+  return (
+    <>
+      <div className="sm-card overflow-hidden">
+        {header}
+        {news === null ? (
+          <div className="p-5" aria-busy="true">
+            <div className="h-16 animate-pulse rounded-[var(--sm-radius-md)] bg-[var(--sm-surface-subtle)]" />
+          </div>
+        ) : news.length > 0 && priceRange ? (
+          <WatchlistDealKpiStrip
+            latestNews={latestNews}
+            priceRange={priceRange}
+            totalDeals={news.length}
+            dealsSubtitle={
+              latestNews ? formatDate(latestNews.created_at, locale) : null
+            }
+            latestPriceLabel={latestPriceLabel}
+            latestUpdateLabel={latestUpdateLabel}
+            minPriceLabel={minPriceLabel}
+            maxPriceLabel={maxPriceLabel}
+            trackedDealsLabel={trackedDealsLabel}
+          />
+        ) : (
+          <div className="px-5 py-8">
+            <AppEmpty description={emptyText} />
+          </div>
+        )}
+      </div>
+
+      {paginatedNews && paginatedNews.length > 0 ? (
+        <WatchlistDealsTableCard
+          heading={heading}
+          totalCount={news?.length ?? 0}
+          rows={paginatedNews}
+          colDeal={colDeal}
+          colSite={colSite}
+          colPrice={colPrice}
+          colPosted={colPosted}
+          locale={locale}
+          buyQuantityHint={buyQuantityHint}
+          pageSize={pageSize}
+          currentPage={currentPage}
+          onPageChange={onPageChange}
+        />
+      ) : null}
+    </>
+  );
+}

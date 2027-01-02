@@ -2,7 +2,6 @@
 
 import { SettingOutlined, ShoppingOutlined } from "@ant-design/icons";
 import { Button, Select } from "antd";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import * as React from "react";
 
@@ -31,9 +30,9 @@ import {
 } from "@/components/page/shared/watchlist-format";
 import { resolveEntityId, type EntityRecord } from "@/lib/stingy-mouse-api";
 import {
-  AlertStatusPill,
   WatchlistDealKpiStrip,
   WatchlistDealsTableCard,
+  WatchlistEntityAlertHeader,
   WatchlistMasterDetailLayout,
   WatchlistSignIn,
 } from "@/components/page/user/watchlist-page-parts";
@@ -582,75 +581,57 @@ export function UserWatchlistPageClient({
                 <>
                   {/* Card 1: Selected Item Header, KPI Strip & Price History Chart */}
                   <div className="sm-card overflow-hidden">
-                    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--sm-border-subtle)] px-5 py-4">
-                      <div className="min-w-0 flex-1">
-                        <Link
-                          href={`/item-detail/${encodeURIComponent(selectedItemId)}`}
-                          className="block truncate text-lg font-semibold text-[var(--sm-text)] hover:text-[var(--sm-link)] hover:underline"
-                        >
-                          {selectedRow.Item?.name ?? selectedItemId}
-                        </Link>
-                        <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-[var(--sm-text-muted)]">
-                          <AlertStatusPill
-                            active={selectedRow.enabled}
-                            label={
-                              selectedRow.enabled
-                                ? messages.alertsOn
-                                : messages.alertsOff
-                            }
-                            size="sm"
-                          />
-                          <span>{describeCriteria(selectedRow)}</span>
-                          {frequencyLabel(selectedRow) ? (
-                            <>
-                              <span aria-hidden="true">·</span>
-                              <span>{frequencyLabel(selectedRow)}</span>
-                            </>
+                    <WatchlistEntityAlertHeader
+                      href={`/item-detail/${encodeURIComponent(selectedItemId)}`}
+                      title={selectedRow.Item?.name ?? selectedItemId}
+                      alertsEnabled={selectedRow.enabled}
+                      alertsOnLabel={messages.alertsOn}
+                      alertsOffLabel={messages.alertsOff}
+                      criteriaText={describeCriteria(selectedRow)}
+                      frequencyText={frequencyLabel(selectedRow)}
+                      actions={
+                        <>
+                          {siteOptions.length > 0 ? (
+                            <Select
+                              size="small"
+                              aria-label={messages.filterBySite}
+                              value={activeSiteFilter}
+                              onChange={(value) =>
+                                setSiteFilterState({
+                                  itemId: selectedItemId,
+                                  siteKey: value,
+                                })
+                              }
+                              className="min-w-[10.5rem]"
+                              options={[
+                                {
+                                  value: ALL_SITES_KEY,
+                                  label: `${messages.allSites} (${news?.length ?? 0})`,
+                                },
+                                ...siteOptions.map((option) => ({
+                                  value: option.value,
+                                  label: `${option.label} (${option.count})`,
+                                })),
+                              ]}
+                            />
                           ) : null}
-                        </div>
-                      </div>
-
-                      <div className="flex shrink-0 flex-wrap items-center gap-2">
-                        {siteOptions.length > 0 ? (
-                          <Select
+                          <Button
                             size="small"
-                            aria-label={messages.filterBySite}
-                            value={activeSiteFilter}
-                            onChange={(value) =>
-                              setSiteFilterState({
-                                itemId: selectedItemId,
-                                siteKey: value,
+                            icon={<SettingOutlined />}
+                            onClick={() =>
+                              setDrawerItem({
+                                pkey: selectedItemId,
+                                name: selectedRow.Item?.name ?? selectedItemId,
                               })
                             }
-                            className="min-w-[10.5rem]"
-                            options={[
-                              {
-                                value: ALL_SITES_KEY,
-                                label: `${messages.allSites} (${news?.length ?? 0})`,
-                              },
-                              ...siteOptions.map((option) => ({
-                                value: option.value,
-                                label: `${option.label} (${option.count})`,
-                              })),
-                            ]}
-                          />
-                        ) : null}
-                        <Button
-                          size="small"
-                          icon={<SettingOutlined />}
-                          onClick={() =>
-                            setDrawerItem({
-                              pkey: selectedItemId,
-                              name: selectedRow.Item?.name ?? selectedItemId,
-                            })
-                          }
-                        >
-                          {selectedRow.hasAlert === false
-                            ? setAlertLabel
-                            : messages.manageAlert}
-                        </Button>
-                      </div>
-                    </div>
+                          >
+                            {selectedRow.hasAlert === false
+                              ? setAlertLabel
+                              : messages.manageAlert}
+                          </Button>
+                        </>
+                      }
+                    />
 
                     {news === null ? (
                       <div className="p-5" aria-busy="true">

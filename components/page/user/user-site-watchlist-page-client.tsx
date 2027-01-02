@@ -2,15 +2,12 @@
 
 import { SettingOutlined, ShopOutlined } from "@ant-design/icons";
 import { Button } from "antd";
-import Link from "next/link";
 import * as React from "react";
 
 import {
   WatchSiteManagementDrawer,
   type WatchSiteDrawerTarget,
 } from "@/components/page/settings/watch-site-management-drawer";
-import { AppEmpty } from "@/components/page/shared/app-empty";
-import { formatDate } from "@/components/page/shared/watchlist-format";
 import {
   computeDealPriceRange,
   mergeAlertAndWatchedRows,
@@ -21,9 +18,8 @@ import {
   type WatchDealRow,
 } from "@/components/page/user/use-watchlist-data";
 import {
-  AlertStatusPill,
-  WatchlistDealKpiStrip,
-  WatchlistDealsTableCard,
+  WatchlistEntityAlertHeader,
+  WatchlistEntityDealsDetail,
   WatchlistMasterDetailLayout,
   WatchlistSignIn,
 } from "@/components/page/user/watchlist-page-parts";
@@ -193,7 +189,6 @@ export function UserSiteWatchlistPageClient({
     );
   }
 
-  const latestNews = news && news.length > 0 ? news[0] : null;
   const activeAlertsCount = rows ? rows.filter((row) => row.enabled).length : 0;
 
   function handleCloseDrawer() {
@@ -232,37 +227,17 @@ export function UserSiteWatchlistPageClient({
         onPageChange={setListPage}
       >
         {selectedRow && selectedSiteId ? (
-          <>
-            <div className="sm-card overflow-hidden">
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--sm-border-subtle)] px-5 py-4">
-                <div className="min-w-0 flex-1">
-                  <Link
-                    href={`/site-detail/${encodeURIComponent(selectedSiteId)}`}
-                    className="block truncate text-lg font-semibold text-[var(--sm-text)] hover:text-[var(--sm-link)] hover:underline"
-                  >
-                    {selectedRow.Site?.name ?? selectedSiteId}
-                  </Link>
-                  <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-[var(--sm-text-muted)]">
-                    <AlertStatusPill
-                      active={selectedRow.enabled}
-                      label={
-                        selectedRow.enabled
-                          ? messages.alertsOn
-                          : messages.alertsOff
-                      }
-                      size="sm"
-                    />
-                    <span>{describeCriteria(selectedRow)}</span>
-                    {frequencyLabel(selectedRow) ? (
-                      <>
-                        <span aria-hidden="true">·</span>
-                        <span>{frequencyLabel(selectedRow)}</span>
-                      </>
-                    ) : null}
-                  </div>
-                </div>
-
-                <div className="flex shrink-0 flex-wrap items-center gap-2">
+          <WatchlistEntityDealsDetail
+            header={
+              <WatchlistEntityAlertHeader
+                href={`/site-detail/${encodeURIComponent(selectedSiteId)}`}
+                title={selectedRow.Site?.name ?? selectedSiteId}
+                alertsEnabled={selectedRow.enabled}
+                alertsOnLabel={messages.alertsOn}
+                alertsOffLabel={messages.alertsOff}
+                criteriaText={describeCriteria(selectedRow)}
+                frequencyText={frequencyLabel(selectedRow)}
+                actions={
                   <Button
                     size="small"
                     icon={<SettingOutlined />}
@@ -276,55 +251,33 @@ export function UserSiteWatchlistPageClient({
                   >
                     {watchlistMessages.manageAlert}
                   </Button>
-                </div>
-              </div>
-
-              {news === null ? (
-                <div className="p-5" aria-busy="true">
-                  <div className="h-16 animate-pulse rounded-[var(--sm-radius-md)] bg-[var(--sm-surface-subtle)]" />
-                </div>
-              ) : news.length > 0 && priceRange ? (
-                <WatchlistDealKpiStrip
-                  latestNews={latestNews}
-                  priceRange={priceRange}
-                  totalDeals={news.length}
-                  dealsSubtitle={
-                    latestNews ? formatDate(latestNews.created_at, locale) : null
-                  }
-                  latestPriceLabel={watchlistMessages.latestPrice}
-                  latestUpdateLabel={messages.latestUpdate}
-                  minPriceLabel={watchlistMessages.minPrice}
-                  maxPriceLabel={watchlistMessages.maxPrice}
-                  trackedDealsLabel={watchlistMessages.trackedDeals}
-                />
-              ) : (
-                <div className="px-5 py-8">
-                  <AppEmpty description={messages.noNews} />
-                </div>
-              )}
-            </div>
-
-            {paginatedNews && paginatedNews.length > 0 ? (
-              <WatchlistDealsTableCard
-                heading={messages.newsHeading}
-                totalCount={news?.length ?? 0}
-                rows={paginatedNews}
-                colDeal={messages.colDeal}
-                colPrice={messages.colPrice}
-                colPosted={messages.colPosted}
-                locale={locale}
-                buyQuantityHint={buyQuantityHint}
-                pageSize={ITEMS_PER_PAGE}
-                currentPage={safeNewsPage}
-                onPageChange={(page) =>
-                  setNewsPageState({
-                    siteId: selectedSiteId,
-                    page,
-                  })
                 }
               />
-            ) : null}
-          </>
+            }
+            news={news}
+            priceRange={priceRange}
+            paginatedNews={paginatedNews}
+            emptyText={messages.noNews}
+            heading={messages.newsHeading}
+            latestPriceLabel={watchlistMessages.latestPrice}
+            latestUpdateLabel={messages.latestUpdate}
+            minPriceLabel={watchlistMessages.minPrice}
+            maxPriceLabel={watchlistMessages.maxPrice}
+            trackedDealsLabel={watchlistMessages.trackedDeals}
+            colDeal={messages.colDeal}
+            colPrice={messages.colPrice}
+            colPosted={messages.colPosted}
+            locale={locale}
+            buyQuantityHint={buyQuantityHint}
+            pageSize={ITEMS_PER_PAGE}
+            currentPage={safeNewsPage}
+            onPageChange={(page) =>
+              setNewsPageState({
+                siteId: selectedSiteId,
+                page,
+              })
+            }
+          />
         ) : null}
       </WatchlistMasterDetailLayout>
 
