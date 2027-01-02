@@ -637,6 +637,29 @@ export const commonEs = {
     colPrice: "Precio",
     colPosted: "Publicado",
   },
+  brandWatch: {
+    title: "Marcas guardadas",
+    signInPrompt: "Inicia sesión para ver tus marcas guardadas y sus últimas ofertas.",
+    loadError: "No pudimos cargar tus marcas guardadas.",
+    empty:
+      "Aún no has guardado ninguna marca. Abre una marca y usa el botón Guardar para añadirla.",
+    newsHeading: "Últimas ofertas",
+    noNews: "Aún no hay ofertas registradas para esta marca.",
+    latestUpdate: "Última actualización",
+    colDeal: "Oferta",
+    colSite: "Sitio",
+    colPrice: "Precio",
+    colPosted: "Publicado",
+    bookmarkedLabel: "Guardada",
+  },
+  watchlistHub: {
+    title: "Marcadores y alertas",
+    signInPrompt:
+      "Inicia sesión para administrar tus artículos guardados, sitios guardados y marcas guardadas.",
+    tabItems: "Artículos guardados",
+    tabSites: "Sitios guardados",
+    tabBrands: "Marcas guardadas",
+  },
   auth: {
     login: {
       cprofileReset: "Por favor, inicia sesión de nuevo.",

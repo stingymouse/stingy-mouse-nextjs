@@ -390,7 +390,7 @@ describe("HomePageClient", () => {
 
     // Empty alert and watch states
     expect(
-      screen.getByText("No item price alerts configured yet."),
+      screen.getByText("No items bookmarked yet."),
     ).toBeInTheDocument();
     expect(
       screen.getByText("No site alerts configured yet."),
@@ -580,6 +580,19 @@ describe("HomePageClient", () => {
       expect(within(priceWatch).getByText("Alert Item 1")).toBeInTheDocument();
     });
     expect(within(priceWatch).getByText("Bookmarks & Active Alerts")).toBeInTheDocument();
+    expect(within(priceWatch).getByText("Bookmarked Items (6)")).toBeInTheDocument();
+    expect(
+      within(priceWatch).getByRole("link", { name: /Manage bookmarks & alerts/i }),
+    ).toHaveAttribute("href", "/bookmarks");
+    expect(
+      within(priceWatch).getByRole("link", { name: /Price charts/i }),
+    ).toHaveAttribute("href", "/bookmarks?tab=item");
+    expect(
+      within(priceWatch).getByRole("link", { name: /Manage site bookmarks/i }),
+    ).toHaveAttribute("href", "/bookmarks?tab=site");
+    expect(
+      within(priceWatch).getByRole("link", { name: /Manage brand bookmarks/i }),
+    ).toHaveAttribute("href", "/bookmarks?tab=brand");
     expect(within(priceWatch).getByText("Bookmarked Sites (6)")).toBeInTheDocument();
     expect(within(priceWatch).getByText("Bookmarked Brands (6)")).toBeInTheDocument();
 

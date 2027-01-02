@@ -634,6 +634,29 @@ export const commonEn = {
     colPrice: "Price",
     colPosted: "Posted",
   },
+  brandWatch: {
+    title: "Brand bookmarks",
+    signInPrompt: "Sign in to view your bookmarked brands and their latest deals.",
+    loadError: "We couldn't load your brand bookmarks.",
+    empty:
+      "You haven't bookmarked any brands yet. Open a brand and use the Bookmark button to save it.",
+    newsHeading: "Latest deals",
+    noNews: "No deals recorded for this brand yet.",
+    latestUpdate: "Latest update",
+    colDeal: "Deal",
+    colSite: "Site",
+    colPrice: "Price",
+    colPosted: "Posted",
+    bookmarkedLabel: "Bookmarked",
+  },
+  watchlistHub: {
+    title: "Bookmarks & Alerts",
+    signInPrompt:
+      "Sign in to manage your bookmarked items, site bookmarks, and brand bookmarks.",
+    tabItems: "Bookmarked items",
+    tabSites: "Site bookmarks",
+    tabBrands: "Brand bookmarks",
+  },
   auth: {
     login: {
       cprofileReset: "Please log in again.",

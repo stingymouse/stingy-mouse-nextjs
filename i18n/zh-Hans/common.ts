@@ -630,6 +630,29 @@ export const commonZhHans = {
     colPrice: "价格",
     colPosted: "发布日期",
   },
+  brandWatch: {
+    title: "品牌书签",
+    signInPrompt: "登录以查看你收藏的品牌及其最新优惠。",
+    loadError: "无法加载你的品牌书签列表。",
+    empty:
+      "你还没有收藏任何品牌。打开品牌页面并使用「书签」按钮即可收藏。",
+    newsHeading: "最新优惠",
+    noNews: "该品牌暂无优惠记录。",
+    latestUpdate: "最新更新",
+    colDeal: "优惠",
+    colSite: "站点",
+    colPrice: "价格",
+    colPosted: "发布日期",
+    bookmarkedLabel: "已加书签",
+  },
+  watchlistHub: {
+    title: "书签与提醒",
+    signInPrompt:
+      "登录以管理你的商品书签、站点书签和品牌书签。",
+    tabItems: "商品书签",
+    tabSites: "站点书签",
+    tabBrands: "品牌书签",
+  },
   auth: {
     login: {
       cprofileReset: "请重新登录。",
