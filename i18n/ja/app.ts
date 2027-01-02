@@ -564,14 +564,6 @@ export const appJa = {
       noBrandData: "人気ブランドのデータはまだありません。",
       noSiteData: "人気サイトのデータはまだありません。",
     },
-    publicNewsFeed: {
-      eyebrow: "関連ニュース",
-      title: "注目のニュース",
-      description:
-        "注目のブランド、ストア、商品に関連する外部ニュースの見出しを表示します。",
-      emptyNoTopics:
-        "上の検索欄からブランド・ストア・商品のトピックを検索して最新見出しをチェックできます。",
-    },
     macroContext: {
       eyebrow: "マクロ動向",
       title: "インフレ推移トレンド",
@@ -734,21 +726,19 @@ export const appJa = {
         tabSites: "ショップ",
       },
       newsFeed: {
-        eyebrow: "ニュース",
-        title: "あなた向けのニュース",
+        eyebrow: "速報ニュース",
+        title: "米国速報ニュース",
         description:
-          "ブックマークしたブランド・ショップ・ウォッチ中の商品に関連する最新ニュースをお届けします。",
-        searchPlaceholder: "トピックを検索…",
+          "定期的に更新される最新の米国ニュースをサーバーキャッシュから配信します。",
         refresh: "更新",
+        localTag: "ローカル",
+        updatedLabel: "更新: {time}",
         articleSingular: "{count} 件の記事",
         articlePlural: "{count} 件の記事",
         showAll: "全 {count} 件を表示",
         showFewer: "折りたたむ",
-        emptyNoTopics:
-          "ブランド・ショップ・商品をブックマークすると関連ニュースが表示されます。上の検索欄からも探せます。",
-        emptyForTopic: "「{topic}」に関する最新ニュースは見つかりませんでした。",
-        unavailable: "現在ニュースを取得できません。しばらくしてからお試しください。",
-        browseBrandsCta: "ブランドを見る",
+        empty: "現在表示できる速報ニュースはありません。",
+        unavailable: "現在速報ニュースを取得できません。しばらくしてからお試しください。",
       },
       history: {
         eyebrow: "履歴",

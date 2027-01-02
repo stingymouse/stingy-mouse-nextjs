@@ -169,14 +169,18 @@ describe("HomeAnalyticsSection Live Leaders", () => {
     expect(screen.getByText("No item activity yet.")).toBeInTheDocument();
   });
 
-  it("renders the public News API section directly before the macro dashboard without user auth", async () => {
+  it("renders the cached US Breaking News section directly before the macro dashboard without user auth", async () => {
     fetchBackendWithAuthMock.mockResolvedValueOnce({
+      status: "ok",
+      updatedAt: "2026-05-05T10:05:00.000Z",
       articles: [
         {
-          title: "Apple unveils spring Mac lineup",
-          description: "Fresh discounts across retail partners.",
-          url: "https://example.com/apple-spring",
-          source: { name: "Tech Daily" },
+          uuid: "us-1",
+          title: "US retail sales beat expectations in Q2",
+          description: "Strong consumer spending led by electronics and travel.",
+          url: "https://example.com/us-retail",
+          image: "https://cdn.example.com/us-retail.webp",
+          source: { name: "AP News" },
           publishedAt: "2026-05-05T10:00:00.000Z",
         },
       ],
@@ -196,14 +200,18 @@ describe("HomeAnalyticsSection Live Leaders", () => {
     const macroDashboard = screen.getByTestId("mock-macro");
 
     expect(newsSection).not.toBeNull();
-    expect(screen.getByRole("heading", { name: "Trending in the News" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Apple" })).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByRole("button", { name: "Amazon" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "MacBook Pro" })).toBeInTheDocument();
     expect(
-      await screen.findByRole("link", { name: "Apple unveils spring Mac lineup" }),
-    ).toHaveAttribute("href", "https://example.com/apple-spring");
-    expect(fetchBackendWithAuthMock).toHaveBeenCalledWith("/news?keyword=Apple");
+      screen.getByRole("heading", { name: "US Breaking News" }),
+    ).toBeInTheDocument();
+    expect(
+      await screen.findByRole("link", {
+        name: "US retail sales beat expectations in Q2",
+      }),
+    ).toHaveAttribute("href", "https://example.com/us-retail");
+    expect(
+      screen.getByAltText("US retail sales beat expectations in Q2"),
+    ).toHaveAttribute("src", "https://cdn.example.com/us-retail.webp");
+    expect(fetchBackendWithAuthMock).toHaveBeenCalledWith("/news/breaking");
     expect(
       Boolean(
         newsSection &&

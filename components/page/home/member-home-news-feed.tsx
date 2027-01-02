@@ -1,22 +1,17 @@
 "use client";
 
 import {
+  EnvironmentOutlined,
   ExportOutlined,
+  ReadOutlined,
   ReloadOutlined,
-  ShopOutlined,
-  ShoppingOutlined,
-  TagOutlined,
 } from "@ant-design/icons";
-import { Button, Input, Skeleton } from "antd";
+import { Button, Skeleton } from "antd";
 import React from "react";
 
-import type {
-  NewsTopicChip,
-  NewsTopicKind,
-} from "@/components/page/home/member-home-helpers";
-import { AppButtonLink } from "@/components/page/shared/app-button-link";
 import { AppEmpty } from "@/components/page/shared/app-empty";
 import { formatRelativeDate } from "@/components/page/shared/entity-detail-format";
+import { EntityImage } from "@/components/page/shared/entity-image";
 import { formatMessage } from "@/i18n/format";
 import { getAppMessages } from "@/i18n/get-app-messages";
 import type { SupportedLocale } from "@/i18n/locale";
@@ -25,45 +20,65 @@ import {
   unwrapBackendData,
 } from "@/lib/auth-backend-client";
 import { formatDateLabel } from "@/lib/stingy-mouse-api";
-import { cn } from "@/lib/utils";
 
 type ExternalNewsArticle = {
+  uuid: string | null;
   title: string;
   description: string | null;
   url: string | null;
+  image: string | null;
   sourceName: string | null;
   publishedAt: string | null;
+  scope: "local" | "breaking";
+  localLabel: string | null;
 };
 
 type NewsFetchResult = {
-  keyword: string;
+  requestKey: string;
   version: number;
   articles: ExternalNewsArticle[];
+  updatedAt: string | null;
+  localLocation: string | null;
   unavailable: boolean;
 };
 
 type MemberHomeNewsFeedProps = {
-  topics: NewsTopicChip[];
-  dashboardLoading?: boolean;
   locale: SupportedLocale;
+  zipcode?: string | null;
   eyebrow?: string;
   title?: string;
   description?: string;
-  emptyNoTopics?: string;
   sectionId?: string;
 };
 
 const INITIAL_VISIBLE_ARTICLES = 6;
 
-function normalizeArticles(payload: unknown): ExternalNewsArticle[] {
+function readSafeHttpUrl(value: unknown): string | null {
+  const raw = typeof value === "string" ? value.trim() : "";
+  return /^https?:\/\//i.test(raw) ? raw : null;
+}
+
+function normalizeBreakingNewsPayload(payload: unknown): {
+  articles: ExternalNewsArticle[];
+  updatedAt: string | null;
+  localLocation: string | null;
+} {
   const unwrapped = unwrapBackendData<unknown>(payload);
   const root =
     unwrapped && typeof unwrapped === "object"
       ? (unwrapped as Record<string, unknown>)
       : null;
   const rawArticles = Array.isArray(root?.articles) ? root.articles : [];
+  const updatedAt =
+    typeof root?.updatedAt === "string" && root.updatedAt.trim()
+      ? root.updatedAt.trim()
+      : null;
+  const localLocation =
+    typeof root?.localLocation === "string" && root.localLocation.trim()
+      ? root.localLocation.trim()
+      : null;
 
-  const result: ExternalNewsArticle[] = [];
+  const articles: ExternalNewsArticle[] = [];
   for (const entry of rawArticles) {
     if (!entry || typeof entry !== "object") continue;
     const rec = entry as Record<string, unknown>;
@@ -80,8 +95,6 @@ function normalizeArticles(payload: unknown): ExternalNewsArticle[] {
       }
     }
 
-    const rawUrl = typeof rec.url === "string" ? rec.url.trim() : "";
-    const url = /^https?:\/\//i.test(rawUrl) ? rawUrl : null;
     const description =
       typeof rec.description === "string" && rec.description.trim()
         ? rec.description.trim()
@@ -93,92 +106,106 @@ function normalizeArticles(payload: unknown): ExternalNewsArticle[] {
           ? rec.published_at.trim()
           : null;
 
-    result.push({
+    articles.push({
+      uuid: typeof rec.uuid === "string" && rec.uuid.trim() ? rec.uuid.trim() : null,
       title,
       description,
-      url,
+      url: readSafeHttpUrl(rec.url ?? rec.original_url),
+      image: readSafeHttpUrl(rec.image ?? rec.thumbnail),
       sourceName,
       publishedAt,
+      scope: rec.scope === "local" ? "local" : "breaking",
+      localLabel:
+        typeof rec.localLabel === "string" && rec.localLabel.trim()
+          ? rec.localLabel.trim()
+          : null,
     });
   }
 
-  return result;
+  return { articles, updatedAt, localLocation };
 }
 
-function TopicKindIcon({ kind }: { kind: NewsTopicKind }) {
-  if (kind === "brand") {
-    return <TagOutlined aria-hidden="true" className="text-[11px]" />;
+function ArticleThumbnail({ article }: { article: ExternalNewsArticle }) {
+  const thumbFrame = (
+    <div className="relative h-20 w-28 shrink-0 overflow-hidden rounded-[var(--sm-radius-sm)] border border-[var(--sm-border)] bg-[var(--sm-surface)] sm:h-22 sm:w-32">
+      <EntityImage
+        src={article.image}
+        alt={article.title}
+        className="h-full w-full object-cover transition duration-200 group-hover:scale-[1.03]"
+        fallback={
+          <div className="flex h-full w-full items-center justify-center bg-[var(--sm-surface-tint)] text-[var(--sm-text-muted)]">
+            <ReadOutlined aria-hidden="true" className="text-lg opacity-60" />
+          </div>
+        }
+      />
+    </div>
+  );
+
+  if (!article.url) {
+    return thumbFrame;
   }
-  if (kind === "site") {
-    return <ShopOutlined aria-hidden="true" className="text-[11px]" />;
-  }
-  return <ShoppingOutlined aria-hidden="true" className="text-[11px]" />;
+
+  return (
+    <a
+      href={article.url}
+      target="_blank"
+      rel="noreferrer"
+      tabIndex={-1}
+      aria-hidden="true"
+      className="block shrink-0"
+    >
+      {thumbFrame}
+    </a>
+  );
 }
 
 export function MemberHomeNewsFeed({
-  topics,
-  dashboardLoading = false,
   locale,
+  zipcode = null,
   eyebrow,
   title,
   description,
-  emptyNoTopics,
   sectionId = "news-feed",
 }: MemberHomeNewsFeedProps) {
   const copy = getAppMessages(locale).home.member.newsFeed;
   const resolvedEyebrow = eyebrow ?? copy.eyebrow;
   const resolvedTitle = title ?? copy.title;
   const resolvedDescription = description ?? copy.description;
-  const resolvedEmptyNoTopics = emptyNoTopics ?? copy.emptyNoTopics;
-  const [selectedKeyword, setSelectedKeyword] = React.useState<string | null>(
-    null,
-  );
-  const [searchInput, setSearchInput] = React.useState("");
   const [refreshVersion, setRefreshVersion] = React.useState(0);
   const [expanded, setExpanded] = React.useState(false);
   const [result, setResult] = React.useState<NewsFetchResult | null>(null);
-  const [cache, setCache] = React.useState<Record<string, ExternalNewsArticle[]>>({});
 
-  const activeKeyword = React.useMemo(() => {
-    if (selectedKeyword && selectedKeyword.trim()) {
-      return selectedKeyword.trim();
-    }
-    return topics[0]?.keyword ?? null;
-  }, [selectedKeyword, topics]);
-
-  const cacheKey = activeKeyword ? activeKeyword.toLowerCase() : null;
-  const cachedArticles =
-    refreshVersion === 0 && cacheKey && cacheKey in cache
-      ? cache[cacheKey]
-      : undefined;
+  const normalizedZip =
+    typeof zipcode === "string" && /^\d{5}$/.test(zipcode.trim())
+      ? zipcode.trim()
+      : null;
+  const requestPath = normalizedZip
+    ? `/news/breaking?zipcode=${encodeURIComponent(normalizedZip)}`
+    : "/news/breaking";
 
   React.useEffect(() => {
-    if (dashboardLoading || !activeKeyword || cachedArticles !== undefined) {
-      return;
-    }
-
-    const targetKey = activeKeyword.toLowerCase();
     let cancelled = false;
-    fetchBackendWithAuth<Record<string, unknown>>(
-      `/news?keyword=${encodeURIComponent(activeKeyword)}`,
-    )
+    fetchBackendWithAuth<Record<string, unknown>>(requestPath)
       .then((payload) => {
         if (cancelled) return;
-        const nextArticles = normalizeArticles(payload);
-        setCache((prev) => ({ ...prev, [targetKey]: nextArticles }));
+        const normalized = normalizeBreakingNewsPayload(payload);
         setResult({
-          keyword: activeKeyword,
+          requestKey: requestPath,
           version: refreshVersion,
-          articles: nextArticles,
+          articles: normalized.articles,
+          updatedAt: normalized.updatedAt,
+          localLocation: normalized.localLocation,
           unavailable: false,
         });
       })
       .catch(() => {
         if (cancelled) return;
         setResult({
-          keyword: activeKeyword,
+          requestKey: requestPath,
           version: refreshVersion,
           articles: [],
+          updatedAt: null,
+          localLocation: null,
           unavailable: true,
         });
       });
@@ -186,50 +213,22 @@ export function MemberHomeNewsFeed({
     return () => {
       cancelled = true;
     };
-  }, [activeKeyword, cachedArticles, dashboardLoading, refreshVersion]);
+  }, [refreshVersion, requestPath]);
 
   const isCurrentResult =
-    Boolean(activeKeyword) &&
-    result?.keyword === activeKeyword &&
-    result?.version === refreshVersion;
-  const hasData = cachedArticles !== undefined || isCurrentResult;
-  const fetching = !dashboardLoading && Boolean(activeKeyword) && !hasData;
-  const articles = cachedArticles ?? (isCurrentResult ? result.articles : []);
-  const unavailable =
-    cachedArticles === undefined && isCurrentResult ? result.unavailable : false;
+    result?.requestKey === requestPath && result?.version === refreshVersion;
+  const fetching = !isCurrentResult;
+  const articles = isCurrentResult ? result.articles : [];
+  const updatedAt = isCurrentResult ? result.updatedAt : null;
+  const localLocation = isCurrentResult ? result.localLocation : null;
+  const unavailable = isCurrentResult ? result.unavailable : false;
   const visibleArticles = expanded
     ? articles
     : articles.slice(0, INITIAL_VISIBLE_ARTICLES);
   const canToggleExpand = articles.length > INITIAL_VISIBLE_ARTICLES;
-
-  function selectTopic(keyword: string) {
-    setSelectedKeyword(keyword);
-    setRefreshVersion(0);
-    setExpanded(false);
-  }
-
-  function handleSearch(raw: string) {
-    const trimmed = raw.trim();
-    if (!trimmed) {
-      setSelectedKeyword(null);
-      setRefreshVersion(0);
-      setExpanded(false);
-      return;
-    }
-    selectTopic(trimmed);
-  }
-
-  function handleRefresh() {
-    if (!activeKeyword) return;
-    const targetKey = activeKeyword.toLowerCase();
-    setCache((prev) => {
-      if (!(targetKey in prev)) return prev;
-      const next = { ...prev };
-      delete next[targetKey];
-      return next;
-    });
-    setRefreshVersion((prev) => prev + 1);
-  }
+  const updatedLabel = updatedAt
+    ? formatRelativeDate(updatedAt) ?? formatDateLabel(updatedAt)
+    : null;
 
   return (
     <section
@@ -255,102 +254,47 @@ export function MemberHomeNewsFeed({
                 )}
               </span>
             ) : null}
+            {!fetching && localLocation ? (
+              <span className="inline-flex items-center gap-1 rounded-[var(--sm-radius-pill)] border border-emerald-500/35 bg-emerald-500/12 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+                <EnvironmentOutlined aria-hidden="true" className="text-[11px]" />
+                {localLocation}
+              </span>
+            ) : null}
+            {!fetching && updatedLabel ? (
+              <span className="text-xs font-medium text-[var(--sm-text-muted)]">
+                {formatMessage(copy.updatedLabel, { time: updatedLabel })}
+              </span>
+            ) : null}
           </div>
           <p className="mt-1 mb-0 text-sm text-[var(--sm-text-secondary)]">
             {resolvedDescription}
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <Input.Search
-            allowClear
-            size="small"
-            value={searchInput}
-            placeholder={copy.searchPlaceholder}
-            aria-label={copy.searchPlaceholder}
-            onChange={(event) => {
-              const next = event.target.value;
-              setSearchInput(next);
-              if (!next.trim() && selectedKeyword) {
-                setSelectedKeyword(null);
-                setRefreshVersion(0);
-              }
-            }}
-            onSearch={handleSearch}
-            className="w-48 sm:w-56"
-          />
-          {activeKeyword ? (
-            <Button
-              size="small"
-              icon={<ReloadOutlined aria-hidden="true" />}
-              loading={fetching}
-              onClick={handleRefresh}
-            >
-              {copy.refresh}
-            </Button>
-          ) : null}
-        </div>
+        <Button
+          size="small"
+          icon={<ReloadOutlined aria-hidden="true" />}
+          loading={fetching}
+          onClick={() => setRefreshVersion((prev) => prev + 1)}
+        >
+          {copy.refresh}
+        </Button>
       </div>
 
-      {topics.length > 0 ? (
-        <div
-          role="group"
-          aria-label={resolvedTitle}
-          className="mt-4 flex flex-wrap items-center gap-1.5"
-        >
-          {topics.map((topic) => {
-            const active =
-              activeKeyword?.toLowerCase() === topic.keyword.toLowerCase();
-            return (
-              <button
-                key={topic.key}
-                type="button"
-                aria-pressed={active}
-                onClick={() => {
-                  setSearchInput("");
-                  selectTopic(topic.keyword);
-                }}
-                className={cn(
-                  "inline-flex cursor-pointer items-center gap-1.5 rounded-[var(--sm-radius-pill)] border px-3 py-1 text-xs font-semibold transition",
-                  active
-                    ? "border-[var(--sm-brand-500)] bg-[var(--sm-surface-tint)] text-[var(--sm-link)]"
-                    : "border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] text-[var(--sm-text-secondary)] hover:border-[var(--sm-border-strong)] hover:text-[var(--sm-text)]",
-                )}
-              >
-                <TopicKindIcon kind={topic.kind} />
-                <span className="max-w-[12rem] truncate">{topic.keyword}</span>
-              </button>
-            );
-          })}
-        </div>
-      ) : null}
-
       <div className="mt-5">
-        {dashboardLoading || fetching ? (
+        {fetching ? (
           <Skeleton active paragraph={{ rows: 4 }} />
-        ) : !activeKeyword ? (
-          <div className="flex min-h-[170px] items-center justify-center rounded-[var(--sm-radius-md)] border border-dashed border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-6">
-            <AppEmpty description={resolvedEmptyNoTopics}>
-              <AppButtonLink href="/brand-list" size="small">
-                {copy.browseBrandsCta}
-              </AppButtonLink>
-            </AppEmpty>
-          </div>
         ) : unavailable ? (
           <div className="flex min-h-[150px] items-center justify-center rounded-[var(--sm-radius-md)] border border-dashed border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-6 py-5 text-center text-sm text-[var(--sm-text-muted)]">
             {copy.unavailable}
           </div>
         ) : visibleArticles.length === 0 ? (
           <div className="flex min-h-[150px] items-center justify-center rounded-[var(--sm-radius-md)] border border-dashed border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-5">
-            <AppEmpty
-              description={formatMessage(copy.emptyForTopic, {
-                topic: activeKeyword,
-              })}
-            />
+            <AppEmpty description={copy.empty} />
           </div>
         ) : (
           <>
-            <ul className="m-0 grid list-none gap-3 p-0 md:grid-cols-2">
+            <ul className="m-0 grid list-none gap-3.5 p-0 md:grid-cols-2">
               {visibleArticles.map((article, index) => {
                 const publishedLabel = article.publishedAt
                   ? formatRelativeDate(article.publishedAt) ??
@@ -358,59 +302,76 @@ export function MemberHomeNewsFeed({
                   : null;
                 return (
                   <li
-                    key={article.url ?? `${article.title}-${index}`}
-                    className="flex flex-col justify-between rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-4 transition hover:border-[var(--sm-border-strong)] hover:bg-[var(--sm-surface)]"
+                    key={article.uuid ?? article.url ?? `${article.title}-${index}`}
+                    className="group flex items-start gap-3.5 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-3.5 transition hover:border-[var(--sm-border-strong)] hover:bg-[var(--sm-surface)]"
                   >
-                    <div>
-                      {article.url ? (
-                        <a
-                          href={article.url}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="group inline-flex items-start gap-1.5 text-sm font-semibold leading-5 text-[var(--sm-text)] no-underline transition hover:text-[var(--sm-link)]"
-                        >
-                          <span className="line-clamp-2 group-hover:underline">
-                            {article.title}
-                          </span>
-                          <ExportOutlined
-                            aria-hidden="true"
-                            className="mt-1 shrink-0 text-[11px] text-[var(--sm-text-muted)] group-hover:text-[var(--sm-link)]"
-                          />
-                        </a>
-                      ) : (
-                        <p className="m-0 line-clamp-2 text-sm font-semibold leading-5 text-[var(--sm-text)]">
-                          {article.title}
-                        </p>
-                      )}
-                      {article.description ? (
-                        <p className="mt-1.5 mb-0 line-clamp-2 text-xs leading-5 text-[var(--sm-text-secondary)]">
-                          {article.description}
-                        </p>
-                      ) : null}
-                    </div>
+                    <ArticleThumbnail article={article} />
 
-                    {article.sourceName || publishedLabel ? (
-                      <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[var(--sm-text-muted)]">
-                        {article.sourceName ? (
-                          <span className="font-medium text-[var(--sm-text-secondary)]">
-                            {article.sourceName}
-                          </span>
-                        ) : null}
-                        {article.sourceName && publishedLabel ? (
-                          <span aria-hidden="true">·</span>
-                        ) : null}
-                        {publishedLabel ? (
-                          <span className="sm-numeral">{publishedLabel}</span>
+                    <div className="flex min-w-0 flex-1 flex-col justify-between self-stretch">
+                      <div>
+                        {article.url ? (
+                          <a
+                            href={article.url}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-start gap-1.5 text-sm font-semibold leading-5 text-[var(--sm-text)] no-underline transition hover:text-[var(--sm-link)]"
+                          >
+                            <span className="line-clamp-2 group-hover:underline">
+                              {article.title}
+                            </span>
+                            <ExportOutlined
+                              aria-hidden="true"
+                              className="mt-1 shrink-0 text-[11px] text-[var(--sm-text-muted)] group-hover:text-[var(--sm-link)]"
+                            />
+                          </a>
+                        ) : (
+                          <p className="m-0 line-clamp-2 text-sm font-semibold leading-5 text-[var(--sm-text)]">
+                            {article.title}
+                          </p>
+                        )}
+                        {article.description ? (
+                          <p className="mt-1 mb-0 line-clamp-2 text-xs leading-5 text-[var(--sm-text-secondary)]">
+                            {article.description}
+                          </p>
                         ) : null}
                       </div>
-                    ) : null}
+
+                      {article.scope === "local" ||
+                      article.sourceName ||
+                      publishedLabel ? (
+                        <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--sm-text-muted)]">
+                          {article.scope === "local" ? (
+                            <span className="inline-flex items-center gap-1 rounded-[var(--sm-radius-pill)] border border-emerald-500/35 bg-emerald-500/12 px-2 py-0.5 text-[11px] font-bold uppercase tracking-[0.06em] text-emerald-700 dark:text-emerald-300">
+                              <EnvironmentOutlined
+                                aria-hidden="true"
+                                className="text-[10px]"
+                              />
+                              {copy.localTag}
+                            </span>
+                          ) : null}
+                          {article.sourceName ? (
+                            <span className="truncate font-medium text-[var(--sm-text-secondary)]">
+                              {article.sourceName}
+                            </span>
+                          ) : null}
+                          {article.sourceName && publishedLabel ? (
+                            <span aria-hidden="true">·</span>
+                          ) : null}
+                          {publishedLabel ? (
+                            <span className="sm-numeral shrink-0">
+                              {publishedLabel}
+                            </span>
+                          ) : null}
+                        </div>
+                      ) : null}
+                    </div>
                   </li>
                 );
               })}
             </ul>
 
             {canToggleExpand ? (
-              <div className="mt-3 border-t border-[var(--sm-border-subtle)] pt-3">
+              <div className="mt-3.5 border-t border-[var(--sm-border-subtle)] pt-3">
                 <button
                   type="button"
                   onClick={() => setExpanded((prev) => !prev)}

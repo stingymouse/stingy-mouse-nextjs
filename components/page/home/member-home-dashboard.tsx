@@ -21,7 +21,6 @@ import React from "react";
 
 import {
   extractCommentedThreads,
-  extractUserNewsTopics,
   formatAlertFrequency,
   formatPriceAlertRule,
   mergeWatchedItemsWithAlerts,
@@ -584,10 +583,6 @@ export function MemberHomeDashboard({
   const mergedSiteAlerts = React.useMemo(
     () => mergeWatchedSitesWithAlerts(watchSites, siteAlerts),
     [watchSites, siteAlerts],
-  );
-  const userNewsTopics = React.useMemo(
-    () => extractUserNewsTopics(watchBrands, mergedSiteAlerts, mergedItemAlerts),
-    [watchBrands, mergedSiteAlerts, mergedItemAlerts],
   );
 
   const safeCommentedPage = Math.min(
@@ -1345,11 +1340,14 @@ export function MemberHomeDashboard({
         </div>
       </section>
 
-      {/* Section 3: Personalized External News Feed (News API) */}
+      {/* Section 3: Cached US Breaking & Local News Feed */}
       <MemberHomeNewsFeed
-        topics={userNewsTopics}
-        dashboardLoading={loading}
         locale={locale}
+        zipcode={
+          typeof auth.profile?.zipcode === "string"
+            ? auth.profile.zipcode.trim()
+            : null
+        }
       />
 
       {/* Section 4: Activity History */}

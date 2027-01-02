@@ -560,12 +560,6 @@ export const appZhHant = {
       noBrandData: "目前沒有熱門品牌資料。",
       noSiteData: "目前沒有熱門商家資料。",
     },
-    publicNewsFeed: {
-      eyebrow: "外部資訊",
-      title: "熱門新聞動態",
-      description: "圍繞熱門品牌、商家與商品整理的外部新聞頭條。",
-      emptyNoTopics: "在上方搜尋任意品牌、商家或商品主題，瀏覽最新新聞頭條。",
-    },
     macroContext: {
       eyebrow: "總體背景",
       title: "通膨趨勢",
@@ -726,21 +720,18 @@ export const appZhHant = {
         tabSites: "商店",
       },
       newsFeed: {
-        eyebrow: "新聞動態",
-        title: "為你推薦的新聞",
-        description:
-          "依據你收藏的品牌、商店與追蹤的商品自動匹配的外部新聞頭條。",
-        searchPlaceholder: "搜尋任意主題…",
+        eyebrow: "即時新聞",
+        title: "美國即時新聞",
+        description: "定期更新並由伺服器快取提供的最新美國頭條新聞。",
         refresh: "重新整理",
+        localTag: "在地",
+        updatedLabel: "更新於 {time}",
         articleSingular: "{count} 篇報導",
         articlePlural: "{count} 篇報導",
         showAll: "展開全部 {count} 則頭條",
         showFewer: "收起",
-        emptyNoTopics:
-          "收藏品牌、商店或追蹤商品即可在此查看專屬新聞，也可直接在上方搜尋主題。",
-        emptyForTopic: "目前找不到關於「{topic}」的近期新聞。",
+        empty: "目前沒有可顯示的即時新聞頭條。",
         unavailable: "即時新聞服務暫時無法使用，請稍後再試。",
-        browseBrandsCta: "瀏覽品牌",
       },
       history: {
         eyebrow: "歷史紀錄",

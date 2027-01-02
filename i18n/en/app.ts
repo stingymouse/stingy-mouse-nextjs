@@ -564,14 +564,6 @@ export const appEn = {
       noBrandData: "Popular brand data is not available yet.",
       noSiteData: "Popular site data is not available yet.",
     },
-    publicNewsFeed: {
-      eyebrow: "In the News",
-      title: "Trending in the News",
-      description:
-        "External headlines across trending brands, stores, and products.",
-      emptyNoTopics:
-        "Search any brand, store, or product topic above to browse live headlines.",
-    },
     macroContext: {
       eyebrow: "Macro Context",
       title: "Inflation trendline",
@@ -733,21 +725,19 @@ export const appEn = {
         tabSites: "Stores",
       },
       newsFeed: {
-        eyebrow: "In the News",
-        title: "News For You",
+        eyebrow: "Breaking News",
+        title: "US Breaking News",
         description:
-          "External headlines matched to your bookmarked brands, stores, and watched items.",
-        searchPlaceholder: "Search any topic…",
+          "Latest US headlines refreshed periodically and served from the backend cache.",
         refresh: "Refresh",
+        localTag: "Local",
+        updatedLabel: "Updated {time}",
         articleSingular: "{count} article",
         articlePlural: "{count} articles",
         showAll: "Show all {count} headlines",
         showFewer: "Show fewer",
-        emptyNoTopics:
-          "Bookmark brands, stores, or items to see tailored headlines here, or search a topic above.",
-        emptyForTopic: "No recent headlines found for “{topic}”.",
-        unavailable: "Live news headlines are temporarily unavailable right now.",
-        browseBrandsCta: "Browse brands",
+        empty: "No breaking news headlines are available right now.",
+        unavailable: "Breaking news headlines are temporarily unavailable right now.",
       },
       history: {
         eyebrow: "History",

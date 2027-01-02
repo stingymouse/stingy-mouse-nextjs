@@ -564,14 +564,6 @@ export const appEs = {
       noBrandData: "Aún no hay datos de marcas populares disponibles.",
       noSiteData: "Aún no hay datos de sitios populares disponibles.",
     },
-    publicNewsFeed: {
-      eyebrow: "En las noticias",
-      title: "Tendencias en las noticias",
-      description:
-        "Titulares externos sobre marcas, tiendas y productos en tendencia.",
-      emptyNoTopics:
-        "Busca cualquier marca, tienda o producto arriba para explorar titulares en vivo.",
-    },
     macroContext: {
       eyebrow: "Contexto macro",
       title: "Tendencia de la inflación",
@@ -733,21 +725,20 @@ export const appEs = {
         tabSites: "Tiendas",
       },
       newsFeed: {
-        eyebrow: "En las noticias",
-        title: "Noticias para ti",
+        eyebrow: "Última hora",
+        title: "Noticias de última hora en EE. UU.",
         description:
-          "Titulares externos relacionados con tus marcas, tiendas y artículos guardados.",
-        searchPlaceholder: "Buscar cualquier tema…",
+          "Últimos titulares de EE. UU. actualizados periódicamente desde la caché del servidor.",
         refresh: "Actualizar",
+        localTag: "Local",
+        updatedLabel: "Actualizado {time}",
         articleSingular: "{count} artículo",
         articlePlural: "{count} artículos",
         showAll: "Mostrar los {count} titulares",
         showFewer: "Mostrar menos",
-        emptyNoTopics:
-          "Guarda marcas, tiendas o artículos para ver titulares personalizados aquí, o busca un tema arriba.",
-        emptyForTopic: "No se encontraron titulares recientes para “{topic}”.",
-        unavailable: "Los titulares de noticias no están disponibles temporalmente.",
-        browseBrandsCta: "Explorar marcas",
+        empty: "No hay titulares de última hora disponibles en este momento.",
+        unavailable:
+          "Los titulares de última hora no están disponibles temporalmente.",
       },
       history: {
         eyebrow: "Historial",

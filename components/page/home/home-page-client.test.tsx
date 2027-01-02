@@ -236,14 +236,17 @@ describe("HomePageClient", () => {
           totalCount: 1,
         });
       }
-      if (path.startsWith("/news?keyword=")) {
+      if (path === "/news/breaking") {
         return Promise.resolve({
           status: "ok",
+          updatedAt: "2026-12-29T12:05:00Z",
           articles: [
             {
+              uuid: "us-1",
               title: "Apple announces new spring lineup",
               source: { name: "Market Wire" },
               url: "https://news.example.com/apple-spring",
+              image: "https://cdn.example.com/apple-spring.webp",
               publishedAt: "2026-12-29T12:00:00Z",
             },
           ],
