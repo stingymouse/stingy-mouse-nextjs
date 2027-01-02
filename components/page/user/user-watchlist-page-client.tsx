@@ -24,13 +24,15 @@ import { computeTightYBounds } from "@/components/page/home/home-macro-dashboard
 import { WatchItemManagementDrawer } from "@/components/page/settings/watch-item-management-drawer";
 import { extractChartPointEntity } from "@/components/page/shared/analytics-primitives";
 import { AppEmpty } from "@/components/page/shared/app-empty";
-import { EmptyStateCard } from "@/components/page/shared/empty-state-card";
 import {
   effectivePrice,
   formatDate,
 } from "@/components/page/shared/watchlist-format";
 import { resolveEntityId, type EntityRecord } from "@/lib/stingy-mouse-api";
-import { WatchlistSignIn } from "@/components/page/user/watchlist-page-parts";
+import {
+  WatchlistMasterDetailLayout,
+  WatchlistSignIn,
+} from "@/components/page/user/watchlist-page-parts";
 import {
   useRecentNewsRows,
   useWatchlistRows,
@@ -507,117 +509,26 @@ export function UserWatchlistPageClient() {
 
   return (
     <>
-      <div
-        data-component="UserWatchlistPage"
-        className="mx-auto w-full max-w-7xl px-4 py-7 sm:px-6"
+      <WatchlistMasterDetailLayout
+        dataComponent="UserWatchlistPage"
+        title={messages.title}
+        loadError={loadError}
+        loadErrorText={messages.loadError}
+        emptyText={messages.empty}
+        rows={rows}
+        paginatedRows={paginatedRows}
+        selectedPkey={selectedPkey}
+        onSelectRow={setSelectedPkey}
+        activeAlertsCount={activeAlertsCount}
+        alertsOnLabel={messages.alertsOn}
+        alertsOffLabel={messages.alertsOff}
+        getRowTitle={(row) => row.Item?.name ?? row.item_id ?? "—"}
+        describeCriteria={describeCriteria}
+        frequencyLabel={frequencyLabel}
+        pageSize={ITEMS_PER_PAGE}
+        currentPage={safeListPage}
+        onPageChange={setListPage}
       >
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-3">
-            <h1 className="m-0 text-2xl font-semibold tracking-tight text-[var(--sm-text)]">
-              {messages.title}
-            </h1>
-            {rows && rows.length > 0 ? (
-              <div className="flex items-center gap-2 text-xs">
-                <span className="sm-numeral rounded-full border border-[var(--sm-border)] bg-[var(--sm-surface)] px-2.5 py-0.5 font-medium text-[var(--sm-text-secondary)]">
-                  {rows.length}
-                </span>
-                <span className="sm-numeral rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2.5 py-0.5 font-medium text-[var(--sm-accent-emerald)]">
-                  {activeAlertsCount} {messages.alertsOn}
-                </span>
-              </div>
-            ) : null}
-          </div>
-        </div>
-
-        {loadError ? (
-          <p
-            className="mt-4 text-sm text-[var(--sm-accent-coral)]"
-            role="alert"
-          >
-            {messages.loadError}
-          </p>
-        ) : rows === null ? (
-          <div
-            className="mt-6 grid gap-6 lg:grid-cols-[19rem_minmax(0,1fr)]"
-            aria-busy="true"
-          >
-            <div className="h-80 animate-pulse rounded-[var(--sm-radius-lg)] bg-[var(--sm-surface-subtle)]" />
-            <div className="h-80 animate-pulse rounded-[var(--sm-radius-lg)] bg-[var(--sm-surface-subtle)]" />
-          </div>
-        ) : rows.length === 0 ? (
-          <EmptyStateCard className="mt-6">{messages.empty}</EmptyStateCard>
-        ) : (
-          <div className="mt-6 grid items-start gap-6 lg:grid-cols-[19rem_minmax(0,1fr)]">
-            <aside
-              aria-label={messages.title}
-              className="sm-card overflow-hidden lg:sticky lg:top-20"
-            >
-              <div className="divide-y divide-[var(--sm-border-subtle)]">
-                {paginatedRows?.map((row) => {
-                  const selected = row.pkey === selectedPkey;
-                  return (
-                    <button
-                      key={row.pkey}
-                      type="button"
-                      onClick={() => setSelectedPkey(row.pkey)}
-                      aria-pressed={selected}
-                      className={[
-                        "group block w-full cursor-pointer border-l-[3px] px-3.5 py-3 text-left transition-colors",
-                        selected
-                          ? "border-l-[var(--sm-primary)] bg-[var(--sm-surface-tint)]/75"
-                          : "border-l-transparent bg-transparent hover:bg-[var(--sm-surface-subtle)]/75",
-                      ].join(" ")}
-                    >
-                      <div className="flex items-start justify-between gap-2">
-                        <span
-                          className={[
-                            "min-w-0 flex-1 truncate text-sm font-semibold",
-                            selected
-                              ? "text-[var(--sm-link)]"
-                              : "text-[var(--sm-text)] group-hover:text-[var(--sm-link)]",
-                          ].join(" ")}
-                        >
-                          {row.Item?.name ?? row.item_id ?? "—"}
-                        </span>
-                        <span
-                          className={[
-                            "shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-medium leading-tight",
-                            row.enabled
-                              ? "bg-emerald-500/12 text-[var(--sm-accent-emerald)]"
-                              : "bg-[var(--sm-surface-subtle)] text-[var(--sm-text-muted)]",
-                          ].join(" ")}
-                        >
-                          {row.enabled ? messages.alertsOn : messages.alertsOff}
-                        </span>
-                      </div>
-                      <div className="mt-1 flex items-center justify-between gap-2 text-xs text-[var(--sm-text-muted)]">
-                        <span className="min-w-0 truncate">
-                          {describeCriteria(row)}
-                        </span>
-                        <span className="shrink-0 text-[11px] opacity-85">
-                          {frequencyLabel(row)}
-                        </span>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-
-              {rows.length > ITEMS_PER_PAGE ? (
-                <div className="flex justify-center border-t border-[var(--sm-border-subtle)] bg-[var(--sm-surface-subtle)]/40 px-3 py-2.5">
-                  <Pagination
-                    size="small"
-                    current={safeListPage}
-                    pageSize={ITEMS_PER_PAGE}
-                    total={rows.length}
-                    showSizeChanger={false}
-                    onChange={setListPage}
-                  />
-                </div>
-              ) : null}
-            </aside>
-
-            <section className="min-w-0 space-y-5">
               {selectedRow && selectedItemId ? (
                 <>
                   {/* Card 1: Selected Item Header, KPI Strip & Price History Chart */}
@@ -876,10 +787,7 @@ export function UserWatchlistPageClient() {
                   ) : null}
                 </>
               ) : null}
-            </section>
-          </div>
-        )}
-      </div>
+      </WatchlistMasterDetailLayout>
 
       <WatchItemManagementDrawer
         open={Boolean(drawerItem)}

@@ -1,5 +1,6 @@
 "use client";
 
+import { Pagination } from "antd";
 import Link from "next/link";
 import * as React from "react";
 
@@ -31,6 +32,164 @@ export function WatchlistSignIn({
       >
         {openLogin}
       </Link>
+    </div>
+  );
+}
+
+export function WatchlistMasterDetailLayout<
+  TRow extends { pkey: string; enabled: boolean },
+>({
+  dataComponent,
+  title,
+  loadError,
+  loadErrorText,
+  emptyText,
+  rows,
+  paginatedRows,
+  selectedPkey,
+  onSelectRow,
+  activeAlertsCount,
+  alertsOnLabel,
+  alertsOffLabel,
+  getRowTitle,
+  describeCriteria,
+  frequencyLabel,
+  pageSize,
+  currentPage,
+  onPageChange,
+  children,
+}: {
+  dataComponent: string;
+  title: string;
+  loadError: boolean;
+  loadErrorText: string;
+  emptyText: string;
+  rows: readonly TRow[] | null;
+  paginatedRows: readonly TRow[] | null;
+  selectedPkey: string | null;
+  onSelectRow: (pkey: string) => void;
+  activeAlertsCount: number;
+  alertsOnLabel: string;
+  alertsOffLabel: string;
+  getRowTitle: (row: TRow) => string;
+  describeCriteria: (row: TRow) => string;
+  frequencyLabel: (row: TRow) => string;
+  pageSize: number;
+  currentPage: number;
+  onPageChange: (page: number) => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <div
+      data-component={dataComponent}
+      className="mx-auto w-full max-w-7xl px-4 py-7 sm:px-6"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <h1 className="m-0 text-2xl font-semibold tracking-tight text-[var(--sm-text)]">
+            {title}
+          </h1>
+          {rows && rows.length > 0 ? (
+            <div className="flex items-center gap-2 text-xs">
+              <span className="sm-numeral rounded-full border border-[var(--sm-border)] bg-[var(--sm-surface)] px-2.5 py-0.5 font-medium text-[var(--sm-text-secondary)]">
+                {rows.length}
+              </span>
+              <span className="sm-numeral rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2.5 py-0.5 font-medium text-[var(--sm-accent-emerald)]">
+                {activeAlertsCount} {alertsOnLabel}
+              </span>
+            </div>
+          ) : null}
+        </div>
+      </div>
+
+      {loadError ? (
+        <p className="mt-4 text-sm text-[var(--sm-accent-coral)]" role="alert">
+          {loadErrorText}
+        </p>
+      ) : rows === null ? (
+        <div
+          className="mt-6 grid gap-6 lg:grid-cols-[19rem_minmax(0,1fr)]"
+          aria-busy="true"
+        >
+          <div className="h-80 animate-pulse rounded-[var(--sm-radius-lg)] bg-[var(--sm-surface-subtle)]" />
+          <div className="h-80 animate-pulse rounded-[var(--sm-radius-lg)] bg-[var(--sm-surface-subtle)]" />
+        </div>
+      ) : rows.length === 0 ? (
+        <EmptyStateCard className="mt-6">{emptyText}</EmptyStateCard>
+      ) : (
+        <div className="mt-6 grid items-start gap-6 lg:grid-cols-[19rem_minmax(0,1fr)]">
+          <aside
+            aria-label={title}
+            className="sm-card overflow-hidden lg:sticky lg:top-20"
+          >
+            <div className="divide-y divide-[var(--sm-border-subtle)]">
+              {paginatedRows?.map((row) => {
+                const selected = row.pkey === selectedPkey;
+                return (
+                  <button
+                    key={row.pkey}
+                    type="button"
+                    onClick={() => onSelectRow(row.pkey)}
+                    aria-pressed={selected}
+                    className={[
+                      "group block w-full cursor-pointer border-l-[3px] px-3.5 py-3 text-left transition-colors",
+                      selected
+                        ? "border-l-[var(--sm-primary)] bg-[var(--sm-surface-tint)]/75"
+                        : "border-l-transparent bg-transparent hover:bg-[var(--sm-surface-subtle)]/75",
+                    ].join(" ")}
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <span
+                        className={[
+                          "min-w-0 flex-1 truncate text-sm font-semibold",
+                          selected
+                            ? "text-[var(--sm-link)]"
+                            : "text-[var(--sm-text)] group-hover:text-[var(--sm-link)]",
+                        ].join(" ")}
+                      >
+                        {getRowTitle(row)}
+                      </span>
+                      <span
+                        className={[
+                          "shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-medium leading-tight",
+                          row.enabled
+                            ? "bg-emerald-500/12 text-[var(--sm-accent-emerald)]"
+                            : "bg-[var(--sm-surface-subtle)] text-[var(--sm-text-muted)]",
+                        ].join(" ")}
+                      >
+                        {row.enabled ? alertsOnLabel : alertsOffLabel}
+                      </span>
+                    </div>
+                    <div className="mt-1 flex items-center justify-between gap-2 text-xs text-[var(--sm-text-muted)]">
+                      <span className="min-w-0 truncate">
+                        {describeCriteria(row)}
+                      </span>
+                      <span className="shrink-0 text-[11px] opacity-85">
+                        {frequencyLabel(row)}
+                      </span>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+
+            {rows.length > pageSize ? (
+              <div className="flex justify-center border-t border-[var(--sm-border-subtle)] bg-[var(--sm-surface-subtle)]/40 px-3 py-2.5">
+                <Pagination
+                  size="small"
+                  current={currentPage}
+                  pageSize={pageSize}
+                  total={rows.length}
+                  showSizeChanger={false}
+                  onChange={onPageChange}
+                />
+              </div>
+            ) : null}
+          </aside>
+
+          <section className="min-w-0 space-y-5">{children}</section>
+        </div>
+      )}
     </div>
   );
 }

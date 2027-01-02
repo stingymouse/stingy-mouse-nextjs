@@ -12,7 +12,6 @@ type BrandItemCardGridProps = {
 export function BrandItemCardGrid({
   items,
   emptyMessage,
-  compact = false,
   viewMode = "grid",
   yearLabelTemplate = "Year {year}",
 }: BrandItemCardGridProps) {
@@ -29,7 +28,7 @@ export function BrandItemCardGrid({
       items={items}
       kind="item"
       layout={viewMode}
-      columns={compact ? "panel" : "panel"}
+      columns="panel"
       showItemMeta
       yearLabelTemplate={yearLabelTemplate}
       prefetch={false}
