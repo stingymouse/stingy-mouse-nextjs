@@ -1,7 +1,7 @@
 "use client";
 
 import { SettingOutlined, ShoppingOutlined } from "@ant-design/icons";
-import { Button, Pagination, Select } from "antd";
+import { Button, Select } from "antd";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import * as React from "react";
@@ -29,17 +29,20 @@ import {
   effectivePrice,
   formatDate,
 } from "@/components/page/shared/watchlist-format";
-import {
-  resolveEntityId,
-  resolveEntityImage,
-  type EntityRecord,
-} from "@/lib/stingy-mouse-api";
+import { resolveEntityId, type EntityRecord } from "@/lib/stingy-mouse-api";
 import {
   AlertStatusPill,
+  WatchlistDealKpiStrip,
+  WatchlistDealsTableCard,
   WatchlistMasterDetailLayout,
   WatchlistSignIn,
 } from "@/components/page/user/watchlist-page-parts";
-import { useRecentNewsRows } from "@/components/page/user/use-watchlist-data";
+import {
+  mergeAlertAndWatchedRows,
+  paginateSlice,
+  useMergedWatchlistRows,
+  useRecentNewsRows,
+} from "@/components/page/user/use-watchlist-data";
 
 type WatchRow = {
   pkey: string;
@@ -80,11 +83,6 @@ const WATCH_ITEM_ENDPOINT = "/user-watch/watch-item";
 const ITEMS_PER_PAGE = 15;
 const ALL_SITES_KEY = "all";
 
-function readRecordString(record: EntityRecord, key: string): string | null {
-  const value = record[key];
-  return typeof value === "string" && value.trim() ? value.trim() : null;
-}
-
 function selectFirstWatchedItem(rows: WatchRow[]): string | null {
   return rows.find((row) => row.item_id)?.pkey ?? null;
 }
@@ -93,36 +91,18 @@ function mergeItemWatchRows(
   alertRows: WatchRow[],
   watchedItems: EntityRecord[],
 ): WatchRow[] {
-  const merged: WatchRow[] = [];
-  const byItemId = new Map<string, WatchRow>();
-
-  for (const row of alertRows) {
-    const normalized: WatchRow = { ...row, hasAlert: true };
-    merged.push(normalized);
-    if (row.item_id) {
-      byItemId.set(row.item_id, normalized);
-    }
-  }
-
-  for (const item of watchedItems) {
-    // Ignore alert-shaped rows if a mock returns the same payload for both endpoints.
-    if ("item_id" in item) {
-      continue;
-    }
-    const itemId = readRecordString(item, "pkey");
-    const itemName = readRecordString(item, "name");
-    if (!itemId || !itemName) {
-      continue;
-    }
-    const image = resolveEntityImage(item);
-    const existing = byItemId.get(itemId);
-    if (existing) {
-      if (existing.Item && !existing.Item.image && image) {
-        existing.Item = { ...existing.Item, image };
+  return mergeAlertAndWatchedRows<WatchRow, WatchRow>({
+    alertRows,
+    watchedEntities: watchedItems,
+    alertEntityIdKey: "item_id",
+    getAlertEntityId: (row) => row.item_id,
+    normalizeAlertRow: (row) => ({ ...row, hasAlert: true }),
+    attachImage: (row, image) => {
+      if (row.Item && !row.Item.image) {
+        row.Item = { ...row.Item, image };
       }
-      continue;
-    }
-    const synthetic: WatchRow = {
+    },
+    buildSyntheticRow: (itemId, itemName, image) => ({
       pkey: `watch-${itemId}`,
       item_id: itemId,
       enabled: false,
@@ -133,12 +113,8 @@ function mergeItemWatchRows(
       frequency: null,
       method: [],
       Item: { pkey: itemId, name: itemName, image },
-    };
-    merged.push(synthetic);
-    byItemId.set(itemId, synthetic);
-  }
-
-  return merged;
+    }),
+  });
 }
 
 function resolveNewsSiteKey(entry: NewsRow): string | null {
@@ -385,90 +361,13 @@ export function UserWatchlistPageClient({
   const setAlertLabel = appMessages.home.member.priceWatch.setAlert;
   const buyQuantityHint = newsDetailMessages.page.buyQuantityHint;
 
-  const [rows, setRows] = React.useState<WatchRow[] | null>(null);
-  const [loadError, setLoadError] = React.useState(false);
-  const [selectedPkey, setSelectedPkey] = React.useState<string | null>(null);
-  const [reloadVersion, setReloadVersion] = React.useState(0);
-
-  const reload = React.useCallback(() => {
-    setReloadVersion((version) => version + 1);
-  }, []);
-
-  React.useEffect(() => {
-    let cancelled = false;
-    const timeoutId = window.setTimeout(() => {
-      if (!auth.profile) {
-        setRows(null);
-        setLoadError(false);
-        return;
-      }
-
-      Promise.allSettled([
-        fetchBackendWithAuth<{ data?: WatchRow[] | WatchRow | null }>(
-          PRICING_NOTIFICATION_ENDPOINT,
-          {
-            method: "POST",
-            body: JSON.stringify({}),
-          },
-        ),
-        fetchBackendWithAuth<{ data?: EntityRecord[] | null }>(
-          WATCH_ITEM_ENDPOINT,
-          {
-            method: "POST",
-            body: JSON.stringify({
-              offset: 0,
-              num: 100,
-              orderField: "updated_at",
-              orderBy: "desc",
-            }),
-          },
-        ),
-      ]).then(([alertsRes, watchedRes]) => {
-        if (cancelled) {
-          return;
-        }
-        if (
-          alertsRes.status === "rejected" &&
-          watchedRes.status === "rejected"
-        ) {
-          console.error(alertsRes.reason);
-          setRows([]);
-          setLoadError(true);
-          return;
-        }
-
-        const rawAlerts =
-          alertsRes.status === "fulfilled"
-            ? unwrapBackendData<WatchRow[] | WatchRow | null>(alertsRes.value)
-            : [];
-        const alertList = Array.isArray(rawAlerts)
-          ? rawAlerts
-          : rawAlerts
-            ? [rawAlerts]
-            : [];
-
-        const rawWatched =
-          watchedRes.status === "fulfilled"
-            ? unwrapBackendData<EntityRecord[] | null>(watchedRes.value)
-            : [];
-        const watchedList = Array.isArray(rawWatched) ? rawWatched : [];
-
-        const merged = mergeItemWatchRows(alertList, watchedList);
-        setRows(merged);
-        setLoadError(false);
-        setSelectedPkey((current) =>
-          current && merged.some((row) => row.pkey === current)
-            ? current
-            : (selectFirstWatchedItem(merged) ?? null),
-        );
-      });
-    }, 0);
-
-    return () => {
-      cancelled = true;
-      window.clearTimeout(timeoutId);
-    };
-  }, [auth.profile, reloadVersion]);
+  const { rows, loadError, selectedPkey, setSelectedPkey, reload } =
+    useMergedWatchlistRows(
+      PRICING_NOTIFICATION_ENDPOINT,
+      WATCH_ITEM_ENDPOINT,
+      mergeItemWatchRows,
+      selectFirstWatchedItem,
+    );
 
   const [listPage, setListPage] = React.useState(1);
   const [drawerItem, setDrawerItem] = React.useState<EntityRecord | null>(null);
@@ -536,31 +435,16 @@ export function UserWatchlistPageClient({
   const newsScopeKey = `${selectedItemId ?? ""}:${activeSiteFilter}`;
   const rawNewsPage =
     newsPageState.scopeKey === newsScopeKey ? newsPageState.page : 1;
-  const totalNewsPages = Math.max(
-    1,
-    Math.ceil((filteredNews?.length ?? 0) / ITEMS_PER_PAGE),
+  const { safePage: safeNewsPage, paginated: paginatedNews } = paginateSlice(
+    filteredNews,
+    rawNewsPage,
+    ITEMS_PER_PAGE,
   );
-  const safeNewsPage = Math.min(rawNewsPage, totalNewsPages);
-  const paginatedNews =
-    filteredNews === null
-      ? null
-      : filteredNews.slice(
-          (safeNewsPage - 1) * ITEMS_PER_PAGE,
-          safeNewsPage * ITEMS_PER_PAGE,
-        );
-
-  const totalListPages = Math.max(
-    1,
-    Math.ceil((rows?.length ?? 0) / ITEMS_PER_PAGE),
+  const { safePage: safeListPage, paginated: paginatedRows } = paginateSlice(
+    rows,
+    listPage,
+    ITEMS_PER_PAGE,
   );
-  const safeListPage = Math.min(listPage, totalListPages);
-  const paginatedRows =
-    rows === null
-      ? null
-      : rows.slice(
-          (safeListPage - 1) * ITEMS_PER_PAGE,
-          safeListPage * ITEMS_PER_PAGE,
-        );
 
   const { chartOption, priceRange, ascendingNews } = React.useMemo(
     () => buildWatchlistChartData(filteredNews, locale),
@@ -776,56 +660,18 @@ export function UserWatchlistPageClient({
                     ) : filteredNews && filteredNews.length > 0 ? (
                       <>
                         {priceRange ? (
-                          <div className="grid grid-cols-2 divide-y divide-[var(--sm-border-subtle)] border-b border-[var(--sm-border-subtle)] bg-[var(--sm-surface-subtle)]/35 sm:grid-cols-4 sm:divide-x sm:divide-y-0">
-                            <div className="min-w-0 px-4 py-3">
-                              <div className="text-[11px] font-medium uppercase tracking-wide text-[var(--sm-text-muted)]">
-                                {messages.latestPrice}
-                              </div>
-                              <div className="sm-numeral mt-0.5 text-lg font-semibold text-[var(--sm-text)]">
-                                {latestNews
-                                  ? `$${effectivePrice(latestNews).toFixed(2)}`
-                                  : "—"}
-                              </div>
-                              {latestNews ? (
-                                <Link
-                                  href={`/news-detail/${encodeURIComponent(latestNews.pkey)}`}
-                                  className="mt-0.5 block truncate text-[11px] text-[var(--sm-link)] hover:underline"
-                                >
-                                  {messages.latestUpdate}: {latestNews.title}
-                                </Link>
-                              ) : null}
-                            </div>
-
-                            <div className="px-4 py-3">
-                              <div className="text-[11px] font-medium uppercase tracking-wide text-[var(--sm-text-muted)]">
-                                {messages.minPrice}
-                              </div>
-                              <div className="sm-numeral mt-0.5 text-lg font-semibold text-emerald-700 dark:text-emerald-300">
-                                ${priceRange.min.toFixed(2)}
-                              </div>
-                            </div>
-
-                            <div className="px-4 py-3">
-                              <div className="text-[11px] font-medium uppercase tracking-wide text-[var(--sm-text-muted)]">
-                                {messages.maxPrice}
-                              </div>
-                              <div className="sm-numeral mt-0.5 text-lg font-semibold text-amber-700 dark:text-amber-300">
-                                ${priceRange.max.toFixed(2)}
-                              </div>
-                            </div>
-
-                            <div className="min-w-0 px-4 py-3">
-                              <div className="text-[11px] font-medium uppercase tracking-wide text-[var(--sm-text-muted)]">
-                                {messages.trackedDeals}
-                              </div>
-                              <div className="sm-numeral mt-0.5 text-lg font-semibold text-[var(--sm-text)]">
-                                {filteredNews.length}
-                              </div>
-                              <div className="mt-0.5 truncate text-[11px] text-[var(--sm-text-muted)]">
-                                {activeSiteName}
-                              </div>
-                            </div>
-                          </div>
+                          <WatchlistDealKpiStrip
+                            latestNews={latestNews}
+                            priceRange={priceRange}
+                            totalDeals={filteredNews.length}
+                            dealsSubtitle={activeSiteName}
+                            latestPriceLabel={messages.latestPrice}
+                            latestUpdateLabel={messages.latestUpdate}
+                            minPriceLabel={messages.minPrice}
+                            maxPriceLabel={messages.maxPrice}
+                            trackedDealsLabel={messages.trackedDeals}
+                            withBottomBorder
+                          />
                         ) : null}
 
                         <div className="p-5">
@@ -847,112 +693,23 @@ export function UserWatchlistPageClient({
 
                   {/* Card 2: Price History Table */}
                   {paginatedNews && paginatedNews.length > 0 ? (
-                    <div className="sm-card overflow-hidden">
-                      <div className="flex items-center justify-between gap-2 border-b border-[var(--sm-border-subtle)] px-5 py-3.5">
-                        <h2 className="m-0 text-sm font-semibold text-[var(--sm-text)]">
-                          {messages.newsHeading}
-                        </h2>
-                        <span className="sm-numeral rounded-full border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-2 py-0.5 text-[11px] font-medium text-[var(--sm-text-secondary)]">
-                          {filteredNews?.length ?? 0}
-                        </span>
-                      </div>
-
-                      <div className="overflow-x-auto">
-                        <table className="w-full text-left text-sm">
-                          <thead>
-                            <tr className="border-b border-[var(--sm-border-subtle)] bg-[var(--sm-surface-subtle)]/50 text-[11px] uppercase tracking-wide text-[var(--sm-text-muted)]">
-                              <th className="py-2.5 pl-5 pr-3 font-medium">
-                                {messages.colDeal}
-                              </th>
-                              <th className="py-2.5 pr-3 font-medium">
-                                {messages.colSite}
-                              </th>
-                              <th className="py-2.5 pr-3 text-right font-medium">
-                                {messages.colPrice}
-                              </th>
-                              <th className="py-2.5 pl-3 pr-5 text-right font-medium">
-                                {messages.colPosted}
-                              </th>
-                            </tr>
-                          </thead>
-                          <tbody className="divide-y divide-[var(--sm-border-subtle)]">
-                            {paginatedNews.map((entry) => {
-                              const isHighlighted =
-                                hoveredNewsId !== null &&
-                                entry.pkey === hoveredNewsId;
-                              return (
-                                <tr
-                                  key={entry.pkey}
-                                  data-highlighted={
-                                    isHighlighted ? "true" : undefined
-                                  }
-                                  className={[
-                                    "transition-colors",
-                                    isHighlighted
-                                      ? "bg-[var(--sm-surface-tint)] ring-1 ring-inset ring-[var(--sm-primary)]/40"
-                                      : "hover:bg-[var(--sm-surface-subtle)]/45",
-                                  ].join(" ")}
-                                >
-                                  <td
-                                    className={[
-                                      "max-w-[22rem] truncate border-l-[3px] py-2.5 pl-4 pr-3",
-                                      isHighlighted
-                                        ? "border-l-[var(--sm-primary)]"
-                                        : "border-l-transparent",
-                                    ].join(" ")}
-                                  >
-                                    <Link
-                                      href={`/news-detail/${encodeURIComponent(entry.pkey)}`}
-                                      className="font-medium text-[var(--sm-link)] hover:underline"
-                                    >
-                                      {entry.title}
-                                    </Link>
-                                  </td>
-                                  <td className="max-w-[10rem] truncate py-2.5 pr-3">
-                                    {entry.Site?.name ? (
-                                      <span className="inline-block max-w-full truncate rounded bg-[var(--sm-surface-subtle)] px-2 py-0.5 text-xs text-[var(--sm-text-secondary)]">
-                                        {entry.Site.name}
-                                      </span>
-                                    ) : (
-                                      <span className="text-[var(--sm-text-muted)]">
-                                        —
-                                      </span>
-                                    )}
-                                  </td>
-                                  <td className="sm-numeral whitespace-nowrap py-2.5 pr-3 text-right font-semibold text-[var(--sm-text)]">
-                                    ${effectivePrice(entry).toFixed(2)}
-                                    {entry.bulk_deal &&
-                                    typeof entry.bulk_quantity === "number" ? (
-                                      <span className="ml-1 text-xs font-normal text-[var(--sm-text-muted)]">
-                                        {buyQuantityHint(entry.bulk_quantity)}
-                                      </span>
-                                    ) : null}
-                                  </td>
-                                  <td className="whitespace-nowrap py-2.5 pl-3 pr-5 text-right text-xs text-[var(--sm-text-muted)]">
-                                    {formatDate(entry.created_at, locale)}
-                                  </td>
-                                </tr>
-                              );
-                            })}
-                          </tbody>
-                        </table>
-                      </div>
-
-                      {filteredNews && filteredNews.length > ITEMS_PER_PAGE ? (
-                        <div className="flex justify-end border-t border-[var(--sm-border-subtle)] bg-[var(--sm-surface-subtle)]/30 px-5 py-3">
-                          <Pagination
-                            size="small"
-                            current={safeNewsPage}
-                            pageSize={ITEMS_PER_PAGE}
-                            total={filteredNews.length}
-                            showSizeChanger={false}
-                            onChange={(page) =>
-                              setNewsPageState({ scopeKey: newsScopeKey, page })
-                            }
-                          />
-                        </div>
-                      ) : null}
-                    </div>
+                    <WatchlistDealsTableCard
+                      heading={messages.newsHeading}
+                      totalCount={filteredNews?.length ?? 0}
+                      rows={paginatedNews}
+                      colDeal={messages.colDeal}
+                      colSite={messages.colSite}
+                      colPrice={messages.colPrice}
+                      colPosted={messages.colPosted}
+                      locale={locale}
+                      buyQuantityHint={buyQuantityHint}
+                      hoveredNewsId={hoveredNewsId}
+                      pageSize={ITEMS_PER_PAGE}
+                      currentPage={safeNewsPage}
+                      onPageChange={(page) =>
+                        setNewsPageState({ scopeKey: newsScopeKey, page })
+                      }
+                    />
                   ) : null}
                 </>
               ) : null}

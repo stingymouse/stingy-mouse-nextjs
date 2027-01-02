@@ -539,3 +539,224 @@ export function WatchNewsSection({
     </>
   );
 }
+
+export function WatchlistDealKpiStrip({
+  latestNews,
+  priceRange,
+  totalDeals,
+  dealsSubtitle,
+  latestPriceLabel,
+  latestUpdateLabel,
+  minPriceLabel,
+  maxPriceLabel,
+  trackedDealsLabel,
+  withBottomBorder = false,
+}: {
+  latestNews: WatchNewsEntry | null;
+  priceRange: { min: number; max: number };
+  totalDeals: number;
+  dealsSubtitle?: string | null;
+  latestPriceLabel: string;
+  latestUpdateLabel: string;
+  minPriceLabel: string;
+  maxPriceLabel: string;
+  trackedDealsLabel: string;
+  withBottomBorder?: boolean;
+}) {
+  return (
+    <div
+      className={[
+        "grid grid-cols-2 divide-y divide-[var(--sm-border-subtle)] bg-[var(--sm-surface-subtle)]/35 sm:grid-cols-4 sm:divide-x sm:divide-y-0",
+        withBottomBorder ? "border-b border-[var(--sm-border-subtle)]" : "",
+      ]
+        .filter(Boolean)
+        .join(" ")}
+    >
+      <div className="min-w-0 px-4 py-3">
+        <div className="text-[11px] font-medium uppercase tracking-wide text-[var(--sm-text-muted)]">
+          {latestPriceLabel}
+        </div>
+        <div className="sm-numeral mt-0.5 text-lg font-semibold text-[var(--sm-text)]">
+          {latestNews ? `$${effectivePrice(latestNews).toFixed(2)}` : "—"}
+        </div>
+        {latestNews ? (
+          <Link
+            href={`/news-detail/${encodeURIComponent(latestNews.pkey)}`}
+            className="mt-0.5 block truncate text-[11px] text-[var(--sm-link)] hover:underline"
+          >
+            {latestUpdateLabel}: {latestNews.title}
+          </Link>
+        ) : null}
+      </div>
+
+      <div className="px-4 py-3">
+        <div className="text-[11px] font-medium uppercase tracking-wide text-[var(--sm-text-muted)]">
+          {minPriceLabel}
+        </div>
+        <div className="sm-numeral mt-0.5 text-lg font-semibold text-emerald-700 dark:text-emerald-300">
+          ${priceRange.min.toFixed(2)}
+        </div>
+      </div>
+
+      <div className="px-4 py-3">
+        <div className="text-[11px] font-medium uppercase tracking-wide text-[var(--sm-text-muted)]">
+          {maxPriceLabel}
+        </div>
+        <div className="sm-numeral mt-0.5 text-lg font-semibold text-amber-700 dark:text-amber-300">
+          ${priceRange.max.toFixed(2)}
+        </div>
+      </div>
+
+      <div className="min-w-0 px-4 py-3">
+        <div className="text-[11px] font-medium uppercase tracking-wide text-[var(--sm-text-muted)]">
+          {trackedDealsLabel}
+        </div>
+        <div className="sm-numeral mt-0.5 text-lg font-semibold text-[var(--sm-text)]">
+          {totalDeals}
+        </div>
+        {dealsSubtitle ? (
+          <div className="mt-0.5 truncate text-[11px] text-[var(--sm-text-muted)]">
+            {dealsSubtitle}
+          </div>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+export function WatchlistDealsTableCard({
+  heading,
+  totalCount,
+  rows,
+  colDeal,
+  colSite,
+  colPrice,
+  colPosted,
+  locale,
+  buyQuantityHint,
+  hoveredNewsId,
+  pageSize,
+  currentPage,
+  onPageChange,
+}: {
+  heading: string;
+  totalCount: number;
+  rows: readonly WatchNewsEntry[];
+  colDeal: string;
+  colSite?: string;
+  colPrice: string;
+  colPosted: string;
+  locale: string;
+  buyQuantityHint?: (count: number) => string;
+  hoveredNewsId?: string | null;
+  pageSize: number;
+  currentPage: number;
+  onPageChange: (page: number) => void;
+}) {
+  return (
+    <div className="sm-card overflow-hidden">
+      <div className="flex items-center justify-between gap-2 border-b border-[var(--sm-border-subtle)] px-5 py-3.5">
+        <h2 className="m-0 text-sm font-semibold text-[var(--sm-text)]">
+          {heading}
+        </h2>
+        <span className="sm-numeral rounded-full border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-2 py-0.5 text-[11px] font-medium text-[var(--sm-text-secondary)]">
+          {totalCount}
+        </span>
+      </div>
+
+      <div className="overflow-x-auto">
+        <table className="w-full text-left text-sm">
+          <thead>
+            <tr className="border-b border-[var(--sm-border-subtle)] bg-[var(--sm-surface-subtle)]/50 text-[11px] uppercase tracking-wide text-[var(--sm-text-muted)]">
+              <th className="py-2.5 pl-5 pr-3 font-medium">{colDeal}</th>
+              {colSite ? (
+                <th className="py-2.5 pr-3 font-medium">{colSite}</th>
+              ) : null}
+              <th className="py-2.5 pr-3 text-right font-medium">{colPrice}</th>
+              <th className="py-2.5 pl-3 pr-5 text-right font-medium">
+                {colPosted}
+              </th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-[var(--sm-border-subtle)]">
+            {rows.map((entry) => {
+              const isHighlighted =
+                Boolean(hoveredNewsId) && entry.pkey === hoveredNewsId;
+              return (
+                <tr
+                  key={entry.pkey}
+                  data-highlighted={isHighlighted ? "true" : undefined}
+                  className={[
+                    "transition-colors",
+                    isHighlighted
+                      ? "bg-[var(--sm-surface-tint)] ring-1 ring-inset ring-[var(--sm-primary)]/40"
+                      : "hover:bg-[var(--sm-surface-subtle)]/45",
+                  ].join(" ")}
+                >
+                  <td
+                    className={[
+                      colSite ? "max-w-[22rem]" : "max-w-[26rem]",
+                      "truncate py-2.5 pr-3",
+                      hoveredNewsId !== undefined
+                        ? [
+                            "border-l-[3px] pl-4",
+                            isHighlighted
+                              ? "border-l-[var(--sm-primary)]"
+                              : "border-l-transparent",
+                          ].join(" ")
+                        : "pl-5",
+                    ].join(" ")}
+                  >
+                    <Link
+                      href={`/news-detail/${encodeURIComponent(entry.pkey)}`}
+                      className="font-medium text-[var(--sm-link)] hover:underline"
+                    >
+                      {entry.title}
+                    </Link>
+                  </td>
+                  {colSite ? (
+                    <td className="max-w-[10rem] truncate py-2.5 pr-3">
+                      {entry.Site?.name ? (
+                        <span className="inline-block max-w-full truncate rounded bg-[var(--sm-surface-subtle)] px-2 py-0.5 text-xs text-[var(--sm-text-secondary)]">
+                          {entry.Site.name}
+                        </span>
+                      ) : (
+                        <span className="text-[var(--sm-text-muted)]">—</span>
+                      )}
+                    </td>
+                  ) : null}
+                  <td className="sm-numeral whitespace-nowrap py-2.5 pr-3 text-right font-semibold text-[var(--sm-text)]">
+                    ${effectivePrice(entry).toFixed(2)}
+                    {entry.bulk_deal &&
+                    typeof entry.bulk_quantity === "number" &&
+                    buyQuantityHint ? (
+                      <span className="ml-1 text-xs font-normal text-[var(--sm-text-muted)]">
+                        {buyQuantityHint(entry.bulk_quantity)}
+                      </span>
+                    ) : null}
+                  </td>
+                  <td className="whitespace-nowrap py-2.5 pl-3 pr-5 text-right text-xs text-[var(--sm-text-muted)]">
+                    {formatDate(entry.created_at, locale)}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+
+      {totalCount > pageSize ? (
+        <div className="flex justify-end border-t border-[var(--sm-border-subtle)] bg-[var(--sm-surface-subtle)]/30 px-5 py-3">
+          <Pagination
+            size="small"
+            current={currentPage}
+            pageSize={pageSize}
+            total={totalCount}
+            showSizeChanger={false}
+            onChange={onPageChange}
+          />
+        </div>
+      ) : null}
+    </div>
+  );
+}
