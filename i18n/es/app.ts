@@ -730,6 +730,7 @@ export const appEs = {
         description:
           "Últimos titulares de EE. UU. actualizados periódicamente desde la caché del servidor.",
         refresh: "Actualizar",
+        localTag: "Local",
         updatedLabel: "Actualizado {time}",
         articleSingular: "{count} artículo",
         articlePlural: "{count} artículos",

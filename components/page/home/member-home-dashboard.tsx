@@ -1340,8 +1340,15 @@ export function MemberHomeDashboard({
         </div>
       </section>
 
-      {/* Section 3: Cached US Breaking News Feed */}
-      <MemberHomeNewsFeed locale={locale} />
+      {/* Section 3: Cached US Breaking & Local News Feed */}
+      <MemberHomeNewsFeed
+        locale={locale}
+        zipcode={
+          typeof auth.profile?.zipcode === "string"
+            ? auth.profile.zipcode.trim()
+            : null
+        }
+      />
 
       {/* Section 4: Activity History */}
       <section

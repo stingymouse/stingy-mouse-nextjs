@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  EnvironmentOutlined,
   ExportOutlined,
   ReadOutlined,
   ReloadOutlined,
@@ -28,17 +29,22 @@ type ExternalNewsArticle = {
   image: string | null;
   sourceName: string | null;
   publishedAt: string | null;
+  scope: "local" | "breaking";
+  localLabel: string | null;
 };
 
 type NewsFetchResult = {
+  requestKey: string;
   version: number;
   articles: ExternalNewsArticle[];
   updatedAt: string | null;
+  localLocation: string | null;
   unavailable: boolean;
 };
 
 type MemberHomeNewsFeedProps = {
   locale: SupportedLocale;
+  zipcode?: string | null;
   eyebrow?: string;
   title?: string;
   description?: string;
@@ -55,6 +61,7 @@ function readSafeHttpUrl(value: unknown): string | null {
 function normalizeBreakingNewsPayload(payload: unknown): {
   articles: ExternalNewsArticle[];
   updatedAt: string | null;
+  localLocation: string | null;
 } {
   const unwrapped = unwrapBackendData<unknown>(payload);
   const root =
@@ -65,6 +72,10 @@ function normalizeBreakingNewsPayload(payload: unknown): {
   const updatedAt =
     typeof root?.updatedAt === "string" && root.updatedAt.trim()
       ? root.updatedAt.trim()
+      : null;
+  const localLocation =
+    typeof root?.localLocation === "string" && root.localLocation.trim()
+      ? root.localLocation.trim()
       : null;
 
   const articles: ExternalNewsArticle[] = [];
@@ -103,10 +114,15 @@ function normalizeBreakingNewsPayload(payload: unknown): {
       image: readSafeHttpUrl(rec.image ?? rec.thumbnail),
       sourceName,
       publishedAt,
+      scope: rec.scope === "local" ? "local" : "breaking",
+      localLabel:
+        typeof rec.localLabel === "string" && rec.localLabel.trim()
+          ? rec.localLabel.trim()
+          : null,
     });
   }
 
-  return { articles, updatedAt };
+  return { articles, updatedAt, localLocation };
 }
 
 function ArticleThumbnail({ article }: { article: ExternalNewsArticle }) {
@@ -145,6 +161,7 @@ function ArticleThumbnail({ article }: { article: ExternalNewsArticle }) {
 
 export function MemberHomeNewsFeed({
   locale,
+  zipcode = null,
   eyebrow,
   title,
   description,
@@ -158,25 +175,37 @@ export function MemberHomeNewsFeed({
   const [expanded, setExpanded] = React.useState(false);
   const [result, setResult] = React.useState<NewsFetchResult | null>(null);
 
+  const normalizedZip =
+    typeof zipcode === "string" && /^\d{5}$/.test(zipcode.trim())
+      ? zipcode.trim()
+      : null;
+  const requestPath = normalizedZip
+    ? `/news/breaking?zipcode=${encodeURIComponent(normalizedZip)}`
+    : "/news/breaking";
+
   React.useEffect(() => {
     let cancelled = false;
-    fetchBackendWithAuth<Record<string, unknown>>("/news/breaking")
+    fetchBackendWithAuth<Record<string, unknown>>(requestPath)
       .then((payload) => {
         if (cancelled) return;
         const normalized = normalizeBreakingNewsPayload(payload);
         setResult({
+          requestKey: requestPath,
           version: refreshVersion,
           articles: normalized.articles,
           updatedAt: normalized.updatedAt,
+          localLocation: normalized.localLocation,
           unavailable: false,
         });
       })
       .catch(() => {
         if (cancelled) return;
         setResult({
+          requestKey: requestPath,
           version: refreshVersion,
           articles: [],
           updatedAt: null,
+          localLocation: null,
           unavailable: true,
         });
       });
@@ -184,12 +213,14 @@ export function MemberHomeNewsFeed({
     return () => {
       cancelled = true;
     };
-  }, [refreshVersion]);
+  }, [refreshVersion, requestPath]);
 
-  const isCurrentResult = result?.version === refreshVersion;
+  const isCurrentResult =
+    result?.requestKey === requestPath && result?.version === refreshVersion;
   const fetching = !isCurrentResult;
   const articles = isCurrentResult ? result.articles : [];
   const updatedAt = isCurrentResult ? result.updatedAt : null;
+  const localLocation = isCurrentResult ? result.localLocation : null;
   const unavailable = isCurrentResult ? result.unavailable : false;
   const visibleArticles = expanded
     ? articles
@@ -221,6 +252,12 @@ export function MemberHomeNewsFeed({
                     : copy.articlePlural,
                   { count: articles.length },
                 )}
+              </span>
+            ) : null}
+            {!fetching && localLocation ? (
+              <span className="inline-flex items-center gap-1 rounded-[var(--sm-radius-pill)] border border-emerald-500/35 bg-emerald-500/12 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+                <EnvironmentOutlined aria-hidden="true" className="text-[11px]" />
+                {localLocation}
               </span>
             ) : null}
             {!fetching && updatedLabel ? (
@@ -299,8 +336,19 @@ export function MemberHomeNewsFeed({
                         ) : null}
                       </div>
 
-                      {article.sourceName || publishedLabel ? (
-                        <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[var(--sm-text-muted)]">
+                      {article.scope === "local" ||
+                      article.sourceName ||
+                      publishedLabel ? (
+                        <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--sm-text-muted)]">
+                          {article.scope === "local" ? (
+                            <span className="inline-flex items-center gap-1 rounded-[var(--sm-radius-pill)] border border-emerald-500/35 bg-emerald-500/12 px-2 py-0.5 text-[11px] font-bold uppercase tracking-[0.06em] text-emerald-700 dark:text-emerald-300">
+                              <EnvironmentOutlined
+                                aria-hidden="true"
+                                className="text-[10px]"
+                              />
+                              {copy.localTag}
+                            </span>
+                          ) : null}
                           {article.sourceName ? (
                             <span className="truncate font-medium text-[var(--sm-text-secondary)]">
                               {article.sourceName}

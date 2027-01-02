@@ -107,4 +107,42 @@ describe("MemberHomeNewsFeed", () => {
       ),
     ).toBeInTheDocument();
   });
+
+  it("passes user zipcode and tags local headlines with Local badge", async () => {
+    fetchBackendWithAuthMock.mockResolvedValueOnce({
+      status: "ok",
+      totalResults: 10,
+      updatedAt: "2026-12-28T12:05:00Z",
+      localLocation: "San Jose, CA",
+      articles: [
+        ...Array.from({ length: 3 }, (_, i) => ({
+          uuid: `sj-${i + 1}`,
+          title: `San Jose Local ${i + 1}`,
+          url: `https://news.example.com/sj-${i + 1}`,
+          image: `https://cdn.example.com/sj-${i + 1}.webp`,
+          source: { name: "Mercury News" },
+          publishedAt: "2026-12-28T11:30:00Z",
+          scope: "local",
+          localLabel: "San Jose, CA",
+        })),
+        ...Array.from({ length: 7 }, (_, i) => ({
+          uuid: `us-${i + 1}`,
+          title: `US Breaking ${i + 1}`,
+          url: `https://news.example.com/us-${i + 1}`,
+          source: { name: "AP News" },
+          publishedAt: "2026-12-28T12:00:00Z",
+          scope: "breaking",
+        })),
+      ],
+    });
+
+    render(<MemberHomeNewsFeed locale="en" zipcode="95113" />);
+
+    expect(await screen.findByText("San Jose Local 1")).toBeInTheDocument();
+    expect(fetchBackendWithAuthMock).toHaveBeenCalledWith(
+      "/news/breaking?zipcode=95113",
+    );
+    expect(screen.getByText("San Jose, CA")).toBeInTheDocument();
+    expect(screen.getAllByText("Local")).toHaveLength(3);
+  });
 });

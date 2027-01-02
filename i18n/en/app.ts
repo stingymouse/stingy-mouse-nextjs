@@ -730,6 +730,7 @@ export const appEn = {
         description:
           "Latest US headlines refreshed periodically and served from the backend cache.",
         refresh: "Refresh",
+        localTag: "Local",
         updatedLabel: "Updated {time}",
         articleSingular: "{count} article",
         articlePlural: "{count} articles",

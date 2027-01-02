@@ -724,6 +724,7 @@ export const appZhHant = {
         title: "美國即時新聞",
         description: "定期更新並由伺服器快取提供的最新美國頭條新聞。",
         refresh: "重新整理",
+        localTag: "在地",
         updatedLabel: "更新於 {time}",
         articleSingular: "{count} 篇報導",
         articlePlural: "{count} 篇報導",

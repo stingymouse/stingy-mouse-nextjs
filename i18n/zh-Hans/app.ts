@@ -727,6 +727,7 @@ export const appZhHans = {
         title: "美国突发新闻",
         description: "定期更新并通过服务端缓存提供的最新美国头条新闻。",
         refresh: "刷新",
+        localTag: "本地",
         updatedLabel: "更新于 {time}",
         articleSingular: "{count} 篇报道",
         articlePlural: "{count} 篇报道",

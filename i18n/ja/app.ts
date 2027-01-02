@@ -731,6 +731,7 @@ export const appJa = {
         description:
           "定期的に更新される最新の米国ニュースをサーバーキャッシュから配信します。",
         refresh: "更新",
+        localTag: "ローカル",
         updatedLabel: "更新: {time}",
         articleSingular: "{count} 件の記事",
         articlePlural: "{count} 件の記事",
