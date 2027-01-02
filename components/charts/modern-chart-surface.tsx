@@ -50,6 +50,7 @@ export type ModernChartLineOption = {
   yTickCount?: number;
   yMin?: number;
   yMax?: number;
+  formatYTick?: (value: number) => string;
   xTitle?: string;
   yTitle?: string;
   title?: string;
@@ -207,24 +208,41 @@ function spansMultipleYears(series: ModernChartLineSeries[]): boolean {
     : false;
 }
 
-function buildMultiYearXTickFormatter() {
-  const formatter = new Intl.DateTimeFormat(undefined, {
-    month: "short",
-    year: "numeric",
-  });
+function buildLineAxisTickFormatter(
+  includeYear: boolean,
+  formatYTick?: (value: number) => string,
+) {
+  const dateFormatter = includeYear
+    ? new Intl.DateTimeFormat(undefined, {
+        month: "short",
+        year: "numeric",
+      })
+    : null;
 
   return (
     text: string,
     descriptor?: { datum?: { axis?: string; value?: unknown } },
   ) => {
-    if (descriptor?.datum?.axis !== "x") {
-      return text;
+    const axis = descriptor?.datum?.axis;
+    const value = descriptor?.datum?.value;
+
+    if (axis === "x" && dateFormatter) {
+      if (!(value instanceof Date) || Number.isNaN(value.getTime())) {
+        return text;
+      }
+      return dateFormatter.format(value);
     }
-    const value = descriptor.datum.value;
-    if (!(value instanceof Date) || Number.isNaN(value.getTime())) {
-      return text;
+
+    if (
+      axis === "y" &&
+      formatYTick &&
+      typeof value === "number" &&
+      Number.isFinite(value)
+    ) {
+      return formatYTick(value);
     }
-    return formatter.format(value);
+
+    return text;
   };
 }
 
@@ -368,6 +386,10 @@ function buildChartConfigs(option: ModernChartOption): Array<Record<string, unkn
     case "line": {
       const isTime = isTimeLikeLineSeries(option.data);
       const includeYear = isTime && spansMultipleYears(option.data);
+      const axisTickFormatter =
+        includeYear || option.formatYTick
+          ? buildLineAxisTickFormatter(includeYear, option.formatYTick)
+          : undefined;
       const maxPoints = getMaxLineSeriesPoints(option.data);
       const shouldHidePoints =
         option.hidePoints !== undefined ? option.hidePoints : maxPoints > 12;
@@ -402,7 +424,7 @@ function buildChartConfigs(option: ModernChartOption): Array<Record<string, unkn
           labels: [
             {
               target: "axis-tick",
-              ...(includeYear ? { formatter: buildMultiYearXTickFormatter() } : {}),
+              ...(axisTickFormatter ? { formatter: axisTickFormatter } : {}),
               overflow: isTime
                 ? { strategy: "truncate", maxWidth: 96, enableTooltip: true }
                 : {
