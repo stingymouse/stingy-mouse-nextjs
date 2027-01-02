@@ -723,6 +723,95 @@ describe("ModernChartSurface", () => {
     expect(shortSpanConfig.labels[0]?.formatter).toBeUndefined();
   });
 
+  it("formats line y-axis tick labels with formatYTick alongside multi-year x-axis formatting", async () => {
+    const { unmount } = render(
+      <ModernChartSurface
+        option={{
+          chart: "line",
+          formatYTick: (value) => `$${value.toFixed(2)}`,
+          data: [
+            {
+              id: "Eggs",
+              data: [
+                { x: "2023-06-01", y: 2.2 },
+                { x: "2026-06-01", y: 3.5 },
+              ],
+            },
+          ],
+        }}
+      />,
+    );
+
+    await waitFor(() => {
+      expect(document.getElementsByTagName("mc-line-chart")).toHaveLength(1);
+    });
+
+    const multiYearConfig = readChartConfigs("mc-line-chart")[0] as {
+      labels: Array<{
+        formatter?: (
+          text: string,
+          descriptor?: { datum?: { axis?: string; value?: unknown } },
+        ) => string;
+      }>;
+    };
+    const multiFormatter = multiYearConfig.labels[0]?.formatter;
+    expect(multiFormatter).toBeTypeOf("function");
+    expect(
+      multiFormatter?.("3.5", { datum: { axis: "y", value: 3.5 } }),
+    ).toBe("$3.50");
+    expect(
+      multiFormatter?.("Jan 01", {
+        datum: { axis: "x", value: new Date(2024, 0, 1) },
+      }),
+    ).toContain("2024");
+    expect(
+      multiFormatter?.("bad", { datum: { axis: "y", value: "not-a-number" } }),
+    ).toBe("bad");
+
+    unmount();
+
+    render(
+      <ModernChartSurface
+        option={{
+          chart: "line",
+          formatYTick: (value) => `$${value.toFixed(3)}`,
+          data: [
+            {
+              id: "Electricity",
+              data: [
+                { x: "2026-01-01", y: 0.186 },
+                { x: "2026-03-01", y: 0.194 },
+              ],
+            },
+          ],
+        }}
+      />,
+    );
+
+    await waitFor(() => {
+      expect(document.getElementsByTagName("mc-line-chart")).toHaveLength(1);
+    });
+
+    const shortConfig = readChartConfigs("mc-line-chart")[0] as {
+      labels: Array<{
+        formatter?: (
+          text: string,
+          descriptor?: { datum?: { axis?: string; value?: unknown } },
+        ) => string;
+      }>;
+    };
+    const shortFormatter = shortConfig.labels[0]?.formatter;
+    expect(shortFormatter).toBeTypeOf("function");
+    expect(
+      shortFormatter?.("0.194", { datum: { axis: "y", value: 0.194 } }),
+    ).toBe("$0.194");
+    expect(
+      shortFormatter?.("Jan 01", {
+        datum: { axis: "x", value: new Date(2026, 0, 1) },
+      }),
+    ).toBe("Jan 01");
+  });
+
   it("passes line tooltipFormatter and forwards mc-tooltip-show/hide to onPointHover", async () => {
     const tooltipFormatter = vi.fn(() => "<div>Deal</div>");
     const onPointHover = vi.fn();

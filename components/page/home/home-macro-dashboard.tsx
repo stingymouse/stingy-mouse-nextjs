@@ -494,8 +494,8 @@ function buildStapleTrendOption(
     chart: "line",
     enableArea: true,
     hidePoints: true,
-    yTitle: "USD",
     data: series,
+    formatYTick: (val) => formatStaplePrice(val, staple.unit),
     ...computeTightYBounds(series, 0.22),
     markers: buildSeriesMinMaxMarkers(series, (val) =>
       formatStaplePrice(val, staple.unit),

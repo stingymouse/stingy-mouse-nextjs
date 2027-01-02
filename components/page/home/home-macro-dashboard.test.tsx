@@ -265,9 +265,36 @@ describe("HomeMacroDashboard", () => {
     expect((fxLine?.option?.yMax as number) < 1).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: /USD\/EUR/i }));
 
+    // Verify Everyday Price Basket removes the USD axis title and formats Y-axis ticks with "$"
+    const eggsStapleChart = capturedCharts.find(
+      (entry) =>
+        entry.option?.chart === "line" &&
+        Array.isArray(entry.option?.data) &&
+        (entry.option.data as Array<{ id?: string }>)[0]?.id === "Eggs",
+    );
+    expect(eggsStapleChart).toBeDefined();
+    expect(eggsStapleChart?.option?.yTitle).toBeUndefined();
+    const formatEggsYTick = eggsStapleChart?.option?.formatYTick as
+      | ((value: number) => string)
+      | undefined;
+    expect(formatEggsYTick).toBeTypeOf("function");
+    expect(formatEggsYTick?.(2.5)).toBe("$2.50");
+
     // Switch Everyday Price Basket staple to Electricity (3 decimal kWh formatting) in Card 2
     fireEvent.click(screen.getByRole("button", { name: /Electricity/i }));
     expect(screen.getAllByText(/\$0\.194/).length).toBeGreaterThanOrEqual(1);
+    const electricityChart = capturedCharts.find(
+      (entry) =>
+        entry.option?.chart === "line" &&
+        Array.isArray(entry.option?.data) &&
+        (entry.option.data as Array<{ id?: string }>)[0]?.id === "Electricity",
+    );
+    expect(electricityChart).toBeDefined();
+    expect(electricityChart?.option?.yTitle).toBeUndefined();
+    const formatElectricityYTick = electricityChart?.option?.formatYTick as
+      | ((value: number) => string)
+      | undefined;
+    expect(formatElectricityYTick?.(0.194)).toBe("$0.194");
   });
 
   it("handles high/low CPI tones and missing optional macro sub-series", () => {
