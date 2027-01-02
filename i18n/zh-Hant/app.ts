@@ -1051,7 +1051,7 @@ export const appZhHant = {
     createTitle: "建立新聞",
     updateTitle: "更新新聞",
     createDescription:
-      "提交優惠、補貨或產品更新內容等待審核。這會把舊版使用者發新聞流程搬回 Next.js app。",
+      "與社群分享優惠、補貨或產品更新內容。",
     updateDescription:
       "更新你先前提交的新聞內容，讓關聯商品、商家、價格與圖片保持最新。",
     signInPrompt: "登入後即可提交新聞。",

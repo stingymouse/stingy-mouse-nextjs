@@ -1052,7 +1052,7 @@ export const appZhHans = {
     createTitle: "发布新闻",
     updateTitle: "更新新闻",
     createDescription:
-      "提交优惠、补货或产品动态等待审核。这将在 Next.js 应用中还原旧版用户发布新闻的流程。",
+      "与社区分享优惠、补货或产品动态。",
     updateDescription:
       "更新你之前提交的新闻内容，保持关联商品、商家、价格和图片处于最新状态。",
     signInPrompt: "登录后即可提交新闻。",
