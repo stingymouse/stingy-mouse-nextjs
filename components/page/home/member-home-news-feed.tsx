@@ -137,7 +137,7 @@ export function MemberHomeNewsFeed({
   const [refreshVersion, setRefreshVersion] = React.useState(0);
   const [expanded, setExpanded] = React.useState(false);
   const [result, setResult] = React.useState<NewsFetchResult | null>(null);
-  const cacheRef = React.useRef<Map<string, ExternalNewsArticle[]>>(new Map());
+  const [cache, setCache] = React.useState<Record<string, ExternalNewsArticle[]>>({});
 
   const activeKeyword = React.useMemo(() => {
     if (selectedKeyword && selectedKeyword.trim()) {
@@ -146,38 +146,30 @@ export function MemberHomeNewsFeed({
     return topics[0]?.keyword ?? null;
   }, [selectedKeyword, topics]);
 
+  const cacheKey = activeKeyword ? activeKeyword.toLowerCase() : null;
+  const cachedArticles =
+    refreshVersion === 0 && cacheKey && cacheKey in cache
+      ? cache[cacheKey]
+      : undefined;
+
   React.useEffect(() => {
-    if (dashboardLoading || !activeKeyword) {
+    if (dashboardLoading || !activeKeyword || cachedArticles !== undefined) {
       return;
     }
 
-    const cacheKey = activeKeyword.toLowerCase();
-    const cached =
-      refreshVersion === 0 ? cacheRef.current.get(cacheKey) : undefined;
-    if (cached) {
-      const timeoutId = window.setTimeout(() => {
-        setResult({
-          keyword: activeKeyword,
-          version: refreshVersion,
-          articles: cached,
-          unavailable: false,
-        });
-      }, 0);
-      return () => window.clearTimeout(timeoutId);
-    }
-
+    const targetKey = activeKeyword.toLowerCase();
     let cancelled = false;
     fetchBackendWithAuth<Record<string, unknown>>(
       `/news?keyword=${encodeURIComponent(activeKeyword)}`,
     )
       .then((payload) => {
         if (cancelled) return;
-        const articles = normalizeArticles(payload);
-        cacheRef.current.set(cacheKey, articles);
+        const nextArticles = normalizeArticles(payload);
+        setCache((prev) => ({ ...prev, [targetKey]: nextArticles }));
         setResult({
           keyword: activeKeyword,
           version: refreshVersion,
-          articles,
+          articles: nextArticles,
           unavailable: false,
         });
       })
@@ -194,15 +186,17 @@ export function MemberHomeNewsFeed({
     return () => {
       cancelled = true;
     };
-  }, [activeKeyword, dashboardLoading, refreshVersion]);
+  }, [activeKeyword, cachedArticles, dashboardLoading, refreshVersion]);
 
   const isCurrentResult =
     Boolean(activeKeyword) &&
     result?.keyword === activeKeyword &&
     result?.version === refreshVersion;
-  const fetching = !dashboardLoading && Boolean(activeKeyword) && !isCurrentResult;
-  const articles = isCurrentResult ? result.articles : [];
-  const unavailable = isCurrentResult ? result.unavailable : false;
+  const hasData = cachedArticles !== undefined || isCurrentResult;
+  const fetching = !dashboardLoading && Boolean(activeKeyword) && !hasData;
+  const articles = cachedArticles ?? (isCurrentResult ? result.articles : []);
+  const unavailable =
+    cachedArticles === undefined && isCurrentResult ? result.unavailable : false;
   const visibleArticles = expanded
     ? articles
     : articles.slice(0, INITIAL_VISIBLE_ARTICLES);
@@ -227,7 +221,13 @@ export function MemberHomeNewsFeed({
 
   function handleRefresh() {
     if (!activeKeyword) return;
-    cacheRef.current.delete(activeKeyword.toLowerCase());
+    const targetKey = activeKeyword.toLowerCase();
+    setCache((prev) => {
+      if (!(targetKey in prev)) return prev;
+      const next = { ...prev };
+      delete next[targetKey];
+      return next;
+    });
     setRefreshVersion((prev) => prev + 1);
   }
 
