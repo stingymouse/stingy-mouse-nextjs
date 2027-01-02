@@ -560,6 +560,12 @@ export const appZhHant = {
       noBrandData: "目前沒有熱門品牌資料。",
       noSiteData: "目前沒有熱門商家資料。",
     },
+    publicNewsFeed: {
+      eyebrow: "外部資訊",
+      title: "熱門新聞動態",
+      description: "圍繞熱門品牌、商家與商品整理的外部新聞頭條。",
+      emptyNoTopics: "在上方搜尋任意品牌、商家或商品主題，瀏覽最新新聞頭條。",
+    },
     macroContext: {
       eyebrow: "總體背景",
       title: "通膨趨勢",

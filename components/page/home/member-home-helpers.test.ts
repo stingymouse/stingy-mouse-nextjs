@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   extractCommentedThreads,
+  extractPublicNewsTopics,
   extractUserNewsTopics,
   formatAlertFrequency,
   formatPriceAlertRule,
@@ -318,6 +319,26 @@ describe("member-home-helpers", () => {
       { key: "brand:b1", keyword: "Sony", kind: "brand" },
       { key: "site:site-1", keyword: "Costco", kind: "site" },
       { key: "item:item-1", keyword: "PlayStation 5", kind: "item" },
+    ]);
+  });
+
+  it("extracts public news topics from trending catalog brands, sites, and items", () => {
+    const topics = extractPublicNewsTopics(
+      [
+        { pkey: "brand-1", name: "Apple" },
+        { pkey: "brand-2", name: "brand-2" },
+      ],
+      [
+        { pkey: "site-1", name: "Costco" },
+        { pkey: "site-2", name: "apple" },
+      ],
+      [{ pkey: "item-1", name: "AirPods Pro" }],
+    );
+
+    expect(topics).toEqual([
+      { key: "brand:brand-1", keyword: "Apple", kind: "brand" },
+      { key: "site:site-1", keyword: "Costco", kind: "site" },
+      { key: "item:item-1", keyword: "AirPods Pro", kind: "item" },
     ]);
   });
 });

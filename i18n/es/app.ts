@@ -564,6 +564,14 @@ export const appEs = {
       noBrandData: "Aún no hay datos de marcas populares disponibles.",
       noSiteData: "Aún no hay datos de sitios populares disponibles.",
     },
+    publicNewsFeed: {
+      eyebrow: "En las noticias",
+      title: "Tendencias en las noticias",
+      description:
+        "Titulares externos sobre marcas, tiendas y productos en tendencia.",
+      emptyNoTopics:
+        "Busca cualquier marca, tienda o producto arriba para explorar titulares en vivo.",
+    },
     macroContext: {
       eyebrow: "Contexto macro",
       title: "Tendencia de la inflación",

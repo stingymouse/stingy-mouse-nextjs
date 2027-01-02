@@ -18,6 +18,8 @@ import {
   type ModernChartOption,
 } from "@/components/charts/modern-chart-surface";
 import { HomeMacroDashboard } from "@/components/page/home/home-macro-dashboard";
+import { extractPublicNewsTopics } from "@/components/page/home/member-home-helpers";
+import { MemberHomeNewsFeed } from "@/components/page/home/member-home-news-feed";
 import { computeSavingsPercent } from "@/components/page/news/news-feed-item";
 import {
   AnalyticsChartCard,
@@ -350,16 +352,25 @@ export function HomeAnalyticsSection({
     newsUpdates.previous,
   );
 
-  const rankedBrands = sortByCount(data.brands);
-  const rankedSites = sortByCount(data.sites);
-  const rankedItems = sortByCount(data.items);
+  const rankedBrands = useMemo(() => sortByCount(data.brands), [data.brands]);
+  const rankedSites = useMemo(() => sortByCount(data.sites), [data.sites]);
+  const rankedItems = useMemo(() => sortByCount(data.items), [data.items]);
   const rankedNews = sortByCount(data.news);
   const usingRecentNewsFallback =
     rankedNews.length > 0 &&
     rankedNews.every((item) => resolveEntityCount(item) === null);
   const topBrand = rankedBrands[0] ?? null;
   const topSite = rankedSites[0] ?? null;
-  const topItems = rankedItems.slice(0, 3);
+  const topItems = useMemo(() => rankedItems.slice(0, 3), [rankedItems]);
+  const publicNewsTopics = useMemo(
+    () =>
+      extractPublicNewsTopics(
+        rankedBrands.slice(0, 5),
+        rankedSites.slice(0, 5),
+        topItems,
+      ),
+    [rankedBrands, rankedSites, topItems],
+  );
   const featuredEvent = data.events[0] ?? null;
   const bestSavings = findBestSavingsDeal(rankedNews, messages.featuredDealFallback);
   const headlineCpi =
@@ -771,6 +782,16 @@ export function HomeAnalyticsSection({
           </div>
         </AnalyticsChartCard>
       </div>
+
+      <MemberHomeNewsFeed
+        sectionId="public-news-feed"
+        topics={publicNewsTopics}
+        locale={locale}
+        eyebrow={messages.publicNewsFeed.eyebrow}
+        title={messages.publicNewsFeed.title}
+        description={messages.publicNewsFeed.description}
+        emptyNoTopics={messages.publicNewsFeed.emptyNoTopics}
+      />
 
       <HomeMacroDashboard
         macro={macro}

@@ -416,6 +416,48 @@ export type NewsTopicChip = {
   kind: NewsTopicKind;
 };
 
+type NewsTopicCandidate = {
+  id: string;
+  keyword: string | null | undefined;
+  kind: NewsTopicKind;
+};
+
+function collectNewsTopics(
+  candidates: NewsTopicCandidate[],
+  maxTopics: number,
+): NewsTopicChip[] {
+  const seen = new Set<string>();
+  const topics: NewsTopicChip[] = [];
+
+  for (const candidate of candidates) {
+    if (topics.length >= maxTopics) break;
+    const keyword = candidate.keyword?.trim();
+    if (!keyword || keyword.length < 2 || keyword === candidate.id) continue;
+    const normalized = keyword.toLowerCase();
+    if (seen.has(normalized)) continue;
+    seen.add(normalized);
+    topics.push({
+      key: `${candidate.kind}:${candidate.id || normalized}`,
+      keyword,
+      kind: candidate.kind,
+    });
+  }
+
+  return topics;
+}
+
+function entityToTopicCandidate(
+  entity: EntityRecord,
+  kind: NewsTopicKind,
+): NewsTopicCandidate {
+  const id = resolveEntityId(entity, "");
+  return {
+    id,
+    keyword: resolveEntityTitle(entity, ""),
+    kind,
+  };
+}
+
 /**
  * Builds a deduplicated list of external-news search topics from a member's
  * watched brands, stores, and items. Brands and stores come first because
@@ -428,42 +470,40 @@ export function extractUserNewsTopics(
   mergedItems: MergedItemAlertEntry[],
   maxTopics = 10,
 ): NewsTopicChip[] {
-  const seen = new Set<string>();
-  const topics: NewsTopicChip[] = [];
+  return collectNewsTopics(
+    [
+      ...watchBrands.map((brand) => entityToTopicCandidate(brand, "brand")),
+      ...mergedSites.map((site) => ({
+        id: site.siteId,
+        keyword: site.siteName,
+        kind: "site" as const,
+      })),
+      ...mergedItems.map((item) => ({
+        id: item.itemId,
+        keyword: item.itemName,
+        kind: "item" as const,
+      })),
+    ],
+    maxTopics,
+  );
+}
 
-  const pushTopic = (rawKeyword: string | null | undefined, kind: NewsTopicKind, id: string) => {
-    if (topics.length >= maxTopics) return;
-    const keyword = rawKeyword?.trim();
-    if (!keyword || keyword.length < 2) return;
-    const normalized = keyword.toLowerCase();
-    if (seen.has(normalized)) return;
-    seen.add(normalized);
-    topics.push({
-      key: `${kind}:${id || normalized}`,
-      keyword,
-      kind,
-    });
-  };
-
-  for (const brand of watchBrands) {
-    const id = resolveEntityId(brand, "");
-    const title = resolveEntityTitle(brand, "");
-    if (title && title !== id) {
-      pushTopic(title, "brand", id);
-    }
-  }
-
-  for (const site of mergedSites) {
-    if (site.siteName && site.siteName !== site.siteId) {
-      pushTopic(site.siteName, "site", site.siteId);
-    }
-  }
-
-  for (const item of mergedItems) {
-    if (item.itemName && item.itemName !== item.itemId) {
-      pushTopic(item.itemName, "item", item.itemId);
-    }
-  }
-
-  return topics;
+/**
+ * Builds public external-news search topics from trending catalog brands,
+ * stores, and items on the general home overview (no user/auth logic).
+ */
+export function extractPublicNewsTopics(
+  brands: EntityRecord[],
+  sites: EntityRecord[],
+  items: EntityRecord[],
+  maxTopics = 10,
+): NewsTopicChip[] {
+  return collectNewsTopics(
+    [
+      ...brands.map((brand) => entityToTopicCandidate(brand, "brand")),
+      ...sites.map((site) => entityToTopicCandidate(site, "site")),
+      ...items.map((item) => entityToTopicCandidate(item, "item")),
+    ],
+    maxTopics,
+  );
 }

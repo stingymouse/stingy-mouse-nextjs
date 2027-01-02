@@ -562,6 +562,12 @@ export const appZhHans = {
       noBrandData: "暂无热门品牌数据。",
       noSiteData: "暂无热门商家数据。",
     },
+    publicNewsFeed: {
+      eyebrow: "外部资讯",
+      title: "热门新闻动态",
+      description: "围绕热门品牌、商家与商品整理的外部新闻头条。",
+      emptyNoTopics: "在上方搜索任意品牌、商家或商品主题，浏览最新新闻头条。",
+    },
     macroContext: {
       eyebrow: "宏观背景",
       title: "通胀趋势线",

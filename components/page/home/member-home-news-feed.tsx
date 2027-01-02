@@ -44,8 +44,13 @@ type NewsFetchResult = {
 
 type MemberHomeNewsFeedProps = {
   topics: NewsTopicChip[];
-  dashboardLoading: boolean;
+  dashboardLoading?: boolean;
   locale: SupportedLocale;
+  eyebrow?: string;
+  title?: string;
+  description?: string;
+  emptyNoTopics?: string;
+  sectionId?: string;
 };
 
 const INITIAL_VISIBLE_ARTICLES = 6;
@@ -112,10 +117,19 @@ function TopicKindIcon({ kind }: { kind: NewsTopicKind }) {
 
 export function MemberHomeNewsFeed({
   topics,
-  dashboardLoading,
+  dashboardLoading = false,
   locale,
+  eyebrow,
+  title,
+  description,
+  emptyNoTopics,
+  sectionId = "news-feed",
 }: MemberHomeNewsFeedProps) {
   const copy = getAppMessages(locale).home.member.newsFeed;
+  const resolvedEyebrow = eyebrow ?? copy.eyebrow;
+  const resolvedTitle = title ?? copy.title;
+  const resolvedDescription = description ?? copy.description;
+  const resolvedEmptyNoTopics = emptyNoTopics ?? copy.emptyNoTopics;
   const [selectedKeyword, setSelectedKeyword] = React.useState<string | null>(
     null,
   );
@@ -219,17 +233,17 @@ export function MemberHomeNewsFeed({
 
   return (
     <section
-      id="news-feed"
+      id={sectionId}
       className="scroll-mt-24 rounded-[var(--sm-radius-lg)] border border-[var(--sm-border)] bg-[var(--sm-surface)] p-5 shadow-[var(--sm-shadow-card)] sm:p-6"
     >
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--sm-border-subtle)] pb-4">
         <div>
           <p className="m-0 text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--sm-link)]">
-            {copy.eyebrow}
+            {resolvedEyebrow}
           </p>
           <div className="mt-1 flex flex-wrap items-center gap-2.5">
             <h2 className="m-0 text-xl font-bold tracking-tight text-[var(--sm-text)]">
-              {copy.title}
+              {resolvedTitle}
             </h2>
             {!fetching && articles.length > 0 ? (
               <span className="sm-numeral inline-flex items-center rounded-[var(--sm-radius-pill)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-2.5 py-0.5 text-xs font-semibold text-[var(--sm-text-secondary)]">
@@ -243,7 +257,7 @@ export function MemberHomeNewsFeed({
             ) : null}
           </div>
           <p className="mt-1 mb-0 text-sm text-[var(--sm-text-secondary)]">
-            {copy.description}
+            {resolvedDescription}
           </p>
         </div>
 
@@ -281,7 +295,7 @@ export function MemberHomeNewsFeed({
       {topics.length > 0 ? (
         <div
           role="group"
-          aria-label={copy.title}
+          aria-label={resolvedTitle}
           className="mt-4 flex flex-wrap items-center gap-1.5"
         >
           {topics.map((topic) => {
@@ -316,7 +330,7 @@ export function MemberHomeNewsFeed({
           <Skeleton active paragraph={{ rows: 4 }} />
         ) : !activeKeyword ? (
           <div className="flex min-h-[170px] items-center justify-center rounded-[var(--sm-radius-md)] border border-dashed border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-6">
-            <AppEmpty description={copy.emptyNoTopics}>
+            <AppEmpty description={resolvedEmptyNoTopics}>
               <AppButtonLink href="/brand-list" size="small">
                 {copy.browseBrandsCta}
               </AppButtonLink>

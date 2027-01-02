@@ -564,6 +564,14 @@ export const appEn = {
       noBrandData: "Popular brand data is not available yet.",
       noSiteData: "Popular site data is not available yet.",
     },
+    publicNewsFeed: {
+      eyebrow: "In the News",
+      title: "Trending in the News",
+      description:
+        "External headlines across trending brands, stores, and products.",
+      emptyNoTopics:
+        "Search any brand, store, or product topic above to browse live headlines.",
+    },
     macroContext: {
       eyebrow: "Macro Context",
       title: "Inflation trendline",

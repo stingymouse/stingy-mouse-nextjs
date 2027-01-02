@@ -564,6 +564,14 @@ export const appJa = {
       noBrandData: "人気ブランドのデータはまだありません。",
       noSiteData: "人気サイトのデータはまだありません。",
     },
+    publicNewsFeed: {
+      eyebrow: "関連ニュース",
+      title: "注目のニュース",
+      description:
+        "注目のブランド、ストア、商品に関連する外部ニュースの見出しを表示します。",
+      emptyNoTopics:
+        "上の検索欄からブランド・ストア・商品のトピックを検索して最新見出しをチェックできます。",
+    },
     macroContext: {
       eyebrow: "マクロ動向",
       title: "インフレ推移トレンド",
