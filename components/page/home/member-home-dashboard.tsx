@@ -42,6 +42,7 @@ import {
   WatchSiteManagementDrawer,
   type WatchSiteDrawerTarget,
 } from "@/components/page/settings/watch-site-management-drawer";
+import { AlertStatusPill } from "@/components/page/user/watchlist-page-parts";
 import { AppButtonLink } from "@/components/page/shared/app-button-link";
 import { AppEmpty } from "@/components/page/shared/app-empty";
 import { EntityImage } from "@/components/page/shared/entity-image";
@@ -284,13 +285,13 @@ const BRAND_WATCH_PAGE_SIZE = 5;
 function resolveAlertStatusTag(
   alert: { enabled: boolean } | null,
   labels: { alertsOn: string; alertsOff: string; noAlertBadge: string },
-): { color: string; label: string } {
+): { active: boolean; label: string } {
   if (!alert) {
-    return { color: "default", label: labels.noAlertBadge };
+    return { active: false, label: labels.noAlertBadge };
   }
   return alert.enabled
-    ? { color: "green", label: labels.alertsOn }
-    : { color: "default", label: labels.alertsOff };
+    ? { active: true, label: labels.alertsOn }
+    : { active: false, label: labels.alertsOff };
 }
 
 function renderInlinePagination(
@@ -874,16 +875,10 @@ export function MemberHomeDashboard({
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <Link
-              href="/item-watchlist"
+              href="/bookmarks"
               className="inline-flex items-center gap-1 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-3 py-1.5 text-xs font-semibold text-[var(--sm-link)] no-underline transition hover:border-[var(--sm-border-strong)] hover:bg-[var(--sm-surface-tint)]"
             >
-              {memberMessages.priceWatch.chartsLink} →
-            </Link>
-            <Link
-              href="/site-watchlist"
-              className="inline-flex items-center gap-1 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-3 py-1.5 text-xs font-semibold text-[var(--sm-link)] no-underline transition hover:border-[var(--sm-border-strong)] hover:bg-[var(--sm-surface-tint)]"
-            >
-              {memberMessages.priceWatch.siteAlertsLink} →
+              {memberMessages.priceWatch.manageAllLink} →
             </Link>
           </div>
         </div>
@@ -895,9 +890,17 @@ export function MemberHomeDashboard({
         ) : (
           <div className="mt-5 grid gap-5 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
             <div className="min-w-0">
-              <h3 className="mb-3 text-xs font-bold uppercase tracking-[0.14em] text-[var(--sm-text-muted)]">
-                {memberMessages.priceWatch.itemAlertsTitle} ({mergedItemAlerts.length})
-              </h3>
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <h3 className="m-0 text-xs font-bold uppercase tracking-[0.14em] text-[var(--sm-text-muted)]">
+                  {memberMessages.priceWatch.itemAlertsTitle} ({mergedItemAlerts.length})
+                </h3>
+                <Link
+                  href="/bookmarks?tab=item"
+                  className="text-xs font-semibold text-[var(--sm-link)] no-underline transition hover:underline"
+                >
+                  {memberMessages.priceWatch.chartsLink} →
+                </Link>
+              </div>
               {mergedItemAlerts.length === 0 ? (
                 <div className="flex min-h-[160px] flex-col items-center justify-center rounded-[var(--sm-radius-md)] border border-dashed border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-5">
                   <AppEmpty description={memberMessages.priceWatch.emptyItemAlerts}>
@@ -956,9 +959,11 @@ export function MemberHomeDashboard({
                                     {itemName}
                                   </span>
                                 )}
-                                <Tag color={tag.color} className="!m-0">
-                                  {tag.label}
-                                </Tag>
+                                <AlertStatusPill
+                                  active={tag.active}
+                                  label={tag.label}
+                                  size="sm"
+                                />
                               </div>
                               <p className="sm-numeral mt-1 mb-0 truncate text-xs text-[var(--sm-text-secondary)]">
                                 {detailText}
@@ -996,9 +1001,17 @@ export function MemberHomeDashboard({
 
             <div className="min-w-0 space-y-5">
               <div>
-                <h3 className="mb-3 text-xs font-bold uppercase tracking-[0.14em] text-[var(--sm-text-muted)]">
-                  {memberMessages.priceWatch.siteAlertsTitle} ({mergedSiteAlerts.length})
-                </h3>
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="m-0 text-xs font-bold uppercase tracking-[0.14em] text-[var(--sm-text-muted)]">
+                    {memberMessages.priceWatch.siteAlertsTitle} ({mergedSiteAlerts.length})
+                  </h3>
+                  <Link
+                    href="/bookmarks?tab=site"
+                    className="text-xs font-semibold text-[var(--sm-link)] no-underline transition hover:underline"
+                  >
+                    {memberMessages.priceWatch.siteAlertsLink} →
+                  </Link>
+                </div>
                 {mergedSiteAlerts.length === 0 ? (
                   <div className="flex min-h-[120px] flex-col items-center justify-center rounded-[var(--sm-radius-md)] border border-dashed border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-4">
                     <AppEmpty compact description={memberMessages.priceWatch.emptySiteAlerts}>
@@ -1052,9 +1065,11 @@ export function MemberHomeDashboard({
                               >
                                 {siteName}
                               </span>
-                              <Tag color={tag.color} className="!m-0 !px-1.5 !text-[10px] !leading-4">
-                                {tag.label}
-                              </Tag>
+                              <AlertStatusPill
+                                active={tag.active}
+                                label={tag.label}
+                                size="xs"
+                              />
                             </button>
                           </li>
                         );
@@ -1071,9 +1086,17 @@ export function MemberHomeDashboard({
               </div>
 
               <div className="border-t border-[var(--sm-border-subtle)] pt-4">
-                <h3 className="mb-3 text-xs font-bold uppercase tracking-[0.14em] text-[var(--sm-text-muted)]">
-                  {memberMessages.priceWatch.brandWatchesTitle} ({watchBrands.length})
-                </h3>
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="m-0 text-xs font-bold uppercase tracking-[0.14em] text-[var(--sm-text-muted)]">
+                    {memberMessages.priceWatch.brandWatchesTitle} ({watchBrands.length})
+                  </h3>
+                  <Link
+                    href="/bookmarks?tab=brand"
+                    className="text-xs font-semibold text-[var(--sm-link)] no-underline transition hover:underline"
+                  >
+                    {memberMessages.priceWatch.brandBookmarksLink} →
+                  </Link>
+                </div>
                 {watchBrands.length === 0 ? (
                   <div className="flex min-h-[120px] flex-col items-center justify-center rounded-[var(--sm-radius-md)] border border-dashed border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-4">
                     <AppEmpty compact description={memberMessages.priceWatch.emptyBrandWatches}>

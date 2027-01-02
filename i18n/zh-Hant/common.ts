@@ -627,6 +627,29 @@ export const commonZhHant = {
     colPrice: "價格",
     colPosted: "發布日期",
   },
+  brandWatch: {
+    title: "品牌書籤",
+    signInPrompt: "登入以查看你收藏的品牌及其最新優惠。",
+    loadError: "無法載入你的品牌書籤清單。",
+    empty:
+      "你還沒有收藏任何品牌。開啟品牌頁面並使用「書籤」按鈕即可收藏。",
+    newsHeading: "最新優惠",
+    noNews: "此品牌尚無優惠紀錄。",
+    latestUpdate: "最新更新",
+    colDeal: "優惠",
+    colSite: "站點",
+    colPrice: "價格",
+    colPosted: "發布日期",
+    bookmarkedLabel: "已加書籤",
+  },
+  watchlistHub: {
+    title: "書籤與提醒",
+    signInPrompt:
+      "登入以管理你的商品書籤、站點書籤與品牌書籤。",
+    tabItems: "商品書籤",
+    tabSites: "站點書籤",
+    tabBrands: "品牌書籤",
+  },
   auth: {
     login: {
       cprofileReset: "請重新登入。",

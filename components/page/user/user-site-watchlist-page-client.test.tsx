@@ -34,6 +34,8 @@ vi.mock("@/lib/auth-backend-client", () => ({
 }));
 vi.mock("@/lib/stingy-mouse-api", () => ({
   getSiteRecentNews: (...args: unknown[]) => getSiteRecentNewsMock(...args),
+  resolveEntityImage: (record: Record<string, unknown>) =>
+    typeof record?.image === "string" ? record.image : null,
 }));
 vi.mock("@/components/page/settings/watch-site-management-drawer", () => ({
   WatchSiteManagementDrawer: ({
@@ -172,16 +174,19 @@ describe("UserSiteWatchlistPageClient", () => {
   });
 
   it("opens the site alert drawer and reloads rows on close", async () => {
-    let listLoads = 0;
-    fetchBackendWithAuthMock.mockImplementation(async () => {
-      listLoads += 1;
-      return {
-        data: [
-          listLoads === 1
-            ? SITE_ROW
-            : { ...SITE_ROW, criteria_value: 25, enabled: false },
-        ],
-      };
+    let alertLoads = 0;
+    fetchBackendWithAuthMock.mockImplementation(async (path: string) => {
+      if (path === "/user/site-notification/get") {
+        alertLoads += 1;
+        return {
+          data: [
+            alertLoads === 1
+              ? SITE_ROW
+              : { ...SITE_ROW, criteria_value: 25, enabled: false },
+          ],
+        };
+      }
+      return { data: [] };
     });
 
     render(<UserSiteWatchlistPageClient />);
@@ -202,7 +207,38 @@ describe("UserSiteWatchlistPageClient", () => {
     expect(
       (await screen.findAllByText("≥ 25% (vs lowest)")).length,
     ).toBeGreaterThanOrEqual(1);
-    expect(listLoads).toBe(2);
+    expect(alertLoads).toBe(2);
+  });
+
+  it("includes bookmarked sites that do not have an alert rule configured yet", async () => {
+    fetchBackendWithAuthMock.mockImplementation(async (path: string) => {
+      if (path === "/user/site-notification/get") {
+        return { data: [SITE_ROW] };
+      }
+      if (path === "/user-watch/watch-site") {
+        return {
+          data: [
+            { pkey: "site-1", name: "Acme", image: "https://example.com/acme.png" },
+            { pkey: "site-3", name: "Target", image: "https://example.com/target.png" },
+          ],
+        };
+      }
+      return { data: [] };
+    });
+
+    render(<UserSiteWatchlistPageClient />);
+
+    expect((await screen.findAllByText("Acme")).length).toBeGreaterThan(0);
+    const targetButton = await screen.findByRole("button", { name: /Target/ });
+    expect(targetButton).toBeTruthy();
+
+    fireEvent.click(targetButton);
+    await waitFor(() => {
+      expect(getSiteRecentNewsMock).toHaveBeenCalledWith("site-3");
+    });
+    expect(
+      screen.getAllByText(/no alert rule configured yet/i).length,
+    ).toBeGreaterThanOrEqual(1);
   });
 
   it("paginates bookmarked sites at 15 items per page", async () => {

@@ -409,7 +409,68 @@ const NEWS = [
     });
     // no item → nothing auto-selected, no analysis call, detail hidden
     expect(screen.queryByText("Price history")).toBeNull();
-    expect(fetchBackendWithAuthMock).toHaveBeenCalledTimes(1);
+    expect(fetchBackendWithAuthMock).not.toHaveBeenCalledWith(
+      expect.stringContaining("/news/analysis/"),
+    );
+  });
+
+  it("includes bookmarked items without an alert rule configured yet and loads their price chart", async () => {
+    useAuthMock.mockReturnValue({
+      profile: { pkey: "self-1" },
+      loading: false,
+    });
+    fetchBackendWithAuthMock.mockImplementation(async (path: string) => {
+      if (path === "/user/pricing-notification/get") {
+        return { data: [ROW_COST] };
+      }
+      if (path === "/user-watch/watch-item") {
+        return {
+          data: [
+            { pkey: "item-1", name: "Hat", image: "https://example.com/hat.png" },
+            {
+              pkey: "item-99",
+              name: "Bookmarked Coffee Grinder",
+              image: "https://example.com/grinder.png",
+            },
+          ],
+        };
+      }
+      if (path === "/news/analysis/item-99") {
+        return {
+          data: [
+            {
+              pkey: "news-99",
+              title: "Grinder deal",
+              price: 79,
+              shipping: 0,
+              incentive_amount: 0,
+              created_at: "2026-12-01T00:00:00.000Z",
+            },
+          ],
+        };
+      }
+      return { data: [] };
+    });
+
+    render(<UserWatchlistPageClient />);
+
+    expect(await screen.findByRole("button", { name: /Hat/ })).toBeTruthy();
+    const bookmarkedButton = await screen.findByRole("button", {
+      name: /Bookmarked Coffee Grinder/,
+    });
+    expect(bookmarkedButton).toBeTruthy();
+    expect(bookmarkedButton.textContent).toContain("Alerts off");
+
+    fireEvent.click(bookmarkedButton);
+    await waitFor(() => {
+      expect(fetchBackendWithAuthMock).toHaveBeenCalledWith(
+        "/news/analysis/item-99",
+      );
+    });
+    expect(await screen.findByText("Grinder deal")).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: /Set alert/i }),
+    ).toBeTruthy();
   });
 
   it("clears the list when the viewer signs out", async () => {
