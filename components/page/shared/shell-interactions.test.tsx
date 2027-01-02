@@ -603,8 +603,12 @@ describe("Shell, home, search, controls, events, and login interactive workflows
     expect(
       screen.getAllByText("TechOutlet Long Storefront Name").length,
     ).toBeGreaterThanOrEqual(1);
-    expect(screen.getByText("OLED Monitor (27 in)")).toBeInTheDocument();
-    expect(screen.getByText("USB-C / HDMI Hub")).toBeInTheDocument();
+    expect(
+      screen.getAllByText("OLED Monitor (27 in)").length,
+    ).toBeGreaterThanOrEqual(1);
+    expect(
+      screen.getAllByText("USB-C / HDMI Hub").length,
+    ).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByText("-30%").length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText("Most Popular Store")).toBeInTheDocument();
     expect(screen.getByText("OLED Monitor Drop")).toBeInTheDocument();

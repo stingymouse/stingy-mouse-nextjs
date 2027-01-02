@@ -236,10 +236,23 @@ describe("HomePageClient", () => {
           totalCount: 1,
         });
       }
+      if (path.startsWith("/news?keyword=")) {
+        return Promise.resolve({
+          status: "ok",
+          articles: [
+            {
+              title: "Apple announces new spring lineup",
+              source: { name: "Market Wire" },
+              url: "https://news.example.com/apple-spring",
+              publishedAt: "2026-12-29T12:00:00Z",
+            },
+          ],
+        });
+      }
       return Promise.resolve({ data: [] });
     });
 
-    render(<HomePageClient data={EMPTY_DASHBOARD} />);
+    const { container } = render(<HomePageClient data={EMPTY_DASHBOARD} />);
 
     expect(screen.getByRole("heading", { name: "Welcome back, Alice" })).toBeInTheDocument();
     // No redundant top switcher bar on My Home — Public Overview is accessed via the hero card
@@ -250,7 +263,18 @@ describe("HomePageClient", () => {
     });
     expect(screen.getByText("Costco iPad Deal")).toBeInTheDocument();
     expect(screen.getByText(/Is this valid online\?/)).toBeInTheDocument();
-    expect(screen.getByText("Costco Wholesale")).toBeInTheDocument();
+
+    const watchlistsSection = container.querySelector("#price-watch") as HTMLElement;
+    expect(within(watchlistsSection).getByText("Costco Wholesale")).toBeInTheDocument();
+
+    // News For You section renders external News API headlines right before Activity History
+    expect(await screen.findByText("Apple announces new spring lineup")).toBeInTheDocument();
+    const newsFeedSection = container.querySelector("#news-feed") as HTMLElement;
+    const historySection = container.querySelector("#activity-history") as HTMLElement;
+    expect(
+      newsFeedSection.compareDocumentPosition(historySection) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
 
     // Open the inline price alert management drawer
     fireEvent.click(screen.getByRole("button", { name: "Manage" }));
@@ -262,7 +286,7 @@ describe("HomePageClient", () => {
 
     // Clicking a Site Alert card opens the Site management drawer (no frequency detail shown on card)
     expect(screen.queryByText("Daily")).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /Costco Wholesale/ }));
+    fireEvent.click(within(watchlistsSection).getByRole("button", { name: /Costco Wholesale/ }));
     expect(screen.getByTestId("watch-site-drawer")).toHaveTextContent(
       "Site Drawer: Costco Wholesale",
     );

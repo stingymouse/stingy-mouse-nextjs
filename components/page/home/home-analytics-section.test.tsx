@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { authState } = vi.hoisted(() => ({
+const { authState, fetchBackendWithAuthMock } = vi.hoisted(() => ({
   authState: {
     current: {
       user: null as { uid: string } | null,
@@ -12,7 +12,17 @@ const { authState } = vi.hoisted(() => ({
       configured: true,
     },
   },
+  fetchBackendWithAuthMock: vi.fn(),
 }));
+
+vi.mock("@/lib/auth-backend-client", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("@/lib/auth-backend-client")>();
+  return {
+    ...actual,
+    fetchBackendWithAuth: fetchBackendWithAuthMock,
+  };
+});
 
 vi.mock("@/components/providers/auth-provider", () => ({
   useAuth: () => authState.current,
@@ -112,6 +122,11 @@ describe("PostDealCta", () => {
 });
 
 describe("HomeAnalyticsSection Live Leaders", () => {
+  beforeEach(() => {
+    fetchBackendWithAuthMock.mockReset();
+    fetchBackendWithAuthMock.mockResolvedValue({ articles: [] });
+  });
+
   it("renders only the top 3 most viewed items (#1-#3) replacing brand, store, and event rows", () => {
     render(
       <HomeAnalyticsSection
@@ -152,5 +167,49 @@ describe("HomeAnalyticsSection Live Leaders", () => {
     render(<HomeAnalyticsSection data={buildDashboardData()} />);
 
     expect(screen.getByText("No item activity yet.")).toBeInTheDocument();
+  });
+
+  it("renders the public News API section directly before the macro dashboard without user auth", async () => {
+    fetchBackendWithAuthMock.mockResolvedValueOnce({
+      articles: [
+        {
+          title: "Apple unveils spring Mac lineup",
+          description: "Fresh discounts across retail partners.",
+          url: "https://example.com/apple-spring",
+          source: { name: "Tech Daily" },
+          publishedAt: "2026-05-05T10:00:00.000Z",
+        },
+      ],
+    });
+
+    const { container } = render(
+      <HomeAnalyticsSection
+        data={buildDashboardData({
+          brands: [{ pkey: "brand-1", name: "Apple", count: 80 }],
+          sites: [{ pkey: "site-1", name: "Amazon", count: 95 }],
+          items: [{ pkey: "item-1", name: "MacBook Pro", count: 120 }],
+        })}
+      />,
+    );
+
+    const newsSection = container.querySelector("#public-news-feed");
+    const macroDashboard = screen.getByTestId("mock-macro");
+
+    expect(newsSection).not.toBeNull();
+    expect(screen.getByRole("heading", { name: "Trending in the News" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Apple" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "Amazon" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "MacBook Pro" })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("link", { name: "Apple unveils spring Mac lineup" }),
+    ).toHaveAttribute("href", "https://example.com/apple-spring");
+    expect(fetchBackendWithAuthMock).toHaveBeenCalledWith("/news?keyword=Apple");
+    expect(
+      Boolean(
+        newsSection &&
+          newsSection.compareDocumentPosition(macroDashboard) &
+            Node.DOCUMENT_POSITION_FOLLOWING,
+      ),
+    ).toBe(true);
   });
 });

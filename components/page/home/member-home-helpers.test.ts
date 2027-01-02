@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import {
   extractCommentedThreads,
+  extractPublicNewsTopics,
+  extractUserNewsTopics,
   formatAlertFrequency,
   formatPriceAlertRule,
   mergeWatchedItemsWithAlerts,
@@ -294,6 +296,49 @@ describe("member-home-helpers", () => {
     ).toEqual([
       ["site-2", "https://example.com/target.png", true],
       ["site-1", "https://example.com/costco.png", null],
+    ]);
+  });
+
+  it("extracts deduplicated news topics prioritizing brands, stores, then items", () => {
+    const topics = extractUserNewsTopics(
+      [
+        { pkey: "b1", name: "Sony" },
+        { pkey: "b2", name: "  " },
+      ],
+      [
+        { key: "s1", siteId: "site-1", siteName: "Costco", siteImage: null, alert: null },
+        { key: "s2", siteId: "site-2", siteName: "sony", siteImage: null, alert: null },
+      ],
+      [
+        { key: "i1", itemId: "item-1", itemName: "PlayStation 5", itemImage: null, alert: null },
+        { key: "i2", itemId: "item-2", itemName: "item-2", itemImage: null, alert: null },
+      ],
+    );
+
+    expect(topics).toEqual([
+      { key: "brand:b1", keyword: "Sony", kind: "brand" },
+      { key: "site:site-1", keyword: "Costco", kind: "site" },
+      { key: "item:item-1", keyword: "PlayStation 5", kind: "item" },
+    ]);
+  });
+
+  it("extracts public news topics from trending catalog brands, sites, and items", () => {
+    const topics = extractPublicNewsTopics(
+      [
+        { pkey: "brand-1", name: "Apple" },
+        { pkey: "brand-2", name: "brand-2" },
+      ],
+      [
+        { pkey: "site-1", name: "Costco" },
+        { pkey: "site-2", name: "apple" },
+      ],
+      [{ pkey: "item-1", name: "AirPods Pro" }],
+    );
+
+    expect(topics).toEqual([
+      { key: "brand:brand-1", keyword: "Apple", kind: "brand" },
+      { key: "site:site-1", keyword: "Costco", kind: "site" },
+      { key: "item:item-1", keyword: "AirPods Pro", kind: "item" },
     ]);
   });
 });

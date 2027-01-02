@@ -407,3 +407,103 @@ export function mergeWatchedSitesWithAlerts(
     alert,
   }));
 }
+
+export type NewsTopicKind = "brand" | "site" | "item";
+
+export type NewsTopicChip = {
+  key: string;
+  keyword: string;
+  kind: NewsTopicKind;
+};
+
+type NewsTopicCandidate = {
+  id: string;
+  keyword: string | null | undefined;
+  kind: NewsTopicKind;
+};
+
+function collectNewsTopics(
+  candidates: NewsTopicCandidate[],
+  maxTopics: number,
+): NewsTopicChip[] {
+  const seen = new Set<string>();
+  const topics: NewsTopicChip[] = [];
+
+  for (const candidate of candidates) {
+    if (topics.length >= maxTopics) break;
+    const keyword = candidate.keyword?.trim();
+    if (!keyword || keyword.length < 2 || keyword === candidate.id) continue;
+    const normalized = keyword.toLowerCase();
+    if (seen.has(normalized)) continue;
+    seen.add(normalized);
+    topics.push({
+      key: `${candidate.kind}:${candidate.id || normalized}`,
+      keyword,
+      kind: candidate.kind,
+    });
+  }
+
+  return topics;
+}
+
+function entityToTopicCandidate(
+  entity: EntityRecord,
+  kind: NewsTopicKind,
+): NewsTopicCandidate {
+  const id = resolveEntityId(entity, "");
+  return {
+    id,
+    keyword: resolveEntityTitle(entity, ""),
+    kind,
+  };
+}
+
+/**
+ * Builds a deduplicated list of external-news search topics from a member's
+ * watched brands, stores, and items. Brands and stores come first because
+ * concise brand/retailer names match external headlines far better than long
+ * product SKUs.
+ */
+export function extractUserNewsTopics(
+  watchBrands: EntityRecord[],
+  mergedSites: MergedSiteAlertEntry[],
+  mergedItems: MergedItemAlertEntry[],
+  maxTopics = 10,
+): NewsTopicChip[] {
+  return collectNewsTopics(
+    [
+      ...watchBrands.map((brand) => entityToTopicCandidate(brand, "brand")),
+      ...mergedSites.map((site) => ({
+        id: site.siteId,
+        keyword: site.siteName,
+        kind: "site" as const,
+      })),
+      ...mergedItems.map((item) => ({
+        id: item.itemId,
+        keyword: item.itemName,
+        kind: "item" as const,
+      })),
+    ],
+    maxTopics,
+  );
+}
+
+/**
+ * Builds public external-news search topics from trending catalog brands,
+ * stores, and items on the general home overview (no user/auth logic).
+ */
+export function extractPublicNewsTopics(
+  brands: EntityRecord[],
+  sites: EntityRecord[],
+  items: EntityRecord[],
+  maxTopics = 10,
+): NewsTopicChip[] {
+  return collectNewsTopics(
+    [
+      ...brands.map((brand) => entityToTopicCandidate(brand, "brand")),
+      ...sites.map((site) => entityToTopicCandidate(site, "site")),
+      ...items.map((item) => entityToTopicCandidate(item, "item")),
+    ],
+    maxTopics,
+  );
+}
