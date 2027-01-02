@@ -1,6 +1,10 @@
 import React from "react";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn() }),
+}));
 
 vi.mock("./brand-detail-data", () => ({
   getBrandCatalogData: vi.fn(),
@@ -43,6 +47,9 @@ describe("BrandCatalogPanel", () => {
 
     render(<BrandCatalogPanel entityId="brand-1" initialCatalog={null} />);
 
+    expect(
+      screen.getByText("No product families are available for this brand yet."),
+    ).toBeInTheDocument();
     expect(await screen.findByText("60 items")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /MacBook Pro 16/ })).toHaveAttribute(
       "href",
@@ -68,5 +75,37 @@ describe("BrandCatalogPanel", () => {
       expect(getBrandCatalogData).toHaveBeenCalledWith("brand-1", 2, "year");
       expect(screen.getByRole("link", { name: "iPad Air" })).toBeInTheDocument();
     });
+  });
+
+  it("shows product families sidebar and selected family items without fetching full catalog", () => {
+    render(
+      <BrandCatalogPanel
+        entityId="brand-1"
+        families={[
+          { pkey: "fam-1", name: "MacBook" },
+          { pkey: "fam-2", name: "iPhone", description: "Flagship smartphone lineup." },
+        ]}
+        selectedFamilyId="fam-2"
+        selectedYear="2025"
+        familyItems={[
+          { pkey: "item-2025", name: "iPhone 17", year: 2025 },
+          { pkey: "item-unknown", name: "iPhone Classic" },
+        ]}
+        initialCatalog={null}
+      />,
+    );
+
+    const familyRegion = within(screen.getByRole("region", { name: "Product families" }));
+    expect(familyRegion.getByRole("link", { name: /Full Catalog/ })).toHaveAttribute(
+      "href",
+      "/brand-detail/brand-1/catalog",
+    );
+    expect(screen.getByRole("heading", { level: 2, name: /Items in iPhone/ })).toBeInTheDocument();
+    expect(screen.getByText("Flagship smartphone lineup.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /iPhone 17/ })).toHaveAttribute(
+      "href",
+      "/item-detail/item-2025",
+    );
+    expect(getBrandCatalogData).not.toHaveBeenCalled();
   });
 });

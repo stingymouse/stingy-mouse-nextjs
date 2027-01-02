@@ -13,6 +13,7 @@ import {
 import { AppButtonLink } from "@/components/page/shared/app-button-link";
 import { AppEmpty } from "@/components/page/shared/app-empty";
 import { CatalogRequestModal } from "@/components/page/request/catalog-request-modal";
+import { DetailHeroStats } from "@/components/page/shared/detail-hero-stats";
 import { PageIntro } from "@/components/page/shared/page-intro";
 import { useAuth } from "@/components/providers/auth-provider";
 import { useLocaleOrDefault } from "@/components/providers/locale-provider";
@@ -24,7 +25,6 @@ import {
   fetchBackendWithAuth,
   unwrapBackendData,
 } from "@/lib/auth-backend-client";
-import { canModerateEntities } from "@/lib/entity-management";
 import {
   formatCardNetworkLabel,
   formatProgramBenefitBadge,
@@ -41,7 +41,6 @@ export function ProgramsPageClient() {
   const locale = useLocaleOrDefault();
   const programCopy = getProgramMessages(locale);
   const requestCopy = getAppMessages(locale).request;
-  const canModerate = canModerateEntities(auth.profile);
   const { message } = App.useApp();
   const pathname = usePathname();
   const [programs, setPrograms] = React.useState<ProgramSummary[]>([]);
@@ -183,11 +182,9 @@ export function ProgramsPageClient() {
         aside={
           auth.user ? (
             <div className="flex flex-wrap items-center gap-2">
-              {!canModerate ? (
-                <Button onClick={() => setRequestOpen(true)}>
-                  {requestCopy.requestProgram}
-                </Button>
-              ) : null}
+              <Button onClick={() => setRequestOpen(true)}>
+                {requestCopy.requestProgram}
+              </Button>
               <AppButtonLink href="/user-panel#programs" type="default">
                 {programCopy.browse.manageInSettings}
               </AppButtonLink>
@@ -373,12 +370,24 @@ export function ProgramsPageClient() {
                         {programCopy.browse.offeringUnavailable}
                       </span>
                     )}
-                    <Link
-                      href={`/programs/${encodeURIComponent(program.pkey)}`}
-                      className="text-xs font-semibold text-[var(--sm-text-secondary)] transition hover:text-[var(--sm-link)] hover:underline"
-                    >
-                      {programCopy.browse.guideAndDetails}
-                    </Link>
+                    <DetailHeroStats
+                      stats={[
+                        {
+                          label: "likes",
+                          value: (program.like_count ?? 0).toLocaleString(),
+                          kind: "likes",
+                        },
+                        {
+                          label: "comments",
+                          value: (program.comment_count ?? 0).toLocaleString(),
+                          kind: "comments",
+                        },
+                      ]}
+                      entityId={program.pkey}
+                      entityType="program"
+                      className="gap-1.5!"
+                      badgeClassName="px-2! py-0.5! shadow-none!"
+                    />
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2">

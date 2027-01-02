@@ -1,7 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { ExportOutlined } from "@ant-design/icons";
+import {
+  ClockCircleOutlined,
+  ExportOutlined,
+  WarningOutlined,
+} from "@ant-design/icons";
 
 import { NewsDetailAnalyticsPanel } from "@/components/page/news/news-detail-analytics-panel";
 import { NewsDiscussionPanel } from "@/components/page/news/news-discussion-panel";
@@ -231,10 +235,13 @@ export function NewsDetailPage({
       rel="noreferrer"
       data-button-link="true"
       className={cn(
-        "sm-btn-primary inline-flex max-w-full items-center justify-center gap-1.5 rounded-[var(--sm-radius-md)] text-center leading-tight font-bold transition",
+        "inline-flex max-w-full items-center justify-center gap-1.5 rounded-[var(--sm-radius-md)] text-center leading-tight font-bold transition",
+        expired
+          ? "border border-[var(--sm-border-strong)] bg-[var(--sm-surface-subtle)] text-[var(--sm-text-secondary)] no-underline hover:bg-[var(--sm-surface)] hover:text-[var(--sm-text)]"
+          : "sm-btn-primary",
         isPreview
           ? "w-full px-4 py-3 text-sm shadow-xs"
-          : "mb-2 min-h-11 px-2.5 py-1.5 text-xs shadow-sm hover:shadow-md min-[360px]:text-sm sm:min-w-40 sm:gap-2.5 sm:px-5 sm:text-base",
+          : "min-h-11 px-2.5 py-1.5 text-xs shadow-sm hover:shadow-md min-[360px]:text-sm sm:min-w-40 sm:gap-2.5 sm:px-5 sm:text-base",
       )}
     >
       <span className="min-w-0 wrap-anywhere">{messages.page.cta.goToDeal(siteName?.trim())}</span>
@@ -244,6 +251,15 @@ export function NewsDetailPage({
       />
     </a>
   ) : null;
+  const tabHeaderAction =
+    showInteractivePanels || visitSource ? (
+      <div className="flex flex-wrap items-center justify-end gap-2">
+        {showInteractivePanels ? (
+          <EntitySocialActions entityId={entityId} entityType="news" inline />
+        ) : null}
+        {visitSource}
+      </div>
+    ) : null;
 
   return (
     <section className="relative space-y-6">
@@ -254,14 +270,45 @@ export function NewsDetailPage({
         />
       ) : null}
 
+      {expired ? (
+        <div
+          role="status"
+          data-testid="expired-deal-banner"
+          className="flex items-start gap-3 rounded-[var(--sm-radius-lg)] border border-rose-300 bg-rose-50 px-4 py-3.5 text-rose-900 shadow-xs dark:border-rose-800/70 dark:bg-rose-950/50 dark:text-rose-100"
+        >
+          <span className="mt-0.5 inline-flex shrink-0 items-center rounded-[var(--sm-radius-sm)] bg-rose-600 px-2 py-0.5 text-[11px] font-extrabold uppercase tracking-[0.12em] text-white dark:bg-rose-500">
+            {messages.conditions.expired.label}
+          </span>
+          <p className="m-0 text-sm font-medium leading-6">
+            {messages.conditions.expired.description}
+          </p>
+        </div>
+      ) : null}
+
       <PageIntro
         eyebrow={isDiscussion ? messages.page.discussionEyebrow : messages.page.eyebrow}
-        title={<ClampedTextTooltip text={title} />}
+        title={
+          <span className={expired ? "line-through text-[var(--sm-text-muted)]" : undefined}>
+            <ClampedTextTooltip text={title} />
+          </span>
+        }
         subtitle={<DetailHeroStats stats={heroStats} entityId={entityId} entityType="news" />}
         aside={
           showPriceAside ? (
-            <div className="sm-numeral w-full rounded-[var(--sm-radius-lg)] border border-[var(--sm-border)] bg-[var(--sm-surface)] px-5 py-4 shadow-xs lg:min-w-[16rem] lg:text-right">
+            <div
+              className={cn(
+                "sm-numeral w-full rounded-[var(--sm-radius-lg)] border px-5 py-4 lg:min-w-[16rem] lg:text-right",
+                expired
+                  ? "border-dashed border-rose-300/80 bg-slate-100/85 opacity-85 shadow-none dark:border-rose-800/60 dark:bg-slate-900/75"
+                  : "border-[var(--sm-border)] bg-[var(--sm-surface)] shadow-xs",
+              )}
+            >
             <div className="flex flex-wrap items-center gap-2 lg:justify-end">
+              {expired ? (
+                <span className="inline-flex items-center rounded-[var(--sm-radius-pill)] bg-rose-600 px-2 py-0.5 text-[11px] font-extrabold uppercase tracking-[0.08em] text-white dark:bg-rose-500">
+                  {messages.conditions.expired.label}
+                </span>
+              ) : null}
               {formalPrice ? (
                 <span className="text-sm font-medium text-[var(--sm-text-muted)] line-through">
                   {formalPrice}
@@ -280,7 +327,14 @@ export function NewsDetailPage({
             </div>
 
             <div className="relative mt-1 grid grid-cols-[auto_minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_auto]">
-              <p className="col-start-1 row-start-1 text-3xl font-extrabold tracking-[-0.04em] text-[var(--sm-text)] sm:text-4xl lg:col-start-2">
+              <p
+                className={cn(
+                  "col-start-1 row-start-1 text-3xl font-extrabold tracking-[-0.04em] sm:text-4xl lg:col-start-2",
+                  expired
+                    ? "line-through text-[var(--sm-text-muted)]"
+                    : "text-[var(--sm-text)]",
+                )}
+              >
                 {displayedPrice ?? messages.page.noPrice}
               </p>
               {numericPrice !== null ? (
@@ -332,7 +386,7 @@ export function NewsDetailPage({
       <NewsDetailTabs
         entityId={entityId}
         activeTab={activeTab}
-        headerAction={visitSource}
+        headerAction={tabHeaderAction}
         analyticsPanel={
           <NewsDetailAnalyticsPanel
             key={`${entityId}:${itemId}:${siteId}`}
@@ -404,17 +458,17 @@ export function NewsDetailPage({
                       {ymmv ? (
                         <StatusChip
                           label={messages.conditions.ymmv.label}
-                          emoji="⚠️"
+                          icon={<WarningOutlined />}
                           description={messages.conditions.ymmv.description}
-                          className="border-[var(--sm-border)] bg-[var(--sm-surface)] text-[var(--sm-accent-amber)]"
+                          className="border-amber-200/90 bg-amber-50/90 text-amber-800 dark:border-amber-500/35 dark:bg-amber-500/15 dark:text-amber-300"
                         />
                       ) : null}
                       {expired ? (
                         <StatusChip
                           label={messages.conditions.expired.label}
-                          emoji="⏰"
+                          icon={<ClockCircleOutlined />}
                           description={messages.conditions.expired.description}
-                          className="border-[var(--sm-accent-coral)]/35 bg-[var(--sm-surface)] text-[var(--sm-accent-coral)]"
+                          className="border-[var(--sm-accent-coral)]/35 bg-[var(--sm-accent-coral)]/10 text-[var(--sm-accent-coral)]"
                         />
                       ) : null}
                     </div>
@@ -484,12 +538,6 @@ export function NewsDetailPage({
 
           <div className="min-w-0">
             <div className="sm-card flex h-full flex-col overflow-hidden">
-              {showInteractivePanels ? (
-                <div className="border-b border-[var(--sm-border-subtle)]">
-                  <EntitySocialActions entityId={entityId} entityType="news" />
-                </div>
-              ) : null}
-
               <div className="border-b border-[var(--sm-border-subtle)]">
                 <EntityImageCarousel
                   images={images}
@@ -544,9 +592,9 @@ export function NewsDetailPage({
                         {expired ? (
                           <StatusChip
                             label={messages.conditions.expired.label}
-                            emoji="⏰"
+                            icon={<ClockCircleOutlined />}
                             description={messages.conditions.expired.description}
-                            className="border-[var(--sm-accent-coral)]/35 bg-[var(--sm-surface)] text-[var(--sm-accent-coral)]"
+                            className="border-[var(--sm-accent-coral)]/35 bg-[var(--sm-accent-coral)]/10 text-[var(--sm-accent-coral)]"
                           />
                         ) : null}
                       </div>

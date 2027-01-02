@@ -220,7 +220,7 @@ describe("MouseRatingDisplay", () => {
 });
 
 describe("EntityRatingListGrid", () => {
-  it("renders item (cover) and brand (contain) grids with ratings and fallback labels, omitting legacy likes", () => {
+  it("renders padded item and brand grids with ratings and fallback labels, omitting legacy likes", () => {
     const { rerender } = render(
       <EntityRatingListGrid
         kind="item"
@@ -259,7 +259,7 @@ describe("EntityRatingListGrid", () => {
       "href",
       "/item-detail/i-1",
     );
-    expect(screen.getByAltText("Camera")).toHaveClass("object-cover");
+    expect(screen.getByAltText("Camera")).toHaveClass("object-contain");
     expect(screen.getByText("4.3 (14)")).toBeInTheDocument();
     expect(screen.queryByText("120")).not.toBeInTheDocument();
     expect(screen.getByText("3.5")).toBeInTheDocument();
@@ -267,7 +267,7 @@ describe("EntityRatingListGrid", () => {
     expect(screen.queryByText("18")).not.toBeInTheDocument();
     expect(screen.queryByText("9")).not.toBeInTheDocument();
     expect(screen.getByText("Item 5")).toBeInTheDocument();
-    expect(screen.getAllByText("N/A")).toHaveLength(3);
+    expect(screen.queryByText("N/A")).not.toBeInTheDocument();
     expect(screen.getAllByText("No photo")).toHaveLength(4);
 
     rerender(
@@ -289,6 +289,33 @@ describe("EntityRatingListGrid", () => {
       "/brand-detail/b-1",
     );
     expect(screen.getByAltText("Sony")).toHaveClass("object-contain");
+    expect(screen.queryByText("N/A")).not.toBeInTheDocument();
+
+    rerender(
+      <EntityRatingListGrid
+        kind="site"
+        emptyImageLabel="No logo"
+        items={[
+          {
+            pkey: "s-1",
+            name: "Costco",
+            media: ["https://cdn.example/costco.png"],
+          },
+          {
+            pkey: "s-2",
+            name: "Target",
+            rating: { _avg: { rating: 8.8 }, _count: 5 },
+          },
+        ]}
+      />,
+    );
+
+    expect(screen.getByRole("link", { name: /Costco/ })).toHaveAttribute(
+      "href",
+      "/site-detail/s-1",
+    );
+    expect(screen.queryByText("N/A")).not.toBeInTheDocument();
+    expect(screen.getByText("4.4 (5)")).toBeInTheDocument();
   });
 });
 

@@ -12,7 +12,10 @@ export type NotificationKind =
   | "site"
   | "site_news"
   | "user"
-  | "price_alert";
+  | "price_alert"
+  | "request";
+
+export type NotificationStatusFilter = "unread" | "read" | "all";
 
 export type NotificationRecord = {
   id: string;
@@ -22,6 +25,7 @@ export type NotificationRecord = {
   message?: string | null;
   payload?: Record<string, unknown> | null;
   createdAt?: string | null;
+  readAt?: string | null;
 };
 
 export type NotificationSnapshot = {
@@ -42,6 +46,8 @@ const DETAIL_ROUTES: Record<NotificationKind, string> = {
   // price_alert resolves via payload.itemPkey before this table is used;
   // the entry keeps the Record total and is a sane fallback.
   price_alert: "/item-detail",
+  // request resolves to /admin-panel/request or /user-panel/request below.
+  request: "/user-panel/request",
 };
 
 export function resolveNotificationHref(notification: NotificationRecord) {
@@ -73,6 +79,12 @@ export function resolveNotificationHref(notification: NotificationRecord) {
         ? notification.payload.siteId.trim()
         : notification.entityId;
     return siteId ? `/site-detail/${encodeURIComponent(siteId)}` : null;
+  }
+
+  if (notification.kind === "request") {
+    return notification.payload?.action === "created"
+      ? "/admin-panel/request"
+      : "/user-panel/request";
   }
 
   const base = DETAIL_ROUTES[notification.kind as NotificationKind];
@@ -118,6 +130,12 @@ function normalizeRecord(raw: unknown): NotificationRecord | null {
         ? record.created_at
         : typeof record.createdAt === "string"
           ? record.createdAt
+          : null,
+    readAt:
+      typeof record.read_at === "string"
+        ? record.read_at
+        : typeof record.readAt === "string"
+          ? record.readAt
           : null,
   };
 }
@@ -186,11 +204,7 @@ export function subscribeToNotifications(listener: () => void) {
   };
 }
 
-export async function ensureNotificationsLoaded(): Promise<void> {
-  if (snapshot.loaded || loadInFlight) {
-    return loadInFlight ?? Promise.resolve();
-  }
-
+async function fetchNotificationsFromBackend(): Promise<void> {
   const requestEpoch = notificationEpoch;
   loadInFlight = (async () => {
     let notifications: NotificationRecord[] = [];
@@ -226,6 +240,41 @@ export async function ensureNotificationsLoaded(): Promise<void> {
   return loadInFlight;
 }
 
+export async function ensureNotificationsLoaded(): Promise<void> {
+  if (snapshot.loaded || loadInFlight) {
+    return loadInFlight ?? Promise.resolve();
+  }
+
+  return fetchNotificationsFromBackend();
+}
+
+export async function refreshNotifications(): Promise<void> {
+  if (loadInFlight) {
+    await loadInFlight;
+  }
+
+  return fetchNotificationsFromBackend();
+}
+
+export async function fetchNotificationHistory(
+  status: Exclude<NotificationStatusFilter, "unread">,
+): Promise<NotificationRecord[]> {
+  try {
+    const response = await fetchBackendWithAuth<
+      unknown[] | { data?: unknown[] } | null
+    >(`/notification/list?status=${encodeURIComponent(status)}`);
+    const data = unwrapBackendData<Array<unknown>>(response);
+    if (!Array.isArray(data)) {
+      return [];
+    }
+    return data
+      .map(normalizeRecord)
+      .filter((record): record is NotificationRecord => Boolean(record));
+  } catch {
+    return [];
+  }
+}
+
 export function dismissNotification(id: string) {
   if (snapshot.dismissedIds.includes(id)) {
     return;
@@ -240,6 +289,19 @@ export function dismissNotification(id: string) {
   }).catch(() => {
     // Read-state persistence lives server-side once backend #42 lands.
   });
+}
+
+export function dismissNotificationsByEntity(kind: string, entityId: string) {
+  if (!kind || !entityId) {
+    return;
+  }
+
+  const visible = selectVisibleNotifications(snapshot);
+  for (const notification of visible) {
+    if (notification.kind === kind && notification.entityId === entityId) {
+      dismissNotification(notification.id);
+    }
+  }
 }
 
 /**

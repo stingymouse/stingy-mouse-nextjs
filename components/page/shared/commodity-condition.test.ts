@@ -28,10 +28,9 @@ describe("commodity-condition", () => {
       expect(palette.text).toBe("#245f9d");
     });
 
-    it("returns green palette for renewed since 'renewed' includes 'new'", () => {
-      // The function checks 'new' before 'refurb', so 'renewed' matches the new branch
+    it("returns blue palette for renewed conditions", () => {
       const palette = getCommodityConditionPalette("Renewed");
-      expect(palette.text).toBe("#1f7a4d");
+      expect(palette.text).toBe("#245f9d");
     });
 
     it("returns amber palette for open box conditions", () => {
@@ -78,37 +77,40 @@ describe("commodity-condition", () => {
   describe("getCommodityConditionClassName", () => {
     it("returns new class for new conditions", () => {
       expect(getCommodityConditionClassName("New")).toBe(
-        "border-[#bfe8d4] bg-[#f1fbf5] text-[#1f7a4d] dark:border-emerald-500/35 dark:bg-emerald-500/15 dark:text-emerald-300",
+        "border-emerald-200/90 bg-emerald-50/90 text-emerald-700 dark:border-emerald-500/35 dark:bg-emerald-500/15 dark:text-emerald-300",
       );
     });
 
-    it("returns refurb class for refurbished", () => {
+    it("returns refurb class for refurbished and renewed", () => {
       expect(getCommodityConditionClassName("Refurbished")).toBe(
-        "border-[#cfe3fb] bg-[#f4f9ff] text-[#245f9d] dark:border-sky-500/35 dark:bg-sky-500/15 dark:text-sky-300",
+        "border-sky-200/90 bg-sky-50/90 text-sky-700 dark:border-sky-500/35 dark:bg-sky-500/15 dark:text-sky-300",
+      );
+      expect(getCommodityConditionClassName("Renewed")).toBe(
+        "border-sky-200/90 bg-sky-50/90 text-sky-700 dark:border-sky-500/35 dark:bg-sky-500/15 dark:text-sky-300",
       );
     });
 
     it("returns open class for open box", () => {
       expect(getCommodityConditionClassName("Open Box")).toBe(
-        "border-[#f4dfb3] bg-[#fff9ed] text-[#996515] dark:border-amber-500/35 dark:bg-amber-500/15 dark:text-amber-300",
+        "border-amber-200/90 bg-amber-50/90 text-amber-800 dark:border-amber-500/35 dark:bg-amber-500/15 dark:text-amber-300",
       );
     });
 
     it("returns used class for used", () => {
       expect(getCommodityConditionClassName("Used")).toBe(
-        "border-[#d8dbe6] bg-[#f7f8fb] text-[#4b5563] dark:border-slate-500/40 dark:bg-slate-500/15 dark:text-slate-200",
+        "border-slate-200 bg-slate-100/80 text-slate-700 dark:border-slate-500/40 dark:bg-slate-500/15 dark:text-slate-200",
       );
     });
 
     it("returns default class for unknown", () => {
       expect(getCommodityConditionClassName("Unknown")).toBe(
-        "border-[#cfeaea] bg-white text-slate-700 dark:border-[var(--sm-border)] dark:bg-[var(--sm-surface-subtle)] dark:text-[var(--sm-text-secondary)]",
+        "border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] text-[var(--sm-text-secondary)]",
       );
     });
 
     it("returns default class for null", () => {
       expect(getCommodityConditionClassName(null)).toBe(
-        "border-[#cfeaea] bg-white text-slate-700 dark:border-[var(--sm-border)] dark:bg-[var(--sm-surface-subtle)] dark:text-[var(--sm-text-secondary)]",
+        "border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] text-[var(--sm-text-secondary)]",
       );
     });
   });
@@ -123,9 +125,8 @@ describe("commodity-condition", () => {
       expect(getCommodityConditionEmoji("Refurbished")).toBe("♻️");
     });
 
-    it("returns 🆕 for renewed since 'renewed' includes 'new'", () => {
-      // The function checks 'new' before 'refurb', so 'renewed' matches the new branch
-      expect(getCommodityConditionEmoji("Renewed")).toBe("🆕");
+    it("returns ♻️ for renewed conditions", () => {
+      expect(getCommodityConditionEmoji("Renewed")).toBe("♻️");
     });
 
     it("returns 📦 for open box conditions", () => {

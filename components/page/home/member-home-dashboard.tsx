@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
+  AppstoreOutlined,
+  BarsOutlined,
   BellOutlined,
   CompassOutlined,
   HistoryOutlined,
@@ -11,32 +13,37 @@ import {
   ReadOutlined,
   SettingOutlined,
   ShopOutlined,
+  ShoppingOutlined,
   StarOutlined,
 } from "@ant-design/icons";
-import { App as AntdApp, Button, Skeleton, Tag } from "antd";
+import { App as AntdApp, Button, Pagination, Skeleton, Tag } from "antd";
 import React from "react";
 
 import {
   extractCommentedThreads,
   formatAlertFrequency,
   formatPriceAlertRule,
+  mergeWatchedItemsWithAlerts,
+  mergeWatchedSitesWithAlerts,
   resolveInitialConversationTab,
-  resolveInitialWatchlistTab,
   type ActivityRecord,
   type CommentedEntityKind,
   type ConversationSubTab,
   type PriceAlertRow,
   type SiteAlertRow,
-  type WatchlistSubTab,
 } from "@/components/page/home/member-home-helpers";
 import {
   SettingsEntityListPanel,
   SettingsStatsPanel,
-  SettingsWatchItemsPanel,
 } from "@/components/page/settings/settings-panels";
 import { WatchItemManagementDrawer } from "@/components/page/settings/watch-item-management-drawer";
+import {
+  WatchSiteManagementDrawer,
+  type WatchSiteDrawerTarget,
+} from "@/components/page/settings/watch-site-management-drawer";
 import { AppButtonLink } from "@/components/page/shared/app-button-link";
 import { AppEmpty } from "@/components/page/shared/app-empty";
+import { EntityImage } from "@/components/page/shared/entity-image";
 import { PageIntro } from "@/components/page/shared/page-intro";
 import { useAuth } from "@/components/providers/auth-provider";
 import { useLocale } from "@/components/providers/locale-provider";
@@ -52,6 +59,8 @@ import { asRecord } from "@/lib/entity-management";
 import {
   type EntityRecord,
   resolveEntityId,
+  resolveEntityImage,
+  resolveEntityTitle,
 } from "@/lib/stingy-mouse-api";
 import { cn } from "@/lib/utils";
 
@@ -215,6 +224,98 @@ function SingleRowToggle<T extends string>({
   );
 }
 
+function ViewModeToggle({
+  label,
+  value,
+  onChange,
+  gridLabel,
+  listLabel,
+}: {
+  label: string;
+  value: "grid" | "list";
+  onChange: (next: "grid" | "list") => void;
+  gridLabel: string;
+  listLabel: string;
+}) {
+  return (
+    <div
+      role="group"
+      aria-label={label}
+      className="inline-flex shrink-0 items-center gap-0.5 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-1"
+    >
+      <button
+        type="button"
+        aria-pressed={value === "grid"}
+        onClick={() => onChange("grid")}
+        className={cn(
+          "inline-flex min-h-[32px] cursor-pointer items-center gap-1.5 rounded-[var(--sm-radius-sm)] border px-2.5 py-1 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sm-brand-500)]",
+          value === "grid"
+            ? "border-[var(--sm-primary)] bg-[var(--sm-primary)] text-[var(--sm-primary-contrast)]"
+            : "border-transparent text-[var(--sm-text-secondary)] hover:bg-[var(--sm-surface)] hover:text-[var(--sm-text)]",
+        )}
+      >
+        <AppstoreOutlined aria-hidden="true" className="text-xs" />
+        <span>{gridLabel}</span>
+      </button>
+      <button
+        type="button"
+        aria-pressed={value === "list"}
+        onClick={() => onChange("list")}
+        className={cn(
+          "inline-flex min-h-[32px] cursor-pointer items-center gap-1.5 rounded-[var(--sm-radius-sm)] border px-2.5 py-1 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sm-brand-500)]",
+          value === "list"
+            ? "border-[var(--sm-primary)] bg-[var(--sm-primary)] text-[var(--sm-primary-contrast)]"
+            : "border-transparent text-[var(--sm-text-secondary)] hover:bg-[var(--sm-surface)] hover:text-[var(--sm-text)]",
+        )}
+      >
+        <BarsOutlined aria-hidden="true" className="text-xs" />
+        <span>{listLabel}</span>
+      </button>
+    </div>
+  );
+}
+
+const CONVERSATIONS_PAGE_SIZE = 10;
+const ITEM_ALERTS_PAGE_SIZE = 5;
+const SITE_ALERTS_PAGE_SIZE = 5;
+const BRAND_WATCH_PAGE_SIZE = 5;
+
+function resolveAlertStatusTag(
+  alert: { enabled: boolean } | null,
+  labels: { alertsOn: string; alertsOff: string; noAlertBadge: string },
+): { color: string; label: string } {
+  if (!alert) {
+    return { color: "default", label: labels.noAlertBadge };
+  }
+  return alert.enabled
+    ? { color: "green", label: labels.alertsOn }
+    : { color: "default", label: labels.alertsOff };
+}
+
+function renderInlinePagination(
+  current: number,
+  total: number,
+  pageSize: number,
+  onChange: (page: number) => void,
+) {
+  if (total <= pageSize) {
+    return null;
+  }
+
+  return (
+    <div className="mt-4 flex justify-end">
+      <Pagination
+        size="small"
+        current={current}
+        pageSize={pageSize}
+        total={total}
+        showSizeChanger={false}
+        onChange={onChange}
+      />
+    </div>
+  );
+}
+
 export function MemberHomeDashboard({
   initialSection = null,
   initialTab = null,
@@ -226,7 +327,9 @@ export function MemberHomeDashboard({
   const { locale } = useLocale();
   const { message: antdMessage } = AntdApp.useApp();
 
-  const homeMessages = getAppMessages(locale).home;
+  const appMessages = getAppMessages(locale);
+  const homeMessages = appMessages.home;
+  const filterSortMessages = appMessages.filterSort;
   const memberMessages = homeMessages.member;
   const commonMessages = getCommonMessages(locale);
   const settingsMessages = commonMessages.settings;
@@ -237,6 +340,7 @@ export function MemberHomeDashboard({
   const profileName = readString(profile, "name");
 
   const [loading, setLoading] = React.useState(true);
+  const [likedLoading, setLikedLoading] = React.useState(false);
   const [partialError, setPartialError] = React.useState(false);
   const [activities, setActivities] = React.useState<ActivityRecord[]>([]);
   const [priceAlerts, setPriceAlerts] = React.useState<PriceAlertRow[]>([]);
@@ -245,6 +349,11 @@ export function MemberHomeDashboard({
   const [watchBrands, setWatchBrands] = React.useState<EntityRecord[]>([]);
   const [watchSites, setWatchSites] = React.useState<EntityRecord[]>([]);
   const [likedNews, setLikedNews] = React.useState<EntityRecord[]>([]);
+  const [commentedPage, setCommentedPage] = React.useState(1);
+  const [likedPage, setLikedPage] = React.useState(1);
+  const [itemAlertsPage, setItemAlertsPage] = React.useState(1);
+  const [siteAlertsPage, setSiteAlertsPage] = React.useState(1);
+  const [brandWatchesPage, setBrandWatchesPage] = React.useState(1);
   const [counts, setCounts] = React.useState({
     items: 0,
     brands: 0,
@@ -253,40 +362,29 @@ export function MemberHomeDashboard({
   });
 
   const initialConvTab = resolveInitialConversationTab(initialSection, initialTab);
-  const initialWatchTab = resolveInitialWatchlistTab(initialSection, initialTab);
   const [convOverride, setConvOverride] = React.useState<{
     base: ConversationSubTab;
     value: ConversationSubTab;
   } | null>(null);
-  const [watchOverride, setWatchOverride] = React.useState<{
-    base: WatchlistSubTab;
-    value: WatchlistSubTab;
-  } | null>(null);
+  const [conversationsView, setConversationsView] = React.useState<"grid" | "list">("list");
   const [drawerOverride, setDrawerOverride] = React.useState<{
     base: string | null;
     item: EntityRecord | null;
   } | null>(null);
+  const [selectedSite, setSelectedSite] = React.useState<WatchSiteDrawerTarget | null>(
+    null,
+  );
 
   const conversationTab =
     convOverride && convOverride.base === initialConvTab
       ? convOverride.value
       : initialConvTab;
-  const watchlistTab =
-    watchOverride && watchOverride.base === initialWatchTab
-      ? watchOverride.value
-      : initialWatchTab;
 
   const setConversationTab = React.useCallback(
     (next: ConversationSubTab) => {
       setConvOverride({ base: initialConvTab, value: next });
     },
     [initialConvTab],
-  );
-  const setWatchlistTab = React.useCallback(
-    (next: WatchlistSubTab) => {
-      setWatchOverride({ base: initialWatchTab, value: next });
-    },
-    [initialWatchTab],
   );
 
   const drawerItem = React.useMemo(() => {
@@ -314,7 +412,7 @@ export function MemberHomeDashboard({
         method: "POST",
         body: JSON.stringify({
           offset: 0,
-          num: 50,
+          num: 100,
           orderField: "timestamp",
           orderBy: "desc",
           getTotalCount: true,
@@ -333,7 +431,7 @@ export function MemberHomeDashboard({
         method: "POST",
         body: JSON.stringify({
           offset: 0,
-          num: 24,
+          num: 50,
           orderField: "updated_at",
           orderBy: "desc",
           getTotalCount: true,
@@ -343,7 +441,7 @@ export function MemberHomeDashboard({
         method: "POST",
         body: JSON.stringify({
           offset: 0,
-          num: 24,
+          num: 50,
           orderField: "updated_at",
           orderBy: "desc",
           getTotalCount: true,
@@ -353,7 +451,7 @@ export function MemberHomeDashboard({
         method: "POST",
         body: JSON.stringify({
           offset: 0,
-          num: 24,
+          num: 50,
           orderField: "updated_at",
           orderBy: "desc",
           getTotalCount: true,
@@ -363,7 +461,7 @@ export function MemberHomeDashboard({
         method: "POST",
         body: JSON.stringify({
           offset: 0,
-          num: 12,
+          num: CONVERSATIONS_PAGE_SIZE,
           orderField: "created_at",
           orderBy: "desc",
           getTotalCount: true,
@@ -477,12 +575,111 @@ export function MemberHomeDashboard({
     () => extractCommentedThreads(activities),
     [activities],
   );
+  const mergedItemAlerts = React.useMemo(
+    () => mergeWatchedItemsWithAlerts(watchItems, priceAlerts),
+    [watchItems, priceAlerts],
+  );
+  const mergedSiteAlerts = React.useMemo(
+    () => mergeWatchedSitesWithAlerts(watchSites, siteAlerts),
+    [watchSites, siteAlerts],
+  );
+
+  const safeCommentedPage = Math.min(
+    commentedPage,
+    Math.max(1, Math.ceil(commentedThreads.length / CONVERSATIONS_PAGE_SIZE)),
+  );
+  const visibleCommentedThreads = commentedThreads.slice(
+    (safeCommentedPage - 1) * CONVERSATIONS_PAGE_SIZE,
+    safeCommentedPage * CONVERSATIONS_PAGE_SIZE,
+  );
+  const safeItemAlertsPage = Math.min(
+    itemAlertsPage,
+    Math.max(1, Math.ceil(mergedItemAlerts.length / ITEM_ALERTS_PAGE_SIZE)),
+  );
+  const visibleItemAlerts = mergedItemAlerts.slice(
+    (safeItemAlertsPage - 1) * ITEM_ALERTS_PAGE_SIZE,
+    safeItemAlertsPage * ITEM_ALERTS_PAGE_SIZE,
+  );
+  const safeSiteAlertsPage = Math.min(
+    siteAlertsPage,
+    Math.max(1, Math.ceil(mergedSiteAlerts.length / SITE_ALERTS_PAGE_SIZE)),
+  );
+  const visibleSiteAlerts = mergedSiteAlerts.slice(
+    (safeSiteAlertsPage - 1) * SITE_ALERTS_PAGE_SIZE,
+    safeSiteAlertsPage * SITE_ALERTS_PAGE_SIZE,
+  );
+  const safeBrandWatchesPage = Math.min(
+    brandWatchesPage,
+    Math.max(1, Math.ceil(watchBrands.length / BRAND_WATCH_PAGE_SIZE)),
+  );
+  const visibleWatchBrands = watchBrands.slice(
+    (safeBrandWatchesPage - 1) * BRAND_WATCH_PAGE_SIZE,
+    safeBrandWatchesPage * BRAND_WATCH_PAGE_SIZE,
+  );
 
   const enabledAlertsCount =
     priceAlerts.filter((row) => row.enabled).length +
     siteAlerts.filter((row) => row.enabled).length;
   const totalAlertsCount = priceAlerts.length + siteAlerts.length;
   const totalWatchedEntities = counts.items + counts.brands + counts.sites;
+
+  const loadLikedNewsPage = React.useCallback(async (page: number) => {
+    setLikedPage(page);
+    setLikedLoading(true);
+    try {
+      const response = await fetchBackendWithAuth<CountResponse<EntityRecord[]>>(
+        "/user-watch/liked-news",
+        {
+          method: "POST",
+          body: JSON.stringify({
+            offset: (page - 1) * CONVERSATIONS_PAGE_SIZE,
+            num: CONVERSATIONS_PAGE_SIZE,
+            orderField: "created_at",
+            orderBy: "desc",
+            getTotalCount: true,
+          }),
+        },
+      );
+      const nextLiked = unwrapBackendData(response) ?? [];
+      setLikedNews(nextLiked);
+      setCounts((current) => ({
+        ...current,
+        liked: readTotalCount(response) ?? current.liked,
+      }));
+    } catch (error) {
+      console.error(error);
+    } finally {
+      setLikedLoading(false);
+    }
+  }, []);
+
+  const refreshAlertsOnly = React.useCallback(async () => {
+    try {
+      const response = await fetchBackendWithAuth<{
+        data?: PriceAlertRow[] | PriceAlertRow | null;
+      }>("/user/pricing-notification/get", {
+        method: "POST",
+        body: JSON.stringify({}),
+      });
+      setPriceAlerts(toArray(unwrapBackendData(response)));
+    } catch {
+      // Keep existing alert state on background refresh failure.
+    }
+  }, []);
+
+  const refreshSiteAlertsOnly = React.useCallback(async () => {
+    try {
+      const response = await fetchBackendWithAuth<{
+        data?: SiteAlertRow[] | SiteAlertRow | null;
+      }>("/user/site-notification/get", {
+        method: "POST",
+        body: JSON.stringify({}),
+      });
+      setSiteAlerts(toArray(unwrapBackendData(response)));
+    } catch {
+      // Keep existing site alert state on background refresh failure.
+    }
+  }, []);
 
   const openWatchItemDrawer = React.useCallback(
     (item: EntityRecord) => {
@@ -491,12 +688,15 @@ export function MemberHomeDashboard({
     [initialWatchItemId],
   );
 
-  const handleCloseWatchDrawer = React.useCallback(() => {
+  function handleCloseWatchDrawer() {
     setDrawerOverride({ base: initialWatchItemId, item: null });
     if (initialWatchItemId) {
       router.replace("/home", { scroll: false });
     }
-  }, [initialWatchItemId, router]);
+    if (profileId) {
+      void refreshAlertsOnly();
+    }
+  }
 
   async function handleUnlikeNews(id: string) {
     if (!id) return;
@@ -507,13 +707,18 @@ export function MemberHomeDashboard({
       });
       await auth.refreshProfile().catch(() => undefined);
       antdMessage.success(settingsMessages.watchList.uninterestSuccess);
+      const nextTotal = Math.max(0, counts.liked - 1);
+      const nextPage = Math.min(
+        likedPage,
+        Math.max(1, Math.ceil(nextTotal / CONVERSATIONS_PAGE_SIZE)),
+      );
       setLikedNews((current) =>
         current.filter((item) => resolveEntityId(item, "") !== id),
       );
-      setCounts((current) => ({
-        ...current,
-        liked: Math.max(0, current.liked - 1),
-      }));
+      setCounts((current) => ({ ...current, liked: nextTotal }));
+      if (nextTotal > 0 && (likedPage > 1 || nextTotal >= CONVERSATIONS_PAGE_SIZE)) {
+        void loadLikedNewsPage(nextPage);
+      }
     } catch (error) {
       console.error(error);
       antdMessage.error(settingsMessages.watchList.uninterestError);
@@ -648,11 +853,12 @@ export function MemberHomeDashboard({
         />
       </div>
 
-      {/* Section 1: Price Watch & Store Alerts */}
+      {/* Section 1: Unified Watchlists & Active Alerts */}
       <section
         id="price-watch"
         className="scroll-mt-24 rounded-[var(--sm-radius-lg)] border border-[var(--sm-border)] bg-[var(--sm-surface)] p-5 shadow-[var(--sm-shadow-card)] sm:p-6"
       >
+        <span id="watchlists" aria-hidden="true" className="block scroll-mt-24" />
         <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--sm-border-subtle)] pb-4">
           <div>
             <p className="m-0 text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--sm-link)]">
@@ -667,7 +873,7 @@ export function MemberHomeDashboard({
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <Link
-              href="/watchlist"
+              href="/item-watchlist"
               className="inline-flex items-center gap-1 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-3 py-1.5 text-xs font-semibold text-[var(--sm-link)] no-underline transition hover:border-[var(--sm-border-strong)] hover:bg-[var(--sm-surface-tint)]"
             >
               {memberMessages.priceWatch.chartsLink} →
@@ -686,13 +892,13 @@ export function MemberHomeDashboard({
             <Skeleton active paragraph={{ rows: 4 }} />
           </div>
         ) : (
-          <div className="mt-5 grid gap-5 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,0.65fr)]">
-            <div>
+          <div className="mt-5 grid gap-5 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+            <div className="min-w-0">
               <h3 className="mb-3 text-xs font-bold uppercase tracking-[0.14em] text-[var(--sm-text-muted)]">
-                {memberMessages.priceWatch.itemAlertsTitle} ({priceAlerts.length})
+                {memberMessages.priceWatch.itemAlertsTitle} ({mergedItemAlerts.length})
               </h3>
-              {priceAlerts.length === 0 ? (
-                <div className="flex min-h-[180px] flex-col items-center justify-center rounded-[var(--sm-radius-md)] border border-dashed border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-5">
+              {mergedItemAlerts.length === 0 ? (
+                <div className="flex min-h-[160px] flex-col items-center justify-center rounded-[var(--sm-radius-md)] border border-dashed border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-5">
                   <AppEmpty description={memberMessages.priceWatch.emptyItemAlerts}>
                     <AppButtonLink href="/item-list" size="small">
                       {memberMessages.priceWatch.browseItemsCta}
@@ -700,119 +906,246 @@ export function MemberHomeDashboard({
                   </AppEmpty>
                 </div>
               ) : (
-                <ul className="m-0 list-none space-y-2.5 p-0">
-                  {priceAlerts.map((row) => {
-                    const itemId = row.item_id ?? row.Item?.pkey ?? "";
-                    const itemName = row.Item?.name ?? itemId;
-                    const ruleText = formatPriceAlertRule(row, ruleLabels);
-                    const freqText = formatAlertFrequency(row.frequency, freqLabels);
+                <>
+                  <ul className="m-0 list-none space-y-2.5 p-0">
+                    {visibleItemAlerts.map((entry) => {
+                      const { itemId, itemName, itemImage, alert } = entry;
+                      const detailText = alert
+                        ? `${formatPriceAlertRule(alert, ruleLabels)} · ${formatAlertFrequency(alert.frequency, freqLabels)}`
+                        : memberMessages.priceWatch.noAlertSet;
+                      const tag = resolveAlertStatusTag(alert, {
+                        alertsOn: watchlistMessages.alertsOn,
+                        alertsOff: watchlistMessages.alertsOff,
+                        noAlertBadge: memberMessages.priceWatch.noAlertBadge,
+                      });
 
-                    return (
-                      <li
-                        key={row.pkey}
-                        className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-4 py-3 transition hover:border-[var(--sm-border-strong)]"
-                      >
-                        <div className="min-w-0 flex-1">
-                          <div className="flex flex-wrap items-center gap-2">
-                            {itemId ? (
-                              <Link
-                                href={`/item-detail/${encodeURIComponent(itemId)}`}
-                                className="truncate text-sm font-semibold text-[var(--sm-text)] no-underline transition hover:text-[var(--sm-link)]"
-                              >
-                                {itemName}
-                              </Link>
-                            ) : (
-                              <span className="truncate text-sm font-semibold text-[var(--sm-text)]">
-                                {itemName}
-                              </span>
-                            )}
-                            <Tag color={row.enabled ? "green" : "default"} className="!m-0">
-                              {row.enabled
-                                ? watchlistMessages.alertsOn
-                                : watchlistMessages.alertsOff}
-                            </Tag>
+                      return (
+                        <li
+                          key={entry.key}
+                          className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-3.5 py-2.5 transition hover:border-[var(--sm-border-strong)]"
+                        >
+                          <div className="flex min-w-0 flex-1 items-center gap-3">
+                            <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-[var(--sm-radius-sm)] border border-[var(--sm-border)] bg-[var(--sm-surface)] p-1">
+                              <EntityImage
+                                src={itemImage}
+                                alt={itemName}
+                                width={44}
+                                height={44}
+                                className="h-full w-full object-contain"
+                                unoptimized
+                                fallback={
+                                  <ShoppingOutlined
+                                    aria-hidden="true"
+                                    className="text-base text-[var(--sm-text-muted)]"
+                                  />
+                                }
+                              />
+                            </div>
+                            <div className="min-w-0 flex-1">
+                              <div className="flex flex-wrap items-center gap-2">
+                                {itemId ? (
+                                  <Link
+                                    href={`/item-detail/${encodeURIComponent(itemId)}`}
+                                    className="truncate text-sm font-semibold text-[var(--sm-text)] no-underline transition hover:text-[var(--sm-link)]"
+                                  >
+                                    {itemName}
+                                  </Link>
+                                ) : (
+                                  <span className="truncate text-sm font-semibold text-[var(--sm-text)]">
+                                    {itemName}
+                                  </span>
+                                )}
+                                <Tag color={tag.color} className="!m-0">
+                                  {tag.label}
+                                </Tag>
+                              </div>
+                              <p className="sm-numeral mt-1 mb-0 truncate text-xs text-[var(--sm-text-secondary)]">
+                                {detailText}
+                              </p>
+                            </div>
                           </div>
-                          <p className="sm-numeral mt-1 mb-0 text-xs text-[var(--sm-text-secondary)]">
-                            {ruleText} · {freqText}
-                          </p>
-                        </div>
-                        {itemId ? (
-                          <Button
-                            size="small"
-                            onClick={() =>
-                              openWatchItemDrawer({
-                                pkey: itemId,
-                                name: itemName,
-                              })
-                            }
-                          >
-                            {memberMessages.priceWatch.manageAlert}
-                          </Button>
-                        ) : null}
-                      </li>
-                    );
-                  })}
-                </ul>
+                          {itemId ? (
+                            <Button
+                              size="small"
+                              onClick={() =>
+                                openWatchItemDrawer({
+                                  pkey: itemId,
+                                  name: itemName,
+                                })
+                              }
+                            >
+                              {alert
+                                ? memberMessages.priceWatch.manageAlert
+                                : memberMessages.priceWatch.setAlert}
+                            </Button>
+                          ) : null}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                  {renderInlinePagination(
+                    safeItemAlertsPage,
+                    mergedItemAlerts.length,
+                    ITEM_ALERTS_PAGE_SIZE,
+                    setItemAlertsPage,
+                  )}
+                </>
               )}
             </div>
 
-            <div>
-              <h3 className="mb-3 text-xs font-bold uppercase tracking-[0.14em] text-[var(--sm-text-muted)]">
-                {memberMessages.priceWatch.siteAlertsTitle} ({siteAlerts.length})
-              </h3>
-              {siteAlerts.length === 0 ? (
-                <div className="flex min-h-[180px] flex-col items-center justify-center rounded-[var(--sm-radius-md)] border border-dashed border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-5">
-                  <AppEmpty description={memberMessages.priceWatch.emptySiteAlerts}>
-                    <AppButtonLink href="/site-list" size="small">
-                      {memberMessages.priceWatch.browseSitesCta}
-                    </AppButtonLink>
-                  </AppEmpty>
-                </div>
-              ) : (
-                <ul className="m-0 list-none space-y-2.5 p-0">
-                  {siteAlerts.map((row) => {
-                    const siteId = row.site_id ?? row.Site?.pkey ?? "";
-                    const siteName = row.Site?.name ?? siteId;
-                    const freqText = formatAlertFrequency(row.frequency, freqLabels);
+            <div className="min-w-0 space-y-5">
+              <div>
+                <h3 className="mb-3 text-xs font-bold uppercase tracking-[0.14em] text-[var(--sm-text-muted)]">
+                  {memberMessages.priceWatch.siteAlertsTitle} ({mergedSiteAlerts.length})
+                </h3>
+                {mergedSiteAlerts.length === 0 ? (
+                  <div className="flex min-h-[120px] flex-col items-center justify-center rounded-[var(--sm-radius-md)] border border-dashed border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-4">
+                    <AppEmpty compact description={memberMessages.priceWatch.emptySiteAlerts}>
+                      <AppButtonLink href="/site-list" size="small">
+                        {memberMessages.priceWatch.browseSitesCta}
+                      </AppButtonLink>
+                    </AppEmpty>
+                  </div>
+                ) : (
+                  <>
+                    <ul className="m-0 grid list-none grid-cols-3 gap-2 p-0 sm:grid-cols-5">
+                      {visibleSiteAlerts.map((entry) => {
+                        const { siteId, siteName, siteImage, alert } = entry;
+                        const tag = resolveAlertStatusTag(alert, {
+                          alertsOn: watchlistMessages.alertsOn,
+                          alertsOff: watchlistMessages.alertsOff,
+                          noAlertBadge: memberMessages.priceWatch.noAlertBadge,
+                        });
 
-                    return (
-                      <li
-                        key={row.pkey}
-                        className="flex items-center justify-between gap-3 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-4 py-3 transition hover:border-[var(--sm-border-strong)]"
-                      >
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-center gap-2">
-                            <ShopOutlined
-                              aria-hidden="true"
-                              className="shrink-0 text-xs text-[var(--sm-link)]"
-                            />
-                            {siteId ? (
-                              <Link
-                                href={`/site-detail/${encodeURIComponent(siteId)}`}
-                                className="truncate text-sm font-semibold text-[var(--sm-text)] no-underline transition hover:text-[var(--sm-link)]"
+                        return (
+                          <li key={entry.key} className="min-w-0">
+                            <button
+                              type="button"
+                              disabled={!siteId}
+                              onClick={() => {
+                                if (siteId) {
+                                  setSelectedSite({ siteId, siteName, siteImage });
+                                }
+                              }}
+                              className="group flex h-full w-full min-w-0 cursor-pointer flex-col items-center gap-1.5 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-2 text-center transition hover:-translate-y-0.5 hover:border-[var(--sm-border-strong)] hover:bg-[var(--sm-surface)] hover:shadow-[var(--sm-shadow-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sm-brand-500)] disabled:cursor-default"
+                            >
+                              <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-[var(--sm-radius-sm)] border border-[var(--sm-border)] bg-[var(--sm-surface)] p-1">
+                                <EntityImage
+                                  src={siteImage}
+                                  alt={siteName}
+                                  width={40}
+                                  height={40}
+                                  className="h-full w-full object-contain"
+                                  unoptimized
+                                  fallback={
+                                    <ShopOutlined
+                                      aria-hidden="true"
+                                      className="text-sm text-[var(--sm-text-muted)]"
+                                    />
+                                  }
+                                />
+                              </div>
+                              <span
+                                title={siteName}
+                                className="block w-full truncate text-[11px] font-semibold leading-4 text-[var(--sm-text)] transition group-hover:text-[var(--sm-link)]"
                               >
                                 {siteName}
+                              </span>
+                              <Tag color={tag.color} className="!m-0 !px-1.5 !text-[10px] !leading-4">
+                                {tag.label}
+                              </Tag>
+                            </button>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                    {renderInlinePagination(
+                      safeSiteAlertsPage,
+                      mergedSiteAlerts.length,
+                      SITE_ALERTS_PAGE_SIZE,
+                      setSiteAlertsPage,
+                    )}
+                  </>
+                )}
+              </div>
+
+              <div className="border-t border-[var(--sm-border-subtle)] pt-4">
+                <h3 className="mb-3 text-xs font-bold uppercase tracking-[0.14em] text-[var(--sm-text-muted)]">
+                  {memberMessages.priceWatch.brandWatchesTitle} ({watchBrands.length})
+                </h3>
+                {watchBrands.length === 0 ? (
+                  <div className="flex min-h-[120px] flex-col items-center justify-center rounded-[var(--sm-radius-md)] border border-dashed border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-4">
+                    <AppEmpty compact description={memberMessages.priceWatch.emptyBrandWatches}>
+                      <AppButtonLink href="/brand-list" size="small">
+                        {memberMessages.priceWatch.browseBrandsCta}
+                      </AppButtonLink>
+                    </AppEmpty>
+                  </div>
+                ) : (
+                  <>
+                    <ul className="m-0 grid list-none grid-cols-3 gap-2 p-0 sm:grid-cols-5">
+                      {visibleWatchBrands.map((brand, idx) => {
+                        const brandId = resolveEntityId(brand, "");
+                        const brandName = resolveEntityTitle(
+                          brand,
+                          `${memberMessages.conversations.entityTypes.brand} ${idx + 1}`,
+                        );
+                        const brandImage = resolveEntityImage(brand);
+
+                        const brandCardBody = (
+                          <>
+                            <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-[var(--sm-radius-sm)] border border-[var(--sm-border)] bg-[var(--sm-surface)] p-1">
+                              <EntityImage
+                                src={brandImage}
+                                alt={brandName}
+                                width={40}
+                                height={40}
+                                className="h-full w-full object-contain"
+                                unoptimized
+                                fallback={
+                                  <StarOutlined
+                                    aria-hidden="true"
+                                    className="text-sm text-[var(--sm-text-muted)]"
+                                  />
+                                }
+                              />
+                            </div>
+                            <span
+                              title={brandName}
+                              className="block w-full truncate text-[11px] font-semibold leading-4 text-[var(--sm-text)] transition group-hover:text-[var(--sm-link)]"
+                            >
+                              {brandName}
+                            </span>
+                          </>
+                        );
+
+                        return (
+                          <li key={brandId || `brand-${idx}`} className="min-w-0">
+                            {brandId ? (
+                              <Link
+                                href={`/brand-detail/${encodeURIComponent(brandId)}`}
+                                className="group flex h-full min-w-0 flex-col items-center gap-1.5 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-2 text-center no-underline transition hover:-translate-y-0.5 hover:border-[var(--sm-border-strong)] hover:bg-[var(--sm-surface)] hover:shadow-[var(--sm-shadow-hover)]"
+                              >
+                                {brandCardBody}
                               </Link>
                             ) : (
-                              <span className="truncate text-sm font-semibold text-[var(--sm-text)]">
-                                {siteName}
-                              </span>
+                              <div className="flex h-full min-w-0 flex-col items-center gap-1.5 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-2 text-center">
+                                {brandCardBody}
+                              </div>
                             )}
-                          </div>
-                          <p className="mt-1 mb-0 text-xs text-[var(--sm-text-secondary)]">
-                            {freqText}
-                          </p>
-                        </div>
-                        <Tag color={row.enabled ? "green" : "default"} className="!m-0 shrink-0">
-                          {row.enabled
-                            ? watchlistMessages.alertsOn
-                            : watchlistMessages.alertsOff}
-                        </Tag>
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
+                          </li>
+                        );
+                      })}
+                    </ul>
+                    {renderInlinePagination(
+                      safeBrandWatchesPage,
+                      watchBrands.length,
+                      BRAND_WATCH_PAGE_SIZE,
+                      setBrandWatchesPage,
+                    )}
+                  </>
+                )}
+              </div>
             </div>
           </div>
         )}
@@ -835,23 +1168,32 @@ export function MemberHomeDashboard({
               {memberMessages.conversations.description}
             </p>
           </div>
-          <SingleRowToggle<ConversationSubTab>
-            label={memberMessages.conversations.title}
-            value={conversationTab}
-            onChange={setConversationTab}
-            options={[
-              {
-                key: "commented",
-                label: memberMessages.conversations.tabCommented,
-                count: commentedThreads.length,
-              },
-              {
-                key: "liked",
-                label: memberMessages.conversations.tabLiked,
-                count: counts.liked,
-              },
-            ]}
-          />
+          <div className="flex flex-wrap items-center gap-2">
+            <SingleRowToggle<ConversationSubTab>
+              label={memberMessages.conversations.title}
+              value={conversationTab}
+              onChange={setConversationTab}
+              options={[
+                {
+                  key: "commented",
+                  label: memberMessages.conversations.tabCommented,
+                  count: commentedThreads.length,
+                },
+                {
+                  key: "liked",
+                  label: memberMessages.conversations.tabLiked,
+                  count: counts.liked,
+                },
+              ]}
+            />
+            <ViewModeToggle
+              label={`${memberMessages.conversations.title} ${filterSortMessages.view}`}
+              value={conversationsView}
+              onChange={setConversationsView}
+              gridLabel={filterSortMessages.grid}
+              listLabel={filterSortMessages.list}
+            />
+          </div>
         </div>
 
         <div className="mt-5">
@@ -866,138 +1208,138 @@ export function MemberHomeDashboard({
                   </AppButtonLink>
                 </AppEmpty>
               </div>
-            ) : (
-              <ul className="m-0 grid list-none gap-3 p-0 md:grid-cols-2">
-                {commentedThreads.map((thread) => {
-                  const formattedTime = formatDateTime(thread.timestamp, locale);
-                  return (
-                    <li key={thread.key}>
-                      <Link
-                        href={thread.href}
-                        className="group flex h-full flex-col justify-between rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-4 no-underline transition hover:-translate-y-0.5 hover:border-[var(--sm-border-strong)] hover:bg-[var(--sm-surface)] hover:shadow-[var(--sm-shadow-hover)]"
-                      >
-                        <div>
-                          <div className="flex flex-wrap items-center gap-2">
-                            <Tag
-                              color={getCommentKindTagColor(thread.kind)}
-                              className="!m-0"
-                            >
-                              {memberMessages.conversations.entityTypes[thread.kind]}
-                            </Tag>
-                            {thread.commentCount > 1 ? (
-                              <span className="sm-numeral text-[11px] font-semibold text-[var(--sm-text-muted)]">
-                                {formatMessage(memberMessages.conversations.commentCount, {
-                                  count: thread.commentCount,
-                                })}
+            ) : conversationsView === "list" ? (
+              <>
+                <ul className="m-0 list-none divide-y divide-[var(--sm-border-subtle)] overflow-hidden rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-0">
+                  {visibleCommentedThreads.map((thread) => {
+                    const formattedTime = formatDateTime(thread.timestamp, locale);
+                    return (
+                      <li key={thread.key}>
+                        <Link
+                          href={thread.href}
+                          className="group flex flex-wrap items-center justify-between gap-3 px-4 py-3 no-underline transition hover:bg-[var(--sm-surface)]"
+                        >
+                          <div className="min-w-0 flex-1">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <Tag
+                                color={getCommentKindTagColor(thread.kind)}
+                                className="!m-0 shrink-0"
+                              >
+                                {memberMessages.conversations.entityTypes[thread.kind]}
+                              </Tag>
+                              <span className="truncate text-sm font-semibold text-[var(--sm-text)] transition group-hover:text-[var(--sm-link)]">
+                                {thread.title}
                               </span>
+                              {thread.commentCount > 1 ? (
+                                <span className="sm-numeral shrink-0 text-[11px] font-semibold text-[var(--sm-text-muted)]">
+                                  {formatMessage(memberMessages.conversations.commentCount, {
+                                    count: thread.commentCount,
+                                  })}
+                                </span>
+                              ) : null}
+                            </div>
+                            {thread.latestComment ? (
+                              <p className="mt-1 mb-0 truncate text-xs text-[var(--sm-text-secondary)]">
+                                “{thread.latestComment}”
+                              </p>
                             ) : null}
                           </div>
-                          <h3 className="mt-2 mb-0 line-clamp-2 text-sm font-semibold leading-5 text-[var(--sm-text)] transition group-hover:text-[var(--sm-link)]">
-                            {thread.title}
-                          </h3>
-                          {thread.latestComment ? (
-                            <p className="mt-1.5 mb-0 line-clamp-2 text-xs leading-5 text-[var(--sm-text-secondary)]">
-                              “{thread.latestComment}”
+                          {formattedTime ? (
+                            <span className="sm-numeral shrink-0 text-[11px] text-[var(--sm-text-muted)]">
+                              {formattedTime}
+                            </span>
+                          ) : null}
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+                {renderInlinePagination(
+                  safeCommentedPage,
+                  commentedThreads.length,
+                  CONVERSATIONS_PAGE_SIZE,
+                  setCommentedPage,
+                )}
+              </>
+            ) : (
+              <>
+                <ul className="m-0 grid list-none gap-3 p-0 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                  {visibleCommentedThreads.map((thread) => {
+                    const formattedTime = formatDateTime(thread.timestamp, locale);
+                    return (
+                      <li key={thread.key}>
+                        <Link
+                          href={thread.href}
+                          className="group flex h-full flex-col justify-between rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-3.5 no-underline transition hover:-translate-y-0.5 hover:border-[var(--sm-border-strong)] hover:bg-[var(--sm-surface)] hover:shadow-[var(--sm-shadow-hover)]"
+                        >
+                          <div>
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <Tag
+                                color={getCommentKindTagColor(thread.kind)}
+                                className="!m-0"
+                              >
+                                {memberMessages.conversations.entityTypes[thread.kind]}
+                              </Tag>
+                              {thread.commentCount > 1 ? (
+                                <span className="sm-numeral text-[11px] font-semibold text-[var(--sm-text-muted)]">
+                                  {formatMessage(memberMessages.conversations.commentCount, {
+                                    count: thread.commentCount,
+                                  })}
+                                </span>
+                              ) : null}
+                            </div>
+                            <h3 className="mt-2 mb-0 line-clamp-2 text-xs font-semibold leading-4 text-[var(--sm-text)] transition group-hover:text-[var(--sm-link)]">
+                              {thread.title}
+                            </h3>
+                            {thread.latestComment ? (
+                              <p className="mt-1.5 mb-0 line-clamp-2 text-xs leading-4 text-[var(--sm-text-secondary)]">
+                                “{thread.latestComment}”
+                              </p>
+                            ) : null}
+                          </div>
+                          {formattedTime ? (
+                            <p className="sm-numeral mt-2.5 mb-0 text-[10px] text-[var(--sm-text-muted)]">
+                              {formattedTime}
                             </p>
                           ) : null}
-                        </div>
-                        {formattedTime ? (
-                          <p className="sm-numeral mt-3 mb-0 text-[11px] text-[var(--sm-text-muted)]">
-                            {formattedTime}
-                          </p>
-                        ) : null}
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ul>
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+                {renderInlinePagination(
+                  safeCommentedPage,
+                  commentedThreads.length,
+                  CONVERSATIONS_PAGE_SIZE,
+                  setCommentedPage,
+                )}
+              </>
             )
-          ) : (
-            <SettingsEntityListPanel
-              kind="news"
-              items={likedNews}
-              locale={locale}
-              settingsMessages={settingsMessages}
-              formatDate={formatDateTime}
-              onUnlike={(id) => void handleUnlikeNews(id)}
-            />
-          )}
-        </div>
-      </section>
-
-      {/* Section 3: Watched Items, Brands & Stores */}
-      <section
-        id="watchlists"
-        className="scroll-mt-24 rounded-[var(--sm-radius-lg)] border border-[var(--sm-border)] bg-[var(--sm-surface)] p-5 shadow-[var(--sm-shadow-card)] sm:p-6"
-      >
-        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--sm-border-subtle)] pb-4">
-          <div>
-            <p className="m-0 text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--sm-link)]">
-              {memberMessages.watchlists.eyebrow}
-            </p>
-            <h2 className="mt-1 mb-0 text-xl font-bold tracking-tight text-[var(--sm-text)]">
-              {memberMessages.watchlists.title}
-            </h2>
-            <p className="mt-1 mb-0 text-sm text-[var(--sm-text-secondary)]">
-              {memberMessages.watchlists.description}
-            </p>
-          </div>
-          <SingleRowToggle<WatchlistSubTab>
-            label={memberMessages.watchlists.title}
-            value={watchlistTab}
-            onChange={setWatchlistTab}
-            options={[
-              {
-                key: "item",
-                label: memberMessages.watchlists.tabItems,
-                count: counts.items,
-              },
-              {
-                key: "brand",
-                label: memberMessages.watchlists.tabBrands,
-                count: counts.brands,
-              },
-              {
-                key: "site",
-                label: memberMessages.watchlists.tabSites,
-                count: counts.sites,
-              },
-            ]}
-          />
-        </div>
-
-        <div className="mt-5">
-          {loading ? (
+          ) : likedLoading ? (
             <Skeleton active paragraph={{ rows: 4 }} />
-          ) : watchlistTab === "item" ? (
-            <SettingsWatchItemsPanel
-              items={watchItems}
-              locale={locale}
-              settingsMessages={settingsMessages}
-              formatDate={formatDateTime}
-              onSelectItem={openWatchItemDrawer}
-            />
-          ) : watchlistTab === "brand" ? (
-            <SettingsEntityListPanel
-              kind="brand"
-              items={watchBrands}
-              locale={locale}
-              settingsMessages={settingsMessages}
-              formatDate={formatDateTime}
-            />
           ) : (
-            <SettingsEntityListPanel
-              kind="site"
-              items={watchSites}
-              locale={locale}
-              settingsMessages={settingsMessages}
-              formatDate={formatDateTime}
-            />
+            <>
+              <SettingsEntityListPanel
+                kind="news"
+                items={likedNews}
+                locale={locale}
+                settingsMessages={settingsMessages}
+                formatDate={formatDateTime}
+                layout={conversationsView}
+                onUnlike={(id) => void handleUnlikeNews(id)}
+              />
+              {renderInlinePagination(
+                likedPage,
+                counts.liked,
+                CONVERSATIONS_PAGE_SIZE,
+                (page) => void loadLikedNewsPage(page),
+              )}
+            </>
           )}
         </div>
       </section>
 
-      {/* Section 4: Activity History */}
+      {/* Section 3: Activity History */}
       <section
         id="activity-history"
         className="scroll-mt-24 rounded-[var(--sm-radius-lg)] border border-[var(--sm-border)] bg-[var(--sm-surface)] p-5 shadow-[var(--sm-shadow-card)] sm:p-6"
@@ -1032,6 +1374,20 @@ export function MemberHomeDashboard({
         onClose={handleCloseWatchDrawer}
         onUnwatched={() => {
           handleCloseWatchDrawer();
+          if (profileId) {
+            void loadDashboard(profileId);
+          }
+        }}
+      />
+
+      <WatchSiteManagementDrawer
+        open={Boolean(selectedSite)}
+        site={selectedSite}
+        locale={locale}
+        onClose={() => setSelectedSite(null)}
+        onAlertSaved={refreshSiteAlertsOnly}
+        onRemoved={() => {
+          setSelectedSite(null);
           if (profileId) {
             void loadDashboard(profileId);
           }

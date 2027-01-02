@@ -1,30 +1,32 @@
 "use client";
 
 import Link from "next/link";
-import { App, Button } from "antd";
-import { EmojiTextArea } from "@/components/page/shared/emoji-text-area";
+import { App } from "antd";
 import React from "react";
 
+import {
+  MessageConversationPanel,
+  sortMessagesChronologically,
+  type ConversationMessageRecord,
+} from "@/components/page/shared/message-conversation-panel";
 import { useAuth } from "@/components/providers/auth-provider";
 import { useLocale } from "@/components/providers/locale-provider";
-import { MarkdownContent } from "@/components/page/shared/markdown-content";
 import { getAppMessages } from "@/i18n/get-app-messages";
 import type { SupportedLocale } from "@/i18n/locale";
-import { fetchBackendWithAuth, unwrapBackendData } from "@/lib/auth-backend-client";
+import {
+  fetchBackendWithAuth,
+  getBackendErrorMessage,
+  unwrapBackendData,
+} from "@/lib/auth-backend-client";
+import {
+  dismissNotificationsByEntity,
+  refreshNotifications,
+} from "@/lib/notifications";
 
 type UserDirectMessagePanelProps = {
   userId: string;
   userName: string;
 };
-
-type MessageRecord = {
-  pkey: string;
-  content?: string;
-  timestamp?: string;
-  sender_id?: string;
-};
-
-const DM_QUICK_EMOJIS = ["👍", "❤️", "😂", "🎉", "🔥", "🙏"];
 
 function formatTimestamp(value: string | undefined, locale: SupportedLocale) {
   if (!value) {
@@ -52,7 +54,9 @@ export function UserDirectMessagePanel({
   const { message } = App.useApp();
   const { locale } = useLocale();
   const copy = getAppMessages(locale).userProfile.directMessage;
-  const [directMessages, setDirectMessages] = React.useState<MessageRecord[]>([]);
+  const [directMessages, setDirectMessages] = React.useState<
+    ConversationMessageRecord[]
+  >([]);
   const [text, setText] = React.useState("");
   const [loading, setLoading] = React.useState(false);
   const [sending, setSending] = React.useState(false);
@@ -122,15 +126,15 @@ export function UserDirectMessagePanel({
     setLoading(true);
     try {
       const response = await fetchBackendWithAuth<{
-        data?: MessageRecord[];
+        data?: ConversationMessageRecord[];
       }>("/user-message/detail", {
         method: "POST",
         body: JSON.stringify({
           id: userId,
           offset: 0,
-          num: 30,
+          num: 50,
           orderField: "timestamp",
-          orderBy: "asc",
+          orderBy: "desc",
           getTotalCount: true,
         }),
       });
@@ -139,12 +143,12 @@ export function UserDirectMessagePanel({
         return;
       }
 
-      setDirectMessages(unwrapBackendData(response) ?? []);
+      setDirectMessages(
+        sortMessagesChronologically(unwrapBackendData(response) ?? []),
+      );
 
-      // Opening the conversation marks the partner's unread messages read
-      // (backend messaging redesign, stingy-mouse-backend #74). Fire-and-
-      // forget: a failure here must not break reading, and an older backend
-      // simply 404s the route.
+      // Opening the conversation marks the partner's unread messages read.
+      // Fire-and-forget: a failure here must not break reading.
       void fetchBackendWithAuth("/user-message/read", {
         method: "POST",
         body: JSON.stringify({ id: userId }),
@@ -192,108 +196,74 @@ export function UserDirectMessagePanel({
 
       setText("");
       setDraftRestored(false);
+      if (selfId && userId === selfId) {
+        void refreshNotifications();
+      } else {
+        dismissNotificationsByEntity("user", userId);
+        void refreshNotifications();
+      }
       void loadMessages();
       message.success(copy.sendSuccess);
     } catch (error) {
       console.error(error);
-      message.error(copy.sendError);
+      message.error(getBackendErrorMessage(error, copy.sendError));
     } finally {
       setSending(false);
     }
-  }, [copy.sendError, copy.sendSuccess, loadMessages, message, text, userId]);
+  }, [
+    copy.sendError,
+    copy.sendSuccess,
+    loadMessages,
+    message,
+    selfId,
+    text,
+    userId,
+  ]);
 
   return (
     <div className="sm-card p-6">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h2 className="text-xl font-semibold text-[var(--sm-text)]">{copy.title}</h2>
+          <h2 className="text-xl font-semibold text-[var(--sm-text)]">
+            {copy.title}
+          </h2>
         </div>
       </div>
 
       {!auth.profile && !auth.loading ? (
         <div className="mt-6 rounded-[var(--sm-radius-lg)] border border-dashed border-[var(--sm-border-strong)] bg-[var(--sm-surface-subtle)] px-5 py-10 text-sm leading-7 text-[var(--sm-text-secondary)]">
-          {copy.signInPrefix} {userName}.
-          {" "}
-          <Link href="/login" className="font-medium text-[var(--sm-link)] underline">
+          {copy.signInPrefix} {userName}.{" "}
+          <Link
+            href="/login"
+            className="font-medium text-[var(--sm-link)] underline"
+          >
             {copy.openLogin}
           </Link>
         </div>
       ) : (
-        <>
-          <div className="mt-6 max-h-[26rem] space-y-4 overflow-y-auto rounded-[var(--sm-radius-lg)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-4">
-            {loading ? (
-              <p className="text-sm text-[var(--sm-text-muted)]">{copy.loadingMessages}</p>
-            ) : directMessages.length > 0 ? (
-              directMessages.map((entry) => {
-                const selfId =
-                  auth.profile &&
-                  typeof auth.profile === "object" &&
-                  "pkey" in auth.profile &&
-                  typeof auth.profile.pkey === "string"
-                    ? auth.profile.pkey
-                    : null;
-                const selfAuthored = entry.sender_id === selfId;
-
-                return (
-                  <div
-                    key={entry.pkey}
-                    className={[
-                      "max-w-[85%] rounded-[var(--sm-radius-lg)] border px-4 py-3 text-sm leading-6",
-                      selfAuthored
-                        ? "ml-auto border-[var(--sm-border-strong)] bg-[var(--sm-surface-tint)] text-[var(--sm-text)]"
-                        : "border-[var(--sm-border)] bg-[var(--sm-surface)] text-[var(--sm-text)] shadow-sm",
-                    ].join(" ")}
-                  >
-                    <MarkdownContent
-                      content={entry.content ?? ""}
-                      className="text-sm leading-6 text-inherit [&_p]:leading-6 [&_p+p]:mt-2"
-                    />
-                    {entry.timestamp ? (
-                      <p className="mt-2 text-xs uppercase tracking-[0.16em] text-[var(--sm-text-muted)]">
-                        {formatTimestamp(entry.timestamp, locale)}
-                      </p>
-                    ) : null}
-                  </div>
-                );
-              })
-            ) : (
-              <p className="text-sm text-[var(--sm-text-muted)]">
+        <div className="mt-6">
+          <MessageConversationPanel
+            messages={directMessages}
+            selfId={selfId}
+            loading={loading}
+            loadingText={copy.loadingMessages}
+            emptyContent={
+              <p className="m-0 text-sm text-[var(--sm-text-muted)]">
                 {copy.empty}
               </p>
-            )}
-          </div>
-
-          <div className="mt-4">
-            {draftRestored && text.trim() ? (
-              <p className="mb-2 text-xs text-[var(--sm-text-muted)]">
-                {copy.draftRestored}
-              </p>
-            ) : null}
-            <EmojiTextArea
-              rows={5}
-              value={text}
-              onValueChange={setText}
-              placeholder={copy.placeholder.replace("{name}", userName)}
-              quickPickChars={DM_QUICK_EMOJIS}
-            />
-            {text.trim() ? (
-              <div className="mt-2 rounded-[var(--sm-radius-lg)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-4">
-                <p className="mb-3 text-xs font-semibold uppercase tracking-[0.16em] text-[var(--sm-text-muted)]">
-                  {copy.preview}
-                </p>
-                <MarkdownContent
-                  content={text}
-                  className="text-sm leading-7 text-[var(--sm-text-secondary)]"
-                />
-              </div>
-            ) : null}
-            <div className="mt-2 flex justify-end">
-              <Button type="primary" loading={sending} onClick={() => void onSend()}>
-                {copy.send}
-              </Button>
-            </div>
-          </div>
-        </>
+            }
+            value={text}
+            onValueChange={setText}
+            onSend={() => void onSend()}
+            sending={sending}
+            placeholder={copy.placeholder.replace("{name}", userName)}
+            sendLabel={copy.send}
+            previewLabel={copy.preview}
+            draftRestoredText={draftRestored ? copy.draftRestored : null}
+            composerRows={5}
+            formatTimestamp={(value) => formatTimestamp(value, locale)}
+          />
+        </div>
       )}
     </div>
   );

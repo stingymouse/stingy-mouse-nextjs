@@ -6,6 +6,7 @@ import { Tooltip } from "antd";
 type StatusChipProps = {
   label: string;
   description?: string;
+  icon?: React.ReactNode;
   emoji?: string;
   className?: string;
 };
@@ -13,23 +14,27 @@ type StatusChipProps = {
 export function StatusChip({
   label,
   description,
+  icon,
   emoji,
   className,
 }: StatusChipProps) {
   const chip = (
     <span
       data-component="StatusChip"
-      data-rounded="true"
       className={[
-        "inline-flex items-center gap-2 whitespace-nowrap rounded-xl border px-4 py-2 text-sm font-medium leading-none",
+        "inline-flex items-center gap-1.5 whitespace-nowrap rounded-[var(--sm-radius-pill)] border px-2.5 py-1 text-xs font-semibold leading-none tracking-[0.01em] transition-colors",
         className,
       ]
         .filter(Boolean)
         .join(" ")}
       aria-label={description || label}
     >
-      {emoji ? (
-        <span aria-hidden="true" className="text-base leading-none">
+      {icon ? (
+        <span aria-hidden="true" className="inline-flex shrink-0 text-[12px] leading-none opacity-85">
+          {icon}
+        </span>
+      ) : emoji ? (
+        <span aria-hidden="true" className="text-xs leading-none">
           {emoji}
         </span>
       ) : null}

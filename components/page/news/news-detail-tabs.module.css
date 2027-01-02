@@ -14,7 +14,7 @@
 
 .header {
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   gap: 0.5rem;
   margin-block-end: 1.5rem;
   border-bottom: 1px solid var(--sm-border);
@@ -23,16 +23,17 @@
 .header :global(.ant-tabs-nav) {
   flex: 1;
   min-inline-size: 0;
-  margin-block-end: 0;
+  margin: 0 0 -1px !important;
 }
 
 .header :global(.ant-tabs-nav)::before {
-  border-bottom: 0;
+  border-bottom: 0 !important;
 }
 
 .headerAction {
-  max-inline-size: 42%;
+  max-inline-size: 60%;
   flex: none;
+  padding-block-end: 0.625rem;
 }
 
 @media (max-width: 29rem) {
@@ -50,6 +51,7 @@
     align-self: flex-end;
     max-inline-size: 100%;
     order: -1;
+    padding-block-end: 0.5rem;
   }
 }
 

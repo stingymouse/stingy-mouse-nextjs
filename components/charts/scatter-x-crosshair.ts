@@ -20,11 +20,16 @@ export function createScatterXCrosshair({ formatX, formatY }: ScatterXCrosshairO
     const rowsByX = new Map<number, TooltipItemEntry[]>();
     for (const series of ctx.data) {
       const color = series.color ?? ctx.colorScale(series.id);
-      for (const { x, y } of series.data) {
+      for (const point of series.data) {
+        const { x, y } = point;
         if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
+        const pointLabel =
+          typeof point.label === "string" && point.label.trim()
+            ? point.label
+            : series.id;
         const rows = rowsByX.get(x) ?? [];
-        if (!rows.some(({ label, value }) => label === series.id && value === y)) {
-          rows.push({ label: series.id, value: y, formattedValue: formatY(y), color });
+        if (!rows.some(({ label, value }) => label === pointLabel && value === y)) {
+          rows.push({ label: pointLabel, value: y, formattedValue: formatY(y), color });
         }
         rowsByX.set(x, rows);
       }

@@ -63,6 +63,7 @@ vi.mock("antd", () => ({
   Tag: ({ children }: { children?: React.ReactNode }) => (
     <span>{children}</span>
   ),
+  Tooltip: ({ children }: { children?: React.ReactNode }) => <>{children}</>,
   message: {
     success: messageSuccessMock,
     error: messageErrorMock,
@@ -81,6 +82,8 @@ function programFixture(overrides: Record<string, unknown> = {}) {
     entity_type: "s",
     offering_name: "BHPhoto",
     active: true,
+    like_count: 5,
+    comment_count: 2,
     ...overrides,
   };
 }
@@ -135,6 +138,9 @@ describe("ProgramsPageClient", () => {
       "href",
       "/brand-detail/brand-1",
     );
+    expect(screen.queryByRole("link", { name: /Guide & details/i })).not.toBeInTheDocument();
+    expect(screen.getAllByText("5").length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText("2").length).toBeGreaterThanOrEqual(1);
 
     fireEvent.click(screen.getAllByRole("button", { name: "Join" })[0]);
     await waitFor(() => {

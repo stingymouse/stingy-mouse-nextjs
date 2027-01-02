@@ -36,6 +36,7 @@ describe("UserPage route", () => {
       pkey: "user-1",
       name: "Alice",
       icon: "https://cdn.example.com/alice.png",
+      last_signed_in_time: "2026-12-28T10:00:00.000Z",
       email: "private@example.com",
       Permission: { type: "admin" },
     });
@@ -51,6 +52,7 @@ describe("UserPage route", () => {
       pkey: "user-1",
       name: "Alice",
       icon: "https://cdn.example.com/alice.png",
+      last_signed_in_time: "2026-12-28T10:00:00.000Z",
     });
   });
 

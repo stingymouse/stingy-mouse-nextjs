@@ -13,7 +13,6 @@ import {
 } from "@ant-design/icons";
 
 import { AppButtonLink } from "@/components/page/shared/app-button-link";
-import { AppEmpty } from "@/components/page/shared/app-empty";
 import {
   formatExactDateTime,
   formatRelativeTime,
@@ -31,6 +30,8 @@ import { getMouseIconPath } from "@/components/page/shared/mouse-rating-display"
 import { MouseRatingInput } from "@/components/page/shared/mouse-rating-input";
 import { ReactionPickerPopover } from "@/components/page/shared/reaction-picker-popover";
 import { useLocale } from "@/components/providers/locale-provider";
+import { formatMessage } from "@/i18n/format";
+import { getCommonMessages } from "@/i18n/get-common-messages";
 import { getEntityDetailMessages } from "@/i18n/get-entity-detail-messages";
 import { cn } from "@/lib/utils";
 
@@ -131,7 +132,7 @@ type EntityDiscussionSectionProps = {
   discussionFeed: EntityDiscussionEntry[];
   loading: boolean;
   loadingText: string;
-  noFeedText: string;
+  noFeedText?: string;
   fallbackUserText: string;
   currentUserId?: string | null;
   canModerate?: boolean;
@@ -255,13 +256,18 @@ function ReactionBar({
   onSelect: (emoji: string) => void | Promise<void>;
   compact?: boolean;
 }) {
+  const { locale } = useLocale();
+  const reactWithEmoji = getCommonMessages(locale).ui.reactWithEmoji;
   return (
     <div className="flex flex-wrap items-center gap-1.5">
       {reactions.map((reaction) => (
         <button
           key={reaction.emoji}
           type="button"
-          aria-label={`React with ${reaction.emoji} (${reaction.count})`}
+          aria-label={formatMessage(reactWithEmoji, {
+            emoji: reaction.emoji,
+            count: reaction.count,
+          })}
           aria-pressed={Boolean(reaction.mine)}
           disabled={disabled}
           onClick={() => void onSelect(reaction.emoji)}
@@ -1094,7 +1100,6 @@ export function EntityDiscussionSection({
   discussionFeed,
   loading,
   loadingText,
-  noFeedText,
   fallbackUserText,
   currentUserId,
   canModerate = false,
@@ -1151,125 +1156,125 @@ export function EntityDiscussionSection({
       ) : null}
 
       {/* 3. Filter & Sort Controls + Threaded Feed */}
-      <div data-component="EntityDiscussionThread" className="space-y-3.5">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--sm-border-subtle)] pb-3">
-          <div
-            role="group"
-            aria-label={ui.filterDiscussionAria}
-            className="inline-flex flex-wrap items-center gap-1"
-          >
-            {filterTabs.map((tab) => {
-              const active = filter === tab.key;
-              return (
-                <button
-                  key={tab.key}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => onFilterChange(tab.key)}
-                  className={cn(
-                    "inline-flex cursor-pointer items-center gap-1.5 rounded-[var(--sm-radius-pill)] px-3 py-1 text-xs font-semibold transition",
-                    active
-                      ? "bg-[var(--sm-surface-tint)] text-[var(--sm-link)] ring-1 ring-inset ring-[var(--sm-border-strong)]"
-                      : "text-[var(--sm-text-muted)] hover:bg-[var(--sm-surface-subtle)] hover:text-[var(--sm-text)]",
-                  )}
-                >
-                  <span>{tab.label}</span>
-                  <span className="sm-numeral text-[11px] opacity-80">{tab.count}</span>
-                </button>
-              );
-            })}
-          </div>
-
-          <div
-            role="group"
-            aria-label={ui.sortDiscussionAria}
-            className="inline-flex items-center rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-0.5"
-          >
-            {sortOptions.map((option) => {
-              const active = sort === option.key;
-              return (
-                <button
-                  key={option.key}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => onSortChange(option.key)}
-                  className={cn(
-                    "cursor-pointer rounded-[var(--sm-radius-sm)] px-2.5 py-1 text-xs font-semibold transition",
-                    active
-                      ? "bg-[var(--sm-surface)] text-[var(--sm-link)] shadow-2xs"
-                      : "text-[var(--sm-text-muted)] hover:text-[var(--sm-text)]",
-                  )}
-                >
-                  {option.label}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        {loading ? (
-          <div role="status" className="space-y-3">
-            <p className="text-xs font-medium text-[var(--sm-text-muted)]">
-              {loadingText}
-            </p>
-            {[0, 1].map((placeholder) => (
+      {loading || counts.all > 0 || discussionFeed.length > 0 ? (
+        <div data-component="EntityDiscussionThread" className="space-y-3.5">
+          {counts.all > 0 || discussionFeed.length > 0 ? (
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--sm-border-subtle)] pb-3">
               <div
-                key={placeholder}
-                aria-hidden="true"
-                className="animate-pulse rounded-[var(--sm-radius-lg)] border border-[var(--sm-border-subtle)] bg-[var(--sm-surface-subtle)] p-4"
+                role="group"
+                aria-label={ui.filterDiscussionAria}
+                className="inline-flex flex-wrap items-center gap-1"
               >
-                <div className="flex items-center gap-3">
-                  <div className="h-9 w-9 rounded-full bg-[var(--sm-border)]" />
-                  <div className="space-y-2">
-                    <div className="h-3.5 w-28 rounded bg-[var(--sm-border)]" />
-                    <div className="h-2.5 w-20 rounded bg-[var(--sm-border-subtle)]" />
+                {filterTabs.map((tab) => {
+                  const active = filter === tab.key;
+                  return (
+                    <button
+                      key={tab.key}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => onFilterChange(tab.key)}
+                      className={cn(
+                        "inline-flex cursor-pointer items-center gap-1.5 rounded-[var(--sm-radius-pill)] px-3 py-1 text-xs font-semibold transition",
+                        active
+                          ? "bg-[var(--sm-surface-tint)] text-[var(--sm-link)] ring-1 ring-inset ring-[var(--sm-border-strong)]"
+                          : "text-[var(--sm-text-muted)] hover:bg-[var(--sm-surface-subtle)] hover:text-[var(--sm-text)]",
+                      )}
+                    >
+                      <span>{tab.label}</span>
+                      <span className="sm-numeral text-[11px] opacity-80">{tab.count}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div
+                role="group"
+                aria-label={ui.sortDiscussionAria}
+                className="inline-flex items-center rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-0.5"
+              >
+                {sortOptions.map((option) => {
+                  const active = sort === option.key;
+                  return (
+                    <button
+                      key={option.key}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => onSortChange(option.key)}
+                      className={cn(
+                        "cursor-pointer rounded-[var(--sm-radius-sm)] px-2.5 py-1 text-xs font-semibold transition",
+                        active
+                          ? "bg-[var(--sm-surface)] text-[var(--sm-link)] shadow-2xs"
+                          : "text-[var(--sm-text-muted)] hover:text-[var(--sm-text)]",
+                      )}
+                    >
+                      {option.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ) : null}
+
+          {loading ? (
+            <div role="status" className="space-y-3">
+              <p className="text-xs font-medium text-[var(--sm-text-muted)]">
+                {loadingText}
+              </p>
+              {[0, 1].map((placeholder) => (
+                <div
+                  key={placeholder}
+                  aria-hidden="true"
+                  className="animate-pulse rounded-[var(--sm-radius-lg)] border border-[var(--sm-border-subtle)] bg-[var(--sm-surface-subtle)] p-4"
+                >
+                  <div className="flex items-center gap-3">
+                    <div className="h-9 w-9 rounded-full bg-[var(--sm-border)]" />
+                    <div className="space-y-2">
+                      <div className="h-3.5 w-28 rounded bg-[var(--sm-border)]" />
+                      <div className="h-2.5 w-20 rounded bg-[var(--sm-border-subtle)]" />
+                    </div>
+                  </div>
+                  <div className="mt-4 space-y-2 pl-12">
+                    <div className="h-3 w-4/5 rounded bg-[var(--sm-border)]" />
+                    <div className="h-3 w-3/5 rounded bg-[var(--sm-border-subtle)]" />
                   </div>
                 </div>
-                <div className="mt-4 space-y-2 pl-12">
-                  <div className="h-3 w-4/5 rounded bg-[var(--sm-border)]" />
-                  <div className="h-3 w-3/5 rounded bg-[var(--sm-border-subtle)]" />
-                </div>
-              </div>
-            ))}
-          </div>
-        ) : discussionFeed.length > 0 ? (
-          <>
-            <div className="space-y-3">
-              {discussionFeed.map((entry) => (
-                <DiscussionEntryCard
-                  key={entry.id}
-                  entry={entry}
-                  fallbackUserText={fallbackUserText}
-                  currentUserId={currentUserId}
-                  canModerate={canModerate}
-                  reactingIds={reactingIds}
-                  onReact={onReact}
-                  onReply={onReply}
-                  onEditComment={onEditComment}
-                  onDeleteComment={onDeleteComment}
-                  commentMaxLength={commentMaxLength}
-                />
               ))}
             </div>
-
-            {total > pageSize ? (
-              <div className="flex justify-end pt-2">
-                <Pagination
-                  current={page}
-                  pageSize={pageSize}
-                  total={total}
-                  onChange={onPageChange}
-                  showSizeChanger={false}
-                />
+          ) : discussionFeed.length > 0 ? (
+            <>
+              <div className="space-y-3">
+                {discussionFeed.map((entry) => (
+                  <DiscussionEntryCard
+                    key={entry.id}
+                    entry={entry}
+                    fallbackUserText={fallbackUserText}
+                    currentUserId={currentUserId}
+                    canModerate={canModerate}
+                    reactingIds={reactingIds}
+                    onReact={onReact}
+                    onReply={onReply}
+                    onEditComment={onEditComment}
+                    onDeleteComment={onDeleteComment}
+                    commentMaxLength={commentMaxLength}
+                  />
+                ))}
               </div>
-            ) : null}
-          </>
-        ) : (
-          <div className="rounded-[var(--sm-radius-lg)] border border-dashed border-[var(--sm-border)] bg-[var(--sm-surface-subtle)]/60 px-5 py-8">
-            <AppEmpty description={noFeedText} />
-          </div>
-        )}
-      </div>
+
+              {total > pageSize ? (
+                <div className="flex justify-end pt-2">
+                  <Pagination
+                    current={page}
+                    pageSize={pageSize}
+                    total={total}
+                    onChange={onPageChange}
+                    showSizeChanger={false}
+                  />
+                </div>
+              ) : null}
+            </>
+          ) : null}
+        </div>
+      ) : null}
     </div>
   );
 }

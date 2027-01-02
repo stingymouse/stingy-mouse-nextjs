@@ -1406,6 +1406,13 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
     { value: "all", label: copy.requestQueue.allTypes },
     ...requestCopy.typeOptions.map((option) => ({ ...option })),
     { value: "news", label: requestCopy.typeLabels.news },
+    { value: "suggestion", label: requestCopy.typeLabels.suggestion },
+    { value: "bug", label: requestCopy.typeLabels.bug },
+    { value: "enhancement", label: requestCopy.typeLabels.enhancement },
+    {
+      value: "delete-account",
+      label: requestCopy.typeLabels["delete-account"],
+    },
   ];
 
   async function updateUserPermission(userId: string, permissionId: string) {
@@ -1948,11 +1955,22 @@ export function AdminPageClient({ initialTab }: AdminPageClientProps) {
             columns={[
               {
                 title: copy.common.nameCol,
-                render: (_, record) => (
-                  <span className="font-medium text-[var(--sm-text)]">
-                    {readString(record, "name") ?? copy.common.unknown}
-                  </span>
-                ),
+                render: (_, record) => {
+                  const userId = readString(record, "pkey");
+                  const name = readString(record, "name") ?? copy.common.unknown;
+                  return userId ? (
+                    <Link
+                      href={`/user/${encodeURIComponent(userId)}`}
+                      className="font-medium text-[var(--sm-link)] underline"
+                    >
+                      {name}
+                    </Link>
+                  ) : (
+                    <span className="font-medium text-[var(--sm-text)]">
+                      {name}
+                    </span>
+                  );
+                },
               },
               {
                 title: copy.usersTab.emailCol,

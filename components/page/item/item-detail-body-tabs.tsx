@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 
 import {
   CompactTabLabel,
@@ -36,7 +36,6 @@ export function ItemDetailBodyTabs({
   const locale = useLocaleOrDefault();
   const tabCopy = getEntityDetailMessages(locale).itemDetail.tabs;
   const pathname = usePathname()?.replace(/\/$/, "");
-  const router = useRouter();
   const descriptionPath = `/item-detail/${encodeURIComponent(entityId)}`;
   const subpage = pathname?.startsWith(`${descriptionPath}/`)
     ? pathname.slice(descriptionPath.length + 1)
@@ -89,11 +88,6 @@ export function ItemDetailBodyTabs({
       onChange={(nextTab) => {
         const nextPath = nextTab === "description" ? descriptionPath : `${descriptionPath}/${nextTab}`;
         const href = `${nextPath}${window.location.search}`;
-        // Load server-backed tabs before switching to them with history alone.
-        if ((nextTab === "news" || nextTab === "resources") && activeTab !== nextTab) {
-          router.push(href, { scroll: false });
-          return;
-        }
         window.history.pushState(null, "", href);
       }}
       items={tabItems}

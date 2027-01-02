@@ -203,11 +203,19 @@ export function PanelWorkspaceShell({
       <div className="sm-card min-w-0 overflow-hidden">
         {sectionTitle || headerActions ? (
           <div className="flex flex-col gap-3 border-b border-[var(--sm-border-subtle)] bg-[var(--sm-surface-subtle)] px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-            <div className="flex min-w-0 items-start gap-3">
+            <div
+              className={cn(
+                "flex min-w-0 gap-3",
+                sectionDescription ? "items-start" : "items-center",
+              )}
+            >
               {sectionIcon ? (
                 <span
                   aria-hidden="true"
-                  className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] text-sm text-[var(--sm-link)]"
+                  className={cn(
+                    "flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] text-sm text-[var(--sm-link)]",
+                    sectionDescription ? "mt-0.5" : undefined,
+                  )}
                 >
                   {sectionIcon}
                 </span>

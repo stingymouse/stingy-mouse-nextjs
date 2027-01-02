@@ -289,6 +289,49 @@ vi.mock("antd", () => {
         {checked ? "ON" : "OFF"}
       </button>
     ),
+    Tabs: ({
+      activeKey,
+      items = [],
+      onChange,
+      renderTabBar,
+      className,
+    }: {
+      activeKey?: string;
+      items?: Array<{
+        key: string;
+        label?: React.ReactNode;
+        children?: React.ReactNode;
+      }>;
+      onChange?: (key: string) => void;
+      renderTabBar?: (
+        props: Record<string, unknown>,
+        DefaultTabBar: React.ComponentType<Record<string, unknown>>,
+      ) => React.ReactNode;
+      className?: string;
+    }) => {
+      const DefaultTabBar = () => (
+        <div role="tablist">
+          {items.map((item) => (
+            <button
+              key={item.key}
+              type="button"
+              role="tab"
+              aria-selected={item.key === activeKey}
+              onClick={() => onChange?.(item.key)}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+      );
+      const activeItem = items.find((item) => item.key === activeKey) ?? items[0];
+      return (
+        <div className={className}>
+          {renderTabBar ? renderTabBar({}, DefaultTabBar) : <DefaultTabBar />}
+          <div>{activeItem?.children}</div>
+        </div>
+      );
+    },
     Tag: ({ children }: { children?: React.ReactNode }) => <span>{children}</span>,
     Tooltip: ({
       title,
@@ -311,6 +354,7 @@ vi.mock("@/components/providers/auth-provider", () => ({
 
 vi.mock("@/components/providers/locale-provider", () => ({
   useLocale: () => useLocaleMock(),
+  useLocaleOrDefault: () => useLocaleMock().locale,
 }));
 
 vi.mock("@/lib/auth-backend-client", () => ({
@@ -923,24 +967,17 @@ describe("SettingsPageClient", () => {
       );
     });
 
-    // Newsletter toggle success & error rollback
-    const newsletterCheckbox = screen.getByRole("checkbox");
-    fireEvent.click(newsletterCheckbox);
-    await waitFor(() => {
-      expect(fetchBackendWithAuthMock).toHaveBeenCalledWith(
-        "/user/newsletter",
-        expect.objectContaining({ body: JSON.stringify({ newsletter: true }) }),
-      );
-    });
-    fetchBackendWithAuthMock.mockRejectedValueOnce(new Error("newsletter failed"));
-    fireEvent.click(newsletterCheckbox);
-    await waitFor(() => {
-      expect(newsletterCheckbox).not.toBeChecked();
-    });
+    // Newsletter opt-in is hidden for now
+    expect(screen.queryByRole("checkbox")).toBeNull();
 
-    // Notification switch success & error rollback
-    const notifSwitch = screen.getByRole("switch");
-    fireEvent.click(notifSwitch);
+    // Notification switches live in the Notifications tab header
+    fireEvent.click(screen.getByRole("tab", { name: /Notifications/i }));
+
+    // In-app notification switch success & error rollback
+    const inAppSwitch = screen.getByRole("switch", {
+      name: settingsMessages.inAppNotifications,
+    });
+    fireEvent.click(inAppSwitch);
     await waitFor(() => {
       expect(fetchBackendWithAuthMock).toHaveBeenCalledWith(
         "/user/notification",
@@ -948,9 +985,29 @@ describe("SettingsPageClient", () => {
       );
     });
     fetchBackendWithAuthMock.mockRejectedValueOnce(new Error("notif failed"));
-    fireEvent.click(notifSwitch);
+    fireEvent.click(inAppSwitch);
     await waitFor(() => {
-      expect(notifSwitch).toHaveAttribute("aria-checked", "true");
+      expect(inAppSwitch).toHaveAttribute("aria-checked", "true");
+    });
+
+    // Out-of-app notification switch success & error rollback
+    const externalSwitch = screen.getByRole("switch", {
+      name: settingsMessages.externalNotifications,
+    });
+    expect(externalSwitch).toHaveAttribute("aria-checked", "true");
+    fireEvent.click(externalSwitch);
+    await waitFor(() => {
+      expect(fetchBackendWithAuthMock).toHaveBeenCalledWith(
+        "/user/notification",
+        expect.objectContaining({
+          body: JSON.stringify({ external_notification: 0 }),
+        }),
+      );
+    });
+    fetchBackendWithAuthMock.mockRejectedValueOnce(new Error("ext notif failed"));
+    fireEvent.click(externalSwitch);
+    await waitFor(() => {
+      expect(externalSwitch).toHaveAttribute("aria-checked", "true");
     });
 
     // Avatar upload validation errors, missing url, failed PUT, and success
@@ -1022,13 +1079,23 @@ describe("SettingsPageClient", () => {
       );
     });
 
-    // Delete account modal: cancel, failure, success
-    fireEvent.click(screen.getByRole("button", { name: /Delete account/i }));
+    // Combined feedback / close account modal lives inside the Requests tab
+    expect(screen.queryByRole("button", { name: /Close account/i })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("tab", { name: /Requests/i }));
+    expect(screen.queryByRole("button", { name: /Close account/i })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /Send request/i }));
     expect(screen.getByTestId("antd-modal")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "modal-cancel" }));
     expect(screen.queryByTestId("antd-modal")).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: /Delete account/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Send request/i }));
+    fireEvent.change(screen.getByLabelText("Please select a category"), {
+      target: { value: "delete-account" },
+    });
+    fireEvent.change(screen.getByLabelText("Please select a reason"), {
+      target: { value: "concern of privacy" },
+    });
     fetchBackendWithAuthMock.mockRejectedValueOnce(new Error("delete failed"));
     fireEvent.click(screen.getByRole("button", { name: "modal-ok" }));
     await waitFor(() => {
@@ -1040,7 +1107,10 @@ describe("SettingsPageClient", () => {
     await waitFor(() => {
       expect(fetchBackendWithAuthMock).toHaveBeenCalledWith(
         "/request/delete-account",
-        expect.objectContaining({ method: "POST" }),
+        expect.objectContaining({
+          method: "POST",
+          body: JSON.stringify({ reason: "concern of privacy" }),
+        }),
       );
       expect(screen.queryByTestId("antd-modal")).not.toBeInTheDocument();
     });
@@ -1101,15 +1171,15 @@ describe("SettingsPageClient", () => {
     expect(routerReplaceMock).toHaveBeenCalledWith("/user-panel/item");
 
     // Switch through news, brand, site tabs in watchOnly mode
-    fireEvent.click(screen.getByRole("button", { name: /Liked news/i }));
+    fireEvent.click(screen.getByRole("tab", { name: /Liked news/i }));
     await waitFor(() => {
       expect(screen.getByTestId("entity-panel-news")).toHaveTextContent("items:1");
     });
-    fireEvent.click(screen.getByRole("button", { name: /Brand/i }));
+    fireEvent.click(screen.getByRole("tab", { name: /Brand/i }));
     await waitFor(() => {
       expect(screen.getByTestId("entity-panel-brand")).toHaveTextContent("items:1");
     });
-    fireEvent.click(screen.getByRole("button", { name: /Site/i }));
+    fireEvent.click(screen.getByRole("tab", { name: /Site/i }));
     await waitFor(() => {
       expect(screen.getByTestId("entity-panel-site")).toHaveTextContent("items:1");
     });
@@ -1156,13 +1226,13 @@ describe("SettingsPageClient", () => {
     });
 
     // Posted news tab
-    fireEvent.click(screen.getByRole("button", { name: /Posted News/i }));
+    fireEvent.click(screen.getByRole("tab", { name: /Posted News/i }));
     await waitFor(() => {
       expect(screen.getByTestId("posted-panel")).toHaveTextContent("items:1");
     });
 
     // Requests tab (non-admin)
-    fireEvent.click(screen.getByRole("button", { name: /Requests/i }));
+    fireEvent.click(screen.getByRole("tab", { name: /Requests/i }));
     await waitFor(() => {
       // Filtered to pending by default
       expect(screen.getByTestId("requests-panel")).toHaveTextContent("count:1");

@@ -42,6 +42,9 @@ describe("request-types helpers", () => {
     expect(getRequestTypeTagColor("item")).toBe("green");
     expect(getRequestTypeTagColor("event")).toBe("gold");
     expect(getRequestTypeTagColor("news")).toBe("lime");
+    expect(getRequestTypeTagColor("suggestion")).toBe("processing");
+    expect(getRequestTypeTagColor("bug")).toBe("magenta");
+    expect(getRequestTypeTagColor("enhancement")).toBe("orange");
     expect(getRequestTypeTagColor("delete-account")).toBe("red");
     expect(getRequestTypeTagColor("others")).toBe("default");
 
@@ -66,6 +69,8 @@ describe("request-types helpers", () => {
     expect(resolveRequestAdminTab("item", true)).toBe("entities");
     expect(resolveRequestAdminTab("event", false)).toBe("event");
     expect(resolveRequestAdminTab("news", false)).toBe("news");
+    expect(resolveRequestAdminTab("delete-account", true)).toBe("user");
+    expect(resolveRequestAdminTab("delete-account", false)).toBeNull();
     expect(resolveRequestAdminTab("others", true)).toBeNull();
   });
 

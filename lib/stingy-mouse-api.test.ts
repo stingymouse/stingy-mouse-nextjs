@@ -257,8 +257,8 @@ describe("stingy-mouse-api", () => {
         expect.objectContaining({
           method: "POST",
           body: JSON.stringify({
-            offset: 10,
-            num: 10,
+            offset: 60,
+            num: 60,
             orderField: "popular",
             orderBy: "desc",
             getTotalCount: true,
@@ -278,7 +278,7 @@ describe("stingy-mouse-api", () => {
         expect.objectContaining({
           body: JSON.stringify({
             offset: 0,
-            num: 10,
+            num: 60,
             orderField: "created_at",
             orderBy: "desc",
             getTotalCount: true,
@@ -313,8 +313,21 @@ describe("stingy-mouse-api", () => {
       await expect(api.getEntityList("site")).resolves.toEqual({
         items: [],
         totalCount: null,
-        sort: "",
+        sort: "popular",
       });
+      expect(fetchMock).toHaveBeenLastCalledWith(
+        "http://localhost:8080/site/list",
+        expect.objectContaining({
+          method: "POST",
+          body: JSON.stringify({
+            offset: 0,
+            num: 50,
+            orderField: "popular",
+            orderBy: "desc",
+            getTotalCount: true,
+          }),
+        }),
+      );
     });
 
     it("fetches news list and item list with optional filters", async () => {
@@ -334,8 +347,8 @@ describe("stingy-mouse-api", () => {
         "http://localhost:8080/news/list",
         expect.objectContaining({
           body: JSON.stringify({
-            offset: 10,
-            num: 10,
+            offset: 60,
+            num: 60,
             orderField: "created_at",
             orderBy: "desc",
             getTotalCount: true,
@@ -359,7 +372,7 @@ describe("stingy-mouse-api", () => {
         expect.objectContaining({
           body: JSON.stringify({
             offset: 0,
-            num: 10,
+            num: 60,
             orderField: "created_at",
             orderBy: "desc",
             getTotalCount: true,
@@ -404,8 +417,20 @@ describe("stingy-mouse-api", () => {
       await expect(api.getItemList()).resolves.toEqual({
         items: [],
         totalCount: null,
-        sort: "",
+        sort: "popular",
       });
+      expect(fetchMock).toHaveBeenLastCalledWith(
+        "http://localhost:8080/item/list",
+        expect.objectContaining({
+          body: JSON.stringify({
+            offset: 0,
+            num: 50,
+            orderField: "popular",
+            orderBy: "desc",
+            getTotalCount: true,
+          }),
+        }),
+      );
     });
 
     it("normalizes news social counts and honors trackView for getNewsDetail and getEntityDetail", async () => {
@@ -885,8 +910,8 @@ describe("stingy-mouse-api", () => {
         expect.objectContaining({
           body: JSON.stringify({
             name: "laptop",
-            offset: 10,
-            num: 10,
+            offset: 60,
+            num: 60,
             getTotalCount: true,
             orderField: "popular",
             orderBy: "desc",

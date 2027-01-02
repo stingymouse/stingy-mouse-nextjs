@@ -94,8 +94,8 @@ vi.mock("@/components/charts/modern-chart-surface", () => ({
   },
 }));
 
-vi.mock("@/components/providers/auth-provider", () => ({
-  useAuth: () => ({
+vi.mock("@/components/providers/auth-provider", () => {
+  const buildAuth = () => ({
     ...authState.current,
     refreshProfile: vi.fn(),
     signin: vi.fn(),
@@ -104,8 +104,12 @@ vi.mock("@/components/providers/auth-provider", () => ({
     signout: signoutMock,
     sendPasswordReset: vi.fn(),
     resendVerification: vi.fn(),
-  }),
-}));
+  });
+  return {
+    useAuth: buildAuth,
+    useAuthOrGuest: buildAuth,
+  };
+});
 
 vi.mock("@/lib/stingy-mouse-api", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/stingy-mouse-api")>();

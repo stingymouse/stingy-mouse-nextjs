@@ -11,20 +11,23 @@ import { useAuth } from "@/components/providers/auth-provider";
 import { buildLoginHref } from "@/lib/auth-redirect";
 import { fetchBackendWithAuth } from "@/lib/auth-backend-client";
 import { asRecord } from "@/lib/entity-management";
-import { useLocale } from "@/components/providers/locale-provider";
+import { useLocaleOrDefault } from "@/components/providers/locale-provider";
 import { getCommonMessages } from "@/i18n/get-common-messages";
 import { getEntityDetailMessages } from "@/i18n/get-entity-detail-messages";
 import type { EntityKind } from "@/lib/stingy-mouse-api";
 
+type SocialEntityType = EntityKind | "program";
+
 type EntitySocialActionsProps = {
   entityId: string;
-  entityType: EntityKind;
+  entityType: SocialEntityType;
+  inline?: boolean;
   className?: string;
 };
 
 type SocialCountChangeDetail = {
   entityId: string;
-  entityType: EntityKind;
+  entityType: SocialEntityType;
   watchDelta?: number;
   likeDelta?: number;
 };
@@ -73,12 +76,13 @@ function dispatchSocialCountChange(detail: SocialCountChangeDetail) {
 export function EntitySocialActions({
   entityId,
   entityType,
+  inline = false,
   className,
 }: EntitySocialActionsProps) {
   const { message } = AntdApp.useApp();
   const pathname = usePathname();
   const auth = useAuth();
-  const { locale } = useLocale();
+  const locale = useLocaleOrDefault();
   const copy = getEntityDetailMessages(locale).socialActions;
   const siteWatchMessages = getCommonMessages(locale).siteWatch;
   const [override, setOverride] = React.useState<{
@@ -89,9 +93,11 @@ export function EntitySocialActions({
   const [drawerOpen, setDrawerOpen] = React.useState(false);
   const [siteModalOpen, setSiteModalOpen] = React.useState(false);
   const isNews = entityType === "news";
+  const isProgram = entityType === "program";
+  const isLikeEntity = isNews || isProgram;
   const isItem = entityType === "item";
   const profile = asRecord(auth.profile);
-  const savedIds = isNews
+  const savedIds = isLikeEntity
     ? readEntityIds(
         profile?.User_reaction ?? profile?.User_mood_foreign_entity,
         "like",
@@ -100,7 +106,7 @@ export function EntitySocialActions({
   const sourceKey = `${auth.user?.uid ?? "anonymous"}:${entityType}:${entityId}`;
   const enabled =
     override?.id === sourceKey ? override.enabled : savedIds.has(entityId);
-  const label = isNews
+  const label = isLikeEntity
     ? enabled
       ? copy.likedLabel
       : copy.likeLabel
@@ -112,17 +118,17 @@ export function EntitySocialActions({
         ? copy.bookmarkedLabel
         : copy.bookmarkLabel;
   const tooltip = auth.user
-    ? isNews
+    ? isLikeEntity
       ? copy.tooltipLike(enabled)
       : isItem
         ? copy.tooltipWatch(enabled)
         : copy.tooltipBookmark(enabled)
-    : isNews
+    : isLikeEntity
       ? copy.tooltipSignInToLike
       : isItem
         ? copy.tooltipSignInToWatch
         : copy.tooltipSignInToBookmark;
-  const icon = isNews ? (
+  const icon = isLikeEntity ? (
     <HeartIcon active={enabled} />
   ) : (
     <span aria-hidden="true">{isItem ? "👀" : "🔖"}</span>
@@ -132,7 +138,7 @@ export function EntitySocialActions({
     dispatchSocialCountChange({
       entityId,
       entityType,
-      ...(isNews ? { likeDelta: delta } : { watchDelta: delta }),
+      ...(isLikeEntity ? { likeDelta: delta } : { watchDelta: delta }),
     });
   }
 
@@ -151,11 +157,13 @@ export function EntitySocialActions({
       await fetchBackendWithAuth(
         isNews
           ? `/news/like/${encodeURIComponent(entityId)}`
-          : "/user-watch/watch",
+          : isProgram
+            ? `/program/like/${encodeURIComponent(entityId)}`
+            : "/user-watch/watch",
         {
           method: "PUT",
           body: JSON.stringify(
-            isNews
+            isLikeEntity
               ? { enabled: nextEnabled }
               : { id: entityId, type: entityType, enabled: nextEnabled },
           ),
@@ -169,7 +177,7 @@ export function EntitySocialActions({
       setOverride({ id: sourceKey, enabled });
       dispatchDelta(-delta);
       message.error(
-        isNews
+        isLikeEntity
           ? copy.errors.like
           : isItem
             ? copy.errors.watch
@@ -184,7 +192,9 @@ export function EntitySocialActions({
     <div
       data-component="EntitySocialActions"
       className={[
-        "border-b border-[#d8f2f2] bg-[linear-gradient(180deg,#fcffff,#f1fbfb)] p-4",
+        inline
+          ? "inline-flex shrink-0 items-center"
+          : "border-b border-[#d8f2f2] bg-[linear-gradient(180deg,#fcffff,#f1fbfb)] p-4",
         className,
       ]
         .filter(Boolean)
@@ -193,7 +203,7 @@ export function EntitySocialActions({
       <Tooltip title={tooltip}>
         {auth.user ? (
           <Button
-            block
+            block={!inline}
             size="large"
             icon={icon}
             loading={saving}
@@ -210,7 +220,7 @@ export function EntitySocialActions({
         ) : (
           <AppButtonLink
             href={buildLoginHref(pathname)}
-            block
+            block={!inline}
             size="large"
             className="h-11"
           >

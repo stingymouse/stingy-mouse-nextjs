@@ -1,39 +1,38 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { ArrowRightOutlined, SearchOutlined } from "@ant-design/icons";
-import { Input, Tree } from "antd";
+import { useEffect, useMemo, useState } from "react";
+import {
+  AppstoreOutlined,
+  SearchOutlined,
+  UnorderedListOutlined,
+} from "@ant-design/icons";
+import { Input, Select, Tree } from "antd";
 import type { DataNode } from "antd/es/tree";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
-import { computeSavingsPercent } from "@/components/page/news/news-feed-item";
-import { EntityImage, EntityImagePlaceholder } from "@/components/page/shared/entity-image";
-import {
-  formatPrice,
-  readAverageRating,
-  readNumber,
-} from "@/components/page/shared/entity-detail-format";
+import { NewsFeedCollection } from "@/components/page/news/news-feed-collection";
+import { EntityRatingListGrid } from "@/components/page/shared/entity-rating-list-grid";
 import {
   filterTree,
   taxonomyNodeKey,
   type TaxonomyTreeNode,
 } from "@/components/page/taxonomy/taxonomy-tree.helpers";
 import { useLocaleOrDefault } from "@/components/providers/locale-provider";
-import { useAuthOrGuest } from "@/components/providers/auth-provider";
 import { formatMessage } from "@/i18n/format";
+import { getAppMessages } from "@/i18n/get-app-messages";
 import { getEntityDetailMessages } from "@/i18n/get-entity-detail-messages";
 import {
   resolveEntityId,
-  resolveEntityImage,
   resolveEntityTitle,
-  resolveNestedEntity,
   type EntityRecord,
+  type NewsPostTypeFilter,
 } from "@/lib/stingy-mouse-api";
 import {
   buildAllCategoriesHref,
   buildCategoryHref,
   buildCategoryTree,
+  filterCategoriesWithSiteItems,
 } from "./site-category-section.helpers";
 
 type SiteCategorySectionProps = {
@@ -87,120 +86,10 @@ function toTreeData(nodes: TaxonomyTreeNode[], searchTerm: string): CategoryTree
   });
 }
 
-type SiteCategoriesCopy = ReturnType<
-  typeof getEntityDetailMessages
->["siteDetail"]["categories"];
+type SiteDealSortMode = "popular" | "recent";
+type SiteDealViewMode = "grid" | "list";
 
-function DealSpotlightGrid({
-  deals,
-  emptyMessage,
-  variant,
-  copy,
-}: {
-  deals: EntityRecord[];
-  emptyMessage: string;
-  variant: "popular" | "recent";
-  copy: SiteCategoriesCopy;
-}) {
-  if (!deals.length) {
-    return (
-      <p className="rounded-[var(--sm-radius-md)] border border-dashed border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-4 py-6 text-sm text-[var(--sm-text-muted)]">
-        {emptyMessage}
-      </p>
-    );
-  }
-
-  return (
-    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-      {deals.slice(0, 6).map((deal, index) => {
-        const id = resolveEntityId(deal, "");
-        const title = resolveEntityTitle(
-          deal,
-          formatMessage(copy.dealFallback, { index: index + 1 }),
-        );
-        const image = resolveEntityImage(deal);
-        const price = readNumber(
-          typeof deal.price === "string" ? deal.price.trim() || null : deal.price,
-        );
-        const formalPrice = readNumber(
-          typeof deal.formal_price === "string"
-            ? deal.formal_price.trim() || null
-            : deal.formal_price,
-        );
-        const savingsPercent = computeSavingsPercent(price, formalPrice);
-        const views = readNumber(deal.count ?? deal.page_view);
-        const rating = readAverageRating(deal, "rating");
-        const item = resolveNestedEntity(deal, "Item");
-        const itemName = item ? resolveEntityTitle(item, "") : "";
-        const href = id ? `/news-detail/${encodeURIComponent(id)}` : null;
-
-        const cardContent = (
-          <article className="flex h-full flex-col overflow-hidden rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] transition group-hover:-translate-y-0.5 group-hover:border-[var(--sm-brand-500)] group-hover:shadow-sm">
-            <div className="flex aspect-[16/10] items-center justify-center bg-[var(--sm-surface-subtle)] p-3">
-              <EntityImage
-                src={image}
-                alt={title}
-                className="max-h-full max-w-full object-contain transition duration-300 group-hover:scale-105"
-                fallback={
-                  <EntityImagePlaceholder className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[var(--sm-text-muted)]" />
-                }
-              />
-            </div>
-            <div className="flex flex-1 flex-col justify-between gap-2 p-3.5">
-              <div>
-                <h4 className="line-clamp-2 text-sm leading-5 font-semibold text-[var(--sm-text)] group-hover:text-[var(--sm-link)]">
-                  {title}
-                </h4>
-                {itemName ? (
-                  <p className="mt-1 truncate text-xs text-[var(--sm-text-muted)]">
-                    {itemName}
-                  </p>
-                ) : null}
-              </div>
-
-              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--sm-border-subtle)] pt-2 text-xs">
-                {price !== null ? (
-                  <span className="sm-numeral font-bold text-[var(--sm-text)]">
-                    {formatPrice(price)}
-                    {savingsPercent ? (
-                      <span className="ml-1.5 rounded-[var(--sm-radius-pill)] bg-[var(--sm-surface-tint)] px-1.5 py-0.5 text-[10px] font-bold text-[var(--sm-accent-emerald)]">
-                        -{savingsPercent}%
-                      </span>
-                    ) : null}
-                  </span>
-                ) : variant === "popular" && views !== null ? (
-                  <span className="sm-numeral font-semibold text-[var(--sm-text-secondary)]">
-                    {formatMessage(copy.viewsCount, {
-                      count: views.toLocaleString(),
-                    })}
-                  </span>
-                ) : (
-                  <span className="text-[var(--sm-text-muted)]">{copy.viewDeal}</span>
-                )}
-
-                {rating !== null ? (
-                  <span className="sm-numeral rounded-[var(--sm-radius-pill)] bg-[var(--sm-surface-subtle)] px-2 py-0.5 font-semibold text-[var(--sm-link)]">
-                    ★ {rating.toFixed(1)}
-                  </span>
-                ) : null}
-              </div>
-            </div>
-          </article>
-        );
-
-        return href ? (
-          <Link key={id || `deal-${index}`} href={href} prefetch={false} className="group block h-full">
-            {cardContent}
-          </Link>
-        ) : (
-          <div key={`deal-${index}`} className="h-full">
-            {cardContent}
-          </div>
-        );
-      })}
-    </div>
-  );
-}
+const SITE_DEALS_VIEW_MODE_STORAGE_KEY = "StingyMouse-News-View-Mode";
 
 export function SiteCategorySection({
   entityId,
@@ -212,15 +101,55 @@ export function SiteCategorySection({
   overviewStatus,
 }: SiteCategorySectionProps) {
   const router = useRouter();
-  const auth = useAuthOrGuest();
-  const canViewGlobalCategories = Boolean(auth.user || auth.profile);
   const locale = useLocaleOrDefault();
+  const appMessages = getAppMessages(locale);
   const copy = getEntityDetailMessages(locale).siteDetail.categories;
   const [query, setQuery] = useState("");
   const [itemFilter, setItemFilter] = useState("");
   const [expandMode, setExpandMode] = useState<"default" | "all" | "none">("default");
+  const [dealSort, setDealSort] = useState<SiteDealSortMode>("popular");
+  const [dealType, setDealType] = useState<NewsPostTypeFilter>("all");
+  const [dealViewMode, setDealViewMode] = useState<SiteDealViewMode>("grid");
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      try {
+        const stored = window.localStorage.getItem(SITE_DEALS_VIEW_MODE_STORAGE_KEY);
+        if (stored === "list" || stored === "grid") {
+          setDealViewMode(stored);
+        }
+      } catch {
+        // ignore storage errors
+      }
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  function handleDealViewModeChange(nextMode: SiteDealViewMode) {
+    setDealViewMode(nextMode);
+    try {
+      window.localStorage.setItem(SITE_DEALS_VIEW_MODE_STORAGE_KEY, nextMode);
+    } catch {
+      // ignore storage errors
+    }
+  }
+
+  const activeDeals = useMemo(() => {
+    const source = dealSort === "popular" ? popularNews : recentNews;
+    if (dealType === "all") {
+      return source;
+    }
+    if (dealType === "discussion") {
+      return source.filter((entry) => Boolean(entry.is_discussion));
+    }
+    return source.filter((entry) => !entry.is_discussion);
+  }, [dealSort, dealType, popularNews, recentNews]);
   const searchTerm = query.trim().toLowerCase();
-  const tree = useMemo(() => buildCategoryTree(categories), [categories]);
+  const visibleCategories = useMemo(
+    () => filterCategoriesWithSiteItems(categories),
+    [categories],
+  );
+  const tree = useMemo(() => buildCategoryTree(visibleCategories), [visibleCategories]);
   const filteredTree = useMemo(() => filterTree(tree, searchTerm), [tree, searchTerm]);
   const treeData = useMemo(
     () => toTreeData(filteredTree, searchTerm),
@@ -254,9 +183,9 @@ export function SiteCategorySection({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <h2 className="text-lg font-semibold text-[var(--sm-text)]">{copy.heading}</h2>
-            {categories.length > 0 ? (
+            {visibleCategories.length > 0 ? (
               <span className="sm-numeral inline-flex min-w-6 justify-center rounded-[var(--sm-radius-pill)] bg-[var(--sm-surface-tint)] px-2 py-0.5 text-xs font-bold text-[var(--sm-link)]">
-                {categories.length}
+                {visibleCategories.length}
               </span>
             ) : null}
           </div>
@@ -299,7 +228,6 @@ export function SiteCategorySection({
                   key={treeKey}
                   aria-label={copy.heading}
                   blockNode
-                  showLine
                   defaultExpandAll={expandMode === "all" || Boolean(searchTerm)}
                   defaultExpandParent
                   defaultExpandedKeys={defaultExpandedKeys}
@@ -311,7 +239,7 @@ export function SiteCategorySection({
                       : buildAllCategoriesHref(entityId);
                     router.push(href, { scroll: false });
                   }}
-                  className="min-w-0 [&_.ant-tree-node-content-wrapper]:py-1 [&_.ant-tree-title]:wrap-anywhere [&_.ant-tree-treenode-selected_.ant-tree-node-content-wrapper]:bg-[var(--sm-surface-tint)]! [&_.ant-tree-treenode-selected_.ant-tree-title]:font-semibold [&_.ant-tree-treenode-selected_.ant-tree-title]:text-[var(--sm-link)]"
+                  className="min-w-0 [&_.ant-tree-title]:wrap-anywhere [&_.ant-tree-treenode-selected_.ant-tree-node-content-wrapper]:bg-[var(--sm-surface-tint)]! [&_.ant-tree-treenode-selected_.ant-tree-title]:font-semibold [&_.ant-tree-treenode-selected_.ant-tree-title]:text-[var(--sm-link)]"
                 />
               </div>
             ) : (
@@ -346,16 +274,6 @@ export function SiteCategorySection({
                     ({selectedItems.length})
                   </span>
                 </h3>
-                {canViewGlobalCategories && selectedId ? (
-                  <Link
-                    href={`/item-categories?cid=${encodeURIComponent(selectedId)}`}
-                    prefetch={false}
-                    className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-[var(--sm-link)] hover:underline"
-                  >
-                    {copy.viewAllAcrossSites}{" "}
-                    <ArrowRightOutlined aria-hidden="true" />
-                  </Link>
-                ) : null}
               </div>
 
               {selectedItems.length > 3 ? (
@@ -372,37 +290,13 @@ export function SiteCategorySection({
             </div>
 
             {filteredItems.length ? (
-              <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-                {filteredItems.map((item, index) => {
-                  const id = resolveEntityId(item);
-                  const title = resolveEntityTitle(
-                    item,
-                    formatMessage(copy.itemFallback, { index: index + 1 }),
-                  );
-                  const image = resolveEntityImage(item);
-
-                  return (
-                    <li key={id}>
-                      <Link
-                        href={`/item-detail/${encodeURIComponent(id)}`}
-                        prefetch={false}
-                        className="group block h-full"
-                      >
-                        <article className="flex h-full items-center gap-3 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] px-3 py-2.5 text-sm font-medium wrap-anywhere text-[var(--sm-link)] transition group-hover:border-[var(--sm-brand-500)] group-hover:bg-[var(--sm-surface-subtle)]">
-                          {image ? (
-                            <EntityImage
-                              src={image}
-                              alt=""
-                              className="size-12 shrink-0 object-contain"
-                            />
-                          ) : null}
-                          <span className="group-hover:underline">{title}</span>
-                        </article>
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ul>
+              <EntityRatingListGrid
+                items={filteredItems}
+                kind="item"
+                columns="panel"
+                emptyImageLabel={appMessages.search.noImage}
+                prefetch={false}
+              />
             ) : selectedItems.length > 0 ? (
               <p role="status" className="text-sm text-[var(--sm-text-muted)]">
                 {formatMessage(copy.noItemMatch, { query: itemFilter.trim() })}
@@ -428,59 +322,131 @@ export function SiteCategorySection({
             {copy.highlightsError}
           </p>
         ) : (
-          <>
-            <section className="space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--sm-link)]">
-                    {copy.trendingEyebrow}
-                  </p>
-                  <h3 className="mt-0.5 text-lg font-semibold text-[var(--sm-text)]">
-                    {copy.popularDeals}
-                  </h3>
-                </div>
-                <Link
-                  href={`/site-detail/${encodeURIComponent(entityId)}/news?sort=popular`}
-                  prefetch={false}
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--sm-link)] hover:underline"
-                >
-                  {copy.mostViewed} <ArrowRightOutlined aria-hidden="true" />
-                </Link>
+          <section className="space-y-4">
+            <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
+              <div>
+                <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--sm-link)]">
+                  {dealSort === "popular"
+                    ? copy.trendingEyebrow
+                    : copy.freshlyPostedEyebrow}
+                </p>
+                <h3 className="mt-0.5 text-lg font-semibold text-[var(--sm-text)]">
+                  {dealSort === "popular" ? copy.popularDeals : copy.recentDeals}
+                </h3>
               </div>
-              <DealSpotlightGrid
-                deals={popularNews}
-                variant="popular"
-                emptyMessage={copy.noPopularDeals}
-                copy={copy}
-              />
-            </section>
 
-            <section className="space-y-3 border-t border-[var(--sm-border-subtle)] pt-5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--sm-link)]">
-                    {copy.freshlyPostedEyebrow}
+              <div className="flex flex-wrap items-end gap-2.5 rounded-[var(--sm-radius-lg)] border border-[var(--sm-border)] bg-[var(--sm-surface)] px-3 py-2 shadow-xs">
+                <div className="min-w-[7.5rem] flex-1 sm:w-[8.25rem] sm:flex-initial">
+                  <p className="mb-1 text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--sm-text-muted)]">
+                    {appMessages.filterSort.sort}
                   </p>
-                  <h3 className="mt-0.5 text-lg font-semibold text-[var(--sm-text)]">
-                    {copy.recentDeals}
-                  </h3>
+                  <Select<SiteDealSortMode>
+                    size="small"
+                    value={dealSort}
+                    aria-label={appMessages.filterSort.sort}
+                    onChange={(nextSort) => setDealSort(nextSort)}
+                    options={[
+                      { value: "popular", label: appMessages.filterSort.mostPopular },
+                      { value: "recent", label: appMessages.filterSort.newestFirst },
+                    ]}
+                    className="h-8! w-full text-xs!"
+                    popupMatchSelectWidth={false}
+                  />
                 </div>
-                <Link
-                  href={`/site-detail/${encodeURIComponent(entityId)}/news`}
-                  prefetch={false}
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--sm-link)] hover:underline"
-                >
-                  {copy.browseAllDeals} <ArrowRightOutlined aria-hidden="true" />
-                </Link>
+
+                <div
+                  aria-hidden="true"
+                  className="hidden h-8 w-px self-end bg-[var(--sm-border-subtle)] sm:block"
+                />
+
+                <div className="min-w-[7.25rem] flex-1 sm:w-[8rem] sm:flex-initial">
+                  <p className="mb-1 text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--sm-text-muted)]">
+                    {appMessages.filterSort.type}
+                  </p>
+                  <Select<NewsPostTypeFilter>
+                    size="small"
+                    value={dealType}
+                    aria-label={appMessages.filterSort.type}
+                    onChange={(nextType) => setDealType(nextType)}
+                    options={[
+                      { value: "all", label: appMessages.filterSort.allPosts },
+                      { value: "news", label: appMessages.filterSort.newsOnly },
+                      {
+                        value: "discussion",
+                        label: appMessages.filterSort.discussionOnly,
+                      },
+                    ]}
+                    className="h-8! w-full text-xs!"
+                    popupMatchSelectWidth={false}
+                  />
+                </div>
+
+                <div
+                  aria-hidden="true"
+                  className="hidden h-8 w-px self-end bg-[var(--sm-border-subtle)] sm:block"
+                />
+
+                <div className="shrink-0">
+                  <p className="mb-1 text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--sm-text-muted)]">
+                    {appMessages.filterSort.view}
+                  </p>
+                  <div
+                    role="group"
+                    aria-label={appMessages.filterSort.view}
+                    className="flex h-8 items-center gap-1 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-0.5"
+                  >
+                    <button
+                      type="button"
+                      aria-pressed={dealViewMode === "grid"}
+                      onClick={() => handleDealViewModeChange("grid")}
+                      className={[
+                        "inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-[var(--sm-radius-sm)] px-2.5 text-xs font-semibold transition",
+                        dealViewMode === "grid"
+                          ? "bg-[var(--sm-surface)] text-[var(--sm-link)] shadow-xs"
+                          : "text-[var(--sm-text-secondary)] hover:text-[var(--sm-text)]",
+                      ].join(" ")}
+                    >
+                      <AppstoreOutlined aria-hidden="true" />
+                      <span>{appMessages.filterSort.grid}</span>
+                    </button>
+                    <button
+                      type="button"
+                      aria-pressed={dealViewMode === "list"}
+                      onClick={() => handleDealViewModeChange("list")}
+                      className={[
+                        "inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-[var(--sm-radius-sm)] px-2.5 text-xs font-semibold transition",
+                        dealViewMode === "list"
+                          ? "bg-[var(--sm-surface)] text-[var(--sm-link)] shadow-xs"
+                          : "text-[var(--sm-text-secondary)] hover:text-[var(--sm-text)]",
+                      ].join(" ")}
+                    >
+                      <UnorderedListOutlined aria-hidden="true" />
+                      <span>{appMessages.filterSort.list}</span>
+                    </button>
+                  </div>
+                </div>
               </div>
-              <DealSpotlightGrid
-                deals={recentNews}
-                variant="recent"
-                emptyMessage={copy.noRecentDeals}
-                copy={copy}
+            </div>
+
+            {activeDeals.length ? (
+              <NewsFeedCollection
+                items={activeDeals.slice(0, 12)}
+                layout={dealViewMode}
+                locale={locale}
+                columns="panel"
+                hideSite
+                hideViews
               />
-            </section>
-          </>
+            ) : (
+              <p className="rounded-[var(--sm-radius-md)] border border-dashed border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-4 py-6 text-sm text-[var(--sm-text-muted)]">
+                {dealType === "discussion"
+                  ? appMessages.search.noMatchingDiscussions
+                  : dealSort === "popular"
+                    ? copy.noPopularDeals
+                    : copy.noRecentDeals}
+              </p>
+            )}
+          </section>
         )}
       </div>
     </div>

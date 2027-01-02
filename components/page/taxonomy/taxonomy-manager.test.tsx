@@ -6,11 +6,12 @@ import { TaxonomyManager } from "./taxonomy-manager";
 
 const {
   useAuthMock,
+  fetchFamilyBrandsMock,
+  fetchFamilyDetailMock,
   fetchTaxonomyFamiliesMock,
   fetchTaxonomyCategoriesMock,
   fetchCategoryItemsMock,
   fetchFamilyItemsMock,
-  getEntityListMock,
   createFamilyMock,
   updateFamilyMock,
   deleteFamilyMock,
@@ -19,11 +20,12 @@ const {
   deleteCategoryMock,
 } = vi.hoisted(() => ({
   useAuthMock: vi.fn(),
+  fetchFamilyBrandsMock: vi.fn(),
+  fetchFamilyDetailMock: vi.fn(),
   fetchTaxonomyFamiliesMock: vi.fn(),
   fetchTaxonomyCategoriesMock: vi.fn(),
   fetchCategoryItemsMock: vi.fn(),
   fetchFamilyItemsMock: vi.fn(),
-  getEntityListMock: vi.fn(),
   createFamilyMock: vi.fn(),
   updateFamilyMock: vi.fn(),
   deleteFamilyMock: vi.fn(),
@@ -55,15 +57,9 @@ vi.mock("antd", async () => {
   };
 });
 
-vi.mock("@/lib/stingy-mouse-api", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/stingy-mouse-api")>();
-  return {
-    ...actual,
-    getEntityList: (...args: unknown[]) => getEntityListMock(...args),
-  };
-});
-
 vi.mock("@/lib/taxonomy-api", () => ({
+  fetchFamilyBrands: (...args: unknown[]) => fetchFamilyBrandsMock(...args),
+  fetchFamilyDetail: (...args: unknown[]) => fetchFamilyDetailMock(...args),
   fetchTaxonomyFamilies: (...args: unknown[]) =>
     fetchTaxonomyFamiliesMock(...args),
   fetchTaxonomyCategories: (...args: unknown[]) =>
@@ -78,9 +74,18 @@ vi.mock("@/lib/taxonomy-api", () => ({
   deleteCategory: (...args: unknown[]) => deleteCategoryMock(...args),
 }));
 
-const FAMILY_RECORDS = [
+const SONY_BRAND = { pkey: "b1", name: "Sony", image: null, familyCount: 2 };
+const APPLE_BRAND = { pkey: "b2", name: "Apple", image: null, familyCount: 1 };
+
+const SONY_FAMILY_RECORDS = [
   { pkey: "f1", name: "Laptops", brand: "b1", items: ["i1"] },
-  { pkey: "f2", name: "Ultrabooks", brand: "b1", parent_pkey: "f1", items: ["i2"] },
+  {
+    pkey: "f2",
+    name: "Ultrabooks",
+    brand: "b1",
+    parent_pkey: "f1",
+    items: ["i2"],
+  },
 ];
 
 function mockGuestSession() {
@@ -103,15 +108,22 @@ function mockModeratorSession() {
   });
 }
 
-describe("TaxonomyManager (families)", () => {
+async function openSonyBrand() {
+  const brandButtons = await screen.findAllByRole("button", { name: /Sony/ });
+  fireEvent.click(brandButtons[0]);
+  await screen.findAllByText("Laptops");
+}
+
+describe("TaxonomyManager (families 2-level tree)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     window.history.replaceState(null, "", "/item-families");
-    fetchTaxonomyFamiliesMock.mockResolvedValue(FAMILY_RECORDS);
-    getEntityListMock.mockResolvedValue({
-      items: [{ pkey: "b1", name: "Sony" }],
+    fetchFamilyBrandsMock.mockResolvedValue({
+      brands: [SONY_BRAND],
       totalCount: 1,
     });
+    fetchFamilyDetailMock.mockResolvedValue(null);
+    fetchTaxonomyFamiliesMock.mockResolvedValue(SONY_FAMILY_RECORDS);
     fetchFamilyItemsMock.mockResolvedValue({
       items: [
         { pkey: "i1", name: "VAIO Pro" },
@@ -132,7 +144,7 @@ describe("TaxonomyManager (families)", () => {
     expect(screen.queryByRole("heading", { name: "Item Families" })).toBeNull();
   });
 
-  it("renders the standalone page chrome by default", async () => {
+  it("renders the standalone page chrome and only fetches Level 1 brands upfront", async () => {
     mockModeratorSession();
     const { container } = render(<TaxonomyManager kind="family" />);
 
@@ -141,6 +153,15 @@ describe("TaxonomyManager (families)", () => {
     ).toBeTruthy();
     expect(container.querySelector("main")).toBeNull();
     expect(screen.getByRole("heading", { name: "Item Families" })).toBeTruthy();
+    expect(await screen.findByText("1 brands")).toBeTruthy();
+
+    // Level 2 families are NOT fetched until a brand is selected
+    expect(fetchFamilyBrandsMock).toHaveBeenCalledWith({
+      search: undefined,
+      offset: 0,
+      num: 30,
+    });
+    expect(fetchTaxonomyFamiliesMock).not.toHaveBeenCalled();
   });
 
   it("blocks guests from seeing global item families and does not fetch taxonomy data", () => {
@@ -150,23 +171,61 @@ describe("TaxonomyManager (families)", () => {
     expect(
       screen.getByRole("heading", { name: "Sign in to browse item families" }),
     ).toBeTruthy();
+    expect(fetchFamilyBrandsMock).not.toHaveBeenCalled();
     expect(fetchTaxonomyFamiliesMock).not.toHaveBeenCalled();
-    expect(screen.queryByText("Laptops")).toBeNull();
   });
 
-  it("shows the brand-grouped tree, total item count, and family items to signed-in members read-only", async () => {
+  it("searches Level 1 brands, lazily loads a brand's families, and supports Level 2 family search and item viewing", async () => {
+    fetchFamilyBrandsMock.mockImplementation(
+      async (opts?: { search?: string }) => {
+        if (opts?.search?.toLowerCase().includes("son")) {
+          return { brands: [SONY_BRAND], totalCount: 1 };
+        }
+        return { brands: [APPLE_BRAND, SONY_BRAND], totalCount: 2 };
+      },
+    );
+    fetchTaxonomyFamiliesMock.mockResolvedValue([
+      ...SONY_FAMILY_RECORDS,
+      { pkey: "f3", name: "Phones", brand: "b1", items: [] },
+    ]);
+
     mockMemberSession();
     render(<TaxonomyManager kind="family" />);
 
-    expect(await screen.findByText("2 total items")).toBeTruthy();
-    expect(screen.getAllByText("Sony").length).toBeGreaterThan(0);
-    expect(screen.getByText("Laptops")).toBeTruthy();
-    expect(screen.getByText("Ultrabooks")).toBeTruthy();
+    expect((await screen.findAllByText("Apple")).length).toBeGreaterThan(0);
     expect(screen.queryByRole("button", { name: "New family" })).toBeNull();
 
-    // Drill into Sony brand card, then select Laptops family to view all items
-    fireEvent.click(screen.getByRole("button", { name: /Sony/ }));
-    fireEvent.click(screen.getByRole("button", { name: /Laptops/ }));
+    // Level 1: Search brands
+    const brandSearch = screen.getByPlaceholderText("Search brands");
+    fireEvent.change(brandSearch, { target: { value: "son" } });
+
+    await waitFor(() => {
+      expect(fetchFamilyBrandsMock).toHaveBeenCalledWith({
+        search: "son",
+        offset: 0,
+        num: 30,
+      });
+    });
+
+    // Click Sony to enter Level 2
+    await openSonyBrand();
+    expect(fetchTaxonomyFamiliesMock).toHaveBeenCalledWith("b1");
+    expect(screen.getAllByText("Ultrabooks").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Phones").length).toBeGreaterThan(0);
+
+    // Level 2: Search within Sony's item families (keeps ancestors, drops non-matching)
+    fireEvent.change(screen.getByPlaceholderText("Search Sony families"), {
+      target: { value: "ultra" },
+    });
+
+    await waitFor(() => {
+      expect(screen.getAllByText("Ultrabooks").length).toBeGreaterThan(0);
+      expect(screen.getAllByText("Laptops").length).toBeGreaterThan(0);
+      expect(screen.queryByText("Phones")).toBeNull();
+    });
+
+    // Select Laptops to view its items
+    fireEvent.click(screen.getAllByText("Laptops")[0]);
 
     await waitFor(() => {
       expect(fetchFamilyItemsMock).toHaveBeenCalledWith({
@@ -182,38 +241,105 @@ describe("TaxonomyManager (families)", () => {
     expect(screen.getByText("VAIO Z")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Edit" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Delete" })).toBeNull();
+
+    // Return to Level 1 Brands and re-enter Sony -> uses cache (still only 1 fetch)
+    fireEvent.click(screen.getAllByRole("button", { name: /All brands/ })[0]);
+    expect(await screen.findByPlaceholderText("Search brands")).toBeTruthy();
+    await openSonyBrand();
+    expect(fetchTaxonomyFamiliesMock).toHaveBeenCalledTimes(1);
   });
 
-  it("selecting a node shows details but no edit actions for regular members", async () => {
+  it("loads more brands when totalCount exceeds the first page", async () => {
+    fetchFamilyBrandsMock
+      .mockResolvedValueOnce({ brands: [APPLE_BRAND], totalCount: 2 })
+      .mockResolvedValueOnce({ brands: [SONY_BRAND], totalCount: 2 });
+
     mockMemberSession();
     render(<TaxonomyManager kind="family" />);
 
-    fireEvent.click(await screen.findByText("Laptops"));
+    const loadMoreButtons = await screen.findAllByRole("button", {
+      name: "Load more brands",
+    });
+    fireEvent.click(loadMoreButtons[0]);
 
     await waitFor(() => {
-      expect(screen.queryByText("Manage the brand")).toBeNull();
+      expect(fetchFamilyBrandsMock).toHaveBeenCalledWith({
+        search: undefined,
+        offset: 1,
+        num: 30,
+      });
     });
-    expect(screen.queryByRole("button", { name: "Edit" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Delete" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Add sub-family" })).toBeNull();
+    expect((await screen.findAllByText("Sony")).length).toBeGreaterThan(0);
   });
 
-  it("shows creation controls to moderators and opens the editor", async () => {
-    mockModeratorSession();
-    createFamilyMock.mockResolvedValue({ pkey: "f3" });
+  it("hydrates deep-linked ?fid= without fetching all families", async () => {
+    window.history.replaceState(null, "", "/item-families?fid=f1");
+    fetchFamilyDetailMock.mockResolvedValue({
+      pkey: "f1",
+      name: "Laptops",
+      brand: "b1",
+      Brand: { pkey: "b1", name: "Sony", image: null },
+    });
+
+    mockMemberSession();
     render(<TaxonomyManager kind="family" />);
 
-    fireEvent.click(await screen.findByRole("button", { name: "New family" }));
-
-    expect(await screen.findByText("New family", { selector: ".ant-modal-title" })).toBeTruthy();
-    fireEvent.change(screen.getByPlaceholderText("Name"), {
-      target: { value: "Cameras" },
+    await waitFor(() => {
+      expect(fetchFamilyDetailMock).toHaveBeenCalledWith("f1");
+      expect(fetchTaxonomyFamiliesMock).toHaveBeenCalledWith("b1");
+      expect(fetchFamilyItemsMock).toHaveBeenCalledWith(
+        expect.objectContaining({ familyId: "f1" }),
+      );
     });
+    expect(await screen.findByText("VAIO Pro")).toBeTruthy();
+  });
+
+  it("shows creation controls to moderators and picks a brand via autocomplete", async () => {
+    mockModeratorSession();
+    createFamilyMock.mockResolvedValue({ pkey: "f3" });
+    fetchFamilyBrandsMock.mockImplementation(
+      async (opts?: { search?: string; includeEmpty?: boolean }) => {
+        if (opts?.includeEmpty && opts?.search?.toLowerCase().includes("app")) {
+          return { brands: [APPLE_BRAND], totalCount: 1 };
+        }
+        return { brands: [SONY_BRAND], totalCount: 1 };
+      },
+    );
+    render(<TaxonomyManager kind="family" />);
+
+    await screen.findAllByRole("button", { name: /Sony/ });
+    const callsBeforeModal = fetchFamilyBrandsMock.mock.calls.length;
+    fireEvent.click(screen.getByRole("button", { name: "New family" }));
+
+    expect(
+      await screen.findByText("New family", { selector: ".ant-modal-title" }),
+    ).toBeTruthy();
+    // Opening the modal does NOT eagerly download a long dropdown of brands
+    expect(fetchFamilyBrandsMock.mock.calls.length).toBe(callsBeforeModal);
+
+    fireEvent.change(screen.getByPlaceholderText("Name"), {
+      target: { value: "MacBook" },
+    });
+
+    const brandAutocomplete = screen.getByRole("combobox", { name: "Brand" });
+    fireEvent.change(brandAutocomplete, { target: { value: "App" } });
+
+    await waitFor(() => {
+      expect(fetchFamilyBrandsMock).toHaveBeenCalledWith({
+        search: "App",
+        offset: 0,
+        num: 10,
+        includeEmpty: true,
+      });
+    });
+
+    const appleOptions = await screen.findAllByText("Apple");
+    fireEvent.click(appleOptions[appleOptions.length - 1]);
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
     await waitFor(() => {
       expect(createFamilyMock).toHaveBeenCalledWith(
-        expect.objectContaining({ name: "Cameras", brand: "b1" }),
+        expect.objectContaining({ name: "MacBook", brand: "b2" }),
       );
     });
   });
@@ -229,14 +355,31 @@ describe("TaxonomyManager (families)", () => {
     expect(createFamilyMock).not.toHaveBeenCalled();
   });
 
-  it("edits a family and calls updateFamily", async () => {
+  it("blocks creation when no brand is selected", async () => {
+    mockModeratorSession();
+    fetchFamilyBrandsMock.mockResolvedValue({ brands: [], totalCount: 0 });
+    render(<TaxonomyManager kind="family" />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "New family" }));
+    const nameInput = await screen.findByPlaceholderText("Name");
+    fireEvent.change(nameInput, { target: { value: "Cameras" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(
+      await screen.findByText("Pick a brand for the new family."),
+    ).toBeTruthy();
+    expect(createFamilyMock).not.toHaveBeenCalled();
+  });
+
+  it("edits a family under a selected brand", async () => {
     mockModeratorSession();
     updateFamilyMock.mockResolvedValue({ pkey: "f1" });
     render(<TaxonomyManager kind="family" />);
 
-    fireEvent.click(await screen.findByText("Laptops"));
-    fireEvent.click(await screen.findByRole("button", { name: "Edit" }));
+    await openSonyBrand();
 
+    fireEvent.click(screen.getAllByText("Laptops")[0]);
+    fireEvent.click(await screen.findByRole("button", { name: "Edit" }));
     const nameInput = await screen.findByPlaceholderText("Name");
     expect((nameInput as HTMLInputElement).value).toBe("Laptops");
     fireEvent.change(nameInput, { target: { value: "Laptop Computers" } });
@@ -249,17 +392,21 @@ describe("TaxonomyManager (families)", () => {
     });
   });
 
-  it("creates a sub-family under the selected node and inherits parent brand", async () => {
+  it("creates a sub-family under a selected family and inherits its brand", async () => {
     mockModeratorSession();
     createFamilyMock.mockResolvedValue({ pkey: "f3" });
     render(<TaxonomyManager kind="family" />);
 
-    fireEvent.click(await screen.findByText("Laptops"));
-    fireEvent.click(await screen.findByRole("button", { name: "Add sub-family" }));
+    await openSonyBrand();
 
+    fireEvent.click(screen.getAllByText("Laptops")[0]);
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Add sub-family" }),
+    );
     expect(await screen.findByText(/Under:/)).toBeTruthy();
-    const nameInput = await screen.findByPlaceholderText("Name");
-    fireEvent.change(nameInput, { target: { value: "Workstations" } });
+    fireEvent.change(await screen.findByPlaceholderText("Name"), {
+      target: { value: "Workstations" },
+    });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
     await waitFor(() => {
@@ -273,12 +420,35 @@ describe("TaxonomyManager (families)", () => {
     });
   });
 
+  it("deletes a family after Popconfirm confirmation", async () => {
+    mockModeratorSession();
+    deleteFamilyMock.mockResolvedValue({ deleted: true });
+    render(<TaxonomyManager kind="family" />);
+
+    await openSonyBrand();
+
+    fireEvent.click(screen.getAllByText("Laptops")[0]);
+    const deleteTriggers = await screen.findAllByRole("button", {
+      name: "Delete",
+    });
+    fireEvent.click(deleteTriggers[0]);
+    const confirm = (
+      await screen.findAllByRole("button", { name: "Delete" })
+    ).at(-1);
+    fireEvent.click(confirm as Element);
+
+    await waitFor(() => {
+      expect(deleteFamilyMock).toHaveBeenCalledWith("f1");
+    });
+  });
+
   it("preserves parent_pkey when editing a child family", async () => {
     mockModeratorSession();
     updateFamilyMock.mockResolvedValue({ pkey: "f2" });
     render(<TaxonomyManager kind="family" />);
 
-    fireEvent.click(await screen.findByText("Ultrabooks"));
+    await openSonyBrand();
+    fireEvent.click(screen.getAllByText("Ultrabooks")[0]);
     fireEvent.click(await screen.findByRole("button", { name: "Edit" }));
 
     const nameInput = await screen.findByPlaceholderText("Name");
@@ -296,105 +466,42 @@ describe("TaxonomyManager (families)", () => {
     });
   });
 
-  it("deletes a family after Popconfirm confirmation", async () => {
-    mockModeratorSession();
-    deleteFamilyMock.mockResolvedValue({ deleted: true });
-    render(<TaxonomyManager kind="family" />);
-
-    fireEvent.click(await screen.findByText("Laptops"));
-    const deleteTriggers = await screen.findAllByRole("button", { name: "Delete" });
-    fireEvent.click(deleteTriggers[0]);
-
-    const confirm = (await screen.findAllByRole("button", { name: "Delete" })).at(-1);
-    fireEvent.click(confirm as Element);
-
-    await waitFor(() => {
-      expect(deleteFamilyMock).toHaveBeenCalledWith("f1");
-    });
-  });
-
-  it("surfaces a load failure as an alert", async () => {
+  it("surfaces brand load, save, and delete failures cleanly", async () => {
     mockMemberSession();
-    fetchTaxonomyFamiliesMock.mockRejectedValue(new Error("backend down"));
-    render(<TaxonomyManager kind="family" />);
-
+    fetchFamilyBrandsMock.mockRejectedValueOnce(new Error("backend down"));
+    const { unmount } = render(<TaxonomyManager kind="family" />);
     expect(await screen.findByText("backend down")).toBeTruthy();
-  });
+    unmount();
 
-  it("blocks creation when no brands are available", async () => {
     mockModeratorSession();
-    getEntityListMock.mockResolvedValue({ items: [], totalCount: 0 });
+    fetchFamilyBrandsMock.mockResolvedValue({
+      brands: [SONY_BRAND],
+      totalCount: 1,
+    });
+    createFamilyMock.mockRejectedValueOnce(new Error("save rejected"));
+    deleteFamilyMock.mockRejectedValueOnce(new Error("delete blocked"));
     render(<TaxonomyManager kind="family" />);
 
-    fireEvent.click(await screen.findByRole("button", { name: "New family" }));
-    const nameInput = await screen.findByPlaceholderText("Name");
-    fireEvent.change(nameInput, { target: { value: "Cameras" } });
+    await openSonyBrand();
+
+    fireEvent.click(screen.getByRole("button", { name: "New family" }));
+    fireEvent.change(await screen.findByPlaceholderText("Name"), {
+      target: { value: "Cameras" },
+    });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
-
-    expect(await screen.findByText("Pick a brand for the new family.")).toBeTruthy();
-    expect(createFamilyMock).not.toHaveBeenCalled();
-  });
-
-  it("surfaces a save failure as an error in the editor", async () => {
-    mockModeratorSession();
-    createFamilyMock.mockRejectedValue(new Error("save rejected"));
-    render(<TaxonomyManager kind="family" />);
-
-    fireEvent.click(await screen.findByRole("button", { name: "New family" }));
-    const nameInput = await screen.findByPlaceholderText("Name");
-    fireEvent.change(nameInput, { target: { value: "Cameras" } });
-    fireEvent.click(screen.getByRole("button", { name: "Save" }));
-
     expect(await screen.findByText("save rejected")).toBeTruthy();
-  });
-
-  it("surfaces a delete failure as an error", async () => {
-    mockModeratorSession();
-    deleteFamilyMock.mockRejectedValue(new Error("delete blocked"));
-    render(<TaxonomyManager kind="family" />);
-
-    fireEvent.click(await screen.findByText("Laptops"));
-    const deleteTriggers = await screen.findAllByRole("button", { name: "Delete" });
-    fireEvent.click(deleteTriggers[0]);
-    const confirm = (await screen.findAllByRole("button", { name: "Delete" })).at(-1);
-    fireEvent.click(confirm as Element);
-
-    expect(await screen.findByText("delete blocked")).toBeTruthy();
-  });
-
-  it("captures description and brand changes and supports cancelling", async () => {
-    mockModeratorSession();
-    render(<TaxonomyManager kind="family" />);
-
-    fireEvent.click(await screen.findByRole("button", { name: "New family" }));
-    const descriptionInput = await screen.findByPlaceholderText("Description (optional)");
-    fireEvent.change(descriptionInput, { target: { value: "All Sony laptops" } });
-
-    const brandSelect = screen.getByRole("combobox", { name: "Brand" }) as HTMLSelectElement;
-    fireEvent.change(brandSelect, { target: { value: "b1" } });
-    expect(brandSelect.value).toBe("b1");
-
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
-  });
 
-  it("narrows the tree by name search, keeping ancestors of matches", async () => {
-    fetchTaxonomyFamiliesMock.mockResolvedValue([
-      ...FAMILY_RECORDS,
-      { pkey: "f3", name: "Phones", brand: "b1" },
-    ]);
-    mockMemberSession();
-    render(<TaxonomyManager kind="family" />);
-
-    fireEvent.change(await screen.findByPlaceholderText("Search families"), {
-      target: { value: "ultra" },
+    fireEvent.click(screen.getAllByText("Laptops")[0]);
+    const deleteTriggers = await screen.findAllByRole("button", {
+      name: "Delete",
     });
-
-    await waitFor(() => {
-      // "Ultrabooks" matches; "Laptops" survives as its ancestor; "Phones" drops.
-      expect(screen.getByText("Ultrabooks")).toBeTruthy();
-      expect(screen.getByText("Laptops")).toBeTruthy();
-      expect(screen.queryByText("Phones")).toBeNull();
-    });
+    fireEvent.click(deleteTriggers[0]);
+    const confirm = (
+      await screen.findAllByRole("button", { name: "Delete" })
+    ).at(-1);
+    fireEvent.click(confirm as Element);
+    expect(await screen.findByText("delete blocked")).toBeTruthy();
   });
 });
 
@@ -519,22 +626,6 @@ describe("TaxonomyManager (categories)", () => {
     await waitFor(() => {
       expect(deleteCategoryMock).toHaveBeenCalledWith("c2");
     });
-  });
-
-  it("loads additional brand pages beyond page 1 when totalCount exceeds the first page", async () => {
-    mockModeratorSession();
-    getEntityListMock.mockImplementation(async (_kind: string, page: number) =>
-      page === 1
-        ? { items: [{ pkey: "b1", name: "Sony" }], totalCount: 2 }
-        : { items: [{ pkey: "b2", name: "Apple" }], totalCount: 2 },
-    );
-
-    render(<TaxonomyManager kind="family" />);
-    fireEvent.click(await screen.findByRole("button", { name: "New family" }));
-
-    const brandSelect = await screen.findByLabelText("Brand");
-    expect(brandSelect).toHaveTextContent("Sony");
-    expect(brandSelect).toHaveTextContent("Apple");
   });
 
   it("lets signed-in regular users open the request modal to request a new category or change a selected one", async () => {

@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import React from "react";
 import { AppButtonLink } from "@/components/page/shared/app-button-link";
 import { AppEmpty } from "@/components/page/shared/app-empty";
 import { Table, Tag, Tooltip, Avatar, Input, Button, Popconfirm, Select } from "antd";
@@ -10,12 +10,18 @@ import { CheckOutlined, CloseOutlined, InfoCircleOutlined } from "@ant-design/ic
 
 import { EntityImage } from "@/components/page/shared/entity-image";
 import { MarkdownContent } from "@/components/page/shared/markdown-content";
+import { MessageConversationPanel } from "@/components/page/shared/message-conversation-panel";
 import { useLocaleOrDefault } from "@/components/providers/locale-provider";
 import { getAppMessages } from "@/i18n/get-app-messages";
 import { getCommonMessages } from "@/i18n/get-common-messages";
 import type { SupportedLocale } from "@/i18n/locale";
 import { asRecord } from "@/lib/entity-management";
-import { getRequestTypeLabel, getRequestTypeTagColor } from "@/lib/request-types";
+import {
+  getRequestTypeLabel,
+  getRequestTypeTagColor,
+  normalizeRequestType,
+  resolveRequestStatus,
+} from "@/lib/request-types";
 import {
   EntityKind,
   EntityRecord,
@@ -47,7 +53,9 @@ type RequestRecord = {
   pkey: string;
   title?: string;
   description?: string;
+  type?: string;
   status?: string | null;
+  completed?: boolean;
   reviewer_comment?: string | null;
   display_title?: string;
 };
@@ -418,28 +426,73 @@ function getActivityRowKey(record: ActivityRecord) {
   return `${type}-${target}-${timestamp}`;
 }
 
-function SettingsEntitySummary({
+function CompactEntityListRowContent({
   image,
   title,
   date,
   emptyImageLabel,
-  children,
+  trailing,
 }: {
   image: string | null;
   title: string;
   date: string | null;
   emptyImageLabel: string;
-  children?: ReactNode;
+  trailing?: React.ReactNode;
 }) {
   return (
-    <div className="flex gap-3.5">
-      <div className="flex h-[4.5rem] w-[4.5rem] shrink-0 items-center justify-center overflow-hidden rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)]">
+    <div className="flex min-w-0 flex-1 items-center gap-3">
+      <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-[var(--sm-radius-sm)] border border-[var(--sm-border)] bg-[var(--sm-surface)]">
         <EntityImage
           src={image}
           alt={title}
-          width={72}
-          height={72}
+          width={40}
+          height={40}
           className="h-full w-full object-cover"
+          unoptimized
+          fallback={
+            <span className="px-0.5 text-center text-[9px] font-semibold uppercase text-[var(--sm-text-muted)]">
+              {emptyImageLabel}
+            </span>
+          }
+        />
+      </div>
+      <div className="min-w-0 flex-1">
+        <p className="m-0 truncate text-sm font-semibold text-[var(--sm-text)] transition group-hover:text-[var(--sm-link)]">
+          {title}
+        </p>
+        {date ? (
+          <p className="sm-numeral mt-0.5 mb-0 text-[11px] text-[var(--sm-text-muted)]">
+            {date}
+          </p>
+        ) : null}
+      </div>
+      {trailing}
+    </div>
+  );
+}
+
+function CompactEntityGridCardContent({
+  image,
+  title,
+  date,
+  emptyImageLabel,
+  priceBadge,
+}: {
+  image: string | null;
+  title: string;
+  date: string | null;
+  emptyImageLabel: string;
+  priceBadge?: React.ReactNode;
+}) {
+  return (
+    <div className="flex flex-col gap-2.5">
+      <div className="flex h-24 w-full items-center justify-center overflow-hidden rounded-[var(--sm-radius-sm)] border border-[var(--sm-border)] bg-[var(--sm-surface)] p-2">
+        <EntityImage
+          src={image}
+          alt={title}
+          width={96}
+          height={96}
+          className="h-full w-full object-contain"
           unoptimized
           fallback={
             <span className="px-1 text-center text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--sm-text-muted)]">
@@ -448,17 +501,29 @@ function SettingsEntitySummary({
           }
         />
       </div>
-      <div className="min-w-0 flex-1">
-        <h3 className="m-0 line-clamp-2 text-sm font-semibold leading-5 text-[var(--sm-text)] transition group-hover:text-[var(--sm-link)]">
+      <div className="min-w-0">
+        <h3 className="m-0 line-clamp-2 text-xs font-semibold leading-4 text-[var(--sm-text)] transition group-hover:text-[var(--sm-link)]">
           {title}
         </h3>
-        {date ? (
-          <p className="sm-numeral mt-1.5 mb-0 text-xs text-[var(--sm-text-muted)]">
-            {date}
-          </p>
+        {priceBadge || date ? (
+          <div className="mt-1.5 flex flex-wrap items-center justify-between gap-1">
+            {priceBadge}
+            {date ? (
+              <span className="sm-numeral truncate text-[10px] text-[var(--sm-text-muted)]">
+                {date}
+              </span>
+            ) : null}
+          </div>
         ) : null}
-        {children}
       </div>
+    </div>
+  );
+}
+
+function EmptyWatchListBox({ description }: { description: string }) {
+  return (
+    <div className="flex min-h-[200px] items-center justify-center rounded-[var(--sm-radius-lg)] border border-dashed border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-6">
+      <AppEmpty description={description} />
     </div>
   );
 }
@@ -470,6 +535,7 @@ export function SettingsEntityListPanel({
   settingsMessages,
   formatDate,
   onUnlike,
+  layout = "grid",
 }: {
   kind: "news" | "item" | "brand" | "site";
   items: EntityRecord[];
@@ -477,13 +543,10 @@ export function SettingsEntityListPanel({
   settingsMessages: ReturnType<typeof getCommonMessages>["settings"];
   formatDate: (value: unknown, locale: SupportedLocale, options?: Intl.DateTimeFormatOptions) => string | null;
   onUnlike?: (id: string) => void;
+  layout?: "grid" | "list";
 }) {
   if (items.length === 0) {
-    return (
-      <div className="flex min-h-[260px] items-center justify-center rounded-[var(--sm-radius-lg)] border border-dashed border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-6">
-        <AppEmpty description={settingsMessages.watchList.empty} />
-      </div>
-    );
+    return <EmptyWatchListBox description={settingsMessages.watchList.empty} />;
   }
 
   const detailBase =
@@ -495,54 +558,125 @@ export function SettingsEntityListPanel({
           ? "/brand-detail"
           : "/site-detail";
 
+  if (layout === "list") {
+    return (
+      <ul className="m-0 list-none divide-y divide-[var(--sm-border-subtle)] overflow-hidden rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-0">
+        {items.map((item, index) => {
+          const id = resolveEntityId(item, `${kind}-${index + 1}`);
+          const image = resolveEntityImage(item);
+          const title = resolveEntityTitle(item, `${kind} ${index + 1}`);
+          const date = formatDate(resolveEntityDate(item), locale);
+          const itemHref = kind === "item" ? `/home?item=${encodeURIComponent(id)}` : undefined;
+
+          return (
+            <li
+              key={id}
+              className="group flex flex-wrap items-center justify-between gap-3 px-3.5 py-2.5 transition hover:bg-[var(--sm-surface)]"
+            >
+              <Link
+                href={`${detailBase}/${encodeURIComponent(id)}`}
+                className="flex min-w-0 flex-1 items-center no-underline"
+              >
+                <CompactEntityListRowContent
+                  image={image}
+                  title={title}
+                  date={date}
+                  emptyImageLabel={settingsMessages.watchList.noImage}
+                />
+              </Link>
+
+              <div className="flex shrink-0 items-center gap-2">
+                {kind === "news" && typeof item.price === "number" ? (
+                  <span className="sm-numeral inline-flex rounded-[var(--sm-radius-xs)] bg-[var(--sm-surface-tint)] px-2 py-0.5 text-xs font-bold text-[var(--sm-link)]">
+                    ${item.price}
+                  </span>
+                ) : null}
+                {kind === "news" && onUnlike ? (
+                  <button
+                    type="button"
+                    onClick={() => onUnlike(id)}
+                    className="inline-flex cursor-pointer items-center justify-center rounded-[var(--sm-radius-sm)] border border-[var(--sm-border)] bg-[var(--sm-surface)] px-2.5 py-1 text-xs font-semibold text-[var(--sm-text-secondary)] transition hover:border-[var(--sm-brand-500)] hover:text-[var(--sm-link)]"
+                  >
+                    {settingsMessages.watchList.uninterest}
+                  </button>
+                ) : null}
+                {kind === "item" && itemHref ? (
+                  <>
+                    <Link
+                      href={itemHref}
+                      className="inline-flex items-center justify-center rounded-[var(--sm-radius-sm)] border border-[var(--sm-border)] bg-[var(--sm-surface)] px-2.5 py-1 text-xs font-semibold text-[var(--sm-text-secondary)] no-underline transition hover:border-[var(--sm-brand-500)] hover:text-[var(--sm-link)]"
+                    >
+                      {settingsMessages.watchList.manage}
+                    </Link>
+                    <Link
+                      href={itemHref}
+                      className="inline-flex items-center justify-center rounded-[var(--sm-radius-sm)] border border-[var(--sm-border)] bg-[var(--sm-surface)] px-2.5 py-1 text-xs font-semibold text-[var(--sm-text-secondary)] no-underline transition hover:border-[var(--sm-brand-500)] hover:text-[var(--sm-link)]"
+                    >
+                      {settingsMessages.watchList.notification}
+                    </Link>
+                  </>
+                ) : null}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    );
+  }
+
   return (
-    <div className="grid gap-3.5 md:grid-cols-2">
+    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
       {items.map((item, index) => {
         const id = resolveEntityId(item, `${kind}-${index + 1}`);
         const image = resolveEntityImage(item);
         const title = resolveEntityTitle(item, `${kind} ${index + 1}`);
         const date = formatDate(resolveEntityDate(item), locale);
-        const overviewHref = kind === "item" ? `/home?item=${encodeURIComponent(id)}` : undefined;
-        const notificationHref = kind === "item" ? `/home?item=${encodeURIComponent(id)}` : undefined;
+        const itemHref = kind === "item" ? `/home?item=${encodeURIComponent(id)}` : undefined;
+        const priceBadge =
+          kind === "news" && typeof item.price === "number" ? (
+            <span className="sm-numeral inline-flex rounded-[var(--sm-radius-xs)] bg-[var(--sm-surface-tint)] px-1.5 py-0.5 text-[11px] font-bold text-[var(--sm-link)]">
+              ${item.price}
+            </span>
+          ) : null;
 
         return (
           <div
             key={id}
-            className="group flex flex-col justify-between rounded-[var(--sm-radius-lg)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-4 transition duration-200 hover:-translate-y-0.5 hover:border-[var(--sm-border-strong)] hover:bg-[var(--sm-surface)] hover:shadow-[var(--sm-shadow-hover)]"
+            className="group flex flex-col justify-between rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-3 transition duration-200 hover:-translate-y-0.5 hover:border-[var(--sm-border-strong)] hover:bg-[var(--sm-surface)] hover:shadow-[var(--sm-shadow-hover)]"
           >
             <Link href={`${detailBase}/${encodeURIComponent(id)}`} className="block no-underline">
-              <SettingsEntitySummary image={image} title={title} date={date} emptyImageLabel={settingsMessages.watchList.noImage}>
-                {kind === "news" && typeof item.price === "number" ? (
-                  <p className="sm-numeral mt-2 mb-0 inline-flex rounded-[var(--sm-radius-xs)] bg-[var(--sm-surface-tint)] px-2 py-0.5 text-xs font-bold text-[var(--sm-link)]">
-                    ${item.price}
-                  </p>
-                ) : null}
-              </SettingsEntitySummary>
+              <CompactEntityGridCardContent
+                image={image}
+                title={title}
+                date={date}
+                emptyImageLabel={settingsMessages.watchList.noImage}
+                priceBadge={priceBadge}
+              />
             </Link>
 
             {kind === "news" && onUnlike ? (
-              <div className="mt-3.5 border-t border-[var(--sm-border-subtle)] pt-3">
+              <div className="mt-2.5 border-t border-[var(--sm-border-subtle)] pt-2">
                 <button
                   type="button"
                   onClick={() => onUnlike(id)}
-                  className="inline-flex cursor-pointer items-center justify-center rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--sm-text-secondary)] transition hover:border-[var(--sm-brand-500)] hover:text-[var(--sm-link)]"
+                  className="inline-flex w-full cursor-pointer items-center justify-center rounded-[var(--sm-radius-sm)] border border-[var(--sm-border)] bg-[var(--sm-surface)] px-2.5 py-1 text-[11px] font-semibold text-[var(--sm-text-secondary)] transition hover:border-[var(--sm-brand-500)] hover:text-[var(--sm-link)]"
                 >
                   {settingsMessages.watchList.uninterest}
                 </button>
               </div>
             ) : null}
 
-            {kind === "item" && overviewHref && notificationHref ? (
-              <div className="mt-3.5 flex flex-wrap gap-2 border-t border-[var(--sm-border-subtle)] pt-3">
+            {kind === "item" && itemHref ? (
+              <div className="mt-2.5 flex flex-wrap gap-1.5 border-t border-[var(--sm-border-subtle)] pt-2">
                 <Link
-                  href={overviewHref}
-                  className="inline-flex items-center justify-center rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--sm-text-secondary)] no-underline transition hover:border-[var(--sm-brand-500)] hover:text-[var(--sm-link)]"
+                  href={itemHref}
+                  className="inline-flex flex-1 items-center justify-center rounded-[var(--sm-radius-sm)] border border-[var(--sm-border)] bg-[var(--sm-surface)] px-2 py-1 text-[11px] font-semibold text-[var(--sm-text-secondary)] no-underline transition hover:border-[var(--sm-brand-500)] hover:text-[var(--sm-link)]"
                 >
                   {settingsMessages.watchList.manage}
                 </Link>
                 <Link
-                  href={notificationHref}
-                  className="inline-flex items-center justify-center rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--sm-text-secondary)] no-underline transition hover:border-[var(--sm-brand-500)] hover:text-[var(--sm-link)]"
+                  href={itemHref}
+                  className="inline-flex flex-1 items-center justify-center rounded-[var(--sm-radius-sm)] border border-[var(--sm-border)] bg-[var(--sm-surface)] px-2 py-1 text-[11px] font-semibold text-[var(--sm-text-secondary)] no-underline transition hover:border-[var(--sm-brand-500)] hover:text-[var(--sm-link)]"
                 >
                   {settingsMessages.watchList.notification}
                 </Link>
@@ -561,34 +695,80 @@ export function SettingsWatchItemsPanel({
   settingsMessages,
   formatDate,
   onSelectItem,
+  layout = "grid",
 }: {
   items: EntityRecord[];
   locale: SupportedLocale;
   settingsMessages: ReturnType<typeof getCommonMessages>["settings"];
   formatDate: (value: unknown, locale: SupportedLocale, options?: Intl.DateTimeFormatOptions) => string | null;
   onSelectItem?: (item: EntityRecord) => void;
+  layout?: "grid" | "list";
 }) {
   if (items.length === 0) {
+    return <EmptyWatchListBox description={settingsMessages.watchList.empty} />;
+  }
+
+  if (layout === "list") {
     return (
-      <div className="flex min-h-[260px] items-center justify-center rounded-[var(--sm-radius-lg)] border border-dashed border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-6">
-        <AppEmpty description={settingsMessages.watchList.empty} />
-      </div>
+      <ul className="m-0 list-none divide-y divide-[var(--sm-border-subtle)] overflow-hidden rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-0">
+        {items.map((item, index) => {
+          const id = resolveEntityId(item, `item-${index + 1}`);
+          const rowContent = (
+            <CompactEntityListRowContent
+              image={resolveEntityImage(item)}
+              title={resolveEntityTitle(item, `item ${index + 1}`)}
+              date={formatDate(resolveEntityDate(item), locale)}
+              emptyImageLabel={settingsMessages.watchList.noImage}
+              trailing={
+                <span className="shrink-0 text-xs font-semibold text-[var(--sm-link)]">
+                  {settingsMessages.watchList.manage} →
+                </span>
+              }
+            />
+          );
+
+          return (
+            <li
+              key={id}
+              className="group px-3.5 py-2.5 transition hover:bg-[var(--sm-surface)]"
+            >
+              {onSelectItem ? (
+                <button
+                  type="button"
+                  onClick={() => onSelectItem(item)}
+                  className="flex w-full cursor-pointer items-center border-0 bg-transparent p-0 text-left"
+                >
+                  {rowContent}
+                </button>
+              ) : (
+                <Link href={`/home?item=${encodeURIComponent(id)}`} className="flex items-center no-underline">
+                  {rowContent}
+                </Link>
+              )}
+            </li>
+          );
+        })}
+      </ul>
     );
   }
 
   return (
-    <div className="grid gap-3.5 md:grid-cols-2">
+    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
       {items.map((item, index) => {
         const id = resolveEntityId(item, `item-${index + 1}`);
-        const image = resolveEntityImage(item);
-        const title = resolveEntityTitle(item, `item ${index + 1}`);
-        const date = formatDate(resolveEntityDate(item), locale);
-        const overviewHref = `/home?item=${encodeURIComponent(id)}`;
+        const cardContent = (
+          <CompactEntityGridCardContent
+            image={resolveEntityImage(item)}
+            title={resolveEntityTitle(item, `item ${index + 1}`)}
+            date={formatDate(resolveEntityDate(item), locale)}
+            emptyImageLabel={settingsMessages.watchList.noImage}
+          />
+        );
 
         return (
           <div
             key={id}
-            className="group rounded-[var(--sm-radius-lg)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-4 transition duration-200 hover:-translate-y-0.5 hover:border-[var(--sm-border-strong)] hover:bg-[var(--sm-surface)] hover:shadow-[var(--sm-shadow-hover)]"
+            className="group rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-3 transition duration-200 hover:-translate-y-0.5 hover:border-[var(--sm-border-strong)] hover:bg-[var(--sm-surface)] hover:shadow-[var(--sm-shadow-hover)]"
           >
             {onSelectItem ? (
               <button
@@ -596,11 +776,11 @@ export function SettingsWatchItemsPanel({
                 onClick={() => onSelectItem(item)}
                 className="block w-full cursor-pointer border-0 bg-transparent p-0 text-left"
               >
-                <SettingsEntitySummary image={image} title={title} date={date} emptyImageLabel={settingsMessages.watchList.noImage} />
+                {cardContent}
               </button>
             ) : (
-              <Link href={overviewHref} className="block no-underline">
-                <SettingsEntitySummary image={image} title={title} date={date} emptyImageLabel={settingsMessages.watchList.noImage} />
+              <Link href={`/home?item=${encodeURIComponent(id)}`} className="block no-underline">
+                {cardContent}
               </Link>
             )}
           </div>
@@ -699,51 +879,89 @@ export function SettingsStatsPanel({
   settingsMessages: ReturnType<typeof getCommonMessages>["settings"];
   formatDate: (value: unknown, locale: SupportedLocale, options?: Intl.DateTimeFormatOptions) => string | null;
 }) {
+  const [selectedType, setSelectedType] = React.useState<string>("all");
+  const allLabel = getAppMessages(locale).filterSort.allPosts;
+
   const countsByType = activities.reduce<Record<string, number>>((acc, item) => {
     const key = getActivityTypeKey(item);
     acc[key] = (acc[key] ?? 0) + 1;
     return acc;
   }, {});
 
-  const statTiles = [
-    {
-      key: "total",
-      label: settingsMessages.activities.activity,
-      value: activities.length,
-    },
-    {
-      key: "watch",
-      label: settingsMessages.activities.types.watch,
-      value: countsByType.watch ?? 0,
-    },
-    {
-      key: "priceAlert",
-      label: settingsMessages.activities.types.priceAlert,
-      value: countsByType.priceAlert ?? 0,
-    },
-    {
-      key: "engagement",
-      label: settingsMessages.activities.types.rating,
-      value: (countsByType.rating ?? 0) + (countsByType.comment ?? 0),
-    },
+  const orderedTypeKeys: Array<keyof typeof settingsMessages.activities.types> = [
+    "watch",
+    "priceAlert",
+    "comment",
+    "rating",
+    "reaction",
+    "message",
+    "vote",
+    "request",
+    "experience",
+    "other",
   ];
 
+  const filterOptions = [
+    { key: "all", label: allLabel, count: activities.length },
+    ...orderedTypeKeys
+      .filter((key) => (countsByType[key] ?? 0) > 0)
+      .map((key) => ({
+        key,
+        label: settingsMessages.activities.types[key],
+        count: countsByType[key] ?? 0,
+      })),
+  ];
+
+  const activeFilter =
+    selectedType === "all" || (countsByType[selectedType] ?? 0) > 0
+      ? selectedType
+      : "all";
+
+  const filteredActivities =
+    activeFilter === "all"
+      ? activities
+      : activities.filter((item) => getActivityTypeKey(item) === activeFilter);
+
   return (
-    <div className="space-y-5">
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {statTiles.map((tile) => (
-          <div
-            key={tile.key}
-            className="rounded-[var(--sm-radius-lg)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-4 py-3.5"
-          >
-            <p className="m-0 truncate text-[11px] font-bold uppercase tracking-[0.12em] text-[var(--sm-text-muted)]">
-              {tile.label}
-            </p>
-            <p className="sm-numeral mt-1.5 mb-0 text-2xl font-bold tracking-tight text-[var(--sm-text)]">
-              {tile.value.toLocaleString()}
-            </p>
-          </div>
-        ))}
+    <div className="space-y-4">
+      <div
+        role="group"
+        aria-label={settingsMessages.activities.type}
+        className="flex flex-wrap items-center gap-2"
+      >
+        {filterOptions.map((option) => {
+          const active = option.key === activeFilter;
+          return (
+            <button
+              key={option.key}
+              type="button"
+              aria-pressed={active}
+              onClick={() =>
+                setSelectedType((current) =>
+                  current === option.key && option.key !== "all" ? "all" : option.key,
+                )
+              }
+              className={[
+                "inline-flex min-h-[34px] cursor-pointer items-center gap-2 rounded-[var(--sm-radius-md)] border px-3 py-1.5 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sm-brand-500)]",
+                active
+                  ? "border-[var(--sm-primary)] bg-[var(--sm-primary)] text-[var(--sm-primary-contrast)]"
+                  : "border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] text-[var(--sm-text-secondary)] hover:border-[var(--sm-border-strong)] hover:bg-[var(--sm-surface)] hover:text-[var(--sm-text)]",
+              ].join(" ")}
+            >
+              <span>{option.label}</span>
+              <span
+                className={[
+                  "sm-numeral rounded-full px-1.5 py-0.5 text-[11px] font-bold leading-none",
+                  active
+                    ? "bg-white/20 text-[var(--sm-primary-contrast)]"
+                    : "bg-[var(--sm-surface)] text-[var(--sm-text-muted)]",
+                ].join(" ")}
+              >
+                {option.count.toLocaleString()}
+              </span>
+            </button>
+          );
+        })}
       </div>
 
       <div className="rounded-[var(--sm-radius-lg)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-4 sm:p-5">
@@ -755,7 +973,7 @@ export function SettingsStatsPanel({
             rowKey={getActivityRowKey}
             loading={loading}
             pagination={{ pageSize: 10, hideOnSinglePage: true }}
-            dataSource={activities}
+            dataSource={filteredActivities}
             locale={{ emptyText: <AppEmpty description={settingsMessages.stats.empty} /> }}
             columns={[
               {
@@ -839,6 +1057,7 @@ export function SettingsMessagesPanel({
   threadText,
   setThreadText,
   onSendMessage,
+  sending = false,
   locale,
   settingsMessages,
   formatDate,
@@ -853,11 +1072,13 @@ export function SettingsMessagesPanel({
   threadText: string;
   setThreadText: (value: string) => void;
   onSendMessage: () => void;
+  sending?: boolean;
   locale: SupportedLocale;
   settingsMessages: ReturnType<typeof getCommonMessages>["settings"];
   formatDate: (value: unknown, locale: SupportedLocale, options?: Intl.DateTimeFormatOptions) => string | null;
 }) {
   const activeThread = threads.find((thread) => thread.pkey === selectedThreadId) ?? null;
+  const directMessageCopy = getAppMessages(locale).userProfile.directMessage;
 
   return (
     <div className="grid gap-4 lg:grid-cols-[17.5rem_minmax(0,1fr)]">
@@ -872,7 +1093,7 @@ export function SettingsMessagesPanel({
             </span>
           ) : null}
         </div>
-        <div className="flex-1">
+        <div className="flex flex-1 flex-col">
           {loading ? (
             <p className="px-1 py-4 text-sm text-[var(--sm-text-muted)]">
               {settingsMessages.messages.loadingThreads}
@@ -917,7 +1138,7 @@ export function SettingsMessagesPanel({
               })}
             </div>
           ) : (
-            <div className="py-6">
+            <div className="flex flex-1 items-center justify-center py-6">
               <AppEmpty description={settingsMessages.messages.noMessages} />
             </div>
           )}
@@ -938,70 +1159,36 @@ export function SettingsMessagesPanel({
           </div>
         </div>
 
-        <div className="mt-4 max-h-[26rem] min-h-[14rem] space-y-3 overflow-y-auto rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] p-4">
-          {!selectedThreadId ? (
-            <AppEmpty description={settingsMessages.messages.selectThread} />
-          ) : detailLoading ? (
-            <p className="text-sm text-[var(--sm-text-muted)]">
-              {settingsMessages.messages.loadingConversation}
-            </p>
-          ) : threadMessages.length > 0 ? (
-            threadMessages.map((entry) => {
-              const selfAuthored = entry.sender_id === profileId;
-
-              return (
-                <div
-                  key={entry.pkey}
-                  className={[
-                    "max-w-[85%] rounded-[var(--sm-radius-lg)] border px-4 py-3 text-sm leading-6 text-[var(--sm-text)]",
-                    selfAuthored
-                      ? "ml-auto border-[var(--sm-border-strong)] bg-[var(--sm-surface-tint)]"
-                      : "border-[var(--sm-border)] bg-[var(--sm-surface-subtle)]",
-                  ].join(" ")}
-                >
-                  <MarkdownContent
-                    content={entry.content ?? ""}
-                    className="text-sm leading-6 text-inherit [&_p]:leading-6 [&_p+p]:mt-2"
-                  />
-                  {entry.timestamp ? (
-                    <p className="sm-numeral mt-2 mb-0 text-[11px] uppercase tracking-[0.12em] text-[var(--sm-text-muted)]">
-                      {formatDate(entry.timestamp, locale)}
-                    </p>
-                  ) : null}
-                </div>
-              );
-            })
-          ) : (
-            <AppEmpty description={settingsMessages.messages.noMessages} />
-          )}
-        </div>
-
-        <div className="mt-4 space-y-3">
-          <Input.TextArea
-            rows={3}
+        <div className="mt-4">
+          <MessageConversationPanel
+            messages={selectedThreadId ? threadMessages : []}
+            selfId={profileId}
+            loading={Boolean(selectedThreadId && detailLoading)}
+            loadingText={settingsMessages.messages.loadingConversation}
+            emptyContent={
+              <div className="flex flex-1 items-center justify-center">
+                <AppEmpty
+                  description={
+                    selectedThreadId
+                      ? settingsMessages.messages.noMessages
+                      : settingsMessages.messages.selectThread
+                  }
+                />
+              </div>
+            }
             value={threadText}
-            onChange={(event) => setThreadText(event.target.value)}
-            onKeyDown={(event) => {
-              if (
-                (event.metaKey || event.ctrlKey) &&
-                event.key === "Enter" &&
-                !event.nativeEvent.isComposing &&
-                event.keyCode !== 229 &&
-                selectedThreadId
-              ) {
-                event.preventDefault();
-                onSendMessage();
-              }
-            }}
-            placeholder={settingsMessages.messages.replyPlaceholder}
-            aria-label={settingsMessages.messages.replyPlaceholder}
+            onValueChange={setThreadText}
+            onSend={onSendMessage}
+            sending={sending}
             disabled={!selectedThreadId}
+            placeholder={settingsMessages.messages.replyPlaceholder}
+            sendLabel={settingsMessages.messages.send}
+            previewLabel={directMessageCopy.preview}
+            composerRows={3}
+            formatTimestamp={(value) => formatDate(value, locale)}
+            messagesContainerClassName="rounded-[var(--sm-radius-md)] bg-[var(--sm-surface)]"
+            otherBubbleClassName="bg-[var(--sm-surface-subtle)] shadow-none"
           />
-          <div className="flex justify-end">
-            <Button type="primary" onClick={onSendMessage} disabled={!selectedThreadId}>
-              {settingsMessages.messages.send}
-            </Button>
-          </div>
         </div>
       </div>
     </div>
@@ -1148,6 +1335,7 @@ export function SettingsUnpublishedEntitiesPanel({
 export function SettingsRequestsPanel({
   loading,
   requests,
+  allRequests,
   settingsMessages,
   isAdminRequestView,
   requestStatusFilters,
@@ -1166,6 +1354,7 @@ export function SettingsRequestsPanel({
 }: {
   loading: boolean;
   requests: RequestRecord[];
+  allRequests?: RequestRecord[];
   settingsMessages: ReturnType<typeof getCommonMessages>["settings"];
   isAdminRequestView: boolean;
   requestStatusFilters: string[];
@@ -1188,13 +1377,157 @@ export function SettingsRequestsPanel({
 }) {
   const locale = useLocaleOrDefault();
   const requestTypeLabels = getAppMessages(locale).request.typeLabels;
+  const [activeTypeFilter, setActiveTypeFilter] = React.useState<string>("all");
+
+  const statusCountSource = allRequests ?? requests;
+  const statusCounts = React.useMemo(() => {
+    const counts = { pending: 0, accepted: 0, denied: 0, all: statusCountSource.length };
+    for (const record of statusCountSource) {
+      counts[resolveRequestStatus(record)] += 1;
+    }
+    return counts;
+  }, [statusCountSource]);
+
+  const selectedStatusKey: "pending" | "accepted" | "denied" | "all" | null =
+    requestStatusFilters.length === 0
+      ? "all"
+      : requestStatusFilters.length === 1 &&
+          (requestStatusFilters[0] === "pending" ||
+            requestStatusFilters[0] === "accepted" ||
+            requestStatusFilters[0] === "denied")
+        ? requestStatusFilters[0]
+        : null;
+
+  const typeGroups = React.useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const record of requests) {
+      const normalized = normalizeRequestType(record.type) || "__unknown__";
+      counts.set(normalized, (counts.get(normalized) ?? 0) + 1);
+    }
+    return Array.from(counts.entries()).map(([key, count]) => ({
+      key,
+      count,
+      label: getRequestTypeLabel(
+        key === "__unknown__" ? undefined : key,
+        requestTypeLabels,
+        settingsMessages.requests.unknown,
+      ),
+    }));
+  }, [requestTypeLabels, requests, settingsMessages.requests.unknown]);
+
+  const effectiveTypeFilter =
+    activeTypeFilter !== "all" &&
+    typeGroups.some((group) => group.key === activeTypeFilter)
+      ? activeTypeFilter
+      : "all";
+
+  const displayedRequests = React.useMemo(() => {
+    if (effectiveTypeFilter === "all") {
+      return requests;
+    }
+    return requests.filter(
+      (record) =>
+        (normalizeRequestType(record.type) || "__unknown__") ===
+        effectiveTypeFilter,
+    );
+  }, [effectiveTypeFilter, requests]);
 
   return (
-    <Table<RequestRecord>
-      rowKey="pkey"
-      loading={loading}
-      pagination={false}
-      dataSource={requests}
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--sm-border-subtle)] pb-4">
+        <div className="flex flex-wrap items-center gap-3">
+          <div
+            role="tablist"
+            aria-label={settingsMessages.requests.status}
+            className="inline-flex items-center rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-1"
+          >
+            {(
+              [
+                { value: "pending", label: settingsMessages.requests.pending, count: statusCounts.pending },
+                { value: "accepted", label: settingsMessages.requests.accepted, count: statusCounts.accepted },
+                { value: "denied", label: settingsMessages.requests.denied, count: statusCounts.denied },
+                { value: "all", label: settingsMessages.requests.all, count: statusCounts.all },
+              ] as const
+            ).map((opt) => {
+              const selected = selectedStatusKey === opt.value;
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  role="tab"
+                  aria-selected={selected}
+                  onClick={() => {
+                    setRequestStatusFilters(opt.value === "all" ? [] : [opt.value]);
+                    setActiveTypeFilter("all");
+                  }}
+                  className={[
+                    "cursor-pointer rounded-[calc(var(--sm-radius-md)-2px)] px-3.5 py-1.5 text-sm font-semibold transition",
+                    selected
+                      ? "bg-[var(--sm-surface)] text-[var(--sm-link)] shadow-xs"
+                      : "text-[var(--sm-text-secondary)] hover:text-[var(--sm-text)]",
+                  ].join(" ")}
+                >
+                  {opt.label}
+                  <span className="sm-numeral ml-1.5 opacity-75">
+                    ({opt.count})
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div
+            role="group"
+            aria-label={settingsMessages.requests.type}
+            className="flex flex-wrap items-center gap-2"
+          >
+            <button
+              type="button"
+              aria-pressed={effectiveTypeFilter === "all"}
+              onClick={() => setActiveTypeFilter("all")}
+              className={[
+                "cursor-pointer rounded-[var(--sm-radius-pill)] border px-3.5 py-1.5 text-sm font-semibold transition",
+                effectiveTypeFilter === "all"
+                  ? "border-[var(--sm-brand-500)] bg-[var(--sm-surface-tint)] text-[var(--sm-link)]"
+                  : "border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] text-[var(--sm-text-secondary)] hover:border-[var(--sm-border-strong)] hover:text-[var(--sm-text)]",
+              ].join(" ")}
+            >
+              {settingsMessages.requests.all}
+              <span className="sm-numeral ml-1.5 opacity-75">
+                ({requests.length})
+              </span>
+            </button>
+            {typeGroups.map((group) => {
+              const isActive = effectiveTypeFilter === group.key;
+              return (
+                <button
+                  key={group.key}
+                  type="button"
+                  aria-pressed={isActive}
+                  onClick={() => setActiveTypeFilter(group.key)}
+                  className={[
+                    "cursor-pointer rounded-[var(--sm-radius-pill)] border px-3.5 py-1.5 text-sm font-semibold transition",
+                    isActive
+                      ? "border-[var(--sm-brand-500)] bg-[var(--sm-surface-tint)] text-[var(--sm-link)]"
+                      : "border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] text-[var(--sm-text-secondary)] hover:border-[var(--sm-border-strong)] hover:text-[var(--sm-text)]",
+                  ].join(" ")}
+                >
+                  {group.label}
+                  <span className="sm-numeral ml-1.5 opacity-75">
+                    ({group.count})
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+
+      <Table<RequestRecord>
+        rowKey="pkey"
+        loading={loading}
+        pagination={false}
+        dataSource={displayedRequests}
       locale={{ emptyText: <AppEmpty description={settingsMessages.requests.empty} /> }}
       onChange={(_pagination, filters) => {
         const nextStatusFilters = Array.isArray(filters.status)
@@ -1397,7 +1730,8 @@ export function SettingsRequestsPanel({
         ),
         rowExpandable: () => true,
       }}
-    />
+      />
+    </div>
   );
 }
 

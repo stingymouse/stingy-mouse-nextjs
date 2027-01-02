@@ -264,6 +264,15 @@ export function buildBackendInflationOption(
 
 type MacroDashboardCopy = ReturnType<typeof getAppMessages>["home"]["macroDashboard"];
 
+function resolveSeriesLabel(
+  seriesId: string,
+  fallback: string,
+  dashboardCopy: MacroDashboardCopy,
+): string {
+  const labels = dashboardCopy.seriesLabels as Record<string, string> | undefined;
+  return labels?.[seriesId] ?? fallback;
+}
+
 function buildBlsCpiLineOption(
   seriesList: BlsSeriesSummary[],
   preset: CpiPreset,
@@ -281,7 +290,7 @@ function buildBlsCpiLineOption(
       continue;
     }
     lines.push({
-      id: entry.shortLabel,
+      id: resolveSeriesLabel(entry.id, entry.shortLabel, dashboardCopy),
       color: LINE_PALETTE[index % LINE_PALETTE.length],
       data: points.map((pt) => ({ x: pt.date, y: pt.value })),
     });
@@ -313,7 +322,7 @@ function buildCategoryYoYBarOption(
     .filter((entry) => entry.yoyPercent !== null)
     .sort((left, right) => (right.yoyPercent ?? 0) - (left.yoyPercent ?? 0))
     .map((entry) => ({
-      category: entry.shortLabel,
+      category: resolveSeriesLabel(entry.id, entry.shortLabel, dashboardCopy),
       yoy: entry.yoyPercent ?? 0,
     }));
 
@@ -467,6 +476,7 @@ function buildFxOption(
 
 function buildStapleTrendOption(
   staple: BlsSeriesSummary | null,
+  dashboardCopy: MacroDashboardCopy,
 ): ModernChartOption | null {
   if (!staple?.points.length) {
     return null;
@@ -474,7 +484,7 @@ function buildStapleTrendOption(
 
   const series: ModernChartLineSeries[] = [
     {
-      id: staple.label,
+      id: resolveSeriesLabel(staple.id, staple.label, dashboardCopy),
       color: STINGYMOUSE_PALETTE.brand500,
       data: staple.points.map((pt) => ({ x: pt.date, y: pt.value })),
     },
@@ -670,8 +680,8 @@ export function HomeMacroDashboard({
     [selectedStapleId, stapleSeries],
   );
   const stapleOption = useMemo(
-    () => buildStapleTrendOption(activeStaple),
-    [activeStaple],
+    () => buildStapleTrendOption(activeStaple, dashboardCopy),
+    [activeStaple, dashboardCopy],
   );
 
   const realWageGap =
@@ -927,7 +937,7 @@ export function HomeMacroDashboard({
                           : "border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] font-medium text-[var(--sm-text-secondary)] hover:border-[var(--sm-border-strong)] hover:text-[var(--sm-text)]",
                       ].join(" ")}
                     >
-                      <span>{staple.shortLabel}</span>
+                      <span>{resolveSeriesLabel(staple.id, staple.shortLabel, dashboardCopy)}</span>
                       <span className="sm-numeral text-[11px] font-semibold text-[var(--sm-text)]">
                         {formatStaplePrice(staple.latestValue, staple.unit)}
                       </span>

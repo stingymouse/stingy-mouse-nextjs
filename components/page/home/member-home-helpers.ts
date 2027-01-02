@@ -1,5 +1,10 @@
 import { asRecord } from "@/lib/entity-management";
-import { resolveEntityId, resolveEntityTitle } from "@/lib/stingy-mouse-api";
+import {
+  type EntityRecord,
+  resolveEntityId,
+  resolveEntityImage,
+  resolveEntityTitle,
+} from "@/lib/stingy-mouse-api";
 
 export type ActivityRecord = Record<string, unknown>;
 
@@ -12,7 +17,15 @@ export type PriceAlertRow = {
   comparison: string | null;
   frequency: string | null;
   method?: string[];
-  Item?: { pkey: string; name: string } | null;
+  Item?: {
+    pkey: string;
+    name: string;
+    image?: string | null;
+    logo?: string | null;
+    icon?: string | null;
+    thumbnail?: string | null;
+    media?: unknown;
+  } | null;
 };
 
 export type SiteAlertRow = {
@@ -21,7 +34,15 @@ export type SiteAlertRow = {
   enabled: boolean;
   frequency: string | null;
   method?: string[];
-  Site?: { pkey: string; name: string } | null;
+  Site?: {
+    pkey: string;
+    name: string;
+    image?: string | null;
+    logo?: string | null;
+    icon?: string | null;
+    thumbnail?: string | null;
+    media?: unknown;
+  } | null;
 };
 
 export type CommentedEntityKind = "news" | "discussion" | "item" | "brand" | "site";
@@ -275,4 +296,114 @@ export function resolveInitialConversationTab(
     return tab;
   }
   return "commented";
+}
+
+export type MergedItemAlertEntry = {
+  key: string;
+  itemId: string;
+  itemName: string;
+  itemImage: string | null;
+  alert: PriceAlertRow | null;
+};
+
+export type MergedSiteAlertEntry = {
+  key: string;
+  siteId: string;
+  siteName: string;
+  siteImage: string | null;
+  alert: SiteAlertRow | null;
+};
+
+function alertSortRank(alert: { enabled: boolean } | null): number {
+  if (!alert) return 2;
+  return alert.enabled ? 0 : 1;
+}
+
+function mergeEntitiesWithAlerts<TAlert extends { pkey: string; enabled: boolean }>(
+  watched: EntityRecord[],
+  alerts: TAlert[],
+  readAlertEntity: (row: TAlert) => { id: string; name: string; image?: string | null },
+): Array<{
+  key: string;
+  id: string;
+  name: string;
+  image: string | null;
+  alert: TAlert | null;
+}> {
+  const byId = new Map<
+    string,
+    { key: string; id: string; name: string; image: string | null; alert: TAlert | null }
+  >();
+
+  for (const row of alerts) {
+    const { id, name, image } = readAlertEntity(row);
+    byId.set(id || row.pkey, {
+      key: row.pkey,
+      id,
+      name: name || id,
+      image: image ?? null,
+      alert: row,
+    });
+  }
+
+  for (const entity of watched) {
+    const id = resolveEntityId(entity, "");
+    if (!id) continue;
+    const entityImage = resolveEntityImage(entity);
+    const existing = byId.get(id);
+    if (existing) {
+      if (!existing.name || existing.name === id) {
+        existing.name = resolveEntityTitle(entity, id);
+      }
+      if (!existing.image && entityImage) {
+        existing.image = entityImage;
+      }
+      continue;
+    }
+    byId.set(id, {
+      key: `watch-${id}`,
+      id,
+      name: resolveEntityTitle(entity, id),
+      image: entityImage,
+      alert: null,
+    });
+  }
+
+  return Array.from(byId.values()).sort(
+    (a, b) => alertSortRank(a.alert) - alertSortRank(b.alert),
+  );
+}
+
+export function mergeWatchedItemsWithAlerts(
+  watchItems: EntityRecord[],
+  priceAlerts: PriceAlertRow[],
+): MergedItemAlertEntry[] {
+  return mergeEntitiesWithAlerts(watchItems, priceAlerts, (row) => ({
+    id: row.item_id ?? row.Item?.pkey ?? "",
+    name: row.Item?.name ?? row.item_id ?? "",
+    image: row.Item ? resolveEntityImage(row.Item) : null,
+  })).map(({ key, id, name, image, alert }) => ({
+    key,
+    itemId: id,
+    itemName: name,
+    itemImage: image,
+    alert,
+  }));
+}
+
+export function mergeWatchedSitesWithAlerts(
+  watchSites: EntityRecord[],
+  siteAlerts: SiteAlertRow[],
+): MergedSiteAlertEntry[] {
+  return mergeEntitiesWithAlerts(watchSites, siteAlerts, (row) => ({
+    id: row.site_id ?? row.Site?.pkey ?? "",
+    name: row.Site?.name ?? row.site_id ?? "",
+    image: row.Site ? resolveEntityImage(row.Site) : null,
+  })).map(({ key, id, name, image, alert }) => ({
+    key,
+    siteId: id,
+    siteName: name,
+    siteImage: image,
+    alert,
+  }));
 }

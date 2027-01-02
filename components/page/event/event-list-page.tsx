@@ -60,6 +60,7 @@ type EventListPageProps = {
   monthDateIso: string;
   events: EntityRecord[];
   yearEvents?: EntityRecord[];
+  upcomingEvents?: EntityRecord[];
   selectedEvent: EntityRecord | null;
 };
 
@@ -102,6 +103,7 @@ export function EventListPage({
   monthDateIso,
   events,
   yearEvents,
+  upcomingEvents,
   selectedEvent,
 }: EventListPageProps) {
   const { locale } = useLocale();
@@ -256,17 +258,11 @@ export function EventListPage({
   return (
     <section className="space-y-6 pt-2 sm:pt-4">
       <header className="sm-card @container p-4 sm:p-6">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0 space-y-1.5">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center rounded-[var(--sm-radius-pill)] bg-[var(--sm-surface-tint)] px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--sm-link)]">
-                {messages.eyebrow}
-              </span>
-              <span className="sm-numeral inline-flex items-center gap-1 rounded-[var(--sm-radius-pill)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-2.5 py-0.5 text-xs font-semibold text-[var(--sm-text-secondary)]">
-                <CalendarOutlined aria-hidden="true" />
-                {monthLabel}
-              </span>
-            </div>
+            <span className="inline-flex items-center rounded-[var(--sm-radius-pill)] bg-[var(--sm-surface-tint)] px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--sm-link)]">
+              {messages.eyebrow}
+            </span>
             <h1 className="text-2xl leading-tight font-bold tracking-tight text-[var(--sm-text)] sm:text-3xl">
               {messages.title}
             </h1>
@@ -275,7 +271,50 @@ export function EventListPage({
             </p>
           </div>
 
-          <div className="flex flex-col items-stretch gap-3 lg:items-end">
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
+            <EventCreateAction />
+          </div>
+        </div>
+      </header>
+
+      <EventInsightsPanel
+        monthEvents={currentMonthEvents}
+        yearEvents={yearEvents ?? events}
+        upcomingEvents={upcomingEvents}
+        monthDate={monthDate}
+        locale={locale}
+        referenceTime={referenceTime}
+        selectedType={selectedType}
+        onSelectType={setSelectedType}
+        onInspectEvent={handleOpenEvent}
+        section="upcoming"
+      />
+
+      <section aria-label={monthLabel} className="sm-card space-y-5 p-4 sm:p-6">
+        <div className="flex flex-col gap-4 border-b border-[var(--sm-border-subtle)] pb-4">
+          <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+            <div className="flex min-w-0 items-center gap-3">
+              <span
+                aria-hidden="true"
+                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[var(--sm-radius-md)] border border-[var(--sm-border-strong)] bg-[var(--sm-surface-tint)] text-lg text-[var(--sm-link)]"
+              >
+                <CalendarOutlined />
+              </span>
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <h2 className="text-2xl leading-tight font-extrabold tracking-tight text-[var(--sm-text)] sm:text-3xl">
+                    {monthLabel}
+                  </h2>
+                  <span className="sm-numeral inline-flex min-w-7 justify-center rounded-[var(--sm-radius-pill)] bg-[var(--sm-surface-tint)] px-2.5 py-0.5 text-sm font-bold text-[var(--sm-link)]">
+                    {filteredMonthEvents.length}
+                  </span>
+                </div>
+                <p className="mt-0.5 text-xs font-medium text-[var(--sm-text-muted)]">
+                  {messages.table.title}
+                </p>
+              </div>
+            </div>
+
             <div className="flex flex-wrap items-center gap-2">
               <EventListControls
                 previousMonthHref={formatMonthPath(previousMonth)}
@@ -298,62 +337,68 @@ export function EventListPage({
                   {nextYear.getFullYear()}
                 </Link>
               </div>
-              <EventCreateAction />
-            </div>
-
-            <div className="inline-flex self-start rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-0.5 text-xs font-semibold lg:self-end">
-              <button
-                type="button"
-                onClick={() => setListMode(false)}
-                aria-pressed={!listMode}
-                className={[
-                  "cursor-pointer rounded-[var(--sm-radius-sm)] px-3 py-1.5 transition",
-                  !listMode
-                    ? "bg-[var(--sm-primary)] text-[var(--sm-primary-contrast)]"
-                    : "text-[var(--sm-text-secondary)] hover:text-[var(--sm-text)]",
-                ].join(" ")}
-              >
-                {messages.controls.calendar}
-              </button>
-              <button
-                type="button"
-                onClick={() => setListMode(true)}
-                aria-pressed={listMode}
-                className={[
-                  "cursor-pointer rounded-[var(--sm-radius-sm)] px-3 py-1.5 transition",
-                  listMode
-                    ? "bg-[var(--sm-primary)] text-[var(--sm-primary-contrast)]"
-                    : "text-[var(--sm-text-secondary)] hover:text-[var(--sm-text)]",
-                ].join(" ")}
-              >
-                {messages.controls.list}
-              </button>
             </div>
           </div>
-        </div>
-      </header>
 
-      <EventInsightsPanel
-        monthEvents={currentMonthEvents}
-        yearEvents={yearEvents ?? events}
-        monthDate={monthDate}
-        locale={locale}
-        referenceTime={referenceTime}
-        selectedType={selectedType}
-        onSelectType={setSelectedType}
-        onInspectEvent={handleOpenEvent}
-      />
-
-      <div className="sm-card space-y-5 p-4 sm:p-6">
-        <div className="flex flex-col gap-3 border-b border-[var(--sm-border-subtle)] pb-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2">
-              <h2 className="text-lg font-bold text-[var(--sm-text)]">
-                {listMode ? messages.table.title : monthLabel}
-              </h2>
-              <span className="sm-numeral inline-flex min-w-6 justify-center rounded-[var(--sm-radius-pill)] bg-[var(--sm-surface-tint)] px-2 py-0.5 text-xs font-bold text-[var(--sm-link)]">
-                {filteredMonthEvents.length}
-              </span>
+            <div className="flex flex-wrap items-center gap-2">
+              <div
+                role="group"
+                aria-label={messages.filterStatusAria}
+                className="flex flex-wrap items-center gap-1.5"
+              >
+                {(
+                  [
+                    { key: "all", label: messages.statusAll },
+                    { key: "live", label: messages.statusLive },
+                    { key: "upcoming", label: messages.statusUpcoming },
+                    { key: "ended", label: messages.statusEnded },
+                  ] as const
+                ).map((option) => {
+                  const active = selectedStatus === option.key;
+                  return (
+                    <button
+                      key={option.key}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => setSelectedStatus(option.key)}
+                      className={[
+                        "cursor-pointer rounded-[var(--sm-radius-pill)] border px-2.5 py-1 text-xs font-semibold transition",
+                        active
+                          ? "border-[var(--sm-brand-500)] bg-[var(--sm-surface-tint)] text-[var(--sm-link)]"
+                          : "border-[var(--sm-border)] bg-[var(--sm-surface)] text-[var(--sm-text-secondary)] hover:text-[var(--sm-text)]",
+                      ].join(" ")}
+                    >
+                      {option.label}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <button
+                type="button"
+                aria-pressed={onlyWithDeals}
+                onClick={() => setOnlyWithDeals((prev) => !prev)}
+                className={[
+                  "inline-flex cursor-pointer items-center gap-1 rounded-[var(--sm-radius-pill)] border px-2.5 py-1 text-xs font-semibold transition",
+                  onlyWithDeals
+                    ? "border-[var(--sm-brand-500)] bg-[var(--sm-surface-tint)] text-[var(--sm-link)]"
+                    : "border-[var(--sm-border)] bg-[var(--sm-surface)] text-[var(--sm-text-secondary)] hover:text-[var(--sm-text)]",
+                ].join(" ")}
+              >
+                <TagOutlined aria-hidden="true" />
+                {messages.withLinkedDeals}
+              </button>
+
+              {hasActiveFilters ? (
+                <button
+                  type="button"
+                  onClick={resetFilters}
+                  className="cursor-pointer text-xs font-semibold text-[var(--sm-link)] hover:underline"
+                >
+                  {messages.resetFilters}
+                </button>
+              ) : null}
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
@@ -422,67 +467,36 @@ export function EventListPage({
                   </div>
                 </>
               ) : null}
+
+              <div className="inline-flex rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-0.5 text-xs font-semibold">
+                <button
+                  type="button"
+                  onClick={() => setListMode(false)}
+                  aria-pressed={!listMode}
+                  className={[
+                    "cursor-pointer rounded-[var(--sm-radius-sm)] px-3 py-1.5 transition",
+                    !listMode
+                      ? "bg-[var(--sm-primary)] text-[var(--sm-primary-contrast)]"
+                      : "text-[var(--sm-text-secondary)] hover:text-[var(--sm-text)]",
+                  ].join(" ")}
+                >
+                  {messages.controls.calendar}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setListMode(true)}
+                  aria-pressed={listMode}
+                  className={[
+                    "cursor-pointer rounded-[var(--sm-radius-sm)] px-3 py-1.5 transition",
+                    listMode
+                      ? "bg-[var(--sm-primary)] text-[var(--sm-primary-contrast)]"
+                      : "text-[var(--sm-text-secondary)] hover:text-[var(--sm-text)]",
+                  ].join(" ")}
+                >
+                  {messages.controls.list}
+                </button>
+              </div>
             </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <div
-              role="group"
-              aria-label={messages.filterStatusAria}
-              className="flex flex-wrap items-center gap-1.5"
-            >
-              {(
-                [
-                  { key: "all", label: messages.statusAll },
-                  { key: "live", label: messages.statusLive },
-                  { key: "upcoming", label: messages.statusUpcoming },
-                  { key: "ended", label: messages.statusEnded },
-                ] as const
-              ).map((option) => {
-                const active = selectedStatus === option.key;
-                return (
-                  <button
-                    key={option.key}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => setSelectedStatus(option.key)}
-                    className={[
-                      "cursor-pointer rounded-[var(--sm-radius-pill)] border px-2.5 py-1 text-xs font-semibold transition",
-                      active
-                        ? "border-[var(--sm-brand-500)] bg-[var(--sm-surface-tint)] text-[var(--sm-link)]"
-                        : "border-[var(--sm-border)] bg-[var(--sm-surface)] text-[var(--sm-text-secondary)] hover:text-[var(--sm-text)]",
-                    ].join(" ")}
-                  >
-                    {option.label}
-                  </button>
-                );
-              })}
-            </div>
-
-            <button
-              type="button"
-              aria-pressed={onlyWithDeals}
-              onClick={() => setOnlyWithDeals((prev) => !prev)}
-              className={[
-                "inline-flex cursor-pointer items-center gap-1 rounded-[var(--sm-radius-pill)] border px-2.5 py-1 text-xs font-semibold transition",
-                onlyWithDeals
-                  ? "border-[var(--sm-brand-500)] bg-[var(--sm-surface-tint)] text-[var(--sm-link)]"
-                  : "border-[var(--sm-border)] bg-[var(--sm-surface)] text-[var(--sm-text-secondary)] hover:text-[var(--sm-text)]",
-              ].join(" ")}
-            >
-              <TagOutlined aria-hidden="true" />
-              {messages.withLinkedDeals}
-            </button>
-
-            {hasActiveFilters ? (
-              <button
-                type="button"
-                onClick={resetFilters}
-                className="ml-auto cursor-pointer text-xs font-semibold text-[var(--sm-link)] hover:underline"
-              >
-                {messages.resetFilters}
-              </button>
-            ) : null}
           </div>
         </div>
 
@@ -832,7 +846,19 @@ export function EventListPage({
             </table>
           </div>
         )}
-      </div>
+      </section>
+
+      <EventInsightsPanel
+        monthEvents={currentMonthEvents}
+        yearEvents={yearEvents ?? events}
+        monthDate={monthDate}
+        locale={locale}
+        referenceTime={referenceTime}
+        selectedType={selectedType}
+        onSelectType={setSelectedType}
+        onInspectEvent={handleOpenEvent}
+        section="yearly"
+      />
 
       <EventDetailDrawer
         event={activeEvent}

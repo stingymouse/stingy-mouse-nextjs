@@ -5,6 +5,9 @@
 import React from "react";
 
 import { getMouseIconPath } from "@/components/page/shared/mouse-rating-display";
+import { useLocaleOrDefault } from "@/components/providers/locale-provider";
+import { formatMessage } from "@/i18n/format";
+import { getCommonMessages } from "@/i18n/get-common-messages";
 
 type MouseRatingInputProps = {
   value: number;
@@ -19,6 +22,8 @@ export function MouseRatingInput({
   disabled = false,
   className,
 }: MouseRatingInputProps) {
+  const locale = useLocaleOrDefault();
+  const uiMessages = getCommonMessages(locale).ui;
   const [hoverValue, setHoverValue] = React.useState<number | null>(null);
   const displayValue = hoverValue ?? value;
 
@@ -57,7 +62,9 @@ export function MouseRatingInput({
       data-component="MouseRatingInput"
       className={["inline-flex items-center gap-1", className].filter(Boolean).join(" ")}
       onMouseLeave={() => setHoverValue(null)}
-      aria-label={`Rating: ${displayValue.toFixed(1)} out of 5`}
+      aria-label={formatMessage(uiMessages.ratingInputAria, {
+        value: displayValue.toFixed(1),
+      })}
     >
       {Array.from({ length: 5 }).map((_, index) => (
         <button
@@ -76,7 +83,7 @@ export function MouseRatingInput({
             }
           }}
           onKeyDown={handleKeyDown}
-          aria-label={`Set rating to ${index + 1}`}
+          aria-label={formatMessage(uiMessages.setRatingTo, { value: index + 1 })}
         >
           <img
             src={getMouseIconPath(displayValue, index)}

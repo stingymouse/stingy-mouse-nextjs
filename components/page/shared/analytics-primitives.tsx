@@ -78,23 +78,74 @@ function readEntityRecord(container: unknown): EntityRecord | null {
     : null;
 }
 
+function extractEntityFromContainer(container: unknown): EntityRecord | null {
+  if (typeof container !== "object" || !container) {
+    return null;
+  }
+
+  const direct =
+    readEntityRecord(container) ??
+    readEntityRecord((container as { datum?: unknown }).datum) ??
+    readEntityRecord((container as { raw?: unknown }).raw);
+  if (direct) {
+    return direct;
+  }
+
+  const points = (container as { points?: unknown }).points;
+  if (Array.isArray(points)) {
+    for (const point of points) {
+      if (typeof point !== "object" || !point) {
+        continue;
+      }
+      const entity =
+        readEntityRecord(point) ??
+        readEntityRecord((point as { datum?: unknown }).datum) ??
+        readEntityRecord((point as { raw?: unknown }).raw);
+      if (entity) {
+        return entity;
+      }
+    }
+  }
+
+  const items = (container as { items?: unknown }).items;
+  if (Array.isArray(items)) {
+    for (const item of items) {
+      const entity = extractEntityFromContainer(item);
+      if (entity) {
+        return entity;
+      }
+    }
+  }
+
+  return null;
+}
+
 export function extractChartPointEntity(params: unknown): EntityRecord | null {
-  if (typeof params !== "object" || !params || !("data" in params)) {
+  if (typeof params !== "object" || !params) {
     return null;
   }
 
-  const payloadData = (params as { data?: unknown }).data;
-  if (typeof payloadData !== "object" || !payloadData) {
-    return null;
+  // Click payload shape ({ data: { entity | datum | raw | points } })
+  if ("data" in params) {
+    const fromData = extractEntityFromContainer(
+      (params as { data?: unknown }).data,
+    );
+    if (fromData) {
+      return fromData;
+    }
   }
 
-  // Direct shape ({ data: { entity } }) and modern-charts mc-click shape
-  // ({ data: { datum: { entity } } } for pie slices, arc-link labels, bars, and line points).
-  return (
-    readEntityRecord(payloadData) ??
-    readEntityRecord((payloadData as { datum?: unknown }).datum) ??
-    readEntityRecord((payloadData as { raw?: unknown }).raw)
-  );
+  // Tooltip payload shape ({ datum: { entity | points }, items: [{ datum: { entity } }] })
+  const direct = extractEntityFromContainer(params);
+  if (direct) {
+    return direct;
+  }
+
+  if ("datum" in params) {
+    return extractEntityFromContainer((params as { datum?: unknown }).datum);
+  }
+
+  return null;
 }
 
 type AnalyticsSectionHeaderProps = {

@@ -722,4 +722,44 @@ describe("ModernChartSurface", () => {
     };
     expect(shortSpanConfig.labels[0]?.formatter).toBeUndefined();
   });
+
+  it("passes line tooltipFormatter and forwards mc-tooltip-show/hide to onPointHover", async () => {
+    const tooltipFormatter = vi.fn(() => "<div>Deal</div>");
+    const onPointHover = vi.fn();
+
+    const { container } = render(
+      <ModernChartSurface
+        option={{
+          chart: "line",
+          tooltipFormatter,
+          data: [
+            {
+              id: "effective-price",
+              data: [{ x: "2026-06-02T00:00:00.000Z", y: 85 }],
+            },
+          ],
+        }}
+        onPointHover={onPointHover}
+      />,
+    );
+
+    await waitFor(() => {
+      expect(document.getElementsByTagName("mc-line-chart")).toHaveLength(1);
+    });
+
+    const config = readChartConfigs("mc-line-chart")[0] as {
+      tooltip?: { formatter?: unknown };
+    };
+    expect(config.tooltip?.formatter).toBe(tooltipFormatter);
+
+    const surface = container.firstElementChild as HTMLElement;
+    const payload = { items: [{ datum: { entity: { pkey: "news-1" } } }] };
+    surface.dispatchEvent(
+      new CustomEvent("mc-tooltip-show", { detail: payload }),
+    );
+    expect(onPointHover).toHaveBeenCalledWith(payload);
+
+    surface.dispatchEvent(new CustomEvent("mc-tooltip-hide", { detail: {} }));
+    expect(onPointHover).toHaveBeenLastCalledWith(null);
+  });
 });

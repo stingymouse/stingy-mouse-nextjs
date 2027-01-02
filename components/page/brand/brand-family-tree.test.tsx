@@ -26,14 +26,16 @@ describe("BrandFamilyTree", () => {
     pushMock.mockClear();
   });
 
-  it("navigates to the root when the selected family is clicked again", () => {
+  it("navigates to the catalog when the selected family is clicked again", () => {
     render(
       <BrandFamilyTree entityId="brand-1" selectedFamilyId="family-1" families={families} />,
     );
 
     fireEvent.click(within(screen.getByRole("tree")).getByText("MacBook"));
 
-    expect(pushMock).toHaveBeenCalledExactlyOnceWith("/brand-detail/brand-1", { scroll: false });
+    expect(pushMock).toHaveBeenCalledExactlyOnceWith("/brand-detail/brand-1/catalog", {
+      scroll: false,
+    });
   });
 
   it("keeps matching descendants and their ancestors when filtering, and selects the result", () => {

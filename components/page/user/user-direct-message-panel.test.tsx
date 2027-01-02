@@ -11,6 +11,8 @@ const {
   unwrapBackendDataMock,
   messageSuccessMock,
   messageErrorMock,
+  dismissNotificationsByEntityMock,
+  refreshNotificationsMock,
 } = vi.hoisted(() => ({
   useAuthMock: vi.fn(),
   useLocaleMock: vi.fn(),
@@ -18,6 +20,8 @@ const {
   unwrapBackendDataMock: vi.fn((value: { data?: unknown }) => value.data),
   messageSuccessMock: vi.fn(),
   messageErrorMock: vi.fn(),
+  dismissNotificationsByEntityMock: vi.fn(),
+  refreshNotificationsMock: vi.fn(),
 }));
 
 vi.mock("antd", () => {
@@ -92,7 +96,16 @@ vi.mock("@/components/providers/locale-provider", () => ({
 
 vi.mock("@/lib/auth-backend-client", () => ({
   fetchBackendWithAuth: (...args: unknown[]) => fetchBackendWithAuthMock(...args),
+  getBackendErrorMessage: (error: unknown, fallback: string) =>
+    error instanceof Error && error.message.trim() ? error.message.trim() : fallback,
   unwrapBackendData: (value: unknown) => unwrapBackendDataMock(value as { data?: unknown }),
+}));
+
+vi.mock("@/lib/notifications", () => ({
+  dismissNotificationsByEntity: (...args: unknown[]) =>
+    dismissNotificationsByEntityMock(...args),
+  refreshNotifications: (...args: unknown[]) =>
+    refreshNotificationsMock(...args),
 }));
 
 describe("UserDirectMessagePanel", () => {
@@ -103,6 +116,8 @@ describe("UserDirectMessagePanel", () => {
     unwrapBackendDataMock.mockClear();
     messageSuccessMock.mockReset();
     messageErrorMock.mockReset();
+    dismissNotificationsByEntityMock.mockReset();
+    refreshNotificationsMock.mockReset();
     useLocaleMock.mockReturnValue({ locale: "en" });
   });
 
@@ -282,9 +297,99 @@ describe("UserDirectMessagePanel", () => {
       expect(window.localStorage.getItem("StingyMouse-dm-draft-self-1-user-4")).toBeNull();
     });
     expect(composer).toHaveValue("");
+    expect(dismissNotificationsByEntityMock).toHaveBeenCalledWith("user", "user-4");
+    expect(refreshNotificationsMock).toHaveBeenCalled();
     expect(messageSuccessMock).toHaveBeenCalledWith("Message sent.");
     expect(screen.queryByText("Draft restored from your last visit.")).toBeNull();
 
     window.localStorage.removeItem("StingyMouse-dm-draft-self-1-user-4");
+  });
+
+  it("sorts fetched messages chronologically and scrolls to the latest message", async () => {
+    useAuthMock.mockReturnValue({
+      profile: { pkey: "self-1" },
+      loading: false,
+    });
+    fetchBackendWithAuthMock.mockResolvedValue({
+      data: [
+        {
+          pkey: "msg-new",
+          content: "Newest reply",
+          sender_id: "user-2",
+          timestamp: "2026-05-21T11:00:00.000Z",
+        },
+        {
+          pkey: "msg-old",
+          content: "Earlier hello",
+          sender_id: "self-1",
+          timestamp: "2026-05-21T10:00:00.000Z",
+        },
+      ],
+    });
+
+    render(<UserDirectMessagePanel userId="user-2" userName="Alex" />);
+
+    const scrollContainer = await screen.findByTestId("message-scroll-container");
+    await screen.findByText("Newest reply");
+
+    const textOrder = scrollContainer.textContent ?? "";
+    expect(textOrder.indexOf("Earlier hello")).toBeLessThan(
+      textOrder.indexOf("Newest reply"),
+    );
+
+    Object.defineProperty(scrollContainer, "scrollHeight", {
+      value: 640,
+      configurable: true,
+    });
+    // Trigger another message load to verify scrollTop tracks scrollHeight
+    fetchBackendWithAuthMock.mockResolvedValue({
+      data: [
+        {
+          pkey: "msg-latest",
+          content: "Latest message",
+          sender_id: "self-1",
+          timestamp: "2026-05-21T12:00:00.000Z",
+        },
+      ],
+    });
+    fireEvent.change(screen.getByPlaceholderText(/Send a message to Alex/), {
+      target: { value: "Latest message" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /send/i }));
+
+    await screen.findByText("Latest message");
+    await waitFor(() => {
+      expect(scrollContainer.scrollTop).toBe(640);
+    });
+    window.localStorage.removeItem("StingyMouse-dm-draft-self-1-user-2");
+  });
+
+  it("surfaces the API error message when sending fails", async () => {
+    useAuthMock.mockReturnValue({
+      profile: { pkey: "self-1" },
+      loading: false,
+    });
+    fetchBackendWithAuthMock.mockImplementation(async (path: string) => {
+      if (path === "/user-message/post") {
+        throw new Error("Recipient unavailable");
+      }
+      return { data: [] };
+    });
+
+    render(<UserDirectMessagePanel userId="self-1" userName="Ada" />);
+    await waitFor(() => {
+      expect(fetchBackendWithAuthMock).toHaveBeenCalled();
+    });
+
+    fireEvent.change(screen.getByPlaceholderText(/Send a message to Ada/), {
+      target: { value: "note to self" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /send/i }));
+
+    await waitFor(() => {
+      expect(messageErrorMock).toHaveBeenCalledWith("Recipient unavailable");
+    });
+
+    window.localStorage.removeItem("StingyMouse-dm-draft-self-1-self-1");
   });
 });

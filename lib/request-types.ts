@@ -20,7 +20,8 @@ export type RequestAdminTabKey =
   | "catalog"
   | "entities"
   | "event"
-  | "news";
+  | "news"
+  | "user";
 
 const TYPE_ALIASES: Record<string, CatalogRequestType> = {
   program: "program",
@@ -73,6 +74,12 @@ export function getRequestTypeTagColor(type: string | null | undefined): string 
       return "gold";
     case "news":
       return "lime";
+    case "suggestion":
+      return "processing";
+    case "bug":
+      return "magenta";
+    case "enhancement":
+      return "orange";
     case "delete-account":
       return "red";
     default:
@@ -127,6 +134,8 @@ export function resolveRequestAdminTab(
       return "event";
     case "news":
       return "news";
+    case "delete-account":
+      return isAdmin ? "user" : null;
     default:
       return null;
   }

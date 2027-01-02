@@ -23,7 +23,7 @@ import { SiteAnalyticsSection } from "@/components/page/site/site-analytics-sect
 import { SiteDetailPage } from "@/components/page/site/site-detail-page";
 import { LocaleProvider } from "@/components/providers/locale-provider";
 import { getAdminMessages } from "@/i18n/get-admin-messages";
-import { getAppMessages } from "@/i18n/get-app-messages";
+import { getAppMessages, resolveEntitySortLabel } from "@/i18n/get-app-messages";
 import { getEntityDetailMessages } from "@/i18n/get-entity-detail-messages";
 import { getProgramMessages } from "@/i18n/get-program-messages";
 import {
@@ -323,5 +323,26 @@ describe("localized rendering across non-English locales", () => {
     expect(esDiscussion.noTags).toContain(
       getEntityDetailMessages("es").discussionPanel.entityLabels.brand,
     );
+  });
+
+  it("localizes list sort option labels across non-English locales", () => {
+    for (const locale of ["es", "ja", "zh-Hans", "zh-Hant"] as const) {
+      const { filterSort } = getAppMessages(locale);
+      expect(
+        resolveEntitySortLabel("news", "popular", filterSort, "Most Popular"),
+      ).toBe(filterSort.mostPopular);
+      expect(
+        resolveEntitySortLabel("news", "popular", filterSort, "Most Popular"),
+      ).not.toBe("Most Popular");
+      expect(
+        resolveEntitySortLabel("news", "created_at", filterSort, "Newest First"),
+      ).toBe(filterSort.newestFirst);
+      expect(
+        resolveEntitySortLabel("item", "asc", filterSort, "Name Ascending"),
+      ).toBe(filterSort.nameAsc);
+      expect(
+        resolveEntitySortLabel("site", "asc", filterSort, "Site Name"),
+      ).toBe(filterSort.siteName);
+    }
   });
 });

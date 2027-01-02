@@ -52,6 +52,7 @@ vi.mock("./news-list-controls", () => ({
 const useAuthMock = vi.hoisted(() => vi.fn());
 vi.mock("@/components/providers/auth-provider", () => ({
   useAuth: () => useAuthMock(),
+  useAuthOrGuest: () => useAuthMock(),
 }));
 
 const fetchBackendWithAuthMock = vi.hoisted(() => vi.fn());
@@ -182,7 +183,7 @@ describe("NewsListPage", () => {
         items={[{ id: "n-1", title: "Camera Deal", price: 199 }]}
         page={1}
         sort="created_at"
-        totalCount={25}
+        totalCount={75}
         includeCrawled={false}
         locale="en"
       />,
@@ -232,7 +233,7 @@ describe("NewsListPage", () => {
         items={[{ id: "d-1", title: "Discussion Topic", is_discussion: true }]}
         page={1}
         sort="created_at"
-        totalCount={25}
+        totalCount={75}
         includeCrawled={true}
         postType="discussion"
         locale="en"
@@ -257,5 +258,21 @@ describe("NewsListPage", () => {
       "href",
       "/news-list/page/2/sort/created_at?includeCrawled=1&type=discussion",
     );
+  });
+
+  it("shows discussion-specific empty copy when filtering by discussions with no results", () => {
+    render(
+      <NewsListPage
+        items={[]}
+        page={1}
+        sort="created_at"
+        totalCount={0}
+        includeCrawled={false}
+        postType="discussion"
+        locale="en"
+      />,
+    );
+
+    expect(screen.getByText("No matching discussions were found.")).toBeVisible();
   });
 });

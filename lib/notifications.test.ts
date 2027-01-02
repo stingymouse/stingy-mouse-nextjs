@@ -133,6 +133,24 @@ describe("notifications store", () => {
     ).toBe("/user/u-9");
     expect(
       store.resolveNotificationHref({
+        id: "2",
+        kind: "request",
+        entityId: "req-1",
+        title: "New request",
+        payload: { requestId: "req-1", action: "created" },
+      }),
+    ).toBe("/admin-panel/request");
+    expect(
+      store.resolveNotificationHref({
+        id: "3",
+        kind: "request",
+        entityId: "req-1",
+        title: "Request accepted",
+        payload: { requestId: "req-1", action: "completed", status: "accepted" },
+      }),
+    ).toBe("/user-panel/request");
+    expect(
+      store.resolveNotificationHref({
         id: "1",
         kind: "event",
         entityId: "e-1",
@@ -330,5 +348,30 @@ describe("notifications store", () => {
     const snapshot = store.getNotificationSnapshot();
     expect(snapshot.loaded).toBe(false);
     expect(snapshot.notifications).toEqual([]);
+  });
+
+  it("dismisses unread notifications matching a specific kind and entityId", async () => {
+    fetchMock.mockResolvedValue(
+      jsonResponse(200, {
+        data: [
+          { pkey: "n-msg-1", kind: "user", entity_id: "peer-1", title: "New message from Peer 1" },
+          { pkey: "n-msg-2", kind: "user", entity_id: "peer-2", title: "New message from Peer 2" },
+          { pkey: "n-item-1", kind: "item", entity_id: "peer-1", title: "Item published" },
+        ],
+      }),
+    );
+    const store = await loadStore();
+    await store.ensureNotificationsLoaded();
+
+    store.dismissNotificationsByEntity("user", "peer-1");
+
+    const remaining = store.selectVisibleNotifications(store.getNotificationSnapshot());
+    expect(remaining.map((entry) => entry.id)).toEqual(["n-msg-2", "n-item-1"]);
+    await vi.waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith(
+        "https://test-backend/notification/read/n-msg-1",
+        expect.objectContaining({ method: "PUT" }),
+      );
+    });
   });
 });

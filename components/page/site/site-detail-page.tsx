@@ -18,6 +18,7 @@ import {
 import {
   buildAllCategoriesHref,
   buildCategoryHref,
+  filterCategoriesWithSiteItems,
 } from "./site-category-section.helpers";
 import { formatAcceptedCardNetworksLabel } from "@/lib/program-pricing";
 import { formatMessage } from "@/i18n/format";
@@ -162,13 +163,14 @@ export function SiteDetailPage({
       acceptsMultipleTemplate: programCopy.acceptedCards.acceptsMultiple,
     },
   );
+  const visibleCategories = filterCategoriesWithSiteItems(categories);
   const categoryCountLabel =
-    categories.length > 0
+    visibleCategories.length > 0
       ? formatMessage(
-          categories.length === 1
+          visibleCategories.length === 1
             ? siteCopy.categorySingular
             : siteCopy.categoryPlural,
-          { count: categories.length },
+          { count: visibleCategories.length },
         )
       : null;
   const countPill = [categoryCountLabel, cardRestrictionLabel]

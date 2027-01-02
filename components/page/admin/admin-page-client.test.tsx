@@ -677,7 +677,7 @@ describe("AdminPageClient", () => {
 
     await waitFor(() => {
       expect(fetchBackendWithAuthMock).toHaveBeenCalledWith("/permission");
-      expect(screen.getByText("Alex")).toBeInTheDocument();
+      expect(screen.getByRole("link", { name: "Alex" })).toHaveAttribute("href", "/user/u-1");
     });
 
     // Update user permission: success & error

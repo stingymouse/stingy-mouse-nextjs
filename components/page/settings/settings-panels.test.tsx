@@ -15,6 +15,11 @@ import {
   SettingsWatchItemsPanel,
 } from "./settings-panels";
 
+vi.mock("@/components/providers/locale-provider", () => ({
+  useLocale: () => ({ locale: "en", setLocale: vi.fn() }),
+  useLocaleOrDefault: () => "en",
+}));
+
 vi.mock("antd", () => {
   const Table = <T extends Record<string, unknown>>({
     dataSource = [],
@@ -158,20 +163,26 @@ vi.mock("antd", () => {
   const TextArea = ({
     value,
     onChange,
+    onKeyDown,
     placeholder,
     disabled,
     rows,
+    "aria-label": ariaLabel,
   }: {
     value?: string;
     onChange?: (event: { target: { value: string } }) => void;
+    onKeyDown?: React.KeyboardEventHandler<HTMLTextAreaElement>;
     placeholder?: string;
     disabled?: boolean;
     rows?: number;
+    "aria-label"?: string;
   }) => (
     <textarea
       value={value}
       onChange={(event) => onChange?.({ target: { value: event.target.value } })}
+      onKeyDown={onKeyDown}
       placeholder={placeholder}
+      aria-label={ariaLabel}
       disabled={disabled}
       rows={rows}
     />
@@ -359,6 +370,31 @@ describe("SettingsMessagesPanel", () => {
     expect(screen.getByText("May 21")).toBeInTheDocument();
   });
 
+  it("renders the unified rich-text composer with formatting toolbar and live markdown preview", () => {
+    const setThreadText = vi.fn();
+    render(
+      <SettingsMessagesPanel
+        loading={false}
+        detailLoading={false}
+        threads={[{ pkey: "thread-1", name: "Alex", preview: "Latest reply" }]}
+        selectedThreadId="thread-1"
+        setSelectedThreadId={() => {}}
+        threadMessages={[]}
+        profileId="self-1"
+        threadText="**Previewed reply**"
+        setThreadText={setThreadText}
+        onSendMessage={() => {}}
+        locale="en"
+        settingsMessages={settingsMessages}
+        formatDate={() => "May 21"}
+      />,
+    );
+
+    expect(screen.getByRole("group", { name: /Formatting/i })).toBeInTheDocument();
+    expect(screen.getByText("Preview")).toBeInTheDocument();
+    expect(screen.getByText("Previewed reply").tagName).toBe("STRONG");
+  });
+
   it("renders request descriptions and reviewer comments through markdown in non-admin view", () => {
     render(
       <SettingsRequestsPanel
@@ -459,6 +495,74 @@ describe("SettingsMessagesPanel", () => {
     expect(onSaveReviewerComment).toHaveBeenCalledWith(
       expect.objectContaining({ pkey: "request-1" }),
     );
+  });
+
+  it("renders status filter tabs with counts and filters rows by request type pills", () => {
+    const setRequestStatusFilters = vi.fn();
+    const allRequests = [
+      {
+        pkey: "req-1",
+        title: "Add Costco deal",
+        type: "item",
+        status: "pending",
+      },
+      {
+        pkey: "req-2",
+        title: "Report broken link",
+        type: "bug",
+        status: "pending",
+      },
+      {
+        pkey: "req-3",
+        title: "Completed brand fix",
+        type: "brand",
+        status: "accepted",
+      },
+      {
+        pkey: "req-4",
+        title: "Denied request",
+        type: "site",
+        status: "denied",
+      },
+    ];
+
+    render(
+      <SettingsRequestsPanel
+        loading={false}
+        requests={allRequests.slice(0, 2)}
+        allRequests={allRequests}
+        settingsMessages={settingsMessages}
+        isAdminRequestView={false}
+        requestStatusFilters={["pending"]}
+        setRequestStatusFilters={setRequestStatusFilters}
+        formatRequestTitle={(record) => record.title ?? "Untitled"}
+        buildRequestHref={() => null}
+        canOpenRequestDraftEditor={() => false}
+        onOpenRequestEditor={() => {}}
+        renderRequestOwner={() => "Reviewer"}
+        formatRequestStatus={(record) => record.status ?? "pending"}
+        requestActionId={null}
+        requestCommentDrafts={{}}
+        onRequestCommentDraftChange={() => {}}
+        onReviewRequestAction={() => {}}
+        onSaveReviewerComment={() => {}}
+      />,
+    );
+
+    expect(screen.getByRole("tab", { name: /Pending.*\(2\)/ })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tab", { name: /Accepted.*\(1\)/ })).toHaveAttribute("aria-selected", "false");
+    expect(screen.getByRole("tab", { name: /Denied.*\(1\)/ })).toHaveAttribute("aria-selected", "false");
+    expect(screen.getByRole("tab", { name: /All.*\(4\)/ })).toHaveAttribute("aria-selected", "false");
+
+    fireEvent.click(screen.getByRole("button", { name: /Bug.*\(1\)/i }));
+    expect(screen.getByText("Report broken link")).toBeInTheDocument();
+    expect(screen.queryByText("Add Costco deal")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("tab", { name: /Accepted.*\(1\)/ }));
+    expect(setRequestStatusFilters).toHaveBeenCalledWith(["accepted"]);
+
+    fireEvent.click(screen.getByRole("tab", { name: /All.*\(4\)/ }));
+    expect(setRequestStatusFilters).toHaveBeenCalledWith([]);
   });
 
   it("selects unpublished entities from row clicks but ignores nested interactive controls", () => {
@@ -684,6 +788,23 @@ describe("SettingsMessagesPanel", () => {
       "https://cdn.example.com/camera.png",
     );
     expect(screen.getByText(settingsMessages.watchList.noImage)).toBeInTheDocument();
+
+    // Compact list layout with both Link and button callback modes
+    const onSelectItem = vi.fn();
+    rerender(
+      <SettingsWatchItemsPanel
+        items={[{ pkey: "item-1", name: "Camera", updated_at: "2026-05-21T10:00:00.000Z" }]}
+        locale="en"
+        settingsMessages={settingsMessages}
+        formatDate={(val) => (val ? "May 21" : null)}
+        layout="list"
+        onSelectItem={onSelectItem}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /Camera/ }));
+    expect(onSelectItem).toHaveBeenCalledWith(
+      expect.objectContaining({ pkey: "item-1", name: "Camera" }),
+    );
   });
 
   it("renders SettingsPostedNewsTable including sorting, published badges, and missing ids/dates", () => {
@@ -1017,6 +1138,21 @@ describe("SettingsMessagesPanel", () => {
     );
     expect(screen.getAllByText(settingsMessages.activities.activityRecorded).length).toBeGreaterThan(0);
     expect(screen.getAllByText(settingsMessages.unknownDate).length).toBeGreaterThan(0);
+
+    // Filter chips show counts and filter the activity table
+    const watchFilterBtn = screen.getByRole("button", {
+      name: new RegExp(settingsMessages.activities.types.watch),
+    });
+    expect(watchFilterBtn).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(watchFilterBtn);
+    expect(watchFilterBtn).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("link", { name: /TV Deal/ })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Sam/ })).not.toBeInTheDocument();
+
+    // Clicking the active filter toggles back to All
+    fireEvent.click(watchFilterBtn);
+    expect(watchFilterBtn).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByRole("link", { name: /Sam/ })).toBeInTheDocument();
 
     fireEvent.click(screen.getByTestId("table-column-filter-trigger"));
   });

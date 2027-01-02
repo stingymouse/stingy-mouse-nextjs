@@ -24,6 +24,7 @@ export default async function UserPage({ params }: Props) {
     pkey: user.pkey,
     name: user.name,
     icon: user.icon,
+    last_signed_in_time: user.last_signed_in_time ?? null,
   };
 
   return <UserProfilePage userId={userUuid} user={publicUser} />;

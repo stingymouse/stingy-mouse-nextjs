@@ -13,6 +13,7 @@ import type { SupportedLocale } from "@/i18n/locale";
 import {
   getBrandRecentNews,
   type BrandItemsListBundle,
+  type EntityExperienceBundle,
   type EntityRecord,
 } from "@/lib/stingy-mouse-api";
 
@@ -31,37 +32,24 @@ const emptyOverview: BrandOverviewData = { popularItems: [], latestItems: [] };
 
 type BrandGeneralPanelProps = {
   entityId: string;
-  families: EntityRecord[];
-  selectedFamilyId: string | null;
-  selectedYear: string | null;
-  familyItems: EntityRecord[];
   initialOverview: BrandOverviewData | null;
   locale?: SupportedLocale;
 };
 
 export function BrandGeneralPanel({
   entityId,
-  families,
-  selectedFamilyId,
-  selectedYear,
-  familyItems,
   initialOverview,
   locale,
 }: BrandGeneralPanelProps) {
   const activeLocale = useLocaleOrDefault();
   const resolvedLocale = locale ?? activeLocale;
   const load = useCallback(() => getBrandOverviewData(entityId), [entityId]);
-  const overview = usePanelData(selectedFamilyId ? emptyOverview : initialOverview, load);
+  const overview = usePanelData(initialOverview, load);
   const { popularItems, latestItems } =
     overview.status === "loaded" ? overview.data : emptyOverview;
 
   return (
     <BrandInfoPanel
-      entityId={entityId}
-      families={families}
-      selectedFamilyId={selectedFamilyId}
-      selectedYear={selectedYear}
-      familyItems={familyItems}
       popularItems={popularItems}
       latestItems={latestItems}
       overviewStatus={overview.status === "loaded" ? undefined : overview.status}
@@ -72,26 +60,45 @@ export function BrandGeneralPanel({
 
 type BrandCatalogTabPanelProps = {
   entityId: string;
+  families: EntityRecord[];
+  selectedFamilyId: string | null;
+  selectedYear: string | null;
+  familyItems: EntityRecord[];
   initialCatalog: BrandItemsListBundle | null;
 };
 
 export function BrandCatalogTabPanel({
   entityId,
+  families,
+  selectedFamilyId,
+  selectedYear,
+  familyItems,
   initialCatalog,
 }: BrandCatalogTabPanelProps) {
-  return <BrandCatalogPanel entityId={entityId} initialCatalog={initialCatalog} />;
+  return (
+    <BrandCatalogPanel
+      entityId={entityId}
+      families={families}
+      selectedFamilyId={selectedFamilyId}
+      selectedYear={selectedYear}
+      familyItems={familyItems}
+      initialCatalog={initialCatalog}
+    />
+  );
 }
 
 type BrandDetailAnalyticsPanelProps = {
   entityId: string;
   title: string;
   initialAnalytics: BrandAnalyticsData | null;
+  analyticsExperiences?: EntityExperienceBundle | null;
 };
 
 export function BrandDetailAnalyticsPanel({
   entityId,
   title,
   initialAnalytics,
+  analyticsExperiences = null,
 }: BrandDetailAnalyticsPanelProps) {
   const locale = useLocaleOrDefault();
   const brandCopy = getEntityDetailMessages(locale).brandDetail;
@@ -113,6 +120,7 @@ export function BrandDetailAnalyticsPanel({
       countData={countData}
       latestRatedItems={latestRatedItems}
       scoreGroup={scoreGroup}
+      analyticsExperiences={analyticsExperiences}
     />
   );
 }

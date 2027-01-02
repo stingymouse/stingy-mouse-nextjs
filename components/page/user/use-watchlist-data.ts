@@ -22,6 +22,11 @@ export function useWatchlistRows<TRow extends WatchlistRow>(
   const [rows, setRows] = React.useState<TRow[] | null>(null);
   const [loadError, setLoadError] = React.useState(false);
   const [selectedPkey, setSelectedPkey] = React.useState<string | null>(null);
+  const [reloadVersion, setReloadVersion] = React.useState(0);
+
+  const reload = React.useCallback(() => {
+    setReloadVersion((version) => version + 1);
+  }, []);
 
   React.useEffect(() => {
     let cancelled = false;
@@ -67,9 +72,9 @@ export function useWatchlistRows<TRow extends WatchlistRow>(
       cancelled = true;
       window.clearTimeout(timeoutId);
     };
-  }, [auth.profile, endpoint, selectInitialPkey]);
+  }, [auth.profile, endpoint, selectInitialPkey, reloadVersion]);
 
-  return { rows, loadError, selectedPkey, setSelectedPkey };
+  return { rows, loadError, selectedPkey, setSelectedPkey, reload };
 }
 
 type NewsRowBase = { pkey: string };

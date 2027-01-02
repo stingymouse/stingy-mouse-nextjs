@@ -6,11 +6,13 @@ import { getBrandRecentNews } from "@/lib/stingy-mouse-api";
 
 import {
   getBrandAnalyticsData,
+  getBrandCatalogData,
   getBrandOverviewData,
   type BrandAnalyticsData,
   type BrandOverviewData,
 } from "./brand-detail-data";
 import {
+  BrandCatalogTabPanel,
   BrandDetailAnalyticsPanel,
   BrandGeneralPanel,
   BrandRelatedNewsPanel,
@@ -40,7 +42,7 @@ vi.mock("./brand-analytics-section", () => ({
 }));
 
 const entityId = "brand-1";
-const generalProps = {
+const catalogFamilyProps = {
   entityId,
   families: [{ pkey: "family-1", name: "Small appliances" }],
   selectedYear: null,
@@ -56,23 +58,18 @@ const analytics: BrandAnalyticsData = {
 describe("Brand Detail data panels", () => {
   beforeEach(() => {
     vi.mocked(getBrandAnalyticsData).mockReset();
+    vi.mocked(getBrandCatalogData).mockReset();
     vi.mocked(getBrandOverviewData).mockReset();
     vi.mocked(getBrandRecentNews).mockReset();
   });
 
-  it("keeps the family tree visible while lazy overview data loads", async () => {
+  it("loads lazy overview data on General without rendering the family tree", async () => {
     const pending = Promise.withResolvers<BrandOverviewData>();
     vi.mocked(getBrandOverviewData).mockReturnValueOnce(pending.promise);
 
-    render(
-      <BrandGeneralPanel
-        {...generalProps}
-        selectedFamilyId={null}
-        initialOverview={null}
-      />,
-    );
+    render(<BrandGeneralPanel entityId={entityId} initialOverview={null} />);
 
-    expect(screen.getByText("Family tree")).toBeVisible();
+    expect(screen.queryByText("Family tree")).not.toBeInTheDocument();
     expect(
       screen.getByRole("status", { name: "Popular and latest items" }),
     ).toHaveAttribute("aria-busy", "true");
@@ -83,21 +80,22 @@ describe("Brand Detail data panels", () => {
     });
 
     expect(screen.getByRole("heading", { name: "Popular items" })).toBeVisible();
-    expect(screen.getByRole("heading", { name: "Latest items" })).toBeVisible();
+    expect(screen.queryByRole("heading", { name: "Latest items" })).not.toBeInTheDocument();
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
   });
 
-  it("skips overview requests when a product family is already selected", () => {
+  it("renders the family tree in Catalog and skips full catalog requests when a family is selected", () => {
     render(
-      <BrandGeneralPanel
-        {...generalProps}
+      <BrandCatalogTabPanel
+        {...catalogFamilyProps}
         selectedFamilyId="family-1"
-        initialOverview={null}
+        initialCatalog={null}
       />,
     );
 
+    expect(screen.getByText("Family tree")).toBeVisible();
     expect(screen.getByText("Items in Small appliances")).toBeVisible();
-    expect(getBrandOverviewData).not.toHaveBeenCalled();
+    expect(getBrandCatalogData).not.toHaveBeenCalled();
   });
 
   it("uses server-seeded analytics without a duplicate request", () => {

@@ -4,6 +4,8 @@ import {
   extractCommentedThreads,
   formatAlertFrequency,
   formatPriceAlertRule,
+  mergeWatchedItemsWithAlerts,
+  mergeWatchedSitesWithAlerts,
   resolveInitialConversationTab,
   resolveInitialWatchlistTab,
   stripHtmlToPlainPreview,
@@ -222,5 +224,76 @@ describe("member-home-helpers", () => {
         },
       ),
     ).toBe("Discount > $20 (vs last)");
+  });
+
+  it("merges watched items and stores without alerts alongside configured alerts sorted by active status", () => {
+    const mergedItems = mergeWatchedItemsWithAlerts(
+      [
+        { pkey: "item-1", name: "iPad 9th Gen", image: "https://example.com/ipad.png" },
+        { pkey: "item-2", name: "Sony WH-1000XM5", image: "https://example.com/sony.png" },
+        { pkey: "item-3", name: "AirPods Pro", image: "https://example.com/airpods.png" },
+      ],
+      [
+        {
+          pkey: "pn-2",
+          item_id: "item-2",
+          enabled: false,
+          criteria_type: "any",
+          criteria_value: null,
+          comparison: null,
+          frequency: "day",
+          Item: { pkey: "item-2", name: "Sony WH-1000XM5" },
+        },
+        {
+          pkey: "pn-3",
+          item_id: "item-3",
+          enabled: true,
+          criteria_type: "price",
+          criteria_value: 179,
+          comparison: "lte",
+          frequency: "now",
+          Item: { pkey: "item-3", name: "AirPods Pro" },
+        },
+      ],
+    );
+
+    expect(
+      mergedItems.map((entry) => [
+        entry.itemId,
+        entry.itemImage,
+        entry.alert?.enabled ?? null,
+      ]),
+    ).toEqual([
+      ["item-3", "https://example.com/airpods.png", true],
+      ["item-2", "https://example.com/sony.png", false],
+      ["item-1", "https://example.com/ipad.png", null],
+    ]);
+
+    const mergedSites = mergeWatchedSitesWithAlerts(
+      [
+        { pkey: "site-1", name: "Costco", image: "https://example.com/costco.png" },
+        { pkey: "site-2", name: "Target", image: "https://example.com/target.png" },
+      ],
+      [
+        {
+          pkey: "sn-2",
+          site_id: "site-2",
+          enabled: true,
+          frequency: "day",
+          Site: { pkey: "site-2", name: "Target" },
+        },
+      ],
+    );
+
+    expect(
+      mergedSites.map((entry) => [
+        entry.siteId,
+        entry.siteImage,
+        entry.alert?.enabled ?? null,
+      ]),
+    ).toEqual([
+      ["site-2", "https://example.com/target.png", true],
+      ["site-1", "https://example.com/costco.png", null],
+    ]);
   });
 });

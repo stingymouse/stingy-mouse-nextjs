@@ -2,7 +2,6 @@
 
 import {
   App as AntdApp,
-  Button,
   Checkbox,
   Form,
   InputNumber,
@@ -12,7 +11,14 @@ import {
 } from "antd";
 import React from "react";
 
+import {
+  AlertDeliveryFields,
+  AlertFooterActions,
+} from "@/components/page/shared/alert-delivery-and-actions";
+
 import { useAuth } from "@/components/providers/auth-provider";
+import { useLocaleOrDefault } from "@/components/providers/locale-provider";
+import { getCommonMessages } from "@/i18n/get-common-messages";
 import {
   fetchBackendWithAuth,
   getBackendErrorMessage,
@@ -226,6 +232,8 @@ export function PriceNotificationPanel({
   onSaved,
 }: PriceNotificationPanelProps) {
   const auth = useAuth();
+  const locale = useLocaleOrDefault();
+  const settingsCopy = getCommonMessages(locale).settings;
   const { message } = AntdApp.useApp();
   const [form] = Form.useForm<NotificationFormValues>();
   const profileEmail = readTrimmedString(asRecord(auth.profile), "email");
@@ -489,81 +497,24 @@ export function PriceNotificationPanel({
               </Form.Item>
             </div>
 
-            <div className="grid min-w-0 gap-3.5 @[28rem]:grid-cols-2">
-              <div className="min-w-0 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-3.5">
-                <h4 className="mb-2.5 text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--sm-text-muted)]">
-                  {messages.deliverFrequency}
-                </h4>
-                <Form.Item name="frequency" className="!mb-0">
-                  <Radio.Group
-                    disabled={!notificationEnabled}
-                    className="grid gap-2"
-                  >
-                    <Radio value="now">
-                      <span className="wrap-anywhere">{messages.frequencyNow}</span>
-                    </Radio>
-                    <Radio value="day">
-                      <span className="wrap-anywhere">{messages.frequencyDay}</span>
-                    </Radio>
-                    <Radio value="week">
-                      <span className="wrap-anywhere">{messages.frequencyWeek}</span>
-                    </Radio>
-                  </Radio.Group>
-                </Form.Item>
-              </div>
-
-              <div className="min-w-0 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] p-3.5">
-                <h4 className="mb-2.5 text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--sm-text-muted)]">
-                  {messages.notificationMethod}
-                </h4>
-                <Form.Item name="method" className="!mb-0">
-                  <Radio.Group
-                    disabled={!notificationEnabled}
-                    className="grid gap-2"
-                  >
-                    <Radio value="email" className="!items-start">
-                      <span className="wrap-anywhere">
-                        {messages.email}
-                        {profileEmail ? (
-                          <span className="block text-xs text-[var(--sm-text-muted)]">
-                            {profileEmail}
-                          </span>
-                        ) : null}
-                      </span>
-                    </Radio>
-                    <Radio value="text" disabled className="!items-start">
-                      <span className="wrap-anywhere">
-                        {messages.text}
-                        <span className="block text-xs text-[var(--sm-text-muted)]">
-                          {messages.textUnavailable}
-                        </span>
-                      </span>
-                    </Radio>
-                  </Radio.Group>
-                </Form.Item>
-              </div>
-            </div>
+            <AlertDeliveryFields
+              notificationEnabled={notificationEnabled}
+              profileEmail={profileEmail}
+              messages={messages}
+              showTextOption
+            />
           </div>
         </div>
 
-        {dirty ? (
-          <div className="mt-4 flex flex-wrap gap-2.5">
-            <Button
-              type="primary"
-              loading={saving}
-              onClick={() => void handleSaveNotification()}
-              className="!rounded-[var(--sm-radius-md)] !px-5 !font-semibold !shadow-none"
-            >
-              {messages.save}
-            </Button>
-            <Button
-              onClick={handleCancelNotification}
-              className="!rounded-[var(--sm-radius-md)] !border-[var(--sm-border)] !bg-[var(--sm-surface)] !px-5 !font-semibold !text-[var(--sm-text)]"
-            >
-              {messages.cancel}
-            </Button>
-          </div>
-        ) : null}
+        <AlertFooterActions
+          notice={settingsCopy}
+          dirty={dirty}
+          saving={saving}
+          saveLabel={messages.save}
+          cancelLabel={messages.cancel}
+          onSave={() => void handleSaveNotification()}
+          onCancel={handleCancelNotification}
+        />
       </Form>
     </div>
   );

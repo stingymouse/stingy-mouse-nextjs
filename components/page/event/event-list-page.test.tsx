@@ -3,7 +3,16 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const routerReplaceMock = vi.fn();
+const fetchBackendWithAuthMock = vi.fn();
 let pathnameMock = "/event-list/2026-05";
+
+vi.mock("@/lib/auth-backend-client", () => ({
+  fetchBackendWithAuth: (...args: unknown[]) => fetchBackendWithAuthMock(...args),
+  unwrapBackendData: (payload: unknown) =>
+    payload && typeof payload === "object" && "data" in payload
+      ? ((payload as { data?: unknown }).data ?? null)
+      : payload,
+}));
 
 vi.mock("next/link", () => ({
   default: ({
@@ -175,6 +184,7 @@ describe("EventListPage", () => {
   beforeEach(() => {
     vi.spyOn(Date, "now").mockReturnValue(REFERENCE_NOW);
     routerReplaceMock.mockReset();
+    fetchBackendWithAuthMock.mockReset();
     pathnameMock = "/event-list/2026-05";
   });
 
@@ -182,7 +192,7 @@ describe("EventListPage", () => {
     vi.restoreAllMocks();
   });
 
-  it("renders KPIs, live spotlight, monthly activity quick-jump nav, and event cards", () => {
+  it("renders next 3 upcoming events grid, prominent month heading, and grouped yearly overview", () => {
     const yearEvents: EntityRecord[] = [
       ...SAMPLE_EVENTS,
       {
@@ -203,27 +213,29 @@ describe("EventListPage", () => {
     );
 
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
-      /calendar and event listings/i,
+      /calendar and events/i,
     );
-    expect(screen.getAllByText("Events This Month").length).toBeGreaterThanOrEqual(1);
-    expect(screen.getByText("4 scheduled in 2026")).toBeInTheDocument();
-    expect(screen.getByText("Happening Now")).toBeInTheDocument();
-    expect(screen.getByText("Linked Deals")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: /may 2026/i })).toBeInTheDocument();
 
-    const spotlight = screen.getByRole("article", { name: /featured event spotlight/i });
-    expect(within(spotlight).getByText("Live Spotlight")).toBeInTheDocument();
-    expect(within(spotlight).getByText("Spring Mega Sale")).toBeInTheDocument();
-    expect(within(spotlight).getByText("2 linked deals")).toBeInTheDocument();
+    const upNextRegion = screen.getByRole("region", { name: /next upcoming events/i });
+    expect(within(upNextRegion).getByRole("button", { name: "Spring Mega Sale" })).toBeInTheDocument();
+    expect(within(upNextRegion).getByRole("button", { name: "Nova Phone Launch" })).toBeInTheDocument();
+    expect(within(upNextRegion).getByRole("button", { name: "Black Friday Preview" })).toBeInTheDocument();
+    expect(within(upNextRegion).getByText("2 linked deals")).toBeInTheDocument();
 
-    const monthNav = screen.getByRole("navigation", { name: /2026 month quick navigation/i });
+    const yearlySection = screen.getByRole("region", { name: /2026 yearly overview/i });
+    expect(within(yearlySection).getByText("4 scheduled in 2026")).toBeInTheDocument();
+
+    const monthNav = within(yearlySection).getByRole("navigation", {
+      name: /2026 month quick navigation/i,
+    });
     expect(within(monthNav).getAllByRole("link")).toHaveLength(12);
     expect(within(monthNav).getByRole("link", { current: "page" })).toHaveAttribute(
       "href",
       "/event-list/2026-05",
     );
 
-    expect(screen.getAllByTestId("modern-chart-surface")).toHaveLength(2);
-    expect(screen.getByRole("button", { name: "Nova Phone Launch" })).toBeInTheDocument();
+    expect(within(yearlySection).getAllByTestId("modern-chart-surface")).toHaveLength(2);
     expect(screen.getByRole("button", { name: "Early May Holiday Promo" })).toBeInTheDocument();
   });
 
@@ -237,47 +249,48 @@ describe("EventListPage", () => {
       />,
     );
 
-    const searchInput = screen.getByLabelText("Search events");
+    const monthSection = within(screen.getByRole("region", { name: /may 2026/i }));
+    const searchInput = monthSection.getByLabelText("Search events");
     fireEvent.change(searchInput, { target: { value: "San Jose" } });
-    expect(screen.getByRole("button", { name: "Nova Phone Launch" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Early May Holiday Promo" })).not.toBeInTheDocument();
+    expect(monthSection.getByRole("button", { name: "Nova Phone Launch" })).toBeInTheDocument();
+    expect(monthSection.queryByRole("button", { name: "Early May Holiday Promo" })).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "Reset filters" }));
-    expect(screen.getByRole("button", { name: "Early May Holiday Promo" })).toBeInTheDocument();
+    fireEvent.click(monthSection.getByRole("button", { name: "Reset filters" }));
+    expect(monthSection.getByRole("button", { name: "Early May Holiday Promo" })).toBeInTheDocument();
 
-    const statusGroup = screen.getByRole("group", { name: /filter by status/i });
+    const statusGroup = monthSection.getByRole("group", { name: /filter by status/i });
     fireEvent.click(within(statusGroup).getByRole("button", { name: "Ended" }));
-    expect(screen.getByRole("button", { name: "Early May Holiday Promo" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Nova Phone Launch" })).not.toBeInTheDocument();
+    expect(monthSection.getByRole("button", { name: "Early May Holiday Promo" })).toBeInTheDocument();
+    expect(monthSection.queryByRole("button", { name: "Nova Phone Launch" })).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "Reset filters" }));
+    fireEvent.click(monthSection.getByRole("button", { name: "Reset filters" }));
 
-    fireEvent.click(screen.getByRole("button", { name: /with linked deals/i }));
-    expect(screen.getByRole("button", { name: "Spring Mega Sale" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Nova Phone Launch" })).not.toBeInTheDocument();
+    fireEvent.click(monthSection.getByRole("button", { name: /with linked deals/i }));
+    expect(monthSection.getByRole("button", { name: "Spring Mega Sale" })).toBeInTheDocument();
+    expect(monthSection.queryByRole("button", { name: "Nova Phone Launch" })).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "Reset filters" }));
+    fireEvent.click(monthSection.getByRole("button", { name: "Reset filters" }));
 
     // Sort by name
-    fireEvent.change(screen.getByLabelText("Sort events"), { target: { value: "name" } });
-    fireEvent.change(screen.getByLabelText("Sort events"), { target: { value: "deals" } });
-    fireEvent.change(screen.getByLabelText("Sort events"), { target: { value: "duration" } });
-    fireEvent.change(screen.getByLabelText("Sort events"), { target: { value: "soonest" } });
+    fireEvent.change(monthSection.getByLabelText("Sort events"), { target: { value: "name" } });
+    fireEvent.change(monthSection.getByLabelText("Sort events"), { target: { value: "deals" } });
+    fireEvent.change(monthSection.getByLabelText("Sort events"), { target: { value: "duration" } });
+    fireEvent.change(monthSection.getByLabelText("Sort events"), { target: { value: "soonest" } });
 
     const categoryGroup = screen.getByRole("group", { name: /filter by event category/i });
     fireEvent.click(within(categoryGroup).getByRole("button", { name: /launch/i }));
-    expect(screen.getByRole("button", { name: "Nova Phone Launch" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Spring Mega Sale" })).not.toBeInTheDocument();
+    expect(monthSection.getByRole("button", { name: "Nova Phone Launch" })).toBeInTheDocument();
+    expect(monthSection.queryByRole("button", { name: "Spring Mega Sale" })).not.toBeInTheDocument();
 
     // Switch to Table view
-    fireEvent.click(screen.getByRole("button", { name: "Table view" }));
-    const tableRegion = screen.getByRole("region", { name: /events schedule table/i });
+    fireEvent.click(monthSection.getByRole("button", { name: "Table view" }));
+    const tableRegion = monthSection.getByRole("region", { name: /events schedule table/i });
     expect(tableRegion).not.toHaveAttribute("tabindex");
     expect(within(tableRegion).getByRole("button", { name: "Nova Phone Launch" })).toBeInTheDocument();
 
     // Empty filter state
     fireEvent.change(searchInput, { target: { value: "nonexistent-keyword" } });
-    expect(screen.getByText("No events match your current filters.")).toBeInTheDocument();
+    expect(monthSection.getByText("No events match your current filters.")).toBeInTheDocument();
   });
 
   it("renders multi-day calendar spans and expands overflow days with +N more", () => {
@@ -290,15 +303,16 @@ describe("EventListPage", () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "Calendar" }));
+    const monthSection = within(screen.getByRole("region", { name: /may 2026/i }));
+    fireEvent.click(monthSection.getByRole("button", { name: "Calendar" }));
 
     // Spring Mega Sale spans May 14–17 (4 calendar cells)
-    expect(screen.getAllByRole("button", { name: "Spring Mega Sale" })).toHaveLength(4);
+    expect(monthSection.getAllByRole("button", { name: "Spring Mega Sale" })).toHaveLength(4);
 
     // May 15 has 4 events (Spring Mega Sale + 3 flash drops), showing 3 + "+1 more"
-    const expandButton = screen.getByRole("button", { name: "+1 more" });
+    const expandButton = monthSection.getByRole("button", { name: "+1 more" });
     fireEvent.click(expandButton);
-    expect(screen.getByRole("button", { name: "Flash Drop C" })).toBeInTheDocument();
+    expect(monthSection.getByRole("button", { name: "Flash Drop C" })).toBeInTheDocument();
   });
 
   it("opens EventDetailDrawer with metadata, calendar exports, clipboard copy, and linked deals", async () => {
@@ -367,5 +381,76 @@ describe("EventListPage", () => {
 
     fireEvent.click(within(dialog).getByRole("button", { name: /close/i }));
     expect(routerReplaceMock).toHaveBeenCalledWith("/event-list/2026-05", { scroll: false });
+  });
+
+  it("shows unbounded cross-year next 3 events and toggles Yearly Overview between years", async () => {
+    const decNow = new Date(2026, 11, 29, 12, 0, 0).getTime();
+    vi.spyOn(Date, "now").mockReturnValue(decNow);
+    const decEvents: EntityRecord[] = [
+      {
+        pkey: "ev-nye",
+        name: "New Year's Eve",
+        event_type: "holiday",
+        start_time: new Date(2026, 11, 31, 0, 0, 0).toISOString(),
+      },
+    ];
+    const upcomingEvents: EntityRecord[] = [
+      ...decEvents,
+      {
+        pkey: "ev-nyd",
+        name: "New Year's Day Sale",
+        event_type: "sale",
+        start_time: new Date(2027, 0, 1, 0, 0, 0).toISOString(),
+      },
+      {
+        pkey: "ev-ces",
+        name: "CES 2027 Keynote",
+        event_type: "launch",
+        start_time: new Date(2027, 0, 6, 9, 0, 0).toISOString(),
+      },
+      {
+        pkey: "ev-fourth",
+        name: "Lunar New Year",
+        event_type: "holiday",
+        start_time: new Date(2027, 1, 6, 0, 0, 0).toISOString(),
+      },
+    ];
+    fetchBackendWithAuthMock.mockResolvedValueOnce({
+      data: upcomingEvents.slice(1),
+    });
+
+    renderWithLocale(
+      <EventListPage
+        monthDateIso="2026-12-01T00:00:00.000Z"
+        events={decEvents}
+        yearEvents={decEvents}
+        upcomingEvents={upcomingEvents}
+        selectedEvent={null}
+      />,
+    );
+
+    const upNextRegion = screen.getByRole("region", { name: /next upcoming events/i });
+    expect(within(upNextRegion).getByRole("button", { name: "New Year's Eve" })).toBeInTheDocument();
+    expect(within(upNextRegion).getByRole("button", { name: "New Year's Day Sale" })).toBeInTheDocument();
+    expect(within(upNextRegion).getByRole("button", { name: "CES 2027 Keynote" })).toBeInTheDocument();
+    expect(within(upNextRegion).queryByRole("button", { name: "Lunar New Year" })).not.toBeInTheDocument();
+
+    const yearly2026 = screen.getByRole("region", { name: /2026 yearly overview/i });
+    fireEvent.click(within(yearly2026).getByRole("button", { name: "Next year (2027)" }));
+
+    await waitFor(() => {
+      expect(fetchBackendWithAuthMock).toHaveBeenCalledWith("/event/list/year/2027");
+      expect(screen.getByRole("region", { name: /2027 yearly overview/i })).toBeInTheDocument();
+      expect(screen.getByText("3 scheduled in 2027")).toBeInTheDocument();
+    });
+
+    const yearly2027 = screen.getByRole("region", { name: /2027 yearly overview/i });
+    const monthNav2027 = within(yearly2027).getByRole("navigation", {
+      name: /2027 month quick navigation/i,
+    });
+    expect(within(monthNav2027).getByRole("link", { name: /jan/i })).toHaveAttribute(
+      "href",
+      "/event-list/2027-01",
+    );
   });
 });

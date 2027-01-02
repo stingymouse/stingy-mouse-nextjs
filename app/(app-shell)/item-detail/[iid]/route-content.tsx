@@ -58,7 +58,7 @@ export async function renderItemDetailRoute(
       : Promise.resolve(null),
     currentView === "resources"
       ? buildItemRecommendations(entity)
-      : Promise.resolve([]),
+      : Promise.resolve(null),
     experiencesPromise,
     newsListPromise,
   ]);

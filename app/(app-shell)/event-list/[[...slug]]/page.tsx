@@ -90,9 +90,33 @@ export default async function EventPage({ params }: Props) {
     ),
   );
 
-  const [events, yearEvents] = await Promise.all([
+  const upcomingStart = new Date(
+    Date.UTC(
+      now.getUTCFullYear(),
+      now.getUTCMonth(),
+      now.getUTCDate() - 1,
+      0,
+      0,
+      0,
+      0,
+    ),
+  );
+  const upcomingEnd = new Date(
+    Date.UTC(
+      now.getUTCFullYear() + 2,
+      now.getUTCMonth(),
+      now.getUTCDate(),
+      23,
+      59,
+      59,
+      999,
+    ),
+  );
+
+  const [events, yearEvents, upcomingEvents] = await Promise.all([
     getEventsByRange(start.toISOString(), end.toISOString()),
     getEventsByYear(calendarMonth.year),
+    getEventsByRange(upcomingStart.toISOString(), upcomingEnd.toISOString()),
   ]);
   const monthDateToken = `${calendarMonth.year}-${String(calendarMonth.month).padStart(2, "0")}-01`;
 
@@ -101,6 +125,7 @@ export default async function EventPage({ params }: Props) {
       monthDateIso={monthDateToken}
       initialEvents={events}
       initialYearEvents={yearEvents}
+      initialUpcomingEvents={upcomingEvents}
       initialSelectedEvent={selectedEvent}
       selectedEventId={slug?.[0] === "view" ? (slug[1] ?? null) : null}
     />

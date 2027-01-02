@@ -8,16 +8,14 @@ import {
   Button,
   Input,
   Select,
-  Switch,
   Modal,
-  Checkbox,
   Tag,
-  type CheckboxChangeEvent,
 } from "antd";
 import React from "react";
 import { Tooltip } from "antd";
 import {
   AuditOutlined,
+  BellOutlined,
   CheckOutlined,
   CloseOutlined,
   CommentOutlined,
@@ -39,12 +37,9 @@ import { useAuth } from "@/components/providers/auth-provider";
 import { useLocale } from "@/components/providers/locale-provider";
 import { SiteSavePageClient } from "@/components/page/site/site-save-page-client";
 import { AppButtonLink } from "@/components/page/shared/app-button-link";
+import { EntityDetailSlideTabs } from "@/components/page/shared/entity-detail-slide-tabs";
 import { PageIntro } from "@/components/page/shared/page-intro";
-import {
-  PanelLoadingSkeleton,
-  PanelWorkspaceShell,
-  type PanelNavItem,
-} from "@/components/page/shared/panel-workspace-shell";
+import { PanelLoadingSkeleton } from "@/components/page/shared/panel-workspace-shell";
 import {
   SettingsEntityListPanel,
   SettingsMessagesPanel,
@@ -53,7 +48,10 @@ import {
   SettingsSignInPrompt,
   SettingsWatchItemsPanel,
 } from "@/components/page/settings/settings-panels";
+import { sortMessagesChronologically } from "@/components/page/shared/message-conversation-panel";
 import { WatchItemManagementDrawer } from "@/components/page/settings/watch-item-management-drawer";
+import { NotificationPreferenceSwitches } from "@/components/page/user/notification-preference-switches";
+import { UserNotificationsCenter } from "@/components/page/user/user-notifications-center";
 import { getCommonMessages } from "@/i18n/get-common-messages";
 import {
   getIntlLocale,
@@ -62,6 +60,11 @@ import {
 import { fetchBackendWithAuth, unwrapBackendData } from "@/lib/auth-backend-client";
 import { buildPublicUploadUrl } from "@/lib/entity-image-files";
 import { asRecord } from "@/lib/entity-management";
+import {
+  dismissNotificationsByEntity,
+  refreshNotifications,
+  useNotifications,
+} from "@/lib/notifications";
 import {
   buildItemRequestDraft,
   buildNewsRequestDraft,
@@ -308,7 +311,7 @@ async function fetchThreadDetail({
           offset: 0,
           num: 50,
           orderField: "timestamp",
-          orderBy: "asc",
+          orderBy: "desc",
           getTotalCount: true,
         }),
       },
@@ -318,7 +321,9 @@ async function fetchThreadDetail({
       return;
     }
 
-    setThreadMessages(unwrapBackendData(response) ?? []);
+    setThreadMessages(
+      sortMessagesChronologically(unwrapBackendData(response) ?? []),
+    );
 
     void fetchBackendWithAuth("/user-message/read", {
       method: "POST",
@@ -363,13 +368,13 @@ export function SettingsPageClient({
   const sendErrorMessage = settingsMessages.messages.sendError;
   const postedNewsLoadErrorMessage = settingsMessages.postedNewsLoadError;
   const requestsLoadErrorMessage = settingsMessages.requests.loadError;
-  const notificationsUpdatedMessage = settingsMessages.notificationsUpdated;
-  const notificationsUpdateErrorMessage = settingsMessages.notificationsUpdateError;
   const profileFormMessages = settingsMessages.profileForm;
   const feedbackModalMessages = settingsMessages.feedbackModal;
   const deleteAccountModalMessages = settingsMessages.deleteAccountModal;
   const profile = asRecord(auth.profile);
   const profileId = getProfileId(profile);
+  const { unreadCount: unreadNotificationsCount, loaded: notificationsLoaded } =
+    useNotifications(Boolean(profileId) && !watchOnly);
   const [activeTab, setActiveTab] = React.useState(initialTab);
   const selectedWatchItemId = initialSelectedWatchItemId ?? null;
   const watchItemUrlMatch = pathname.match(
@@ -399,20 +404,14 @@ export function SettingsPageClient({
     request: null,
   });
   const [threadText, setThreadText] = React.useState("");
-  const [notificationOverride, setNotificationOverride] = React.useState<boolean | null>(null);
-  const [newsletterOverride, setNewsletterOverride] = React.useState<boolean | null>(null);
+  const [sendingMessage, setSendingMessage] = React.useState(false);
   const [tabLoading, setTabLoading] = React.useState<Record<string, boolean>>({});
   const [userTypes, setUserTypes] = React.useState<UserType[]>(FALLBACK_USER_TYPES);
   const [availablePrograms, setAvailablePrograms] = React.useState<ProgramSummary[]>([]);
   const [joinedProgramIds, setJoinedProgramIds] = React.useState<string[]>([]);
   const [programsLoading, setProgramsLoading] = React.useState(false);
   const [programsSaving, setProgramsSaving] = React.useState(false);
-  const profileNotificationEnabled =
-    profile?.notification === 1 || profile?.notification === "1" || profile?.notification === true;
-  const profileNewsletterEnabled = readBooleanLike(profile, "newsletter");
   const emailVerified = readBooleanLike(profile, "email_verified");
-  const notificationEnabled = notificationOverride ?? profileNotificationEnabled;
-  const newsletterEnabled = newsletterOverride ?? profileNewsletterEnabled;
   const filteredRequests = React.useMemo(
     () =>
       requests.filter((request) => {
@@ -458,7 +457,6 @@ export function SettingsPageClient({
   const nameChanged = name !== profileName;
   const zipcodeChanged = zipcode.trim() !== profileZipcode;
   const [feedbackModalVisible, setFeedbackModalVisible] = React.useState(false);
-  const [deleteAccountModalVisible, setDeleteAccountModalVisible] = React.useState(false);
   const [feedbackCategory, setFeedbackCategory] = React.useState("");
   const [feedbackContent, setFeedbackContent] = React.useState("");
   const [deleteReason, setDeleteReason] = React.useState("");
@@ -478,7 +476,11 @@ export function SettingsPageClient({
   const requestEditorModal = requestEditor ? (
     <Modal
       open
-      title={requestEditor.request.display_title ?? requestEditor.request.title ?? "Request draft"}
+      title={
+        requestEditor.request.display_title ??
+        requestEditor.request.title ??
+        commonMessages.ui.requestDraftTitle
+      }
       footer={null}
       width={1200}
       destroyOnHidden
@@ -680,9 +682,7 @@ export function SettingsPageClient({
     if (record.display_type === "brand") {
       const initialId = resolveRequestEditorInitialId(record, "brand");
       if (record.display_action !== "create" && !initialId) {
-        antdMessage.error(
-          "This brand request is missing the existing brand id. Please resubmit it from the brand editor.",
-        );
+        antdMessage.error(commonMessages.ui.missingEntityIdBrand);
         return;
       }
       setRequestEditor({
@@ -696,9 +696,7 @@ export function SettingsPageClient({
     if (record.display_type === "item") {
       const initialId = resolveRequestEditorInitialId(record, "item");
       if (record.display_action !== "create" && !initialId) {
-        antdMessage.error(
-          "This item request is missing the existing item id. Please resubmit it from the item editor.",
-        );
+        antdMessage.error(commonMessages.ui.missingEntityIdItem);
         return;
       }
       setRequestEditor({
@@ -713,9 +711,7 @@ export function SettingsPageClient({
     if (record.display_type === "site") {
       const initialId = resolveRequestEditorInitialId(record, "site");
       if (record.display_action !== "create" && !initialId) {
-        antdMessage.error(
-          "This site request is missing the existing site id. Please resubmit it from the site editor.",
-        );
+        antdMessage.error(commonMessages.ui.missingEntityIdSite);
         return;
       }
       setRequestEditor({
@@ -730,9 +726,7 @@ export function SettingsPageClient({
     if (record.display_type === "news") {
       const initialId = resolveRequestEditorInitialId(record, "news");
       if (record.display_action !== "create" && !initialId) {
-        antdMessage.error(
-          "This news request is missing the existing news id. Please resubmit it from the news editor.",
-        );
+        antdMessage.error(commonMessages.ui.missingEntityIdNews);
         return;
       }
       setRequestEditor({
@@ -939,29 +933,12 @@ export function SettingsPageClient({
     };
   }, [loadConversationErrorMessage, antdMessage, selectedThreadId]);
 
-  async function saveNotification(checked: boolean) {
-    setNotificationOverride(checked);
-
-    try {
-      await fetchBackendWithAuth("/user/notification", {
-        method: "PUT",
-        body: JSON.stringify({
-          notification: checked ? 1 : 0,
-        }),
-      });
-      antdMessage.success(notificationsUpdatedMessage);
-    } catch (error) {
-      console.error(error);
-      setNotificationOverride(null);
-      antdMessage.error(notificationsUpdateErrorMessage);
-    }
-  }
-
   async function sendMessage() {
     if (!selectedThreadId || !threadText.trim()) {
       return;
     }
 
+    setSendingMessage(true);
     try {
       await fetchBackendWithAuth("/user-message/post", {
         method: "POST",
@@ -971,6 +948,22 @@ export function SettingsPageClient({
         }),
       });
       setThreadText("");
+      setThreads((current) =>
+        current.map((thread) =>
+          thread.pkey === selectedThreadId
+            ? { ...thread, unreadCount: 0 }
+            : thread,
+        ),
+      );
+      if (
+        typeof auth.profile?.pkey === "string" &&
+        auth.profile.pkey === selectedThreadId
+      ) {
+        void refreshNotifications();
+      } else {
+        dismissNotificationsByEntity("user", selectedThreadId);
+        void refreshNotifications();
+      }
       void fetchThreadDetail({
         threadId: selectedThreadId,
         setLoading,
@@ -982,6 +975,8 @@ export function SettingsPageClient({
     } catch (error) {
       console.error(error);
       antdMessage.error(sendErrorMessage);
+    } finally {
+      setSendingMessage(false);
     }
   }
 
@@ -1172,6 +1167,26 @@ export function SettingsPageClient({
   }
 
   function handleFeedbackSubmit() {
+    if (feedbackCategory === "delete-account") {
+      fetchBackendWithAuth("/request/delete-account", {
+        method: "POST",
+        body: JSON.stringify({
+          reason: deleteReason,
+        }),
+      }).then(() => {
+        antdMessage.info(deleteAccountModalMessages.success, 5);
+        setFeedbackModalVisible(false);
+        setFeedbackCategory("");
+        setDeleteReason("");
+        if (resolvedActiveTab === "request") {
+          void loadRequests();
+        }
+      }).catch(() => {
+        antdMessage.info(deleteAccountModalMessages.failure, 3);
+      });
+      return;
+    }
+
     fetchBackendWithAuth("/request/feedback", {
       method: "POST",
       body: JSON.stringify({
@@ -1183,38 +1198,12 @@ export function SettingsPageClient({
       setFeedbackModalVisible(false);
       setFeedbackCategory("");
       setFeedbackContent("");
+      if (resolvedActiveTab === "request") {
+        void loadRequests();
+      }
     }).catch(() => {
       antdMessage.info(feedbackModalMessages.failure, 3);
     });
-  }
-
-  function handleDeleteAccountSubmit() {
-    fetchBackendWithAuth("/request/delete-account", {
-      method: "POST",
-      body: JSON.stringify({
-        reason: deleteReason,
-      }),
-    }).then(() => {
-      antdMessage.info(deleteAccountModalMessages.success, 5);
-      setDeleteAccountModalVisible(false);
-      setDeleteReason("");
-    }).catch(() => {
-      antdMessage.info(deleteAccountModalMessages.failure, 3);
-    });
-  }
-
-  function handleNewsletterToggle(e: CheckboxChangeEvent) {
-    const nextChecked = e.target.checked;
-    setNewsletterOverride(nextChecked);
-    fetchBackendWithAuth("/user/newsletter", {
-      method: "PUT",
-      body: JSON.stringify({ newsletter: nextChecked }),
-    })
-      .then(() => auth.refreshProfile().catch(() => undefined))
-      .catch((error) => {
-        console.error(error);
-        setNewsletterOverride(null);
-      });
   }
 
   const messageTab = (
@@ -1229,6 +1218,7 @@ export function SettingsPageClient({
       threadText={threadText}
       setThreadText={setThreadText}
       onSendMessage={() => void sendMessage()}
+      sending={sendingMessage}
       locale={locale}
       settingsMessages={settingsMessages}
       formatDate={formatDate}
@@ -1257,7 +1247,7 @@ export function SettingsPageClient({
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={readString(profile, "icon") ?? ""}
-                    alt={readString(profile, "name") ?? "Profile image"}
+                    alt={readString(profile, "name") ?? commonMessages.ui.profileImageAlt}
                     className="h-full w-full object-cover transition-opacity duration-200 group-hover:opacity-20"
                   />
                 </>
@@ -1326,7 +1316,7 @@ export function SettingsPageClient({
           </div>
         </div>
 
-        <div className="flex min-w-0 flex-col justify-between gap-5">
+        <div className="min-w-0">
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             <div>
               <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.08em] text-[var(--sm-text-secondary)]">
@@ -1429,98 +1419,109 @@ export function SettingsPageClient({
               />
             </div>
 
-            <div>
-              <label className="mb-1.5 flex items-center justify-between gap-2 text-xs font-semibold uppercase tracking-[0.08em] text-[var(--sm-text-secondary)]">
-                <span className="inline-flex items-center">
-                  {profileFormMessages.zipcode}
-                  <Tooltip
-                    title={
-                      <div>
-                        <p className="m-0">{profileFormMessages.zipcodeTooltip}</p>
-                        {resolvedSalesTax ? (
-                          <div className="mt-2">
-                            <strong>{resolvedSalesTax.name}:</strong>
-                            <table className="mt-1 text-xs">
-                              <tbody>
-                                <tr>
-                                  <th scope="row" className="pr-2 text-left font-normal">
-                                    {profileFormMessages.stateTax}:
-                                  </th>
-                                  <td>{resolvedSalesTax.stateRate}%</td>
-                                </tr>
-                                <tr>
-                                  <th scope="row" className="pr-2 text-left font-normal">
-                                    {profileFormMessages.avgLocal}:
-                                  </th>
-                                  <td>{resolvedSalesTax.avgLocalRate}%</td>
-                                </tr>
-                                <tr>
-                                  <th scope="row" className="pr-2 text-left font-normal">
-                                    {profileFormMessages.total}:
-                                  </th>
-                                  <td>{resolvedSalesTax.totalRate}%</td>
-                                </tr>
-                              </tbody>
-                            </table>
-                          </div>
-                        ) : null}
-                      </div>
-                    }
-                  >
-                    <InfoCircleOutlined className="ml-1.5 cursor-help text-[var(--sm-text-muted)]" />
-                  </Tooltip>
-                </span>
-                {resolvedSalesTax ? (
-                  <span className="sm-numeral text-[11px] font-medium normal-case tracking-normal text-[var(--sm-text-muted)]">
-                    {resolvedSalesTax.name} · {resolvedSalesTax.totalRate}%
+            <div className="flex flex-col gap-4">
+              <div>
+                <label className="mb-1.5 flex items-center justify-between gap-2 text-xs font-semibold uppercase tracking-[0.08em] text-[var(--sm-text-secondary)]">
+                  <span className="inline-flex items-center">
+                    {profileFormMessages.zipcode}
+                    <Tooltip
+                      title={
+                        <div>
+                          <p className="m-0">{profileFormMessages.zipcodeTooltip}</p>
+                          {resolvedSalesTax ? (
+                            <div className="mt-2">
+                              <strong>{resolvedSalesTax.name}:</strong>
+                              <table className="mt-1 text-xs">
+                                <tbody>
+                                  <tr>
+                                    <th scope="row" className="pr-2 text-left font-normal">
+                                      {profileFormMessages.stateTax}:
+                                    </th>
+                                    <td>{resolvedSalesTax.stateRate}%</td>
+                                  </tr>
+                                  <tr>
+                                    <th scope="row" className="pr-2 text-left font-normal">
+                                      {profileFormMessages.avgLocal}:
+                                    </th>
+                                    <td>{resolvedSalesTax.avgLocalRate}%</td>
+                                  </tr>
+                                  <tr>
+                                    <th scope="row" className="pr-2 text-left font-normal">
+                                      {profileFormMessages.total}:
+                                    </th>
+                                    <td>{resolvedSalesTax.totalRate}%</td>
+                                  </tr>
+                                </tbody>
+                              </table>
+                            </div>
+                          ) : null}
+                        </div>
+                      }
+                    >
+                      <InfoCircleOutlined className="ml-1.5 cursor-help text-[var(--sm-text-muted)]" />
+                    </Tooltip>
                   </span>
-                ) : null}
-              </label>
-              <div className="flex items-center gap-2">
-                <Input
-                  value={zipcode}
-                  maxLength={5}
-                  inputMode="numeric"
-                  onChange={(e) => {
-                    const digitsOnly = e.target.value.replace(/\D/g, "").slice(0, 5);
-                    updateProfileForm((current) => ({
-                      ...current,
-                      zipcode: digitsOnly,
-                    }));
-                  }}
-                  onKeyDown={(event) => {
-                    if (
-                      event.key === "Enter" &&
-                      zipcodeChanged &&
-                      !event.nativeEvent.isComposing &&
-                      event.keyCode !== 229
-                    ) {
-                      event.preventDefault();
-                      void handleZipcodeSave();
-                    }
-                  }}
-                  placeholder={profileFormMessages.zipcodePlaceholder}
-                  aria-label={profileFormMessages.zipcodePlaceholder}
-                />
-                {zipcodeChanged ? (
-                  <>
-                    <Button
-                      type="primary"
-                      size="small"
-                      icon={<CheckOutlined />}
-                      aria-label={settingsMessages.saveZipcodeAria}
-                      loading={zipcodeSaveLoading}
-                      onClick={() => void handleZipcodeSave()}
-                    />
-                    <Button
-                      size="small"
-                      icon={<CloseOutlined />}
-                      aria-label={settingsMessages.discardZipcodeAria}
-                      disabled={zipcodeSaveLoading}
-                      onClick={handleZipcodeDiscard}
-                    />
-                  </>
-                ) : null}
+                  {resolvedSalesTax ? (
+                    <span className="sm-numeral text-[11px] font-medium normal-case tracking-normal text-[var(--sm-text-muted)]">
+                      {resolvedSalesTax.name} · {resolvedSalesTax.totalRate}%
+                    </span>
+                  ) : null}
+                </label>
+                <div className="flex items-center gap-2">
+                  <Input
+                    value={zipcode}
+                    maxLength={5}
+                    inputMode="numeric"
+                    onChange={(e) => {
+                      const digitsOnly = e.target.value.replace(/\D/g, "").slice(0, 5);
+                      updateProfileForm((current) => ({
+                        ...current,
+                        zipcode: digitsOnly,
+                      }));
+                    }}
+                    onKeyDown={(event) => {
+                      if (
+                        event.key === "Enter" &&
+                        zipcodeChanged &&
+                        !event.nativeEvent.isComposing &&
+                        event.keyCode !== 229
+                      ) {
+                        event.preventDefault();
+                        void handleZipcodeSave();
+                      }
+                    }}
+                    placeholder={profileFormMessages.zipcodePlaceholder}
+                    aria-label={profileFormMessages.zipcodePlaceholder}
+                  />
+                  {zipcodeChanged ? (
+                    <>
+                      <Button
+                        type="primary"
+                        size="small"
+                        icon={<CheckOutlined />}
+                        aria-label={settingsMessages.saveZipcodeAria}
+                        loading={zipcodeSaveLoading}
+                        onClick={() => void handleZipcodeSave()}
+                      />
+                      <Button
+                        size="small"
+                        icon={<CloseOutlined />}
+                        aria-label={settingsMessages.discardZipcodeAria}
+                        disabled={zipcodeSaveLoading}
+                        onClick={handleZipcodeDiscard}
+                      />
+                    </>
+                  ) : null}
+                </div>
+              </div>
+
+              <div>
+                <AppButtonLink
+                  href="/home"
+                  icon={<HomeOutlined aria-hidden="true" className="text-xs" />}
+                >
+                  {settingsMessages.openPersonalHome}
+                </AppButtonLink>
               </div>
             </div>
 
@@ -1571,57 +1572,16 @@ export function SettingsPageClient({
               />
             </div>
           </div>
-
-          <div className="flex flex-col gap-3 border-t border-[var(--sm-border-subtle)] pt-4 lg:flex-row lg:items-center lg:justify-between">
-            <div className="flex flex-wrap items-center gap-3">
-              <div className="flex min-h-[42px] items-center gap-3 rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-3.5 py-2">
-                <Switch
-                  checked={notificationEnabled}
-                  checkedChildren={settingsMessages.on}
-                  aria-label={settingsMessages.notifications}
-                  onChange={(checked) => void saveNotification(checked)}
-                  className="settings-switch"
-                  unCheckedChildren={settingsMessages.off}
-                />
-                <span className="text-sm font-medium text-[var(--sm-text)]">
-                  {settingsMessages.notifications}
-                </span>
-              </div>
-
-              <div className="flex min-h-[42px] items-center rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-3.5 py-2">
-                <Checkbox
-                  checked={newsletterEnabled}
-                  onChange={handleNewsletterToggle}
-                  className="whitespace-nowrap"
-                >
-                  <span className="whitespace-nowrap text-[var(--sm-text)]">
-                    {settingsMessages.newsletter}
-                  </span>
-                </Checkbox>
-              </div>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2.5">
-              <Button
-                icon={<CommentOutlined aria-hidden="true" />}
-                onClick={() => setFeedbackModalVisible(true)}
-              >
-                {feedbackModalMessages.title}
-              </Button>
-              <div className="inline-flex items-center rounded-[var(--sm-radius-md)] border border-rose-500/25 bg-rose-500/5 p-1">
-                <Button danger onClick={() => setDeleteAccountModalVisible(true)}>
-                  {settingsMessages.actions.deleteAccount}
-                </Button>
-              </div>
-            </div>
-          </div>
         </div>
       </div>
     </div>
   );
 
-  type UserPanelTabDefinition = PanelNavItem & {
+  type UserPanelTabDefinition = {
+    key: string;
+    icon: React.ReactNode;
     title: string;
+    label: string;
     children: React.ReactNode;
   };
 
@@ -1629,7 +1589,6 @@ export function SettingsPageClient({
   const watchTabItems: UserPanelTabDefinition[] = [
     {
       key: "news",
-      group: settingsMessages.watchEyebrow,
       icon: <ReadOutlined />,
       title: watchTabLabels.news,
       label: formatTabLabel(watchTabLabels.news, tabCounts.news),
@@ -1646,7 +1605,6 @@ export function SettingsPageClient({
     },
     {
       key: "item",
-      group: settingsMessages.watchEyebrow,
       icon: <InboxOutlined />,
       title: watchTabLabels.item,
       label: formatTabLabel(watchTabLabels.item, tabCounts.item),
@@ -1661,7 +1619,6 @@ export function SettingsPageClient({
     },
     {
       key: "brand",
-      group: settingsMessages.watchEyebrow,
       icon: <TagOutlined />,
       title: watchTabLabels.brand,
       label: formatTabLabel(watchTabLabels.brand, tabCounts.brand),
@@ -1677,7 +1634,6 @@ export function SettingsPageClient({
     },
     {
       key: "site",
-      group: settingsMessages.watchEyebrow,
       icon: <ShopOutlined />,
       title: watchTabLabels.site,
       label: formatTabLabel(watchTabLabels.site, tabCounts.site),
@@ -1699,8 +1655,17 @@ export function SettingsPageClient({
     ? watchTabItems
     : [
         {
+          key: "notifications",
+          icon: <BellOutlined />,
+          title: settingsMessages.fullTabs.notifications,
+          label: formatTabLabel(
+            settingsMessages.fullTabs.notifications,
+            notificationsLoaded ? unreadNotificationsCount : null,
+          ),
+          children: <UserNotificationsCenter embedded />,
+        },
+        {
           key: "message",
-          group: settingsMessages.messages.threads,
           icon: <MessageOutlined />,
           title: settingsMessages.fullTabs.message,
           label: formatTabLabel(settingsMessages.fullTabs.message, tabCounts.message),
@@ -1708,7 +1673,6 @@ export function SettingsPageClient({
         },
         {
           key: "posted",
-          group: settingsMessages.messages.threads,
           icon: <FileTextOutlined />,
           title: settingsMessages.fullTabs.posted,
           label: formatTabLabel(settingsMessages.fullTabs.posted, tabCounts.posted),
@@ -1722,7 +1686,6 @@ export function SettingsPageClient({
         },
         {
           key: "request",
-          group: settingsMessages.messages.threads,
           icon: <AuditOutlined />,
           title: settingsMessages.fullTabs.request,
           label: formatTabLabel(settingsMessages.fullTabs.request, tabCounts.request),
@@ -1730,6 +1693,7 @@ export function SettingsPageClient({
             <SettingsRequestsPanel
               loading={tabLoading.request}
               requests={filteredRequests}
+              allRequests={requests}
               settingsMessages={settingsMessages}
               isAdminRequestView={false}
               requestStatusFilters={requestStatusFilters}
@@ -1778,12 +1742,15 @@ export function SettingsPageClient({
     return () => window.clearTimeout(timeoutId);
   }, [profileId, resolvedActiveTab]);
 
+  const isCloseAccountCategory = feedbackCategory === "delete-account";
+
   const feedbackModal = (
     <Modal
       open={feedbackModalVisible}
       onCancel={() => setFeedbackModalVisible(false)}
       onOk={handleFeedbackSubmit}
-      title={feedbackModalMessages.title}
+      okButtonProps={isCloseAccountCategory ? { danger: true } : undefined}
+      title={isCloseAccountCategory ? deleteAccountModalMessages.title : feedbackModalMessages.title}
     >
       <div className="space-y-4 pt-2">
         <div>
@@ -1792,54 +1759,76 @@ export function SettingsPageClient({
             value={feedbackCategory}
             onChange={setFeedbackCategory}
             placeholder={feedbackModalMessages.categoryPlaceholder}
+            aria-label={feedbackModalMessages.categoryPlaceholder}
             style={{ width: '100%' }}
             options={[
               { value: "suggestion", label: feedbackModalMessages.suggestion },
               { value: "bug", label: feedbackModalMessages.bug },
               { value: "enhancement", label: feedbackModalMessages.enhancement },
+              { value: "delete-account", label: settingsMessages.actions.deleteAccount },
             ]}
           />
         </div>
-        <div>
-          <label className="block text-sm font-medium mb-1">{feedbackModalMessages.feedback}</label>
-          <Input.TextArea 
-            value={feedbackContent}
-            onChange={(e) => setFeedbackContent(e.target.value)}
-            placeholder={feedbackModalMessages.feedbackPlaceholder}
-            rows={10}
-          />
-        </div>
+        {isCloseAccountCategory ? (
+          <div className="space-y-3">
+            <p className="m-0 text-sm text-[var(--sm-text-secondary)]">
+              {deleteAccountModalMessages.prompt}
+            </p>
+            <Select
+              value={deleteReason}
+              onChange={setDeleteReason}
+              placeholder={deleteAccountModalMessages.placeholder}
+              aria-label={deleteAccountModalMessages.placeholder}
+              style={{ width: '100%' }}
+              options={[
+                { value: "no longer using stingymouse", label: deleteAccountModalMessages.noLongerUsing },
+                { value: "concern of privacy", label: deleteAccountModalMessages.privacyConcern },
+                { value: "others", label: deleteAccountModalMessages.others },
+              ]}
+            />
+          </div>
+        ) : (
+          <div>
+            <label className="block text-sm font-medium mb-1">{feedbackModalMessages.feedback}</label>
+            <Input.TextArea
+              value={feedbackContent}
+              onChange={(e) => setFeedbackContent(e.target.value)}
+              placeholder={feedbackModalMessages.feedbackPlaceholder}
+              rows={10}
+            />
+          </div>
+        )}
       </div>
     </Modal>
   );
 
-  const deleteAccountModal = (
-    <Modal
-      open={deleteAccountModalVisible}
-      onCancel={() => setDeleteAccountModalVisible(false)}
-      onOk={handleDeleteAccountSubmit}
-      title={deleteAccountModalMessages.title}
-    >
-      <div className="space-y-4 pt-2">
-        <h3 className="text-center text-base">{deleteAccountModalMessages.prompt}</h3>
-        <Select
-          value={deleteReason}
-          onChange={setDeleteReason}
-          placeholder={deleteAccountModalMessages.placeholder}
-          aria-label={deleteAccountModalMessages.placeholder}
-          style={{ width: '100%' }}
-          options={[
-            { value: "no longer using stingymouse", label: deleteAccountModalMessages.noLongerUsing },
-            { value: "concern of privacy", label: deleteAccountModalMessages.privacyConcern },
-            { value: "others", label: deleteAccountModalMessages.others },
-          ]}
-        />
-      </div>
-    </Modal>
-  );
+  function handleSelectTab(nextTab: string) {
+    setActiveTab(nextTab);
+    if (
+      !watchOnly &&
+      typeof window !== "undefined" &&
+      pathname.startsWith("/user-panel")
+    ) {
+      window.history.replaceState(
+        null,
+        "",
+        `/user-panel/${encodeURIComponent(nextTab)}`,
+      );
+    }
+  }
 
-  const activeTabItem =
-    visibleTabItems.find((tab) => tab.key === resolvedActiveTab) ?? visibleTabItems[0];
+  const activeTabHeaderActions =
+    !watchOnly && resolvedActiveTab === "notifications" ? (
+      <NotificationPreferenceSwitches size="compact" />
+    ) : !watchOnly && resolvedActiveTab === "request" ? (
+      <Button
+        size="small"
+        icon={<CommentOutlined aria-hidden="true" />}
+        onClick={() => setFeedbackModalVisible(true)}
+      >
+        {feedbackModalMessages.title}
+      </Button>
+    ) : null;
 
   return (
     <section className="space-y-6">
@@ -1848,16 +1837,6 @@ export function SettingsPageClient({
           eyebrow={watchOnly ? settingsMessages.watchEyebrow : settingsMessages.introEyebrow}
           title={watchOnly ? settingsMessages.watchTitle : settingsMessages.introTitle}
           description={watchOnly ? settingsMessages.watchDescription : undefined}
-          actions={
-            !watchOnly && auth.profile ? (
-              <AppButtonLink
-                href="/home"
-                icon={<HomeOutlined aria-hidden="true" className="text-xs" />}
-              >
-                {settingsMessages.openPersonalHome}
-              </AppButtonLink>
-            ) : undefined
-          }
           subtitle={!watchOnly && auth.profile ? profileSettings : null}
         />
       ) : null}
@@ -1867,16 +1846,22 @@ export function SettingsPageClient({
       ) : auth.loading ? (
         <PanelLoadingSkeleton message={settingsMessages.loading} rows={4} />
       ) : (
-        <PanelWorkspaceShell
-          navLabel={watchOnly ? settingsMessages.watchEyebrow : settingsMessages.introTitle}
-          items={visibleTabItems}
+        <EntityDetailSlideTabs
           activeKey={resolvedActiveTab}
-          onSelect={setActiveTab}
-          sectionTitle={activeTabItem?.label}
-          sectionIcon={activeTabItem?.icon}
-        >
-          {activeTabItem?.children}
-        </PanelWorkspaceShell>
+          onChange={handleSelectTab}
+          headerAction={activeTabHeaderActions}
+          items={visibleTabItems.map((tab) => ({
+            key: tab.key,
+            label: (
+              <span className="inline-flex items-center gap-1.5">
+                <span aria-hidden="true">{tab.icon}</span>
+                <span>{tab.label}</span>
+              </span>
+            ),
+            children: tab.children,
+          }))}
+          className="sm-card p-5 sm:p-6"
+        />
       )}
 
       <WatchItemManagementDrawer
@@ -1892,7 +1877,6 @@ export function SettingsPageClient({
 
       {requestEditorModal}
       {feedbackModal}
-      {deleteAccountModal}
     </section>
   );
 }

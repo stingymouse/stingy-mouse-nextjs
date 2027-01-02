@@ -77,11 +77,10 @@ export type BrandPrimaryTab = "general" | "catalog" | "analytics" | "news";
 export function resolveBrandActiveTab(
   currentView: BrandDetailView,
 ): BrandPrimaryTab {
-  if (
-    currentView === "catalog" ||
-    currentView === "analytics" ||
-    currentView === "news"
-  ) {
+  if (currentView === "catalog" || currentView === "family") {
+    return "catalog";
+  }
+  if (currentView === "analytics" || currentView === "news") {
     return currentView;
   }
   return "general";

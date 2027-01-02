@@ -19,7 +19,7 @@ export function RelatedNewsThumbnail({
     <div
       className={
         isGrid
-          ? "relative aspect-[16/9] w-full shrink-0 overflow-hidden rounded-[var(--sm-radius-sm)] border border-[var(--sm-border-subtle)] bg-[var(--sm-surface-subtle)]"
+          ? "relative h-24 w-full shrink-0 overflow-hidden rounded-[var(--sm-radius-sm)] border border-[var(--sm-border-subtle)] bg-[var(--sm-surface-subtle)]"
           : "relative h-20 w-full shrink-0 overflow-hidden rounded-[var(--sm-radius-sm)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] sm:h-14 sm:w-[5.5rem]"
       }
     >
@@ -29,7 +29,7 @@ export function RelatedNewsThumbnail({
         fill
         sizes={
           isGrid
-            ? "(max-width: 640px) 50vw, (max-width: 1024px) 33vw, (max-width: 1280px) 25vw, 20vw"
+            ? "(max-width: 640px) 50vw, (max-width: 768px) 33vw, (max-width: 1024px) 25vw, (max-width: 1280px) 20vw, 17vw"
             : "88px"
         }
         unoptimized

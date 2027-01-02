@@ -10,6 +10,7 @@ import { EntityRecord } from "@/lib/stingy-mouse-api";
 type EventListRouteClientProps = {
   initialEvents: EntityRecord[];
   initialYearEvents?: EntityRecord[];
+  initialUpcomingEvents?: EntityRecord[];
   initialSelectedEvent: EntityRecord | null;
   monthDateIso: string;
   selectedEventId?: string | null;
@@ -18,6 +19,7 @@ type EventListRouteClientProps = {
 export function EventListRouteClient({
   initialEvents,
   initialYearEvents,
+  initialUpcomingEvents,
   initialSelectedEvent,
   monthDateIso,
   selectedEventId = null,
@@ -67,6 +69,7 @@ export function EventListRouteClient({
       monthDateIso={monthDateIso}
       events={initialEvents}
       yearEvents={initialYearEvents}
+      upcomingEvents={initialUpcomingEvents}
       selectedEvent={selectedEvent}
     />
   );

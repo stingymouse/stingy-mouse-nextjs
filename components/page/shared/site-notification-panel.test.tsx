@@ -17,11 +17,13 @@ const antdMocks = vi.hoisted(() => {
     store,
     listeners,
     notify,
+    setFieldsMock: vi.fn(),
     formApi: {
       setFieldsValue: (patch: Record<string, unknown>) => {
         Object.assign(store, patch);
         notify();
       },
+      setFields: (...args: unknown[]) => antdMocks.setFieldsMock(...args),
       getFieldsValue: () => ({ ...store }),
       validateFields: async () => ({ ...store }),
     },
@@ -35,21 +37,24 @@ vi.mock("antd", async () => {
 
   const RadioGroupContext = React.createContext<{
     value?: unknown;
+    disabled?: boolean;
     onChange?: (event: { target: { value: unknown } }) => void;
   } | null>(null);
 
   const RadioGroup = ({
     value,
+    disabled,
     onChange,
     children,
   }: {
     value?: unknown;
+    disabled?: boolean;
     onChange?: (event: { target: { value: unknown } }) => void;
     children?: React.ReactNode;
   }) =>
     React.createElement(
       RadioGroupContext.Provider,
-      { value: { value, onChange } },
+      { value: { value, disabled, onChange } },
       React.createElement("div", null, children),
     );
 
@@ -69,7 +74,7 @@ vi.mock("antd", async () => {
       React.createElement("input", {
         type: "radio",
         checked: group?.value === value,
-        disabled: Boolean(disabled),
+        disabled: Boolean(disabled || group?.disabled),
         "data-testid": `radio-${String(value)}`,
         onChange: () => group?.onChange?.({ target: { value } }),
       }),
@@ -100,6 +105,57 @@ vi.mock("antd", async () => {
       children,
     );
 
+  const InputNumber = ({
+    value,
+    disabled,
+    onChange,
+    "aria-label": ariaLabel,
+  }: {
+    value?: number | null;
+    disabled?: boolean;
+    onChange?: (value: number | null) => void;
+    "aria-label"?: string;
+  }) =>
+    React.createElement("input", {
+      type: "number",
+      "aria-label": ariaLabel,
+      value: value ?? "",
+      disabled: Boolean(disabled),
+      onChange: (event: { target: { value: string } }) =>
+        onChange?.(event.target.value === "" ? null : Number(event.target.value)),
+    });
+
+  const Select = ({
+    value,
+    disabled,
+    options,
+    onChange,
+    "aria-label": ariaLabel,
+  }: {
+    value?: string;
+    disabled?: boolean;
+    options?: Array<{ value: string; label: string }>;
+    onChange?: (value: string) => void;
+    "aria-label"?: string;
+  }) =>
+    React.createElement(
+      "select",
+      {
+        "aria-label": ariaLabel,
+        value: value ?? "",
+        disabled: Boolean(disabled),
+        onChange: (event: { target: { value: string } }) =>
+          onChange?.(event.target.value),
+      },
+      (options ?? []).map((opt) =>
+        React.createElement(
+          "option",
+          { key: opt.value, value: opt.value },
+          opt.label,
+        ),
+      ),
+    );
+
   const FormContext = React.createContext<{
     userChange: (name: string, value: unknown) => void;
   } | null>(null);
@@ -121,6 +177,10 @@ vi.mock("antd", async () => {
           {
             [valuePropName ?? "value"]: value,
             onChange: (eventOrValue: unknown) => {
+              const childOnChange = (
+                children.props as { onChange?: (arg: unknown) => void }
+              ).onChange;
+              childOnChange?.(eventOrValue);
               if (
                 eventOrValue &&
                 typeof eventOrValue === "object" &&
@@ -215,19 +275,23 @@ vi.mock("antd", async () => {
         children,
       ),
     Checkbox,
-    Divider: ({ children }: { children?: React.ReactNode }) =>
-      React.createElement("div", null, children),
     Form,
+    InputNumber,
     Radio,
+    Select,
     Skeleton: () => React.createElement("div", { "data-testid": "skeleton" }),
   };
 });
 
 vi.mock("@/components/providers/auth-provider", () => ({
   useAuth: () => ({
-    profile: { uid: "firebase-uid" },
+    profile: { uid: "firebase-uid", email: "user@example.com" },
     refreshProfile: vi.fn().mockResolvedValue(undefined),
   }),
+}));
+
+vi.mock("@/components/providers/locale-provider", () => ({
+  useLocaleOrDefault: () => "en",
 }));
 
 const fetchBackendWithAuthMock = vi.hoisted(() => vi.fn());
@@ -249,6 +313,9 @@ const RECORD = {
   pkey: "66666666-6666-6666-6666-666666666666",
   site_id: SITE_ID,
   enabled: true,
+  criteria_type: "any",
+  criteria_value: null,
+  comparison: null,
   frequency: "day",
   method: ["email"],
 };
@@ -258,12 +325,13 @@ describe("SiteNotificationPanel", () => {
     for (const key of Object.keys(antdMocks.store)) {
       delete antdMocks.store[key];
     }
+    antdMocks.setFieldsMock.mockClear();
     antdMocks.message.success.mockClear();
     antdMocks.message.error.mockClear();
     fetchBackendWithAuthMock.mockReset();
   });
 
-  it("loads site settings and hydrates the form", async () => {
+  it("loads site settings, hides dollar/text options, and hydrates the form", async () => {
     fetchBackendWithAuthMock.mockResolvedValue({ data: RECORD });
 
     render(<SiteNotificationPanel siteId={SITE_ID} messages={messages} />);
@@ -286,14 +354,17 @@ describe("SiteNotificationPanel", () => {
       ).toBe(true);
     });
     expect(
-      (screen.getByTestId("radio-day") as HTMLInputElement).checked,
+      (screen.getByTestId("radio-any") as HTMLInputElement).checked,
     ).toBe(true);
     expect(
-      screen.queryByRole("button", { name: messages.save }),
-    ).toBeNull();
+      (screen.getByTestId("radio-day") as HTMLInputElement).checked,
+    ).toBe(true);
+    expect(screen.queryByTestId("radio-dollar")).toBeNull();
+    expect(screen.queryByTestId("radio-text")).toBeNull();
+    expect(screen.queryByRole("button", { name: messages.save })).toBeNull();
   });
 
-  it("saves enabled, frequency, and method to the set endpoint", async () => {
+  it("saves percentage threshold criteria (percent_lowest / percent_last) without dollar option", async () => {
     fetchBackendWithAuthMock.mockResolvedValue({ data: null });
 
     render(<SiteNotificationPanel siteId={SITE_ID} messages={messages} />);
@@ -302,10 +373,12 @@ describe("SiteNotificationPanel", () => {
     });
 
     fireEvent.click(screen.getByTestId("checkbox-enabled"));
-    await waitFor(() => {
-      expect(screen.getByTestId("radio-week")).toBeTruthy();
+    fireEvent.click(screen.getByTestId("radio-percent"));
+    fireEvent.change(screen.getByRole("spinbutton"), {
+      target: { value: "15" },
     });
     fireEvent.click(screen.getByTestId("radio-week"));
+
     await waitFor(() => {
       expect(
         screen.getByRole("button", { name: messages.save }),
@@ -326,8 +399,11 @@ describe("SiteNotificationPanel", () => {
     expect(JSON.parse(String(setCall[1].body))).toEqual({
       site: SITE_ID,
       enabled: true,
+      type: "percent_lowest",
       frequency: "week",
       method: "email",
+      value: 15,
+      comparison: "gte",
     });
     expect(antdMocks.message.success).toHaveBeenCalledWith(
       messages.alertSaved,
@@ -345,7 +421,10 @@ describe("SiteNotificationPanel", () => {
     expect(
       (screen.getByTestId("checkbox-enabled") as HTMLInputElement).checked,
     ).toBe(false);
-    expect(screen.queryByTestId("radio-now")).toBeNull();
+    expect(screen.getByTestId("site-watch-settings-body")).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
   });
 
   it("cancel reverts unsaved changes", async () => {
@@ -440,8 +519,10 @@ describe("SiteNotificationPanel", () => {
     expect(JSON.parse(String(setCall[1].body))).toEqual({
       site: SITE_ID,
       enabled: false,
+      type: "any",
       frequency: "day",
       method: "email",
+      value: 0,
     });
   });
 });

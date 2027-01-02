@@ -130,6 +130,7 @@ vi.mock("antd", () => ({
   ),
 }));
 
+import { entityListConfig } from "@/lib/stingy-mouse-api";
 import { SiteAnalyticsSection } from "./site-analytics-section";
 import { SiteNewsPanel } from "./site-news-panel";
 
@@ -155,7 +156,7 @@ describe("SiteAnalyticsSection", () => {
     expect(screen.getByText("Amazon Rating Detail")).toBeInTheDocument();
     expect(screen.getByText("Views: 0")).toBeInTheDocument();
     expect(screen.getByText("Comparison data is not available right now.")).toBeInTheDocument();
-    expect(screen.getByText("Rating distribution is not available right now.")).toBeInTheDocument();
+    expect(screen.queryByText("Rating Share")).not.toBeInTheDocument();
     expect(
       screen.getByText("News rating activity over time is not available right now."),
     ).toBeInTheDocument();
@@ -163,8 +164,8 @@ describe("SiteAnalyticsSection", () => {
       screen.getByText("Top experience themes are not available right now."),
     ).toBeInTheDocument();
     expect(
-      screen.getByText("Store and deal experience comparison data is not available yet."),
-    ).toBeInTheDocument();
+      screen.queryByText("Store vs. Deal Experience Signals"),
+    ).not.toBeInTheDocument();
     expect(
       screen.getByText("Interest and feedback data is not available right now."),
     ).toBeInTheDocument();
@@ -247,53 +248,20 @@ describe("SiteAnalyticsSection", () => {
     );
 
     expect(screen.getByText("Views: 1,500")).toBeInTheDocument();
-    expect(capturedCharts).toHaveLength(6);
+    expect(capturedCharts).toHaveLength(4);
 
-    // 1. Comparison gauge option
-    const gaugeOption = capturedCharts[0]?.option as {
+    // 1. Comparison signal radial-bar option
+    const radialOption = capturedCharts[0]?.option as {
       chart: string;
-      data: Array<{ value: number; label: string }>;
+      data: Array<{ id: string; data: Array<{ x: string; y: number }> }>;
     };
-    expect(gaugeOption.chart).toBe("gauge");
-    expect(gaugeOption.data).toHaveLength(2);
-    expect(gaugeOption.data[0].value).toBe(4.2);
-    expect(gaugeOption.data[1].value).toBe(3.5);
+    expect(radialOption.chart).toBe("radial-bar");
+    expect(radialOption.data).toHaveLength(2);
+    expect(radialOption.data[0].data[0].y).toBe(4.2);
+    expect(radialOption.data[1].data[0].y).toBe(3.5);
 
-    // 2. Rating distribution pie option
-    const distOption = capturedCharts[1]?.option as {
-      chart: string;
-      data: Array<{ label: string; value: number; color?: string }>;
-    };
-    expect(distOption.chart).toBe("pie");
-    const colorByScore = Object.fromEntries(
-      distOption.data.map((entry) => [entry.label, entry.color]),
-    );
-    expect(colorByScore["1"]).toBe("#ebf9f9");
-    expect(colorByScore["2"]).toBe("#a7e5e5");
-    expect(colorByScore["3"]).toBe("#3dc5c5");
-    expect(colorByScore["4"]).toBe("#00989b");
-    expect(colorByScore["5"]).toBe("#00606b");
-
-    // 3. Time scatter option + click handler
-    const timeOption = capturedCharts[2]?.option as {
-      chart: string;
-      data: Array<{ data: Array<{ x: number; y: number; entity?: unknown }> }>;
-    };
-    expect(timeOption.chart).toBe("scatter");
-    expect(timeOption.data[0].data).toHaveLength(5);
-
-    // Invoke point click with valid and invalid payloads
-    capturedCharts[2]?.onPointClick?.({
-      data: { entity: { pkey: "news 1" } },
-    });
-    expect(pushMock).toHaveBeenCalledWith("/news-detail/news%201");
-
-    capturedCharts[2]?.onPointClick?.(null);
-    capturedCharts[2]?.onPointClick?.({ data: { entity: null } });
-    expect(pushMock).toHaveBeenCalledTimes(1);
-
-    // 4. Radar option
-    const radarOption = capturedCharts[3]?.option as {
+    // 2. Top Experience Themes radar option (moved into the top 3-column grid)
+    const radarOption = capturedCharts[1]?.option as {
       chart: string;
       indexBy: string;
       data: Array<Record<string, unknown>>;
@@ -307,25 +275,49 @@ describe("SiteAnalyticsSection", () => {
     ]);
     expect(radarOption.data.map((row) => row.count)).toEqual([14, 9, 7, 0]);
 
-    // 5. Store vs. Deal experience comparison grouped bar chart
-    const expComparisonOption = capturedCharts[4]?.option as {
+    // 3. Time scatter option + click handler
+    const timeOption = capturedCharts[2]?.option as {
       chart: string;
-      keys: string[];
-      data: Array<Record<string, unknown>>;
+      enableLabels?: boolean;
+      xScale?: { min?: number; max?: number; nice?: boolean; tickCount?: number };
+      yScale?: { min?: number; max?: number; nice?: boolean; tickCount?: number };
+      formatXTick?: (value: number) => string;
+      formatYTick?: (value: number) => string;
+      xCrosshair?: {
+        formatX: (value: number) => string;
+        formatY: (value: number) => string;
+      };
+      data: Array<{ data: Array<{ x: number; y: number; entity?: unknown }> }>;
     };
-    expect(expComparisonOption.chart).toBe("bar");
-    expect(expComparisonOption.keys).toEqual(["Store", "Deals"]);
-    expect(expComparisonOption.data).toEqual([
-      { label: "Fast Shipping", Store: 10, Deals: 4 },
-      { label: "Hot Deal", Store: 0, Deals: 8 },
-    ]);
+    expect(timeOption.chart).toBe("scatter");
+    expect(timeOption.enableLabels).toBe(false);
+    expect(timeOption.data[0].data).toHaveLength(5);
+    expect(timeOption.xScale).toMatchObject({ nice: false });
+    expect(timeOption.yScale).toEqual({ min: 0, max: 5, nice: false, tickCount: 6 });
+    expect(timeOption.formatXTick?.(timeOption.data[0].data[0].x)).toBe("Jan 5, 2026");
+    expect(timeOption.formatYTick?.(5)).toBe("5");
+    expect(timeOption.formatYTick?.(2.5)).toBe("");
+    expect(timeOption.xCrosshair?.formatX(timeOption.data[0].data[0].x)).toBe("Jan 5, 2026");
+    expect(timeOption.xCrosshair?.formatY(4.5)).toBe("4.50 / 5");
 
-    // 6. Interest vs Feedback option
-    const interestOption = capturedCharts[5]?.option as {
+    // Invoke point click with valid and invalid payloads
+    capturedCharts[2]?.onPointClick?.({
+      data: { entity: { pkey: "news 1" } },
+    });
+    expect(pushMock).toHaveBeenCalledWith("/news-detail/news%201");
+
+    capturedCharts[2]?.onPointClick?.(null);
+    capturedCharts[2]?.onPointClick?.({ data: { entity: null } });
+    expect(pushMock).toHaveBeenCalledTimes(1);
+
+    // 4. Interest vs Feedback option
+    const interestOption = capturedCharts[3]?.option as {
       chart: string;
+      enableLabels?: boolean;
       data: Array<{ data: Array<{ x: number; y: number }> }>;
     };
     expect(interestOption.chart).toBe("scatter");
+    expect(interestOption.enableLabels).toBe(false);
     expect(interestOption.data[0].data.length).toBeGreaterThan(0);
 
     // Top Performing Deals leaderboard toggle
@@ -357,15 +349,15 @@ describe("SiteAnalyticsSection", () => {
       />,
     );
 
-    const gaugeOption = capturedCharts[0]?.option as {
+    const radialOption = capturedCharts[0]?.option as {
       chart: string;
-      data: Array<{ value: number }>;
+      data: Array<{ data: Array<{ y: number }> }>;
     };
-    expect(gaugeOption.chart).toBe("gauge");
-    expect(gaugeOption.data[0].value).toBe(3);
-    expect(gaugeOption.data[1].value).toBe(0);
+    expect(radialOption.chart).toBe("radial-bar");
+    expect(radialOption.data[0].data[0].y).toBe(3);
+    expect(radialOption.data[1].data[0].y).toBe(0);
 
-    // Zero-count rating tiers produce no pie slices
+    // Empty experience tags produce no radar chart
     expect(capturedCharts[1]?.option).toBeNull();
 
     // Time scatter has no valid dated+rated points so it is null
@@ -392,6 +384,8 @@ describe("SiteNewsPanel", () => {
   });
 
   it("renders compact news rows, sorting, crawled toggle, and numbered pagination", () => {
+    const pageSize = entityListConfig.news.pageSize;
+    const totalCount = pageSize * 2 + 5;
     render(
       <SiteNewsPanel
         entityId="site-1"
@@ -399,7 +393,7 @@ describe("SiteNewsPanel", () => {
         newsList={{
           sort: "popular",
           includeCrawled: true,
-          totalCount: 25,
+          totalCount,
           items: [
             {
               pkey: "news-1",
@@ -470,7 +464,9 @@ describe("SiteNewsPanel", () => {
     expect(unlinkedRow.queryByRole("link")).not.toBeInTheDocument();
 
     const pagination = within(screen.getByRole("navigation", { name: "Pagination" }));
-    expect(pagination.getByText(/deals · Page 2 of 3/)).toHaveTextContent("25 deals · Page 2 of 3");
+    expect(pagination.getByText(/deals · Page 2 of 3/)).toHaveTextContent(
+      `${totalCount} deals · Page 2 of 3`,
+    );
     expect(pagination.getByText("2")).toHaveAttribute("aria-current", "page");
     expect(pagination.getByRole("link", { name: "1" })).toHaveAttribute(
       "href",
@@ -493,7 +489,9 @@ describe("SiteNewsPanel", () => {
           sort: "created_at",
           includeCrawled: false,
           totalCount: null,
-          items: Array.from({ length: 10 }, (_, index) => ({ pkey: `news-${index}` })),
+          items: Array.from({ length: entityListConfig.news.pageSize }, (_, index) => ({
+            pkey: `news-${index}`,
+          })),
         }}
       />,
     );

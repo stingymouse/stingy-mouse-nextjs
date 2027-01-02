@@ -2,6 +2,10 @@ import Link from "next/link";
 
 import { ItemDetailAnalyticsPanel } from "@/components/page/item/item-detail-analytics-panel";
 import { ItemDetailBodyTabs } from "@/components/page/item/item-detail-body-tabs";
+import {
+  ItemDetailNewsPanel,
+  ItemDetailResourcesPanel,
+} from "@/components/page/item/item-detail-data-panels";
 import { ItemDiscussionHeading } from "@/components/page/item/item-discussion-heading";
 import { ItemDiscussionPanel } from "@/components/page/item/item-discussion-panel";
 import {
@@ -9,10 +13,12 @@ import {
   ItemResourcesPanel,
 } from "@/components/page/item/item-detail-panels";
 import { ItemScrapingPanel } from "@/components/page/item/item-scraping-panel";
+import { ClampedTextTooltip } from "@/components/page/shared/clamped-text-tooltip";
 import { DetailHeroStats } from "@/components/page/shared/detail-hero-stats";
 import { readPublishedState } from "@/components/page/shared/entity-detail-format";
 import { EntitySocialActions } from "@/components/page/shared/entity-social-actions";
 import { EntityImageCarousel } from "@/components/page/shared/entity-image-carousel";
+import { PageIntro } from "@/components/page/shared/page-intro";
 import { UnpublishedEntityOverlay } from "@/components/page/shared/unpublished-entity-overlay";
 import { EntityManagementPanel } from "@/components/page/shared/entity-management-panel";
 import { MarkdownContent } from "@/components/page/shared/markdown-content";
@@ -41,7 +47,7 @@ type ItemDetailPageProps = {
   entityId: string;
   entity: EntityRecord | null;
   analytics: ItemAnalyticsBundle | null;
-  recommendations: EntityRecord[];
+  recommendations: EntityRecord[] | null;
   experiences: EntityExperienceBundle | null;
   newsList: import("@/lib/stingy-mouse-api").ItemNewsListBundle | null;
   currentView:
@@ -100,7 +106,8 @@ export function ItemDetailPage({
   const dimTargetId = `item-detail-content-${entityId}`;
   const { latestNews, latestNewsId, latestNewsPrice, latestNewsUpdated } =
     buildLatestItemNewsSummary(entity);
-  const ebayCards = recommendations.slice(0, 6);
+  const ebayCards = (recommendations ?? []).slice(0, 6);
+  const itemName = entity && typeof entity.name === "string" ? entity.name : null;
   const detailLinkClassName = "font-semibold text-[var(--sm-link)] hover:underline";
   const descriptionBlockClasses = [
     "policy-prose min-w-0 max-w-none overflow-x-auto text-[15px] leading-7 text-[var(--sm-text-secondary)]",
@@ -112,55 +119,56 @@ export function ItemDetailPage({
   ].join(" ");
 
   return (
-    <section className="relative pt-4 sm:pt-6">
+    <section className="relative space-y-6">
       {!isPublished ? (
-        <UnpublishedEntityOverlay message={itemCopy.unpublished} />
+        <UnpublishedEntityOverlay
+          message={itemCopy.unpublished}
+          className="rounded-[var(--sm-radius-lg)]"
+        />
       ) : null}
 
-      <div className="space-y-6">
-        <div className="sm-card @container min-w-0">
-          <header className="space-y-4 p-4 sm:p-6">
-            <h1 className="text-xl leading-tight font-semibold tracking-tight text-balance wrap-anywhere text-[var(--sm-text)] @lg:text-2xl @3xl:text-[1.75rem]">
-              {title}
-            </h1>
-            <div className="flex flex-wrap items-center justify-between gap-3">
+      <PageIntro
+        eyebrow={itemCopy.eyebrow}
+        title={<ClampedTextTooltip text={title} />}
+        subtitle={
+          <div data-edit-dim={dimTargetId}>
+            <DetailHeroStats
+              stats={heroStats}
+              entityId={entityId}
+              entityType="item"
+            />
+          </div>
+        }
+        aside={
+          showInteractivePanels ? (
+            <div className="flex flex-wrap items-center gap-2 lg:justify-end">
               <div data-edit-dim={dimTargetId}>
-                <DetailHeroStats
-                  stats={heroStats}
+                <EntitySocialActions
                   entityId={entityId}
                   entityType="item"
-                  className="gap-1.5!"
-                  badgeClassName="px-2! shadow-none!"
+                  className="border-0! bg-none! p-0!"
                 />
               </div>
-              {showInteractivePanels ? (
-                <div className="flex flex-wrap items-center gap-2">
-                  <div data-edit-dim={dimTargetId}>
-                    <EntitySocialActions
-                      entityId={entityId}
-                      entityType="item"
-                      className="border-0! bg-none! p-0!"
-                    />
-                  </div>
-                  <EntityManagementPanel
-                    kind="item"
-                    entityId={entityId}
-                    entityTitle={title}
-                    entity={entity}
-                    variant="inline"
-                    editorMode="modal"
-                    dimTargetId={dimTargetId}
-                  />
-                </div>
-              ) : null}
+              <EntityManagementPanel
+                kind="item"
+                entityId={entityId}
+                entityTitle={title}
+                entity={entity}
+                variant="inline"
+                editorMode="modal"
+                dimTargetId={dimTargetId}
+              />
             </div>
-          </header>
+          ) : undefined
+        }
+        compact
+      />
 
-          <div
-            data-edit-dim={dimTargetId}
-            className="min-w-0 border-t border-[var(--sm-border)] p-4 sm:p-6"
-          >
-            <ItemDetailBodyTabs
+      <div
+        data-edit-dim={dimTargetId}
+        className="sm-card @container min-w-0 p-5 sm:p-6"
+      >
+        <ItemDetailBodyTabs
               entityId={entityId}
               activeTab={activeBodyTab}
               analyticsPanel={
@@ -172,24 +180,49 @@ export function ItemDetailPage({
                 />
               }
               newsPanel={
-                <ItemNewsPanel
-                  entityId={entityId}
-                  newsList={newsList}
-                  currentNewsPage={currentNewsPage}
-                  locale={locale}
-                />
+                isPreview ? (
+                  <ItemNewsPanel
+                    entityId={entityId}
+                    newsList={newsList}
+                    currentNewsPage={currentNewsPage}
+                    locale={locale}
+                  />
+                ) : (
+                  <ItemDetailNewsPanel
+                    key={`${entityId}-${currentNewsPage}`}
+                    entityId={entityId}
+                    currentNewsPage={currentNewsPage}
+                    initialNewsList={newsList}
+                    locale={locale}
+                  />
+                )
               }
               resourcesPanel={
-                <ItemResourcesPanel
-                  entityId={entityId}
-                  latestNews={latestNews}
-                  latestNewsId={latestNewsId}
-                  latestNewsPrice={latestNewsPrice}
-                  latestNewsUpdated={latestNewsUpdated}
-                  resources={resources}
-                  ebayCards={ebayCards}
-                  locale={locale}
-                />
+                isPreview ? (
+                  <ItemResourcesPanel
+                    entityId={entityId}
+                    latestNews={latestNews}
+                    latestNewsId={latestNewsId}
+                    latestNewsPrice={latestNewsPrice}
+                    latestNewsUpdated={latestNewsUpdated}
+                    resources={resources}
+                    ebayCards={ebayCards}
+                    locale={locale}
+                  />
+                ) : (
+                  <ItemDetailResourcesPanel
+                    key={entityId}
+                    entityId={entityId}
+                    itemName={itemName}
+                    latestNews={latestNews}
+                    latestNewsId={latestNewsId}
+                    latestNewsPrice={latestNewsPrice}
+                    latestNewsUpdated={latestNewsUpdated}
+                    resources={resources}
+                    initialRecommendations={recommendations}
+                    locale={locale}
+                  />
+                )
               }
               scrapingPanel={<ItemScrapingPanel entityId={entityId} />}
               showScrapingTab={showScrapingTab}
@@ -278,28 +311,26 @@ export function ItemDetailPage({
                   ) : null}
                 </div>
               </div>
-            </ItemDetailBodyTabs>
+        </ItemDetailBodyTabs>
+      </div>
+
+      {!isPreview || (activeBodyTab !== "news" && activeBodyTab !== "resources") ? (
+        <div
+          data-edit-dim={dimTargetId}
+          className="sm-card p-4 sm:p-6"
+        >
+          {showInteractivePanels ? (
+            <ItemDiscussionHeading
+              entityId={entityId}
+              initialDiscussionCount={discussionCount}
+            />
+          ) : null}
+
+          <div className={showInteractivePanels ? "mt-6" : undefined}>
+            <ItemDiscussionPanel entityId={entityId} initialExperiences={experiences} />
           </div>
         </div>
-
-        {!isPreview || (activeBodyTab !== "news" && activeBodyTab !== "resources") ? (
-          <div
-            data-edit-dim={dimTargetId}
-            className="sm-card p-4 sm:p-6"
-          >
-            {showInteractivePanels ? (
-              <ItemDiscussionHeading
-                entityId={entityId}
-                initialDiscussionCount={discussionCount}
-              />
-            ) : null}
-
-            <div className={showInteractivePanels ? "mt-6" : undefined}>
-              <ItemDiscussionPanel entityId={entityId} initialExperiences={experiences} />
-            </div>
-          </div>
-        ) : null}
-      </div>
+      ) : null}
     </section>
   );
 }

@@ -14,19 +14,22 @@ import {
 import { AppButtonLink } from "@/components/page/shared/app-button-link";
 import { AppEmpty } from "@/components/page/shared/app-empty";
 import { CatalogRequestModal } from "@/components/page/request/catalog-request-modal";
+import { DetailHeroStats } from "@/components/page/shared/detail-hero-stats";
+import { EntitySocialActions } from "@/components/page/shared/entity-social-actions";
 import { MarkdownContent } from "@/components/page/shared/markdown-content";
 import { PageIntro } from "@/components/page/shared/page-intro";
+import { ProgramDiscussionPanel } from "@/components/page/program/program-discussion-panel";
 import { useAuth } from "@/components/providers/auth-provider";
 import { useLocaleOrDefault } from "@/components/providers/locale-provider";
 import { formatMessage } from "@/i18n/format";
 import { getAppMessages } from "@/i18n/get-app-messages";
+import { getEntityDetailMessages } from "@/i18n/get-entity-detail-messages";
 import { getProgramMessages } from "@/i18n/get-program-messages";
 import { buildLoginHref } from "@/lib/auth-redirect";
 import {
   fetchBackendWithAuth,
   unwrapBackendData,
 } from "@/lib/auth-backend-client";
-import { canModerateEntities } from "@/lib/entity-management";
 import {
   formatCardNetworkLabel,
   formatProgramBenefitBadge,
@@ -34,7 +37,12 @@ import {
   normalizeProgramRecord,
   type ProgramSummary,
 } from "@/lib/program-pricing";
-import { resolveEntityId, type EntityRecord } from "@/lib/stingy-mouse-api";
+import {
+  getEntityExperiences,
+  resolveEntityId,
+  type EntityExperienceBundle,
+  type EntityRecord,
+} from "@/lib/stingy-mouse-api";
 import { toSafeHttpUrl } from "@/lib/utils";
 
 type ProgramDetailPageProps = {
@@ -72,11 +80,13 @@ export function ProgramDetailPage({ programId }: ProgramDetailPageProps) {
   const locale = useLocaleOrDefault();
   const programCopy = getProgramMessages(locale);
   const requestCopy = getAppMessages(locale).request;
-  const canModerate = canModerateEntities(auth.profile);
+  const shellCopy = getEntityDetailMessages(locale).shell;
   const detailCopy = programCopy.detail;
   const { message } = App.useApp();
   const pathname = usePathname();
   const [program, setProgram] = React.useState<ProgramSummary | null>(null);
+  const [experiences, setExperiences] =
+    React.useState<EntityExperienceBundle | null>(null);
   const [joined, setJoined] = React.useState(false);
   const [loading, setLoading] = React.useState(true);
   const [saving, setSaving] = React.useState(false);
@@ -88,20 +98,22 @@ export function ProgramDetailPage({ programId }: ProgramDetailPageProps) {
     void (async () => {
       setLoading(true);
       try {
-        const [detailResponse, mineResponse] = await Promise.all([
-          fetchBackendWithAuth<{ data?: Record<string, unknown> }>(
-            `/program/${encodeURIComponent(programId)}`,
-          ),
-          auth.user
-            ? fetchBackendWithAuth<{ data?: Record<string, unknown>[] }>(
-                "/program/mine",
-                {
-                  method: "POST",
-                  body: JSON.stringify({ offset: 0, num: 100 }),
-                },
-              )
-            : Promise.resolve(null),
-        ]);
+        const [detailResponse, mineResponse, experienceBundle] =
+          await Promise.all([
+            fetchBackendWithAuth<{ data?: Record<string, unknown> }>(
+              `/program/${encodeURIComponent(programId)}`,
+            ),
+            auth.user
+              ? fetchBackendWithAuth<{ data?: Record<string, unknown>[] }>(
+                  "/program/mine",
+                  {
+                    method: "POST",
+                    body: JSON.stringify({ offset: 0, num: 100 }),
+                  },
+                )
+              : Promise.resolve(null),
+            getEntityExperiences(programId).catch(() => null),
+          ]);
 
         if (cancelled) {
           return;
@@ -113,6 +125,7 @@ export function ProgramDetailPage({ programId }: ProgramDetailPageProps) {
             ? normalizeProgramRecord(rawDetail)
             : null,
         );
+        setExperiences(experienceBundle);
 
         const rawMine = unwrapBackendData(mineResponse);
         if (Array.isArray(rawMine)) {
@@ -236,44 +249,69 @@ export function ProgramDetailPage({ programId }: ProgramDetailPageProps) {
         eyebrow={formatProgramTypeLabel(program.type, programCopy.types)}
         title={program.name}
         subtitle={
-          <div className="mt-2 flex flex-wrap items-center gap-2">
-            <Tag
-              color={program.type === "membership" ? "gold" : "blue"}
-              className="!m-0"
-            >
-              {typeTagLabel}
-            </Tag>
-            {cardNetworkLabel ? (
-              <Tag color="cyan" className="!m-0">
-                {cardNetworkLabel}
+          <div className="mt-2 space-y-2.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <Tag
+                color={program.type === "membership" ? "gold" : "blue"}
+                className="!m-0"
+              >
+                {typeTagLabel}
               </Tag>
-            ) : null}
-            {benefitBadge ? (
-              <Tag color="green" className="!m-0">
-                {benefitBadge}
-              </Tag>
-            ) : null}
-            {joined ? (
-              <span className="inline-flex items-center gap-1 rounded-[var(--sm-radius-pill)] bg-emerald-500/12 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
-                <CheckCircleFilled aria-hidden="true" />
-                {detailCopy.associatedWithAccount}
-              </span>
-            ) : null}
-            {offeringHref && program.offering_name ? (
-              <span className="text-sm text-[var(--sm-text-secondary)]">
-                {detailCopy.offeredBy}{" "}
-                <Link
-                  href={offeringHref}
-                  className="font-semibold text-[var(--sm-link)] hover:underline"
-                >
-                  {program.offering_name}
-                </Link>
-              </span>
-            ) : null}
+              {cardNetworkLabel ? (
+                <Tag color="cyan" className="!m-0">
+                  {cardNetworkLabel}
+                </Tag>
+              ) : null}
+              {benefitBadge ? (
+                <Tag color="green" className="!m-0">
+                  {benefitBadge}
+                </Tag>
+              ) : null}
+              {joined ? (
+                <span className="inline-flex items-center gap-1 rounded-[var(--sm-radius-pill)] bg-emerald-500/12 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+                  <CheckCircleFilled aria-hidden="true" />
+                  {detailCopy.associatedWithAccount}
+                </span>
+              ) : null}
+              {offeringHref && program.offering_name ? (
+                <span className="text-sm text-[var(--sm-text-secondary)]">
+                  {detailCopy.offeredBy}{" "}
+                  <Link
+                    href={offeringHref}
+                    className="font-semibold text-[var(--sm-link)] hover:underline"
+                  >
+                    {program.offering_name}
+                  </Link>
+                </span>
+              ) : null}
+            </div>
+            <DetailHeroStats
+              stats={[
+                {
+                  label: "likes",
+                  value: (program.like_count ?? 0).toLocaleString(),
+                  kind: "likes",
+                },
+                {
+                  label: "comments",
+                  value: (program.comment_count ?? 0).toLocaleString(),
+                  kind: "comments",
+                },
+              ]}
+              entityId={program.pkey}
+              entityType="program"
+              className="gap-1.5!"
+              badgeClassName="px-2! shadow-none!"
+            />
           </div>
         }
         aside={
           <div className="flex flex-wrap items-center gap-2.5">
+            <EntitySocialActions
+              entityId={program.pkey}
+              entityType="program"
+              inline
+            />
             {safeSignupUrl ? (
               <a
                 href={safeSignupUrl}
@@ -306,7 +344,7 @@ export function ProgramDetailPage({ programId }: ProgramDetailPageProps) {
                 {detailCopy.signInToAssociate}
               </AppButtonLink>
             )}
-            {auth.user && !canModerate ? (
+            {auth.user ? (
               <Button onClick={() => setRequestOpen(true)}>
                 {requestCopy.requestChange}
               </Button>
@@ -407,6 +445,19 @@ export function ProgramDetailPage({ programId }: ProgramDetailPageProps) {
           ) : null}
         </div>
       </div>
+
+      <section
+        id="discussion"
+        aria-label={shellCopy.discussionAria}
+        className="sm-card min-w-0 scroll-mt-24 p-4 sm:p-6"
+      >
+        <ProgramDiscussionPanel
+          entityId={program.pkey}
+          initialExperiences={experiences}
+          initialDiscussionCount={program.comment_count ?? 0}
+        />
+      </section>
+
       {requestOpen ? (
         <CatalogRequestModal
           open={requestOpen}

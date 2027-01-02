@@ -11,20 +11,24 @@ const basePath = "/brand-detail/brand%20one";
 const familyPath = `${basePath}/family/family%20one/2024`;
 
 function tabs(
-  generalHref = basePath,
+  catalogHref = `${basePath}/catalog`,
   activeTab: "general" | "catalog" | "analytics" | "news" = "general",
 ) {
   return (
     <BrandDetailTabs
       entityId="brand one"
       activeTab={activeTab}
-      generalHref={generalHref}
-      catalogPanel={<h2>Brand catalog</h2>}
+      catalogHref={catalogHref}
+      catalogPanel={
+        <>
+          <h2>Product families</h2>
+          <input aria-label="Search families" />
+        </>
+      }
       analyticsPanel={<h2>Brand analytics</h2>}
       newsPanel={<h2>Recent brand deals</h2>}
     >
-      <h2>Product families</h2>
-      <input aria-label="Search families" />
+      <h2>Popular items</h2>
     </BrandDetailTabs>
   );
 }
@@ -39,7 +43,7 @@ describe("BrandDetailTabs", () => {
   });
 
   it("keeps the panels mounted while keyboard and click navigation update history", async () => {
-    const { rerender } = render(tabs(familyPath));
+    const { rerender } = render(tabs(familyPath, "catalog"));
     const tabList = screen.getByRole("tablist");
     expect(within(tabList).getAllByRole("tab").map((tab) => tab.textContent)).toEqual([
       "General",
@@ -48,51 +52,52 @@ describe("BrandDetailTabs", () => {
       "Related News",
     ]);
 
-    const general = within(tabList).getByRole("tab", { name: "General", selected: true });
-    const catalog = within(tabList).getByRole("tab", { name: "Catalog" });
-    const generalPanel = screen.getByRole("tabpanel", { name: "General" });
-    expect(general).toHaveAttribute("aria-controls", generalPanel.id);
-    expect(within(generalPanel).getByRole("heading", { name: "Product families" })).toBeVisible();
+    const general = within(tabList).getByRole("tab", { name: "General" });
+    const catalog = within(tabList).getByRole("tab", { name: "Catalog", selected: true });
+    const catalogPanel = screen.getByRole("tabpanel", { name: "Catalog" });
+    expect(catalog).toHaveAttribute("aria-controls", catalogPanel.id);
+    expect(within(catalogPanel).getByRole("heading", { name: "Product families" })).toBeVisible();
 
-    const familySearch = within(generalPanel).getByRole("textbox", { name: "Search families" });
+    const familySearch = within(catalogPanel).getByRole("textbox", { name: "Search families" });
     fireEvent.change(familySearch, { target: { value: "headphones" } });
-    act(() => general.focus());
-    fireEvent.keyDown(general, { key: "ArrowRight", code: "ArrowRight" });
-    expect(catalog).toHaveFocus();
-    fireEvent.keyDown(catalog, { key: "Enter", code: "Enter" });
+    act(() => catalog.focus());
+    fireEvent.keyDown(catalog, { key: "ArrowLeft", code: "ArrowLeft" });
+    expect(general).toHaveFocus();
+    fireEvent.keyDown(general, { key: "Enter", code: "Enter" });
     expect(window.location.pathname + window.location.search).toBe(
-      `${basePath}/catalog?campaign=feed`,
+      `${basePath}?campaign=feed`,
     );
     expect(window.location.hash).toBe("");
-    rerender(tabs(familyPath));
-    expect(screen.getByRole("tabpanel", { name: /Catalog$/ })).toHaveTextContent("Brand catalog");
+    rerender(tabs(familyPath, "catalog"));
+    expect(screen.getByRole("tabpanel", { name: /General$/ })).toHaveTextContent("Popular items");
 
     fireEvent.click(within(tabList).getByRole("tab", { name: "Related News" }));
     expect(window.location.pathname + window.location.search).toBe(
       `${basePath}/news?campaign=feed`,
     );
-    rerender(tabs(familyPath));
+    rerender(tabs(familyPath, "catalog"));
     expect(screen.getByRole("tabpanel", { name: /Related News$/ })).toHaveTextContent(
       "Recent brand deals",
     );
 
     window.history.back();
-    await waitFor(() => expect(window.location.pathname).toBe(`${basePath}/catalog`));
-    rerender(tabs(familyPath));
-    expect(screen.getByRole("tab", { name: /Catalog$/, selected: true })).toBe(catalog);
+    await waitFor(() => expect(window.location.pathname).toBe(basePath));
+    rerender(tabs(familyPath, "catalog"));
+    expect(screen.getByRole("tab", { name: /General$/, selected: true })).toBe(general);
 
-    fireEvent.click(general);
+    fireEvent.click(catalog);
     expect(window.location.pathname + window.location.search).toBe(
       `${familyPath}?campaign=feed`,
     );
-    rerender(tabs(familyPath));
-    expect(screen.getByRole("tabpanel", { name: /General$/ })).toBe(generalPanel);
+    rerender(tabs(familyPath, "catalog"));
+    expect(screen.getByRole("tabpanel", { name: /Catalog$/ })).toBe(catalogPanel);
     await waitFor(() => expect(familySearch).toBeVisible());
     expect(familySearch).toHaveValue("headphones");
   });
 
   it.each([
     ["/catalog", "Catalog"],
+    ["/family/family%20one", "Catalog"],
     ["/analytics", "Analytics"],
     ["/analystics/", "Analytics"],
     ["/news", "Related News"],
@@ -107,7 +112,7 @@ describe("BrandDetailTabs", () => {
 
   it("keeps the server's selected tab when the pathname belongs to a different brand", () => {
     window.history.replaceState(null, "", "/brand-detail/brand%20one-other/analytics");
-    render(tabs(basePath, "news"));
+    render(tabs(`${basePath}/catalog`, "news"));
 
     expect(
       screen.getByRole("tab", { name: "Related News", selected: true }),

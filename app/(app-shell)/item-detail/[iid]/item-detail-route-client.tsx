@@ -27,7 +27,7 @@ type ItemDetailRouteClientProps = {
   initialEntity: EntityRecord | null;
   initialExperiences: EntityExperienceBundle | null;
   initialNewsList: ItemNewsListBundle | null;
-  initialRecommendations: EntityRecord[];
+  initialRecommendations: EntityRecord[] | null;
 };
 
 export function ItemDetailRouteClient({

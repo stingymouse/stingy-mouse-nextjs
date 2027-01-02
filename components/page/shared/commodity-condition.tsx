@@ -1,5 +1,13 @@
 "use client";
 
+import {
+  CheckCircleOutlined,
+  HistoryOutlined,
+  InboxOutlined,
+  SyncOutlined,
+  TagOutlined,
+} from "@ant-design/icons";
+
 import { newsDetailEn } from "@/i18n/en/news-detail";
 import { useLocale } from "@/components/providers/locale-provider";
 import { getNewsDetailMessages } from "@/i18n/get-news-detail-messages";
@@ -17,84 +25,113 @@ type CommodityConditionPalette = {
   text: string;
 };
 
-export function getCommodityConditionPalette(condition: string | null): CommodityConditionPalette {
+type ConditionBucket = "new" | "refurbished" | "openBox" | "used" | "other";
+
+function resolveConditionBucket(condition: string | null): ConditionBucket {
   const normalized = condition?.trim().toLowerCase() ?? "";
 
-  if (normalized.includes("new") || normalized.includes("like new")) {
-    return {
-      border: "#bfe8d4",
-      background: "#f1fbf5",
-      text: "#1f7a4d",
-    };
+  if (!normalized) {
+    return "other";
   }
   if (normalized.includes("refurb") || normalized.includes("renewed")) {
-    return {
-      border: "#cfe3fb",
-      background: "#f4f9ff",
-      text: "#245f9d",
-    };
+    return "refurbished";
+  }
+  if (normalized.includes("new") || normalized.includes("like new")) {
+    return "new";
   }
   if (normalized.includes("open")) {
-    return {
-      border: "#f4dfb3",
-      background: "#fff9ed",
-      text: "#996515",
-    };
+    return "openBox";
   }
   if (normalized.includes("used") || normalized.includes("pre-owned")) {
-    return {
-      border: "#d8dbe6",
-      background: "#f7f8fb",
-      text: "#4b5563",
-    };
+    return "used";
   }
 
-  return {
-    border: "#cfeaea",
-    background: "#ffffff",
-    text: "#334155",
-  };
+  return "other";
+}
+
+export function getCommodityConditionPalette(condition: string | null): CommodityConditionPalette {
+  switch (resolveConditionBucket(condition)) {
+    case "new":
+      return {
+        border: "#bfe8d4",
+        background: "#f1fbf5",
+        text: "#1f7a4d",
+      };
+    case "refurbished":
+      return {
+        border: "#cfe3fb",
+        background: "#f4f9ff",
+        text: "#245f9d",
+      };
+    case "openBox":
+      return {
+        border: "#f4dfb3",
+        background: "#fff9ed",
+        text: "#996515",
+      };
+    case "used":
+      return {
+        border: "#d8dbe6",
+        background: "#f7f8fb",
+        text: "#4b5563",
+      };
+    default:
+      return {
+        border: "#cfeaea",
+        background: "#ffffff",
+        text: "#334155",
+      };
+  }
 }
 
 export function getCommodityConditionClassName(condition: string | null) {
-  const normalized = condition?.trim().toLowerCase() ?? "";
-
-  if (normalized.includes("new") || normalized.includes("like new")) {
-    return "border-[#bfe8d4] bg-[#f1fbf5] text-[#1f7a4d] dark:border-emerald-500/35 dark:bg-emerald-500/15 dark:text-emerald-300";
+  switch (resolveConditionBucket(condition)) {
+    case "new":
+      return "border-emerald-200/90 bg-emerald-50/90 text-emerald-700 dark:border-emerald-500/35 dark:bg-emerald-500/15 dark:text-emerald-300";
+    case "refurbished":
+      return "border-sky-200/90 bg-sky-50/90 text-sky-700 dark:border-sky-500/35 dark:bg-sky-500/15 dark:text-sky-300";
+    case "openBox":
+      return "border-amber-200/90 bg-amber-50/90 text-amber-800 dark:border-amber-500/35 dark:bg-amber-500/15 dark:text-amber-300";
+    case "used":
+      return "border-slate-200 bg-slate-100/80 text-slate-700 dark:border-slate-500/40 dark:bg-slate-500/15 dark:text-slate-200";
+    default:
+      return "border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] text-[var(--sm-text-secondary)]";
   }
-  if (normalized.includes("refurb") || normalized.includes("renewed")) {
-    return "border-[#cfe3fb] bg-[#f4f9ff] text-[#245f9d] dark:border-sky-500/35 dark:bg-sky-500/15 dark:text-sky-300";
-  }
-  if (normalized.includes("open")) {
-    return "border-[#f4dfb3] bg-[#fff9ed] text-[#996515] dark:border-amber-500/35 dark:bg-amber-500/15 dark:text-amber-300";
-  }
-  if (normalized.includes("used") || normalized.includes("pre-owned")) {
-    return "border-[#d8dbe6] bg-[#f7f8fb] text-[#4b5563] dark:border-slate-500/40 dark:bg-slate-500/15 dark:text-slate-200";
-  }
-
-  return "border-[#cfeaea] bg-white text-slate-700 dark:border-[var(--sm-border)] dark:bg-[var(--sm-surface-subtle)] dark:text-[var(--sm-text-secondary)]";
 }
 
 export function getCommodityConditionEmoji(condition: string | null) {
   const normalized = condition?.trim().toLowerCase() ?? "";
-
   if (!normalized) {
     return "📦";
   }
-  if (normalized.includes("new") || normalized.includes("like new")) {
-    return "🆕";
-  }
-  if (normalized.includes("refurb") || normalized.includes("renewed")) {
-    return "♻️";
-  }
-  if (normalized.includes("open")) {
-    return "📦";
-  }
-  if (normalized.includes("used") || normalized.includes("pre-owned")) {
-    return "🔁";
-  }
 
-  return "🏷️";
+  switch (resolveConditionBucket(condition)) {
+    case "new":
+      return "🆕";
+    case "refurbished":
+      return "♻️";
+    case "openBox":
+      return "📦";
+    case "used":
+      return "🔁";
+    default:
+      return "🏷️";
+  }
+}
+
+function getCommodityConditionIcon(condition: string | null) {
+  switch (resolveConditionBucket(condition)) {
+    case "new":
+      return <CheckCircleOutlined />;
+    case "refurbished":
+      return <SyncOutlined />;
+    case "openBox":
+      return <InboxOutlined />;
+    case "used":
+      return <HistoryOutlined />;
+    default:
+      return <TagOutlined />;
+  }
 }
 
 export function getCommodityConditionDescription(
@@ -102,24 +139,22 @@ export function getCommodityConditionDescription(
   messages: ReturnType<typeof getNewsDetailMessages> = newsDetailEn,
 ) {
   const normalized = condition?.trim().toLowerCase() ?? "";
-
   if (!normalized) {
     return messages.conditions.noExplicitLabel;
   }
-  if (normalized.includes("new") || normalized.includes("like new")) {
-    return messages.conditions.factoryNew;
-  }
-  if (normalized.includes("refurb") || normalized.includes("renewed")) {
-    return messages.conditions.refurbished;
-  }
-  if (normalized.includes("open")) {
-    return messages.conditions.openBox;
-  }
-  if (normalized.includes("used") || normalized.includes("pre-owned")) {
-    return messages.conditions.used;
-  }
 
-  return messages.conditions.labeledAs(condition);
+  switch (resolveConditionBucket(condition)) {
+    case "new":
+      return messages.conditions.factoryNew;
+    case "refurbished":
+      return messages.conditions.refurbished;
+    case "openBox":
+      return messages.conditions.openBox;
+    case "used":
+      return messages.conditions.used;
+    default:
+      return messages.conditions.labeledAs(condition);
+  }
 }
 
 export function CommodityCondition({
@@ -133,7 +168,7 @@ export function CommodityCondition({
   return (
     <StatusChip
       label={label}
-      emoji={getCommodityConditionEmoji(condition)}
+      icon={getCommodityConditionIcon(condition)}
       description={getCommodityConditionDescription(condition, messages)}
       className={getCommodityConditionClassName(condition)}
     />

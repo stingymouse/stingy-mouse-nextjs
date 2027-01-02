@@ -2,39 +2,68 @@
 
 import {
   App as AntdApp,
-  Button,
   Checkbox,
-  Divider,
   Form,
+  InputNumber,
   Radio,
+  Select,
   Skeleton,
 } from "antd";
 import React from "react";
 
 import {
+  AlertDeliveryFields,
+  AlertFooterActions,
+} from "@/components/page/shared/alert-delivery-and-actions";
+
+import {
   readBooleanLike,
+  readNumber,
   readStringArray,
   readTrimmedString,
 } from "@/components/page/shared/entity-detail-format";
 import type { NotificationDeliveryMessages } from "@/components/page/shared/notification-messages";
 import { useAuth } from "@/components/providers/auth-provider";
+import { useLocaleOrDefault } from "@/components/providers/locale-provider";
+import { getCommonMessages } from "@/i18n/get-common-messages";
 import {
   fetchBackendWithAuth,
   getBackendErrorMessage,
   unwrapBackendData,
 } from "@/lib/auth-backend-client";
+import { asRecord } from "@/lib/entity-management";
 import type { EntityRecord } from "@/lib/stingy-mouse-api";
 
 export type SiteNotificationMessages = NotificationDeliveryMessages & {
   intro: string;
   enableSiteNotifications: string;
+  anySiteNews?: string;
+  percentDropLabel?: string;
+  comparedToItem?: string;
 };
+
+type SiteNotificationComparison = "lt" | "lte" | "eq" | "gt" | "gte";
+type SiteNotificationCriteriaType = "any" | "percent";
 
 type SiteNotificationFormValues = {
   enabled: boolean;
+  type: SiteNotificationCriteriaType;
+  comparePercent: "lowest" | "last";
+  percentValue: number | null;
+  comparison: SiteNotificationComparison;
   frequency: "now" | "day" | "week";
   method: "email" | "text";
 };
+
+type ComparisonOption = { value: SiteNotificationComparison; label: string };
+
+const COMPARISON_VALUES: SiteNotificationComparison[] = [
+  "lt",
+  "lte",
+  "eq",
+  "gt",
+  "gte",
+];
 
 type SiteNotificationPanelProps = {
   siteId: string;
@@ -45,6 +74,10 @@ type SiteNotificationPanelProps = {
 
 const defaultSiteNotificationFormValues: SiteNotificationFormValues = {
   enabled: false,
+  type: "any",
+  comparePercent: "lowest",
+  percentValue: null,
+  comparison: "gte",
   frequency: "now",
   method: "email",
 };
@@ -55,35 +88,65 @@ function buildSiteNotificationFormValues(
   if (!record) {
     return defaultSiteNotificationFormValues;
   }
+
+  const criteriaType = readTrimmedString(record, "criteria_type") ?? "any";
+  const isPercent = criteriaType.startsWith("percent_");
+  const criteriaValue = readNumber(record.criteria_value);
   const frequency = readTrimmedString(record, "frequency");
   const method = readStringArray(record, "method")[0];
+  const storedComparison = readTrimmedString(record, "comparison");
+
   return {
     enabled: readBooleanLike(record.enabled),
+    type: isPercent ? "percent" : "any",
+    comparePercent: criteriaType.endsWith("last") ? "last" : "lowest",
+    percentValue: isPercent ? criteriaValue : null,
+    comparison: COMPARISON_VALUES.includes(
+      storedComparison as SiteNotificationComparison,
+    )
+      ? (storedComparison as SiteNotificationComparison)
+      : "gte",
     frequency: frequency === "day" || frequency === "week" ? frequency : "now",
     method: method === "text" ? "text" : "email",
   };
 }
 
+function clearSiteNotificationFieldErrors(
+  form: ReturnType<typeof Form.useForm<SiteNotificationFormValues>>[0],
+) {
+  if (typeof form.setFields === "function") {
+    form.setFields([{ name: "percentValue", errors: [] }]);
+  }
+}
+
 export function SiteNotificationPanel({
   siteId,
   messages,
-  introClassName = "mb-4 text-sm text-slate-500",
+  introClassName = "mb-3 text-sm leading-6 text-[var(--sm-text-secondary)]",
   onSaved,
 }: SiteNotificationPanelProps) {
   const auth = useAuth();
+  const locale = useLocaleOrDefault();
+  const settingsCopy = getCommonMessages(locale).settings;
+  const criteriaMessages = settingsCopy.watchList;
   const { message } = AntdApp.useApp();
   const [form] = Form.useForm<SiteNotificationFormValues>();
+  const profileEmail = readTrimmedString(asRecord(auth.profile), "email");
   const [notificationRecord, setNotificationRecord] =
     React.useState<EntityRecord | null>(null);
-  const [loading, setLoading] = React.useState(false);
+  const [loading, setLoading] = React.useState(true);
   const [saving, setSaving] = React.useState(false);
   const [dirty, setDirty] = React.useState(false);
   const syncingFormRef = React.useRef(false);
-  const notificationEnabled = Form.useWatch("enabled", form) ?? false;
+  const fallbackValues = buildSiteNotificationFormValues(notificationRecord);
+  const notificationEnabled =
+    Form.useWatch("enabled", form) ?? fallbackValues.enabled;
+  const criteriaType = Form.useWatch("type", form) ?? fallbackValues.type;
 
   const applyRecordToForm = React.useCallback(
     (record: EntityRecord | null) => {
       syncingFormRef.current = true;
+      clearSiteNotificationFieldErrors(form);
       form.setFieldsValue(buildSiteNotificationFormValues(record));
       setDirty(false);
       void Promise.resolve().then(() => {
@@ -140,7 +203,29 @@ export function SiteNotificationPanel({
   async function handleSave() {
     try {
       const values = await form.validateFields();
-      const fallbackValues = buildSiteNotificationFormValues(notificationRecord);
+      clearSiteNotificationFieldErrors(form);
+      const currentFallback = buildSiteNotificationFormValues(notificationRecord);
+
+      let type = "any";
+      let value = 0;
+
+      if (values.type === "percent") {
+        if (
+          typeof values.percentValue !== "number" ||
+          !Number.isFinite(values.percentValue) ||
+          values.percentValue <= 0
+        ) {
+          if (typeof form.setFields === "function") {
+            form.setFields([
+              { name: "percentValue", errors: [criteriaMessages.invalidNumber] },
+            ]);
+          }
+          return;
+        }
+        type = `percent_${values.comparePercent ?? currentFallback.comparePercent}`;
+        value = values.percentValue;
+      }
+
       setSaving(true);
       const response = await fetchBackendWithAuth<{ data?: EntityRecord }>(
         "/user/site-notification/set",
@@ -149,8 +234,13 @@ export function SiteNotificationPanel({
           body: JSON.stringify({
             site: siteId,
             enabled: Boolean(values.enabled),
-            frequency: values.frequency ?? fallbackValues.frequency,
-            method: values.method ?? fallbackValues.method,
+            type,
+            frequency: values.frequency ?? currentFallback.frequency,
+            method: values.method ?? currentFallback.method,
+            value,
+            ...(type !== "any"
+              ? { comparison: values.comparison ?? currentFallback.comparison }
+              : {}),
           }),
         },
       );
@@ -161,7 +251,12 @@ export function SiteNotificationPanel({
       await auth.refreshProfile().catch(() => undefined);
       await onSaved?.(record);
     } catch (error) {
-      if (typeof error === "object" && error && "errorFields" in error) {
+      if (
+        typeof error === "object" &&
+        error &&
+        "errorFields" in error &&
+        Array.isArray((error as { errorFields?: unknown[] }).errorFields)
+      ) {
         return;
       }
       console.error(error);
@@ -176,68 +271,173 @@ export function SiteNotificationPanel({
   }
 
   if (loading) {
-    return <Skeleton active paragraph={{ rows: 5 }} />;
+    return <Skeleton active paragraph={{ rows: 7 }} />;
   }
 
+  const comparisonOptions: ComparisonOption[] = [
+    { value: "lt", label: `< ${criteriaMessages.comparisonLt}` },
+    { value: "lte", label: `≤ ${criteriaMessages.comparisonLte}` },
+    { value: "eq", label: `= ${criteriaMessages.comparisonEq}` },
+    { value: "gte", label: `≥ ${criteriaMessages.comparisonGte}` },
+    { value: "gt", label: `> ${criteriaMessages.comparisonGt}` },
+  ];
+
+  const optionRowClass = (active: boolean) =>
+    [
+      "block rounded-[var(--sm-radius-md)] border px-3.5 py-3 text-sm text-[var(--sm-text)] transition",
+      notificationEnabled && active
+        ? "border-[var(--sm-brand-500)] bg-[var(--sm-surface-tint)]"
+        : "border-[var(--sm-border)] bg-[var(--sm-surface)]",
+    ].join(" ");
+
+  const percentActive = criteriaType === "percent";
+  const percentInputDisabled = !notificationEnabled || !percentActive;
+  const anySiteNewsLabel = messages.anySiteNews ?? criteriaMessages.anyPriceChange;
+  const percentDropLabel =
+    messages.percentDropLabel ?? criteriaMessages.belowPercentLabel;
+  const comparedToItemLabel = messages.comparedToItem ?? criteriaMessages.ofItem;
+
   return (
-    <div>
+    <div className="@container">
       <p className={introClassName}>{messages.intro}</p>
 
       <Form<SiteNotificationFormValues>
         form={form}
         layout="vertical"
-        initialValues={defaultSiteNotificationFormValues}
+        initialValues={fallbackValues}
         onValuesChange={() => {
           if (!syncingFormRef.current) {
             setDirty(true);
           }
         }}
       >
-        <Form.Item name="enabled" valuePropName="checked" className="!mb-4">
-          <Checkbox>{messages.enableSiteNotifications}</Checkbox>
-        </Form.Item>
+        <div className="rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] p-4">
+          <Form.Item name="enabled" valuePropName="checked" className="!mb-0">
+            <Checkbox>
+              <span className="font-semibold text-[var(--sm-text)]">
+                {messages.enableSiteNotifications}
+              </span>
+            </Checkbox>
+          </Form.Item>
 
-        {notificationEnabled ? (
-          <>
-            <Divider plain>{messages.deliverFrequency}</Divider>
-            <Form.Item name="frequency">
-              <Radio.Group>
-                <Radio value="now">{messages.frequencyNow}</Radio>
-                <Radio value="day">{messages.frequencyDay}</Radio>
-                <Radio value="week">{messages.frequencyWeek}</Radio>
-              </Radio.Group>
-            </Form.Item>
+          <hr className="my-4 border-0 border-t border-[var(--sm-border)]" />
 
-            <Divider plain>{messages.notificationMethod}</Divider>
-            <Form.Item name="method">
-              <Radio.Group>
-                <Radio value="email">{messages.email}</Radio>
-                <Radio value="text" disabled>
-                  {messages.text}
-                </Radio>
-              </Radio.Group>
-            </Form.Item>
-            <p className="mb-4 text-xs text-slate-400">
-              {messages.textUnavailable}
-            </p>
-          </>
-        ) : null}
+          <div
+            data-testid="site-watch-settings-body"
+            aria-disabled={!notificationEnabled}
+            className={[
+              "space-y-5 transition",
+              !notificationEnabled ? "cursor-not-allowed opacity-50" : "",
+            ].join(" ")}
+          >
+            <div>
+              <h4 className="mb-2.5 text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--sm-text-muted)]">
+                {criteriaMessages.criteria}
+              </h4>
 
-        {dirty ? (
-          <div className="flex justify-end gap-2">
-            <Button onClick={handleCancel} disabled={saving}>
-              {messages.cancel}
-            </Button>
-            <Button
-              type="primary"
-              loading={saving}
-              onClick={handleSave}
-              className="!rounded-full !bg-[#007c83] !text-white"
-            >
-              {messages.save}
-            </Button>
+              <Form.Item name="type" className="!mb-0">
+                <Radio.Group
+                  disabled={!notificationEnabled}
+                  className="w-full"
+                  onChange={(event) => {
+                    const nextType =
+                      typeof event === "string"
+                        ? event
+                        : ((
+                            event as { target?: { value?: unknown } }
+                          )?.target?.value as string | undefined);
+                    if (nextType === "percent") {
+                      form.setFieldsValue({ comparison: "gte" });
+                    }
+                  }}
+                >
+                  <div className="space-y-2.5">
+                    <label
+                      className={`flex items-center ${notificationEnabled ? "cursor-pointer" : "cursor-not-allowed"} ${optionRowClass(criteriaType === "any")}`}
+                    >
+                      <Radio value="any">{anySiteNewsLabel}</Radio>
+                    </label>
+
+                    <div className={optionRowClass(percentActive)}>
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-2">
+                        <Radio value="percent">{percentDropLabel}</Radio>
+                        {percentActive ? (
+                          <Form.Item name="comparison" noStyle>
+                            <Select
+                              aria-label={criteriaMessages.alertWhen}
+                              disabled={!notificationEnabled}
+                              className="!w-[11rem]"
+                              options={comparisonOptions}
+                            />
+                          </Form.Item>
+                        ) : (
+                          <Select
+                            aria-hidden="true"
+                            disabled
+                            value="gte"
+                            className="!w-[11rem]"
+                            options={comparisonOptions}
+                          />
+                        )}
+                        <Form.Item name="percentValue" noStyle>
+                          <InputNumber
+                            aria-label={`${percentDropLabel} (%)`}
+                            min={0.01}
+                            disabled={percentInputDisabled}
+                            className="!w-[5.25rem]"
+                          />
+                        </Form.Item>
+                        <span className="text-[var(--sm-text-secondary)]">%</span>
+                        <span className="text-[var(--sm-text-secondary)]">
+                          {comparedToItemLabel}
+                        </span>
+                        <Form.Item name="comparePercent" noStyle>
+                          <Select
+                            aria-label={`${criteriaMessages.compareLowest} / ${criteriaMessages.compareLast}`}
+                            disabled={percentInputDisabled}
+                            className="!w-[6.25rem]"
+                            options={[
+                              {
+                                value: "lowest",
+                                label: criteriaMessages.compareLowest,
+                              },
+                              {
+                                value: "last",
+                                label: criteriaMessages.compareLast,
+                              },
+                            ]}
+                          />
+                        </Form.Item>
+                        {criteriaMessages.priceSuffix ? (
+                          <span className="text-[var(--sm-text-secondary)]">
+                            {criteriaMessages.priceSuffix}
+                          </span>
+                        ) : null}
+                      </div>
+                    </div>
+                  </div>
+                </Radio.Group>
+              </Form.Item>
+            </div>
+
+            <AlertDeliveryFields
+              notificationEnabled={notificationEnabled}
+              profileEmail={profileEmail}
+              messages={messages}
+            />
           </div>
-        ) : null}
+        </div>
+
+        <AlertFooterActions
+          notice={settingsCopy}
+          dirty={dirty}
+          saving={saving}
+          saveLabel={messages.save}
+          cancelLabel={messages.cancel}
+          disableCancelWhileSaving
+          onSave={() => void handleSave()}
+          onCancel={handleCancel}
+        />
       </Form>
     </div>
   );

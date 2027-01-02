@@ -36,6 +36,7 @@ export function LoginPageClient() {
   const shouldResetCprofile = Boolean(searchParams?.get("cprofile"));
   const redirectTarget = sanitizeRedirectPath(searchParams?.get("redirect"), "/home");
   const cprofileResetHandledRef = useRef(false);
+  const profileRecoveryAttemptedRef = useRef(false);
   const submitInFlightRef = useRef(false);
 
   useEffect(() => {
@@ -43,6 +44,20 @@ export function LoginPageClient() {
       router.replace(redirectTarget);
     }
   }, [auth.loading, auth.profile, redirectTarget, router]);
+
+  useEffect(() => {
+    if (
+      !auth.loading &&
+      !auth.profile &&
+      auth.user &&
+      auth.profileError &&
+      !shouldResetCprofile &&
+      !profileRecoveryAttemptedRef.current
+    ) {
+      profileRecoveryAttemptedRef.current = true;
+      void auth.refreshProfile().catch(() => undefined);
+    }
+  }, [auth, shouldResetCprofile]);
 
   useEffect(() => {
     if (!shouldResetCprofile || cprofileResetHandledRef.current) {
