@@ -3,6 +3,7 @@
 import React from "react";
 
 import {
+  applyThemeToDocument,
   persistTheme,
   readStoredTheme,
   resolveTheme,
@@ -54,19 +55,18 @@ export function ThemeProvider({
      don't trigger React hydration mismatches (see issue #53). */
   React.useEffect(() => {
     const stored = readStoredTheme();
+    const nextPref = stored ?? initialPreference;
+    const nextSystemDark = readSystemDark();
     if (stored) {
       setPreference((current) => (current === stored ? current : stored));
     }
-    setSystemDark(readSystemDark());
-  }, []);
+    setSystemDark(nextSystemDark);
+    applyThemeToDocument(resolveTheme(nextPref, nextSystemDark));
+  }, [initialPreference]);
   /* eslint-enable react-hooks/set-state-in-effect */
 
   const hasPersistedRef = React.useRef(false);
   React.useEffect(() => {
-    // Skip the first run: THEME_INIT_SCRIPT already applied the correct theme
-    // to <html> before hydration, and the resolved value at this point may
-    // still be the server-derived one (pre-sync). Persisting it here would
-    // flip <html> back to the wrong theme for OS-dark "system" users.
     if (!hasPersistedRef.current) {
       hasPersistedRef.current = true;
       return;
@@ -103,12 +103,16 @@ export function ThemeProvider({
 
   const setTheme = React.useCallback((next: ThemePreference) => {
     setPreference(next);
+    persistTheme(next, resolveTheme(next, readSystemDark()));
   }, []);
 
   const toggleTheme = React.useCallback(() => {
     setPreference((current) => {
-      const currentResolved = resolveTheme(current, readSystemDark());
-      return currentResolved === "dark" ? "light" : "dark";
+      const sysDark = readSystemDark();
+      const currentResolved = resolveTheme(current, sysDark);
+      const next: ThemePreference = currentResolved === "dark" ? "light" : "dark";
+      persistTheme(next, next);
+      return next;
     });
   }, []);
 

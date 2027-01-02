@@ -2,7 +2,6 @@
 
 import React from "react";
 import { usePathname } from "next/navigation";
-import { Spin } from "antd";
 
 import { AppButtonLink } from "@/components/page/shared/app-button-link";
 import { EmptyStateCard } from "@/components/page/shared/empty-state-card";
@@ -26,16 +25,25 @@ export function UserNotificationsPageClient() {
 
   if (auth.loading) {
     return (
-      <div className="mx-auto flex w-full max-w-5xl justify-center px-4 py-16">
-        <Spin />
-      </div>
+      <section aria-busy="true" className="space-y-5">
+        <div className="sm-card space-y-3 p-6">
+          <div className="h-4 w-28 animate-pulse rounded bg-[var(--sm-surface-subtle)]" />
+          <div className="h-7 w-56 animate-pulse rounded bg-[var(--sm-surface-subtle)]" />
+          <div className="h-4 w-80 max-w-full animate-pulse rounded bg-[var(--sm-surface-subtle)]" />
+        </div>
+        <div className="sm-card space-y-3 p-6">
+          <div className="h-10 w-64 animate-pulse rounded bg-[var(--sm-surface-subtle)]" />
+          <div className="h-20 w-full animate-pulse rounded bg-[var(--sm-surface-subtle)]" />
+          <div className="h-20 w-full animate-pulse rounded bg-[var(--sm-surface-subtle)]" />
+        </div>
+      </section>
     );
   }
 
   if (!isAuthenticated) {
     const loginHref = buildLoginHref(pathname || "/notifications");
     return (
-      <div className="mx-auto w-full max-w-2xl px-4 py-12">
+      <div className="mx-auto w-full max-w-2xl py-8">
         <EmptyStateCard
           action={
             <AppButtonLink href={loginHref} type="primary" size="large">

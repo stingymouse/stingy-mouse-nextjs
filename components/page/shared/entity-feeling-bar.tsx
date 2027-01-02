@@ -261,7 +261,7 @@ export function EntityFeelingBar({
                   role="dialog"
                   aria-label={ui.addTag}
                   data-testid="feeling-tag-popover"
-                  className="animate-in fade-in-0 zoom-in-95 absolute left-0 top-full z-40 mt-2 w-72 max-w-[calc(100vw-2.5rem)] origin-top-left rounded-[var(--sm-radius-lg)] border border-[var(--sm-border)] bg-[var(--sm-surface)] p-3 shadow-[var(--sm-shadow-hover)] duration-150"
+                  className="motion-safe:animate-in motion-safe:fade-in-0 motion-safe:zoom-in-95 absolute left-0 top-full z-40 mt-2 w-72 max-w-[calc(100vw-2.5rem)] origin-top-left rounded-[var(--sm-radius-lg)] border border-[var(--sm-border)] bg-[var(--sm-surface)] p-3 shadow-[var(--sm-shadow-hover)] duration-150"
                 >
                   <div className="flex items-center gap-1.5">
                     <input
@@ -281,7 +281,7 @@ export function EntityFeelingBar({
                       }}
                       placeholder={ui.addTagPlaceholder}
                       aria-label={ui.addTagPlaceholder}
-                      className="min-w-0 flex-1 rounded-[var(--sm-radius-sm)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-2.5 py-1.5 text-xs text-[var(--sm-text)] outline-none transition focus:border-[var(--sm-brand-500)]"
+                      className="min-w-0 flex-1 rounded-[var(--sm-radius-sm)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-2.5 py-1.5 text-xs text-[var(--sm-text)] outline-none transition focus:border-[var(--sm-brand-500)] focus-visible:ring-2 focus-visible:ring-[var(--sm-brand-500)]/40"
                     />
                     <button
                       type="button"

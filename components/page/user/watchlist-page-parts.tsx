@@ -4,6 +4,7 @@ import { Pagination } from "antd";
 import Link from "next/link";
 import * as React from "react";
 
+import { AppButtonLink } from "@/components/page/shared/app-button-link";
 import { AppEmpty } from "@/components/page/shared/app-empty";
 import { EmptyStateCard } from "@/components/page/shared/empty-state-card";
 import { EntityImage } from "@/components/page/shared/entity-image";
@@ -59,15 +60,19 @@ export function WatchlistSignIn({
   return (
     <div
       data-component={dataComponent}
-      className="mx-auto w-full max-w-3xl px-4 py-10"
+      className="mx-auto w-full max-w-2xl py-8"
     >
-      <p className="text-sm text-[var(--sm-text-secondary)]">{prompt}</p>
-      <Link
-        href="/login"
-        className="mt-3 inline-block text-sm font-medium text-[var(--sm-link)] hover:underline"
+      <EmptyStateCard
+        action={
+          <AppButtonLink href="/login" type="primary" size="large">
+            {openLogin}
+          </AppButtonLink>
+        }
       >
-        {openLogin}
-      </Link>
+        <h1 className="text-lg font-semibold text-[var(--sm-text)]">
+          {prompt}
+        </h1>
+      </EmptyStateCard>
     </div>
   );
 }
@@ -140,10 +145,7 @@ export function WatchlistMasterDetailLayout<
     ) : null;
 
   return (
-    <div
-      data-component={dataComponent}
-      className={embedded ? "w-full" : "mx-auto w-full max-w-7xl px-4 py-7 sm:px-6"}
-    >
+    <div data-component={dataComponent} className="w-full">
       {embedded ? (
         summaryBadges ? (
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
@@ -488,50 +490,52 @@ export function WatchNewsSection({
         </div>
       ) : (
         <>
-          <table className="mt-4 w-full text-left text-sm">
-            <thead>
-              <tr className="border-b border-[var(--sm-border)] text-xs uppercase tracking-wide text-[var(--sm-text-muted)]">
-                <th className="py-2 pr-3 font-medium">{dealLabel}</th>
-                {siteLabel ? (
-                  <th className="py-2 pr-3 font-medium">{siteLabel}</th>
-                ) : null}
-                <th className="py-2 pr-3 font-medium">{priceLabel}</th>
-                <th className="py-2 font-medium">{postedLabel}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {news.map((entry) => (
-                <tr key={entry.pkey} className="border-b border-[var(--sm-border-subtle)]">
-                  <td className="max-w-[24rem] truncate py-2 pr-3">
-                    <Link
-                      href={`/news-detail/${encodeURIComponent(entry.pkey)}`}
-                      className="text-[var(--sm-link)] hover:underline"
-                    >
-                      {entry.title}
-                    </Link>
-                  </td>
+          <div className="mt-4 overflow-x-auto">
+            <table className="w-full min-w-[32rem] text-left text-sm">
+              <thead>
+                <tr className="border-b border-[var(--sm-border)] text-xs uppercase tracking-wide text-[var(--sm-text-muted)]">
+                  <th className="py-2 pr-3 font-medium">{dealLabel}</th>
                   {siteLabel ? (
-                    <td className="max-w-[10rem] truncate py-2 pr-3 text-[var(--sm-text-secondary)]">
-                      {entry.Site?.name ?? "—"}
-                    </td>
+                    <th className="py-2 pr-3 font-medium">{siteLabel}</th>
                   ) : null}
-                  <td className="py-2 pr-3 text-[var(--sm-text)]">
-                    ${effectivePrice(entry).toFixed(2)}
-                    {entry.bulk_deal &&
-                    typeof entry.bulk_quantity === "number" &&
-                    buyQuantityHint ? (
-                      <span className="ml-1 text-xs text-[var(--sm-text-muted)]">
-                        {buyQuantityHint(entry.bulk_quantity)}
-                      </span>
-                    ) : null}
-                  </td>
-                  <td className="py-2 text-[var(--sm-text-muted)]">
-                    {formatDate(entry.created_at, locale)}
-                  </td>
+                  <th className="py-2 pr-3 font-medium">{priceLabel}</th>
+                  <th className="py-2 font-medium">{postedLabel}</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {news.map((entry) => (
+                  <tr key={entry.pkey} className="border-b border-[var(--sm-border-subtle)]">
+                    <td className="max-w-[24rem] truncate py-2 pr-3">
+                      <Link
+                        href={`/news-detail/${encodeURIComponent(entry.pkey)}`}
+                        className="text-[var(--sm-link)] hover:underline"
+                      >
+                        {entry.title}
+                      </Link>
+                    </td>
+                    {siteLabel ? (
+                      <td className="max-w-[10rem] truncate py-2 pr-3 text-[var(--sm-text-secondary)]">
+                        {entry.Site?.name ?? "—"}
+                      </td>
+                    ) : null}
+                    <td className="py-2 pr-3 text-[var(--sm-text)]">
+                      ${effectivePrice(entry).toFixed(2)}
+                      {entry.bulk_deal &&
+                      typeof entry.bulk_quantity === "number" &&
+                      buyQuantityHint ? (
+                        <span className="ml-1 text-xs text-[var(--sm-text-muted)]">
+                          {buyQuantityHint(entry.bulk_quantity)}
+                        </span>
+                      ) : null}
+                    </td>
+                    <td className="py-2 text-[var(--sm-text-muted)]">
+                      {formatDate(entry.created_at, locale)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
           {tableFooter}
           {afterTable}
         </>

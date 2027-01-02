@@ -138,8 +138,8 @@ export function UserMenuDropdown({
 
   // Shared trigger styling for both the signed-in button and the guest link.
   const triggerClassName = profileIcon
-    ? "h-9 w-9 shrink-0 cursor-pointer overflow-hidden rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] p-0 transition hover:border-[var(--sm-border-strong)]"
-    : "inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] text-[var(--sm-text-secondary)] transition hover:border-[var(--sm-border-strong)] hover:bg-[var(--sm-surface-subtle)] hover:text-[var(--sm-text)]";
+    ? "h-11 w-11 lg:h-9 lg:w-9 shrink-0 cursor-pointer overflow-hidden rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] p-0 transition hover:border-[var(--sm-border-strong)]"
+    : "inline-flex h-11 w-11 lg:h-9 lg:w-9 shrink-0 cursor-pointer items-center justify-center rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] text-[var(--sm-text-secondary)] transition hover:border-[var(--sm-border-strong)] hover:bg-[var(--sm-surface-subtle)] hover:text-[var(--sm-text)]";
 
   const renderTriggerContent = () =>
     profileIcon ? (

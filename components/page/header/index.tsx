@@ -6,6 +6,7 @@ import {
   CheckOutlined,
   CloseOutlined,
   DownOutlined,
+  GlobalOutlined,
   MenuOutlined,
   PlusOutlined,
   SearchOutlined,
@@ -102,15 +103,18 @@ export default function GlobalHeader() {
     return {
       key: item.href,
       label: (
-        <span
+        <Link
+          href={item.href}
+          data-nav-link="true"
+          aria-current={active ? "page" : undefined}
           className={cn(
-            "flex w-full items-center justify-between gap-4 text-sm",
-            active ? "font-semibold text-[var(--sm-link)]" : undefined,
+            "flex w-full items-center justify-between gap-4 text-sm no-underline",
+            active ? "font-semibold text-[var(--sm-link)]" : "text-inherit",
           )}
         >
           <span>{item.name}</span>
           {active ? <CheckOutlined aria-hidden="true" className="text-[10px]" /> : null}
-        </span>
+        </Link>
       ),
     };
   };
@@ -123,7 +127,9 @@ export default function GlobalHeader() {
   ];
 
   const handleMoreMenuClick: MenuProps["onClick"] = ({ key }) => {
-    router.push(key);
+    if (key && key !== pathname) {
+      router.push(key);
+    }
   };
   const [query, setQuery] = React.useState("");
   const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false);
@@ -220,6 +226,57 @@ export default function GlobalHeader() {
     { key: "system", label: messages.theme.system },
   ];
 
+  const guestPrefsMenuItems: MenuProps["items"] = [
+    {
+      key: "theme-group",
+      label: messages.theme.label,
+      children: themeOptions.map((option) => ({
+        key: `theme:${option.key}`,
+        label: (
+          <span
+            className={cn(
+              "flex w-full items-center justify-between gap-4 text-sm",
+              option.key === themePreference ? "font-semibold text-[var(--sm-link)]" : undefined,
+            )}
+          >
+            <span>{option.label}</span>
+            {option.key === themePreference ? (
+              <CheckOutlined aria-hidden="true" className="text-[10px]" />
+            ) : null}
+          </span>
+        ),
+      })),
+    },
+    {
+      key: "language-group",
+      label: messages.header.language,
+      children: SUPPORTED_LOCALES.map((entry) => ({
+        key: `locale:${entry.value}`,
+        label: (
+          <span
+            className={cn(
+              "flex w-full items-center justify-between gap-4 text-sm",
+              entry.value === locale ? "font-semibold text-[var(--sm-link)]" : undefined,
+            )}
+          >
+            <span>{entry.label}</span>
+            {entry.value === locale ? (
+              <CheckOutlined aria-hidden="true" className="text-[10px]" />
+            ) : null}
+          </span>
+        ),
+      })),
+    },
+  ];
+
+  const handleGuestPrefsClick: MenuProps["onClick"] = ({ key }) => {
+    if (key.startsWith("theme:")) {
+      setTheme(key.slice("theme:".length) as ThemePreference);
+    } else if (key.startsWith("locale:")) {
+      handleLocaleChange(key.slice("locale:".length) as SupportedLocale);
+    }
+  };
+
   return (
     <header
       id="app-global-header"
@@ -240,7 +297,7 @@ export default function GlobalHeader() {
             onClick={() => setMobileMenuOpen(true)}
             aria-label={messages.header.openMenu}
             aria-expanded={mobileMenuOpen}
-            className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] text-[var(--sm-text)] transition hover:border-[var(--sm-border-strong)] hover:bg-[var(--sm-surface-subtle)] lg:hidden"
+            className="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] text-[var(--sm-text)] transition hover:border-[var(--sm-border-strong)] hover:bg-[var(--sm-surface-subtle)] lg:hidden"
           >
             <MenuOutlined aria-hidden="true" className="text-sm" />
           </button>
@@ -249,13 +306,13 @@ export default function GlobalHeader() {
             href="/home"
             data-nav-link="true"
             aria-label="StingyMouse"
-            className="group flex shrink-0 items-center gap-2.5 text-[var(--sm-text)] no-underline"
+            className="group flex min-h-11 shrink-0 items-center gap-2.5 text-[var(--sm-text)] no-underline lg:min-h-0"
           >
             <span
               className={cn(
-                "flex h-9 w-9 items-center justify-center rounded-[var(--sm-radius-md)] border transition-transform duration-200 group-hover:scale-105",
+                "flex h-9 w-9 items-center justify-center rounded-[var(--sm-radius-md)] border transition-transform duration-200 motion-safe:group-hover:scale-105",
                 isDark
-                  ? "border-[var(--sm-border-strong)] bg-white/95"
+                  ? "border-[var(--sm-border-strong)] bg-[var(--sm-surface-tint)]"
                   : "border-[var(--sm-brand-200)] bg-[var(--sm-brand-50)]",
               )}
             >
@@ -307,6 +364,7 @@ export default function GlobalHeader() {
               >
                 <button
                   type="button"
+                  aria-haspopup="menu"
                   data-active={isMoreActive ? "true" : undefined}
                   className={cn(
                     "relative inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-[var(--sm-radius-md)] px-3 py-1.5 text-sm font-semibold transition-colors",
@@ -339,7 +397,7 @@ export default function GlobalHeader() {
             }}
             aria-label={messages.header.toggleSearch}
             aria-expanded={mobileSearchOpen}
-            className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] text-[var(--sm-text-secondary)] transition hover:border-[var(--sm-border-strong)] hover:text-[var(--sm-text)] lg:hidden"
+            className="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] text-[var(--sm-text-secondary)] transition hover:border-[var(--sm-border-strong)] hover:text-[var(--sm-text)] lg:hidden"
           >
             {mobileSearchOpen ? (
               <CloseOutlined aria-hidden="true" className="text-sm" />
@@ -347,6 +405,23 @@ export default function GlobalHeader() {
               <SearchOutlined aria-hidden="true" className="text-sm" />
             )}
           </button>
+
+          {!auth.profile ? (
+            <Dropdown
+              menu={{ items: guestPrefsMenuItems, onClick: handleGuestPrefsClick }}
+              trigger={["hover", "click"]}
+              placement="bottomRight"
+            >
+              <button
+                type="button"
+                aria-haspopup="menu"
+                aria-label={`${messages.theme.label} / ${messages.header.language}`}
+                className="hidden h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface)] text-[var(--sm-text-secondary)] transition hover:border-[var(--sm-border-strong)] hover:bg-[var(--sm-surface-subtle)] hover:text-[var(--sm-text)] lg:inline-flex"
+              >
+                <GlobalOutlined aria-hidden="true" className="text-sm" />
+              </button>
+            </Dropdown>
+          ) : null}
 
           {auth.user ? (
             <Tooltip title={messages.header.create}>
@@ -404,7 +479,7 @@ export default function GlobalHeader() {
       <Drawer
         title={
           <div className="flex items-center gap-2.5">
-            <span className="flex h-7 w-7 items-center justify-center rounded-[var(--sm-radius-sm)] border border-[var(--sm-border)] bg-[var(--sm-brand-50)]">
+            <span className="flex h-7 w-7 items-center justify-center rounded-[var(--sm-radius-sm)] border border-[var(--sm-border)] bg-[var(--sm-surface-tint)]">
               <Image
                 src="/assets/theme-mouse/logo.svg"
                 alt=""
@@ -423,7 +498,18 @@ export default function GlobalHeader() {
         open={mobileMenuOpen}
         onClose={() => setMobileMenuOpen(false)}
         size="default"
-        styles={{ wrapper: { maxWidth: "84vw", width: 310 } }}
+        styles={{
+          wrapper: { maxWidth: "84vw", width: 310 },
+          header: {
+            background: "var(--sm-surface)",
+            color: "var(--sm-text)",
+            borderBottomColor: "var(--sm-border)",
+          },
+          body: {
+            background: "var(--sm-surface)",
+            color: "var(--sm-text)",
+          },
+        }}
       >
         <nav
           aria-label={messages.header.mobileNav}
@@ -432,9 +518,10 @@ export default function GlobalHeader() {
           <Link
             href="/home"
             data-nav-link="true"
+            aria-current={pathname === "/home" ? "page" : undefined}
             onClick={() => setMobileMenuOpen(false)}
             className={cn(
-              "rounded-[var(--sm-radius-md)] px-3 py-2.5 text-sm font-semibold transition",
+              "flex min-h-11 items-center rounded-[var(--sm-radius-md)] px-3 py-2.5 text-sm font-semibold transition",
               pathname === "/home"
                 ? "bg-[var(--sm-surface-tint)] text-[var(--sm-link)]"
                 : "text-[var(--sm-text-secondary)] hover:bg-[var(--sm-surface-subtle)] hover:text-[var(--sm-text)]",
@@ -453,7 +540,7 @@ export default function GlobalHeader() {
                 aria-current={active ? "page" : undefined}
                 onClick={() => setMobileMenuOpen(false)}
                 className={cn(
-                  "rounded-[var(--sm-radius-md)] px-3 py-2.5 text-sm font-semibold transition",
+                  "flex min-h-11 items-center rounded-[var(--sm-radius-md)] px-3 py-2.5 text-sm font-semibold transition",
                   active
                     ? "bg-[var(--sm-surface-tint)] text-[var(--sm-link)]"
                     : "text-[var(--sm-text-secondary)] hover:bg-[var(--sm-surface-subtle)] hover:text-[var(--sm-text)]",
@@ -466,9 +553,10 @@ export default function GlobalHeader() {
           <Link
             href="/search"
             data-nav-link="true"
+            aria-current={pathname.startsWith("/search") ? "page" : undefined}
             onClick={() => setMobileMenuOpen(false)}
             className={cn(
-              "rounded-[var(--sm-radius-md)] px-3 py-2.5 text-sm font-semibold transition",
+              "flex min-h-11 items-center rounded-[var(--sm-radius-md)] px-3 py-2.5 text-sm font-semibold transition",
               pathname.startsWith("/search")
                 ? "bg-[var(--sm-surface-tint)] text-[var(--sm-link)]"
                 : "text-[var(--sm-text-secondary)] hover:bg-[var(--sm-surface-subtle)] hover:text-[var(--sm-text)]",
@@ -494,7 +582,7 @@ export default function GlobalHeader() {
                       aria-current={active ? "page" : undefined}
                       onClick={() => setMobileMenuOpen(false)}
                       className={cn(
-                        "rounded-[var(--sm-radius-md)] px-3 py-2.5 text-sm font-semibold transition",
+                        "flex min-h-11 items-center rounded-[var(--sm-radius-md)] px-3 py-2.5 text-sm font-semibold transition",
                         active
                           ? "bg-[var(--sm-surface-tint)] text-[var(--sm-link)]"
                           : "text-[var(--sm-text-secondary)] hover:bg-[var(--sm-surface-subtle)] hover:text-[var(--sm-text)]",
@@ -522,7 +610,7 @@ export default function GlobalHeader() {
                   onClick={() => setTheme(option.key)}
                   aria-pressed={themePreference === option.key}
                   className={cn(
-                    "cursor-pointer rounded-[var(--sm-radius-sm)] px-2 py-1.5 text-xs font-semibold transition",
+                    "min-h-10 cursor-pointer rounded-[var(--sm-radius-sm)] px-2 py-2 text-xs font-semibold transition",
                     themePreference === option.key
                       ? "bg-[var(--sm-primary)] text-[var(--sm-primary-contrast)]"
                       : "text-[var(--sm-text-secondary)] hover:text-[var(--sm-text)]",
@@ -538,7 +626,7 @@ export default function GlobalHeader() {
             <p className="mb-2 text-xs font-semibold uppercase tracking-[0.16em] text-[var(--sm-text-muted)]">
               {messages.header.language}
             </p>
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex flex-wrap gap-2">
               {SUPPORTED_LOCALES.map((entry) => (
                 <button
                   key={entry.value}
@@ -549,7 +637,7 @@ export default function GlobalHeader() {
                   }}
                   aria-pressed={locale === entry.value}
                   className={cn(
-                    "cursor-pointer rounded-[var(--sm-radius-sm)] border px-2.5 py-1.5 text-xs font-semibold transition",
+                    "min-h-10 cursor-pointer rounded-[var(--sm-radius-sm)] border px-3 py-2 text-xs font-semibold transition",
                     locale === entry.value
                       ? "border-[var(--sm-primary)] bg-[var(--sm-primary)] text-[var(--sm-primary-contrast)]"
                       : "border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] text-[var(--sm-text-secondary)] hover:border-[var(--sm-border-strong)]",

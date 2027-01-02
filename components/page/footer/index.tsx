@@ -31,7 +31,7 @@ export default function GlobalFooter() {
               data-nav-link="true"
               className="inline-flex items-center gap-2.5 text-white no-underline"
             >
-              <span className="flex h-9 w-9 items-center justify-center rounded-[var(--sm-radius-md)] border border-white/15 bg-white/95">
+              <span className="flex h-9 w-9 items-center justify-center rounded-[var(--sm-radius-md)] border border-[#32575a] bg-[#133133]">
                 <Image
                   src="/assets/theme-mouse/logo.svg"
                   alt=""
@@ -55,13 +55,13 @@ export default function GlobalFooter() {
               <h2 className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#7adcd8]">
                 {section.title}
               </h2>
-              <ul className="mt-4 flex flex-col gap-2.5 text-sm">
+              <ul className="mt-4 flex flex-col gap-1 text-sm">
                 {section.links.map((link) => (
                   <li key={link.href}>
                     <Link
                       href={link.href}
                       data-nav-link="true"
-                      className="inline-block text-[#d8f1f0] transition-colors hover:text-white hover:underline"
+                      className="inline-flex min-h-9 items-center py-1 text-[#d8f1f0] transition-colors hover:text-white hover:underline lg:min-h-0"
                     >
                       {link.label}
                     </Link>

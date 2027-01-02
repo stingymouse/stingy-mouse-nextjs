@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 
 import { useLocale } from "@/components/providers/locale-provider";
 import { getAppMessages } from "@/i18n/get-app-messages";
@@ -20,6 +21,7 @@ export function PolicyShell({
   updatedAt,
   children,
 }: PolicyShellProps) {
+  const pathname = usePathname() ?? "";
   const { locale } = useLocale();
   const messages = getAppMessages(locale).policyShell;
   const policyLinks = [
@@ -50,17 +52,26 @@ export function PolicyShell({
           <p className="mt-2.5 text-sm leading-6 text-[var(--sm-text-secondary)]">
             {messages.lastUpdated} {updatedAt}
           </p>
-          <div className="mt-5 flex flex-col gap-2.5">
-            {policyLinks.map((link) => (
-              <Link
-                key={link.href}
-                href={link.href}
-                className="rounded-[var(--sm-radius-md)] border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-4 py-2.5 text-sm font-medium text-[var(--sm-text-secondary)] transition hover:border-[var(--sm-border-strong)] hover:text-[var(--sm-text)]"
-              >
-                {link.label}
-              </Link>
-            ))}
-          </div>
+          <nav aria-label={messages.centerTitle} className="mt-5 flex flex-col gap-2.5">
+            {policyLinks.map((link) => {
+              const active = pathname === link.href;
+              return (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  aria-current={active ? "page" : undefined}
+                  className={[
+                    "flex min-h-11 items-center rounded-[var(--sm-radius-md)] border px-4 py-2.5 text-sm transition",
+                    active
+                      ? "border-[var(--sm-brand-500)] bg-[var(--sm-surface-tint)] font-semibold text-[var(--sm-link)]"
+                      : "border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] font-medium text-[var(--sm-text-secondary)] hover:border-[var(--sm-border-strong)] hover:text-[var(--sm-text)]",
+                  ].join(" ")}
+                >
+                  {link.label}
+                </Link>
+              );
+            })}
+          </nav>
         </aside>
       </div>
 

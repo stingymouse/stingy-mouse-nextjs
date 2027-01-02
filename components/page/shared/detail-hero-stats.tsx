@@ -2,6 +2,15 @@
 
 import React from "react";
 import Image from "next/image";
+import {
+  BookOutlined,
+  EyeOutlined,
+  FormOutlined,
+  LikeOutlined,
+  MessageOutlined,
+  ReadOutlined,
+  StarOutlined,
+} from "@ant-design/icons";
 import { Tooltip } from "antd";
 import { useLocaleOrDefault } from "@/components/providers/locale-provider";
 import { getEntityDetailMessages } from "@/i18n/get-entity-detail-messages";
@@ -45,7 +54,7 @@ function HeartIcon() {
     <svg
       viewBox="0 0 24 24"
       aria-hidden="true"
-      className="h-[18px] w-[18px] shrink-0 text-[#74a4aa]"
+      className="h-[16px] w-[16px] shrink-0 text-[var(--sm-link)]"
       fill="currentColor"
     >
       <path d="M12 21.35 10.55 20C5.4 15.24 2 12.09 2 8.25 2 5.1 4.42 2.75 7.5 2.75c1.74 0 3.41.81 4.5 2.09 1.09-1.28 2.76-2.09 4.5-2.09 3.08 0 5.5 2.35 5.5 5.5 0 3.84-3.4 6.99-8.55 11.76L12 21.35Z" />
@@ -53,33 +62,23 @@ function HeartIcon() {
   );
 }
 
-function getStatEmoji(stat: DetailHeroStat) {
+function renderStatIcon(stat: DetailHeroStat) {
   const token = (stat.kind ?? stat.label).trim().toLowerCase();
+  const iconClass = "text-[14px] text-[var(--sm-link)]";
 
-  if (token.includes("bookmark")) return "🔖";
-  if (token.includes("watch")) {
-    return "👀";
+  if (token.includes("bookmark")) return <BookOutlined aria-hidden="true" className={iconClass} />;
+  if (token.includes("watch") || token.includes("view")) {
+    return <EyeOutlined aria-hidden="true" className={iconClass} />;
   }
-  if (token.includes("interest")) {
-    return "🙋";
-  }
-  if (token.includes("rating")) {
-    return "🐭";
-  }
-  if (token.includes("comment")) {
-    return "💬";
-  }
-  if (token.includes("view")) {
-    return "👁️";
-  }
-  if (token.includes("review")) {
-    return "📝";
-  }
-  if (token.includes("news")) {
-    return "📰";
-  }
+  if (token.includes("interest")) return <LikeOutlined aria-hidden="true" className={iconClass} />;
+  if (token.includes("rating")) return <StarOutlined aria-hidden="true" className={iconClass} />;
+  if (token.includes("comment")) return <MessageOutlined aria-hidden="true" className={iconClass} />;
+  if (token.includes("review")) return <FormOutlined aria-hidden="true" className={iconClass} />;
+  if (token.includes("news")) return <ReadOutlined aria-hidden="true" className={iconClass} />;
 
-  return "•";
+  return (
+    <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-[var(--sm-link)]" />
+  );
 }
 
 function getStatImagePath(stat: DetailHeroStat) {
@@ -187,7 +186,7 @@ export function DetailHeroStats({
     <div
       data-component="DetailHeroStats"
       className={joinClasses(
-        "flex flex-wrap gap-2.5 text-sm leading-6 text-[#4a6d73]",
+        "flex flex-wrap gap-2.5 text-sm leading-6 text-[var(--sm-text-secondary)]",
         className,
       )}
     >
@@ -196,14 +195,19 @@ export function DetailHeroStats({
           typeof stat.count === "number" && Number.isFinite(stat.count)
             ? `${stat.value} (${stat.count.toLocaleString()})`
             : stat.value;
+        const rawTooltip = entityDetail.heroStats.tooltip(stat);
+        const tooltipText =
+          entityType === "program"
+            ? rawTooltip.replace(/\bthis news\b/i, "this program")
+            : rawTooltip;
 
         const badge = (
           <span
             className={joinClasses(
-              "inline-flex cursor-default items-center gap-2 rounded-md border border-[#d2f0f0] bg-[linear-gradient(180deg,rgba(255,255,255,0.95),rgba(242,251,251,0.95))] px-3 py-1.5 shadow-[0_12px_24px_rgba(0,179,179,0.08)]",
+              "inline-flex cursor-default items-center gap-2 rounded-md border border-[var(--sm-border)] bg-[var(--sm-surface-subtle)] px-3 py-1.5 shadow-[var(--sm-shadow-card)]",
               badgeClassName,
             )}
-            aria-label={entityDetail.heroStats.tooltip(stat)}
+            aria-label={tooltipText}
           >
             {getStatImagePath(stat) ? (
               <Image
@@ -217,11 +221,9 @@ export function DetailHeroStats({
             ) : isLikeStat(stat) ? (
               <HeartIcon />
             ) : (
-              <span aria-hidden="true" className="text-base leading-none">
-                {getStatEmoji(stat)}
-              </span>
+              renderStatIcon(stat)
             )}
-            <span className={joinClasses("font-semibold text-[#0a3940]", valueClassName)}>
+            <span className={joinClasses("font-semibold text-[var(--sm-text)]", valueClassName)}>
               {displayValue}
             </span>
           </span>
@@ -230,7 +232,7 @@ export function DetailHeroStats({
         return (
           <Tooltip
             key={`${stat.kind ?? stat.label}-${stat.value}-${stat.count ?? "na"}`}
-            title={entityDetail.heroStats.tooltip(stat)}
+            title={tooltipText}
           >
             {badge}
           </Tooltip>

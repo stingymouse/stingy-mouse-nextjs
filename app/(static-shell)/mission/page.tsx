@@ -46,7 +46,7 @@ export default async function MissionPage() {
               alt={messages.heroAlt}
               width={1400}
               height={900}
-              className="h-full w-full object-cover"
+              className="h-full w-full object-cover transition dark:brightness-90 dark:contrast-105"
               preload
               fetchPriority="high"
             />
@@ -62,7 +62,7 @@ export default async function MissionPage() {
               alt={messages.visionAlt}
               width={1500}
               height={844}
-              className="h-full w-full object-cover"
+              className="h-full w-full object-cover transition dark:brightness-90 dark:contrast-105"
             />
           </div>
         </div>

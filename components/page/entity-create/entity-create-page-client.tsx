@@ -131,7 +131,11 @@ export function EntityCreatePageClient({
           </div>
 
           <div
-            className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3"
+            className={
+              availableTypes.length <= 2
+                ? "grid gap-3.5 sm:grid-cols-2"
+                : "grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3"
+            }
             data-testid="entity-create-type-grid"
           >
             {availableTypes.map((typeKey) => {
@@ -183,7 +187,7 @@ export function EntityCreatePageClient({
               <span>{messages.signInUnlockNotice}</span>
               <Link
                 href="/login?redirect=%2Fentity-create"
-                className="font-semibold text-[var(--sm-link)] hover:underline"
+                className="inline-flex min-h-10 items-center rounded-[var(--sm-radius-sm)] px-2 font-semibold text-[var(--sm-link)] hover:underline sm:min-h-0"
               >
                 {messages.signInCta}
               </Link>

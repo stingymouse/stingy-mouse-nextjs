@@ -1256,7 +1256,7 @@ describe("SettingsMessagesPanel", () => {
     expect(screen.getByText(settingsMessages.signinPromptTitle)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: settingsMessages.signinPromptCta })).toHaveAttribute(
       "href",
-      "/login?redirect=%2Fsettings",
+      "/login?redirect=%2Fuser-panel",
     );
   });
 

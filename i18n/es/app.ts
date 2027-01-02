@@ -1062,7 +1062,7 @@ export const appEs = {
     createTitle: "Publicar noticia",
     updateTitle: "Actualizar noticia",
     createDescription:
-      "Comparte una oferta, reposición o novedad de producto para su revisión. Esto recupera el flujo clásico de publicación de noticias dentro de la aplicación Next.js.",
+      "Comparte una oferta, reposición o novedad de producto con la comunidad.",
     updateDescription:
       "Actualiza una noticia enviada anteriormente y mantén al día su artículo, sitio, precios e imágenes vinculados.",
     signInPrompt: "Inicia sesión para enviar noticias.",

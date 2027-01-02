@@ -30,13 +30,13 @@ export default async function AboutUsPage() {
         </div>
 
         <div className="sm-card flex overflow-hidden p-3">
-          <div className="relative flex min-h-[16rem] w-full items-center justify-center overflow-hidden rounded-[var(--sm-radius-md)] bg-[#b2dcd8]">
+          <div className="relative flex min-h-[16rem] w-full items-center justify-center overflow-hidden rounded-[var(--sm-radius-md)] bg-[var(--sm-surface-tint)]">
             <Image
               src="/static-pages/images/about1.jpg"
               alt={messages.imageAlt}
               width={1200}
               height={700}
-              className="h-full w-full object-contain"
+              className="h-full w-full object-contain transition dark:brightness-90 dark:contrast-105"
               preload
               fetchPriority="high"
             />
@@ -84,7 +84,7 @@ export default async function AboutUsPage() {
               alt={messages.cultureAlt}
               width={1200}
               height={900}
-              className="h-full w-full object-cover"
+              className="h-full w-full object-cover transition dark:brightness-90 dark:contrast-105"
             />
           </div>
         </div>

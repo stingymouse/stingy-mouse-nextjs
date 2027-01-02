@@ -577,8 +577,8 @@ describe("DetailHeroStats", () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it("sorts stats, renders icons/emojis/counts, and reacts to matching social count events", () => {
-    const { rerender } = render(
+  it("sorts stats, renders vector icons/counts, and reacts to matching social count events", () => {
+    const { container, rerender } = render(
       <DetailHeroStats
         entityId="item-1"
         entityType="item"
@@ -590,6 +590,9 @@ describe("DetailHeroStats", () => {
           { label: "Rating", kind: "rating", value: "4.6", count: 25 },
           { label: "Views", kind: "views", value: "3,400" },
           { label: "News", kind: "news", value: "8" },
+          { label: "Bookmarks", kind: "bookmarks", value: "9" },
+          { label: "Interested", kind: "interested", value: "6" },
+          { label: "Reviews", kind: "reviews", value: "4" },
           { label: "Watch Invalid", kind: "watch", value: "-" },
           { label: "Like Invalid", kind: "like", value: "-" },
         ]}
@@ -601,10 +604,10 @@ describe("DetailHeroStats", () => {
     expect(tooltips[1]).toHaveTextContent("4.6 (25)");
     expect(screen.getByText("1,200")).toBeInTheDocument();
     expect(screen.getByText("42")).toBeInTheDocument();
-    expect(screen.getByText("💬")).toBeInTheDocument();
-    expect(screen.getByText("👁️")).toBeInTheDocument();
-    expect(screen.getByText("📰")).toBeInTheDocument();
-    expect(screen.getByText("•")).toBeInTheDocument();
+    expect(container.querySelector(".anticon-message")).toBeInTheDocument();
+    expect(container.querySelector(".anticon-eye")).toBeInTheDocument();
+    expect(container.querySelector(".anticon-read")).toBeInTheDocument();
+    expect(container.querySelector("svg")).toBeInTheDocument();
 
     // Matching social event updates watch and like counts
     act(() => {
@@ -638,6 +641,19 @@ describe("DetailHeroStats", () => {
     });
     expect(screen.getByText("44")).toBeInTheDocument();
     expect(screen.getByText("1,199")).toBeInTheDocument();
+
+    // Program entity replaces "this news" copy with "this program"
+    rerender(
+      <DetailHeroStats
+        entityId="program-1"
+        entityType="program"
+        stats={[{ label: "Likes", kind: "likes", value: "7" }]}
+      />,
+    );
+    expect(screen.getByTestId("antd-tooltip")).toHaveAttribute(
+      "data-tooltip",
+      expect.stringContaining("this program"),
+    );
 
     // Without entityId/entityType listener is skipped
     rerender(<DetailHeroStats stats={[{ label: "Views", value: "99" }]} />);

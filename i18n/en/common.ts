@@ -673,7 +673,7 @@ export const commonEn = {
       emailLabel: "Email address",
       emailRequired: "Please input your email",
       invalidEmail: "Invalid email address",
-      emailPlaceholder: "Your Account / Email",
+      emailPlaceholder: "name@example.com",
       passwordLabel: "Password",
       passwordRequired: "Please input your password",
       passwordMin: "Password is 6 or more characters",
@@ -688,7 +688,7 @@ export const commonEn = {
       resetPassword: "Reset Password",
       socialTitle: "Sign in with Social Accounts",
       socialDescription:
-        "Sign in with Google, Facebook, Twitter, or GitHub and we'll reconnect your StingyMouse profile automatically.",
+        "Sign in with Google, Facebook, X, or GitHub and we'll reconnect your StingyMouse profile automatically.",
       googleSignIn: "Continue with Google",
       facebookSignIn: "Continue with Facebook",
       twitterSignIn: "Continue with X",

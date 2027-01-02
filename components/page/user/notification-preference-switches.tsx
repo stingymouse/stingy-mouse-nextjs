@@ -153,12 +153,16 @@ export function NotificationPreferenceSwitches({
         >
           {settingsMessages.inAppNotifications}
           <Tooltip title={settingsMessages.inAppNotificationsTooltip}>
-            <InfoCircleOutlined
+            <button
+              type="button"
+              aria-label={`${settingsMessages.inAppNotifications} info`}
               className={[
-                "cursor-help text-[var(--sm-text-muted)]",
+                "inline-flex cursor-help items-center justify-center rounded-full border-0 bg-transparent p-0.5 text-[var(--sm-text-muted)] transition hover:text-[var(--sm-text)]",
                 isCompact ? "ml-1" : "ml-1.5",
               ].join(" ")}
-            />
+            >
+              <InfoCircleOutlined aria-hidden="true" />
+            </button>
           </Tooltip>
         </span>
       </div>
@@ -200,15 +204,19 @@ export function NotificationPreferenceSwitches({
         >
           {settingsMessages.externalNotifications}
           <Tooltip title={settingsMessages.externalNotificationsTooltip}>
-            <InfoCircleOutlined
+            <button
+              type="button"
+              aria-label={`${settingsMessages.externalNotifications} info`}
               className={[
-                "cursor-help",
+                "inline-flex cursor-help items-center justify-center rounded-full border-0 bg-transparent p-0.5 transition hover:text-[var(--sm-text)]",
                 highlightOutApp
                   ? "text-amber-700 dark:text-amber-300"
                   : "text-[var(--sm-text-muted)]",
                 isCompact ? "ml-1" : "ml-1.5",
               ].join(" ")}
-            />
+            >
+              <InfoCircleOutlined aria-hidden="true" />
+            </button>
           </Tooltip>
         </span>
       </div>

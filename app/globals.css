@@ -130,6 +130,7 @@
 
   html {
     scroll-behavior: smooth;
+    scroll-padding-top: 5.5rem;
   }
 
   body {
@@ -442,6 +443,12 @@
     font-size: 1.35rem;
   }
 
+  .policy-prose > h2:first-child {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+  }
+
   .policy-prose h3 {
     margin: 1.5rem 0 0.75rem;
     font-size: 1.08rem;
@@ -540,6 +547,14 @@
     background: linear-gradient(90deg, var(--sm-brand-300) 0%, var(--sm-brand-500) 50%, var(--sm-accent-emerald) 100%);
     animation: app-global-loading-slide 1.05s linear infinite;
     will-change: transform;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .app-global-loading-bar-fill {
+      animation: none !important;
+      width: 100%;
+      transform: none;
+    }
   }
 
   @keyframes app-global-loading-slide {

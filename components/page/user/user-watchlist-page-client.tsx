@@ -176,7 +176,7 @@ function formatWatchlistTooltip(
     `<div style="max-width:260px;white-space:normal;line-height:1.35;">`,
     `<div style="font-weight:600;font-size:12px;">${escapeHtml(title)}</div>`,
     metaLine,
-    `<div style="margin-top:4px;font-weight:700;font-size:13px;font-variant-numeric:tabular-nums;color:#007c83;">$${price}</div>`,
+    `<div style="margin-top:4px;font-weight:700;font-size:13px;font-variant-numeric:tabular-nums;color:var(--sm-link, #007c83);">$${price}</div>`,
     `</div>`,
   ].join("");
 }

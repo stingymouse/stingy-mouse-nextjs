@@ -81,7 +81,7 @@ export function UserNotificationsPanel({ enabled }: Props) {
                 <span className="block truncate text-sm font-semibold text-[var(--sm-text)]">
                   {notification.title}
                   {alertBadge ? (
-                    <span className="ml-2 rounded-full bg-[var(--sm-surface)] px-1.5 py-0.5 text-[11px] font-bold text-[#c0392b]">
+                    <span className="ml-2 rounded-full bg-[var(--sm-surface)] px-1.5 py-0.5 text-[11px] font-bold text-[var(--sm-accent-coral)]">
                       {alertBadge}
                     </span>
                   ) : null}
@@ -114,24 +114,16 @@ export function UserNotificationsPanel({ enabled }: Props) {
                   {rowContent}
                 </Link>
               ) : (
-                <div
-                  role="button"
-                  tabIndex={0}
+                <button
+                  type="button"
                   onClick={() => {
                     dismissNotification(notification.id);
                     router.push("/user-panel");
                   }}
-                  onKeyDown={(event) => {
-                    if (event.key === "Enter" || event.key === " ") {
-                      event.preventDefault();
-                      dismissNotification(notification.id);
-                      router.push("/user-panel");
-                    }
-                  }}
                   className={`${rowClass} cursor-pointer`}
                 >
                   {rowContent}
-                </div>
+                </button>
               )}
             </li>
           );

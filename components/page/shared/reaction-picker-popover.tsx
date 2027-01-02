@@ -82,7 +82,7 @@ export function ReactionPickerPopover({
           role="dialog"
           aria-label={resolvedLabel}
           data-testid="reaction-picker-popover"
-          className="animate-in fade-in-0 zoom-in-95 absolute bottom-full left-0 z-40 mb-2 w-60 origin-bottom-left rounded-[var(--sm-radius-lg)] border border-[var(--sm-border)] bg-[var(--sm-surface)] p-2 shadow-[var(--sm-shadow-hover)] duration-150"
+          className="motion-safe:animate-in motion-safe:fade-in-0 motion-safe:zoom-in-95 absolute bottom-full left-0 z-40 mb-2 w-60 origin-bottom-left rounded-[var(--sm-radius-lg)] border border-[var(--sm-border)] bg-[var(--sm-surface)] p-2 shadow-[var(--sm-shadow-hover)] duration-150"
         >
           <div className="grid grid-cols-6 gap-1">
             {REACTION_POPULAR.map((emoji) => {
@@ -95,7 +95,7 @@ export function ReactionPickerPopover({
                   aria-pressed={selected}
                   onClick={() => handlePick(emoji)}
                   className={cn(
-                    "flex h-8 w-8 cursor-pointer items-center justify-center rounded-[var(--sm-radius-md)] text-base transition hover:scale-110 hover:bg-[var(--sm-surface-tint)] active:scale-95",
+                    "flex h-8 w-8 cursor-pointer items-center justify-center rounded-[var(--sm-radius-md)] text-base transition hover:bg-[var(--sm-surface-tint)] motion-safe:hover:scale-110 motion-safe:active:scale-95",
                     selected &&
                       "bg-[var(--sm-surface-tint)] ring-1 ring-inset ring-[var(--sm-brand-500)]",
                   )}
@@ -119,7 +119,7 @@ export function ReactionPickerPopover({
                   aria-pressed={selected}
                   onClick={() => handlePick(emoji)}
                   className={cn(
-                    "flex h-8 w-8 cursor-pointer items-center justify-center rounded-[var(--sm-radius-md)] text-base transition hover:scale-110 hover:bg-[var(--sm-surface-tint)] active:scale-95",
+                    "flex h-8 w-8 cursor-pointer items-center justify-center rounded-[var(--sm-radius-md)] text-base transition hover:bg-[var(--sm-surface-tint)] motion-safe:hover:scale-110 motion-safe:active:scale-95",
                     selected &&
                       "bg-[var(--sm-surface-tint)] ring-1 ring-inset ring-[var(--sm-brand-500)]",
                   )}

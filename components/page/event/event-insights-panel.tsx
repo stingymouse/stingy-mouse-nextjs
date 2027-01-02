@@ -31,10 +31,10 @@ import {
   EVENT_TYPE_META,
   findNextEvents,
   formatEventCountdown,
+  formatEventExcerpt,
   formatEventScheduleRange,
   readEventMetadata,
   readEventRelatedDeals,
-  stripMarkdownToPlainText,
   type EventCategoryType,
 } from "./event-list-page.helpers";
 
@@ -162,14 +162,14 @@ export function EventInsightsPanel({
     <div className="space-y-5">
       {showUpcoming && nextEvents.length > 0 ? (
         <section aria-label={insightsCopy.upNextGridAria} className="space-y-3">
-          <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-3.5 md:grid-cols-3">
             {nextEvents.map(({ event, status }, index) => {
               const id = resolveEntityId(event, `next-event-${index + 1}`);
               const meta = readEventMetadata(event);
               const typeMeta = EVENT_TYPE_META[meta.eventType];
               const deals = readEventRelatedDeals(event);
               const scheduleRange = formatEventScheduleRange(event, locale);
-              const summary = stripMarkdownToPlainText(
+              const summary = formatEventExcerpt(
                 resolveEntityDescription(event),
               );
               const title = resolveEntityTitle(

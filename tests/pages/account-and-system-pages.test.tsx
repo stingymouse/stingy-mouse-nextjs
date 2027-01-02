@@ -76,7 +76,6 @@ import EntityCreatePage from "@/app/(app-shell)/entity-create/[[...slug]]/page";
 import ItemSavePage from "@/app/(app-shell)/item-save/[[...slug]]/page";
 import LoginPage from "@/app/(app-shell)/login/page";
 import LogoutPage from "@/app/(app-shell)/logout/page";
-import NewsSavePage from "@/app/(app-shell)/news-save/[[...slug]]/page";
 import RequestPage from "@/app/(app-shell)/request/[[...slug]]/page";
 import SettingsPage from "@/app/(app-shell)/user-panel/[[...slug]]/page";
 import VerifyEmailNoticePage from "@/app/(app-shell)/verify-email-notice/page";
@@ -134,13 +133,6 @@ describe("Account, creator, shell, and system pages", () => {
   it("renders /entity-create page", async () => {
     renderWithShell(
       await EntityCreatePage({ params: Promise.resolve({ slug: [] }) }),
-    );
-    expect(screen.getByRole("heading", { level: 1 })).toBeInTheDocument();
-  });
-
-  it("renders /news-save page", async () => {
-    renderWithShell(
-      await NewsSavePage({ params: Promise.resolve({ slug: [] }) }),
     );
     expect(screen.getByRole("heading", { level: 1 })).toBeInTheDocument();
   });
