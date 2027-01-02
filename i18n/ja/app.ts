@@ -725,6 +725,23 @@ export const appJa = {
         tabBrands: "ブランド",
         tabSites: "ショップ",
       },
+      newsFeed: {
+        eyebrow: "ニュース",
+        title: "あなた向けのニュース",
+        description:
+          "ブックマークしたブランド・ショップ・ウォッチ中の商品に関連する最新ニュースをお届けします。",
+        searchPlaceholder: "トピックを検索…",
+        refresh: "更新",
+        articleSingular: "{count} 件の記事",
+        articlePlural: "{count} 件の記事",
+        showAll: "全 {count} 件を表示",
+        showFewer: "折りたたむ",
+        emptyNoTopics:
+          "ブランド・ショップ・商品をブックマークすると関連ニュースが表示されます。上の検索欄からも探せます。",
+        emptyForTopic: "「{topic}」に関する最新ニュースは見つかりませんでした。",
+        unavailable: "現在ニュースを取得できません。しばらくしてからお試しください。",
+        browseBrandsCta: "ブランドを見る",
+      },
       history: {
         eyebrow: "履歴",
         title: "最近のアクティビティ",

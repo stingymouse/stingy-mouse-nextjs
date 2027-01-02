@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   extractCommentedThreads,
+  extractUserNewsTopics,
   formatAlertFrequency,
   formatPriceAlertRule,
   mergeWatchedItemsWithAlerts,
@@ -294,6 +295,29 @@ describe("member-home-helpers", () => {
     ).toEqual([
       ["site-2", "https://example.com/target.png", true],
       ["site-1", "https://example.com/costco.png", null],
+    ]);
+  });
+
+  it("extracts deduplicated news topics prioritizing brands, stores, then items", () => {
+    const topics = extractUserNewsTopics(
+      [
+        { pkey: "b1", name: "Sony" },
+        { pkey: "b2", name: "  " },
+      ],
+      [
+        { key: "s1", siteId: "site-1", siteName: "Costco", siteImage: null, alert: null },
+        { key: "s2", siteId: "site-2", siteName: "sony", siteImage: null, alert: null },
+      ],
+      [
+        { key: "i1", itemId: "item-1", itemName: "PlayStation 5", itemImage: null, alert: null },
+        { key: "i2", itemId: "item-2", itemName: "item-2", itemImage: null, alert: null },
+      ],
+    );
+
+    expect(topics).toEqual([
+      { key: "brand:b1", keyword: "Sony", kind: "brand" },
+      { key: "site:site-1", keyword: "Costco", kind: "site" },
+      { key: "item:item-1", keyword: "PlayStation 5", kind: "item" },
     ]);
   });
 });

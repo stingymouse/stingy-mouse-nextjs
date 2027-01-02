@@ -21,6 +21,7 @@ import React from "react";
 
 import {
   extractCommentedThreads,
+  extractUserNewsTopics,
   formatAlertFrequency,
   formatPriceAlertRule,
   mergeWatchedItemsWithAlerts,
@@ -32,6 +33,7 @@ import {
   type PriceAlertRow,
   type SiteAlertRow,
 } from "@/components/page/home/member-home-helpers";
+import { MemberHomeNewsFeed } from "@/components/page/home/member-home-news-feed";
 import {
   SettingsEntityListPanel,
   SettingsStatsPanel,
@@ -582,6 +584,10 @@ export function MemberHomeDashboard({
   const mergedSiteAlerts = React.useMemo(
     () => mergeWatchedSitesWithAlerts(watchSites, siteAlerts),
     [watchSites, siteAlerts],
+  );
+  const userNewsTopics = React.useMemo(
+    () => extractUserNewsTopics(watchBrands, mergedSiteAlerts, mergedItemAlerts),
+    [watchBrands, mergedSiteAlerts, mergedItemAlerts],
   );
 
   const safeCommentedPage = Math.min(
@@ -1339,7 +1345,14 @@ export function MemberHomeDashboard({
         </div>
       </section>
 
-      {/* Section 3: Activity History */}
+      {/* Section 3: Personalized External News Feed (News API) */}
+      <MemberHomeNewsFeed
+        topics={userNewsTopics}
+        dashboardLoading={loading}
+        locale={locale}
+      />
+
+      {/* Section 4: Activity History */}
       <section
         id="activity-history"
         className="scroll-mt-24 rounded-[var(--sm-radius-lg)] border border-[var(--sm-border)] bg-[var(--sm-surface)] p-5 shadow-[var(--sm-shadow-card)] sm:p-6"

@@ -719,6 +719,23 @@ export const appZhHant = {
         tabBrands: "品牌",
         tabSites: "商店",
       },
+      newsFeed: {
+        eyebrow: "新聞動態",
+        title: "為你推薦的新聞",
+        description:
+          "依據你收藏的品牌、商店與追蹤的商品自動匹配的外部新聞頭條。",
+        searchPlaceholder: "搜尋任意主題…",
+        refresh: "重新整理",
+        articleSingular: "{count} 篇報導",
+        articlePlural: "{count} 篇報導",
+        showAll: "展開全部 {count} 則頭條",
+        showFewer: "收起",
+        emptyNoTopics:
+          "收藏品牌、商店或追蹤商品即可在此查看專屬新聞，也可直接在上方搜尋主題。",
+        emptyForTopic: "目前找不到關於「{topic}」的近期新聞。",
+        unavailable: "即時新聞服務暫時無法使用，請稍後再試。",
+        browseBrandsCta: "瀏覽品牌",
+      },
       history: {
         eyebrow: "歷史紀錄",
         title: "近期動態",

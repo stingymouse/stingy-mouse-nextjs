@@ -407,3 +407,63 @@ export function mergeWatchedSitesWithAlerts(
     alert,
   }));
 }
+
+export type NewsTopicKind = "brand" | "site" | "item";
+
+export type NewsTopicChip = {
+  key: string;
+  keyword: string;
+  kind: NewsTopicKind;
+};
+
+/**
+ * Builds a deduplicated list of external-news search topics from a member's
+ * watched brands, stores, and items. Brands and stores come first because
+ * concise brand/retailer names match external headlines far better than long
+ * product SKUs.
+ */
+export function extractUserNewsTopics(
+  watchBrands: EntityRecord[],
+  mergedSites: MergedSiteAlertEntry[],
+  mergedItems: MergedItemAlertEntry[],
+  maxTopics = 10,
+): NewsTopicChip[] {
+  const seen = new Set<string>();
+  const topics: NewsTopicChip[] = [];
+
+  const pushTopic = (rawKeyword: string | null | undefined, kind: NewsTopicKind, id: string) => {
+    if (topics.length >= maxTopics) return;
+    const keyword = rawKeyword?.trim();
+    if (!keyword || keyword.length < 2) return;
+    const normalized = keyword.toLowerCase();
+    if (seen.has(normalized)) return;
+    seen.add(normalized);
+    topics.push({
+      key: `${kind}:${id || normalized}`,
+      keyword,
+      kind,
+    });
+  };
+
+  for (const brand of watchBrands) {
+    const id = resolveEntityId(brand, "");
+    const title = resolveEntityTitle(brand, "");
+    if (title && title !== id) {
+      pushTopic(title, "brand", id);
+    }
+  }
+
+  for (const site of mergedSites) {
+    if (site.siteName && site.siteName !== site.siteId) {
+      pushTopic(site.siteName, "site", site.siteId);
+    }
+  }
+
+  for (const item of mergedItems) {
+    if (item.itemName && item.itemName !== item.itemId) {
+      pushTopic(item.itemName, "item", item.itemId);
+    }
+  }
+
+  return topics;
+}

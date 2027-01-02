@@ -724,6 +724,23 @@ export const appEn = {
         tabBrands: "Brands",
         tabSites: "Stores",
       },
+      newsFeed: {
+        eyebrow: "In the News",
+        title: "News For You",
+        description:
+          "External headlines matched to your bookmarked brands, stores, and watched items.",
+        searchPlaceholder: "Search any topic…",
+        refresh: "Refresh",
+        articleSingular: "{count} article",
+        articlePlural: "{count} articles",
+        showAll: "Show all {count} headlines",
+        showFewer: "Show fewer",
+        emptyNoTopics:
+          "Bookmark brands, stores, or items to see tailored headlines here, or search a topic above.",
+        emptyForTopic: "No recent headlines found for “{topic}”.",
+        unavailable: "Live news headlines are temporarily unavailable right now.",
+        browseBrandsCta: "Browse brands",
+      },
       history: {
         eyebrow: "History",
         title: "Recent Activity",

@@ -722,6 +722,23 @@ export const appZhHans = {
         tabBrands: "品牌",
         tabSites: "商家",
       },
+      newsFeed: {
+        eyebrow: "资讯动态",
+        title: "为你推荐的新闻",
+        description:
+          "根据你收藏的品牌、商家和关注的商品自动匹配的外部新闻头条。",
+        searchPlaceholder: "搜索任意主题…",
+        refresh: "刷新",
+        articleSingular: "{count} 篇报道",
+        articlePlural: "{count} 篇报道",
+        showAll: "展开全部 {count} 条头条",
+        showFewer: "收起",
+        emptyNoTopics:
+          "收藏品牌、商家或关注商品即可在此查看定制新闻，也可以直接在上方搜索主题。",
+        emptyForTopic: "暂未找到关于“{topic}”的近期新闻。",
+        unavailable: "实时新闻服务暂时不可用，请稍后再试。",
+        browseBrandsCta: "浏览品牌",
+      },
       history: {
         eyebrow: "历史记录",
         title: "近期动态",
